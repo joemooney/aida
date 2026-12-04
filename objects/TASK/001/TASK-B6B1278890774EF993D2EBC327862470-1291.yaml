@@ -13,7 +13,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-04T13:37:09.331416556Z
+modified_at: 2026-12-04T14:31:02.707718673Z
 req_type: Task
 tags:
 - diagnostics
@@ -37,6 +37,13 @@ comments:
   content: 'ADVISOR WIP OVERRIDE (12-04 13:38Z): --over-wip AUTHORIZED for this spec only. Tonight''s active reworks have drained to deferrals awaiting Joe (BUG-2805/2806/2813, TASK-3923/3717/3743, BUG-2804), so the WIP count is parked work, and an iMac slot is idle. Codex lane, fresh from main, cap ≤300; targeted tests with AIDA_CARGO_TIMEOUT=2400 (a timeout = FAIL); check-ci-fast rc=0.'
   created_at: 2026-12-04T13:37:09.331416556Z
   modified_at: 2026-12-04T13:37:09.331416556Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24177-aae2-7b82-b273-c799ac7ee441
+  author: joe
+  content: 'ADVISOR (12-04 14:31Z): blocked by a stale work-node shared claim (disrad-dvp98b3puw, lease 01a236f06d77, .aida-store/coordination/leases/task-…-1291-3ab7ad56dc6acdd7.toml, last heartbeat 12-02 13:27Z). It''s invisible to doctor check leases, so heal can''t reach it. Hand-deleting a store lease file needs Joe''s approval, so this is PARKED until Joe clears it. The friction (doctor misses work-node shared claims) is logged on STORY-2822.'
+  created_at: 2026-12-04T14:31:02.707718673Z
+  modified_at: 2026-12-04T14:31:02.707718673Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
