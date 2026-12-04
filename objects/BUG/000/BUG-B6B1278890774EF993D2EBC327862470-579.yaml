@@ -8,8 +8,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T07:50:12.462307042Z
+modified_at: 2026-12-04T07:52:50.608465450Z
 req_type: Bug
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a24008-a702-7c42-8f98-844ec31ef6b8
+  created_at: 2026-12-04T07:52:14.583759450Z
+  created_by: joe
 comments:
 - id: 01a23f58-77ea-7483-a4a4-be30d64a25b2
   author: joe
@@ -133,6 +139,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2400b-3527-7b03-b26c-1b92a9d69172
+  author: joe
+  timestamp: 2026-12-04T07:53:26.055134537Z
+  session_id: 01a23fd36cfc
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e818825acefad35f04e906f040fe0a4afcf2fa36
   branch: main
