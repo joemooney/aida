@@ -286,7 +286,8 @@ fn probe_blocked_cache_holder(root: PathBuf) -> Receiver<crate::io_pressure::Blo
 /// Acquire the store write lock for the git store rooted at `root`.
 // trace:BUG-1612 | ai:claude
 pub(crate) fn acquire(root: &Path) -> Result<StoreWriteGuard> {
-    acquire_until(root, crate::io_pressure::fail_fast_lock_deadline(), None)
+    let deadline = crate::io_pressure::fail_fast_lock_deadline();
+    acquire_until(root, deadline, None, File::metadata)
 }
 
 /// [`acquire`] with the fail-fast deadline as a parameter: past `deadline`,
@@ -297,6 +298,7 @@ fn acquire_until(
     root: &Path,
     deadline: Option<std::time::SystemTime>,
     budget: Option<Duration>,
+    lock_metadata: impl FnOnce(&File) -> std::io::Result<Metadata>,
 ) -> Result<StoreWriteGuard> {
     let key = lock_key(root);
     let reentrant = HELD.with(|held| {
@@ -345,10 +347,7 @@ fn acquire_until(
         .open(&path)
         .with_context(|| format!("Failed to open store write lock {}", path.display()))?;
 
-    // Capture the lock identity before waiting, so diagnostics need no fstat
-    // on the store filesystem at either bounded deadline.
-    let meta = file.metadata().ok();
-    let live_holder = || describe_observed_holder(meta.as_ref(), proc_locks, || None);
+    let holder_unavailable = "holder unavailable; operation unknown";
     let start = Instant::now();
     let limit = budget.unwrap_or_else(timeout);
     let mut recorded_contention = false;
@@ -382,8 +381,13 @@ fn acquire_until(
                 if start.elapsed() >= limit {
                     // trace:TASK-3223 | ai:codex — bounded service admission
                     if budget.is_some() {
-                        return Err(anyhow::anyhow!(live_holder()).context("Busy"));
+                        return Err(anyhow::anyhow!(holder_unavailable).context("Busy"));
                     }
+                    // fstat is diagnostic and can stall. trace:TASK-3723 | ai:codex
+                    let meta = deadline
+                        .is_none()
+                        .then(|| lock_metadata(&file).ok())
+                        .flatten();
                     let description = describe_observed_holder(meta.as_ref(), proc_locks, || {
                         deadline.is_none().then(|| recorded_holder(root)).flatten()
                     });
@@ -431,7 +435,7 @@ fn acquire_until(
                             path.display(),
                             crate::io_pressure::FAIL_FAST_LOCK_BUDGET.as_secs(),
                             blocked.describe(),
-                            live_holder()
+                            holder_unavailable
                         );
                     }
                 }
@@ -503,7 +507,7 @@ pub fn with_store_write_lock<T>(root: &Path, f: impl FnOnce() -> Result<T>) -> R
 /// Explicit mediated admission budget, without process-global environment changes.
 // trace:TASK-3223 | ai:codex
 pub fn with_store_write_lock_bounded<T>(root: &Path, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    let guard = acquire_until(root, None, Some(Duration::from_secs(5)))?;
+    let guard = acquire_until(root, None, Some(Duration::from_secs(5)), File::metadata)?;
     if guard.is_outermost() {
         crate::git_ops::ensure_store_hooks_supported(root)?;
     }
@@ -689,11 +693,12 @@ mod tests {
         };
         std::fs::write(&lock_info, serde_json::to_string(&info).unwrap()).unwrap();
 
-        let _held = acquire_until(&root, None, None).unwrap();
+        let _held = acquire(&root).unwrap();
         let r2 = root.clone();
         let started = Instant::now();
         let err = std::thread::spawn(move || {
-            acquire_until(&r2, Some(std::time::UNIX_EPOCH), None).map(|_| ())
+            let read_metadata = |_: &File| panic!("read lock metadata");
+            acquire_until(&r2, Some(std::time::UNIX_EPOCH), None, read_metadata).map(|_| ())
         })
         .join()
         .unwrap()
@@ -703,6 +708,22 @@ mod tests {
         assert!(text.contains("fail-fast deadline"), "{text}");
         assert!(text.contains("another PID namespace"), "{text}");
         assert!(text.contains("Retry when IO pressure drops"), "{text}");
+    }
+
+    // trace:TASK-3723 | ai:codex
+    #[test]
+    fn expired_admission_budget_returns_busy_without_reading_lock_metadata() {
+        let dir = tempfile::tempdir().unwrap();
+        let _held = acquire(dir.path()).unwrap();
+        let root = dir.path().to_owned();
+        let err = std::thread::spawn(move || {
+            let read_metadata = |_: &File| panic!("read lock metadata");
+            acquire_until(&root, None, Some(Duration::ZERO), read_metadata).map(|_| ())
+        })
+        .join()
+        .unwrap()
+        .unwrap_err();
+        assert_eq!(err.to_string(), "Busy");
     }
 
     #[test]
