@@ -13,7 +13,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-04T14:31:02.707718673Z
+modified_at: 2026-12-04T22:32:31.388885575Z
 req_type: Task
 tags:
 - diagnostics
@@ -44,6 +44,13 @@ comments:
   content: 'ADVISOR (12-04 14:31Z): blocked by a stale work-node shared claim (disrad-dvp98b3puw, lease 01a236f06d77, .aida-store/coordination/leases/task-…-1291-3ab7ad56dc6acdd7.toml, last heartbeat 12-02 13:27Z). It''s invisible to doctor check leases, so heal can''t reach it. Hand-deleting a store lease file needs Joe''s approval, so this is PARKED until Joe clears it. The friction (doctor misses work-node shared claims) is logged on STORY-2822.'
   created_at: 2026-12-04T14:31:02.707718673Z
   modified_at: 2026-12-04T14:31:02.707718673Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24330-8a0e-7f60-a1d0-34c03794f9a9
+  author: joe
+  content: 'ADVISOR (12-04 22:33Z): UNPARKED. Joe authorized the disrad claim release at 15:16 MST, and all 144 claims were removed in store commit a21a54f1641 (backup in .aida/backups/disrad-claims-20261204/). The --over-wip authorization stands. Launch timing: AFTER the iMac disk-fix reboot planned in ~2h, since a fresh lane started now would likely be cut mid-run.'
+  created_at: 2026-12-04T22:32:31.388885575Z
+  modified_at: 2026-12-04T22:32:31.388885575Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
