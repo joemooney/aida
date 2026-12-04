@@ -683,3 +683,30 @@ fn approved_small_approval_and_show_label_use_unique_work_branch() {
     git_in(root, &["branch", "story-42-alternate"]);
     assert!(label().starts_with("unset (supervised"));
 }
+
+// trace:TASK-3886.AC1 | ai:codex
+#[test]
+fn task_3886_approval_preview_resolves_remote_work_branch() {
+    let home = tempfile::tempdir().unwrap();
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_HOME", home.path().to_str())]);
+    let repo = repo_on("main", "[gate.unset_mode]\ndefault='approved-small'");
+    let root = repo.path();
+    let mut req = spec(RequirementType::Task, "Docs", &["small"]);
+    req.spec_id = Some("TASK-42".into());
+    req.status = aida_core::RequirementStatus::Approved;
+
+    git_in(root, &["checkout", "--detach", "-q"]);
+    std::fs::create_dir_all(root.join("docs/cli")).unwrap();
+    std::fs::write(root.join("docs/cli/example.md"), "docs").unwrap();
+    git_in(root, &["add", "docs/cli/example.md"]);
+    git_in(root, &["commit", "-qm", "docs"]);
+    git_in(
+        root,
+        &["update-ref", "refs/remotes/origin/task-42-work", "HEAD"],
+    );
+
+    let label = || show_label(root, &req, || None).unwrap();
+    assert_eq!(label(), APPROVED_SMALL_PREVIEW);
+    git_in(root, &["branch", "task-42-work", "main"]);
+    assert!(label().starts_with("unset (supervised"));
+}

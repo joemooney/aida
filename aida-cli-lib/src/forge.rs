@@ -1266,6 +1266,18 @@ pub trait Forge {
     /// `gh pr list` / `glab mr list` / local branches.
     fn list_changes(&self, filter: ChangeFilter) -> Result<Vec<ChangeRef>>;
 
+    /// Best-effort lookup of an open change by its forge-native number.
+    // trace:TASK-3886.AC2 | ai:codex
+    fn open_change_by_number(&self, number: u64) -> Option<ChangeRef> {
+        self.list_changes(ChangeFilter {
+            base: None,
+            open_only: true,
+        })
+        .ok()?
+        .into_iter()
+        .find(|change| change.id == number)
+    }
+
     // ── STORY-2401: tri-state reads for decision-making callers ──────────
     //
     // Each `observe_*` read returns an [`Observed`]: `Known` is the only
@@ -3759,6 +3771,38 @@ impl Forge for GitHubForge {
         let out = self.gh(&["pr", "checkout", &c.id.to_string()])?;
         anyhow::ensure!(out.status.success(), "gh pr checkout failed for #{}", c.id);
         Ok(())
+    }
+
+    // trace:TASK-3886.AC2 | ai:codex
+    fn open_change_by_number(&self, number: u64) -> Option<ChangeRef> {
+        let out = self
+            .gh(&[
+                "pr",
+                "view",
+                &number.to_string(),
+                "--json",
+                "number,state,url,headRefName,baseRefName",
+            ])
+            .ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        let pr: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+        if pr["number"].as_u64()? != number || pr["state"].as_str()? != "OPEN" {
+            return None;
+        }
+        let branch = pr["headRefName"].as_str()?;
+        let base = pr["baseRefName"].as_str()?;
+        if branch.is_empty() || base.is_empty() {
+            return None;
+        }
+        Some(ChangeRef {
+            id: number,
+            url: pr["url"].as_str()?.to_owned(),
+            branch: branch.to_owned(),
+            base: base.to_owned(),
+            title: None,
+        })
     }
 
     fn list_changes(&self, filter: ChangeFilter) -> Result<Vec<ChangeRef>> {
