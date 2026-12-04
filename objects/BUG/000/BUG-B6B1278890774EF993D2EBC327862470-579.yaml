@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T06:52:59.442567923Z
+modified_at: 2026-12-04T07:12:59.321443459Z
 req_type: Bug
 comments:
 - id: 01a23f58-77ea-7483-a4a4-be30d64a25b2
@@ -46,6 +46,22 @@ comments:
   modified_at: 2026-12-04T06:04:00.497083926Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23fe6-998f-7481-a7a8-c2606befe70a
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: c615344efc3e872f0ddff56292232284316b1b55; native pending diff 7e52095973ace02509be9c5079d80e65d5b15f6e. Reviewed the origin/main merge-base diff, pending worktree diff, and untracked inventory. Applied the preserved 27d727f patch and kept the result at 265 changed lines.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/lane_job.rs:892, :936, and :1863 capture start and end identities, require an executed test and rc=0, and compare the deciding receipt against the published tree. aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:330-360 passed the final-tree, edited-tree, and pass-then-fail assertions. The snapshot probe also verified force-refusal of assume-unchanged evidence and matching an untracked file to its eventual committed tree.
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/ship_from_seat.rs:621 and :2375 carry the failure job and rc through the host-commit body and pushed summary. The runner fixture at aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:362 verified the PR-body text. A separate Rust probe verified trailer preservation. Rework uses the existing branch and head validation at aida-cli-lib/src/forge.rs:7040, with a warning if the forge rejects the update.
+    AC3: [evidence: behavioral-test] The BUG-2821 fixture passed in lane job j20261204T065619813-2-0. The isolated Rust mutation ran the production predicate with the fixture's pass-then-fail assertion. Restoring tested == 0 made that assertion fail.
+
+    Deep pass: review covered strict Git OID and job ID formats, absent and malformed evidence, successive jobs, staged and untracked inputs, ambiguous index flags, and PR body preservation. Missing identity and nonzero job status leave the lane untested. This changes reporting only. The body-edit route retains its existing exact-head guard and adds no publication authority. The snapshot pair detects lasting source changes and does not guarantee detection of transient edits reverted during a test. The PR-body checks used local fixtures.
+
+    Validation: targeted lane_job suite exited 101 with 61 passed, 1 failed, and 2 ignored. The unchanged real Codex process fixture stopped before exercising the runner because the lane target lacks its prerequisite prebuilt agent/aida. Report untested=true. The single make check-ci-fast run exposed an invalid ratchet entry from the carried patch. Removed it because the regression extends an existing test. All eight affected ratchet guard tests now pass, --only-set matches 330 tests, and workspace formatting and git diff --check passed. The host fast gate remains the full gate evidence for the final tree.
+  created_at: 2026-12-04T07:12:59.321443459Z
+  modified_at: 2026-12-04T07:12:59.321443459Z
+  session_id: 01a23fd36cfc
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
