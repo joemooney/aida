@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T15:31:04.099501233Z
+modified_at: 2026-12-04T15:32:32.311466289Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -253,6 +253,18 @@ comments:
   created_at: 2026-12-04T15:15:00.783456110Z
   modified_at: 2026-12-04T15:15:00.783456110Z
   session_id: 01a241567d04
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a241af-e9b1-7871-a5fc-0f55db9168af
+  author: joe
+  content: |-
+    ADVISOR RULING r1→r2 (12-04 15:33Z, #5139 @9d5e4db): 3 blocking findings, a narrow r2. Widening must not weaken what the tests detect.
+    (1) Keep a behavioral test at the minimum positive ship wait (wait_secs=1). Widen by moving the holder release EARLIER or the assertion window, not by raising wait_secs to 10 in both tests; one wait_secs=1 case must remain.
+    (2) The deadline test must stay sensitive to acquisition after the original deadline. Keep the release shortly after the deadline (the original 500ms, or a widened value still well inside any wrongly extended retry window) and add an assertion that fails if acquisition succeeds after the deadline.
+    (3) Put the per-test old→new margin table and the 5-run pass counts in the PR body.
+    Cap ≤100; 5 runs of the 3 tests; 2400s (a timeout = FAIL); check-ci-fast rc=0.
+  created_at: 2026-12-04T15:32:32.311466289Z
+  modified_at: 2026-12-04T15:32:32.311466289Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
