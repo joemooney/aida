@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T20:13:11.143876140Z
+modified_at: 2026-12-04T20:48:22.807059179Z
 req_type: Task
 tags:
 - integration
@@ -765,6 +765,23 @@ comments:
   modified_at: 2026-12-04T19:57:48.141727942Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a242d1-901d-7841-acf6-dcbd33de55e9
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5c6124ff279014c9b6671e999995aa56abe40d79. Reviewed origin/main...HEAD and the 96-line native working diff. There are no untracked additions.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/forge.rs:7482 accepts the compare OID only if it equals Git's unique best common ancestor of the reviewed head and the pinned target fetched into a temporary repository (aida-cli-lib/src/review_risk.rs:109). The verdict fixture at aida-cli-lib/src/gate/ledger/tests.rs:3136 compares STRICT from the stale tracking tip with FASTTRACK from the newer shared base, rejects candidates outside either ancestry, and expects STRICT for the same criss-cross graph with the target tip absent and present. A standalone Git check confirmed the two diff path sets and the two best criss-cross bases. The initial Rust job ran with a fixture that denied local file transport and failed the positive control. The corrected shim, which enables file transport only for the fixture fetch, retrieved the pinned object in a direct check. The final Rust run is pending.
+
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/gate/ledger/tests.rs:3202 verifies that a stalled gh version probe preserves the verdict and produces STRICT in under 17 seconds. The initial Rust run passed that test. Scratch Git subprocesses use the same 15-second scoped deadline.
+
+    Deep pass: full hexadecimal OIDs and single-line Git results are required, and the comparison is case-insensitive. Zero or multiple best bases and unavailable transport leave STRICT. The checkout supplies objects for offline comparison only, the checkout-admission fingerprint remains in effect, and the classification grants no authority. The HTTPS fetch runs with isolated Git configuration and no credential helpers. Authentication-required or otherwise unavailable fetches therefore leave STRICT. The regression uses a local transport stub, so live GitHub transport is unverified.
+
+    Formatting, diff whitespace, Git auto-maintenance and ExecContext checks exited 0. Final launcher jobs remain pending: fast gate j20261204T201917492-2-0, review_risk j20261204T201947469-2-0, task_3874 j20261204T202030069-2-0.
+  created_at: 2026-12-04T20:48:22.807059179Z
+  modified_at: 2026-12-04T20:48:22.807059179Z
+  session_id: 01a242b0041e
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe

@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T19:48:58.455360612Z
+modified_at: 2026-12-04T20:52:15.518211679Z
 req_type: Task
 tags:
 - gate
@@ -190,6 +190,31 @@ comments:
   modified_at: 2026-12-04T19:26:29.840120922Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a242d4-e666-71d0-8524-fbc84bb24b8e
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1a5463ebe0b5bdb4bacd1bf75f8ed625ab30da01. I reviewed the merge-base diff against origin/main, the native working diff, and the untracked-file inventory. The round adds test fixture setup in two Rust test files.
+
+    AC1: [evidence: behavioral-test] `task_3886_approval_preview_resolves_remote_work_branch` in `story_2884_unset_mode_tests.rs:689` uses the sole origin/task-42-work tip and keeps the supervised classification when a conflicting local tip appears.
+
+    AC2: [evidence: behavioral-test] `task_3886_open_change_by_number_finds_pr_past_first_page` in `pr_ship_tests.rs:74` finds open PR 31 beyond the first list page, verifies its branch, base and URL, and gets no open change for a closed PR or a failed lookup.
+
+    Round 3 finding: `story_1917_dispatch_flow_schedule_tests.rs:2710` assigns drain mode to TASK-100 in the unheld cases. The successful fixture still traverses all six checkpoints and merges once. Both unheld and held authority withdrawals still require the typed abort, no merge and request-owned refusal ledger. Held cases still check that the released hold is re-armed.
+
+    Sweep finding: `task_1287_label_only_merge_hold.rs:138` now gives the exact PR-1287 lookup consistent head, base and open/merged state, and the bare origin advertises main. The commit body records the remaining candidates and why their call paths or existing responses suffice.
+
+    The review compared the two fixture responses with the numeric decoder, including state casing, JSON shape, branch names and the exact address. A direct shell probe confirmed a valid object for open and merged PR-1287 and an error for PR-1288. The AC2 test covers an absent result and a match outside the list page. The earlier lease and preflight fixture repairs retain their real branch/base evidence. The round changes fixture metadata, with production authorization and all pre-existing dispatch and hold assertions intact.
+
+    The first dispatch file run exited 101 with 21 tests passing. All checkpoint regressions passed. The process-level BUG-2398 test requires the same-profile CLI binary, which the integration test target builds.
+
+    The label-only merge-hold integration target passed all 12 tests in lane job j20261204T195150094-2-0. The standalone Cargo formatting check and git diff whitespace check exited 0. The launcher-managed make check-ci-fast job j20261204T195224062-2-0 exited 0 with 48 gates passed.
+
+    After the CLI build, the full dispatch file rerun j20261204T201303889-3-0 exited 0 with all 22 tests passing, including BUG-2398. Both acceptance tests passed in lane job j20261204T195249905-2-0. All Cargo jobs used a 2400-second timeout and completed within it. Hosted PR CI follows host publication.
+  created_at: 2026-12-04T20:52:15.518211679Z
+  modified_at: 2026-12-04T20:52:15.518211679Z
+  session_id: 01a242994248
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
