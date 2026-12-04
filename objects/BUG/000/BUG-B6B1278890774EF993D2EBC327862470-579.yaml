@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T16:32:29.195500300Z
+modified_at: 2026-12-04T23:13:59.440763359Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -431,6 +431,13 @@ comments:
   created_at: 2026-12-04T16:32:29.195489667Z
   modified_at: 2026-12-04T16:32:29.195489667Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24356-de22-7f71-9f8b-b1f2f7b328a8
+  author: joe
+  content: 'ADVISOR (12-04 23:12Z): another instance. The TASK-3886 r4 lane published #5142 @672fd27 with untested=true (a task_3886 timeout rc=124, 3 failing tests, a check-ci-fast rc=137), despite the brief''s ''a timeout is a FAIL, do not publish''. The publish gate should refuse untested=true unless there''s an explicit override.'
+  created_at: 2026-12-04T23:13:59.440763359Z
+  modified_at: 2026-12-04T23:13:59.440763359Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
