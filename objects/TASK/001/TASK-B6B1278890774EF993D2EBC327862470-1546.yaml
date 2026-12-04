@@ -15,10 +15,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T08:23:28.517279793Z
+modified_at: 2026-12-04T10:54:35.675406326Z
 req_type: Task
 tags:
 - advisor
+- deferred-comment:finding-hash:797449cc
+- deferred-comment:finding-hash:9799e8e9
+- deferred-comment:finding-hash:abeb3d54
 - review
 - train
 relationships:
@@ -212,6 +215,42 @@ comments:
   modified_at: 2026-12-04T08:21:40.196212233Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
+- id: 01a240b0-500d-77f2-8240-16291c4555ae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:797449cc
+
+    from-review:TASK-3923
+    Reviewed sha: 893333183e318ab307f074bd0b7f138914af64f2
+
+    An unreadable FIX-FIRST sidecar is reported by --check under the culprit gate and gets the culprit remedy. Known finding from TASK-3569, signed off and retained on TASK-3923.
+  created_at: 2026-12-04T10:53:46.381923850Z
+  modified_at: 2026-12-04T10:53:46.381923850Z
+  session_id: 01a240ad017a
+- id: 01a240b0-b0b0-7a93-84bc-505a5ecf688b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:abeb3d54
+
+    from-review:TASK-3923
+    Reviewed sha: 893333183e318ab307f074bd0b7f138914af64f2
+
+    The FIX-FIRST sidecar has no writer lock across load and rename, so simultaneous rulings on different PRs can lose a row. Known finding from TASK-3571, signed off and retained on TASK-3923.
+  created_at: 2026-12-04T10:54:11.120840143Z
+  modified_at: 2026-12-04T10:54:11.120840143Z
+  session_id: 01a240ad017a
+- id: 01a240b1-109b-7292-a104-027714869d0d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9799e8e9
+
+    from-review:TASK-3923
+    Reviewed sha: 893333183e318ab307f074bd0b7f138914af64f2
+
+    Train status does not show the FIX-FIRST attribution and reason for rejected candidates. Known AC2 train-status follow-up from TASK-3570, signed off and retained on TASK-3923. The PR claims the --check surface in this slice.
+  created_at: 2026-12-04T10:54:35.675402687Z
+  modified_at: 2026-12-04T10:54:35.675402687Z
+  session_id: 01a240ad017a
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
