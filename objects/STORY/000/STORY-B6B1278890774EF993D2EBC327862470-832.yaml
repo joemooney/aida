@@ -10,12 +10,12 @@ description: |
   - AC2: AIDA records the vendor as unavailable until <time> (in the substrate, visible in `aida status` / `aida doctor`), and launches/reviews for that vendor are REFUSED up front, with a clear message, instead of starting and failing.
   - AC3: a knob `[agents] fallback_vendor` (default unset = alert only, the old behaviour) names a vendor to use while the primary is unavailable, for lanes AND review-watch. When it is unset, the operator gets ONE notification with the reset time and the exact command to switch.
   - AC4: when the reset time passes, the vendor becomes available again automatically, with no manual revert (this replaces TASK-3908/TASK-3909-style config flips).
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-04T11:08:33.988239728Z
+modified_at: 2026-12-04T11:45:05.690387591Z
 req_type: Story
 tags:
 - agents
@@ -405,6 +405,11 @@ comments:
   modified_at: 2026-12-04T11:08:33.988239728Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a240df-4c9a-7061-b748-fd7283d0d319
+  author: lane-recovery
+  content: Reference merge `4859965e9be4afccb6609c4dac28def34b895a75` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-04T11:45:05.690338393Z
+  modified_at: 2026-12-04T11:45:05.690338393Z
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
@@ -600,6 +605,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a240df-4c9a-7061-b748-fd8ba1cd94dd
+  author: lane-recovery
+  timestamp: 2026-12-04T11:45:05.690387459Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 664f260222408056dbef136fe156d48f843f1329
