@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T11:00:28.114302417Z
+modified_at: 2026-12-04T11:00:54.723925385Z
 req_type: Task
 tags:
 - advisor
@@ -274,6 +274,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: PR #4769 round 2. Reviewed head 893333183e318ab307f074bd0b7f138914af64f2 as landed tree c9585b08fc757bc726ad5937e4d66d8ae1da42ad against protected base c615344efc3e872f0ddff56292232284316b1b55.. No triage reason was given.'
   created_at: 2026-12-04T11:00:28.114296509Z
   modified_at: 2026-12-04T11:00:28.114296509Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240b6-d89b-7940-9c57-28990e7cad03
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3923):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 893333183e31
+    Recorded: 2026-12-04T10:53:15.588426294+00:00
+    Findings:
+    1. A rejected reviewer or implementer grant can become operator authority during the ruling. The PR's AC1 says the command is refused 'with a rejected seat grant, from any seat other than advisor (or an operator with no seat)'. At aida-cli-lib/src/review_rule.rs:62–65, the first grant read can accept a non-advisor grant just before expiration or revocation. The second read in current_seat collapses the rejection into None, and rule_fix_first_at at line 30 treats None as operator authority. Expected refusal, but the new handler can instead record an operator-attributed hold and add spec comments. Pinned main has no review rule route that can authorize this write. Resolve the caller from one typed grant verdict, preserve genuine absence separately from rejection, and cover the production authority decision. This confirms the concern reported as SPEC-HOME-028.
+    2. A successful FIX-FIRST ruling leaves an already-admitted, unchanged head on its active train. TASK-3923 AC1 calls for a verdict or supported merge hold 'so the PR leaves train candidacy immediately', and the new command describes the head as one that 'must be fixed before it lands'. When an advisor rules on an approved head while that head's train CI is running, the expected result is ejection at the live pre-land gate. Instead, the new sidecar is read at admission (aida-cli-lib/src/pr_train.rs:6186) and in --check, but neither observe_gate (pr_train.rs:4180) nor the verified merge proof refresh (pr_train_verified.rs:398) reads it. The unchanged member stays approved and can land through both checks. Pinned main's supported request-changes route changes the evidence those gates already read. Have the ruling feed the live member and verified merge gates, and cover a ruling written after admission.
+    3. The command reports success after a covered spec's ruling comment fails, and retry cannot deliver it. The PR's AC1 claims 'The ruling is also added as a comment on each spec the PR covers.' For an open PR whose covered spec resolves but whose canonical comment save fails temporarily, aida-cli-lib/src/review_rule.rs:41 saves the hold first, lines 50–55 downgrade the comment failure to a warning, and line 92 reports success. Once the store recovers, repeating at the same head exits before attempting the missing comment. The expected one-command result is a recorded hold and comment on each covered spec, with no duplicates on retry. This partial-success state is introduced by the new route, which does not exist at the pinned base. Keep the hold active and make missing comments recoverable without duplicating successful notes.
+    4. An unreadable FIX-FIRST sidecar is reported by --check under the culprit gate and gets the culprit remedy. Known finding from TASK-3569, signed off and retained on TASK-3923.
+    5. The FIX-FIRST sidecar has no writer lock across load and rename, so simultaneous rulings on different PRs can lose a row. Known finding from TASK-3571, signed off and retained on TASK-3923.
+    6. Train status does not show the FIX-FIRST attribution and reason for rejected candidates. Known AC2 train-status follow-up from TASK-3570, signed off and retained on TASK-3923. The PR claims the --check surface in this slice.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T11:00:54.555059645Z
+  modified_at: 2026-12-04T11:00:54.555059645Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
