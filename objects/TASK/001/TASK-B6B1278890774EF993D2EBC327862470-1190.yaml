@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
 
   aida-cli-lib/src/admission_owner.rs tests: three new tests depend on sub-second scheduling margins and can fail on a loaded full-suite shard. bug2703_one_second_bound_acquires_a_holder_released_after_registration requires the whole acquisition inside a 1 s bound after a helper thread polls for the intent, sleeps 150 ms and drops the claim; bug2703_registration_wait_does_not_extend_the_bound relies on 300 ms and 500 ms windows around a 3 s deadline; bug2703_one_second_bound_refusal_names_the_current_holder shares the 1 s bound. The CI run at this head was the fast tier (test shards skipped), so none of these has run in CI yet. Widen the margins (a longer bound with the same proportions) or make the handoff event-driven.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T19:16:04.622361814Z
+modified_at: 2026-12-04T19:39:43.600225023Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -391,6 +391,13 @@ comments:
   created_at: 2026-12-04T19:16:04.622361814Z
   modified_at: 2026-12-04T19:16:04.622361814Z
   session_id: 01a2422f90f5
+- id: 01a24291-d670-74c0-81d8-18361c94c945
+  author: aida-publication-done
+  content: Implementer push 5985ce843e6c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-04T19:39:43.600223867Z
+  modified_at: 2026-12-04T19:39:43.600223867Z
+  session_id: 01a2422f90f5
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
   author: joe
@@ -562,6 +569,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24291-d670-74c0-81d8-18224f0ea23e
+  author: aida-publication-done
+  timestamp: 2026-12-04T19:39:43.600221825Z
+  session_id: 01a2422f90f5
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
