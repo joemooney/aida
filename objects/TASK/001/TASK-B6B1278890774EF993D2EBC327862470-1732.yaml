@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:01.859930996Z
-modified_at: 2026-12-04T02:35:14.458622880Z
+modified_at: 2026-12-04T02:36:03.318779429Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -117,6 +117,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor: revoking the approval at 130a5c10be02 so the rework lane can move the head. Full-tier CI at this head is red with a real failure (task_1717_store_writer_lock.rs:3215, bug_2686 gc limits).. No triage reason was given.'
   created_at: 2026-12-04T02:35:14.458618372Z
   modified_at: 2026-12-04T02:35:14.458618372Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23ee8-608a-7ed0-98d4-edba27442856
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3698):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 130a5c10be02
+    Recorded: 2026-12-04T02:27:32.694732926+00:00
+    Findings:
+    1. Full-tier CI red at head: task_1717_store_writer_lock.rs:3215 (bug_2686 gc limits) fails. Fix it so the full tier is green.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T02:35:46.186692603Z
+  modified_at: 2026-12-04T02:35:46.186692603Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
