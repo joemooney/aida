@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T13:43:02.587922467Z
+modified_at: 2026-12-04T14:27:15.498940944Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -378,6 +378,21 @@ comments:
   modified_at: 2026-12-04T13:06:19.370180507Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24174-35fb-7130-922e-d3edf12df88b
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8136bb1740a5469d51b12d43dc54b6ab40042d0c and the native worktree diff for PR #5135 r4. Reviewed the merge-base diff against origin/main, confirmed the worktree has no untracked additions, and checked the 150-line limit. Worktree diff SHA-256: 8b98267319c4abaeb08b5586277afd5ee24a49853d318218c89ef91fbc871b0e.
+
+    - AC1: [evidence: behavioral-test] The real through-CLI fixture at aida-cli-lib/src/tests/bug_2383_seat_target_overlay_tests.rs:1331 commits the fixture manifest, source and Cargo-generated lockfile. Job j20261204T140746837-27-0 exited 0 with one passing outer test. Its two inner Cargo runs executed under Bubblewrap, with a recorded slot for each and the expected rc=0 and rc=101. The publication regression also verifies that a successful job on a matching committed tree clears untested.
+    - AC2: [evidence: behavioral-test] Job j20261204T134654598-2-0 exited 0 with one test passed. The fixture replaces last-test during commit, blocks the SHA receipt write, then injects a forge metadata failure after a successful push and PR lookup. It verifies native queue continuation, publication handoff, eligibility for normal lease cleanup and a single SHA-bound retry notice containing the original job ID and rc=101. The test exercises the lease cleanup predicate. It leaves the actual session teardown to the launcher.
+    - AC3: [evidence: behavioral-test] The same publication fixture verifies pass, edit, fail and publish produces untested=true. The retry adds a first-parent reconciliation merge and removes last-test before checking the surviving notice.
+
+    The receipt lookup checks the first non-reconciliation commit, using the stored SHA or the host's saved first parent and exact commit message. The notice retains branch and same-repository ownership checks. Notice errors after a confirmed push and open-PR lookup now preserve success for native, drain, standalone and direct CLI callers. The earlier fast-gate jobs exited 0. The final rerun j20261204T140746870-2-0 is in progress. The five deferred findings remain scoped out of this Refs slice.
+  created_at: 2026-12-04T14:27:15.498940944Z
+  modified_at: 2026-12-04T14:27:15.498940944Z
+  session_id: 01a2414ab6c3
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
