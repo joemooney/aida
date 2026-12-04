@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-04T07:08:33.831435234Z
+modified_at: 2026-12-04T07:31:21.533057727Z
 req_type: Story
 tags:
 - agents
@@ -321,6 +321,13 @@ comments:
   created_at: 2026-12-04T07:08:33.831429284Z
   modified_at: 2026-12-04T07:08:33.831429284Z
   session_id: 01a23fc2ff1a
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23ff7-7df4-7d41-8bc0-05ae72748dc6
+  author: joe
+  content: 'ADVISOR (12-04 07:35Z): the full CI at fcf16e76856 is RED with 2 defects in r4''s own test file; no review has run at r4. (1) The ratchet no_cli_source_outside_the_resolver_uses_raw_current_executable_lookup flags a raw current_exe lookup in tests/bug_044_headless_background_tests.rs: use the resolver helper the ratchet allows (do NOT add an exemption). (2) The new test story_3134_usage_limit_run_reports_release_and_cleanup_refusal fails at bug_044:1669, `assert!(head_has_unpushed_commits(&fx.worktree).unwrap())`: the fixture''s worktree has no unpushed commit under CI''s isolated runner. Fix the FIXTURE so it creates the unpushed commit the assertion expects. STILL r4 (pre-review), one continuation: test-file-only changes. If (2) needs a production-code change, STOP and take it to Joe. Gates: run `cargo test -p aida-cli-lib --lib -- story_3134_usage_limit_run_reports_release_and_cleanup_refusal` and the ratchet test (`cargo test -p aida-ci-guards --lib resolve_aida_exe_ratchet`) with a 2400s timeout (the cold build); a timeout is a FAIL, not a pass, and the lane must not publish on a timeout.'
+  created_at: 2026-12-04T07:31:21.533057727Z
+  modified_at: 2026-12-04T07:31:21.533057727Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
