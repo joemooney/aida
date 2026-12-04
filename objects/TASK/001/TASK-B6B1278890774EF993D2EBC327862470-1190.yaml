@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T17:42:12.597851436Z
+modified_at: 2026-12-04T17:43:06.558829201Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -348,6 +348,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3211 — PARTIAL (round 2). PASS: both ship_admission fixtures retain the real wait_secs=1 behavior. The handoff waits for visible intent, then releases 100 ms earlier than main. The refusal fixture checks the replacement holder. PASS: the PR body supplies the per-test margin table, reports 5/5 runs for each fixture under the 2,400 s limit, and reports 48 fast gates passed. FAIL: the deadline test now verifies intent publication and catches a 2 s extension, but loses coverage of shorter post-registration retry extensions that pinned main catches. TASK-3211 / BUG-2703 ac336622, aida-cli-lib/src/admission_owner.rs:1947,1983. The round-2 acceptance requires “Widening must not weaken what the tests detect” and a holder release “well inside any wrongly extended retry window.” The revised test releases the holder 1 s after the deadline and accepts any busy return before that release. Consider a fixed 800 ms grace erroneously added only to the post-registration retry deadline, with the configured bound still used in the diagnostic. On pinned main 5c9fc0ed16202a3075848d8bb2a5f722c223c49e the holder releases at about 3.5 s and the late retry can take admission by the final attempt at about 3.75 s, so the fixture rejects it. On the proposed landing tree the holder is still present at the final attempt around 18.75 s. The busy return at about 18.8 s satisfies both elapsed assertions, and the unchanged configured-bound text and intent cleanup satisfy the other assertions. This is a source-derived coverage regression. Keep the release inside the original detection window or assert the original deadline through controlled timing. Reviewed the complete diff of pinned main 5c9fc0ed16202a3075848d8bb2a5f722c223c49e to landed tree 34745904bba3f0db7453726967ebcc6733c1c151 and attributed it against merge base 7b04ed9fccd9520a88d5c713fefc46d48ad3374b. The PR head is two commits behind. Neither intervening base commit changes the reviewed file. An earlier FULL CI run succeeded on this exact head, and the latest FULL run was pending at review time. The local review claim was refused by the read-only filesystem.. No triage reason was given.'
   created_at: 2026-12-04T17:42:12.597849410Z
   modified_at: 2026-12-04T17:42:12.597849410Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24226-d6e0-7520-b862-cd34b5b688eb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3211):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 037dd1544256
+    Recorded: 2026-12-04T17:36:57.228911783+00:00
+    Findings:
+    1. TASK-3211 / BUG-2703 ac336622, aida-cli-lib/src/admission_owner.rs:1947,1983. The round-2 acceptance requires “Widening must not weaken what the tests detect” and a holder release “well inside any wrongly extended retry window.” The revised test releases the holder 1 s after the deadline and accepts any busy return before that release. Consider a fixed 800 ms grace erroneously added only to the post-registration retry deadline, with the configured bound still used in the diagnostic. On pinned main 5c9fc0ed16202a3075848d8bb2a5f722c223c49e the holder releases at about 3.5 s and the late retry can take admission by the final attempt at about 3.75 s, so the fixture rejects it. On the proposed landing tree the holder is still present at the final attempt around 18.75 s. The busy return at about 18.8 s satisfies both elapsed assertions, and the unchanged configured-bound text and intent cleanup satisfy the other assertions. This is a source-derived coverage regression. Keep the release inside the original detection window or assert the original deadline through controlled timing.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T17:42:51.360713985Z
+  modified_at: 2026-12-04T17:42:51.360713985Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
