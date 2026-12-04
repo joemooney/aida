@@ -10,12 +10,12 @@ description: |
   - AC2: a "net safety" rule. A finding blocks only if the PR is WORSE than main on that point (a regression) or misses its own claimed AC. Hardening beyond main becomes a follow-up spec.
   - AC3: from round 3 on, the reviewer must say for each blocking finding whether it existed at the previous reviewed head, so new fan-out is visible to the advisor.
   - AC4: the templates are edited in aida-core/templates (the master), then sync and check-templates. Process knob: a project setting with the default = today's behaviour.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-04T04:00:46.471463581Z
+modified_at: 2026-12-04T22:21:41.880334483Z
 req_type: Task
 relationships:
 - rel_type:
@@ -561,6 +561,13 @@ comments:
   modified_at: 2026-12-04T04:00:46.471445167Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24326-2078-7b40-b048-94dabdace75b
+  author: lane-recovery
+  content: Reference merge `e818825acefad35f04e906f040fe0a4afcf2fa36` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-04T22:21:41.880325904Z
+  modified_at: 2026-12-04T22:21:41.880325904Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
@@ -804,6 +811,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24326-2078-7b40-b048-94eb0dd97828
+  author: lane-recovery
+  timestamp: 2026-12-04T22:21:41.880334354Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
