@@ -496,6 +496,45 @@ fn bug_2718_gitlab_corpus_and_candidates_exclude_same_number_pr() {
     assert!(candidates[0].kind.approves());
 }
 
+/// AC2: a stale change approval never releases; a spec-key one at the live head does.
+// trace:TASK-3889 | ai:claude
+#[test]
+fn task_3889_stale_change_approval_never_releases_and_spec_key_still_does() {
+    use crate::gate::ledger::{self, ChangeKey, EventBody, GateEvent};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    let _env = AmbientGuard::hermetic_with_seat(&root, "reviewer", &[]);
+    commit_snapshot(&root);
+    arm(&root);
+    let change = ChangeKey::pr(PR);
+    let mut stale = rv::build_verdict_object(
+        &root,
+        &rv::verdict_path(&root, &change.as_key()),
+        Some("approved"),
+        Some(OLD),
+        Some("story-2220-work"),
+        Some("reviewed"),
+        &[],
+        REVIEWER,
+    )
+    .unwrap();
+    stamp_record_grant(&root, &mut stale);
+    let mut event = GateEvent::new(change, EventBody::Verdict { record: stale });
+    event.head = Some(OLD.into());
+    ledger::store::append(&ledger::store_root(&root).unwrap(), change, vec![event]).unwrap();
+    let error = format!("{:#}", release(&root, lawful(&[HEAD])).0.unwrap_err());
+    let want = format!("approval under PR-{PR} is at stale head {}", &OLD[..12]);
+    assert!(error.contains(&want) && error.contains(FRIENDLY), "{error}");
+    assert!(mh::hold_is_open(&root, PR) && !has_clearance(&root));
+    record(&root, FRIENDLY, "approved", HEAD);
+    assert_eq!(
+        release(&root, lawful(&[HEAD])).0.unwrap(),
+        Outcome::Released { mandate: None }
+    );
+    let clearance = Value::Object(mh::recorded_clearance(&root, PR).unwrap());
+    assert_eq!(clearance["released_by_verdict"]["key"], FRIENDLY);
+}
+
 // trace:BUG-2718 | ai:codex
 #[test]
 fn bug_2718_unreadable_change_ledger_yields_unknown() {
