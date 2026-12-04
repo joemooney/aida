@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-02T23:37:08.849390356Z
+modified_at: 2026-12-04T17:45:49.168064276Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -215,6 +215,13 @@ comments:
   modified_at: 2026-12-02T23:37:08.849390356Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a2422a-24b0-77f2-87e0-a91b576aee5c
+  author: joe
+  content: 'ADVISOR (12-04 17:46Z), SYSTEMIC IMPACT for Joe: about 150 claim files from disrad-dvp98b3puw in .aida-store/coordination/leases/ now block HOME pickup of every still-approved spec they cover (tonight: TASK-3855, BUG-2721). The supported release path (#5113, S1) is parked for Joe after 14 findings. Options for Joe: (a) approve a ONE-TIME bulk release of disrad-dvp98b3puw claims whose heartbeat predates the work node''s last activity (back up the directory first, then a single store commit), or (b) re-scope S1 to a minimal operator-only ''release claims of a named, declared-idle host'' (no pickup_hosts semantics, no auto-staleness), which drops most of the 14 findings. Recommend (a) now plus (b) as the durable fix.'
+  created_at: 2026-12-04T17:45:49.168064276Z
+  modified_at: 2026-12-04T17:45:49.168064276Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
   author: joe
