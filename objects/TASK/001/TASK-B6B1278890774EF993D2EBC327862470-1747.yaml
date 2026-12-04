@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-04T04:45:35.832275253Z
+modified_at: 2026-12-04T05:17:17.713957597Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -321,6 +321,20 @@ comments:
   modified_at: 2026-12-04T04:26:40.673488498Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23f7c-b79f-7373-b05a-c5a1bd8b4240
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: d204744c8b24a49d7ad5a643de2064dabbd2dd54 and the uncommitted r6 diff against HEAD. Reviewed the PR branch against its origin/main merge base. origin/main was already an ancestor and matched the remote tip. The r6 change is 49 lines in aida-cli-lib/src/pr_train_journal.rs.
+
+    AC1: [evidence: behavioral-test] The deadline path at lines 211–224 probes for ESRCH and dispatches SIGKILL whenever the group is still present or unconfirmed, including after positive waitpid results or errors. Lines 227–238 cover both requirements. Both exact test bodies passed against the extracted cleanup helper with rustc --test. Removing deadline escalation failed only the escalation test. Removing the final signal-0 probe failed only the last-reap test.
+
+    Deep-pass: waitpid and killpg use the same group ID with the appropriate sign for each API. The probe reads errno immediately after a failed killpg and accepts only ESRCH. Checked the empty-group, positive-reap, wait-error and continuing-group paths. Signal 0 observes presence at one instant. The round makes no broader process-group identity guarantee and changes no authority or gate behavior.
+
+    Validation: cargo fmt --all -- --check, git diff --check and make check-ci-fast passed. The sole targeted Cargo job j20261204T044835192-1333855-0 timed out in compilation after 900 seconds (exit 124) before any tests executed. Crate-level validation remains outstanding. The native-seat diff is retained uncommitted for the host.
+  created_at: 2026-12-04T05:17:17.713957597Z
+  modified_at: 2026-12-04T05:17:17.713957597Z
+  session_id: 01a23f5ec4e6
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
