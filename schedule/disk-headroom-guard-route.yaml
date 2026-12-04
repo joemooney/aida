@@ -9,6 +9,6 @@ note: stale trip (11-16); guard ok 15:23Z, 172G free
 due_since: 2026-12-04T05:59:01.621845837Z
 due_reason: on CronJobFailed:disk-headroom-guard
 due_failure:
-  trip_id: disk-headroom-guard@2026-12-04T19:30:27.228310291Z
+  trip_id: disk-headroom-guard@2026-12-04T21:10:29.015360432Z
   job: disk-headroom-guard
-  error: 'exit 1: 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
+  error: 'exit 1: STUCK: `aida worktree reclaim` can free only 0 B of the 5.5 GiB needed to restore the floor, so the guard cannot clear this on its own; top consumers: 172.2 GiB /home/joe/ai/aida/target/lane-overlay, 153.0 GiB /home/joe/ai/aida/target/lane-base, 96.6 GiB /home/joe/ai/aida/target/worktrees/aida-story-3120, 48.7 GiB /home/joe/ai/aida/target/agent, 41.4 GiB /home/joe/ai/aida/target/worktrees/aida-story-3120-recall — 2 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
