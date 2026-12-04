@@ -85,6 +85,7 @@ fn blocking(rounds: usize) -> std::result::Result<Rounds, String> {
     Ok(Rounds {
         at_content: true,
         content_rounds: rounds,
+        max_rounds: Some(2),
         since: Some("2026-11-13T09:00:00Z".into()),
     })
 }
@@ -320,10 +321,10 @@ fn requested_changes_at_the_content_dispatch_rework_until_the_round_cap() {
         ..Fake::default()
     };
     assert_eq!(
-        decided(fake(2)),
+        decided(fake(1)),
         (State::ChangesRequested, Action::DispatchRework)
     );
-    assert_eq!(decided(fake(3)), (State::Blocked, Action::AdvisorRuling));
+    assert_eq!(decided(fake(2)), (State::Blocked, Action::AdvisorRuling));
 }
 
 #[test]
@@ -331,7 +332,8 @@ fn requested_changes_at_older_content_only_need_a_new_review() {
     let fake = Fake {
         rounds: Ok(Rounds {
             at_content: false,
-            content_rounds: 1,
+            content_rounds: 2,
+            max_rounds: Some(2),
             since: None,
         }),
         ..Fake::default()
@@ -637,6 +639,7 @@ fn a_promotion_is_never_sent_to_rework() {
             rounds: Ok(Rounds {
                 at_content: true,
                 content_rounds: 1,
+                max_rounds: None,
                 since: None,
             }),
             ..Fake::default()

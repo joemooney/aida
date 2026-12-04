@@ -42,13 +42,19 @@ fn review_watch_stalled_reviews_read_only_scan() {
     let ledger = ledger_file(root, change);
     std::fs::create_dir(ledger_dir(root)).unwrap();
     crate::gate::ledger::bindings::bootstrap(root).unwrap();
+    let watch = state.join("review-watch");
+    std::fs::create_dir(&watch).unwrap();
     let state_entries = std::fs::read_dir(&state).unwrap().count();
     let ledger_entries = std::fs::read_dir(ledger_dir(root)).unwrap().count();
     let scan = |head: &str, age: i64| {
+        let seen = serde_json::json!({"version":1,"repository":"","max_concurrent":2,
+            "entries":{"PR-1":{"attempts":[],"notices":{},"skipped":{
+                "head":head,"line":"","checked_at":Utc::now() - TimeDelta::minutes(age)}}}});
+        aida_core::write_atomic_mode(&watch.join("state.json"), seen.to_string(), 0o600).unwrap();
         scan_open(&exec, TimeDelta::minutes(60), |_| {
             Ok(vec![serde_json::json!({
                 "number":1, "headRefOid":head, "headRefName":"fix", "title":"Fix review",
-                "updatedAt": Utc::now() - TimeDelta::minutes(age)
+                "updatedAt": Utc::now()
             })])
         })
         .unwrap()

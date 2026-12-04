@@ -3725,7 +3725,10 @@ pub(crate) fn session_start_with_receipt(
             owns,
             || match lease.pr_head_sha.as_deref() {
                 Some(head) => {
-                    crate::review_watch::with_reviewer_entry(&project_root, owns, head, write)
+                    let (forge, number) =
+                        review_target.context("review head has no change scope")?;
+                    let key = format_review_label(forge, number);
+                    crate::review_watch::with_reviewer_entry(&project_root, &key, head, write)
                 }
                 None => write(),
             },

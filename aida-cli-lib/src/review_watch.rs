@@ -813,8 +813,6 @@ impl Store {
         let initialized = self.dir.read("initialized")?.is_some();
         let before = serde_json::to_vec(&state)?;
         let result = f(&mut state)?;
-        // A change seen only to be skipped leaves no durable entry, so state
-        // tracks reviewed/notified changes rather than every PR ever polled.
         // trace:TASK-1993 | ai:claude
         state.entries.retain(|_, e| !e.is_empty());
         validate_state(&state, &self.repository)?;
@@ -2335,12 +2333,20 @@ fn require_no_live_reviewer(root: &Path, key: &str, head: &str) -> Result<()> {
 const LIVE_REVIEW: &str = "head already has a live or unresolved reviewer";
 
 pub(crate) fn live_review_lease(root: &Path, key: &str, head: &str) -> Result<Option<String>> {
+    use crate::session_start::parse_review_scope;
+    let (_, number) = parse_review_scope(key).context("invalid reviewer scope")?;
+    if let Some(marker) =
+        crate::gate::review_marker::live_description_checked(root, number, Some(head))?
+    {
+        return Ok(Some(marker));
+    }
     let reader = crate::ownership::reader::LeaseReader::new(root);
     Ok(crate::leases::list_leases_strict_all(root)
         .map_err(anyhow::Error::msg)?
         .into_iter()
         .find(|lease| {
-            lease.scope.eq_ignore_ascii_case(key)
+            // Both spellings resolve to the origin's change in this checkout.
+            parse_review_scope(&lease.scope).is_some_and(|(_, n)| n == number)
                 && lease
                     .role
                     .as_deref()
@@ -3252,7 +3258,7 @@ fn read_review_project_config(root: &Path) -> Result<toml::Table> {
     toml::from_str(&text).with_context(|| format!("parse {}", path.display()))
 }
 
-fn resolve_max_rounds(root: &Path) -> Result<usize> {
+pub(crate) fn resolve_max_rounds(root: &Path) -> Result<usize> {
     let config = read_review_project_config(root)?;
     let Some(review) = config.get("review") else {
         return Ok(DEFAULT_MAX_ROUNDS);
@@ -5225,14 +5231,13 @@ fn parks(reason: &str) -> bool {
 }
 
 /// Record (or clear) why the current head is parked, for `aida awaiting`.
-/// The record keeps its first-seen time while the head stays parked, even
-/// as the reason changes (notified, update requested, routed), so `since`
-/// is since-parked; a steady skip writes no state.
+/// An empty diagnostic preserves the head’s first observation through capacity skips.
 // trace:BUG-2426 | ai:claude
 // trace:TASK-2813 | ai:claude
 fn record_skip(store: &Store, change: &forge::Change, reason: Option<&str>) -> Result<()> {
     let key = change.key();
     let line = reason.filter(|r| parks(r)).map(bounded_diagnostic);
+    let line = Some(line.unwrap_or_default());
     store.transaction(&key, |state| {
         let current = state.entries.get(&key).and_then(|e| e.skipped.as_ref());
         let same = match (current, line.as_deref()) {
@@ -5263,12 +5268,19 @@ fn record_skip(store: &Store, change: &forge::Change, reason: Option<&str>) -> R
 pub(crate) fn skipped_changes(
     root: &Path,
 ) -> Vec<(String, String, String, chrono::DateTime<chrono::Utc>)> {
-    let Some(state) = read_only_state(root) else {
-        return Vec::new();
-    };
-    state
-        .entries
+    observed_heads(root)
         .into_iter()
+        .filter(|(_, _, line, _)| !line.is_empty())
+        .collect()
+}
+
+// trace:BUG-2806 | ai:codex
+pub(crate) fn observed_heads(
+    root: &Path,
+) -> Vec<(String, String, String, chrono::DateTime<chrono::Utc>)> {
+    read_only_state(root)
+        .into_iter()
+        .flat_map(|state| state.entries)
         .filter_map(|(key, entry)| {
             let r = entry.skipped?;
             Some((key, r.head, r.line, r.checked_at))

@@ -374,7 +374,7 @@ fn review_watch_skips_manual_reviewer_only_at_the_same_head() {
     let path = crate::leases::lease_path(temp.path(), "abc123def456");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let lease = serde_json::json!({
-        "id": "abc123def456", "scope": "pr-1", "slug": "pr-1", "owner": "tester",
+        "id": "abc123def456", "scope": "pr-001", "slug": "pr-1", "owner": "tester",
         "worktree_path": temp.path(), "branch": "pr-1", "started_at": chrono::Utc::now(),
         "hostname": crate::coordination::hostname(), "role": "reviewer",
         "pid_namespace": crate::agent_registry::current_pid_namespace(),
@@ -689,6 +689,8 @@ deadline = time.monotonic() + 15
 while not (root / 'queue-release').exists():
     assert time.monotonic() < deadline, 'process barrier timed out'
     time.sleep(0.01)
+binary = os.environ["TEST_REVIEW_WORKER"]
+os.execv(binary, [binary, "--exact", "review_watch::tests::bug2806_publish_watcher_lease"])
 "#,
     );
     let mut command = Command::new(crate::aida_bin::current_executable_path().unwrap());
@@ -716,6 +718,7 @@ while not (root / 'queue-release').exists():
     ] {
         command.env(name, "unrelated-parent-context");
     }
+    command.env("TEST_REVIEW_WORKER", std::env::current_exe().unwrap());
     let mut child = command.spawn().unwrap();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
     while !root.join("queue-ready").exists() {
@@ -737,6 +740,7 @@ while not (root / 'queue-release').exists():
         select(&store, change, None, 2).unwrap(),
         Action::Skip(_)
     ));
+    assert!(with_reviewer_entry(root, &change.key(), &change.head, || Ok(())).is_err());
     at_barrier();
     std::fs::write(root.join("queue-release"), "continue").unwrap();
     while child.try_wait().unwrap().is_none() {
@@ -752,7 +756,34 @@ while not (root / 'queue-release').exists():
         store.load().unwrap().entries[&change.key()].attempts[0].phase,
         Phase::Completed
     );
+    assert_eq!(
+        crate::leases::list_leases_strict_all(root).unwrap().len(),
+        1
+    );
+    with_reviewer_entry(root, &change.key(), &change.head, || Ok(())).unwrap();
     std::fs::remove_file(ticket).unwrap();
+}
+
+// trace:BUG-2806 | ai:codex
+#[test]
+fn bug2806_publish_watcher_lease() {
+    if std::env::var_os("TEST_REVIEW_WORKER").is_none() {
+        return;
+    }
+    let head = std::env::var(WATCH_HEAD).unwrap();
+    let root = std::env::current_dir().unwrap();
+    let key = std::fs::read_to_string(root.join(".aida/task1993-process-ticket")).unwrap();
+    let (key, _) = key.split_once(':').unwrap();
+    let path = crate::leases::lease_path(&root, "abc123def456");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let lease = serde_json::json!({"id":"abc123def456","scope":key,"slug":"test","owner":"tester",
+        "worktree_path":root,"branch":"test","started_at":chrono::Utc::now(),"role":"reviewer",
+        "hostname":crate::coordination::hostname(),"pr_head_sha":head,"active_pid":std::process::id(),
+        "pid_namespace":crate::agent_registry::current_pid_namespace()});
+    with_reviewer_entry(&root, key, &head, || {
+        Ok(aida_core::write_atomic(&path, toml::to_string(&lease)?)?)
+    })
+    .unwrap();
 }
 
 // Exercise the production discovery/probe argv against fake forge CLIs and

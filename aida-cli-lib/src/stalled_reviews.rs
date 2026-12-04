@@ -125,7 +125,7 @@ fn scan_open(
     let lanes = ReworkLanes::load(root, &storage, &store)?;
     let now = DateTime::<Utc>::from(exec.clock().wall_now());
     let mut findings = Vec::new();
-    let parked = crate::review_watch::skipped_changes(root);
+    let observed = crate::review_watch::observed_heads(root);
     for pr in prs {
         let number = pr["number"].as_u64().context("PR number missing")?;
         let head = pr["headRefOid"]
@@ -147,16 +147,10 @@ fn scan_open(
             .any(|(_, record)| parse_ledger_record(record).is_some_and(at_head))
             && !read_recorded_verdict(root, &key).is_some_and(at_head)
         {
-            // PR updatedAt is a conservative bound: activity can make it newer
-            // than the push. An exact-head parking receipt can prove an earlier sighting.
-            let updated = pr["updatedAt"].as_str().context("PR updatedAt missing")?;
-            let mut since = DateTime::parse_from_rfc3339(updated)?.with_timezone(&Utc);
-            if let Some((_, _, _, seen)) = parked
+            let since = observed
                 .iter()
                 .find(|(id, sha, _, _)| id == &key && sha.eq_ignore_ascii_case(head))
-            {
-                since = since.min(*seen);
-            }
+                .map_or(now, |(_, _, _, seen)| *seen);
             if now - since >= threshold
                 && crate::review_watch::live_review_lease(root, &key, head)?.is_none()
             {

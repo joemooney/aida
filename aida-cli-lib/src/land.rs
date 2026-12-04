@@ -224,6 +224,7 @@ pub(crate) struct Rounds {
     /// A blocking verdict stands at the current content.
     pub at_content: bool,
     pub content_rounds: usize,
+    pub max_rounds: Option<usize>,
     /// When the newest blocking verdict at the current content was recorded.
     pub since: Option<String>,
 }
@@ -601,7 +602,9 @@ pub(crate) fn derive(pr: &Pr, evidence: &dyn Evidence) -> Row {
         Ok(rounds) => rounds,
         Err(why) => return unknown("review history", why),
     };
-    if rounds.content_rounds >= MAX_CONTENT_ROUNDS {
+    // trace:BUG-2806 | ai:codex
+    if rounds.at_content && rounds.content_rounds >= rounds.max_rounds.unwrap_or(MAX_CONTENT_ROUNDS)
+    {
         return row(
             State::Blocked,
             Action::AdvisorRuling,
@@ -1274,7 +1277,12 @@ impl Evidence for Live {
             number: pr.id,
         };
         let mut contents: BTreeSet<String> = BTreeSet::new();
-        let mut rounds = Rounds::default();
+        let mut rounds = Rounds {
+            max_rounds: Some(
+                crate::review_watch::resolve_max_rounds(&self.root).map_err(|e| e.to_string())?,
+            ),
+            ..Rounds::default()
+        };
         // The strict reader: a corrupt, unreadable or over-budget ledger is
         // an error here, never an empty history.
         for record in
