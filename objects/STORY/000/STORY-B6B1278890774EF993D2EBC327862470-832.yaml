@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-04T08:35:26.483222718Z
+modified_at: 2026-12-04T09:04:48.747054954Z
 req_type: Story
 tags:
 - agents
@@ -329,6 +329,19 @@ comments:
   modified_at: 2026-12-04T07:31:21.533057727Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2404c-eefd-7d90-8978-6eff71f9246f
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fcf16e76856a412e0d95344ce382c8699658358a, its merge-base diff against origin/main, and the uncommitted r4 continuation in aida-cli-lib/src/tests/bug_044_headless_background_tests.rs.
+
+    AC1 [evidence: behavioral-test] The exact cleanup-reporting test passed with rc=0. Its fixture creates the partial commit before vendor launch, seeds the salvage ref from the bare repo without refreshing the seat's tracking refs, and asserts local unpushed evidence before and after the run. It still checks lease release and cleanup refusal in independent fixtures. A separate Git probe confirmed the salvage tip matches seat HEAD and the original branch remains at base. The existing host-recorded clone test uses the shared test-runner lookup to re-exec the same harness. The raw executable lookup ratchet passed with rc=0 in both aida-ci-guards and aida-cli-lib, with no exemptions.
+
+    The continuation is limited to this test file. The refspec targets fixture data, both cleanup cases retain their assertions, and the patch changes no authority or production behavior. make check-ci-fast and git diff --check passed. Story-wide acceptance and full CI on the host-published head remain outside this continuation. The two older P2 findings remain deferred per the advisor.
+  created_at: 2026-12-04T09:04:48.747054954Z
+  modified_at: 2026-12-04T09:04:48.747054954Z
+  session_id: 01a240314409
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe

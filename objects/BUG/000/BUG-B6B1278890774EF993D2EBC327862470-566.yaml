@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T08:44:27.997042082Z
+modified_at: 2026-12-04T09:00:33.375265262Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -527,6 +527,12 @@ comments:
     Inventory and classifier checks passed on the seat tree. The native seat denied ORIG_HEAD.lock during the required merge. A read-only merge preview against origin/main c615344efc3 was conflict-free. The launcher validations are for the pre-merge seat tree; publication is blocked pending the host merge and gates on the integrated tree. Deferred review findings remain outside this advisor slice.
   created_at: 2026-12-04T08:37:40.409155149Z
   modified_at: 2026-12-04T08:37:40.409155149Z
+  session_id: 01a2402ba6b2
+- id: 01a24049-07b5-7973-b085-a37c753743d6
+  author: joe
+  content: 'Round 4 validation on e59d28e1dc2 plus the uncommitted fixups: dispatcher-to-worker exact test rc=0 (1 passed), exact landing-cap, stalled-review and same-head reviewer tests rc=0 (3 passed), make check-ci-fast rc=0 (48 gates passed). No timeout. The native seat could not merge origin/main c615344efc3; the blocked-dependency punt remains active for host merge and validation of the integrated tree before publication.'
+  created_at: 2026-12-04T09:00:33.375265262Z
+  modified_at: 2026-12-04T09:00:33.375265262Z
   session_id: 01a2402ba6b2
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
