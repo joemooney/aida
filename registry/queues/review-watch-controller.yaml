@@ -1,0 +1,8 @@
+- user_id: review-watch-controller
+  requirement_id: 01a24008-a702-7c42-8f98-844ec31ef6b8
+  position: 1000
+  added_by: review-watch-controller
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-04T08:11:41.244746544Z
+  for_role: reviewer
+  added_by_machine: imac
