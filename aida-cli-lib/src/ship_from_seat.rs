@@ -2208,7 +2208,10 @@ pub(crate) fn run_from_with_reconciliation(
                  work first; committed nothing"
             );
         } else {
-            match commit_planned(&plan, message, deps.commit)? {
+            let lease = seat_lease(&plan.seat)?;
+            let (_, note) = crate::lane_job::test_result(&main, &lease.id, None);
+            let message = pending_test_summary(message, &note);
+            match commit_planned(&plan, &message, deps.commit)? {
                 Some(tip) => eprintln!("  committed the seat's pending work as {tip} (hooks off)"),
                 None => eprintln!("  the seat had no pending work to commit"),
             }
@@ -2634,9 +2637,13 @@ fn finish_published(
     let forge = (deps.forge)(main);
     // Only a clean "no open change" opens one: a failed lookup could hide an
     // open PR, and opening another would duplicate it.
-    let pr = match forge.change_for_branch(branch) {
+    let change = match forge.change_for_branch(branch) {
         Ok(crate::forge::ChangeLookup::Found(change)) => {
             require_publication_branch(main, &seat.root, branch)?;
+            if pending_note.is_some() && change.id != 0 {
+                let head = forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
+                require_publication_change(branch, &head.head_ref, head.is_cross_repository)?;
+            }
             eprintln!("  found open PR-{} for branch {branch}", change.id);
             // Repair titles left by older rework publishers without overwriting
             // a descriptive title an author has already chosen.
@@ -2688,26 +2695,13 @@ fn finish_published(
             // trace:STORY-2492 | ai:claude — a rework push is a new head; its
             // author sessions travel with it so a remote re-review can publish.
             let message = git_text(main, &["log", "-1", "--format=%B", tip]).unwrap_or_default();
-            if let Some(note) = pending_note.filter(|_| change.id != 0) {
-                let updated =
-                    crate::forge::update_publication_body(main, change.id, branch, tip, |body| {
-                        (!body.lines().any(|line| line == note))
-                            .then(|| format!("{body}\n\n{note}"))
-                    });
-                if let Err(error) = updated {
-                    eprintln!(
-                        "  warning: could not add the lane test summary to PR-{}: {error:#}",
-                        change.id
-                    );
-                }
-            }
             crate::gate::review_publication::publish_change_authorship(
                 main,
                 crate::gate::ledger::ChangeKey::pr(change.id),
                 branch,
                 &crate::extract_spec_ids_from_commit(&message),
             );
-            change.id
+            change
         }
         Ok(crate::forge::ChangeLookup::NoChange) => open_seat_pr(
             &*forge,
@@ -2717,7 +2711,6 @@ fn finish_published(
             spec,
             tip,
             publication.completes,
-            pending_note,
         )?,
         Ok(other) => anyhow::bail!(
             "{branch} was pushed, but looking up its open PR failed ({}); no PR was opened. \
@@ -2731,6 +2724,14 @@ fn finish_published(
             )))
         }
     };
+    // trace:BUG-2821 | ai:codex
+    let pr = change.id;
+    if let Some(note) = pending_note.filter(|_| pr != 0) {
+        let comment = format!("Published commit `{tip}`. {note}");
+        forge
+            .comment(&change, &comment)
+            .context("pushed, but the PR test comment failed")?;
+    }
     (deps.after_open)(main, branch);
     // Dual-write, host side: the contained seat never writes `.aida/` itself
     // (A6); the host that verified and pushed its bundle records the
@@ -2823,8 +2824,7 @@ fn open_seat_pr(
     spec: &str,
     tip: &str,
     completes: bool,
-    pending_note: Option<&str>,
-) -> Result<u64> {
+) -> Result<crate::forge::ChangeRef> {
     let message = git_text(main, &["log", "-1", "--format=%B", tip])?;
     let subject = git_text(main, &["log", "-1", "--format=%s", tip])?;
     let title = publication_title(main, spec, &subject)?;
@@ -2843,10 +2843,7 @@ fn open_seat_pr(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
-    let mut body = seat_pr_body(&message, &seat_name);
-    if let Some(note) = pending_note.filter(|note| !body.lines().any(|line| line == *note)) {
-        body.push_str(&format!("\n\n{note}"));
-    }
+    let body = seat_pr_body(&message, &seat_name);
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.
@@ -2871,7 +2868,7 @@ fn open_seat_pr(
         crate::glyph(crate::glyphs::Glyph::Check).green(),
         change.id
     );
-    Ok(change.id)
+    Ok(change)
 }
 
 /// Recognize the old rework summary independently of AI attribution/scope.

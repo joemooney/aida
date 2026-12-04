@@ -6867,6 +6867,9 @@ pub(crate) fn orphan_pins(main: &Path) -> Vec<OrphanPin> {
 mod tests;
 
 #[cfg(test)]
+pub(crate) use tests::fixture as publication_fixture;
+
+#[cfg(test)]
 #[path = "tests/task_2053_seat_clone_lifecycle_tests.rs"]
 mod lifecycle_tests;
 

@@ -273,24 +273,36 @@ fn run_through(lane: &LaneJobs, j: &JobRequest) -> (i32, String) {
 #[cfg(unix)]
 #[test]
 fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() {
-    let tmp = tempfile::tempdir().unwrap();
     // trace:BUG-2821 | ai:codex
-    let mut lane = fixture_lane_named(tmp.path(), "tree-evidence-fixture");
-    lane.results = results_dir(&lane.seat, &lane.lease_id);
-    lane.prepare().unwrap();
-    crate::test_git::commit_fixture(&lane.seat);
-    std::fs::write(lane.seat.join(".git/info/exclude"), ".aida/\n").unwrap();
-    std::fs::write(lane.seat.join("new-source.rs"), "fn main() {}\n").unwrap();
-    let stage_and_commit = || {
-        assert!(crate::test_git::git_command()
-            .current_dir(&lane.seat)
-            .args(["add", "new-source.rs"])
-            .status()
-            .unwrap()
-            .success());
-        crate::test_git::commit_fixture(&lane.seat)
+    use crate::forge::{fake::RecordingForge, ChangeLookup, ChangeRef};
+    use crate::seat_clone::seat_publish_tests::{
+        git_ok, opts, seat_with_publication_pending, test_bundle, test_commit,
     };
-    let report = |tip: &str| test_result(&lane.seat, &lane.lease_id, Some(tip));
+    let fx = crate::seat_clone::publication_fixture();
+    let branch = "tree-evidence";
+    let lease = "c0ffee282100";
+    let clone = seat_with_publication_pending(&fx, branch, lease, branch);
+    let mut lane = fixture_lane(fx.root.as_path());
+    lane.seat = clone.clone();
+    lane.inbox = clone.join(INBOX_RELATIVE);
+    lane.results = results_dir(&fx.main, lease);
+    lane.lease_id = lease.into();
+    lane.prepare().unwrap();
+    std::fs::write(clone.join(".git/info/exclude"), ".aida/\n").unwrap();
+    let source = clone.join(format!("{branch}.txt"));
+    let fake = std::fs::read_to_string(&lane.program).unwrap();
+    let probe = format!(
+        "echo intermediate > '{0}'; cat {branch}.txt; echo pending > '{0}'",
+        source.display()
+    );
+    crate::test_exec::write_executable(
+        Path::new(&lane.program),
+        &fake.replace(
+            "echo \"test $filter ... ok\"",
+            &format!("{probe}; echo \"test $filter ... ok\""),
+        ),
+    );
+    let report = |tip: &str| test_result(&fx.main, lease, Some(tip));
     let runner = Runner::start(lane.clone());
 
     let mut pass = job(&[
@@ -308,17 +320,13 @@ fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() 
     let (rc, out) = run_through(&lane, &pass);
     assert_eq!(rc, 0, "{out}");
     assert!(out.contains("test result: ok"), "{out}");
-    // It ran in the seat, with the seat's target, the lane marker and the
-    // job's timeout.
-    assert!(
-        out.contains(&format!("cwd={}", lane.seat.display())),
-        "{out}"
-    );
+    assert!(out.lines().any(|line| line == "pending"), "{out}");
+    assert_eq!(std::fs::read_to_string(&source).unwrap(), "pending\n");
     assert!(
         out.contains("target=") && out.contains("seat-target"),
         "{out}"
     );
-    assert!(out.contains("lane=lease-fixture"), "{out}");
+    assert!(out.contains(&format!("lane={lease}")), "{out}");
     assert!(out.contains("timeout=900"), "{out}");
     // The output names the seed path and the cargo it resolved to.
     assert!(out.contains("lane job: seat target "), "{out}");
@@ -327,14 +335,16 @@ fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() 
         "{out}"
     );
 
-    let tip = stage_and_commit();
-    assert!(!report(&tip).0, "pass at the published tree");
-    std::fs::write(lane.seat.join("new-source.rs"), "fn main() { panic!() }\n").unwrap();
-    let edited_tip = stage_and_commit();
-    assert!(
-        report(&edited_tip).0,
-        "an added source file invalidates the pass"
-    );
+    let tip = test_commit(&fx.main, &clone, branch, "fix: passing (Refs BUG-1)")
+        .unwrap()
+        .unwrap();
+    let mut import = crate::test_git::git_command();
+    import
+        .current_dir(&fx.main)
+        .args(["fetch", clone.to_str().unwrap(), &tip]);
+    assert!(import.status().unwrap().success());
+    assert!(!report(&tip).0, "pass at the committed tree");
+    std::fs::write(&source, "edited\n").unwrap();
 
     let fail = job(&[
         "cargo",
@@ -354,18 +364,52 @@ fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() 
     let tally = runner.stop();
     assert_eq!(tally.completed.load(Ordering::Relaxed), 2);
     assert!(!tally.untested());
-    let (untested, note) = report(&tip);
-    assert!(
-        untested,
-        "a later failure overrides the earlier pass at this tree"
-    );
-    let message = crate::ship_from_seat::pending_test_summary("subject\n\nKey: value", &note);
-    assert!(message.ends_with("\n\nKey: value"));
-    assert!(crate::ship_from_seat::seat_pr_body(&message, "fixture")
-        .contains(&format!("Host committed pending work after the {note}.")));
-    assert!(note.starts_with("last targeted test failed: job ") && note.ends_with("rc=101"));
     let log = std::fs::read_to_string(lane.results.join("jobs.log")).unwrap();
-    assert_eq!(log.matches(" started: cargo test").count(), 2, "{log}");
+    let started: Vec<_> = log
+        .lines()
+        .filter_map(|line| line.split_once(" started: cargo test"))
+        .collect();
+    assert_eq!(started.len(), 2, "{log}");
+    let id = started[1].0.split_whitespace().last().unwrap();
+    let note = format!("last targeted test failed: job {id}, rc=101");
+    assert_eq!(report(&tip), (true, note.clone()));
+    let forge = RecordingForge {
+        open_for_branch: ChangeLookup::Found(ChangeRef {
+            id: 77,
+            url: "https://example.test/pull/77".into(),
+            branch: branch.into(),
+            base: "main".into(),
+            title: None,
+        }),
+        metadata_head: tip,
+        metadata_branch: branch.into(),
+        ..RecordingForge::new()
+    };
+    let mut options = opts(&clone, false, false);
+    options.commit_pending = Some("fix: edited (Refs BUG-1)\n\nKey: value".into());
+    crate::ship_from_seat::run_from(
+        &fx.main,
+        options,
+        &crate::ship_from_seat::Deps {
+            bundle: &test_bundle,
+            commit: &test_commit,
+            forge: &|_| Box::new(forge.clone()),
+            after_open: &|_, _| {},
+        },
+    )
+    .unwrap();
+    let published = git_ok(&fx.origin, &["rev-parse", &format!("refs/heads/{branch}")]);
+    let file = format!("{published}:{branch}.txt");
+    assert_eq!(git_ok(&fx.origin, &["show", &file]), "edited");
+    assert_eq!(report(&published), (true, note.clone()));
+    let marker = lane.results.join(UNTESTED_MARKER);
+    assert_eq!(std::fs::read_to_string(marker).unwrap(), "untested=true\n");
+    let message = git_ok(&fx.origin, &["log", "-1", "--format=%B", &published]);
+    assert!(message.ends_with("\n\nKey: value"));
+    assert!(message.contains(&note));
+    let comment =
+        format!("Published commit `{published}`. Host committed pending work after the {note}.");
+    assert_eq!(forge.commented(), vec![(77, comment)]);
 }
 
 #[cfg(unix)]

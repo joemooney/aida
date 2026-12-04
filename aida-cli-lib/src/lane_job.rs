@@ -887,17 +887,20 @@ fn is_oid(s: &str) -> bool {
     matches!(s.len(), 40 | 64) && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-// Stage the working files as publication would, in a disposable index and
-// object directory. Seed from the seat index to include force-added files.
-fn test_tree(lane: &LaneJobs) -> Option<(String, String)> {
-    let script = r#"export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+// trace:BUG-2821 | ai:codex
+// Commit the pending tree privately, then materialize its blobs outside the seat.
+fn freeze_test_tree(lane: &LaneJobs) -> Option<(tempfile::TempDir, String)> {
+    let script = r#"export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_NO_REPLACE_OBJECTS=1
+export GIT_ATTR_NOSYSTEM=1
+tmp=$1
 objects=$(git rev-parse --path-format=absolute --git-path objects)
 index=$(git rev-parse --path-format=absolute --git-path index)
+exclude=$(git rev-parse --path-format=absolute --git-path info/exclude)
 head=$(git rev-parse --verify HEAD)
-tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
-mkdir "$tmp/objects"
-export GIT_INDEX_FILE="$tmp/index" GIT_OBJECT_DIRECTORY="$tmp/objects"
+git init -q --bare --template= --object-format="$(git rev-parse --show-object-format)" "$tmp/git"
+mkdir "$tmp/source" "$tmp/git/info"
+if [ -f "$exclude" ]; then cp -- "$exclude" "$tmp/git/info/exclude"; fi
+export GIT_DIR="$tmp/git" GIT_WORK_TREE="$PWD" GIT_INDEX_FILE="$tmp/index"
 export GIT_ALTERNATE_OBJECT_DIRECTORIES="$objects"
 if [ -f "$index" ]; then cp -- "$index" "$GIT_INDEX_FILE"; else git read-tree "$head"; fi
 git ls-files -v > "$tmp/files"
@@ -905,29 +908,49 @@ if grep -q '^[a-zS] ' "$tmp/files"; then exit 1; fi
 git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c core.splitIndex=false add -A -- .
 git ls-files -s > "$tmp/files"
 if grep -q '^160000 ' "$tmp/files"; then exit 1; fi
-printf '%s\n' "$head"
-git write-tree"#;
+tree=$(git write-tree)
+commit=$(git -c user.name=AIDA -c user.email=aida@localhost commit-tree "$tree" -m 'Lane test snapshot')
+export GIT_WORK_TREE="$tmp/source"
+printf '%s\n' '* -text -eol -crlf -ident -filter -working-tree-encoding' > "$GIT_DIR/info/attributes"
+git read-tree "$commit"
+git checkout-index --all --prefix="$tmp/source/"
+git rev-parse "$commit^{tree}""#;
     use crate::session::lane_job_wrapped_program_and_args as wrap;
-    let args = vec!["-ec".into(), script.into()];
+    let scratch = tempfile::tempdir_in(&lane.results).ok()?;
+    let args = vec![
+        "-ec".into(),
+        script.into(),
+        "freeze-test-tree".into(),
+        scratch.path().to_str()?.into(),
+    ];
     let (program, args) = match lane.sandbox {
         #[cfg(test)]
         Sandbox::TestUnwrapped => ("sh".into(), args),
-        _ => wrap(&lane.seat, true, &[], "sh", args).ok()?,
+        _ => {
+            let os_wrap_on = lane.sandbox == Sandbox::BwrapDefaultOn
+                || crate::session::os_wrap_enabled(&lane.seat);
+            let (program, mut wrapped) =
+                wrap(&lane.seat, os_wrap_on, &[scratch.path().into()], "sh", args).ok()?;
+            let bind = seat_bind(&wrapped, &lane.seat)?;
+            wrapped[bind] = "--ro-bind".into();
+            (program, wrapped)
+        }
     };
     let mut cmd = lane_command(&program);
     cmd.current_dir(&lane.seat).args(args);
-    let out = crate::command_output_with_timeout(cmd, Duration::from_secs(15))?;
-    if !out.status.success() {
-        return None;
-    }
-    let output = std::str::from_utf8(&out.stdout).ok()?;
-    let (head, tree) = output.trim_end().split_once('\n')?;
-    (is_oid(head) && is_oid(tree)).then(|| (head.into(), tree.into()))
+    let out = crate::command_output_with_timeout(cmd, Duration::from_secs(60))?;
+    let tree = std::str::from_utf8(&out.stdout).ok()?.trim();
+    (out.status.success() && is_oid(tree)).then(|| (scratch, tree.into()))
+}
+
+fn seat_bind(args: &[String], seat: &Path) -> Option<usize> {
+    args.windows(3)
+        .position(|w| w[0] == "--bind" && w[1] == w[2] && seat.starts_with(Path::new(&w[1])))
 }
 
 fn record_test(lane: &LaneJobs, id: &str, rc: i32, tree: Option<&str>) {
     let path = lane.results.join(LAST_TEST);
-    let evidence = format!("{id} {rc} {}\n", tree.unwrap_or("-"));
+    let evidence = format!("{id} {rc} frozen:{}\n", tree.unwrap_or("-"));
     if aida_core::fs_atomic::write_atomic(&path, evidence).is_err() {
         let _ = std::fs::remove_file(path);
     }
@@ -953,7 +976,8 @@ pub(crate) fn test_result(main: &Path, lease: &str, tip: Option<&str>) -> (bool,
         )
         .ok()
     });
-    let untested = rc != 0 || !is_oid(tree) || published.as_deref() != Some(*tree);
+    let tree = tree.strip_prefix("frozen:").filter(|tree| is_oid(tree));
+    let untested = rc != 0 || tree.is_none() || published.as_deref() != tree;
     let failed = if rc == 0 { "" } else { " failed" };
     (
         untested,
@@ -1909,6 +1933,20 @@ fn run_one_authorized(
             ));
         }
     }
+    let freeze = test
+        && match lane.sandbox {
+            #[cfg(test)]
+            Sandbox::TestUnwrapped => lane.seat.join(".git").exists(),
+            _ => true,
+        };
+    let frozen = if freeze {
+        match freeze_test_tree(lane) {
+            Some(frozen) => Some(frozen),
+            None => return refuse("could not freeze the pending tree for the targeted test"),
+        }
+    } else {
+        None
+    };
     let (program, args, how_wrapped) = match lane.sandbox {
         // trace:BUG-2434 | ai:claude
         Sandbox::Bwrap | Sandbox::BwrapDefaultOn => {
@@ -1926,14 +1964,20 @@ fn run_one_authorized(
                     if fast_gate_job(&job) {
                         args = fast_gate_namespaces(args, &lane.seat, command_len);
                     }
+                    if let Some((snapshot, _)) = &frozen {
+                        let Some(bind) = seat_bind(&args, &lane.seat) else {
+                            return refuse("could not bind the frozen test tree");
+                        };
+                        args[bind] = "--ro-bind".into();
+                        args[bind + 1] = snapshot.path().join("source").display().to_string();
+                        if lane.target_dir().is_none() {
+                            env.insert("CARGO_TARGET_DIR".into(), "/tmp/aida-test-target".into());
+                        }
+                    }
                     if let Some(snapshot) = repair_snapshot {
                         // The one read-write `--bind` is the seat's project root
                         // (other writable paths use `--bind-try`). trace:TASK-3804 | ai:claude
-                        let Some(bind) = args.windows(3).position(|w| {
-                            w[0] == "--bind"
-                                && w[1] == w[2]
-                                && lane.seat.starts_with(Path::new(&w[1]))
-                        }) else {
+                        let Some(bind) = seat_bind(&args, &lane.seat) else {
                             return refuse("could not pin repair compile source read-only");
                         };
                         args[bind] = "--ro-bind".into();
@@ -2024,8 +2068,15 @@ fn run_one_authorized(
         Err(e) => return refuse(&format!("open the output: {e}")),
     };
     let mut cmd = lane_command(&program);
+    let cwd = match lane.sandbox {
+        #[cfg(test)]
+        Sandbox::TestUnwrapped if frozen.is_some() => {
+            frozen.as_ref().unwrap().0.path().join("source")
+        }
+        _ => lane.seat.clone(),
+    };
     cmd.args(&args)
-        .current_dir(&lane.seat)
+        .current_dir(cwd)
         .stdin(std::process::Stdio::null())
         .stdout(out)
         .stderr(err)
@@ -2044,7 +2095,6 @@ fn run_one_authorized(
         job.argv.join(" "),
         timeout.as_secs()
     ));
-    let tree = test.then(|| test_tree(lane)).flatten();
     let started = Instant::now();
     let mut child = match cmd.spawn() {
         Ok(child) => child,
@@ -2113,10 +2163,9 @@ fn run_one_authorized(
         }
     }
     if test {
-        let valid = rc == 0
-            && tree.is_some()
-            && std::fs::File::open(&out_file).is_ok_and(executed_tests)
-            && test_tree(lane) == tree;
+        let valid = how == "exited"
+            && (rc != 0 || std::fs::File::open(&out_file).is_ok_and(executed_tests));
+        let tree = &frozen;
         record_test(
             lane,
             id,
