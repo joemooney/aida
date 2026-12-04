@@ -12,10 +12,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-04T05:37:01.127630749Z
+modified_at: 2026-12-04T05:58:29.599637959Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
+- deferred-comment:finding-hash:8cb95a35
+- deferred-comment:finding-hash:b6184145
 - finding-hash:89a9a83e
 - from-review:BUG-2796
 - strict
@@ -355,6 +357,32 @@ comments:
   created_at: 2026-12-04T05:37:01.127630749Z
   modified_at: 2026-12-04T05:37:01.127630749Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23fa1-8165-7d02-a58f-2c011da3b6b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6184145
+
+    from-review:TASK-3717
+    Reviewed sha: bc9cda41ce1755d5d67f00599e578cd883629b61
+
+    aida-cli-lib/src/pr_train_journal.rs:275–280 now sends SIGKILL to any live same-group helper after an otherwise successful, uninterrupted pull. For example, a configured host post-merge hook can return after starting asynchronous follow-up work that inherits the process group. The code merge invokes host Git at aida-cli-lib/src/store_push_pull.rs:2881–2884, and main e818825acefa leaves such work running after a successful pull. Define the lifecycle for intentionally asynchronous hook work on normal return and cover that behavior.
+  created_at: 2026-12-04T05:57:58.757592277Z
+  modified_at: 2026-12-04T05:57:58.757592277Z
+  session_id: 01a23f97cfda
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23fa1-f9df-7f91-8115-bb382f43e239
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8cb95a35
+
+    from-review:TASK-3717
+    Reviewed sha: bc9cda41ce1755d5d67f00599e578cd883629b61
+
+    aida-cli-lib/src/tests/story_1690_train_tests.rs:7462–7465 creates 300 children without reaping them in the Python leader. On a runner with fewer than 300 available PID slots, zombies still count toward the limit, so os.fork raises EAGAIN and the regression fails before it can distinguish correct cleanup. The pinned base's fixture uses only a few processes. Move the large ready-reap sequence to deterministic test inputs or make the integration case resource-aware while preserving coverage.
+  created_at: 2026-12-04T05:58:29.599633770Z
+  modified_at: 2026-12-04T05:58:29.599633770Z
+  session_id: 01a23f97cfda
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
