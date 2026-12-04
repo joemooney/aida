@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-04T23:50:53.093569500Z
+modified_at: 2026-12-04T23:57:13.464308322Z
 req_type: Task
 tags:
 - merge-hold
@@ -135,6 +135,13 @@ comments:
   created_at: 2026-12-04T23:50:53.093562949Z
   modified_at: 2026-12-04T23:50:53.093562949Z
   session_id: 01a2430fe453
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2437e-0864-7031-9f37-0a609e3b66dc
+  author: joe
+  content: 'ADVISOR (12-04 23:58Z): #5146''s r2 @d0d890d is +131/-75, over the ≤120 cap. ACCEPTED as-is: the delta is confined to the two reviewer findings (an unconditional live-head lookup, plus the two repro tests, which were proven to fail on r1''s 1befab4), and 37/37 tests plus the CI guards and check-ci-fast all pass. Splitting a gate fix mid-review would cost more than it saves. The independent review proceeds.'
+  created_at: 2026-12-04T23:57:13.464308322Z
+  modified_at: 2026-12-04T23:57:13.464308322Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
