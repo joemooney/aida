@@ -1696,7 +1696,7 @@ fn story_3134_bwrap_native_outage_settles_a_host_recorded_clone() {
         .unwrap();
         return;
     }
-    if crate::test_env::run_path_isolated_bwrap_fixture_test() {
+    if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() {
         return;
     }
     assert_eq!(
