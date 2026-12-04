@@ -16,10 +16,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-04T13:22:57.698523009Z
+modified_at: 2026-12-04T13:24:29.574328019Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c1cc3af5
+- operator-held
 relationships:
 - rel_type:
     custom: implemented-by
@@ -435,6 +436,16 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2413a-c4d8-7710-960b-df18065b5041
+  author: joe
+  timestamp: 2026-12-04T13:25:00.248323662Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-04T13:24:29.574328019Z
+deferred_until: manual:joe
+deferred_reason: 'final round CR: 2 diagnostic-timing edge cases; recommend accept-with-follow-up'
 execution_mode: drain
 filed_at:
   code_sha: 55c423da495e3e5e20bbd70ee0bf939974986da0
