@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
 
   aida-cli-lib/src/admission_owner.rs tests: three new tests depend on sub-second scheduling margins and can fail on a loaded full-suite shard. bug2703_one_second_bound_acquires_a_holder_released_after_registration requires the whole acquisition inside a 1 s bound after a helper thread polls for the intent, sleeps 150 ms and drops the claim; bug2703_registration_wait_does_not_extend_the_bound relies on 300 ms and 500 ms windows around a 3 s deadline; bug2703_one_second_bound_refusal_names_the_current_holder shares the 1 s bound. The CI run at this head was the fast tier (test shards skipped), so none of these has run in CI yet. Widen the margins (a longer bound with the same proportions) or make the handoff event-driven.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T15:32:32.311466289Z
+modified_at: 2026-12-04T15:34:47.749543703Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -266,6 +266,13 @@ comments:
   modified_at: 2026-12-04T15:32:32.311466289Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a241b1-98c5-7301-9ded-b4af70b849d6
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3211 — PARTIAL. Round 1 request changes. Reviewed the complete landed diff from protected main 7b04ed9fccd9520a88d5c713fefc46d48ad3374b to tree e235b790d524ac552c1edfe95d7a19aec5143951 and attributed all hunks against merge base 55f63f3800861fee8b80ae3046c104290baf7fbf. The head is 277 commits behind. Main changed other code in admission_owner.rs, including manual train admission. Both test coverage regressions reproduce by source comparison on the pinned landed tree and do not depend on differences in those intervening changes. The production ship route and retry logic match pinned main.. It was punted on: blocked-dependency: The brief requires a fresh branch from main. This native seat has read-only Git metadata and its host publication lane is bound to the previously pushed task-b6b1278890774ef993d2ebc327862470-1190 branch at d7b559f9c47a. The test-only edits are ready and left uncommitted. Formatting passed, each of the three named tests passed 5/5, all 51 CI guard tests passed, and make check-ci-fast exited 0. Host publication requires a new branch from main. The patch against pinned origin/main is /tmp/task-3211.1QYYUN/main.patch and the draft PR body is /tmp/task-3211.1QYYUN/pr-body.md. The new PR head requires independent strict review.. No triage reason was given.'
+  created_at: 2026-12-04T15:34:47.749539761Z
+  modified_at: 2026-12-04T15:34:47.749539761Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
   author: joe
@@ -384,6 +391,15 @@ history:
   session_id: 01a241a9216b
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a241b1-98c5-7301-9ded-b498e3179fe3
+  author: joe
+  timestamp: 2026-12-04T15:34:47.749521333Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
@@ -393,31 +409,3 @@ filed_at:
   aida_build_sha: 29e77b85236
   vendor: claude
   session: 01a1fb77a5cf
-attention_reason:
-  category: blocked-dependency
-  detail: The brief requires a fresh branch from main. This native seat has read-only Git metadata and its host publication lane is bound to the previously pushed task-b6b1278890774ef993d2ebc327862470-1190 branch at d7b559f9c47a. The test-only edits are ready and left uncommitted. Formatting passed, each of the three named tests passed 5/5, all 51 CI guard tests passed, and make check-ci-fast exited 0. Host publication requires a new branch from main. The patch against pinned origin/main is /tmp/task-3211.1QYYUN/main.patch and the draft PR body is /tmp/task-3211.1QYYUN/pr-body.md. The new PR head requires independent strict review.
-  raised_by: implementer
-  raised_at: 2026-12-04T14:44:17.945878478Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3211 — PARTIAL. Round 1 request changes. Reviewed the complete landed diff from protected main 7b04ed9fccd9520a88d5c713fefc46d48ad3374b to tree e235b790d524ac552c1edfe95d7a19aec5143951 and attributed all hunks against merge base 55f63f3800861fee8b80ae3046c104290baf7fbf. The head is 277 commits behind. Main changed other code in admission_owner.rs, including manual train admission. Both test coverage regressions reproduce by source comparison on the pinned landed tree and do not depend on differences in those intervening changes. The production ship route and retry logic match pinned main.
-
-    Worksheet acceptance walk. The generated worksheet lists one completing spec with no formal Acceptance or Verify section. These rows come from the description and binding December 1 brief, with the December 4 override.
-
-    - Widen the handoff scheduling windows — verified by source inspection of the staged fixture (1 s to 10 s wait, 150 ms to 1.5 s release, 10 s to 19 s watchdog) and five passing author-run iterations.
-    - Widen the changed-holder refusal windows — verified by source inspection (1 s to 10 s wait, 15 s to 24 s ceiling, preserving 14 s headroom) and five passing author-run iterations.
-    - Widen the serializer/deadline windows proportionally — verified by source inspection (3 s to 18 s bound, 300 ms to 1.8 s before, 500 ms to 3 s after) and five passing author-run iterations.
-    - Limit the patch to test timing and preserve the existing regression checks — unverified. The diff preserves production text, test names and assertion structure, but loses one-second behavior and weakens detection of post-registration deadline overruns. See findings 1 and 2.
-    - List each test's old and new margins in the published PR body — unverified. The exact-head forge body lacks the table. See finding 3.
-    - Run the three targeted tests five times and provide the pass counts — verified by the five lane logs (3/3 each, 15/15 total) and the counts in the implementer handoff. The counts are absent from the published PR body.
-    - Author validation (format, CI guard library, and fast gate) — verified by the recorded author formatting result, the 51 passing source guard tests in j20261204T135747311-2-0, the author-reported zero exit for fast-gate job j20261204T135926995-2-0, and the exact-head successful GitHub fast gates. The targeted runs are author-lane evidence, with a handoff source snapshot matching the landed admission_owner.rs byte for byte. No local Cargo or tests were run during review.
-
-    F1 and F2 are blocking ADR-76 test evidence regressions. F3 is a missing claimed deliverable. Advisor follow-up for TASK-3211 if handled separately from F2: also require evidence that intent registration completed, for example a post-registration observation and a refusal naming the shared holder. The consumed BEFORE_INTENT hook can also be followed by serializer timeout, which satisfies the generic busy and bound-text assertions on both pinned main and the landed tree. This pre-existing limitation does not independently block this PR.
-
-    Exact-head FULL CI run 47362968410 was still running at review time. CLI, rest and contracts lanes had passed. The two library shards and gates were pending. The findings are based on source and the published PR body.
-  recovery_hint: address the review findings, move TASK-3211 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T15:31:04.099501233Z
