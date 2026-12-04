@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-04T12:00:18.145709807Z
+modified_at: 2026-12-04T12:44:17.494108629Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -276,6 +276,19 @@ comments:
   modified_at: 2026-12-04T11:48:49.781237221Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24115-f140-7521-a7d0-1b6bec794feb
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3d830ca554c3d920def0b0a48b4fe55d38ca3bce. Reviewed the merge-base diff from origin/main and the native seat patch against HEAD, with no untracked additions. Final patch hash d221e85b43bb591974a0afe0ec560b74806b6b30.
+
+    - AC1 [evidence: behavioral-test] expires discovery at the remote-default-branch transition. `expired_discovery_transition_records_the_default_branch_once` verifies the transition refuses and cleanup emits a single record for that phase (`pr_train_check.rs:425`, `:443`).
+    - AC2 [evidence: behavioral-test] closes the last gate at the return timestamp and uses that timestamp for both deadline attribution and member admission. `expiration_during_timing_collection_keeps_the_completed_gate_verdict` covers expiry before instrumentation collection, while `culprit_ledger_read_owns_the_deadline` and `task_3792_train_check_bounds_discovery_and_member_subprocesses` cover in-flight expiry and per-PR refusal reasons (`pr_train.rs:2139`, `pr_train_check.rs:534`).
+    - Probes 1–2 checked phase tokens and the existing debug flag and output syntax. Probe 3 checked zero budget, one completed PR, duplicates and later unchecked PRs. Probe 4 checked discovery expiry and expiry after the member gate returned. Probe 5 checked that report admission remains read-only, an over-budget member and an unbuilt stack refuse eligibility, and the report grants no authority. The existing refusal and read-only tests passed. The two timing defects were fixed and no further actionable findings surfaced in the reviewed scope.
+    - iMac gates passed. `story_2824_train_check` ran 22 tests, `pr_train::check::` ran 7, and `make check-ci-fast` passed 48 gates. Each exited 0. The targeted jobs used AIDA_CARGO_TIMEOUT=2400. The launcher flagged the dependency seed overlay as stale after the test runs. The final aida-cli-lib build compiled from this seat and executed both new tests successfully. Hosted fast CI was green at the previous PR head b90fb8cce5fb. The final patch is awaiting host publication and hosted CI.
+  created_at: 2026-12-04T12:44:17.494108629Z
+  modified_at: 2026-12-04T12:44:17.494108629Z
+  session_id: 01a240ec6f88
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
   author: joe
