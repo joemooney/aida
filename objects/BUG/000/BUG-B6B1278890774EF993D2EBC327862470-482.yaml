@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-04T17:43:02.985245607Z
+modified_at: 2026-12-04T17:44:56.476810160Z
 req_type: Bug
 tags:
 - recovery
@@ -265,6 +265,13 @@ comments:
   created_at: 2026-12-04T17:43:02.985240650Z
   modified_at: 2026-12-04T17:43:02.985240650Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24229-7bb3-7870-a1e7-5de3529c1897
+  author: joe
+  content: 'ADVISOR (12-04 17:46Z): PARKED. Admission is refused by a stale work-node shared claim (host disrad-dvp98b3puw, lease 01a2073cf54a), the same blocker as TASK-3855. No supported heal exists for foreign-host claims; it needs Joe (see BUG-2814).'
+  created_at: 2026-12-04T17:44:56.476810160Z
+  modified_at: 2026-12-04T17:44:56.476810160Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2063b-fe70-76a3-b92f-fa82ee901b7f
