@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-579
 agreed_id: BUG-2821
 title: Lane reports untested=false although its last targeted cargo test at the published tree failed (rc=101); host then commits and publishes the pending work
 description: 'Evidence: #5039 BUG-2804 final round, lane log .aida/tmp/lanes/BUG-2804-final2.log, attempt 3f5935af. Lane jobs: seat_publish_tests rc=0 at 02:57 and 03:17 (BEFORE the new test file existed); then ''cargo test -p aida-cli-lib --lib -- bug_2804_ship_from_seat_tracking_base_cannot_exempt_post_launch_trailers'' exited rc=101 after 717s (log :479). The agent session then ended. The host committed the pending work as fa7c911d187 (''committed the work lane ... left pending''), ran the fast gate (make check-ci-fast, rc=0, which does not build lib tests), and reported ''pushed ... untested=false''. The independent review found that the new tests do not compile (bug_2804_ship_from_seat_tests.rs:97/:166 call private seat_clone::rework_pin_ref). So the untested flag appears to count ANY earlier successful test job in the attempt, not a passing test run at the final published tree. Acceptance: (AC1) untested=false only when a test job that exited 0 ran against the exact tree being published (same HEAD / no later source edits); a later failing job (rc!=0) or source edits after the last pass yield untested=true and name the failing job. (AC2) when the host commits work a lane left pending after a failed test job, the publication summary and PR body say the last targeted test failed (job id + rc). (AC3) a regression test covers: pass, then edit, then fail, then publish → untested=true. Filed by product at the advisor''s request (12-03 21:35 MST).'
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T10:57:24.240379417Z
+modified_at: 2026-12-04T10:57:38.682993003Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -273,6 +273,13 @@ comments:
   modified_at: 2026-12-04T10:57:24.240376171Z
   session_id: 01a240ad2c32
   harness_version: 2.1.335 (Claude Code)
+- id: 01a240b3-dc57-74d3-9af8-588df00a0e79
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-04T10:57:38.903563544Z
+  modified_at: 2026-12-04T10:57:38.903563544Z
+  session_id: 01a240ad2c32
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
@@ -368,6 +375,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a240b3-dc57-74d3-9af8-587531d7dc7a
+  author: aida-orchestrator
+  timestamp: 2026-12-04T10:57:38.903557580Z
+  session_id: 01a240ad2c32
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: e818825acefad35f04e906f040fe0a4afcf2fa36
   branch: main
@@ -377,3 +393,24 @@ filed_at:
   vendor: claude
   session: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Full sweep of completing BUG-2821 (origin BUG-b6b1278890774ef993d2ebc327862470-579). The generated worksheet directs review against the description, which enumerates AC1–AC3. I read all 769 lines of the supplied diff, verified its SHA-256 against git diff, and matched landed tree 7eb01234b34d2b972c0bb3ebdfd16596e6cff33e to the original PR head tree. The merge base is the pinned protected main c615344efc3e872f0ddff56292232284316b1b55. I applied the advisor's recorded AC2 clarification permitting a SHA-bound PR comment. Exact-head CI was pending with no failures observed. Local builds and tests were outside this review's authorization. The earlier unqualified PR-body update has been replaced by a SHA-bound comment.
+
+    AC1 — unverified. The edited-tree fixture verifies the last failure supersedes a prior pass, and checks a pass on a matching tree. Both the fixture and the Codex tool-shell control select TestUnwrapped, leaving the new production mount boundary unverified. The known self-published object-resolution and refusal-label follow-ups also remain.
+    AC2 — unverified. The direct existing-PR fixture and happy-path source show the job ID and rc in the commit, push summary and SHA-bound comment. The new forge annotation can abort after the push, and a retry on an already reconciled tip can lose the required note.
+    AC3 — verified by the reported passing lane job j20261204T100120315-21-0 for cargo test -p aida-cli-lib --lib fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail. The implementer recorded the round-two diff SHA-256 c8021b2b87890d79961f1ad62f6e547a0ef8ebd469c2a8b4bb966fda05be162e, which matches the final commit delta. The fixture checks the edited file at the origin tip and untested=true on disk with the failed job ID and rc.
+
+    1. [unmet-claimed-ac] AC2 requires that after a failed targeted test the host publication summary and PR notice name the failure job and rc. In ship_from_seat.rs:2643–2645 and :2729–2739, the new metadata read and comment are fatal after Git push and PR lookup or creation have succeeded. For a host-committed rc=101 publication to an existing PR with an aligned title, a transient metadata or comment error skips after_open and the ownership handoff, and publish_queue_exit_recorded cannot reach fast-gate settlement. Pinned main completed those operations without the extra comment dependency. Keep the ownership validation, settle the confirmed publication, and make annotation failure explicit and recoverable by PR and published SHA. A routine retry currently also posts another copy if the original comment succeeded. Cover rejected and ambiguous comment delivery.
+    2. [unmet-claimed-ac] AC2 requires the SHA-bound PR notice to say the last targeted test failed (job ID and rc). In ship_from_seat.rs:2363–2375, the pending commit is read at tip^1 only when this invocation created a reconciliation merge. If a host commits pending work after rc=101, reconciles a diverged PR, and the push or post-push comment fails, a retry with the generated merge already in the seat leaves merged=false. The merge has no failure-note body. The retry can publish successfully without the required PR comment even when the receipt still exists. A reset or replacement of last-test also loses a previously captured failure. Resolve the underlying pending publication from durable evidence on retries, using the existing reconciliation-aware first-parent boundary or equivalent, and exercise a retry with the merge already present. Main has no test notice on this path, so the defect is the new code missing its claimed acceptance.
+    3. [untested-path] ADR-76: the new authority-sensitive source boundary is untested. lane_job.rs:926–936 freezes the seat via a read-only bind with private scratch writable, and :1967–1975 substitutes the snapshot for the production seat mount. Both the edited-tree fixture and the reported Codex tool-shell test use TestUnwrapped, where Rust only changes cwd. The existing real Bubblewrap allowlist fixture builds unchanged argv directly and never exercises those new rewrites. Main has no snapshot mount path, so this gap is introduced here. Add a production-path fixture that proves the test sees the frozen inputs under the seat path, the mounted source is read-only, and the designated Cargo target is still writable. The fixture should fail if the source substitution or read-only mount is removed.
+    4. [p2] Previously deferred on BUG-2821 as d5f298b6 and still present. lane_job.rs:1887–1894 records an unparseable inbox request as a test and replaces the latest real test receipt with a refusal. At :979–984 even a refusal or stopped job is rendered as a test failure. After a real rc=101 test, an unrelated malformed request can replace the correct job ID and cause ship_from_seat.rs:621–630 to put a false test outcome in the commit and PR comment. Pinned main reports the refusal as a refusal. Preserve the real result and distinguish incomplete execution from a Cargo exit.
+    5. [p2] Previously deferred on BUG-2821 as b253dba7 and still present. lane_job.rs:972–978 resolves the confirmed pushed tip only in the host object database. A self-publishing seat can pass on the exact pushed tree and exit nonzero after its push. mark_done_after_self_published_round returns before importing the tip on a failed exit, so standalone_implementer.rs:2161–2162 reports untested=true if the host has never fetched the object. Pinned main credited the completed test without a host import. Resolve tree identity through a pinned authorized read independently of Done promotion.
+    6. [p2] The production snapshot drops workspace services ordinary lane tests previously had. lane_job.rs:913–916 materializes only tracked files, and :1967–1975 mounts them read-only. The non-skipping AIDA test contained_ci_fix_on_codex_is_refused_before_launch creates a temp directory in CARGO_MANIFEST_DIR at bug_2133_contained_drain_children_tests.rs:370–374 and :472–474. In a production targeted job it fails during fixture setup on the read-only source. The build script at aida-cli-lib/build_git_stamp.rs:8–19 also loses Git HEAD because the private Git repository is never mounted for the test. Pinned main runs targeted jobs in the writable seat checkout with its Git metadata. Give the affected fixtures a permitted scratch directory and provide pinned, read-only Git metadata where test behavior depends on Git, without reopening the live source.
+    7. [p2] Native headless drain emits an incorrect result before the host push. session/headless.rs:2282–2290 compares against seat.pushed_head and prints the same untested warning used for final publication. But host publication runs later at :2199–2219. With a passing targeted test on the tree the host is about to publish, the output first claims the push reaches CI untested and then reports untested=false for the identical published tree. Pinned main did not emit the early untested warning after a completed local test. Emit a single authoritative result after choosing the actual publication tip, and keep pre-publication evidence clearly labeled if displayed.
+  recovery_hint: address the review findings, move BUG-2821 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-04T10:57:38.682993003Z
