@@ -14,11 +14,3 @@
   added_at: 2026-12-04T09:26:35.353967088Z
   for_role: reviewer
   added_by_machine: imac
-- user_id: review-watch-controller
-  requirement_id: 01a23eec-c2e3-7eb2-81ef-3511db7b7321
-  position: 3000
-  added_by: review-watch-controller
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-04T10:01:35.927640858Z
-  for_role: reviewer
-  added_by_machine: imac
