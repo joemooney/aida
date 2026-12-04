@@ -1,0 +1,27 @@
+id: 01a23ee0-99f5-7b30-82ec-205f25404b19
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-578
+agreed_id: BUG-2818
+title: 'aida pull: store phase loops at 100% CPU under the store write lock (90+ min, ~130 GB re-read of coordination/leases and .aida/sessions)'
+description: |-
+  Seen 2026-12-03 on the iMac primary.
+  - Train 4964's post-landing pull timed out at 600s, and a manual pull was killed at 900s.
+  - A third pull with no timeout logged two 'merge-gate: skipped N agreed-id candidate(s)' lines, then nothing for 70+ min while holding .aida-store/.aida/store-write.lock: 99% CPU, ~67k syscalls/s, rchar ~130 GB with read_bytes 0, and fds open on .aida-store/coordination/leases (151 work-host lease files) and .aida/sessions. That looks like a loop rescanning leases.
+  - It was killed with SIGTERM, leaving 213 gated files uncommitted in .aida-store.
+  - Impact: every other seat's store write (auto-queue-review, review record, aida add, launches) timed out for 90 min.
+  Expected: the store phase finishes in seconds, or the lease scan is bounded, and the lock is not held across unbounded work.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-04T02:27:16.597538311Z
+modified_at: 2026-12-04T02:27:16.597538311Z
+req_type: Bug
+filed_at:
+  code_sha: f313a2d76717e7a6e50793e23ed81bae61d52959
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f313a2d7671
+  vendor: claude
+  session: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
