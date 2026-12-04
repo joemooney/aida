@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-04T20:28:53.423612887Z
+modified_at: 2026-12-04T20:30:03.940761672Z
 req_type: Task
 tags:
 - merge-hold
@@ -66,6 +66,16 @@ comments:
   created_at: 2026-12-04T20:28:53.720633895Z
   modified_at: 2026-12-04T20:28:53.720633895Z
   session_id: 01a242bb170f
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a242c0-69f5-7eb1-ae19-565e17146990
+  author: joe
+  content: |-
+    ADVISOR RULING r1→r2 (12-04 20:31Z, #5146 @1befab4): 2 blocking unmet-AC findings with the same root cause. The new live-head lookup is still GATED on conditions derived from local refs or the hold's own body (rework_hold_release.rs:725-742, 1364-1385, 1417-1422), so a stale local tracking ref or an unsigned PR-key body skips it.
+    r2: make the live-head approval lookup UNCONDITIONAL. Resolve the forge's live head first, then check approvals at that head under BOTH the PR key and each covered spec/change key, and release on any authorized approval at the live head. Only if none exists, fall back to the existing wrong-head path. Add the reviewer's two repros as tests: (a) the local tracking ref stale at H-1 with a signed refusal there, while the forge is at H1 with a change-key approval; (b) an older PR-key approval plus a newer covered-spec approval at the live head.
+    Claude lane (gate path); cap ≤120; 2400s (a timeout = FAIL); check-ci-fast rc=0.
+  created_at: 2026-12-04T20:30:03.940761672Z
+  modified_at: 2026-12-04T20:30:03.940761672Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
