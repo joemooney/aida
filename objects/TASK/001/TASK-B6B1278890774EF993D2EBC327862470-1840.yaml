@@ -12,10 +12,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-04T00:29:18.301122413Z
+modified_at: 2026-12-04T03:01:14.973784633Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
+- deferred-comment:finding-hash:e4d132bb
 - finding-hash:a560d881
 - from-review:TASK-3885
 relationships:
@@ -392,6 +393,19 @@ comments:
   created_at: 2026-12-04T00:29:18.301115345Z
   modified_at: 2026-12-04T00:29:18.301115345Z
   session_id: 01a23e5e00b2
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23eff-b45d-7830-a3f1-35d1490fd712
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4d132bb
+
+    from-review:TASK-3743
+    Reviewed sha: 68cab56debf8714c58b2eb09a6f6b45f0c8ae7a6
+
+    TASK-3743 — Locked cover validation considers only the first provisional anchor. Put a Done spec A with a recent completing candidate and an unchecked criterion first in a Done review story's implements list, followed by B, which is already Completed. With the review's own merge outside the scan window, `db_reconcile.rs:1093–1117` selects A and stops. The lock check at 1383–1388 rejects A after its checkbox veto and never considers B, so live pull leaves the review story Done even though another covered spec supplies valid completion evidence. Re-evaluate the eligible anchors under the lock and derive the SHA from one that actually supports the completion.
+  created_at: 2026-12-04T03:01:14.973772228Z
+  modified_at: 2026-12-04T03:01:14.973772228Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
