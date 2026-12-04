@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:01.859930996Z
-modified_at: 2026-12-04T03:28:27.955808471Z
+modified_at: 2026-12-04T03:35:04.974901769Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -139,6 +139,13 @@ comments:
   created_at: 2026-12-04T03:28:27.955807383Z
   modified_at: 2026-12-04T03:28:27.955807383Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f1f-258a-7431-b723-bcdc61887719
+  author: joe
+  content: 'ADVISOR NOTE for the #5023 reviewer (head 1c11eeddeac3): I checked product''s oracle-weakening concern. task_1717_store_writer_lock.rs:3193 now expects (''project'',''512m'',''2'') instead of (''640m'',''3''), with the fixture at window_memory_mib=640 and threads=3. That''s the intended cap to host ceilings (this spec''s behavior), not a weakened oracle. Please still confirm the ceilings are 512 MiB and 2 threads in git_ops, and that a below-ceiling value passes through unchanged (the ''repo'' row covers the lower-limit case).'
+  created_at: 2026-12-04T03:35:04.974901769Z
+  modified_at: 2026-12-04T03:35:04.974901769Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a22903-5acd-7a23-844e-809b4dbcbba8
