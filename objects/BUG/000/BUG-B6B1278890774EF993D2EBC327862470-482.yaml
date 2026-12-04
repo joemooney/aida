@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-11-24T14:26:51.099715741Z
+modified_at: 2026-12-04T16:57:54.908683500Z
 req_type: Bug
 tags:
 - recovery
@@ -252,6 +252,13 @@ comments:
   content: 'PARKED (advisor-122 2026-11-24 07:30): #4402 closed unmerged after 5 rounds (branch kept). Re-specced as two strict slices: BUG-2747 (ancestry exemption) and BUG-2748 (partial receipt fails closed).'
   created_at: 2026-11-24T14:26:51.099715741Z
   modified_at: 2026-11-24T14:26:51.099715741Z
+- id: 01a241fe-82cf-7cc0-82ed-de62447c2d06
+  author: joe
+  content: 'ADVISOR WIP OVERRIDE (12-04 16:58Z): --over-wip AUTHORIZED for this spec only, to start once #5141 (BUG-2715, same ownership reader) has landed. Its train started 09:52. Attempt liveness must come only from evidence bound to that attempt, never from a cwd match on the primary. Claude lane (trust boundary), cap ≤150; 2400s (a timeout = FAIL); check-ci-fast rc=0.'
+  created_at: 2026-12-04T16:57:54.908683500Z
+  modified_at: 2026-12-04T16:57:54.908683500Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2063b-fe70-76a3-b92f-fa82ee901b7f
   author: aida-session-start
