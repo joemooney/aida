@@ -659,7 +659,10 @@ esac
         all_unchecked(stall, &rows);
         // trace:BUG-2813 | ai:codex
         if stall == "labels" {
-            assert!(render_text(base.as_deref(), &rows).contains("ran out during hold-labels"));
+            let first = "not checked: the time budget ran out during hold-labels";
+            let second = "not checked: budget exhausted before this PR";
+            assert_eq!(rows[0].reason.as_deref(), Some(first));
+            assert_eq!(rows[1].reason.as_deref(), Some(second));
         }
         if timeout.is_zero() {
             assert!(!r.join("child-base").exists());

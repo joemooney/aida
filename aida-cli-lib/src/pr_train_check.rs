@@ -447,6 +447,8 @@ fn collect_before_deadline(
     let mut base = None;
     let mut probes = std::collections::BTreeMap::new();
     let mut candidates = (!opts.all_open).then(|| opts.prs.to_vec());
+    let mut last_pr = None;
+    let mut stack_started = false;
     let result: Result<Vec<Row>> = (|| {
         anyhow::ensure!(!expired(), "train discovery timed out");
         let (project_root, main_worktree) = roots()?;
@@ -482,6 +484,7 @@ fn collect_before_deadline(
             .context("open PR discovery is incomplete")?;
         log(phase.get(), started.get().elapsed());
         let mut rows = check_all(ids, expired, |pr| {
+            last_pr = Some(pr);
             phase.set("train ownership");
             let start = Instant::now();
             reset_gate_steps();
@@ -516,7 +519,8 @@ fn collect_before_deadline(
         });
         // The report stacks; the next-actor probe judges each PR alone.
         // trace:TASK-3964 | ai:claude
-        if !observe_actors {
+        if !observe_actors && !expired() {
+            stack_started = true;
             let start = Instant::now();
             stack_report(main_worktree, base, &mut rows, load_human_gates_at);
             log("git stack build", start.elapsed());
@@ -545,7 +549,14 @@ fn collect_before_deadline(
         other => other?,
     };
     for row in &mut rows {
-        if row.evidence == Evidence::NotChecked {
+        if !observe_actors && !stack_started && row.eligible {
+            let why = "not stacked: budget exhausted before git stack build".into();
+            *row = stacked_row(row.pr, why, Evidence::NotChecked);
+        } else if row.evidence == Evidence::NotChecked {
+            if row.gate.is_none() && !discovery_expired && last_pr != Some(row.pr) {
+                row.reason = Some("not checked: budget exhausted before this PR".into());
+                continue;
+            }
             let step = row.gate.map_or(phase.get(), |_| "git stack build");
             if let Some(reason) = &mut row.reason {
                 reason.push_str(&format!(" during {step}"));
