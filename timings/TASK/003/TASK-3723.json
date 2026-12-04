@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3723",
+  "publishes": [
+    {
+      "at": "2026-12-04T18:55:10.346483384Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-04T14:34:35.502839736Z",
+      "spec": "TASK-3723",
+      "seat": "product",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "34 changes are open and the limit is 10; TASK-3723 is started anyway (--over-wip)",
+        "actor": "claude-product-19"
+      }
+    },
+    {
+      "ts": "2026-12-04T15:30:54.351981188Z",
+      "spec": "TASK-3723",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5138,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "2a943872fdb6b0fc53913328ba6095272f024326"
+      }
+    },
+    {
+      "ts": "2026-12-04T15:31:47.848641176Z",
+      "spec": "TASK-3723",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3723 — REQUEST CHANGES. Reviewed the complete landed diff on protected main 7b04ed9fccd9520a88d5c713fefc46d48ad3374b. Pinned landed tree d34531be21eff43a08c6e3d8101cff338b9cfd4e equals the tree of original head 2a943872fdb6b0fc53913328ba6095272f024326. The generated worksheet has no formal Acceptance or Verify section. The rows below use the requirement description and the implementer self-review's three criteria.\n\nAC1 — Skip the recorded writer sidecar when procfs identifies the live holder. verified by the production branch at store_lock.rs:162–188 and the dangling-symlink assertion in `cargo test -p aida-core bug_2740_reused_pid_and_holder_change`; the implementer reported a passing targeted run.\n\nAC2 — Keep the bounded Busy and disk-pressure fail-fast paths independent of synchronous store-side reads at expiry. unverified\n\nAC3 — Keep an identity-checked, explicitly unconfirmed fallback when procfs has no matching holder and the wait has no deadline. verified by store_lock.rs:163–173 and :388–390, plus the empty-row, matching identity, reused PID, and changing-holder assertions in `cargo test -p aida-core bug_2740_reused_pid_and_holder_change`; the implementer reported a passing targeted run.\n\nAC2 fails the source walk because synchronous diagnostic fstat can occur after an already-expired fail-fast deadline and before the mediated timer starts. The unchanged `cargo test -p aida-core bug_home_041_store_lock_wait_gives_up_at_the_fail_fast_deadline` checks a responsive single-store cache and does not exercise blocked fstat, a probe spanning refresh ticks, or concurrent probes on separate stores. Findings 2–5 are P2 follow-ups under the configured policy.\n\nExact-head CI at review time: FAST gates passed and FAST compile was pending. The FULL run 47363252909 was cancelled. Its aggregate Build (ubuntu-latest) failed because the required FULL result was cancelled; the failed log shows no product test assertion. The review decision rests on source evidence. No local build or tests were run.",
+        "recovery_hint": "address the review findings, move TASK-3723 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-04T15:37:57.162539075Z",
+      "spec": "TASK-3723",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-04T17:59:20.435156238Z",
+      "spec": "TASK-3723",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5138,
+        "verdict": "APPROVED",
+        "reviewed_sha": "cdaaad4ac1df26142a75938dc785a1f10f86f009"
+      }
+    },
+    {
+      "ts": "2026-12-04T18:45:10.777174964Z",
+      "spec": "TASK-3723",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5138
+      }
+    },
+    {
+      "ts": "2026-12-04T18:55:09.592694294Z",
+      "spec": "TASK-3723",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "039bc24b4544fd52b20e071fb4bcf96c723b4faa",
+        "pr": 5138,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
