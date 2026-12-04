@@ -63,14 +63,6 @@
   for_role: reviewer
   added_by_machine: imac
 - user_id: claude-product-19
-  requirement_id: 01a24008-a702-7c42-8f98-844ec31ef6b8
-  position: 24000
-  added_by: claude-product-19
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-04T14:57:42.570891428Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-product-19
   requirement_id: 01a2419e-14f7-7493-8406-4ac4dda4c4d0
   position: 29000
   added_by: claude-product-19
