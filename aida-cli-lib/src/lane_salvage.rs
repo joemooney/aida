@@ -472,7 +472,7 @@ pub(crate) struct FailedExit<'a> {
     pub(crate) spec: &'a str,
     pub(crate) branch: &'a str,
     pub(crate) lane: &'a str,
-    /// Whether the seat is a host-recorded clone that publishes itself.
+    /// Whether this host-recorded clone is eligible for failed-exit salvage.
     pub(crate) seat_clone: bool,
     pub(crate) launch_seat: &'a crate::standalone_implementer::LaunchSeat<'a>,
     /// Salvage to `salvage/<lane>` only, never a PR branch: a usage-limit

@@ -1980,12 +1980,18 @@ fn run(
         launch.lease_id,
         status.success(),
         &outcome,
+        matches!(outcome, Outcome::PrOpened { .. })
+            && launch_seat.is_stale(&outcome, &bg::SeatState::read(&worktree, launch.branch)),
     );
 
     // Publish before reading the final seat state or ending its lease. A punt
     // or manual hold is an explicit instruction to leave publication alone.
     // trace:STORY-2475 | ai:codex
-    let mut outcome = outcome;
+    let mut outcome = if outage_note.is_some() {
+        Outcome::NoPr
+    } else {
+        outcome
+    };
     // The native fast gate has already had its chance to commit. A pending
     // merge still here must keep its seat, even if the index matches HEAD.
     // Stop before the self-publisher or empty-rework routing can act.
@@ -2016,7 +2022,10 @@ fn run(
             vendor_exit: code != NO_PR_EXIT_CODE,
         }));
     }
-    if publish_native && !matches!(outcome, Outcome::Punted { .. } | Outcome::Held { .. }) {
+    if outage_note.is_none()
+        && publish_native
+        && !matches!(outcome, Outcome::Punted { .. } | Outcome::Held { .. })
+    {
         crate::lane_fast_gate::publication_result(
             &main_root,
             launch.branch,
@@ -2036,11 +2045,10 @@ fn run(
     // A self-publishing lane in a seat clone: publish what it committed and
     // did not push, and call a seat with nothing new "no change".
     // trace:BUG-2580 | ai:claude
-    let seat_clone =
-        !host_published && crate::seat_clone::host_recorded_clone(&main_root, &worktree).is_some();
+    let seat_clone = crate::seat_clone::host_recorded_clone(&main_root, &worktree).is_some();
     let publish_failed = std::cell::Cell::new(false);
     let mut leftover_note = None;
-    if seat_clone {
+    if seat_clone && !host_published && outage_note.is_none() {
         let publish_failed = &publish_failed;
         // trace:BUG-2705 | ai:claude
         (outcome, leftover_note) = self_published_seat_exit(
@@ -2118,7 +2126,7 @@ fn run(
                 spec: launch.spec,
                 branch: launch.branch,
                 lane: launch.lease_id,
-                seat_clone,
+                seat_clone: seat_clone && (!host_published || outage_note.is_some()),
                 launch_seat: &launch_seat,
                 side_branch_only: outage_note.is_some(), // trace:STORY-3134 | ai:claude
             },
@@ -2164,7 +2172,7 @@ fn run(
     let seat = bg::SeatState::read(&worktree, launch.branch);
     // trace:BUG-2452 | ai:codex
     // Check before settlement turns a stale PR with leftover work into NoPr.
-    if let Some((pr, head, reason)) = if fast_rework {
+    if let Some((pr, head, reason)) = if fast_rework || outage_note.is_some() {
         None
     } else {
         empty_rework::inspect(&main_root, launch.spec, &launch_seat, &outcome, &seat)?
@@ -2270,7 +2278,23 @@ fn run(
     // is on the side branch. trace:STORY-3134 | ai:claude
     let outage_end = outage_note.is_some().then(|| {
         crate::vendor_outage::end_lane(seat.uncommitted, &|| {
-            let ended = end_finished_lease(launch.project_root, launch.lease_id);
+            // Pin the canonical lease path while it still exists.
+            // trace:STORY-3134 | ai:codex
+            let ended = (|| {
+                let path = crate::leases_dir(&main_root)
+                    .canonicalize()
+                    .context("could not resolve the canonical lease directory")?
+                    .join(format!("{}.toml", launch.lease_id));
+                end_finished_lease(launch.project_root, launch.lease_id)?;
+                match std::fs::symlink_metadata(&path) {
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                    Err(e) => Err(anyhow::anyhow!("could not verify {}: {e}", path.display())),
+                    Ok(_) => Err(anyhow::anyhow!(
+                        "{} still exists after session end",
+                        path.display()
+                    )),
+                }
+            })();
             let kept = ended.as_ref().err().map(|e| anyhow::anyhow!("{e:#}"));
             if let Err(e) = attempt.record_cleanup(&worktree, ended) {
                 eprintln!("Warning: could not record the lane's cleanup: {e:#}");
@@ -2337,7 +2361,7 @@ fn run(
                 },
                 unpublished_note(
                     unshipped.as_ref(),
-                    seat_clone,
+                    seat_clone && !host_published,
                     publish_failed.get(),
                     launch.spec,
                     &worktree

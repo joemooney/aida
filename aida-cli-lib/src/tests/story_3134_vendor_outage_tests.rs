@@ -125,8 +125,9 @@ fn ac2_a_lane_that_fails_on_a_usage_limit_records_it_and_says_so() {
     let tmp = tempfile::tempdir().unwrap();
     let (at, reset) = soon();
     let log = write_log(tmp.path(), &[&codex_limit(&at)]);
-    let note =
-        |success, outcome| note_failed_run(tmp.path(), Codex, &log, "lane-7", success, &outcome);
+    let note = |success, outcome| {
+        note_failed_run(tmp.path(), Codex, &log, "lane-7", success, &outcome, false)
+    };
     let held = Outcome::Held { branch: "b".into() };
     let punted = Outcome::Punted { reason: "r".into() };
     for (success, outcome) in [(true, Outcome::NoPr), (false, held), (false, punted)] {
