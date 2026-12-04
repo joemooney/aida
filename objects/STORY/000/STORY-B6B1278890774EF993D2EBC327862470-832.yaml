@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-04T09:18:32.373319788Z
+modified_at: 2026-12-04T09:20:17.792254828Z
 req_type: Story
 tags:
 - agents
@@ -348,6 +348,13 @@ comments:
   created_at: 2026-12-04T09:18:32.373315237Z
   modified_at: 2026-12-04T09:18:32.373315237Z
   session_id: 01a240314409
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2405b-1acb-7a42-935c-e184bc365fb3
+  author: joe
+  content: 'ADVISOR NOTE for the #4771 FINAL r4 reviewer (head 78128ef596a): judge r4''s binding items plus the test-file-only fixes (the raw current_exe lookup replaced by the resolver; the fixture now creates the unpushed commit). Regressions only. ci:full was added 09:20Z: approval REQUIRES that full-tier run to be green at this head (the earlier fcf16e7 run was red). A CR here goes to Joe.'
+  created_at: 2026-12-04T09:20:17.792254828Z
+  modified_at: 2026-12-04T09:20:17.792254828Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
