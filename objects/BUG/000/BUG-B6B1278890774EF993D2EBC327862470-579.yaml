@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T10:01:57.572808485Z
+modified_at: 2026-12-04T10:22:09.135659061Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b253dba7
@@ -196,6 +196,12 @@ comments:
     Validation so far: the targeted regression passed twice (j20261204T093600906-2-0 and j20261204T093704987-2-0). The first fast gate reported a Git-maintenance ratchet violation at the fixture's local object import. The call now uses test_git::git_command directly. A final targeted rerun and fast gate are queued as j20261204T100120315-21-0 and j20261204T100121357-2-0. The existing Codex process fixture and its matching-CLI prerequisite are unchanged from origin/main. The launcher is building the matching binary ahead of the exact fixture run.
   created_at: 2026-12-04T10:01:57.572808485Z
   modified_at: 2026-12-04T10:01:57.572808485Z
+  session_id: 01a24064b47e
+- id: 01a24093-bfcd-74d0-9c07-1a3e899e42f7
+  author: joe
+  content: 'Final round-two validation for reviewed diff c8021b2b87890d79961f1ad62f6e547a0ef8ebd469c2a8b4bb966fda05be162e. The exact edited-tree publication regression passed with one executed test (j20261204T100120315-21-0). The exact Codex process fixture passed with one executed test (j20261204T093858926-2-0) after the matching CLI build passed (j20261204T093857898-3-0). make check-ci-fast passed all 48 gates (j20261204T100121357-2-0). The native completion declaration was accepted for the host publication on PR #5135.'
+  created_at: 2026-12-04T10:22:09.135659061Z
+  modified_at: 2026-12-04T10:22:09.135659061Z
   session_id: 01a24064b47e
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
