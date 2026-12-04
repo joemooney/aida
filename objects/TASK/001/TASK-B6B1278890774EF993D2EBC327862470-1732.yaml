@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:01.859930996Z
-modified_at: 2026-12-03T23:46:49.323085969Z
+modified_at: 2026-12-04T00:02:15.648090991Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -74,6 +74,30 @@ comments:
   created_at: 2026-12-01T09:01:42.488416535Z
   modified_at: 2026-12-01T09:01:42.488416535Z
   session_id: 01a230bc5c20
+- id: 01a23e5c-3622-7b71-b980-0685207d72f5
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5ecaacc88533ae66986f0a0834e9c47d9459e023
+    Reviewed the merge-base diff against origin/main (23489bc8f46180eb746a272bd09363519d3c1fd3), the native working-tree diff, and the untracked-file list (empty). The rework changes one test file, 3 insertions and 1 deletion.
+
+    - AC1: [evidence: behavioral-test] PASS. The Git Trace2 assertion at aida-cli/tests/task_1717_store_writer_lock.rs:3195 and :3218 confirms that project values 640 MiB and 3 threads become 512 MiB and 2 threads, and that the lower repository values 768 KiB and 1 thread take precedence. Both GC modes share the argument builder in aida-core/src/git_ops.rs:5798.
+    - AC2: [evidence: behavioral-test] PASS. The lower project values, 256 MiB and 1 thread, are covered by aida-core/src/git_ops/store_gc_tests.rs:8.
+    - AC3: [evidence: behavioral-test] PASS. aida-core/src/git_ops/store_gc_tests.rs:12 covers oversized overrides, overrides above a lower project limit, valid reductions and invalid input. AC2 and AC3 use the prior hosted execution cited by the review of 130a5c10be02. The merge and rework preserve that test and the clamping implementation.
+    - AC4: [evidence: documentation-inspection] PASS. docs/cli/10-storage.md:36 names both maxima, the per-thread memory unit, and repository and environment precedence, consistent with aida-core/src/git_ops.rs:5870 and :5886.
+    - AC5: [evidence: configuration-validation] PASS. scripts/config-trust.toml:680 inventories both worktree keys as policy. Both values flow through the hard ceilings before reaching Git.
+    - AC6: [evidence: behavioral-test] PASS. The targeted run exercised the scheduled low-memory refusal and the sync and post-squash low-memory skips at aida-cli/tests/task_1717_store_writer_lock.rs:3093 and :3232.
+    - AC7: [evidence: behavioral-test] PASS. The same run exercised the busy-host and lane-cap refusals at aida-cli/tests/task_1717_store_writer_lock.rs:3149. The explicit and opportunistic guards at aida-cli-lib/src/store_cmd.rs:108 and :121 remain in the same call paths.
+    - AC8: [evidence: configuration-validation] PASS. scripts/ratchet-set.json:13 registers the previously executed new unit test. The source check matched all 329 tests, and the merged manifest retained all 37 main groups plus the PR group.
+
+    Deep pass. Compared the option names, units and precedence across the Git arguments, docs, trust inventory and tests. Walked inline TOML comments, underscored numerals, whitespace and overflow in overrides, Git size suffixes and zero, and absent, one and both values. Zero or an absent repository setting leaves the hard cap in place. Hostile or malformed inputs cannot raise the hard cap. The public compact path and opportunistic sync path still require host capacity and available memory before repack. The targeted refusal tests passed, and the test edit retains the second, tighter repository case without deleting or ignoring any test. No unresolved actionable findings in scope.
+
+    The baseline reproduced the failure reported for CI job 142807861895. Four tests passed and the one failure expected uncapped values at line 3215, while Trace2 showed 512m and 2. After correcting that expectation, the identical targeted run reported 5 passed, 0 failed, and 47 filtered out. The native pending edit has local evidence. Exact-head hosted CI remains pending publication.
+
+    Workspace formatting passed via cargo-fmt --all -- --check. The launcher-run make check-ci-fast also passed (job j20261203T235435951-3587876-0). Both Git diff whitespace checks passed.
+  created_at: 2026-12-04T00:02:15.648090991Z
+  modified_at: 2026-12-04T00:02:15.648090991Z
+  session_id: 01a23e4af09a
 history:
 - id: 01a22903-5acd-7a23-844e-809b4dbcbba8
   author: joe
