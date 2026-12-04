@@ -1162,12 +1162,13 @@ mod tests {
         .unwrap();
     }
 
-    /// Check the shortest bound's poll interval directly, then exercise the
-    /// real holder handoff with scheduling headroom on a loaded shard.
+    /// Review round 4, AC ac336622: check the shortest positive bound's
+    /// poll interval. Exercise the holder handoff with scheduling headroom
+    /// after the ship registers its intent.
     // trace:BUG-2703 | ai:claude
     // trace:BUG-b6b1278890774ef993d2ebc327862470-465.ac336622 | ai:claude
     #[test]
-    fn bug2703_bounded_wait_acquires_a_holder_released_after_registration() {
+    fn bug2703_one_second_bound_acquires_a_holder_released_after_registration() {
         assert_eq!(
             poll_step(Duration::from_secs(1)),
             Duration::from_millis(100)
@@ -1185,7 +1186,7 @@ mod tests {
                 // itself, let the waiter's immediate retry be refused too,
                 // then yield as a controller does at its tick boundary.
                 wait_registered.recv().unwrap();
-                let limit = std::time::Instant::now() + Duration::from_secs(10);
+                let limit = std::time::Instant::now() + Duration::from_secs(19);
                 while intent_files(&root) == 0 {
                     assert!(std::time::Instant::now() < limit, "no intent registered");
                     std::thread::sleep(Duration::from_millis(5));
@@ -1217,7 +1218,7 @@ mod tests {
     // trace:BUG-2703 | ai:claude
     // trace:BUG-b6b1278890774ef993d2ebc327862470-465.ac336622 | ai:claude
     #[test]
-    fn bug2703_bounded_wait_refusal_names_the_current_holder() {
+    fn bug2703_one_second_bound_refusal_names_the_current_holder() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().to_path_buf();
         ten_second_bound(&root);
@@ -1236,7 +1237,7 @@ mod tests {
         let error = ship_admission(&root).err().expect("refused at the bound");
         let waited = started.elapsed();
         assert!(waited >= Duration::from_secs(10), "{waited:?}");
-        assert!(waited < Duration::from_secs(25), "{waited:?}");
+        assert!(waited < Duration::from_secs(24), "{waited:?}");
         assert!(error.downcast_ref::<AdmissionBusy>().is_some(), "{error:#}");
         let text = error.to_string();
         assert!(text.contains("purpose land run"), "{text}");
@@ -1665,13 +1666,13 @@ mod tests {
         let root = temp.path().to_path_buf();
         let dir = directory(&root);
         let watcher = acquire(&root, "legacy review-watch", true).unwrap();
-        let bound = Duration::from_secs(20);
+        let bound = Duration::from_secs(18);
         let started = std::time::Instant::now();
         let (go, wait_go) = std::sync::mpsc::channel::<()>();
         let (held, wait_held) = std::sync::mpsc::channel();
         let stall = std::thread::spawn(move || {
             // From the waiter's first busy refusal the serializer is held
-            // until two seconds before the deadline; the only claim holder leaves
+            // until 1.8 seconds before the deadline; the only claim holder leaves
             // three seconds after the deadline.
             wait_go.recv().unwrap();
             let serial = open(&dir.join("receipts.lock")).unwrap();
@@ -1680,7 +1681,7 @@ mod tests {
             let at = |offset: Duration| {
                 std::thread::sleep(offset.saturating_sub(started.elapsed()));
             };
-            at(bound - Duration::from_secs(2));
+            at(bound - Duration::from_millis(1800));
             FileExt::unlock(&serial).unwrap();
             at(bound + Duration::from_secs(3));
             drop(watcher);
@@ -1707,7 +1708,7 @@ mod tests {
         assert!(error.downcast_ref::<AdmissionBusy>().is_some(), "{error:#}");
         let text = error.to_string();
         assert!(text.contains("gave up after waiting "), "{text}");
-        assert!(text.contains("s (bound 20s, "), "{text}");
+        assert!(text.contains("s (bound 18s, "), "{text}");
         stall.join().unwrap();
         assert_eq!(intent_files(&root), 0);
         assert!(acquire(&root, "land run", false).is_ok());
