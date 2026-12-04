@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2815",
+  "publishes": [
+    {
+      "at": "2026-12-04T03:15:31.963315523Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-03T00:29:36.326919296Z",
+      "spec": "BUG-2815",
+      "seat": "product",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "41 changes are open and the limit is 10; BUG-2815 continues on the branch selected for existing work, which is not limited",
+        "actor": "claude-product-17"
+      }
+    },
+    {
+      "ts": "2026-12-03T01:17:24.946560800Z",
+      "spec": "BUG-2815",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5120,
+        "verdict": "APPROVED",
+        "reviewed_sha": "f92355e6475d95fefe755d0e060a3927561c123d"
+      }
+    },
+    {
+      "ts": "2026-12-04T02:09:34.911833235Z",
+      "spec": "BUG-2815",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5120
+      }
+    },
+    {
+      "ts": "2026-12-04T03:15:31.681645980Z",
+      "spec": "BUG-2815",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "b12aabca3d59434e7460619382f379757650455b",
+        "pr": 5120,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
