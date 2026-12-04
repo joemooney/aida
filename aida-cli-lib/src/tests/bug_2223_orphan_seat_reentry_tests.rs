@@ -1548,8 +1548,22 @@ fn queue_work_reclaims_only_an_exactly_published_dead_clone() {
         let commit = |name: &str| {
             std::fs::write(clone.join(name), name).unwrap();
             git_ok(&clone, &["add", name]);
-            let id = ["-c", "user.email=t@example.com", "-c", "user.name=T"];
-            git_ok(&clone, &[&id[..], &["commit", "-qm", name]].concat());
+            git_ok(
+                &clone,
+                &[
+                    "-c",
+                    "maintenance.auto=false",
+                    "-c",
+                    "gc.auto=0",
+                    "-c",
+                    "user.email=t@example.com",
+                    "-c",
+                    "user.name=T",
+                    "commit",
+                    "-qm",
+                    name,
+                ],
+            );
         };
         // An unpublished slice checkpoint, then the lane's own commit.
         commit("checkpoint.txt");
@@ -1557,13 +1571,38 @@ fn queue_work_reclaims_only_an_exactly_published_dead_clone() {
         git_ok(&clone, &["reset", "-q", "--hard", "HEAD~1"]);
         commit("seat.txt");
         if case != "unpublished" {
-            git_ok(&clone, &["push", "-q", "origin", &lease.branch]);
-        }
-        if case == "patch-equal" {
-            let id = ["-c", "user.email=t@example.com", "-c", "user.name=T"];
             git_ok(
                 &clone,
-                &[&id[..], &["commit", "-q", "--amend", "-m", "same patch"]].concat(),
+                &[
+                    "-c",
+                    "maintenance.auto=false",
+                    "-c",
+                    "gc.auto=0",
+                    "push",
+                    "-q",
+                    "origin",
+                    &lease.branch,
+                ],
+            );
+        }
+        if case == "patch-equal" {
+            git_ok(
+                &clone,
+                &[
+                    "-c",
+                    "maintenance.auto=false",
+                    "-c",
+                    "gc.auto=0",
+                    "-c",
+                    "user.email=t@example.com",
+                    "-c",
+                    "user.name=T",
+                    "commit",
+                    "-q",
+                    "--amend",
+                    "-m",
+                    "same patch",
+                ],
             );
         }
         set_owner(&fx.main, &lease, dead_pid());
