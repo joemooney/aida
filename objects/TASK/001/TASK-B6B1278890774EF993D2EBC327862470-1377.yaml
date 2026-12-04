@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F3) approval-time drain classification also resolves the <id>-work branch (brief.rs:413-417), not only refs/remotes/origin/<id>. Test.
   - AC2: (F4) open_change_by_number does not miss PRs beyond gh pr list's 30-item default (paginate or query by number). Test.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T16:23:22.222399070Z
+modified_at: 2026-12-04T16:46:58.898737689Z
 req_type: Task
 tags:
 - gate
@@ -62,6 +62,13 @@ comments:
   created_at: 2026-12-04T16:08:36.029177220Z
   modified_at: 2026-12-04T16:23:22.222398885Z
   session_id: 01a241b3a1df
+- id: 01a241f3-af52-73a3-b305-559d0027a722
+  author: aida-publication-done
+  content: Implementer push 92a794f2ffb4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-04T16:46:58.898736527Z
+  modified_at: 2026-12-04T16:46:58.898736527Z
+  session_id: 01a241b3a1df
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
@@ -81,6 +88,15 @@ history:
   timestamp: 2026-12-04T16:24:35.932023315Z
   session_id: 01a241b3a1df
   changes: []
+- id: 01a241f3-af52-73a3-b305-5580b40eba8c
+  author: aida-publication-done
+  timestamp: 2026-12-04T16:46:58.898734470Z
+  session_id: 01a241b3a1df
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
