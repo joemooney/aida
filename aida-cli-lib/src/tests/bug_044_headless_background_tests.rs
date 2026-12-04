@@ -1601,6 +1601,77 @@ fn task_3608_real_resume_receipts_precedence_and_forge_errors() {
     }
 }
 
+// trace:STORY-3134 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn story_3134_usage_limit_run_reports_release_and_cleanup_refusal() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for refuse in [false, true] {
+        let fx = Fixture::rework("s3134outage1");
+        fx.with_origin();
+        let lease = crate::lease_path(&fx.project, &fx.lease);
+        let end = fx.path("end-session");
+        let calls = fx.path("session-end-calls");
+        let mut body = String::new();
+        let cleanup = if refuse {
+            "echo 'retention scan refused' >&2; exit 1".to_owned()
+        } else {
+            // A side-branch push by URL leaves the seat's remote-tracking refs stale.
+            let commit = fx.seat_git("commit --allow-empty -qm partial");
+            let push = fx.seat_git(&format!(
+                "push -q '{}' HEAD:refs/heads/salvage/{}",
+                fx.path("origin.git").display(),
+                fx.lease
+            ));
+            body = format!("{commit} && {push} || exit 2\n");
+            format!("rm '{}'", lease.display())
+        };
+        let args = format!("session end {} --yes --skip-ci", fx.lease);
+        crate::test_exec::write_executable(
+            &end,
+            format!(
+                "#!/bin/sh\n[ \"$*\" = '{args}' ] || exit 9\necho \"$*\" >> '{}'\n{cleanup}\n",
+                calls.display()
+            ),
+        );
+        let _aida = crate::kernel::test_aida_exe::set(end);
+        body.push_str("echo '{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\"}}'\nexit 1");
+        crate::lane_result::take_emitted_lines();
+        let error = fx.run_with_pr(None, &body).unwrap_err().to_string();
+        assert!(
+            error.starts_with("agent usage limit: claude until "),
+            "{error}"
+        );
+        assert_eq!(std::fs::read_to_string(calls).unwrap().trim_end(), args);
+        assert_eq!(lease.exists(), refuse);
+        let lines = crate::lane_result::take_emitted_lines();
+        let [line] = lines.as_slice() else {
+            panic!("{lines:?}")
+        };
+        assert!(
+            line.starts_with("implementer: failed-after-start "),
+            "{line}"
+        );
+        if refuse {
+            assert!(
+                error.contains("; lease kept: ") && error.contains("retention scan refused"),
+                "{error}"
+            );
+            assert!(
+                line.contains("cleanup=warning")
+                    && line.contains(&format!("retained_tree={}", fx.worktree.display())),
+                "{line}"
+            );
+        } else {
+            assert!(error.ends_with("; lease released"), "{error}");
+            assert!(head_has_unpushed_commits(&fx.worktree).unwrap());
+            assert!(!line.contains(" retained:"), "{line}");
+        }
+    }
+}
+
 // ── BUG-2643: cleanup refusal after a real publication ────────────────────
 
 /// Seed `STORY-9` In Progress, stub `aida` as a session end that refuses with

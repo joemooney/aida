@@ -917,7 +917,7 @@ pub(crate) fn collect_doctor_findings_at(
         }
     }
 
-    // Active agent usage limits, also shown by `aida status`.
+    // Active agent usage limits, also shown by `aida status --verbose`.
     // trace:STORY-3134 | ai:claude
     for finding in crate::vendor_outage::doctor_findings(project_root) {
         push(finding);

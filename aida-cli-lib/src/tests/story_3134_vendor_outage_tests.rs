@@ -167,7 +167,7 @@ fn s1b_doctor_lists_active_outages_with_reset_and_lane() {
     );
     assert!(f.summary.contains("lane lane-9") && f.summary.contains(&until.to_string()));
     assert!(f.action.contains("clears on its own"), "{}", f.action);
-    // `aida doctor --category vendor-outage` and `aida status` read the same list.
+    // Check that `aida doctor` also dispatches the `usage-limit` alias.
     let store = aida_core::models::RequirementsStore::default();
     let proc = tmp.path().join("proc");
     let all = crate::doctor_root::collect_doctor_findings_at(

@@ -121,7 +121,7 @@ pub(crate) fn active(root: &Path) -> Vec<Outage> {
     out
 }
 
-/// The `vendor-outage` findings `aida doctor` and `aida status` show: each
+/// The `vendor-outage` findings `aida doctor` and `aida status --verbose` show: each
 /// active outage with its reset time and the lane it came from.
 // trace:STORY-3134 | ai:claude
 pub(crate) fn doctor_findings(root: &Path) -> Vec<crate::doctor_root::DoctorFinding> {

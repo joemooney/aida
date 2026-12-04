@@ -2278,6 +2278,8 @@ fn run(
             kept.map_or(Ok(()), Err)
         })
     });
+    // trace:STORY-3134 | ai:codex
+    cleanup_failed |= outage_end.as_ref().is_some_and(|(ended, _)| !ended);
     let line = crate::lane_fast_gate::result_line(&main_root, launch.branch, &attempt.line()?);
     // trace:BUG-2705 | ai:claude
     let line = match &leftover_note {
