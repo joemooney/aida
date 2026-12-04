@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T23:24:55.482800938Z
+modified_at: 2026-12-04T23:26:37.298841528Z
 req_type: Task
 tags:
 - gate
@@ -298,6 +298,17 @@ comments:
     The lane publishing despite untested=true is a BUG-2821-class gap; noted there.
   created_at: 2026-12-04T23:10:55.319895872Z
   modified_at: 2026-12-04T23:10:55.319895872Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24362-086f-7640-8a15-903ace24842d
+  author: joe
+  content: |-
+    ADVISOR (12-04 23:27Z): #5142's r4 FINAL @672fd27 is REQUEST-CHANGES with 2 blocking findings, so it goes to JOE (over the cap).
+    (1) data-loss: the new by-number gh pr view metadata read FAILS OPEN. If that request errors or returns malformed data, ship proceeds with branch context and can delete a branch that main would protect.
+    (2) the new fork-refusal contract test asserts on stderr, but agent mode emits the error on stdout, so CI 'contracts' is red.
+    Recommendation: grant ONE extra round (r5, codex, after the reboot, ≤40 lines), scoped to exactly these two. Any lookup failure or invalid metadata → skip stack cleanup and branch deletion (fail closed), with one test; and fix the test assertion to accept the agent-mode stdout. The fork guard itself is right and the remaining work is narrow. The alternative is to close #5142 and re-slice the pagination part alone.
+  created_at: 2026-12-04T23:26:37.298841528Z
+  modified_at: 2026-12-04T23:26:37.298841528Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
