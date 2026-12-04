@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T05:48:55.461644552Z
+modified_at: 2026-12-04T05:51:05.851671936Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -446,6 +446,13 @@ comments:
     lane sccache: server exited before sandbox teardown
   created_at: 2026-12-04T05:48:55.461643317Z
   modified_at: 2026-12-04T05:48:55.461643317Z
+  session_id: 01a23f6de107
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f9b-347b-7c93-88b1-646eb2c4115d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-566` at head `e59d28e1dc2dca8145cf4b48e82edfcfd11c3820`.'
+  created_at: 2026-12-04T05:51:05.851666292Z
+  modified_at: 2026-12-04T05:51:05.851666292Z
   session_id: 01a23f6de107
   harness_version: 2.1.335 (Claude Code)
 history:
