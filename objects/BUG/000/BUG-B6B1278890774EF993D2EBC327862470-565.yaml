@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-04T03:25:14.735359896Z
+modified_at: 2026-12-04T03:48:30.317547374Z
 req_type: Bug
 tags:
 - strict
@@ -112,6 +112,13 @@ comments:
   created_at: 2026-12-04T03:25:14.735354044Z
   modified_at: 2026-12-04T03:25:14.735354044Z
   session_id: 01a23ee82d75
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f2b-7e57-7c63-bd6e-eb7f62118e31
+  author: joe
+  content: 'ADVISOR RULING (12-04 03:50Z) on #5040 r1 at 2d5d47773d: REQUEST-CHANGES upheld (10 blocking: 2 data-loss, 1 security-authority-bypass, 2 p1, 5 unmet-AC/test). Every data-loss and bypass finding sits on the AUTOMATIC DESTROY path, where publication is proven by patch-IDs or origin HEAD. NARROWING DIRECTIVE for r2: do not delete a seat clone on inferred publication evidence. r2 scope: (a) reclaim = refuse with a precise report (lease ID, unpublished refs, the exact ''aida session end --discard-unpushed'' command) whenever the proof isn''t an exact ref match against the leased branch on origin; delete ONLY when every local ref is byte-identical to an origin ref (no patch-ID equivalence and no origin-HEAD substitution); (b) route same-scope retirement through session_end, not bare release_lease_files (the p1 at work.rs:6453); (c) hold the journal ownership boundary across destroy and release (the bypass at work.rs:4558-4578); (d) keep checkpoint-tag salvage (the p1 at seat_clone.rs:1860); (e) add a run-level test via queue rework/pickup, not the helper. The 2 p2 items are deferred as comments. A Claude lane is preferred (trust-boundary deletion code); it needs dell1-class cargo. Round 2 of 4.'
+  created_at: 2026-12-04T03:48:30.317547374Z
+  modified_at: 2026-12-04T03:48:30.317547374Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
