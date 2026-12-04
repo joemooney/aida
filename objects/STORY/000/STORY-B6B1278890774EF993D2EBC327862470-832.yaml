@@ -15,10 +15,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-04T09:20:17.792254828Z
+modified_at: 2026-12-04T11:07:35.390910258Z
 req_type: Story
 tags:
 - agents
+- deferred-comment:finding-hash:200bcac8
+- deferred-comment:finding-hash:48972db9
+- deferred-comment:finding-hash:ae11cbed
 - landing
 - throughput
 relationships:
@@ -354,6 +357,45 @@ comments:
   content: 'ADVISOR NOTE for the #4771 FINAL r4 reviewer (head 78128ef596a): judge r4''s binding items plus the test-file-only fixes (the raw current_exe lookup replaced by the resolver; the fixture now creates the unpushed commit). Regressions only. ci:full was added 09:20Z: approval REQUIRES that full-tier run to be green at this head (the earlier fcf16e7 run was red). A CR here goes to Joe.'
   created_at: 2026-12-04T09:20:17.792254828Z
   modified_at: 2026-12-04T09:20:17.792254828Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240bc-3658-7e61-8402-0d0ad2fff5f2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:200bcac8
+
+    from-review:STORY-3134
+    Reviewed sha: 78128ef596a644b66945da8b926ab5cbb7244021
+
+    aida-cli-lib/src/standalone_implementer.rs:2350 — The terminal error uses the pre-cleanup unshipped snapshot even after session end verifies lease release. With stale seat tracking refs after a host salvage push, it can say the commits remain in the worktree and, for self-publishing clones, suggest aida ship --from-seat after the checkout was removed. Use the confirmed salvage destination and offer seat recovery only for a retained checkout.
+  created_at: 2026-12-04T11:06:46.232586537Z
+  modified_at: 2026-12-04T11:06:46.232586537Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240bc-968f-7683-8675-4f5d4570c60a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48972db9
+
+    from-review:STORY-3134
+    Reviewed sha: 78128ef596a644b66945da8b926ab5cbb7244021
+
+    aida-cli-lib/src/vendor_outage.rs:115 and aida-cli-lib/src/doctor_root.rs:922 — Doctor scans all outage-directory entries even for other doctor categories. A renamed backup can report an outage the launch gate ignores, and an unexpected nonregular entry can stall the scan. Restrict reporting to canonical vendor files, bound and validate reads, and skip the scan for unrelated categories.
+  created_at: 2026-12-04T11:07:10.863540952Z
+  modified_at: 2026-12-04T11:07:10.863540952Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240bc-f65e-7ef0-94e5-06be4cb12006
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ae11cbed
+
+    from-review:STORY-3134
+    Reviewed sha: 78128ef596a644b66945da8b926ab5cbb7244021
+
+    aida-cli-lib/src/standalone_implementer.rs:1983 — A successful run with a PR now reads full seat state and probes origin before note_failed_run immediately returns for success. At pinned main c615344efc3e this classification step needed no such read. Short-circuit successful exits before gathering freshness evidence.
+  created_at: 2026-12-04T11:07:35.390906988Z
+  modified_at: 2026-12-04T11:07:35.390906988Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
