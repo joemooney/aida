@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T19:57:11.998442109Z
+modified_at: 2026-12-04T19:57:52.127484765Z
 req_type: Task
 tags:
 - integration
@@ -748,6 +748,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3874 — FAIL. Round 1 full sweep of all four files in the landed diff. Reviewed original head c4bd85e47159c896d137b89c8809d31aff3def99 as it would land on protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 (tree 053e8a9079dff4792b4f83a0bc6de02d028a7f91). The landed diff is byte-identical to the PR merge-base diff. The head is one commit behind and neither finding depends on that intervening commit. The exact-head FULL run 47410894697 was pending with no failures observed. No local build or tests were run.. No triage reason was given.'
   created_at: 2026-12-04T19:57:11.998433451Z
   modified_at: 2026-12-04T19:57:11.998433451Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a242a2-62ed-7452-a86a-a50df1f6f51d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3874):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c4bd85e47159
+    Recorded: 2026-12-04T19:52:27.221589803+00:00
+    Findings:
+    1. F1 — TASK-b6b1278890774ef993d2ebc327862470-1358.AC1 requires review_risk_pr_base to 'resolve the merge base correctly' when the target advances after review preparation. At aida-cli-lib/src/forge.rs:7453–7480 and aida-cli-lib/src/review_risk.rs:298–302, the fallback consumes the compare endpoint's single merge_base_commit.sha. Checking it against the head establishes ancestry only. Consider two independently created merge commits each with parents A and B, where A and B are incomparable. The head descends from one merge, and the target advances after preparation to a tip descending from the other merge. The checkout lacks that new tip. Both A and B are best common ancestors. If A added docs and B changed a gate file, a forge response selecting B can yield a docs-only FASTTRACK result even though diffing from A exposes the gate-file change. Expected STRICT for ambiguous comparison evidence. Pinned main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 is STRICT when the tip is absent and when the tip is present with multiple merge bases: merge-base --all emits multiple lines and read_line rejects them. The PR may downgrade the same pair only when the target object is missing. Preserve the unique-base requirement before using a remote result, or keep ambiguous or insufficient comparison evidence STRICT. Exercise the same criss-cross graph with the target tip both present and absent.
+    2. F2 — Strengthen the AC1 regression at aida-cli-lib/src/gate/ledger/tests.rs:3137–3164. The tested remote merge base is also the old local origin/main tip. The fixture asserts the reported advanced base tip and a FASTTRACK docs diff. A mutation that ignores the compare result and diffs from stale origin/main while keeping the reported advanced tip would pass, and there is no rejection fixture for a returned full SHA outside the head's ancestry. Pinned main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 has no remote-ancestor substitution branch. Add a fixture whose actual best base is a newer shared head ancestor distinct from the stale tracking tip, arrange for those two diffs to yield different tiers, and assert STRICT for an unrelated returned SHA through the verdict event. Focused command: cargo test -p aida-cli-lib --lib task_3874_review_risk_uses_merge_base_of_advanced_target.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T19:57:48.141727942Z
+  modified_at: 2026-12-04T19:57:48.141727942Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
