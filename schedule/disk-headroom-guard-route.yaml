@@ -9,6 +9,6 @@ note: stale trip (11-16); guard ok 15:23Z, 172G free
 due_since: 2026-12-04T05:59:01.621845837Z
 due_reason: on CronJobFailed:disk-headroom-guard
 due_failure:
-  trip_id: disk-headroom-guard@2026-12-04T13:15:17.878609954Z
+  trip_id: disk-headroom-guard@2026-12-04T14:30:19.897498653Z
   job: disk-headroom-guard
   error: 'exit 1: 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
