@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T22:32:39.634458094Z
+modified_at: 2026-12-04T23:04:44.836487309Z
 req_type: Task
 tags:
 - gate
@@ -281,6 +281,13 @@ comments:
   created_at: 2026-12-04T22:32:39.634458094Z
   modified_at: 2026-12-04T22:32:39.634458094Z
   session_id: 01a243106693
+- id: 01a2434d-8a24-72c1-99a0-e6382b7e2a45
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-b6b1278890774ef993d2ebc327862470-1377` at head `672fd27a6f53ac2a7f5842bdd52103a8dabcd7c8`.'
+  created_at: 2026-12-04T23:04:44.836481607Z
+  modified_at: 2026-12-04T23:04:44.836481607Z
+  session_id: 01a243106693
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
