@@ -7,14 +7,6 @@
   for_role: reviewer
   added_by_machine: imac
 - user_id: claude-advisor-124
-  requirement_id: 01a23eec-c2e3-7eb2-81ef-3511db7b7321
-  position: 2000
-  added_by: claude-advisor-124
-  note: auto-queued by `session end` (01a23e5d); covers 0 specs
-  added_at: 2026-12-04T02:42:05.571252459Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-124
   requirement_id: 01a236f0-63ec-7d63-869d-b13f95a94e51
   position: 4000
   added_by: claude-advisor-124
