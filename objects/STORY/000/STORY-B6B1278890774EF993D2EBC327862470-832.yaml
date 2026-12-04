@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-04T00:55:29.004347699Z
+modified_at: 2026-12-04T03:07:18.260437015Z
 req_type: Story
 tags:
 - agents
@@ -258,6 +258,13 @@ comments:
   created_at: 2026-12-04T00:55:29.004343187Z
   modified_at: 2026-12-04T00:55:29.004343187Z
   session_id: 01a23e5df854
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f05-c533-7883-9c82-67c418fc916a
+  author: joe
+  content: 'ADVISOR RULING (12-04 03:10Z): #4771 (S1b) r3 at 5078fd4dd8 is REQUEST-CHANGES. r4 is granted and is the LAST round (cap 4). Binding scope is the 5 blocking items only: (1) an existing stale PR must not mask a usage-limit stop (standalone_implementer.rs:1957-1983; vendors/usage_limit.rs:98 must classify the existing-PR case); (2) a detected outage must reach cleanup before the empty-rework allowance (:2167-2213); (3) side-branch salvage must be reachable for host-recorded Codex seats with partial commits (:2039 seat_clone, lane_salvage.rs:498); (4) lease release is established by observing that the lease file is gone, not by session-end exit 0 (:2271-2299); (5) a run-level test drives the real classification → salvage → session-end path, without a stub that pushes or unlinks for it. The 2 p2 items are deferred (comment only; no new tasks). A new blocking class in r4 goes to Joe. Codex lane, iMac OK (lane code, not lease/gate).'
+  created_at: 2026-12-04T03:07:18.260437015Z
+  modified_at: 2026-12-04T03:07:18.260437015Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
