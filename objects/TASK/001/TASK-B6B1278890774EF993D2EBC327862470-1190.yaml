@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
 
   aida-cli-lib/src/admission_owner.rs tests: three new tests depend on sub-second scheduling margins and can fail on a loaded full-suite shard. bug2703_one_second_bound_acquires_a_holder_released_after_registration requires the whole acquisition inside a 1 s bound after a helper thread polls for the intent, sleeps 150 ms and drops the claim; bug2703_registration_wait_does_not_extend_the_bound relies on 300 ms and 500 ms windows around a 3 s deadline; bug2703_one_second_bound_refusal_names_the_current_holder shares the 1 s bound. The CI run at this head was the fast tier (test shards skipped), so none of these has run in CI yet. Widen the margins (a longer bound with the same proportions) or make the handoff event-driven.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T22:12:03.179129022Z
+modified_at: 2026-12-04T22:32:30.889738643Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -493,6 +493,13 @@ comments:
   modified_at: 2026-12-04T22:12:03.179129022Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24330-09b2-7793-bc8a-78561a42111e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-04T22:32:31.410280425Z
+  modified_at: 2026-12-04T22:32:31.410280425Z
+  session_id: 01a243281b37
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
   author: joe
@@ -709,6 +716,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24330-09b2-7793-bc8a-7845f846816d
+  author: aida-orchestrator
+  timestamp: 2026-12-04T22:32:31.410274789Z
+  session_id: 01a243281b37
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
@@ -718,3 +734,24 @@ filed_at:
   aida_build_sha: 29e77b85236
   vendor: claude
   session: 01a1fb77a5cf
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3211 (origin TASK-b6b1278890774ef993d2ebc327862470-1190) — PARTIAL. The generated worksheet has no formal Acceptance or Verify section. The rows below cover the completing spec's description and recorded advisor criteria for PR #5139.
+
+    - Keep behavioral coverage through the real ship entry point at the minimum positive wait and require another retry after an observed busy post-registration attempt — verified by the wait_secs = 1 fixture at admission_owner.rs:1412 and the one-shot release at :1102 and :1424.
+    - Make the one-second handoff robust to shard scheduling while preserving coverage — unverified (finding 1). The holder handoff is event-driven, but a new late-scheduling failure is still possible inside the real bound.
+    - At the minimum positive wait, report the current holder on expiry — verified by the unchanged synchronous replacement fixture at admission_owner.rs:1449 and :1471.
+    - Observe successful intent registration, return a typed refusal naming the live holder, and remove the intent — verified by the assertions at admission_owner.rs:1988–2006.
+    - Eliminate the 250 ms wall-clock assertion and deterministically check zero attempts at or after the original retry deadline — verified by the virtual return and attempt timestamps at admission_owner.rs:1983 and :2000–2002. A uniform 250 ms extension of the retry window causes a virtual attempt at 18.2 s and fails the assertion.
+    - Preserve sensitivity to the cost of real serializer contention when checking for late admission — unverified (finding 2). The test clock advances before registration, but serializer locking and deadline-derived diagnostics still use real elapsed time.
+    - Keep the patch test-only, with at most 20 cfg(test) lines at the retry seam and at most 100 changed lines total — verified by the pinned diff (10 cfg(test) lines in acquire_waiting, 100 changed lines total). With WAIT_NOW unset, the std alias delegates now and sleep to the same standard-library calls. The mixed-clock coverage issue occurs in the fixture with WAIT_NOW set.
+    - Execute the three fixtures five times under the 2,400 s limit with no timeout and pass check-ci-fast — verified by the recorded round-four implementer self-review (15/15 executions and fast-gate job j20261204T203452327-2-0, exit 0) and the exact-head fast CI checks. FULL lib-0 also passed with admission_owner selected. No local tests were run.
+    - Publish a per-test old-to-new margin table and the five-run pass counts for the final change in the PR body — unverified (finding 3).
+
+    Reviewed the entire pinned diff from protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 to landed tree e81bc10cf7fd08c499bf627c360a18ea8f679e45. The protected SHA is also the merge base. The touched file matches the original reviewed head 528b8e0e2e464fab0d980d9ddef2943f0ef267d7. Diff whitespace check passed. CI gates and merge-hold-gate were pending at review time, with no failure reported. The advisor's final rework ruling routes a further request for changes to Joe.
+  recovery_hint: address the review findings, move TASK-3211 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-04T22:32:30.889738643Z
