@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T08:19:48.999082216Z
+modified_at: 2026-12-04T08:20:16.859314203Z
 req_type: Task
 tags:
 - advisor
@@ -177,6 +177,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: CHANGES REQUESTED. No triage reason was given.'
   created_at: 2026-12-04T08:19:48.999078673Z
   modified_at: 2026-12-04T08:19:48.999078673Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24023-c8a7-7ad0-bc49-9cb90ccf1bf2
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3923):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e1925d979910
+    Recorded: 2026-12-04T08:18:28.747784441+00:00
+    Findings:
+    1. ADVISOR FIX-FIRST: required checks (Build, CI cli-0, fast compile) have been red at this head since 11-27 and it is 6+ days stale vs main. The approval at e1925d9 cannot land; a rework (merge main + fix compile/test) was routed 12-04 06:25Z and needs a fresh independent review at its new head.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T08:20:16.679100987Z
+  modified_at: 2026-12-04T08:20:16.679100987Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
