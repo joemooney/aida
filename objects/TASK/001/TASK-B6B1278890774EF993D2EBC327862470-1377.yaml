@@ -13,10 +13,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T23:26:37.298841528Z
+modified_at: 2026-12-04T23:28:11.274700541Z
 req_type: Task
 tags:
 - gate
+- operator-held
 relationships:
 - rel_type:
     custom: implemented-by
@@ -457,6 +458,16 @@ history:
   session_id: 01a2435bad56
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a24363-6f5e-7630-a0fb-0b6ca5f3abdb
+  author: joe
+  timestamp: 2026-12-04T23:28:39.774839169Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-04T23:28:11.274700541Z
+deferred_until: manual:joe
+deferred_reason: 'r4 CR: fail-open metadata read + stdout assertion; recommend one narrow r5 after reboot'
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
