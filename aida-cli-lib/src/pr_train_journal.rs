@@ -183,26 +183,59 @@ fn interrupt_train(sig: i32) -> ! {
 // before process::exit, even if interrupted during spawn. trace:BUG-2796 | ai:codex
 static PULL: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
 
+// trace:TASK-3717 | ai:codex
 fn stop_pull(child: &mut std::process::Child) -> bool {
     let pgid = child.id() as libc::pid_t;
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    while std::time::Instant::now() < deadline {
-        // SAFETY: waitpid only reaps our children in this group; signal 0 only probes.
-        let reaped = unsafe { libc::waitpid(-pgid, std::ptr::null_mut(), libc::WNOHANG) };
+    let reap = || {
+        (std::time::Instant::now() < deadline).then(|| {
+            // SAFETY: waitpid only reaps our children in this group.
+            unsafe { libc::waitpid(-pgid, std::ptr::null_mut(), libc::WNOHANG) }
+        })
+    };
+    let stopped = stop_pull_group(reap, |sig| {
+        // SAFETY: the pull was spawned in its own group. Signal 0 only probes.
+        (unsafe { libc::killpg(pgid, sig) }) == -1
+            && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
+    });
+    if !stopped {
+        eprintln!("aida pull group {pgid} still present at cleanup deadline");
+    }
+    stopped
+}
+
+fn stop_pull_group(
+    mut reap: impl FnMut() -> Option<libc::pid_t>,
+    mut signal: impl FnMut(libc::c_int) -> bool,
+) -> bool {
+    while let Some(reaped) = reap() {
         if reaped > 0 {
             continue;
         }
         if reaped == 0 {
-            crate::kill_process_group(child.id());
+            signal(libc::SIGKILL);
         }
-        let result = unsafe { libc::killpg(pgid, 0) };
-        if result == -1 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH) {
+        if signal(0) {
             return true;
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    eprintln!("aida pull group {pgid} still present at cleanup deadline");
-    false
+    // The last reap may have emptied the group just as the deadline elapsed.
+    signal(0) || signal(libc::SIGKILL)
+}
+
+#[test]
+fn pr_train_journal_deadline_kills_even_without_a_zero_wait_result() {
+    for status in [42, -1] {
+        let mut waits = [status].into_iter();
+        assert!(stop_pull_group(|| waits.next(), |sig| sig == libc::SIGKILL));
+    }
+}
+
+#[test]
+fn pr_train_journal_deadline_probes_after_the_last_reap() {
+    let mut waits = [42].into_iter();
+    assert!(stop_pull_group(|| waits.next(), |sig| sig == 0));
 }
 
 pub(super) fn post_landing_pull(
