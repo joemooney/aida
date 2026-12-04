@@ -1,5 +1,6 @@
 id: 01a236a0-a192-7090-9950-6534272acc47
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-603
+agreed_id: STORY-3405
 title: 'Review PR-5101: [AI:codex] fix(train): retain members when gate config is unreadable (Refs TASK-4030)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a23672`) for branch `task-4030-live-recheck-transient`.
@@ -35,6 +36,12 @@ history:
 - id: 01a236a0-c9d4-7bd3-b2da-ab1ed6072eb4
   author: dirtlab
   timestamp: 2026-12-02T12:00:36.820500701Z
+  changes: []
+- id: 01a23e8c-035d-7103-b64c-9dcad0e8792a
+  author: joe
+  timestamp: 2026-12-04T00:54:53.021878584Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 55c423da495e3e5e20bbd70ee0bf939974986da0

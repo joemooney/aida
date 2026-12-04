@@ -1,5 +1,6 @@
 id: 01a234a4-9a42-7301-8298-52ddf776d79e
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-593
+agreed_id: STORY-3391
 title: 'Review PR-5081: [AI:codex] feat(train): enforce committed promotion holds (Refs TASK-4027)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23488`) for branch `task-b6b1278890774ef993d2ebc327862470-2068`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-02T02:45:42.258428404Z
   session_id: 01a23488c154
+  changes: []
+- id: 01a23e86-b496-73c3-803b-2a5802ba256e
+  author: joe
+  timestamp: 2026-12-04T00:49:05.174929794Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 540d5666b2b68813b3ad8e9ed1e33923550705df

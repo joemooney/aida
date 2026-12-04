@@ -1,5 +1,6 @@
 id: 01a232b9-bbdc-7f33-a354-8c7ea97cdee3
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-576
+agreed_id: STORY-3394
 title: 'Review PR-5053: [AI:codex] fix(mailbox): normalize qualified person addresses (Refs TASK-4015)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23297`) for branch `task-b6b1278890774ef993d2ebc327862470-1955`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T17:49:33.397470616Z
   session_id: 01a23297d346
+  changes: []
+- id: 01a23e87-d227-7e01-92c4-11caa0ed400c
+  author: joe
+  timestamp: 2026-12-04T00:50:18.279599496Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534

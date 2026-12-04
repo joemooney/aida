@@ -1,5 +1,6 @@
 id: 01a22d44-cf18-7e90-adfc-0dada750e482
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-528
+agreed_id: STORY-3372
 title: 'Review PR-4974: [AI:codex] fix(review): correct the SARIF suppressions badge (TASK-3679)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3679-sarif-wording`.
@@ -59,6 +60,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e7f-709b-7e40-8a8a-b21ca418f3cc
+  author: joe
+  timestamp: 2026-12-04T00:41:09.019936541Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: f064c805bfa6cd29826f55543a495304cede0150
   branch: main

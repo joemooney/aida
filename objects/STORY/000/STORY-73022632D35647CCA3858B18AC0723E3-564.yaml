@@ -1,5 +1,6 @@
 id: 01a2318b-a1f4-7fd1-99de-530e9e390ec5
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-564
+agreed_id: STORY-3374
 title: 'Review PR-5034: [AI:codex] fix(review): skip inline backticks as fence openers (TASK-3689)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a23168`) for branch `task-3689-inline-fence-fixup`.
@@ -63,6 +64,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e80-34e2-79e3-89be-8c77b657b1f5
+  author: joe
+  timestamp: 2026-12-04T00:41:59.266509912Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
   branch: main

@@ -1,5 +1,6 @@
 id: 01a23540-a5e1-7500-93b1-e24602cc6f78
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-595
+agreed_id: STORY-3378
 title: 'Review PR-5084: [AI:codex] feat(review): record deferred findings on source specs (TASK-4029)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23524`) for branch `task-b6b1278890774ef993d2ebc327862470-2071`.
@@ -64,6 +65,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e81-c063-74c1-957c-11bcf391043f
+  author: joe
+  timestamp: 2026-12-04T00:43:40.515194135Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a1c7bf67586e98c9fdef76df7b9820e05d58f798
   branch: main

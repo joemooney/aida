@@ -1,5 +1,6 @@
 id: 01a231e6-2b3e-71c2-8f33-71901a15efbc
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-571
+agreed_id: STORY-3397
 title: 'Review PR-5043: [AI:codex] feat(review): calibrate blocking findings (TASK-4014)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a231c4`) for branch `task-b6b1278890774ef993d2ebc327862470-1927`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T13:58:28.233590435Z
   session_id: 01a231c4fc7e
+  changes: []
+- id: 01a23e88-f836-7570-9141-ea2969112f7e
+  author: joe
+  timestamp: 2026-12-04T00:51:33.558545475Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 91739a206631be16eef34899d5be1f0a23c15082

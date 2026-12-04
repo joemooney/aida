@@ -1,5 +1,6 @@
 id: 01a22d41-b2ca-7790-81d6-8480e3b00b48
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-526
+agreed_id: STORY-3383
 title: 'Review PR-4971: [AI:codex] docs(showcase): explicitly enable Pass 2 in ReviewBench example (TASK-3687)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22d24`) for branch `task-3687-reviewbench-ab-arm`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e83-a949-7be1-a26f-5dd4055e07a4
+  author: joe
+  timestamp: 2026-12-04T00:45:45.673568461Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: f064c805bfa6cd29826f55543a495304cede0150
   branch: main

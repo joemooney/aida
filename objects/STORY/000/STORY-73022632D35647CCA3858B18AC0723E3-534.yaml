@@ -1,5 +1,6 @@
 id: 01a22df1-d559-72e1-a81e-3e9df82fbf4c
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-534
+agreed_id: STORY-3404
 title: 'Review PR-4985: [AI:codex] fix(forge): serialize forge call log rotation (TASK-3692)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22dc9`) for branch `task-3692-forge-calls-rotation`.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e8b-a345-7bb3-b8d8-0a35025c001d
+  author: joe
+  timestamp: 2026-12-04T00:54:28.421888356Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 397e2f9c65e8cba32745e6d6c9e7f1db448cdc6a
   branch: main

@@ -1,5 +1,6 @@
 id: 01a2336e-48c8-7ba2-99ec-f97f375806ad
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-583
+agreed_id: STORY-3382
 title: 'Review PR-5063: [AI:codex] test(launch): cover Prepared receipt recovery (TASK-3712)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a23342`) for branch `task-3712-prepared-receipt-recovery-test`.
@@ -37,6 +38,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e83-484f-76b0-90b3-6d603e875e89
+  author: joe
+  timestamp: 2026-12-04T00:45:20.847039263Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
   branch: main

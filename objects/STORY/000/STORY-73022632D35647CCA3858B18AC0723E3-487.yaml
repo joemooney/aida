@@ -1,5 +1,6 @@
 id: 01a22945-5c38-70f1-b012-ed4154c7c4d4
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-487
+agreed_id: STORY-3380
 title: 'Review PR-4899: [AI:codex] refactor(launch): bound the mutation session shutdown wait (Refs TASK-3893)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22929`) for branch `task-3893-contained-child-close-v2`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e82-856f-7522-8294-b592e9ce0abb
+  author: joe
+  timestamp: 2026-12-04T00:44:30.959225033Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff
   branch: main

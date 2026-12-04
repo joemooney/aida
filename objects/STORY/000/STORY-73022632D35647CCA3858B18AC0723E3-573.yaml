@@ -1,5 +1,6 @@
 id: 01a2326a-5394-7b70-9590-24b6bc64da90
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-573
+agreed_id: STORY-3377
 title: 'Review PR-5048: [AI:codex] test(review): cover multi-hunk and untracked patch windows (TASK-3774)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a23244`) for branch `task-3774-window-split-tests`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e81-5d4f-7891-af7c-3e2443d8006f
+  author: joe
+  timestamp: 2026-12-04T00:43:15.151730182Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
   branch: main

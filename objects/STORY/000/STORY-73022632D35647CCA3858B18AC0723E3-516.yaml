@@ -1,5 +1,6 @@
 id: 01a22c01-c591-76a2-9bbe-be0f5b5940b6
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-516
+agreed_id: STORY-3376
 title: 'Review PR-4951: [AI:codex] fix(queue): reserve cold-start capacity before store setup (BUG-2740)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22bcf`) for branch `bug-2740-slot-before-lock`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e80-f908-7e41-a5c1-ff2650289015
+  author: joe
+  timestamp: 2026-12-04T00:42:49.480995196Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: eb128a27e2c4d09177a5b06b446dff21de76b107
   branch: main

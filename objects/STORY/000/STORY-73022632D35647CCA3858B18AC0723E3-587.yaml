@@ -1,5 +1,6 @@
 id: 01a23417-4c3d-7950-803c-c68dac7148cf
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-587
+agreed_id: STORY-3385
 title: 'Review PR-5072: [AI:codex] fix(lane): retry slow sandboxed seat probes (Refs TASK-4023)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a233f0`) for branch `task-b6b1278890774ef993d2ebc327862470-2061`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-02T00:11:27.785384792Z
   session_id: 01a233f0e25e
+  changes: []
+- id: 01a23e84-6b31-71d0-b173-5fccbaf5eea9
+  author: joe
+  timestamp: 2026-12-04T00:46:35.313834162Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
