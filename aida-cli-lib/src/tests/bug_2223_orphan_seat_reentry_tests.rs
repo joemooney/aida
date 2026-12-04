@@ -1579,7 +1579,9 @@ fn queue_work_reclaims_only_an_exactly_published_dead_clone() {
             let err = format!("{:#}", result.unwrap_err());
             let discard = format!("aida session end {} --force --discard-unpushed", lease.id);
             assert!(
-                err.contains(&discard) && err.contains("HEAD"),
+                err.contains(&discard)
+                    && err.contains("not byte-identical to origin")
+                    && err.contains("HEAD"),
                 "{case}: {err}"
             );
             assert!(crate::lease_path(&fx.main, &lease.id).exists());
