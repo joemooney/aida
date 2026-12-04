@@ -8,8 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T07:55:00.282027843Z
+modified_at: 2026-12-04T08:16:26.405602615Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:b253dba7
+- deferred-comment:finding-hash:d5f298b6
+- deferred-comment:finding-hash:edf249d1
 relationships:
 - rel_type:
     custom: implemented-by
@@ -92,6 +96,42 @@ comments:
   modified_at: 2026-12-04T07:55:00.282018624Z
   session_id: 01a23fd36cfc
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2401f-7f13-7b93-9885-e995c6ae9b62
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:edf249d1
+
+    from-review:BUG-2821
+    Reviewed sha: 63ae1d2f3181eaa80e857b8836625d23380e5f06
+
+    The new existing-PR annotation at ship_from_seat.rs:2691–2696 appends an unqualified 'last targeted test failed' line and never replaces or removes it. Publish a host-committed failure, then publish a passing head to the same PR. The failure remains presented as the last test result, and multiple failed rounds accumulate contradictory lines. c615344efc3e872f0ddff56292232284316b1b55 did not insert this stale status. Bind managed test text to the head and update it on later publication.
+  created_at: 2026-12-04T08:15:35.699783817Z
+  modified_at: 2026-12-04T08:15:35.699783817Z
+  session_id: 01a240184c9b
+- id: 01a2401f-e2b8-71e0-afb4-b9377bc0bc87
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d5f298b6
+
+    from-review:BUG-2821
+    Reviewed sha: 63ae1d2f3181eaa80e857b8836625d23380e5f06
+
+    lane_job.rs:1863–1869 treats an unparseable inbox request as a test, writes its refusal as the last test, and :956–960 formats it as 'last targeted test failed'. A malformed request after a real targeted test can replace the actual job ID and write a false test-failure statement to the commit and PR. c615344efc3e872f0ddff56292232284316b1b55 reports the request as a refusal and does not present it as an executed targeted failure. Keep unknown/refused/stopped requests distinct from observed test exits.
+  created_at: 2026-12-04T08:16:01.208400357Z
+  modified_at: 2026-12-04T08:16:01.208400357Z
+  session_id: 01a240184c9b
+- id: 01a24020-4525-7bb3-bfe5-da3fbc7a71c5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b253dba7
+
+    from-review:BUG-2821
+    Reviewed sha: 63ae1d2f3181eaa80e857b8836625d23380e5f06
+
+    standalone_implementer.rs:2160–2162 resolves a self-published tip's tree exclusively in the host object database through lane_job.rs:949–955. A private clone's new head can be confirmed at origin while still absent in main, for example after a nonzero self-publishing lane exit where mark_done_after_self_published_round returns before fetching. A passing job on that exact tip then reports untested=true. c615344efc3e872f0ddff56292232284316b1b55 credited completed tests in this scenario. Resolve the verified tip's tree through the authorized seat probe or a pinned host import, independently of Done promotion.
+  created_at: 2026-12-04T08:16:26.405599258Z
+  modified_at: 2026-12-04T08:16:26.405599258Z
+  session_id: 01a240184c9b
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
