@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T02:34:13.490905651Z
+modified_at: 2026-12-04T17:47:59.634493823Z
 req_type: Task
 tags:
 - integration
@@ -682,6 +682,13 @@ comments:
     A reference merge (commit f313a2d76717, `(Refs TASK-3874)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-04T02:34:13.490899582Z
   modified_at: 2026-12-04T02:34:13.490899582Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2422b-fb1e-7d42-a4f9-b75b3790cb23
+  author: joe
+  content: 'ADVISOR WIP OVERRIDE (12-04 17:48Z): --over-wip AUTHORIZED for this spec only (disrad-free, no file overlap with open lanes). Codex lane, fresh from main, cap ≤150; one test per AC (advanced base; stalled gh resolver degrades to STRICT within the 15s bound); 2400s (a timeout = FAIL); check-ci-fast rc=0.'
+  created_at: 2026-12-04T17:47:59.634493823Z
+  modified_at: 2026-12-04T17:47:59.634493823Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
