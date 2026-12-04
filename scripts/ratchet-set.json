@@ -698,6 +698,18 @@
       "tests": [
         "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger"
       ]
+    },
+    {
+      "package": "aida-core",
+      "target": [
+        "--lib"
+      ],
+      "filter": "git_ops::store_gc_tests::",
+      "scope": "module",
+      "source": "aida-core/src/git_ops/store_gc_tests.rs",
+      "tests": [
+        "store_gc_project_limits_respect_host_ceilings"
+      ]
     }
   ],
   "shared_modules": {
