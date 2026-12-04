@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T17:21:12.303681801Z
+modified_at: 2026-12-04T18:02:37.024360375Z
 req_type: Task
 tags:
 - gate
@@ -118,6 +118,30 @@ comments:
   modified_at: 2026-12-04T17:18:38.554085983Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24239-fc14-7b11-9593-7db8966d6038
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 363a5a74186547e33189dd4b88609b12ab314895. Reviewed the origin/main merge-base diff, the native working diff and the untracked-file inventory. The r2 change adds six lines across two fixtures.
+
+    AC1: [evidence: behavioral-test] The approval preview uses the sole origin/task-42-work ref and retains supervision when a conflicting local tip appears. Covered by task_3886_approval_preview_resolves_remote_work_branch in aida-cli-lib/src/gate/tests/story_2884_unset_mode_tests.rs:689.
+    AC2: [evidence: behavioral-test] GitHub's explicit lookup selects open PR 31 beyond the first page and refuses to resolve a closed PR or failed view. Covered by task_3886_open_change_by_number_finds_pr_past_first_page in aida-cli-lib/src/tests/pr_ship_tests.rs:74.
+
+    Finding 1: aida-cli/tests/bug_1953_pr_ship_step5_head_branch.rs:83 now serves the exact PR-42 request with head task-123-work and each case's base. All three tests passed, including the head-branch lease, cleanup lock order and landing policy checks. Lane job j20261204T172301997-2-0 exited 0 with test result: ok.
+    Finding 2: tests/test_pr_ship_preflight.py:96 gives the local bare origin a main HEAD while the ship caller stays on topic. The repository runner passed all 11 cases and the help check against the binary from the integration build. The conflict case returned 22, and the early-refusal cases retained their pre-CI assertions.
+
+    Deep pass
+    1. Cross-reference consistency checked the exact number, field casing, state and branch names across the forge decoder and the doubles.
+    2. Format checks distinguished the JSON object response from the TSV mergeability response and verified the bare origin HEAD symref.
+    3. Multiplicity checks covered an absent change, a single numbered change beyond the first list page, and disagreement between local and remote ref observations.
+    4. The closed/failed lookup cases and the main/integration base cases cover input and evidence boundaries. Both exact JSON variants passed direct fixture probes.
+    5. The two edits only supply fixture evidence. Existing tests still assert review authority refusal, policy-change refusal and typed early exits before any merge or CI call.
+
+    Validation used a 2400-second limit on both Cargo test jobs. cargo fmt --all -- --check and git diff --check exited 0. The repository-managed make check-ci-fast job j20261204T172308963-2-0 exited 0 with 48 gates passed. The TASK-3886 rerun j20261204T172309019-2-0 exited 0 with test result: ok, 2 passed. Its launcher reported a stale target overlay after the tests ran. Both Cargo jobs finished within their configured limit. Hosted CI is pending host publication.
+  created_at: 2026-12-04T18:02:37.024360375Z
+  modified_at: 2026-12-04T18:02:37.024360375Z
+  session_id: 01a2421296e2
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
