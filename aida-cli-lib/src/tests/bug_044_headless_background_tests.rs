@@ -1601,6 +1601,224 @@ fn task_3608_real_resume_receipts_precedence_and_forge_errors() {
     }
 }
 
+// trace:STORY-3134 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn story_3134_usage_limit_run_reports_release_and_cleanup_refusal() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for refuse in [false, true] {
+        let fx = Fixture::rework("s3134outage1");
+        fx.with_origin();
+        let lease = crate::lease_path(&fx.project, &fx.lease);
+        let end = fx.path("end-session");
+        let calls = fx.path("session-end-calls");
+        let cleanup = if refuse {
+            "echo 'retention scan refused' >&2; exit 1".to_owned()
+        } else {
+            fx.git(
+                &fx.worktree,
+                &["commit", "-q", "--allow-empty", "-m", "partial"],
+            );
+            // Seed the salvage ref from the bare repo so the seat's tracking refs stay stale.
+            fx.git(
+                &fx.path("origin.git"),
+                &[
+                    "fetch",
+                    "-q",
+                    fx.worktree.to_str().unwrap(),
+                    &format!("HEAD:refs/heads/salvage/{}", fx.lease),
+                ],
+            );
+            assert_eq!(head_has_unpushed_commits(&fx.worktree), Some(true));
+            format!("rm '{}'", lease.display())
+        };
+        let args = format!("session end {} --yes --skip-ci", fx.lease);
+        crate::test_exec::write_executable(
+            &end,
+            format!(
+                "#!/bin/sh\n[ \"$*\" = '{args}' ] || exit 9\necho \"$*\" >> '{}'\n{cleanup}\n",
+                calls.display()
+            ),
+        );
+        let _aida = crate::kernel::test_aida_exe::set(end);
+        let body = "echo '{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\"}}'\nexit 1";
+        crate::lane_result::take_emitted_lines();
+        let error = fx.run_with_pr(None, body).unwrap_err().to_string();
+        assert!(
+            error.starts_with("agent usage limit: claude until "),
+            "{error}"
+        );
+        assert_eq!(std::fs::read_to_string(calls).unwrap().trim_end(), args);
+        assert_eq!(lease.exists(), refuse);
+        let lines = crate::lane_result::take_emitted_lines();
+        let [line] = lines.as_slice() else {
+            panic!("{lines:?}")
+        };
+        assert!(
+            line.starts_with("implementer: failed-after-start "),
+            "{line}"
+        );
+        if refuse {
+            assert!(
+                error.contains("; lease kept: ") && error.contains("retention scan refused"),
+                "{error}"
+            );
+            assert!(
+                line.contains("cleanup=warning")
+                    && line.contains(&format!("retained_tree={}", fx.worktree.display())),
+                "{line}"
+            );
+        } else {
+            assert!(error.ends_with("; lease released"), "{error}");
+            assert!(head_has_unpushed_commits(&fx.worktree).unwrap());
+            assert!(!line.contains(" retained:"), "{line}");
+        }
+    }
+}
+
+// trace:STORY-3134 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn story_3134_bwrap_native_outage_settles_a_host_recorded_clone() {
+    const END: &str = "AIDA_TEST_3134_END_LEASE";
+    if let Ok(id) = aida_core::exec_context::Environment::capture().var(END) {
+        let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+        crate::session_end::session_end(
+            Some(id),
+            None,
+            None,
+            true,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        return;
+    }
+    if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() {
+        return;
+    }
+    assert_eq!(
+        crate::session::bwrap_availability(),
+        crate::session::BwrapAvailability::Ok
+    );
+    let name = std::thread::current().name().unwrap().to_owned();
+    let exe = crate::test_exec::current_test_runner();
+    let branch = "claude/story-9";
+    let pr_ref = format!("refs/heads/{branch}");
+    for mode in ["released", "lease kept", "pending merge retained"] {
+        let mut fx = Fixture::rework("c0ffee313402");
+        let origin = fx.path("origin.git");
+        fx.git(&fx.project, &["init", "-q", "-b", "main"]);
+        std::fs::write(
+            fx.project.join(".aida/config.toml"),
+            "[forge]\nprovider = \"pure-git\"\n[doctor.disk_headroom]\nmin_free_gib = 1\n[contained.vendors]\ncodex = \"native\"\n",
+        ).unwrap();
+        fx.git(&fx.project, &["add", ".aida/config.toml"]);
+        fx.git(&fx.project, &["commit", "-qm", "base"]);
+        fx.git(
+            fx.tmp.path(),
+            &["init", "-q", "--bare", origin.to_str().unwrap()],
+        );
+        fx.git(
+            &fx.project,
+            &["remote", "add", "origin", origin.to_str().unwrap()],
+        );
+        fx.git(
+            &fx.project,
+            &["push", "-q", "origin", "main", &format!("HEAD:{pr_ref}")],
+        );
+        let before = fx.git(&origin, &["rev-parse", &pr_ref]);
+        let lease = crate::lease_path(&fx.project, &fx.lease);
+        let raw = std::fs::read_to_string(&lease).unwrap();
+        let old_tree = fx.worktree.clone();
+        fx.worktree = fx.path("aida-seat-outage");
+        crate::seat_clone::create(&fx.project, &fx.worktree, branch, "origin/main").unwrap();
+        std::fs::write(
+            &lease,
+            format!(
+                "{}tree_kind = \"clone\"\n",
+                raw.replace(old_tree.to_str().unwrap(), fx.worktree.to_str().unwrap())
+            ),
+        )
+        .unwrap();
+        crate::test_env::enroll_synthetic_home(&fx.project).unwrap();
+        let mut req = aida_core::Requirement::new("Outage fixture".into(), String::new());
+        req.spec_id = Some("STORY-9".into());
+        aida_core::object_store::write_object(&fx.project.join(".aida-store/objects"), &req)
+            .unwrap();
+        let end = fx.path("end-session");
+        let command = match mode {
+            "released" => format!(
+                "{END}={} exec '{}' --exact '{}' --nocapture >&2",
+                fx.lease,
+                exe.display(),
+                name
+            ),
+            "lease kept" => "exit 0".into(),
+            _ => "exit 99".into(),
+        };
+        crate::test_exec::write_executable(
+            &end,
+            format!(
+                "#!/bin/sh\n[ \"$*\" = 'session end {} --yes --skip-ci' ] || exit 98\n{command}\n",
+                fx.lease
+            ),
+        );
+        let _aida = crate::kernel::test_aida_exe::set(end);
+        let _pin = crate::seat_clone::LauncherMainPin::new(&fx.project);
+        let mut body = format!(
+            "set -e\n{}\n",
+            fx.seat_git("commit --allow-empty -qm 'partial (Refs STORY-9)'")
+        );
+        let salvage = format!("refs/heads/salvage/{}", fx.lease);
+        if mode == "pending merge retained" {
+            body.push_str(&format!(
+                "{}\n{}\n{}\n",
+                fx.seat_git("branch pending"),
+                fx.seat_git("reset -q --hard HEAD^"),
+                fx.seat_git("merge -q --no-ff --no-commit pending")
+            ));
+        }
+        body.push_str(&format!(
+            "{} > '{}'\n",
+            fx.seat_git("rev-parse HEAD"),
+            fx.path("tip").display()
+        ));
+        body.push_str("echo '{\"type\":\"turn.failed\",\"error\":{\"message\":\"usage limit reached\"}}'\nexit 1");
+        si::TEST_PR_AT_ORIGIN.with(|p| *p.borrow_mut() = Some((42, origin.clone())));
+        let error = fx
+            .run_vendor(&body, crate::session::HeadlessVendor::Codex, true)
+            .unwrap_err()
+            .to_string();
+        si::TEST_PR_AT_ORIGIN.with(|p| *p.borrow_mut() = None);
+        assert!(error.starts_with("agent usage limit: codex"), "{error}");
+        assert!(error.contains(mode), "{error}");
+        assert_eq!(lease.exists(), mode != "released", "{error}");
+        assert_eq!(fx.git(&origin, &["rev-parse", &pr_ref]), before);
+        let advertised = fx.git(
+            &origin,
+            &["for-each-ref", "--format=%(objectname)", &salvage],
+        );
+        let tip = std::fs::read_to_string(fx.path("tip")).unwrap();
+        assert_eq!(
+            advertised,
+            if mode == "pending merge retained" {
+                ""
+            } else {
+                tip.trim()
+            }
+        );
+    }
+}
+
 // ── BUG-2643: cleanup refusal after a real publication ────────────────────
 
 /// Seed `STORY-9` In Progress, stub `aida` as a session end that refuses with
