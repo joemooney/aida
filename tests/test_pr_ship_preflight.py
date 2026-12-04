@@ -91,6 +91,9 @@ def check(binary):
             # trace:TASK-3849 | ai:codex
             remote = root / 'origin.git'
             git('clone', '--bare', '.', str(remote))
+            # The synthetic origin advertises main even though the caller is on topic.
+            # trace:TASK-3886 | ai:codex
+            git('--git-dir', str(remote), 'symbolic-ref', 'HEAD', 'refs/heads/main')
             # Keep a forge-shaped origin for label reads, with local-only Git transport.
             ssh = bins / 'ssh'
             ssh.write_text('#!/bin/sh\nexec git-upload-pack "$SHIP_REMOTE"\n')
