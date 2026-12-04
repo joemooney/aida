@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T09:31:34.876783574Z
+modified_at: 2026-12-04T10:01:57.572808485Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b253dba7
@@ -179,6 +179,24 @@ comments:
   modified_at: 2026-12-04T09:23:55.698040288Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24081-4fda-7ed1-ba6e-d8251b0df5ce
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 63ae1d2f3181eaa80e857b8836625d23380e5f06. Compared the merge-base diff against origin/main c615344efc3e872f0ddff56292232284316b1b55 and inspected the pending 300-line round-two diff (SHA-256 c8021b2b87890d79961f1ad62f6e547a0ef8ebd469c2a8b4bb966fda05be162e) and untracked inventory.
+
+    AC1: [evidence: behavioral-test] The lane runner privately commits the pending tree and materializes that commit (lane_job.rs:892). Production binds the materialized source read-only at the seat path. Passing receipts require an executed test and a matching published tree ID (lane_job.rs:959). The exact runner fixture passed with an intermediate edit to the live source. A separate shell mutation ran the same probe in the live checkout and failed.
+
+    AC2: [evidence: behavioral-test] Explicit --commit-pending adds the failure note through the same message formatter as post-exit publication (ship_from_seat.rs:2213). The existing change receives a comment naming the confirmed push SHA and the failed job/rc. The fixture presents the prior forge head and checks the posted comment. Branch and repository ownership are still checked before an existing change receives a comment.
+
+    AC3: [evidence: behavioral-test] The fixture passes, edits the source, fails, then imports and pushes the edited commit. It asserts the published file, untested marker, job ID/rc, commit body, and comment. Its original-tip control checks that the later failure supersedes the pass. A separate Rust mutation using the production predicate dropped the rc check and failed the edited-tip assertion (rc=101).
+
+    Deep pass: checked receipt compatibility and malformed/missing evidence, copied-index flags and gitlinks, source mount ordering, absent/one/multiple test jobs, commit trailer preservation, stale forge metadata, and the scope of host publication authority. The fixture uses a local remote and recording forge. Deferred review findings 6–8 remain recorded on BUG-2821 under hashes edf249d1, d5f298b6, and b253dba7.
+
+    Validation so far: the targeted regression passed twice (j20261204T093600906-2-0 and j20261204T093704987-2-0). The first fast gate reported a Git-maintenance ratchet violation at the fixture's local object import. The call now uses test_git::git_command directly. A final targeted rerun and fast gate are queued as j20261204T100120315-21-0 and j20261204T100121357-2-0. The existing Codex process fixture and its matching-CLI prerequisite are unchanged from origin/main. The launcher is building the matching binary ahead of the exact fixture run.
+  created_at: 2026-12-04T10:01:57.572808485Z
+  modified_at: 2026-12-04T10:01:57.572808485Z
+  session_id: 01a24064b47e
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
