@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-04T04:24:37.490292008Z
+modified_at: 2026-12-04T06:12:24.736967986Z
 req_type: Bug
 tags:
 - strict
@@ -152,6 +152,28 @@ comments:
   modified_at: 2026-12-04T03:51:21.489863989Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23faf-335c-7673-8020-d03f5832e059
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d58681fd848 (round 2 of 4, PR #5040, under the 12-04 03:50Z narrowing directive)
+
+    Scope (a)-(e):
+    - (a) seat_clone::reclaim_coverage now deletes only when HEAD is byte-identical to origin's leased-branch tip and every other local ref outside refs/remotes/ is byte-identical to an origin branch or tag. Patch-ID, pure-merge and origin-HEAD substitution are removed. The ls-remote inventory uses the capped collector and refuses truncation (finding 11). Missing HEAD line or malformed lines fail closed. Every refusal names the lease, the unpublished refs and `aida session end <id> --force --discard-unpushed`.
+    - (b) Automatic retirement (explicit-branch reclaim and the same-scope sweep at work.rs) goes through session_end via end_reclaimed_clone, not destroy plus release_lease_files. This covers claim release, lane reconciliation and session_end's own unpushed guard.
+    - (c) journal_reclaim_generation returns the journaled generation. session_end_with_discard_unpushed takes a fence, called before mail retirement/teardown and again before lease deletion. The fence refuses if the lease file bytes changed or the ownership generation moved or the owner is no longer Dead. Residual: a fence check, not a lock held across session_end (the store lock is not reentrant, and session_end writes the store). The remaining windows are fence→destroy and destroy→fence.
+    - (d) refs/tags/slice-* are excluded from the exact check, so destroy's existing verified bundle salvage handles them (test asserts .aida/salvage populated on exact reclaim; tag kept on refusal).
+    - (e) Run-level test seat_clone::orphan_reentry_tests::queue_work_reclaims_only_an_exactly_published_dead_clone through handle_queue_work: exact is reclaimed with checkpoint salvaged; unpublished and patch-equal are refused with the report and keep clone, lease and tag. Mutation: reinstating patch-ID equivalence in reclaim_coverage made the patch-equal case fail (job j20261204T054400558-36-0, rc=101). First attempt survived the mutation because session_end's guard also refused, so I tightened the assertion to require the exact-proof refusal.
+
+    Validation: compile clean, no warnings. Targeted tests: bug_2455 module + force_claim_ownership 10/10, orphan_reentry + lifecycle 92/93 (the 1 failure was the new test's fixture, since fixed), final run 2/2 at d58681f. bwrap was live in the lane runner. cargo fmt --check OK.
+
+    Unaddressed in this round (outside the brief's a-e): finding 1 (force-claim path still uses check_force_claim_clone), finding 7 (moot: merge proof removed), finding 10 (all-candidate MERGE_HEAD admission is now checked by reclaim_coverage for automatic reclaim only), and the 2 deferred p2 items.
+
+    BUDGET OVERRUN: this round is 256+/137- lines against the brief's 150 hard cap. Removing the patch-ID script alone deletes about 90 lines. See punt.
+  created_at: 2026-12-04T06:12:24.736967986Z
+  modified_at: 2026-12-04T06:12:24.736967986Z
+  session_id: 01a23f4b7867
+  harness_version: 2.1.336 (Claude Code)
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
   author: joe
