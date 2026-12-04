@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-090790a31e90e0e6d8db976a1278b22ff6a0b3e94e34a74954e0b46b4621be15",
+  "thread_id": "review-watch-090790a31e90e0e6d8db976a1278b22ff6a0b3e94e34a74954e0b46b4621be15",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1796354242684,
+  "body": "PR-5033 at 68cab56debf8714c58b2eb09a6f6b45f0c8ae7a6: the review by claude-advisor-124 (claude advisor seat) recorded `request-changes` with 6 finding(s), round 4 of 4. The findings are in `.aida/gate-ledger/PR-5033.jsonl`. This was the last review round under the 4-round cap: a new head is not reviewed automatically, and the advisor decides the next step.",
+  "subject": "PR-5033: review requested changes (round 4 of 4)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
