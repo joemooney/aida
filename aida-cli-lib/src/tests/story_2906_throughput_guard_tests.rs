@@ -146,6 +146,7 @@ fn changes_requested(verdict_mins_ago: i64) -> Fake {
         rounds: Ok(Rounds {
             at_content: true,
             content_rounds: 1,
+            max_rounds: Some(crate::review_watch::DEFAULT_MAX_ROUNDS),
             since: stamp(verdict_mins_ago),
         }),
         head_at: stamp(verdict_mins_ago + 30),
@@ -301,6 +302,7 @@ fn a_stall_the_reconcilers_precedence_hides_is_still_found() {
             rounds: Ok(Rounds {
                 at_content: true,
                 content_rounds: 3,
+                max_rounds: Some(crate::review_watch::DEFAULT_MAX_ROUNDS),
                 since: stamp(45),
             }),
             ..Fake::default()

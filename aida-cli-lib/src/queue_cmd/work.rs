@@ -3135,7 +3135,7 @@ pub(crate) fn rework_findings_block_for_spec(
 }
 
 // trace:BUG-2656 | ai:codex
-fn forge_change_key(forge: crate::forge::ForgeKind, number: u64) -> ChangeKey {
+pub(crate) fn forge_change_key(forge: crate::forge::ForgeKind, number: u64) -> ChangeKey {
     let forge = match forge {
         crate::forge::ForgeKind::GitLab => ChangeForge::Mr,
         _ => ChangeForge::Pr,

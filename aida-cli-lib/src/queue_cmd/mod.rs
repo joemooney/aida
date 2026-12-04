@@ -150,6 +150,7 @@ mod work;
 // trace:TASK-3799 | ai:codex
 // trace:BUG-2549 | ai:codex
 pub(crate) use work::canonical_resume_branch;
+pub(crate) use work::forge_change_key;
 // trace:BUG-2698 | ai:claude
 #[cfg(test)]
 pub(crate) use work::canonical_branch_lease_refusal;

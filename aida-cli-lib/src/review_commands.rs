@@ -2562,8 +2562,9 @@ pub(crate) fn handle_review_claim(
     );
     marker.pid = 0;
     marker.ttl_secs = ttl_mins.saturating_mul(60);
-    let key = crate::forge::resolve_open_change_forge_kind(&root).change_key(pr);
-    crate::review_watch::with_reviewer_entry(&root, &key, &marker.head_sha, || {
+    let key =
+        crate::queue_cmd::forge_change_key(crate::forge::resolve_open_change_forge_kind(&root), pr);
+    crate::review_watch::with_reviewer_entry(&root, &key.as_key(), &marker.head_sha, || {
         crate::gate::review_marker::write(&root, &marker).map_err(Into::into)
     })?;
     println!(

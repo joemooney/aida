@@ -88,7 +88,7 @@ const CLAIM_DEADLINE: std::time::Duration = if cfg!(test) {
 };
 const DIAGNOSTIC_LIMIT: usize = 512;
 // trace:TASK-3808 | ai:codex
-const DEFAULT_MAX_ROUNDS: usize = 2;
+pub(crate) const DEFAULT_MAX_ROUNDS: usize = 2;
 // How long a superseded review has to exit after its terminate request
 // before it is killed. Tests shorten it. trace:TASK-1945 | ai:claude
 const SUPERSEDE_GRACE: std::time::Duration = if cfg!(test) {
