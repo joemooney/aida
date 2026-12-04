@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-04T03:15:13.295695792Z
+modified_at: 2026-12-04T03:58:35.401213104Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -887,6 +887,19 @@ comments:
     - Formatting, diff whitespace, and the 330-test ratchet manifest passed. The Rust mutation build reached its 900-second timeout before it ran a test. Module build j20261204T025729621-2-0 is in progress and the fast gate is queued as j20261204T025801722-241938-0. Behavioral verification remains pending.
   created_at: 2026-12-04T03:15:13.295695792Z
   modified_at: 2026-12-04T03:15:13.295695792Z
+  session_id: 01a23ee82d6b
+- id: 01a23f34-ae08-7ec1-a2dc-d114cbe118e9
+  author: joe
+  content: |-
+    ## Implementer self-review — final validation
+
+    Reviewed HEAD: c84ef3c009bf92790adf94f5e04bf1dc2a6fad43 plus the native seat diff for PR #5039. Both seat_publish_tests runs finished with 109 passed, 0 failed, and 1 ignored (j20261204T025729621-2-0 and j20261204T031702449-413366-0). Both BUG-2804 regressions ran in both jobs.
+
+    Restoring tracking-tip exclusion made the targeted B1 test push the fixture branch instead of refusing the unresolved trailer. Its expected assertion failed at bug_2804_ship_from_seat_tests.rs:73 with unwrap_err on Ok (j20261204T034612748-2-0, exit 101). The fixed source was restored byte-for-byte.
+
+    The first fast gate flagged missing Git auto-maintenance flags on four B1 fixture calls. The fixture now uses the guarded helper. The exact 10-test maintenance and ownership step passed, and the fast-gate retry passed all 48 gates (j20261204T032314680-479373-0). Formatting, whitespace, and the 330-test manifest passed.
+  created_at: 2026-12-04T03:58:35.401213104Z
+  modified_at: 2026-12-04T03:58:35.401213104Z
   session_id: 01a23ee82d6b
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
