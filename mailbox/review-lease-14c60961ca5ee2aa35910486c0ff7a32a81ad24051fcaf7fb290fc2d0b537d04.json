@@ -1,0 +1,18 @@
+{
+  "id": "review-lease-14c60961ca5ee2aa35910486c0ff7a32a81ad24051fcaf7fb290fc2d0b537d04",
+  "thread_id": "review-lease-14c60961ca5ee2aa35910486c0ff7a32a81ad24051fcaf7fb290fc2d0b537d04",
+  "from": "review-launch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796410002217,
+  "body": "ownership retained: remote coverage unreadable: the clone scan deadline elapsed; inspect `aida session end 01a2421296e2`",
+  "subject": "Review blocked by retained lease 01a2421296e2",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
