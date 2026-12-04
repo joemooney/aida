@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T08:29:20.007574400Z
+modified_at: 2026-12-04T08:37:40.409155149Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -518,6 +518,16 @@ comments:
   modified_at: 2026-12-04T08:28:43.022840288Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24034-2640-7552-a468-2af16c0b2130
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e59d28e1dc2 with six pending mechanical-fixup files; compared origin/main...HEAD and inspected the worktree diff and untracked status.
+    AC1: land applies the configured content-round cap at the current content and still routes a moved head to review; existing cap regression covers the boundary. AC2: doctor uses the watcher's same-head observation time; the fixture gives the old head a recent forge activity timestamp. AC3: inspected marker and lease admission, alternate numeric spellings, and different heads; manual claims now call the existing forge-key converter. AC4: the exact parent regression drives the Running/spawning queue child; the worker-only entry point is a fixture and its standalone result is excluded.
+    Inventory and classifier checks passed on the seat tree. The native seat denied ORIG_HEAD.lock during the required merge. A read-only merge preview against origin/main c615344efc3 was conflict-free. The launcher validations are for the pre-merge seat tree; publication is blocked pending the host merge and gates on the integrated tree. Deferred review findings remain outside this advisor slice.
+  created_at: 2026-12-04T08:37:40.409155149Z
+  modified_at: 2026-12-04T08:37:40.409155149Z
+  session_id: 01a2402ba6b2
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
