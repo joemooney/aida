@@ -1614,18 +1614,24 @@ fn story_3134_usage_limit_run_reports_release_and_cleanup_refusal() {
         let lease = crate::lease_path(&fx.project, &fx.lease);
         let end = fx.path("end-session");
         let calls = fx.path("session-end-calls");
-        let mut body = String::new();
         let cleanup = if refuse {
             "echo 'retention scan refused' >&2; exit 1".to_owned()
         } else {
-            // A side-branch push by URL leaves the seat's remote-tracking refs stale.
-            let commit = fx.seat_git("commit --allow-empty -qm partial");
-            let push = fx.seat_git(&format!(
-                "push -q '{}' HEAD:refs/heads/salvage/{}",
-                fx.path("origin.git").display(),
-                fx.lease
-            ));
-            body = format!("{commit} && {push} || exit 2\n");
+            fx.git(
+                &fx.worktree,
+                &["commit", "-q", "--allow-empty", "-m", "partial"],
+            );
+            // Seed the salvage ref from the bare repo so the seat's tracking refs stay stale.
+            fx.git(
+                &fx.path("origin.git"),
+                &[
+                    "fetch",
+                    "-q",
+                    fx.worktree.to_str().unwrap(),
+                    &format!("HEAD:refs/heads/salvage/{}", fx.lease),
+                ],
+            );
+            assert_eq!(head_has_unpushed_commits(&fx.worktree), Some(true));
             format!("rm '{}'", lease.display())
         };
         let args = format!("session end {} --yes --skip-ci", fx.lease);
@@ -1637,9 +1643,9 @@ fn story_3134_usage_limit_run_reports_release_and_cleanup_refusal() {
             ),
         );
         let _aida = crate::kernel::test_aida_exe::set(end);
-        body.push_str("echo '{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\"}}'\nexit 1");
+        let body = "echo '{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\"}}'\nexit 1";
         crate::lane_result::take_emitted_lines();
-        let error = fx.run_with_pr(None, &body).unwrap_err().to_string();
+        let error = fx.run_with_pr(None, body).unwrap_err().to_string();
         assert!(
             error.starts_with("agent usage limit: claude until "),
             "{error}"
@@ -1704,7 +1710,7 @@ fn story_3134_bwrap_native_outage_settles_a_host_recorded_clone() {
         crate::session::BwrapAvailability::Ok
     );
     let name = std::thread::current().name().unwrap().to_owned();
-    let exe = std::env::current_exe().unwrap();
+    let exe = crate::test_exec::current_test_runner();
     let branch = "claude/story-9";
     let pr_ref = format!("refs/heads/{branch}");
     for mode in ["released", "lease kept", "pending merge retained"] {
