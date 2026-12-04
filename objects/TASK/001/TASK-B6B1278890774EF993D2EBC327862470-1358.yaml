@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, event.rs:283) When the target branch advanced after the review checkout was prepared, review_risk_pr_base must still resolve the merge base correctly: fetch the advanced base OID, or fall back to a bounded remote merge-base, instead of a local-only `git merge-base` that misses it. Test with a base that advanced after preparation.
   - AC2: (F2, forge.rs:6971) The 15-second risk-evidence timeout must cover resolve_gh_binary_for_probe (`gh --version`) too, so a stalled resolver cannot block appending the verdict; the advisory evidence degrades to STRICT on timeout. Test with a stalled resolver.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T22:04:56.669991236Z
+modified_at: 2026-12-04T22:07:55.332572170Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -842,6 +842,13 @@ comments:
   modified_at: 2026-12-04T22:04:56.669991236Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24319-83c4-7142-b13b-0d9a0d6f6dc2
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 request changes for TASK-b6b1278890774ef993d2ebc327862470-1358 (TASK-3874). Reviewed all four files in the pinned landing diff from main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 to ef78172a0aade194cb39131870e22b06da315221, which matches the tree of reviewed head 9af0a53761daca3dedb17b68eb311d1d67a4750d.. No triage reason was given.'
+  created_at: 2026-12-04T22:07:55.332561212Z
+  modified_at: 2026-12-04T22:07:55.332561212Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
@@ -1133,6 +1140,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24319-83c4-7142-b13b-0d80a9a489b5
+  author: joe
+  timestamp: 2026-12-04T22:07:55.332543904Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
@@ -1144,19 +1160,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 52f38dc581ff9d426e78b26b457538c65bd97377
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 request changes for TASK-b6b1278890774ef993d2ebc327862470-1358 (TASK-3874). Reviewed all four files in the pinned landing diff from main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 to ef78172a0aade194cb39131870e22b06da315221, which matches the tree of reviewed head 9af0a53761daca3dedb17b68eb311d1d67a4750d.
-
-    TASK-b6b1278890774ef993d2ebc327862470-1358.AC1 — unverified. The supplied untraced list is addressed by task_3874_review_risk_uses_merge_base_of_advanced_target, which passed at this head. It covers the advanced-base happy path and rejects wrong or ambiguous candidates. The controlled fetch shim bypasses real HTTPS authentication and the fixture always returns a compare response. F1 and F2 identify cases where the claimed merge base still cannot be used.
-    TASK-b6b1278890774ef993d2ebc327862470-1358.AC2 — verified by the shared deadline through resolve_forge_binary_before and CI passing task_3874_review_risk_stalled_resolver_yields_strict in 15.048 seconds. The fixture observes the stalled --version invocation and asserts that the verdict record is intact and its advisory tier is STRICT.
-
-    Focused reruns: cargo test -p aida-cli-lib task_3874_review_risk_uses_merge_base_of_advanced_target and cargo test -p aida-cli-lib task_3874_review_risk_stalled_resolver_yields_strict. Exact-head evidence is GitHub Actions run 47431650512, CI (lib-0), test-timings-lib-0 JUnit. Other CI was pending at review time. No local build or tests were run.
-
-    Blocking findings: the scratch HTTPS fetch cannot authenticate a private repository, and failure of the REST compare prevents a usable fetch. Follow-ups: the scratch graph can resolve a merge base that the checkout cannot read, and the new fetch has no pack-size bound.
-  recovery_hint: address the review findings, move TASK-3874 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T22:03:55.310021347Z
