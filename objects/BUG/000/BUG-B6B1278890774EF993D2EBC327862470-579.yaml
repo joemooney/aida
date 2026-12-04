@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T14:27:15.498940944Z
+modified_at: 2026-12-04T14:52:57.675950377Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -393,6 +393,13 @@ comments:
   created_at: 2026-12-04T14:27:15.498940944Z
   modified_at: 2026-12-04T14:27:15.498940944Z
   session_id: 01a2414ab6c3
+- id: 01a2418b-4bcb-7901-bb62-fcd6dc14e5f2
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2821-untested-at-published-tree` at head `8ab7bb4337a8ac17e1914a865e3bc96247f7dbe1`.'
+  created_at: 2026-12-04T14:52:57.675945806Z
+  modified_at: 2026-12-04T14:52:57.675945806Z
+  session_id: 01a2414ab6c3
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
