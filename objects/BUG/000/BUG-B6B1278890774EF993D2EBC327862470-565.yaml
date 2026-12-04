@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-04T06:36:47.335474041Z
+modified_at: 2026-12-04T06:37:58.152236791Z
 req_type: Bug
 tags:
 - strict
@@ -180,6 +180,13 @@ comments:
   created_at: 2026-12-04T06:36:47.335468993Z
   modified_at: 2026-12-04T06:36:47.335468993Z
   session_id: 01a23f4b7867
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23fc6-a1be-7981-aacb-c2b865acf32a
+  author: joe
+  content: 'ADVISOR (12-04 06:38Z): r2 is published at c9358c8cb5e. The lane punted only on product''s over-tight 150-line brief cap (my disposition allowed more); it reports (a)-(e) done, and the targeted reclaim test passed twice. One real fast-gate failure: test_unguarded_write_class_git_sites_only_go_down (a new unguarded git write site). A MECHANICAL FIXUP before review, still r2 (not reviewed): route the new git write through the existing guarded/maintenance-safe helper (do not raise the ratchet), with check-ci-fast''s ratchet step rc=0. Claude lane (trust-boundary code). Then the r2 independent review runs at the fixed head.'
+  created_at: 2026-12-04T06:37:58.152236791Z
+  modified_at: 2026-12-04T06:37:58.152236791Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
