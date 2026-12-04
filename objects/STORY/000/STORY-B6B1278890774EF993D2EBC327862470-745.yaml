@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-04T14:30:22.888650523Z
+modified_at: 2026-12-04T17:44:33.615471701Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -498,6 +498,13 @@ comments:
   content: 'Friction (product seat, 12-04 07:17 MST): `aida queue work TASK-3855 --force-claim` is still refused with ''admission refused … holder state Unknown; host=disrad-dvp98b3puw, lease=01a236f06d77'' (a foreign-host shared claim; heartbeat 12-02 13:27Z). advisor-123 had ruled that home seats may force-claim, but --force-claim doesn''t override a cross-host claim, `aida doctor check leases` doesn''t list it, and `doctor heal stale-leases` can''t target it. No supported way to clear an abandoned claim from a node that is supposed to be idle.'
   created_at: 2026-12-04T14:30:22.888650523Z
   modified_at: 2026-12-04T14:30:22.888650523Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24229-562f-7b72-b187-dd8a85977934
+  author: joe
+  content: 'Friction, systemic (product seat, 12-04 10:45 MST): about 150 shared-claim files in .aida-store/coordination/leases/ come from host disrad-dvp98b3puw, the work node Joe says should do no work. Each one blocks home admission for its spec (''holder state Unknown''). Hit today: TASK-3855 (lease 01a236f06d77) and BUG-2721 (lease 01a2073cf54a). --force-claim doesn''t override them, doctor check leases doesn''t list them, and doctor heal stale-leases can''t target them. Needs an operator-approved bulk release, or a heal for claims from a node declared idle.'
+  created_at: 2026-12-04T17:44:33.615471701Z
+  modified_at: 2026-12-04T17:44:33.615471701Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
 history:
