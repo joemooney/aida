@@ -10,12 +10,12 @@ description: |
   - AC2: `aida pr train --check` (and train-status) names a fix-first ruling as the reason a PR is not admitted, with the reason text and who ruled.
   - AC3: a later push (a new head) clears the hold, so the normal review applies to the new head; the ruling never carries over.
   - AC4: tests: a fix-first ruling on an approved head → excluded from the next train; a new head → eligible for review again; --check prints the cause.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T12:57:16.214970353Z
+modified_at: 2026-12-04T13:01:28.661938105Z
 req_type: Task
 tags:
 - advisor
@@ -483,6 +483,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24125-d7a2-7292-87cd-99920e9c79b4
+  author: joe
+  timestamp: 2026-12-04T13:02:08.802607196Z
+  session_id: 01a241207e4b
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 7461b694e0109a4a1ca68401e9bda5e773f03f87
   branch: main
@@ -490,3 +498,8 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 7461b694e01
   vendor: claude
+attention_reason:
+  category: design-fork
+  detail: 'R4 condition (b) STOP, PR #4769 finding 3. The supported Rework marker is keyed to the source PR. The final GitHub merge attempt checks the synthetic train PR marker, while verified refresh checks source cars sequentially and the last authority check does not read source holds. If car A is ruled FIX-FIRST after its evidence is captured while car B is checked, writing the existing verdict and marker can still leave A in the merge. Closing that window requires a fresh all-source marker recheck at the transport boundary. The existing marker also remains open after a new push until release, so AC3 needs a ruling on whether normal Rework clearance supersedes automatic head-change release. No source edits or publication declared.'
+  raised_by: implementer
+  raised_at: 2026-12-04T13:01:28.661938105Z
