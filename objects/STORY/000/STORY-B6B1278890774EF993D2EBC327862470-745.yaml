@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-04T06:10:16.744907666Z
+modified_at: 2026-12-04T08:27:22.127700085Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -484,6 +484,13 @@ comments:
   content: 'FRICTION (product, 2026-12-03 23:10 MST): a punted or gate-failed CODEX lane''s retained seat (uncommitted or unpublished work) blocks every relaunch on that spec: ''branch … is held by a contained seat''s private clone … end that seat''s session first'' / ''ownership reclaim could not end lease … its tree has N uncommitted change(s)''. There is no supported way to CONTINUE in the retained seat for codex (--resume is claude-only),  refuses (correctly) to drop unpushed work, and  publishes only committed refs. Tonight that cost a full redo of BUG-2821 (153-line punt on a too-tight brief cap) and blocked #5041''s r4 mechanical continuation. Wanted: a  (any vendor) that relaunches the agent inside the retained seat with its tree intact.'
   created_at: 2026-12-04T06:10:16.744907666Z
   modified_at: 2026-12-04T06:10:16.744907666Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2402a-aa3d-7222-93d7-b0b30c7c3f79
+  author: joe
+  content: 'FRICTION (product, 2026-12-04 01:24 MST): `aida doctor heal stale-leases --id shared-…` released a dead lane''s shared claim on STORY-3134, but left the spec status InProgress. The next `aida queue work` refused (''InProgress but no local lease holds it''), and only an advisor `queue rework` cleared it. The heal should return the status to Approved (or say it doesn''t) when it frees the last claim.'
+  created_at: 2026-12-04T08:27:22.127700085Z
+  modified_at: 2026-12-04T08:27:22.127700085Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
 history:
