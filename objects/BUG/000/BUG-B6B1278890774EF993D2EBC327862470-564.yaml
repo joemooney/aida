@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-04T02:36:30.783131863Z
+modified_at: 2026-12-04T03:15:13.295695792Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -874,6 +874,20 @@ comments:
   modified_at: 2026-12-03T23:42:12.504659025Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23f0c-ee34-7c02-932c-fb5ed796a2b7
+  author: joe
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: c84ef3c009bf92790adf94f5e04bf1dc2a6fad43 and the native seat's pending edits for PR #5039. The reconciled ratchet manifest preserves main's order and appends the BUG-2804 group.
+
+    - AC1 [evidence: behavioral-test] The launch and prepared-rework refs supply the exclusion range in both modes (seat_clone.rs:2061, ship_from_seat.rs:2575). The B1 regression covers the post-launch commit in the tracking ref and a no-op rework. The B2 regression covers deleted and rewound tracking refs, a missing rework pin, and the default-track offline preview of an integration rework (bug_2804_ship_from_seat_tests.rs:10, :18).
+    - AC2–AC4 [evidence: behavioral-test] The same integration fixture exercises origin-form lookup, refusal details with SHA and ID, and publication over an inherited origin-form trailer (ship_from_seat.rs:1972, bug_2804_ship_from_seat_tests.rs:10).
+    - Adversarial pass compared ID normalization, full Git ref names, optional pins, and both sides of merge ancestry. Checked the host preparation and publication boundaries and restored the four existing forge refusal spies. Fixtures inject track selection without setting AIDA_TRACK. The isolated Git graph reproduced the tracking-tip bug and confirmed the fixed range with deleted, rewound, and missing refs.
+    - Formatting, diff whitespace, and the 330-test ratchet manifest passed. The Rust mutation build reached its 900-second timeout before it ran a test. Module build j20261204T025729621-2-0 is in progress and the fast gate is queued as j20261204T025801722-241938-0. Behavioral verification remains pending.
+  created_at: 2026-12-04T03:15:13.295695792Z
+  modified_at: 2026-12-04T03:15:13.295695792Z
+  session_id: 01a23ee82d6b
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
   author: joe
