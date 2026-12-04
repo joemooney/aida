@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-04T04:06:05.284164821Z
+modified_at: 2026-12-04T04:22:33.842199180Z
 req_type: Bug
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
@@ -246,6 +246,13 @@ comments:
   created_at: 2026-12-04T04:06:05.284159108Z
   modified_at: 2026-12-04T04:06:05.284159108Z
   session_id: 01a23f0dbac4
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f4a-961c-77a0-b9e7-05861376e208
+  author: joe
+  content: 'ADVISOR CAP RULING (12-04 04:22Z): #5104 r4 at b90fb8cce5 is REQUEST-CHANGES with 2 narrow timing-instrumentation items: (1) the last gate records a start time but no end time when check_one finishes just before the deadline (pr_train_check.rs:506-518, pr_train.rs:2139-2150), so close every started phase on every exit path; (2) the discovery transition resets the timestamp after the budget has expired and keeps the old phase name (pr_train_check.rs:441-481, 530-532), so on expiry stop with the current phase name and an expired marker, never reset it. A FINAL round is granted as an exception: these 2 items plus a test for each. Train code, so a dell1 codex lane. A new blocking class goes to Joe.'
+  created_at: 2026-12-04T04:22:33.842199180Z
+  modified_at: 2026-12-04T04:22:33.842199180Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
