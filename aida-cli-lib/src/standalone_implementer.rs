@@ -1961,7 +1961,7 @@ fn run(
         );
     }
     // trace:BUG-2383 | ai:claude
-    let untested = runner.map(|r| r.stop().untested()).unwrap_or(true);
+    let _ = runner.map(crate::lane_job::Runner::stop);
     drop(startup);
     drop(child_grant_guard);
     let bg::LoopEnd {
@@ -1996,13 +1996,12 @@ fn run(
             &detail,
             launch_seat.pr.map(|(pr, _)| *pr),
             launch_seat.head,
-            untested,
+            true,
         )?;
         // trace:BUG-2705 | ai:claude
         persist_exit_notes(&attempt, None, &main_root, launch.branch)?;
         let line = crate::lane_fast_gate::result_line(&main_root, launch.branch, &attempt.line()?);
-        let os_wrap_off =
-            untested && crate::lane_job::lane_ran_without_os_wrap(&main_root, launch.lease_id);
+        let os_wrap_off = crate::lane_job::lane_ran_without_os_wrap(&main_root, launch.lease_id);
         crate::lane_result::emit_line(&crate::lane_job::with_os_wrap_off(
             attempt.with_retained_seats(format!("{line} retained: {detail}")),
             os_wrap_off,
@@ -2159,6 +2158,8 @@ fn run(
     // trace:BUG-B6B1278890774EF993D2EBC327862470-044 | ai:claude
     // trace:BUG-B6B1278890774EF993D2EBC327862470-050 | ai:claude
     let seat = bg::SeatState::read(&worktree, launch.branch);
+    let (untested, test_note) =
+        crate::lane_job::test_result(&main_root, launch.lease_id, seat.pushed_head());
     // trace:BUG-2452 | ai:codex
     // Check before settlement turns a stale PR with leftover work into NoPr.
     if let Some((pr, head, reason)) = if fast_rework {
@@ -2264,6 +2265,7 @@ fn run(
         }
     }
     let line = crate::lane_fast_gate::result_line(&main_root, launch.branch, &attempt.line()?);
+    let line = format!("{line} {test_note}");
     // trace:BUG-2705 | ai:claude
     let line = match &leftover_note {
         Some(note) => format!("{line} (host: {note})"),

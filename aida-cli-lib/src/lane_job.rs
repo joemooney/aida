@@ -730,6 +730,10 @@ pub(crate) fn offer_with(
         );
     }
     let mut lane_jobs = LaneJobs::for_lease(main_root, seat, lease_id);
+    if let Err(e) = clear_last_test(&lane_jobs) {
+        eprintln!("Warning: could not reset lane test evidence: {e}");
+        return None;
+    }
     if os_wrap == crate::session::LaneOsWrap::DefaultOn {
         lane_jobs.sandbox = Sandbox::BwrapDefaultOn;
     }
@@ -869,6 +873,94 @@ pub(crate) fn read_rc(results: &Path, id: &str) -> Option<i32> {
         .ok()
 }
 
+// trace:BUG-2821 | ai:codex
+const LAST_TEST: &str = "last-test";
+
+fn clear_last_test(lane: &LaneJobs) -> std::io::Result<()> {
+    match std::fs::remove_file(lane.results.join(LAST_TEST)) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        result => result,
+    }
+}
+
+fn is_oid(s: &str) -> bool {
+    matches!(s.len(), 40 | 64) && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+// Stage the working files as publication would, in a disposable index and
+// object directory. Seed from the seat index to include force-added files.
+fn test_tree(lane: &LaneJobs) -> Option<(String, String)> {
+    let script = r#"export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+objects=$(git rev-parse --path-format=absolute --git-path objects)
+index=$(git rev-parse --path-format=absolute --git-path index)
+head=$(git rev-parse --verify HEAD)
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir "$tmp/objects"
+export GIT_INDEX_FILE="$tmp/index" GIT_OBJECT_DIRECTORY="$tmp/objects"
+export GIT_ALTERNATE_OBJECT_DIRECTORIES="$objects"
+if [ -f "$index" ]; then cp -- "$index" "$GIT_INDEX_FILE"; else git read-tree "$head"; fi
+git ls-files -v > "$tmp/files"
+if grep -q '^[a-zS] ' "$tmp/files"; then exit 1; fi
+git -c core.fsmonitor=false -c core.hooksPath=/dev/null -c core.splitIndex=false add -A -- .
+git ls-files -s > "$tmp/files"
+if grep -q '^160000 ' "$tmp/files"; then exit 1; fi
+printf '%s\n' "$head"
+git write-tree"#;
+    use crate::session::lane_job_wrapped_program_and_args as wrap;
+    let args = vec!["-ec".into(), script.into()];
+    let (program, args) = match lane.sandbox {
+        #[cfg(test)]
+        Sandbox::TestUnwrapped => ("sh".into(), args),
+        _ => wrap(&lane.seat, true, &[], "sh", args).ok()?,
+    };
+    let mut cmd = lane_command(&program);
+    cmd.current_dir(&lane.seat).args(args);
+    let out = crate::command_output_with_timeout(cmd, Duration::from_secs(15))?;
+    if !out.status.success() {
+        return None;
+    }
+    let output = std::str::from_utf8(&out.stdout).ok()?;
+    let (head, tree) = output.trim_end().split_once('\n')?;
+    (is_oid(head) && is_oid(tree)).then(|| (head.into(), tree.into()))
+}
+
+fn record_test(lane: &LaneJobs, id: &str, rc: i32, tree: Option<&str>) {
+    let path = lane.results.join(LAST_TEST);
+    let evidence = format!("{id} {rc} {}\n", tree.unwrap_or("-"));
+    if aida_core::fs_atomic::write_atomic(&path, evidence).is_err() {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+pub(crate) fn test_result(main: &Path, lease: &str, tip: Option<&str>) -> (bool, String) {
+    let evidence =
+        std::fs::read_to_string(results_dir(main, lease).join(LAST_TEST)).unwrap_or_default();
+    let fields: Vec<_> = evidence.split_whitespace().collect();
+    let [id, rc, tree] = fields.as_slice() else {
+        return (true, String::new());
+    };
+    let Ok(rc) = rc.parse::<i32>() else {
+        return (true, String::new());
+    };
+    if !valid_id(id) {
+        return (true, String::new());
+    }
+    let published = tip.filter(|oid| is_oid(oid)).and_then(|oid| {
+        crate::ship_from_seat::git_text(
+            main,
+            &["rev-parse", "--verify", &format!("{oid}^{{tree}}")],
+        )
+        .ok()
+    });
+    let untested = rc != 0 || !is_oid(tree) || published.as_deref() != Some(*tree);
+    let failed = if rc == 0 { "" } else { " failed" };
+    (
+        untested,
+        format!("last targeted test{failed}: job {id}, rc={rc}"),
+    )
+}
+
 /// How a lane's jobs went, for its result line.
 #[derive(Debug, Default)]
 pub(crate) struct Tally {
@@ -881,8 +973,8 @@ pub(crate) struct Tally {
 }
 
 impl Tally {
-    /// Whether the lane has no executed-test result evidence: its
-    /// result line says `untested=true`.
+    /// Historical executed-test count, used by runner fixture assertions.
+    #[cfg(test)]
     pub(crate) fn untested(&self) -> bool {
         self.tested.load(Ordering::Relaxed) == 0
     }
@@ -1768,7 +1860,14 @@ fn run_one_authorized(
 ) -> (Option<i32>, bool) {
     let seed_note = seed.note.as_str();
     let out_file = out_path(&lane.results, id);
+    let test = !host_gate && job.as_ref().map_or(true, runs_tests);
+    if test {
+        record_test(lane, id, STOPPED_RC, None);
+    }
     let refuse = |why: &str| {
+        if test {
+            record_test(lane, id, REFUSED_RC, None);
+        }
         let _ = std::fs::write(&out_file, format!("lane job refused: {why}\n"));
         finish(lane, id, REFUSED_RC);
         tally.incomplete.fetch_add(1, Ordering::Relaxed);
@@ -1945,6 +2044,7 @@ fn run_one_authorized(
         job.argv.join(" "),
         timeout.as_secs()
     ));
+    let tree = test.then(|| test_tree(lane)).flatten();
     let started = Instant::now();
     let mut child = match cmd.spawn() {
         Ok(child) => child,
@@ -2011,6 +2111,20 @@ fn run_one_authorized(
             }
             lane.log(&line);
         }
+    }
+    if test {
+        let valid = rc == 0
+            && tree.is_some()
+            && std::fs::File::open(&out_file).is_ok_and(executed_tests)
+            && test_tree(lane) == tree;
+        record_test(
+            lane,
+            id,
+            rc,
+            tree.as_ref()
+                .filter(|_| valid)
+                .map(|(_, tree)| tree.as_str()),
+        );
     }
     finish(lane, id, rc);
     lane.log(&end_line(

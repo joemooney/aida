@@ -516,6 +516,8 @@ pub(crate) fn post_exit_commit_as(
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
     };
     let spec = spec.as_str();
+    let (_, note) = crate::lane_job::test_result(&main, lane, None);
+    let test_summary = |message: &str| pending_test_summary(message, &note);
     if let Some(mut message) = declared {
         // D2: a declaration's trailer already derives from its declared
         // completeness, on a rework round too; only a failed exit downgrades
@@ -527,7 +529,7 @@ pub(crate) fn post_exit_commit_as(
             message =
                 crate::native_publication::join_message(&format!("{prefix}(Refs {spec})"), body);
         }
-        return match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
+        return match commit_seat_pending(&main, tree, Some(spec), &test_summary(&message), commit) {
             Ok(Some(tip)) => PostExitCommit::Committed(tip),
             Ok(None) => PostExitCommit::Clean,
             Err(e) => PostExitCommit::Failed(format!("{e:#}")),
@@ -566,7 +568,7 @@ pub(crate) fn post_exit_commit_as(
         Ok(message) => retag_post_exit_message(message, tool),
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
     };
-    match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
+    match commit_seat_pending(&main, tree, Some(spec), &test_summary(&message), commit) {
         Ok(Some(tip)) => PostExitCommit::Committed(tip),
         Ok(None) => PostExitCommit::Clean,
         Err(e) => PostExitCommit::Failed(format!("{e:#}")),
@@ -613,6 +615,21 @@ pub(crate) fn post_exit_commit_reported(
     clean_exit: bool,
 ) -> PostExitCommit {
     post_exit_commit_reported_as(main, tree, spec, lane, clean_exit, None)
+}
+
+// trace:BUG-2821 | ai:codex
+pub(crate) fn pending_test_summary(message: &str, note: &str) -> String {
+    if note.starts_with("last targeted test failed:") {
+        let (subject, body) = crate::native_publication::split_message(message);
+        let summary = format!("Host committed pending work after the {note}.");
+        let body = match body {
+            Some(body) => format!("{summary}\n\n{body}"),
+            None => summary,
+        };
+        crate::native_publication::join_message(subject, Some(&body))
+    } else {
+        message.to_owned()
+    }
 }
 
 /// [`post_exit_commit_reported`] tagged `[AI:<tool>]` (see
@@ -2335,6 +2352,27 @@ pub(crate) fn run_from_with_reconciliation(
     let completes = mark_done_after_confirmed_push(&main, &spec, tip);
     // Pushed: the quarantine ref has done its job (a failure above keeps it
     // for investigation; a later run prunes it once stale).
+    let (untested, note) = seat_lease(&seat).map_or((true, String::new()), |lease| {
+        let result = crate::lane_job::test_result(&main, &lease.id, Some(tip));
+        crate::lane_job::record_untested(&main, &lease.id, result.0);
+        result
+    });
+    let pending_tip = if merged {
+        format!("{tip}^1")
+    } else {
+        tip.to_owned()
+    };
+    let pending_note = note
+        .starts_with("last targeted test failed:")
+        .then(|| {
+            let summary = format!("Host committed pending work after the {note}.");
+            git_text(&main, &["log", "-1", "--format=%b", &pending_tip])
+                .is_ok_and(|body| body.lines().any(|line| line == summary))
+                .then_some(summary)
+        })
+        .flatten();
+    let summary = pending_note.as_deref().unwrap_or(&note);
+    eprintln!("  {branch} pushed untested={untested} {summary}");
     git_text(&main, &["update-ref", "-d", quarantine, tip])?;
     finish_published(
         &main,
@@ -2346,6 +2384,7 @@ pub(crate) fn run_from_with_reconciliation(
             no_pr: opts.no_pr,
             completes,
         },
+        pending_note.as_deref(),
         deps,
     )?;
     Ok(())
@@ -2581,6 +2620,7 @@ fn finish_published(
     spec: &str,
     tip: &str,
     publication: Publication,
+    pending_note: Option<&str>,
     deps: &Deps<'_>,
 ) -> Result<()> {
     if publication.no_pr {
@@ -2648,6 +2688,19 @@ fn finish_published(
             // trace:STORY-2492 | ai:claude — a rework push is a new head; its
             // author sessions travel with it so a remote re-review can publish.
             let message = git_text(main, &["log", "-1", "--format=%B", tip]).unwrap_or_default();
+            if let Some(note) = pending_note.filter(|_| change.id != 0) {
+                let updated =
+                    crate::forge::update_publication_body(main, change.id, branch, tip, |body| {
+                        (!body.lines().any(|line| line == note))
+                            .then(|| format!("{body}\n\n{note}"))
+                    });
+                if let Err(error) = updated {
+                    eprintln!(
+                        "  warning: could not add the lane test summary to PR-{}: {error:#}",
+                        change.id
+                    );
+                }
+            }
             crate::gate::review_publication::publish_change_authorship(
                 main,
                 crate::gate::ledger::ChangeKey::pr(change.id),
@@ -2664,6 +2717,7 @@ fn finish_published(
             spec,
             tip,
             publication.completes,
+            pending_note,
         )?,
         Ok(other) => anyhow::bail!(
             "{branch} was pushed, but looking up its open PR failed ({}); no PR was opened. \
@@ -2769,6 +2823,7 @@ fn open_seat_pr(
     spec: &str,
     tip: &str,
     completes: bool,
+    pending_note: Option<&str>,
 ) -> Result<u64> {
     let message = git_text(main, &["log", "-1", "--format=%B", tip])?;
     let subject = git_text(main, &["log", "-1", "--format=%s", tip])?;
@@ -2788,6 +2843,10 @@ fn open_seat_pr(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
+    let mut body = seat_pr_body(&message, &seat_name);
+    if let Some(note) = pending_note.filter(|note| !body.lines().any(|line| line == *note)) {
+        body.push_str(&format!("\n\n{note}"));
+    }
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.
@@ -2796,7 +2855,7 @@ fn open_seat_pr(
             _ => crate::forge::default_branch_of(main),
         },
         title,
-        body: seat_pr_body(&message, &seat_name),
+        body,
         draft: false,
     };
     let change = crate::gate::ledger::open_change_bound(forge, main, req, &specs)
