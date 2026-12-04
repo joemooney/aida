@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-04T17:45:49.168064276Z
+modified_at: 2026-12-04T22:33:48.107913770Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -220,6 +220,13 @@ comments:
   content: 'ADVISOR (12-04 17:46Z), SYSTEMIC IMPACT for Joe: about 150 claim files from disrad-dvp98b3puw in .aida-store/coordination/leases/ now block HOME pickup of every still-approved spec they cover (tonight: TASK-3855, BUG-2721). The supported release path (#5113, S1) is parked for Joe after 14 findings. Options for Joe: (a) approve a ONE-TIME bulk release of disrad-dvp98b3puw claims whose heartbeat predates the work node''s last activity (back up the directory first, then a single store commit), or (b) re-scope S1 to a minimal operator-only ''release claims of a named, declared-idle host'' (no pickup_hosts semantics, no auto-staleness), which drops most of the 14 findings. Recommend (a) now plus (b) as the durable fix.'
   created_at: 2026-12-04T17:45:49.168064276Z
   modified_at: 2026-12-04T17:45:49.168064276Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24331-be49-7ea0-a4fb-18a139475a61
+  author: joe
+  content: 'ADVISOR (12-04 22:33Z): option (a) DONE per Joe''s authorization (store commit a21a54f1641, 144 disrad-dvp98b3puw claims, backup at .aida/backups/disrad-claims-20261204/). Option (b), re-scoping #5113 S1 to a minimal named-idle-host release, remains the durable fix and still needs Joe''s ruling.'
+  created_at: 2026-12-04T22:33:48.107913770Z
+  modified_at: 2026-12-04T22:33:48.107913770Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
