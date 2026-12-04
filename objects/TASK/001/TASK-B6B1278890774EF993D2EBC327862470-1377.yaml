@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T15:37:38.908964452Z
+modified_at: 2026-12-04T15:39:44.725412477Z
 req_type: Task
 tags:
 - gate
@@ -25,6 +25,23 @@ comments:
   modified_at: 2026-12-04T15:27:02.191225452Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a241b6-8363-7b60-9d79-d943716e7747
+  author: joe
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - AC1: [evidence: behavioral-test] Gate fixture `task_3886_approval_preview_resolves_remote_work_branch` covers the shared approval/show classifier with only an origin/<id>-work ref and checks that conflicting evidence retains supervision. Main already scans work-branch refs.
+    - AC2: [evidence: behavioral-test] Command fixture `task_3886_open_change_by_number_finds_pr_past_first_page` models a 30-item default listing and exercises the exact-number GitHub lookup.
+
+    ### Expected files
+    - Gate unset-mode tests, forge provider, shipping lookup, and PR ship tests.
+
+    ### Ambiguities / conflicts as questions
+    - None. The F3 line reference names where briefs derive the branch; the shared approval/show classifier lives in gate/unset_mode.rs.
+  created_at: 2026-12-04T15:39:44.725412477Z
+  modified_at: 2026-12-04T15:39:44.725412477Z
+  session_id: 01a241b3a1df
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
