@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T17:12:31.554350369Z
+modified_at: 2026-12-04T17:13:38.998371498Z
 req_type: Task
 tags:
 - gate
@@ -88,6 +88,13 @@ comments:
   created_at: 2026-12-04T17:12:32.128937448Z
   modified_at: 2026-12-04T17:12:32.128937448Z
   session_id: 01a242061b46
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2420d-111d-7e73-93d7-a75e960685f7
+  author: joe
+  content: 'ADVISOR RULING r1→r2 (12-04 17:14Z, #5142 @92a794f): 2 blocking test-path regressions from AC2''s new by-number lookup (gh pr view instead of the list scan). Narrow r2: (1) update the forge test doubles in aida-cli/tests/bug_1953_pr_ship_step5_head_branch.rs:78-104 so the new pr view request returns PR-42''s head; the explicit-ship-from-main branch must again select task-123-work; (2) update the tests/test_pr_ship_preflight.py:41-52,90-98 mocks so the preflight still reaches its conflict, review, CI-definition and hold cases (exit 22 conflict PASS as before). No production change unless a fixture proves the lookup is wrong. Cap ≤80; run both affected test files; 2400s (a timeout = FAIL); check-ci-fast rc=0.'
+  created_at: 2026-12-04T17:13:38.998371498Z
+  modified_at: 2026-12-04T17:13:38.998371498Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
