@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-04T05:58:45.866761479Z
+modified_at: 2026-12-04T05:59:22.490118351Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -390,6 +390,13 @@ comments:
   created_at: 2026-12-04T05:58:46.109980200Z
   modified_at: 2026-12-04T05:58:46.109980200Z
   session_id: 01a23f97cfda
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23fa3-8a64-7172-aa3d-8ccc5af5e7af
+  author: joe
+  content: 'ADVISOR (12-04 06:00Z): the FINAL r6 on #5080 at bc9cda41ce is REQUEST-CHANGES with a NEW blocking p1. After a normal pull exit, the PGID can be reused, so the train can SIGKILL an unrelated process group (pr_train_journal.rs:193-224, 275-285, 154-160). The bounded ESRCH wait after SIGKILL is also still missing (AC1/F1). Under the r6 stop rule this goes to Joe. Recommendation: hold a pidfd (or keep the group leader unreaped as a zombie until the group is gone) so the group ID can''t be recycled, and never signal a group whose leader was already reaped. No more rounds; #5080 stays open as reference.'
+  created_at: 2026-12-04T05:59:22.490118351Z
+  modified_at: 2026-12-04T05:59:22.490118351Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
