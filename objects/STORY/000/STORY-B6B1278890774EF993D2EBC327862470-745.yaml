@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-11-29T12:02:05.142854008Z
+modified_at: 2026-12-04T06:10:16.744907666Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -479,6 +479,13 @@ comments:
   modified_at: 2026-11-17T13:44:14.428207692Z
   session_id: 01a1e905-cabe-7b93-ab50-c08d8b1663f3
   harness_version: 2.1.326 (Claude Code)
+- id: 01a23fad-6b4c-7901-9f99-25949aa90415
+  author: joe
+  content: 'FRICTION (product, 2026-12-03 23:10 MST): a punted or gate-failed CODEX lane''s retained seat (uncommitted or unpublished work) blocks every relaunch on that spec: ''branch … is held by a contained seat''s private clone … end that seat''s session first'' / ''ownership reclaim could not end lease … its tree has N uncommitted change(s)''. There is no supported way to CONTINUE in the retained seat for codex (--resume is claude-only),  refuses (correctly) to drop unpushed work, and  publishes only committed refs. Tonight that cost a full redo of BUG-2821 (153-line punt on a too-tight brief cap) and blocked #5041''s r4 mechanical continuation. Wanted: a  (any vendor) that relaunches the agent inside the retained seat with its tree intact.'
+  created_at: 2026-12-04T06:10:16.744907666Z
+  modified_at: 2026-12-04T06:10:16.744907666Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1db4a-abd7-74b1-97e3-ad48fe26683e
   author: joe
