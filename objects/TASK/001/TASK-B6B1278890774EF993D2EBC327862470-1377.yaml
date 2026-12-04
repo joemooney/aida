@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T22:17:27.523157144Z
+modified_at: 2026-12-04T22:32:39.634458094Z
 req_type: Task
 tags:
 - gate
@@ -264,6 +264,23 @@ comments:
   modified_at: 2026-12-04T21:50:29.779279529Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24330-dc8d-7f02-8350-d61ada97a2d7
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 64d4fe4763bb26cd9ab668e8f1dcc662f6205e67 plus the 60-line native working-tree patch against merge base 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653.
+
+    AC1: [evidence: behavioral-test] The existing remote work-branch classification test is at aida-cli-lib/src/gate/tests/story_2884_unset_mode_tests.rs:689. Its rerun is pending.
+    AC2: [evidence: behavioral-test] The numbered lookup test at aida-cli-lib/src/tests/pr_ship_tests.rs:74 checks a PR past the 30-entry page, a closed PR, and a failed lookup. The test doubles now report repository identity. Its rerun is pending.
+    Round 4: [evidence: behavioral-test] aida-cli-lib/src/forge.rs:3795 requires a literal false isCrossRepository value for a matched open PR before using its head name. aida-cli-lib/src/pr_cmd/mod.rs:522 propagates the refusal before child lookup, retargeting, or deletion. The fork case in tests/test_pr_ship_preflight.py:141 asserts refusal, no PR retarget call, and preservation of origin's release-prep ref. The fake forge's thirty-row first page, numbered fork response, and child response were checked independently. End-to-end execution needs the rebuilt CLI.
+
+    Reviewed matching JSON fields and boolean types across the lookup and fakes, missing and malformed identity evidence, empty and populated child lists, and the refusal path before branch cleanup. No branch-operation authority is granted by this patch. GitHub returned isCrossRepository=false for the real numbered lookup of PR #5142.
+
+    cargo fmt --all -- --check and git diff --check passed. The initial lane job j20261204T220214387-2-0 exited 124 during compilation after I submitted it without the requested 2,400-second override. Publication is vetoed per the advisor's rule and the spec is in Needs Attention. The corrected library job j20261204T220259669-2-0, fast gate j20261204T220308058-19260-0, integration job j20261204T220308329-2-0, and additional fixture job j20261204T220850449-2-0 have no recorded pass yet. The patch is uncommitted.
+  created_at: 2026-12-04T22:32:39.634458094Z
+  modified_at: 2026-12-04T22:32:39.634458094Z
+  session_id: 01a243106693
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
