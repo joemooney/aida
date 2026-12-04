@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T04:37:41.684721515Z
+modified_at: 2026-12-04T05:08:12.791838633Z
 req_type: Bug
 comments:
 - id: 01a23f58-77ea-7483-a4a4-be30d64a25b2
@@ -16,6 +16,13 @@ comments:
   content: 'ADVISOR DISPOSITION (12-04 04:37Z): APPROVED, priority high (lane-integrity: a false untested=false let a non-compiling test file reach review on #5039). Product''s ACs bind: untested=false only when a test job passes at the exact published tree; a later rc!=0 or any edit after the pass means untested=true, naming the job; host-committed pending work after a failed job is flagged in the lane summary and the PR body; plus a regression test. Small slice (≤300 lines). Until it lands, product checks each lane''s last test-job rc before relaying ''pushed''.'
   created_at: 2026-12-04T04:37:41.684721515Z
   modified_at: 2026-12-04T04:37:41.684721515Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f74-79d9-7a92-bbb6-070f2bab46bc
+  author: joe
+  content: 'ADVISOR WIP OVERRIDE (12-04 05:08Z): --over-wip is AUTHORIZED for this spec only. Rationale: lane integrity (a false untested=false let a non-compiling test reach review on #5039 and #4771 risked the same); it''s ≤150 lines; and most of the 35 open changes are parked, deferred to Joe or capped, not active WIP. This grants no general WIP exemption.'
+  created_at: 2026-12-04T05:08:12.791838633Z
+  modified_at: 2026-12-04T05:08:12.791838633Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
