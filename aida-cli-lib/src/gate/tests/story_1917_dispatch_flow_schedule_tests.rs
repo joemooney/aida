@@ -2751,7 +2751,7 @@ fn native_ship(pr: u64, held: bool) -> NativeShip {
     let doc = serde_json::json!({
         "number": pr,
         "url": format!("https://github.com/fixture/project/pull/{pr}"),
-        "state": "OPEN", "isDraft": false, "mergedAt": null,
+        "state": "OPEN", "isDraft": false, "mergedAt": null, "isCrossRepository": false,
         "headRefOid": head, "headRefName": branch, "baseRefName": "main",
         "title": subject, "body": "", "labels": [],
         "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",
@@ -3321,7 +3321,7 @@ sys.exit(1)
             let doc = serde_json::json!({
                 "number": PR,
                 "url": format!("https://github.com/fixture/project/pull/{PR}"),
-                "state": "OPEN", "isDraft": false, "mergedAt": null,
+                "state": "OPEN", "isDraft": false, "mergedAt": null, "isCrossRepository": false,
                 "headRefOid": head, "headRefName": BRANCH, "baseRefName": "main",
                 "title": SUBJECT, "body": "", "labels": [],
                 "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",

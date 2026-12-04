@@ -1268,7 +1268,7 @@ pub trait Forge {
 
     /// Best-effort lookup of an open change by its forge-native number.
     // trace:TASK-3886.AC2 | ai:codex
-    fn open_change_by_number(&self, number: u64) -> Option<ChangeRef> {
+    fn open_change_by_number(&self, number: u64) -> Option<Result<ChangeRef>> {
         self.list_changes(ChangeFilter {
             base: None,
             open_only: true,
@@ -1276,6 +1276,7 @@ pub trait Forge {
         .ok()?
         .into_iter()
         .find(|change| change.id == number)
+        .map(Ok)
     }
 
     // ── STORY-2401: tri-state reads for decision-making callers ──────────
@@ -3774,14 +3775,14 @@ impl Forge for GitHubForge {
     }
 
     // trace:TASK-3886.AC2 | ai:codex
-    fn open_change_by_number(&self, number: u64) -> Option<ChangeRef> {
+    fn open_change_by_number(&self, number: u64) -> Option<Result<ChangeRef>> {
         let out = self
             .gh(&[
                 "pr",
                 "view",
                 &number.to_string(),
                 "--json",
-                "number,state,url,headRefName,baseRefName",
+                "number,state,url,headRefName,baseRefName,isCrossRepository",
             ])
             .ok()?;
         if !out.status.success() {
@@ -3791,18 +3792,23 @@ impl Forge for GitHubForge {
         if pr["number"].as_u64()? != number || pr["state"].as_str()? != "OPEN" {
             return None;
         }
+        if pr["isCrossRepository"].as_bool() != Some(false) {
+            return Some(Err(anyhow::anyhow!(
+                "PR-{number} is from a fork or its head repository is unverified; refusing to ship"
+            )));
+        }
         let branch = pr["headRefName"].as_str()?;
         let base = pr["baseRefName"].as_str()?;
         if branch.is_empty() || base.is_empty() {
             return None;
         }
-        Some(ChangeRef {
+        Some(Ok(ChangeRef {
             id: number,
             url: pr["url"].as_str()?.to_owned(),
             branch: branch.to_owned(),
             base: base.to_owned(),
             title: None,
-        })
+        }))
     }
 
     fn list_changes(&self, filter: ChangeFilter) -> Result<Vec<ChangeRef>> {

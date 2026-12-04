@@ -93,23 +93,23 @@ case "$*" in
             printf '%s\thttps://example.test/pull/%s\tbranch-%s\tmain\n' "$n" "$n" "$n"
             n=$((n + 1))
         done ;;
-    "pr view 31 --json number,state,url,headRefName,baseRefName")
-        printf '%s\n' '{"number":31,"state":"OPEN","url":"https://example.test/pull/31","headRefName":"task-42-work","baseRefName":"main"}' ;;
-    "pr view 32 --json number,state,url,headRefName,baseRefName")
-        printf '%s\n' '{"number":32,"state":"CLOSED","url":"https://example.test/pull/32","headRefName":"closed","baseRefName":"main"}' ;;
+    "pr view 31 --json number,state,url,headRefName,baseRefName,isCrossRepository")
+        printf '%s\n' '{"number":31,"state":"OPEN","url":"https://example.test/pull/31","headRefName":"task-42-work","baseRefName":"main","isCrossRepository":false}' ;;
+    "pr view 32 --json number,state,url,headRefName,baseRefName,isCrossRepository")
+        printf '%s\n' '{"number":32,"state":"CLOSED","url":"https://example.test/pull/32","headRefName":"closed","baseRefName":"main","isCrossRepository":false}' ;;
     *) exit 1 ;;
 esac
 "#,
     );
     let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_TEST_GH_BINARY", gh.to_str().unwrap())]);
 
-    let change = open_change_by_number(root, 31).expect("PR 31 is open beyond the first page");
+    let change = open_change_by_number(root, 31).unwrap().unwrap();
     assert_eq!(change.id, 31);
     assert_eq!(change.branch, "task-42-work");
     assert_eq!(change.base, "main");
     assert_eq!(change.url, "https://example.test/pull/31");
-    assert_eq!(open_change_by_number(root, 32), None);
-    assert_eq!(open_change_by_number(root, 33), None);
+    assert!(open_change_by_number(root, 32).is_none());
+    assert!(open_change_by_number(root, 33).is_none());
 }
 
 // BUG-1953: step 5 looks the lease up on `ship_branch`, so it must fall

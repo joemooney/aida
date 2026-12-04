@@ -39,16 +39,20 @@ if args[:2] == ['pr', 'checks']:
     else: print('Build pending')
     sys.exit(0)
 if args[:2] == ['pr', 'list']:
+    if case == 'fork':
+        print('43\tfixture\tchild\trelease-prep' if '--base' in args else '\n'.join(f'{n}\tfixture\tbranch-{n}\tmain' for n in range(1, 31))); sys.exit(0)
     print('[]' if '--base' in args else json.dumps([{'number':7, 'url':'https://github.com/test/repo/pull/7', 'headRefName':'topic', 'baseRefName':'main', 'title':'Fixture'}]))
 elif args[:2] == ['pr', 'view']:
     fields = args[args.index('--json')+1] if '--json' in args else ''
+    if case == 'fork' and fields.startswith('number,state,url,'):
+        print(json.dumps(dict(number=42, url='https://github.com/test/repo/pull/42', state='OPEN', headRefName='release-prep', baseRefName='main', isCrossRepository=True))); sys.exit(0)
     if fields == 'state,mergeable,reviewDecision,headRefOid':
         print('OPEN\t' + ('CONFLICTING' if case == 'conflict' else 'MERGEABLE') + '\t\t' + head)
     elif fields == 'baseRefName': print('main')
     elif fields == 'headRefOid': print(head)
     else:
         labels = [{'name':'aida:merge-hold'}] if case == 'hold' else []
-        print(json.dumps({'number':7, 'url':'https://github.com/test/repo/pull/7', 'state':'OPEN', 'headRefName':'topic', 'baseRefName':'main', 'headRefOid':head, 'title':'Fixture', 'isDraft':False, 'labels':labels}))
+        print(json.dumps({'number':7, 'url':'https://github.com/test/repo/pull/7', 'state':'OPEN', 'headRefName':'topic', 'baseRefName':'main', 'headRefOid':head, 'title':'Fixture', 'isDraft':False, 'isCrossRepository':False, 'labels':labels}))
 else: print('{}')
 '''
 
@@ -56,7 +60,7 @@ else: print('{}')
 def check(binary):
     cases = {'conflict':22, 'approval':23, 'corpus':23, 'definition':24,
              'hold':25, 'marker':25, 'definition_override':24, 'timeout':21, 'registration':21, 'red':20, 'postflight':23}
-    for case, expected in cases.items():
+    for case, expected in {**cases, 'fork': 1}.items():
         with temp_project('ship-preflight-') as temp:
             root = Path(temp)
             home = root / 'home'
@@ -82,6 +86,7 @@ def check(binary):
             git('add', '.'); git('commit', '-qm', 'fixture')
             env['SHIP_HEAD'] = git('rev-parse', 'HEAD')
             git('branch', 'topic')
+            if case == 'fork': git('branch', 'release-prep')
             if case in ('definition', 'definition_override'):
                 workflow.write_text('on: [pull_request]\njobs: {build: {}}\n')
                 git('add', '.'); git('commit', '-qm', 'stricter workflow')
@@ -127,12 +132,15 @@ def check(binary):
                 (directory/'PR-7').write_text('operator hold')
             started = time.monotonic()
             flags = ['--override-stale-check'] if case == 'definition_override' else []
-            result = subprocess.run([str(binary), 'pr', 'ship', '7', '--no-trailer-check', '--no-pull',
+            result = subprocess.run([str(binary), 'pr', 'ship', '42' if case == 'fork' else '7', '--no-trailer-check', '--no-pull',
                                      '--no-cleanup', '--wait', '1', *flags], cwd=root, env=env,
                                     text=True, capture_output=True, timeout=12)
             elapsed = time.monotonic() - started
             calls = [json.loads(line) for line in (root/'calls').read_text().splitlines()]
             assert result.returncode == expected, (case, result.returncode, result.stdout, result.stderr, calls)
+            if case == 'fork':
+                assert 'PR-42 is from a fork' in result.stderr and not any(c[:2] == ['pr','edit'] for c in calls), calls
+                assert git('--git-dir', str(remote), 'rev-parse', 'refs/heads/release-prep') == env['SHIP_HEAD']
             if case == 'corpus':
                 assert 'retained round has no recorded_by provenance' in result.stdout + result.stderr, result.stdout
             assert not any(c[:2] == ['pr','merge'] for c in calls), calls

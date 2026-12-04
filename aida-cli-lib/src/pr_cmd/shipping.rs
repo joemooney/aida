@@ -886,7 +886,7 @@ pub(crate) fn open_child_prs(project_root: &std::path::Path, branch: &str) -> Ve
 pub(crate) fn open_change_by_number(
     project_root: &std::path::Path,
     number: u64,
-) -> Option<crate::forge::ChangeRef> {
+) -> Option<anyhow::Result<crate::forge::ChangeRef>> {
     crate::forge::forge_for(project_root).open_change_by_number(number)
 }
 

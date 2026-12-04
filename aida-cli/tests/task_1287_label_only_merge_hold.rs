@@ -135,10 +135,10 @@ if [ "$1" = "--version" ]; then
 elif [ "$1 $2" = "pr list" ]; then
   printf '%s\n' '[{"number":1287,"url":"https://github.test/pull/1287","headRefName":"task-1287-fixture","baseRefName":"main","title":"fixture"}]'
 # trace:TASK-3886 | ai:codex
-elif [ "$*" = "pr view 1287 --json number,state,url,headRefName,baseRefName" ]; then
+elif [ "$*" = "pr view 1287 --json number,state,url,headRefName,baseRefName,isCrossRepository" ]; then
   pr_state=OPEN
   if [ -f "$state/merged" ]; then pr_state=MERGED; fi
-  printf '{"number":1287,"state":"%s","url":"https://github.test/pull/1287","headRefName":"task-1287-fixture","baseRefName":"main"}\n' "$pr_state"
+  printf '{"number":1287,"state":"%s","url":"https://github.test/pull/1287","headRefName":"task-1287-fixture","baseRefName":"main","isCrossRepository":false}\n' "$pr_state"
 elif [ "$1 $2" = "pr view" ] && printf '%s' "$*" | grep -q 'state,title.*mergedAt'; then
   if [ -f "$state/merged" ]; then
     printf '%s\n' '{"state":"MERGED","title":"fixture","mergedAt":"2026-10-06T13:42:00Z","baseRefName":"main","headRefName":"task-1287-fixture","headRefOid":"ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12","isCrossRepository":false,"headRepository":{"nameWithOwner":"acme/aida-fixture"},"isDraft":false}'
