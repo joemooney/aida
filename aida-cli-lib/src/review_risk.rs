@@ -1,10 +1,11 @@
 //! Versioned, advisory-only review risk. No gate consumes this assessment.
 // trace:STORY-2698 | ai:codex
-use std::path::Path;
+use std::{fs::symlink_metadata as lstat, path::Path, process::Command, time::Instant};
 
 const CLASSIFIER_VERSION: u32 = 1;
 const LARGE_DIFF_LINES: u64 = 500;
 const LARGE_DIFF_FILES: usize = 20;
+const WALK_ENTRY_LIMIT: usize = 200_000;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -25,11 +26,256 @@ pub(crate) struct RiskAssessment {
     pub reasons: Vec<String>,
 }
 
+// trace:TASK-3874 | ai:codex
+// The checkout plus the fingerprint of what the allowlist walk admitted. Reads are
+// bracketed: `unchanged` re-walks after the Git children and must match exactly.
+pub(crate) struct LocalRepo(std::path::PathBuf, [u8; 32]);
+
+impl LocalRepo {
+    pub(crate) fn probe(root: &Path) -> Option<Self> {
+        let root = root.canonicalize().ok()?;
+        let git_dir = root.join(".git");
+        // Git and common directory are this checkout's own `.git` (no gitfile, symlink or
+        // commondir), and every child pins GIT_DIR/GIT_COMMON_DIR to it: fail closed otherwise.
+        if aida_core::git_ops::refused_seat_clone(&root).is_some()
+            || aida_core::git_ops::is_store_tree(&root)
+            || !lstat(&git_dir).ok()?.is_dir()
+            || !lstat(git_dir.join("config")).ok()?.is_file()
+            || !absent(&git_dir.join("commondir"))
+            || !lstat(git_dir.join("objects")).ok()?.is_dir()
+        {
+            return None;
+        }
+        let repo = Self(root, fingerprint(git_dir)?);
+        // Includes are never followed: any include.* or includeIf.* key refuses the checkout.
+        let keys = risk_git_output(
+            &repo,
+            &["config", "--no-includes", "--null", "--name-only", "--list"],
+        )?;
+        let refused = keys.split(|&b| b == 0).any(|key| {
+            let key = key.to_ascii_lowercase();
+            key.starts_with(b"include.")
+                || key.starts_with(b"includeif.")
+                || key == b"extensions.partialclone"
+                || (key.starts_with(b"remote.")
+                    && (key.ends_with(b".promisor") || key.ends_with(b".partialclonefilter")))
+        });
+        (!refused).then_some(repo)
+    }
+
+    pub(crate) fn patch_identity(
+        &self,
+        head: &str,
+    ) -> (Option<String>, Option<String>, Option<String>) {
+        let name = self.read_line(&["symbolic-ref", "--no-recurse", "refs/remotes/origin/HEAD"]);
+        let Some(base) = name
+            .as_deref()
+            .and_then(|name| name.strip_prefix("refs/remotes/origin/"))
+        else {
+            return (None, None, None);
+        };
+        let tip = self.read_line(&[
+            "rev-parse",
+            "--verify",
+            &format!("refs/remotes/origin/{base}^{{commit}}"),
+        ]);
+        let patch = tip.as_deref().and_then(|tip| {
+            let from = self.merge_base(tip, head)?;
+            crate::gate::review_carryover::patch_id_with(&from, head, &[], || local_git(&self.0))
+                .ok()
+        });
+        (Some(base.to_owned()), tip, patch)
+    }
+
+    // Read through the admitted checkout, never ambient Git routing or config.
+    pub(crate) fn origin_url(&self) -> Option<String> {
+        self.read_line(&["remote", "get-url", "origin"])
+    }
+
+    fn merge_base(&self, base: &str, head: &str) -> Option<String> {
+        [base, head]
+            .iter()
+            .all(|oid| matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then(|| self.read_line(&["merge-base", "--all", base, head]))
+            .flatten()
+    }
+
+    // trace:TASK-3874 | ai:claude
+    /// Close the bracket: re-walk the Git directory and require the fingerprint taken
+    /// before the first Git child. Any difference, a failed stat or the deadline is false.
+    pub(crate) fn unchanged(&self) -> bool {
+        fingerprint(self.0.join(".git")) == Some(self.1)
+    }
+
+    fn read_line(&self, args: &[&str]) -> Option<String> {
+        let line = String::from_utf8(risk_git_output(self, args)?).ok()?;
+        let line = line.strip_suffix('\n')?;
+        (!line.is_empty() && !line.contains('\n')).then(|| line.to_owned())
+    }
+}
+
+// Run the walk on a thread bounded by the forge-lookup deadline.
+fn fingerprint(git_dir: std::path::PathBuf) -> Option<[u8; 32]> {
+    #[cfg(not(test))]
+    let limit = WALK_ENTRY_LIMIT;
+    #[cfg(test)]
+    let limit = test_hooks::ENTRY_LIMIT.get();
+    let deadline = crate::forge_lookup::forge_lookup_deadline()?;
+    let (done, scan) = std::sync::mpsc::channel();
+    let scanner = move || done.send(self_contained(&git_dir, limit, deadline));
+    std::thread::Builder::new().spawn(scanner).ok()?;
+    let wait = deadline.checked_duration_since(Instant::now())?;
+    scan.recv_timeout(wait).ok()?
+}
+
+// trace:TASK-3874 | ai:claude
+// An allowlist, not an attack list: a bounded lstat walk of the WHOLE Git directory
+// (objects, refs, packed files, info, everything) admits only regular files and
+// directories, with no alternates and no promisor pack. A symlink or any other entry
+// type, over the entry cap or past the deadline, fails closed. The result fingerprints
+// every admitted entry (path, type, device, inode, size, mtime) and the config bytes.
+fn self_contained(git_dir: &Path, limit: usize, deadline: Instant) -> Option<[u8; 32]> {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    let mut record = |path: &Path, meta: &std::fs::Metadata| -> Option<()> {
+        hash.update(path.as_os_str().as_encoded_bytes());
+        hash.update([0, u8::from(meta.is_dir())]);
+        for field in stat_key(meta)? {
+            hash.update(field.to_le_bytes());
+        }
+        Some(())
+    };
+    record(git_dir, &lstat(git_dir).ok().filter(|m| m.is_dir())?)?;
+    let (mut pending, mut seen) = (vec![git_dir.to_owned()], 0usize);
+    while let Some(dir) = pending.pop() {
+        let mut entries = Vec::new();
+        for entry in dir.read_dir().ok()? {
+            let entry = entry.ok()?;
+            seen += 1;
+            if seen > limit
+                || Instant::now() >= deadline
+                || matches!(
+                    entry.file_name().to_str(),
+                    Some("alternates" | "http-alternates")
+                )
+                || entry.path().extension() == Some("promisor".as_ref())
+            {
+                return None;
+            }
+            entries.push(entry.path());
+        }
+        // Directory order is not stable across walks; the fingerprint must be.
+        entries.sort();
+        for path in entries {
+            let meta = lstat(&path).ok()?;
+            record(&path, &meta)?;
+            if meta.is_dir() {
+                pending.push(path);
+            } else if !meta.is_file() {
+                return None;
+            }
+        }
+    }
+    hash.update(std::fs::read(git_dir.join("config")).ok()?);
+    Some(hash.finalize().into())
+}
+
+#[cfg(unix)]
+fn stat_key(meta: &std::fs::Metadata) -> Option<[u64; 5]> {
+    use std::os::unix::fs::MetadataExt;
+    let ns = |s: i64, n: i64| {
+        (s as u64)
+            .wrapping_mul(1_000_000_000)
+            .wrapping_add(n as u64)
+    };
+    let (mtime, ctime) = (
+        ns(meta.mtime(), meta.mtime_nsec()),
+        ns(meta.ctime(), meta.ctime_nsec()),
+    );
+    Some([meta.dev(), meta.ino(), meta.size(), mtime, ctime])
+}
+
+// No device/inode here: size and modification time are the whole key.
+#[cfg(not(unix))]
+fn stat_key(meta: &std::fs::Metadata) -> Option<[u64; 5]> {
+    let mtime = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    Some([
+        0,
+        0,
+        meta.len(),
+        mtime.as_secs(),
+        u64::from(mtime.subsec_nanos()),
+    ])
+}
+
+fn absent(path: &Path) -> bool {
+    lstat(path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+}
+
+// GIT_ATTR_SOURCE is the empty tree: no in-tree .gitattributes reaches the evidence.
+const ISOLATED_ENV: &str = "PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 \
+    GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 \
+    GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 GIT_ATTR_SOURCE=4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+/// Tests observe every risk Git child through a recording shim (TASK-3874).
+#[cfg(test)]
+pub(crate) mod test_hooks {
+    use std::{cell::Cell, cell::RefCell, path::PathBuf};
+    thread_local!(pub(crate) static GIT: RefCell<PathBuf> = RefCell::new("git".into()));
+    thread_local!(pub(crate) static ENTRY_LIMIT: Cell<usize> = const { Cell::new(super::WALK_ENTRY_LIMIT) });
+    pub(super) fn git() -> std::process::Command {
+        std::process::Command::new(GIT.with_borrow(Clone::clone))
+    }
+}
+
+// The whole child environment: nothing inherited, Git bound to this checkout.
+fn local_git(root: &Path) -> Command {
+    // raw-git-ok(TASK-3874): local review evidence with all transports disabled.
+    #[cfg(not(test))]
+    let mut cmd = Command::new("git");
+    #[cfg(test)]
+    let mut cmd = test_hooks::git();
+    let allowed = ISOLATED_ENV
+        .split_whitespace()
+        .filter_map(|kv| kv.split_once('='));
+    cmd.env_clear().envs(allowed).current_dir(root);
+    cmd.env("GIT_DIR", root.join(".git"))
+        .env("GIT_COMMON_DIR", root.join(".git"))
+        .env("GIT_WORK_TREE", root);
+    for config in "fsmonitor=false hooksPath=/dev/null attributesFile=/dev/null".split(' ') {
+        cmd.arg("-c").arg(format!("core.{config}"));
+    }
+    // An empty diff.orderFile makes Git fail to read '', so cancel it with /dev/null.
+    cmd.args([
+        "-c",
+        "submodule.recurse=false",
+        "-c",
+        "diff.orderFile=/dev/null",
+    ]);
+    cmd
+}
+
+fn risk_git_output(repo: &LocalRepo, args: &[&str]) -> Option<Vec<u8>> {
+    let mut cmd = local_git(&repo.0);
+    cmd.args(args);
+    let out = crate::gate::kernel_deps::local_output(cmd).ok()?;
+    out.status.success().then_some(out.stdout)
+}
+
 // Never consult working-tree files, config-supplied commands, or incoming
 // reviewer claims. Disabling rename detection exposes BOTH old and new paths
 // as delete/add entries; raw mode evidence includes executable/symlink changes.
 // trace:STORY-2698 | ai:codex
-pub(crate) fn assess(repo: &Path, base: Option<&str>, head: Option<&str>) -> RiskAssessment {
+pub(crate) fn assess(
+    repo: &Path,
+    local: Option<&LocalRepo>,
+    base: Option<&str>,
+    head: Option<&str>,
+) -> RiskAssessment {
     let mut result = RiskAssessment {
         classifier_version: CLASSIFIER_VERSION,
         advisory_only: true,
@@ -44,20 +290,13 @@ pub(crate) fn assess(repo: &Path, base: Option<&str>, head: Option<&str>) -> Ris
         reasons: vec![],
     };
     let evidence = || -> Option<(Vec<u8>, Vec<u8>, Vec<u8>)> {
-        let (base, head) = (base?, head?);
-        // Full immutable object IDs only: no revision expressions or options.
-        if ![base, head]
-            .iter()
-            .all(|s| matches!(s.len(), 40 | 64) && s.bytes().all(|b| b.is_ascii_hexdigit()))
-        {
-            return None;
-        }
-        let mb = crate::gate::review_carryover::single_merge_base(repo, base, head).ok()?;
+        let local = local?;
+        let head = head?;
+        let mb = local.merge_base(base?, head)?;
         let diff = |format| {
-            let out = std::process::Command::new("git")
-                .arg("-C")
-                .arg(repo)
-                .args([
+            risk_git_output(
+                local,
+                &[
                     "diff",
                     "--no-ext-diff",
                     "--no-textconv",
@@ -65,16 +304,14 @@ pub(crate) fn assess(repo: &Path, base: Option<&str>, head: Option<&str>) -> Ris
                     "--no-relative",
                     "--no-color",
                     "--ignore-submodules=none",
+                    "--submodule=short",
                     format,
                     "-z",
                     &mb,
                     head,
                     "--",
-                ])
-                .stdin(std::process::Stdio::null())
-                .output()
-                .ok()?;
-            out.status.success().then_some(out.stdout)
+                ],
+            )
         };
         Some((diff("--raw")?, diff("--numstat")?, diff("--patch")?))
     };
@@ -449,7 +686,7 @@ mod tests {
             assert_eq!(classify(&raw, &stats).0, Tier::Strict);
         }
         assert_eq!(
-            assess(Path::new("/nonexistent"), None, None).tier,
+            assess(Path::new("/nonexistent"), None, None, None).tier,
             Tier::Strict
         );
     }
