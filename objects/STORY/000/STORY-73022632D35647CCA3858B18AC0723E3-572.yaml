@@ -1,5 +1,6 @@
 id: 01a23263-f28f-7b92-aa93-242139588e1c
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-572
+agreed_id: STORY-3364
 title: 'Review PR-5047: [AI:codex] fix(train): preserve green trains after transient merge failures (BUG-2807)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23231`) for branch `bug-b6b1278890774ef993d2ebc327862470-567`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T16:15:53.148362476Z
   session_id: 01a23231b674
+  changes: []
+- id: 01a23e7b-7851-7df2-b7d4-c70f0ab81fb6
+  author: joe
+  timestamp: 2026-12-04T00:36:48.849596757Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57

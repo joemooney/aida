@@ -1,5 +1,6 @@
 id: 01a235f2-ed39-7f61-a4fa-f94a555f5aa4
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-599
+agreed_id: STORY-3351
 title: 'Review PR-5092: [AI:codex] fix(doctor): explain escaped scaffold paths (TASK-3979)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a235da`) for branch `task-b6b1278890774ef993d2ebc327862470-1870`.
@@ -52,6 +53,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e76-6a40-7971-90d7-b05e5e428ca2
+  author: joe
+  timestamp: 2026-12-04T00:31:17.568629255Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 10f31e50ee3b92c26cfb208809ff596a76cf16fd
   branch: main

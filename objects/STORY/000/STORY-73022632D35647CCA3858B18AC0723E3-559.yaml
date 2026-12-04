@@ -1,5 +1,6 @@
 id: 01a230f5-7ed6-7a21-833d-5911ebc92ad0
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-559
+agreed_id: STORY-3368
 title: 'Review PR-5028: [AI:codex] test(trace): link ship fixture to origin criteria (TASK-3755)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a230c8`) for branch `task-3755-origin-id-traces`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e7d-149c-7dd2-8deb-8f8f7edda63e
+  author: joe
+  timestamp: 2026-12-04T00:38:34.396695596Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
   branch: main

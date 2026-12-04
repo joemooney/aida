@@ -1,5 +1,6 @@
 id: 01a230d5-534d-7152-b751-3f5fedd1f449
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-555
+agreed_id: STORY-3371
 title: 'Review PR-5023: [AI:codex] fix(store): cap project repack resources (TASK-3698)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a230bc`) for branch `task-b6b1278890774ef993d2ebc327862470-1732`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T09:00:28.190392520Z
   session_id: 01a230bc5c20
+  changes: []
+- id: 01a23e7e-3b1e-7550-92e9-a8fd0e1fdbef
+  author: joe
+  timestamp: 2026-12-04T00:39:49.790809982Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 2abf7ce209a6d889879f0109090f7cce72e0e75f

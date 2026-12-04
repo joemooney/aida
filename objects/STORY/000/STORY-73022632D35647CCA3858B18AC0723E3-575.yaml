@@ -1,5 +1,6 @@
 id: 01a23283-7432-74b2-856b-35623fa2056e
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-575
+agreed_id: STORY-3350
 title: 'Review PR-5050: [AI:codex] fix(review): use effective severity in review telemetry (TASK-3715)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a23257`) for branch `task-3715-telemetry-effective-severity`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e76-0a0e-7b50-b685-506229fc2794
+  author: joe
+  timestamp: 2026-12-04T00:30:52.942925253Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
   branch: main

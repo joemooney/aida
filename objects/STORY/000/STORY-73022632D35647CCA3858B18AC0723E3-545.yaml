@@ -1,5 +1,6 @@
 id: 01a2302c-3d90-7a70-a514-4e64d336bad2
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-545
+agreed_id: STORY-3367
 title: 'Review PR-5007: [AI:codex] test(showcase): cover the three-choice theme switcher (TASK-b6b1278890774ef993d2ebc327862470-1744)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22ff8`) for branch `task-home-1744-theme-switcher-test`.
@@ -59,6 +60,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e7c-af3c-7e32-a582-2672e0eb9ba1
+  author: joe
+  timestamp: 2026-12-04T00:38:08.444430094Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: bd4d9763c95d9acfc906233c5311daa5aa96e2f6
   branch: main

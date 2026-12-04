@@ -1,5 +1,6 @@
 id: 01a22f82-49a9-7051-a71c-5a293e68be64
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-538
+agreed_id: STORY-3365
 title: 'Review PR-4996: [AI:codex] fix(doctor): report uncommitted init scaffolding (TASK-3578)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22f61`) for branch `task-b6b1278890774ef993d2ebc327862470-1621`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e7b-e02e-7622-8f2f-547ccbb9ff23
+  author: joe
+  timestamp: 2026-12-04T00:37:15.438473327Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4692264736e52b86718a6f27c85d0724e30d206f
   branch: main

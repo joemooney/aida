@@ -1,5 +1,6 @@
 id: 01a229f9-a98f-7f51-b506-b30749bbcd6b
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-496
+agreed_id: STORY-3359
 title: 'Review PR-4914: [AI:codex] fix(review): preserve report context and Markdown output (TASK-3977)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a229d8`) for branch `task-3977-report-followups`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e79-7b86-7ce3-ac12-7f86fce0d80f
+  author: joe
+  timestamp: 2026-12-04T00:34:38.598217450Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 258d7ea873a3f692f5981d4ab69986518222da4f
   branch: main
