@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-04T18:45:44.558418196Z
+modified_at: 2026-12-04T19:45:06.242578212Z
 req_type: Task
 tags:
 - merge-hold
@@ -26,6 +26,20 @@ comments:
   modified_at: 2026-12-04T18:30:14.326913556Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24297-3fc5-7b91-b38b-781436636179
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1befab4d9a98dc1b1ff0ca5f48a8024a615421a4 (PR #5146). The merge-base diff is 4 files, +138/-12. Working tree clean, no untracked additions.
+    AC1: [evidence: behavioral-test] change_approval now reads through rv::current_verdict_at_head (rework_hold_release.rs ~817), so the change-key publication is selected at the live forge head, not the local branch tip. Proved by story_2492_publication_tests::task_3889_change_approval_selects_the_publication_at_the_live_head: stale origin/main, publications at both heads; the selected approval verifies and is a member of merge_gate_verdict_candidates at the live head.
+    AC2: [evidence: behavioral-test] change_approval returns Absent|Stale|Live. A stale change approval no longer silently drops: the spec-key fallback still runs, so either key releases, and a refusal names both keys and the stale head. bug_2403_alias_release_tests::task_3889_stale_change_approval_never_releases_and_spec_key_still_does covers the negative control (stale head never releases: hold open, no clearance) and the spec-key release. The change-key release is covered by the existing bug_2718_change_only_approval_releases_spec_hold.
+    Probes (strict tier): only the publication head changed. A refused or unreadable publication at the head still projects to a non-approval and refuses through matches_local_recorder. Membership and attestation checks are unchanged. The Stale branch only adds error context to the existing fallback; it never adds an allow. No tests were weakened; two call sites were adapted to the enum. No gate-kernel dependency.
+    Gates (AIDA_CARGO_TIMEOUT=2400): targeted lib tests ok, 35 passed. aida-ci-guards ok, 53. fmt rc=0. check-ci-fast 48 gates rc=0.
+    Residual: the AC1 test works at the change_approval and candidate level, not the full auto_release with a publication fixture. I did not confirm the new test fails on the pre-fix code; that claim rests on code reading.
+  created_at: 2026-12-04T19:45:06.242578212Z
+  modified_at: 2026-12-04T19:45:06.242578212Z
+  session_id: 01a2425f2cbc
+  harness_version: 2.1.336 (Claude Code)
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
   author: joe
