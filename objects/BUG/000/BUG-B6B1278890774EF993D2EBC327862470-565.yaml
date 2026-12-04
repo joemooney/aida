@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-04T07:45:11.043379708Z
+modified_at: 2026-12-04T11:03:52.358809314Z
 req_type: Bug
 tags:
 - strict
@@ -227,6 +227,13 @@ comments:
   content: 'ADVISOR NOTE for the #5040 r2 reviewer (head 89e9316719b): judge r2''s binding items (a)-(e), plus this question: the fixup inventoried queue_cmd/work.rs end_reclaimed_clone → session_end_with_discard_unpushed in scripts/store-writers.toml instead of routing it through a guarded wrapper. Decide whether an inventory row is right for a discard-unpushed store write on the reclaim path, or whether it must use the guarded helper. Gate approval on the full-tier CI at this head (ci:full added 07:45Z).'
   created_at: 2026-12-04T07:45:11.043379708Z
   modified_at: 2026-12-04T07:45:11.043379708Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240b9-ecc1-7130-ac4e-1268054c3649
+  author: joe
+  content: 'ADVISOR (12-04 11:02Z): #5040 r2 @89e9316 is REQUEST-CHANGES with 10 blocking findings (p1 GC regression on lease-free ended clones; 3 data-loss; 2 security-authority-bypass; 3 unmet AC; 1 untested path), up from r1, despite my narrowing directive. Automatic deletion of a dead lane''s private clone has too many TOCTOU edges (origin rewrite, late MERGE_HEAD, successor claim, stale tracking refs) to close by patching. REDESIGN, for Joe. Recommendation: NO automatic deletion. On pickup, a dead seat whose HEAD is exactly published is MOVED aside (rename to .aida/salvage/<seat>-<ts>, which is reversible) and its lease ended through the normal session_end, with claim release keyed by the claim identity, not the path. Anything else is refused with the exact recovery command (AC2), and GC keeps its existing anchors untouched. Close #5040 as reference once Joe agrees.'
+  created_at: 2026-12-04T11:03:52.358809314Z
+  modified_at: 2026-12-04T11:03:52.358809314Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
