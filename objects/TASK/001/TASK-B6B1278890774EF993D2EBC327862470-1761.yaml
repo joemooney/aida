@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-04T04:07:27.713160608Z
+modified_at: 2026-12-04T04:08:02.179829870Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -256,6 +256,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3724 — FAIL. Reviewed all seven changed files in landed tree 1d2a716ad2d098b367c909afa5cc77169289e3bb against protected base e818825acefad35f04e906f040fe0a4afcf2fa36. The worksheet has no formal Acceptance or Verify section. The checklist below comes from the completing requirement description and its recorded briefs.. No triage reason was given.'
   created_at: 2026-12-04T04:07:27.713153627Z
   modified_at: 2026-12-04T04:07:27.713153627Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f3c-d898-7be3-9d46-7cdac5519c31
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3724):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e9a77447c8d5
+    Recorded: 2026-12-04T04:05:10.707116560+00:00
+    Findings:
+    1. aida-cli-lib/src/gate/review_carryover.rs:887 (TASK-3724) — E2 patch verification drops the typed timeout from the Git diff subprocess. local_output returns ErrorKind::TimedOut, but patch_id_with converts it to CarryOverRefusal::Git. The E2 caller at aida-cli-lib/src/pr_train.rs:525–527 preserves only GitTimedOut, so if the post-operation clock predicate is still false, the interrupted car becomes a completed ejection (Evidence::Read) and stacking can proceed against an incomplete prefix. Map the diff timeout to GitTimedOut as the fed patch-id path does.
+    2. aida-cli-lib/src/pr_train_check.rs:1138 (TASK-3724) — The claimed E2 diff timeout regression misses the actual invocation on the pinned base. patch_id_with constructs git -C <repo> -c diff.orderFile=/dev/null diff, so $3 is -c, while the wrapper compares $3 with diff. The diff iteration never creates entered-diff and fails the assertion at line 1165 before reaching the patch-id and blob checks. Make the wrapper recognize the configured Git diff invocation and verify that the E2 diff stall reaches the not-checked and skipped-suffix assertions with the clock predicate held false.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T04:08:01.944588083Z
+  modified_at: 2026-12-04T04:08:01.944588083Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
