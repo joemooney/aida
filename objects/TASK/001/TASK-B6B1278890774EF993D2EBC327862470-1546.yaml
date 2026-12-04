@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T13:21:47.754266546Z
+modified_at: 2026-12-04T13:35:48.334537455Z
 req_type: Task
 tags:
 - advisor
@@ -372,6 +372,13 @@ comments:
   content: 'ADVISOR NOTE for the #4769 FINAL r4 reviewer: judge whether r4 delivered the 12:50Z SIMPLIFICATION ruling: (a) authority via review record''s path, with RulingAuthority deleted; (b) request-changes verdict plus the existing merge-hold marker, with the sidecar deleted; (c) review record''s spec resolver, nonzero on comment failure, idempotent retry; (d) e2e tests with and without a grant. Regressions only, no new scope. ci:full has been added; approval requires that full run to be green. A CR here goes to Joe.'
   created_at: 2026-12-04T13:21:47.754266546Z
   modified_at: 2026-12-04T13:21:47.754266546Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24145-0eec-7510-9626-fe61d3e96fbf
+  author: joe
+  content: 'ADVISOR (12-04 13:37Z): r4 took the ruled STOP at (b). The existing merge-hold marker blocks direct ship, but on an active train, a ruling recorded on an earlier car after that car''s refresh can be missed, unless there''s a fresh source-car hold check at the merge boundary. Also, the existing Rework marker stays armed after a new push until clearance, which conflicts with AC3''s automatic release on a new head. #4769 head a6de591 is r3 content plus a main merge (no r4 change), and its review was stopped. Deferred to JOE with two decisions: (1) should the Rework-marker clearance semantics supersede AC3''s auto-release on a new head? (Recommend YES: an explicit clearance is safer than auto-release.) (2) Approve a fresh source-car hold check at the train''s merge boundary as part of this spec (recommended; it''s one check at the single merge transition).'
+  created_at: 2026-12-04T13:35:48.334537455Z
+  modified_at: 2026-12-04T13:35:48.334537455Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
