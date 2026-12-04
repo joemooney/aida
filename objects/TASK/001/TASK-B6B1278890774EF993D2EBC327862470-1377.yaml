@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F3) approval-time drain classification also resolves the <id>-work branch (brief.rs:413-417), not only refs/remotes/origin/<id>. Test.
   - AC2: (F4) open_change_by_number does not miss PRs beyond gh pr list's 30-item default (paginate or query by number). Test.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T21:46:51.402455679Z
+modified_at: 2026-12-04T21:49:53.074180155Z
 req_type: Task
 tags:
 - gate
@@ -243,6 +243,13 @@ comments:
   modified_at: 2026-12-04T21:46:51.402455679Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24309-0032-72a3-9a92-6224cad987b9
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for PR #5142 at 64d4fe4763bb26cd9ab668e8f1dcc662f6205e67. Protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653, landed tree 22c514a29e687c4030b393fefcccedbd76f705eb. TASK-3886 (TASK-b6b1278890774ef993d2ebc327862470-1377) is completing.. No triage reason was given.'
+  created_at: 2026-12-04T21:49:53.074174886Z
+  modified_at: 2026-12-04T21:49:53.074174886Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
@@ -357,6 +364,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24309-0032-72a3-9a92-6211172226ac
+  author: joe
+  timestamp: 2026-12-04T21:49:53.074162515Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -365,21 +381,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for PR #5142 at 64d4fe4763bb26cd9ab668e8f1dcc662f6205e67. Protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653, landed tree 22c514a29e687c4030b393fefcccedbd76f705eb. TASK-3886 (TASK-b6b1278890774ef993d2ebc327862470-1377) is completing.
-
-    AC1 — verified by source inspection of the shared approval/show classifier and the traced behavioral test task_3886_approval_preview_resolves_remote_work_branch. The classifier already scans refs/remotes/origin on the protected base. The new test exercises a sole origin/task-42-work ref and supervision when a local ref disagrees.
-    AC2 — verified by source inspection of the numeric GitHub lookup, the traced behavioral test task_3886_open_change_by_number_finds_pr_past_first_page (open PR 31, closed PR 32 and unavailable PR 33), and a read-only gh pr view of PR #5142 using the new field set.
-
-    The two criteria listed as untraced in the launch prompt both have matching test traces in the landed diff. Reviewed the full nine-file diff, including the explicit-ship lease, preflight, dispatch and merge-hold fixture changes. Implementer lane evidence reports both focused tests passed. At review time the exact-head FULL CI run 47427783516 had six successful shards and the gates shard in progress. No local builds or tests were run.
-
-    Request changes for one data-loss regression in the cleanup triggered by the newly resolved GitHub target.
-
-    A fork PR beyond the first page can cause ship to retarget unrelated PRs and delete an upstream branch. The changed GitHub lookup in aida-cli-lib/src/forge.rs:3777 accepts the unqualified headRefName without its repository identity. Consider an otherwise shippable, open fork PR outside the first 30, with head release-prep and base main, where origin has a separate release-prep branch and an open PR based on that branch. Ship by number from a different, published checkout branch with no stacked children. On pinned main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653, the list misses the fork PR, so this invocation does not select origin/release-prep for stack cleanup. The landed code looks for children of release-prep in the base repository (aida-cli-lib/src/pr_cmd/mod.rs:661). After the fork PR merges, step 3b retargets those unrelated PRs to main and, when retargeting succeeds and no local stack or sibling worktree protects the branch, runs git push origin --delete release-prep (aida-cli-lib/src/pr_cmd/mod.rs:2148 and :2608, aida-cli-lib/src/pr_ship.rs:1064). Carry explicit head-repository identity through the lookup and require a matching repository before running upstream stack retargeting or branch cleanup. Add a regression for a fork PR beyond the first page whose head name collides with an upstream branch, asserting no retarget or delete.
-  recovery_hint: address the review findings, move TASK-3886 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T21:45:42.508551462Z
