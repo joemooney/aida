@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T12:34:55.290608749Z
+modified_at: 2026-12-04T13:02:46.761390260Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -344,6 +344,18 @@ comments:
   created_at: 2026-12-04T12:34:55.290603347Z
   modified_at: 2026-12-04T12:34:55.290603347Z
   session_id: 01a240c25474
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24126-d750-7911-8499-863166f7152b
+  author: joe
+  content: |-
+    ADVISOR RULING r3→r4 FINAL (12-04 13:05Z, #5135 @af55a0a): 3 blocking findings, all narrow. Granting the LAST round, ≤150 changed lines:
+    (1) untested-path: make the live through-CLI fixture (bug_2383_seat_target_overlay_tests.rs:1361) create a real git repo with a committed HEAD and lockfile, so the snapshot path runs live under cargo.
+    (2) PublishedNoticeFailed must settle as a SUCCESSFUL publication with a warning at every caller (standalone_implementer.rs:2016 and others), never as an error that re-dispatches or fails the lane.
+    (3) Read last-test ONCE into an immutable value before composing the commit message; use that same value to decide whether to save the commit id (no reread after commit).
+    Codex lane; the same gates (a timeout = FAIL). A CR after r4 goes to Joe.
+  created_at: 2026-12-04T13:02:46.761390260Z
+  modified_at: 2026-12-04T13:02:46.761390260Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
