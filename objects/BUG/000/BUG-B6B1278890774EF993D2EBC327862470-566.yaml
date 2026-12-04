@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T04:50:52.315235057Z
+modified_at: 2026-12-04T04:51:27.013344305Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -309,6 +309,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: PR #5041 round 3: F1 still needs configured-hub arbitration on nodes without a local RemoteHeld receipt. F2 still needs interactive PR-backed review in the same admission gate. F4 still needs the production subprocess regression with both ownership orders and failed metadata. I agree with these findings. Completing them together requires a reservation lifetime across launch and exit plus the subprocess fixture, beyond the binding 80-line pickup limit. Retained the exact setup-lease fix for F3 and local RemoteHeld refusal with a focused test. Please authorize a larger round for the single shared gate and production regression.. No triage reason was given.'
   created_at: 2026-12-04T04:50:52.315233214Z
   modified_at: 2026-12-04T04:50:52.315233214Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f64-9784-7b52-830f-ab7600cca8b3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5041):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 85245ad1d55d
+    Recorded: 2026-12-04T04:47:30.210162562+00:00
+    Findings:
+    1. BUG-2806 AC1 says “The round cap stops new rework ROUNDS.” The changed route_rework at review_launch.rs:440 checks [review] max_rounds only for fast textual-conflict routing. With max_rounds = 2 and two content rounds of RequestChanges on the current content, the ordinary automated landing path still selects DispatchRework at land.rs:604–620 using its independent hard-coded limit of three and runs queue rework at land_run.rs:1158. There is no advisor decision, even though the new cap mail tells operators that the advisor decides. Wire the configured budget into new automated rework dispatch (or explicitly scope and document the narrower conflict-only policy) while leaving review of a new head available.
+    2. BUG-2806 AC2 promises to report “any open PR whose current head has had no verdict and no live reviewer for 60+ min.” At stalled_reviews.rs:150–161 the clock starts at PR updatedAt or an optional parking receipt. On a head pushed two hours ago with no verdict, no live reviewer and no parking receipt, a comment or label update five minutes ago makes doctor report nothing. Capacity skips also discard the parking timestamp (review_watch.rs:5215–5227). Use head-bound age evidence that survives unrelated PR activity and transient skip changes. Exercise an old head with recent PR activity in the regression.
+    3. BUG-2806 AC3 promises “no duplicate dispatch” including a manual review. The new live_review_lease at review_watch.rs:2337–2357 only recognizes lease files with a matching raw scope. A manual reviewer who took an exact-head aida review claim in their existing checkout has a live review marker and no PR-scoped reviewer lease, so probe_unneeded, locked selection and dispatch preflight all admit a second review. The phase-3 path also publishes independent review-marker evidence (phase_driver_trait.rs:1917–1930). In addition, session start accepts numeric spellings such as PR-007 and preserves the raw scope, while the watcher checks PR-7. A manual reviewer on a custom branch with this valid alternate scope is invisible. Normalize the resolved forge and numeric change key, and include live exact-head markers in the shared admission and doctor checks, with race coverage for reviewer entry and for unrelated heads.
+    4. BUG-2806 AC4 requires regressions for the no-duplicate guarantee. The new tests exercise a preexisting lease, a Reserved attempt and a RemoteHeld attempt through helper calls, but never pass through the new Running+spawning reservation-to-queue-worker lease publication branch in with_reviewer_entry at review_watch.rs:2295–2323. Existing dispatcher fixtures stub the queue command and the modified queue pickup fixture uses no-launch. The suite can miss a mutation that rejects the intended worker or admits a racing manual entrant in the real handoff. Add a synchronized admission regression that proves the intended watcher child publishes exactly one lease, manual or deputy entry contends with it in both orders, and neither launch is lost when the competing owner exits.
+    5. Cap-notice upgrade breaks the delivery-before-ack recovery invariant. With an old cap mailbox message already persisted and sent=false after a crash, review_watch_notice.rs:80–85 rewrites the receipt body under the same ID. deliver at review_watch.rs:2789–2816 requires the existing body to match and now refuses every retry with an ID collision. A previously sent old-format cap receipt also suppresses the new rework advisory at the same configured cap. Preserve the original receipt payload for recovery and use a separate deterministic identity if emitting the new advisory. Cover both previously sent and delivered-before-ack upgrades.
+    6. The new owns_setup refusal at queue_cmd/work.rs:6710–6712 also rejects a documented resumed PR reviewer on an existing idle linked worktree. session_start.rs:2497–2566 returns an existing receipt based on linked worktree presence, including when the prior vendor exited. The pinned base follows the resume path using that lease, while this PR reports that a second reviewer would launch even for an explicitly resumed idle review. Keep the refusal for live or unresolved ownership and preserve a guarded exact-head resume of a positively ended generation.
+    7. The doctor check at stalled_reviews.rs:139–149 considers ledger records and only the current selected local verdict. A current head with a verified synced verdict from a second node but no local ledger/file, or a head with an archived local verdict after returning to an earlier commit, can be falsely reported as having no verdict. Watcher history already reads signed publications and archives. Reuse change/head-scoped evidence with the same precedence and test a verdict that exists only outside the current local file.
+    8. The operator guide at docs/cli/06-roles-sessions.md:1661 still says the watcher parks a new unreviewed head at the cap and appends manual-review-requested before mailing. The change removes that behavior and ledger append. Update the cap and notice instructions to match the chosen rework policy and make the disposition of the old BUG-2548 audit event explicit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T04:51:26.724365471Z
+  modified_at: 2026-12-04T04:51:26.724365471Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
