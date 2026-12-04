@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3698",
+  "publishes": [
+    {
+      "at": "2026-12-04T06:05:11.224213905Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T09:47:54.255652259Z",
+      "spec": "TASK-3698",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5023,
+        "verdict": "APPROVED",
+        "reviewed_sha": "130a5c10be02c70abe67ea619a8ecffa93d49ea1"
+      }
+    },
+    {
+      "ts": "2026-12-04T01:41:02.250558941Z",
+      "spec": "TASK-3698",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5023,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "130a5c10be02c70abe67ea619a8ecffa93d49ea1"
+      }
+    },
+    {
+      "ts": "2026-12-04T02:27:35.524454144Z",
+      "spec": "TASK-3698",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5023,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "130a5c10be02c70abe67ea619a8ecffa93d49ea1"
+      }
+    },
+    {
+      "ts": "2026-12-04T02:27:41.618489920Z",
+      "spec": "TASK-3698",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor: revoking the approval at 130a5c10be02 so the rework lane can move the head. Full-tier CI at this head is red with a real failure (task_1717_store_writer_lock.rs:3215, bug_2686 gc limits).",
+        "recovery_hint": "address the review findings, move TASK-3698 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-04T02:35:15.800690347Z",
+      "spec": "TASK-3698",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-04T03:41:03.798948643Z",
+      "spec": "TASK-3698",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5023,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1c11eeddeac3ab60f203656360f6f77122c559bb"
+      }
+    },
+    {
+      "ts": "2026-12-04T05:04:48.925461825Z",
+      "spec": "TASK-3698",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5023,
+        "verdict": "APPROVED",
+        "reviewed_sha": "bcce36baaf52612cf48fccd5964cc76b3ede7539"
+      }
+    },
+    {
+      "ts": "2026-12-04T05:56:24.633845848Z",
+      "spec": "TASK-3698",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5023
+      }
+    },
+    {
+      "ts": "2026-12-04T06:05:10.477201161Z",
+      "spec": "TASK-3698",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "8f5feca099695860ce440d94d00dd4ca76f732e8",
+        "pr": 5023,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
