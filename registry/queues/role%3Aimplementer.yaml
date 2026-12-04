@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
+  position: -1800000
+  added_by: role:implementer
+  added_at: 2026-12-04T04:08:03.598329140Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23195-bec1-7f11-962f-a93f785c2e97
   position: -1799000
   added_by: role:implementer
@@ -307,12 +313,6 @@
   added_by: role:implementer
   note: '#5027 conflicts after #5015 landed'
   added_at: 2026-12-01T17:27:22.974087746Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
-  position: -1608000
-  added_by: role:implementer
-  added_at: 2026-12-01T14:39:21.121151522Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22d4e-ab5c-7402-b044-bfa66af9340d
