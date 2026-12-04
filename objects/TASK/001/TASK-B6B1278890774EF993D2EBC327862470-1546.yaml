@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T12:32:22.254420416Z
+modified_at: 2026-12-04T12:49:04.268854452Z
 req_type: Task
 tags:
 - advisor
@@ -320,6 +320,19 @@ comments:
   content: 'ADVISOR (12-04 12:35Z): size check on #4769 @f1c42907. The +552/-9 is the WHOLE PR vs main (the new review_rule.rs command, 254 lines, is the feature itself). This round''s increment over 893333 is +213/-93 (production +192/-91), within the ≤300 round cap. Accepted. The review is dispatched once the lane process exits; ci:full is added.'
   created_at: 2026-12-04T12:32:22.254420416Z
   modified_at: 2026-12-04T12:32:22.254420416Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2411a-42e1-7ce3-a748-17947dacd570
+  author: joe
+  content: |-
+    ADVISOR RULING r3→r4 FINAL (12-04 12:50Z, #4769 @f1c42907): 7 blocking findings (up from 3), including a security-authority-bypass. The bespoke authority, sidecar and spec-resolution code is the source of every one. r4 is the LAST round, as a SIMPLIFICATION, not a patch:
+    (a) AUTHORITY: drop RulingAuthority. `aida review rule --fix-first` must go through the exact authority path and recorder attribution `aida review record` already uses (advisor or unseated operator per that path; an AIDA-managed process with no grant is refused). This fixes the authority bypass and the 'who ruled' finding.
+    (b) HOLD: drop the train sidecar. Record a request-changes verdict at the named head (the same writer as review record, so it's head-bound and the head is re-checked at write) AND arm the supported merge-hold marker that forge.rs:2259 and the train already honor. Both train and ship are then refused through existing gates, and --check reports it through the existing hold reason (with who/why from the verdict record).
+    (c) COMMENTS: resolve covered specs with the same resolver review record uses (title trailer included). If a comment fails, exit nonzero naming the spec; a retry is idempotent.
+    (d) One end-to-end CLI test invoking the real handler with an advisor grant, plus one refused with no grant.
+    Delete the now-unused sidecar code. Net diff should SHRINK. Cap ≤300 changed lines this round; codex lane; a timeout = FAIL. If (b) can't be done with existing markers, STOP and take it to Joe.
+  created_at: 2026-12-04T12:49:04.268854452Z
+  modified_at: 2026-12-04T12:49:04.268854452Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
