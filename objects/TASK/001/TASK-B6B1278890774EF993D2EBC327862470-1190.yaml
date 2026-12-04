@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T20:24:54.534311475Z
+modified_at: 2026-12-04T21:49:31.109587290Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -445,6 +445,33 @@ comments:
   modified_at: 2026-12-04T20:09:03.629727348Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24309-2cef-7ed0-a121-8e20d5b82a4d
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `8587b2bec77c03d444565ffb5b3f3435d69fdafc` with the native working-tree patch. Reviewed `origin/main...HEAD` from merge base `4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653`, `git diff HEAD`, and the untracked inventory. The final merge-base diff and the round-four working diff each touch 100 lines in `aida-cli-lib/src/admission_owner.rs`. Ten added lines outside the test module are gated with `#[cfg(test)]`.
+
+    AC1: [evidence: behavioral-test] The real `wait_secs = 1` ship route in `admission_owner.rs:1412` drops the shared claim synchronously after a busy attempt with a published intent. Success requires another acquisition attempt within one second. The neighboring refusal fixture still checks that the returned error names the replacement holder.
+
+    AC2: [evidence: behavioral-test] The deadline fixture in `admission_owner.rs:1945` models registration using most of the original budget, examines the published intent on the waiting thread, and counts timestamps at or after the original deadline. It requires zero late attempts, an exact virtual wait to the original deadline, a typed busy result naming the live holder, and intent cleanup before holder release. The virtual clock covers the retry loop. Serializer locking, file I/O and diagnostics use their usual clocks.
+
+    Adversarial probes in order:
+
+    1. The attempt timestamp, synthetic registration delay, and retry sleep use one thread-local clock and the same original monotonic deadline. The diagnostics retain the original configured bound and holder text.
+    2. No parser or on-disk format changes. The handoff continues to exercise the same integer TOML setting and actual intent writes.
+    3. The one-shot hook releases only on the first busy result following registration. With zero retries, the intent observation or acquisition assertion fails. Each fixture owns its own temporary root and each thread owns its own clock and attempt log.
+    4. A waiter that exits after the first post-registration refusal cannot claim admission in the handoff fixture. With a uniform 250 ms post-registration deadline extension, the synthetic schedule reaches an attempt at 18.2 s, and the zero-late-attempt assertion fails. An overlong final sleep with zero late attempts still fails the exact virtual-return assertion. These regression probes are from source inspection. The real one-second fixture still requires the ship thread to complete within its configured second.
+    5. The test seam adds no production caller, grant, bypass, or input. The named-holder and registration fixtures exercise busy refusals, and the handoff verifies the acquired exclusive claim still blocks a legacy watcher. No fixture is ignored or removed.
+
+    AC3: [evidence: behavioral-test] Each of the three fixtures passed 5/5 for 15/15 executions in `j20261204T203356270-2-0`, `j20261204T203448006-3-0`, `j20261204T203449089-4-0`, `j20261204T203450166-5-0`, and `j20261204T203451204-6-0`. All five returned rc=0 under `AIDA_CARGO_TIMEOUT=2400` and reported three executed tests. `cargo fmt --all -- --check` and `git diff --check` returned rc=0.
+
+    Native working diff SHA-256 `b329eb374dd7f39cb10c01309c6dda4514929744b6dee62291006d89e1fa8751`.
+
+    `make check-ci-fast` passed all 48 gates with rc=0 in launcher job `j20261204T203452327-2-0`, in 641 seconds under the fast gate's host timeout policy. No required run timed out. Native host publication and independent review are pending.
+  created_at: 2026-12-04T21:49:31.109587290Z
+  modified_at: 2026-12-04T21:49:31.109587290Z
+  session_id: 01a242babc18
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
   author: joe
