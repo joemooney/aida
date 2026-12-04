@@ -105,6 +105,34 @@ impl LocalRepo {
         crate::forge::is_full_commit_sha(oid) && self.read_line(&["cat-file", "-t", oid]).is_some()
     }
 
+    // trace:TASK-3874 | ai:codex
+    pub(crate) fn fetched_merge_base(&self, url: &str, base: &str, head: &str) -> Option<String> {
+        let scratch = tempfile::tempdir().ok()?;
+        let run = |cmd| {
+            let out = crate::forge_lookup_output(cmd).ok()??;
+            out.status.success().then_some(out)
+        };
+        let format = if base.len() == 64 { "sha256" } else { "sha1" };
+        let mut init = local_git(scratch.path());
+        init.args(["init", "--template=", "--object-format", format]);
+        run(init)?;
+        // Expose checkout objects only to the offline ancestry check.
+        let mut fetch = local_git(scratch.path());
+        fetch
+            .env("GIT_ALLOW_PROTOCOL", "https")
+            .args(["-c", "http.followRedirects=false"])
+            .args(["fetch", "--no-auto-maintenance", "--no-tags"])
+            .args(["--", url, base]);
+        run(fetch)?;
+        let mut compare = local_git(scratch.path());
+        let objects = std::env::join_paths([self.0.join(".git/objects")]).ok()?;
+        compare.env("GIT_ALTERNATE_OBJECT_DIRECTORIES", objects);
+        compare.args(["merge-base", "--all", base, head]);
+        let out = run(compare)?;
+        let bases = std::str::from_utf8(&out.stdout).ok()?.strip_suffix('\n')?;
+        crate::forge::is_full_commit_sha(bases).then(|| bases.to_owned())
+    }
+
     // trace:TASK-3874 | ai:claude
     /// Close the bracket: re-walk the Git directory and require the fingerprint taken
     /// before the first Git child. Any difference, a failed stat or the deadline is false.

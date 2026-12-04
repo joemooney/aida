@@ -7451,13 +7451,16 @@ pub(crate) fn review_risk_pr_base(
         .as_str()
         .filter(|sha| is_full_commit_sha(sha))?;
     let merge_base = (|| {
-        // A present base still needs a unique local merge base. If the target
-        // advanced beyond this checkout, ask the pinned forge without fetching.
+        // A present base uses the local unique-base check in assess.
         if local.contains_object(base) {
             return None;
         }
         let slug = regex::Regex::new(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$").ok()?;
-        if !slug.is_match(&project) || project.split('/').any(|part| matches!(part, "." | "..")) {
+        let dns_byte = |b: u8| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-');
+        if !slug.is_match(&project)
+            || project.split('/').any(|part| matches!(part, "." | ".."))
+            || !host.bytes().all(dns_byte)
+        {
             return None;
         }
         let mut cmd = command();
@@ -7474,9 +7477,9 @@ pub(crate) fn review_risk_pr_base(
         if !out.status.success() || !is_full_commit_sha(sha) {
             return None;
         }
-        // Require the returned object to be an ancestor of the local review head.
+        // A single best common ancestor proves both ancestry and uniqueness.
         local
-            .merge_base(sha, head)
+            .fetched_merge_base(&format!("https://{host}/{project}.git"), base, head)
             .filter(|oid| oid.eq_ignore_ascii_case(sha))
     })();
     Some((base.to_owned(), merge_base))

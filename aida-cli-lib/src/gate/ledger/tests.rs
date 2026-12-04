@@ -3141,8 +3141,13 @@ fn task_3874_review_risk_uses_merge_base_of_advanced_target() {
     let remote = root.join("remote");
     let checkout = root.join("checkout");
     std::fs::create_dir(&remote).unwrap();
-    let fork = crate::test_git::commit_fixture(&remote);
+    let stale = crate::test_git::commit_fixture(&remote);
     git(&root, &["clone", "-q", "remote", "checkout"]);
+    std::fs::write(remote.join("Cargo.toml"), "[workspace]\n").unwrap();
+    git(&remote, &["add", "Cargo.toml"]);
+    let fork = crate::test_git::commit_fixture(&remote);
+    git(&checkout, &["fetch", "../remote", &fork]);
+    git(&checkout, &["reset", "--hard", &fork]);
     std::fs::write(checkout.join("guide.md"), "updated\n").unwrap();
     git(&checkout, &["add", "guide.md"]);
     let head = crate::test_git::commit_fixture(&checkout);
@@ -3150,18 +3155,46 @@ fn task_3874_review_risk_uses_merge_base_of_advanced_target() {
     assert!(crate::gate::review_carryover::resolve_commit(&checkout, &base).is_none());
     let url = "https://github.com/test/project";
     git(&checkout, &["remote", "set-url", "origin", url]);
-    let gh = root.join("gh");
-    crate::test_exec::write_executable(&gh, format!(
-        "#!/bin/sh\ncase \"$*\" in\n'pr view 7 --repo github.com/test/project --json headRefOid,baseRefOid') echo '{{\"headRefOid\":\"{head}\",\"baseRefOid\":\"{base}\"}}';;\n'api --hostname github.com repos/test/project/compare/{base}...{head}?per_page=1 --jq .merge_base_commit.sha') echo {fork};;\n*) exit 1;;\nesac\n"
+    let git_shim = root.join("git-shim");
+    crate::test_exec::write_executable(&git_shim, format!(
+        "#!/bin/sh\ncase \"$*\" in\n*' fetch '*' -- {url}.git '*)\nfor oid do :; done\nGIT_ALLOW_PROTOCOL=file exec /usr/bin/git fetch --no-auto-maintenance --no-tags --no-write-fetch-head '{}' \"$oid\";;\n*' fetch '*) exit 1;;\nesac\nexec /usr/bin/git \"$@\"\n",
+        remote.display()
     ));
+    crate::review_risk::test_hooks::GIT.with(|git| git.replace(git_shim));
+    let gh = root.join("gh");
     let _gh = crate::test_env::EnvVarGuard::set("AIDA_TEST_GH_BINARY", &gh);
-    let mut rec = record("approved", &ts(0), None);
-    rec.insert("reviewed_sha".into(), head.into());
-    let risk = event::verdict_event(&checkout, ChangeKey::pr(7), &rec, None)
-        .risk
-        .unwrap();
-    assert_eq!(risk["base"], base);
-    assert_eq!(risk["tier"], "FASTTRACK", "{risk}");
+    let check = |head: &str, base: &str, candidate: &str, tier: &str| {
+        crate::test_exec::write_executable(&gh, format!(
+            "#!/bin/sh\ncase \"$*\" in\n'pr view 7 --repo github.com/test/project --json headRefOid,baseRefOid') echo '{{\"headRefOid\":\"{head}\",\"baseRefOid\":\"{base}\"}}';;\n'api --hostname github.com repos/test/project/compare/{base}...{head}?per_page=1 --jq .merge_base_commit.sha') echo {candidate};;\n*) exit 1;;\nesac\n"
+        ));
+        let mut rec = record("approved", &ts(0), None);
+        rec.insert("reviewed_sha".into(), head.into());
+        let risk = event::verdict_event(&checkout, ChangeKey::pr(7), &rec, None)
+            .risk
+            .unwrap();
+        assert_eq!(risk["base"], base);
+        assert_eq!(risk["tier"], tier, "{risk}");
+    };
+    check(&head, &stale, &fork, "STRICT");
+    check(&head, &base, &fork, "FASTTRACK");
+    check(&head, &base, &base, "STRICT");
+    check(&head, &base, &head, "STRICT");
+
+    // Independent merges of the same incomparable parents make both best bases.
+    git(&checkout, &["fetch", "../remote", &base]);
+    git(&remote, &["fetch", "../checkout", &head]);
+    let merge = |repo: &Path, other: &str| {
+        git(repo, &["config", "user.name", "fixture"]);
+        git(repo, &["config", "user.email", "fixture@localhost"]);
+        git(repo, &["merge", "--no-ff", "--no-edit", other]);
+        crate::test_git::commit_fixture(repo)
+    };
+    let merged_head = merge(&checkout, &base);
+    let merged_base = merge(&remote, &head);
+    assert!(crate::gate::review_carryover::resolve_commit(&checkout, &merged_base).is_none());
+    check(&merged_head, &merged_base, &base, "STRICT");
+    git(&checkout, &["fetch", "../remote", &merged_base]);
+    check(&merged_head, &merged_base, &base, "STRICT");
 }
 
 // trace:TASK-3874 | ai:codex
