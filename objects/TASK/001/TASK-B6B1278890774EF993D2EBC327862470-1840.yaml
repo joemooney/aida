@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-04T03:01:14.973784633Z
+modified_at: 2026-12-04T03:01:36.547370505Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -553,6 +553,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a23f00-a7a0-74b3-9e9f-ebb7a9f68e31
+  author: joe
+  timestamp: 2026-12-04T03:02:17.248181989Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 63cd8baee8f78fef31433cc27bade65e47ca79ad
@@ -567,3 +573,23 @@ attention_reason:
   detail: Advisor’s hard 80-changed-line cap was exceeded during r-next editing. Work is retained uncommitted at 1d7532c9b78 with a patch at /tmp/TASK-3743-rnext.patch. The blocked coverage is the required retained-message and live-pull regressions, plus the parser regression for legacy paragraph continuations and prose boundaries. The rework is unvalidated and should not publish.
   raised_by: implementer
   raised_at: 2026-12-04T00:11:24.906619838Z
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes on PR #5033 at 68cab56debf8714c58b2eb09a6f6b45f0c8ae7a6. Reviewed all 13 changed files in the landed diff ad4a119fc39669939aefe619663a97c30c757643 against protected main b12aabca3d59434e7460619382f379757650455b. The PR title declares Refs TASK-3743. The generated worksheet has no formal Acceptance or Verify list and no pre-marked deferrals, so the status lines below cover the behavior implemented by this slice, using the full requirement and the advisor's recorded criteria.
+    Fenced Markdown examples, including matched tilde and backtick fences, permit completing publication — verified by source inspection of the shared parser and the publication controls in cargo test -p aida-cli-lib --lib task_3743_.
+    Indented code examples do not veto publication — verified by source inspection and the indented fixture in cargo test -p aida-cli-lib --lib task_3743_acceptance_controls_publication.
+    A quoted fence before the real criterion preserves the following task in both Acceptance forms — verified by source inspection and the headed and inline fixtures in cargo test -p aida-cli-lib --lib task_3743_acceptance_fences_hide_examples_and_preserve_real_criteria.
+    A genuine unchecked checkbox vetoes the initial publication claim and locked Done write — verified by source inspection and the snapshot and locked controls in cargo test -p aida-cli-lib --lib task_3743_acceptance_controls_publication.
+    Legacy inline AC1 rows, continuations and 2) numbering remain available to the shared reader — verified by source inspection of the paragraph collector and the inline fixtures in cargo test -p aida-cli-lib --lib task_3743_acceptance_controls_publication.
+    A literal tab after a list marker gives consistent reporting and veto — verified by source inspection of TaskListMarker handling and the tab fixture in cargo test -p aida-cli-lib --lib task_3743_acceptance_controls_publication.
+    Heading and prose boundaries keep unrelated checklist items out — verified by source inspection of section state after Markdown lists and legacy rows and the fixture in cargo test -p aida-cli-lib --lib acceptance_sections_join_continuations_and_stop_at_fences_or_prose.
+    Reconcile preview and locked replay withhold direct candidates with unchecked criteria — verified by source inspection of candidate filtering and the locked seam, plus the replay fixture in cargo test -p aida-cli-lib --lib reconcile_status_replays_missed_bump.
+    All Git landing paths and dependent credit honor a checkbox reopened after publication — unverified. Final-slice rebase and live BlockedBy credit have counterexamples, and live covers fallback can miss an available Completed anchor.
+    Squash transport preserves withheld claims as non-completing through landing and replay — unverified. The stacked-title control exists, but leading ID claims survive and a covered vetoed ID can lose its Refs marker.
+    Retained rebase and merge messages refuse a covered unchecked claim — verified by source inspection of ship_trailer_check. B
+  recovery_hint: address the review findings, move TASK-3743 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-04T03:01:36.547370505Z
