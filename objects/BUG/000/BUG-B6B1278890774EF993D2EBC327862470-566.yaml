@@ -10,12 +10,12 @@ description: |
   - AC2: every skipped head is logged with its reason, and `aida doctor` reports any open PR whose current head has had no verdict and no live reviewer for 60+ min.
   - AC3: no duplicate dispatch: review-watch checks for a live reviewer on the same head (including a manual or deputy dispatch) before launching.
   - AC4: regressions for each. Related: STORY-2768 (the landing reconciler), the long-term owner.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T04:49:00.138016428Z
+modified_at: 2026-12-04T04:50:52.315235057Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -304,6 +304,13 @@ comments:
   modified_at: 2026-12-04T04:49:00.138016428Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23f64-111b-7240-bc51-c7fd47d6800b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: PR #5041 round 3: F1 still needs configured-hub arbitration on nodes without a local RemoteHeld receipt. F2 still needs interactive PR-backed review in the same admission gate. F4 still needs the production subprocess regression with both ownership orders and failed metadata. I agree with these findings. Completing them together requires a reservation lifetime across launch and exit plus the subprocess fixture, beyond the binding 80-line pickup limit. Retained the exact setup-lease fix for F3 and local RemoteHeld refusal with a focused test. Please authorize a larger round for the single shared gate and production regression.. No triage reason was given.'
+  created_at: 2026-12-04T04:50:52.315233214Z
+  modified_at: 2026-12-04T04:50:52.315233214Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
@@ -420,6 +427,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a23f64-111b-7240-bc51-c7e7dc452608
+  author: joe
+  timestamp: 2026-12-04T04:50:52.315213989Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -430,8 +446,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'PR #5041 round 3: F1 still needs configured-hub arbitration on nodes without a local RemoteHeld receipt. F2 still needs interactive PR-backed review in the same admission gate. F4 still needs the production subprocess regression with both ownership orders and failed metadata. I agree with these findings. Completing them together requires a reservation lifetime across launch and exit plus the subprocess fixture, beyond the binding 80-line pickup limit. Retained the exact setup-lease fix for F3 and local RemoteHeld refusal with a focused test. Please authorize a larger round for the single shared gate and production regression.'
-  raised_by: implementer
-  raised_at: 2026-12-04T03:42:53.271969444Z
