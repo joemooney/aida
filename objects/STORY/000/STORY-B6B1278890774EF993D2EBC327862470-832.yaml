@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-04T11:07:35.390910258Z
+modified_at: 2026-12-04T11:08:33.988239728Z
 req_type: Story
 tags:
 - agents
@@ -396,6 +396,13 @@ comments:
     aida-cli-lib/src/standalone_implementer.rs:1983 — A successful run with a PR now reads full seat state and probes origin before note_failed_run immediately returns for success. At pinned main c615344efc3e this classification step needed no such read. Short-circuit successful exits before gathering freshness evidence.
   created_at: 2026-12-04T11:07:35.390906988Z
   modified_at: 2026-12-04T11:07:35.390906988Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240be-3d4a-7881-b2a9-32399b82ee77
+  author: joe
+  content: 'ADVISOR (12-04 11:10Z): the #4771 FINAL r4 reviewer APPROVED 78128ef (draft-81835f28: AC1 PASS; 3 deferred p2/p3 findings). Its sweep handoff stalled, leaving only a sweep_pending provisional record, so I recorded the reviewer''s draft verdict verbatim (approved plus its deferred findings). Full CI at 78128ef is green. train --check says yes; training now. Deferred follow-ups: standalone_implementer.rs:2350 salvage-destination message; vendor_outage doctor scan bounds; a success short-circuit before the freshness probe.'
+  created_at: 2026-12-04T11:08:33.988239728Z
+  modified_at: 2026-12-04T11:08:33.988239728Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
