@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-04T02:40:52.336168452Z
+modified_at: 2026-12-04T02:44:42.503366137Z
 req_type: Bug
 tags:
 - strict
@@ -90,6 +90,22 @@ comments:
   modified_at: 2026-12-03T16:04:11.845674319Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23ef1-08f9-7673-959d-136a706068a8
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1db4f55b6679, the origin/main merge-base diff, and all 70 lines of the native worktree delta. The native worktree has no untracked additions.
+
+    AC1: [evidence: behavioral-test] Partial. The extended fixture covers exact publication and patch equivalence through branch preflight. The proof script passed isolated Git checks for exact publication, an equivalent patch within the index, and both refusal diagnostics. This partial slice caps patch search at 4,096 non-merge commits and reports budget exhaustion separately. Dry-run and WIP lookahead skip the tracking-ref refresh, so lookahead can still conservatively refuse when the needed published object is absent locally.
+    AC2: [evidence: behavioral-test] Partial. The existing unpublished-work refusal is preserved, and the fixture adds clean porcelain with a pending merge. The pending merge path refuses unreadable state in both the preflight and the guarded removal. Ref and origin-witness changes, lease replacement, and owner-bound scope release remain unaddressed.
+    AC3: [evidence: behavioral-test] Partial. The existing pure-merge fixture covers the default-base case. Resolving the lane's actual release or stacked base remains open.
+    AC4: [evidence: behavioral-test] Partial. The renamed fixture matches both the forced-live selector and inventory. Canonical pickup, same-scope dispatch, failed successor pickup and changed-evidence regressions remain open.
+
+    Cross-reference and format checks covered the origin ref spelling, full OID parsing, shell quoting, repeated patch misses and the 4,096/4,097 boundary. Authority review found that the prior teardown still has separate proof, journal and release boundaries. The structured punt prevents publication of this partial work. Formatting and whitespace checks passed. Targeted Rust tests and the fast gate were submitted to the launcher.
+  created_at: 2026-12-04T02:44:42.503366137Z
+  modified_at: 2026-12-04T02:44:42.503366137Z
+  session_id: 01a23ee82d75
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
   author: joe
