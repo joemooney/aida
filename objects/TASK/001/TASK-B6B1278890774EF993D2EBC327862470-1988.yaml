@@ -1,5 +1,6 @@
 id: 01a23300-af9b-78c0-9372-30f75a6ba72e
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1988
+agreed_id: TASK-4132
 title: 'Review follow-up: Update the JSON dispatch contract comments in aida-cli-lib/src/output_policy.rs:33 and :95'
 description: |-
   From BUG-2808
@@ -118,6 +119,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Completed
+- id: 01a23ecd-ac78-7610-9e8e-51c4c665f64b
+  author: joe
+  timestamp: 2026-12-04T02:06:36.152265890Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 68671b6d934115bd2baf30f0fa7238877afa8ab5

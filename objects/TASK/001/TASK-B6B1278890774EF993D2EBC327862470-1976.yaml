@@ -1,5 +1,6 @@
 id: 01a2326c-e69a-7ad1-a59a-b6106d0a3471
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1976
+agreed_id: TASK-4171
 title: 'Review follow-up: TASK-3578, lines 62–76. For a custom store directory, the managed .gitignore matcher only '
 description: |-
   From TASK-3578
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23edc-fb52-7630-851f-2195ae23a15f
+  author: joe
+  timestamp: 2026-12-04T02:23:19.378132427Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
   branch: pr-5046

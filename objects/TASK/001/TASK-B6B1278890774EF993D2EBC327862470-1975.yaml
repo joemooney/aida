@@ -1,5 +1,6 @@
 id: 01a2326c-e380-73d2-b1bd-cbad8e315f1d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1975
+agreed_id: TASK-4173
 title: 'Review follow-up: TASK-3578, lines 13–33. Any tracked .claude/settings.json change is reported as scaffold d'
 description: |-
   From TASK-3578
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23edd-c2b4-7f53-8a4e-0eb9f8eee4d7
+  author: joe
+  timestamp: 2026-12-04T02:24:10.420675527Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
   branch: pr-5046

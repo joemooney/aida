@@ -1,5 +1,6 @@
 id: 01a2293e-07ef-79b2-9ac7-c4ee9e44a5be
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1746
+agreed_id: TASK-4162
 title: 'Review follow-up: pr_train.rs:6043 and :6085 run a plain `aida pull` with inherited stdin in a new backgroun'
 description: |-
   From BUG-2796
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ed9-7e82-72b3-b88c-7c6effee26fd
+  author: joe
+  timestamp: 2026-12-04T02:19:30.818783112Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
   branch: pr-4897

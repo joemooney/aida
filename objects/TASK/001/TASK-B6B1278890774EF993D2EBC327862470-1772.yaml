@@ -1,5 +1,6 @@
 id: 01a22b2f-9713-7853-a653-9673b4f96c58
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1772
+agreed_id: TASK-4150
 title: 'Review follow-up: Chunk prompts render the header as ''### File: <path>: target lines A-B'' (batch_prompt chun'
 description: |-
   From BUG-2793
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ed4-e32e-7443-80b3-84345502e15f
+  author: joe
+  timestamp: 2026-12-04T02:14:28.910817039Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e
   branch: pr-4940

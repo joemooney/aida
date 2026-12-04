@@ -1,5 +1,6 @@
 id: 01a2338f-d50c-7fc3-9c8b-19b40cb16fed
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-584
+agreed_id: STORY-3438
 title: 'Review PR-5066: [AI:codex] fix(leases): honor MCP claim field in pickup refusals (TASK-3680)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2336f`) for branch `task-b6b1278890774ef993d2ebc327862470-1720`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T21:43:26.242443363Z
   session_id: 01a2336feda8
+  changes: []
+- id: 01a23e99-0cbe-7130-9fa6-eece73ebb4b5
+  author: joe
+  timestamp: 2026-12-04T01:09:07.390126288Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa

@@ -1,5 +1,6 @@
 id: 01a230ee-9a02-7f81-8c04-751dcb2c330d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1901
+agreed_id: TASK-4106
 title: 'Review follow-up: TASK-3578: uncommitted_scaffold.rs:15–33 flags any .claude/settings.json edit. User-only c'
 description: |-
   From TASK-3685
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ec3-7f8d-7b42-9f57-9203c8215621
+  author: joe
+  timestamp: 2026-12-04T01:55:29.293688854Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c95edf30483629626b325541a2e2ed812caf0b7f
   branch: pr-5022

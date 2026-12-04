@@ -1,5 +1,6 @@
 id: 01a230a8-8031-7e33-b2ac-4746914a085f
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-551
+agreed_id: STORY-3453
 title: 'Review PR-5017: [AI:codex] test(trace): document BUG-2629 scan regression coverage (Refs TASK-3681)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2307a`) for branch `task-3681-bug2629-criteria-traces`.
@@ -49,6 +50,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e9e-b2d3-7563-84b0-0226e1ef9bec
+  author: joe
+  timestamp: 2026-12-04T01:15:17.587097333Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2abf7ce209a6d889879f0109090f7cce72e0e75f
   branch: main

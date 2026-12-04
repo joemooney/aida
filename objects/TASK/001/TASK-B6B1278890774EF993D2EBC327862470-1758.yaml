@@ -1,5 +1,6 @@
 id: 01a229f4-b1c6-7663-aa89-162b8f37e232
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1758
+agreed_id: TASK-4134
 title: 'Review follow-up: ci_probe.rs: the F5 test (task3888_throttle_preserves_prior_idle_time) covers only the res'
 description: |-
   From TASK-3888
@@ -118,6 +119,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Completed
+- id: 01a23ece-70ac-77a0-9020-547cbfad551a
+  author: joe
+  timestamp: 2026-12-04T02:07:26.380892639Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 processing_record:
 - id: 01a230c8-8cf6-7501-83e8-38b77c42b9b3
   timestamp: 2026-12-01T08:46:19.382354718Z

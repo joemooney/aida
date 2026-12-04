@@ -1,5 +1,6 @@
 id: 01a2326a-2dc3-7b82-b261-f9cf1ef8a7ac
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1963
+agreed_id: TASK-4103
 title: 'Review follow-up: TASK-3578, line 803 and aida-cli-lib/src/doctor/uncommitted_scaffold.rs:21–29. A legal non'
 description: |-
   From TASK-3695
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ec2-5419-7e30-9f67-9b5d2cc3cf7c
+  author: joe
+  timestamp: 2026-12-04T01:54:12.633284515Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c0d5046906f686d544ea1b56b93458c2d3deaef4
   branch: pr-5046

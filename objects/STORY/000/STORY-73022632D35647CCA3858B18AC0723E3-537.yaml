@@ -1,5 +1,6 @@
 id: 01a22ea0-476c-75f0-a394-79db7b5423c5
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-537
+agreed_id: STORY-3427
 title: 'Review PR-4991: [AI:claude] fix(review): make confined_dir operations dirfd-relative (BUG-2802)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a22e78`) for branch `bug-2802-dirfd-confinement`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e94-f27b-7ba3-809c-ada35b8e2432
+  author: joe
+  timestamp: 2026-12-04T01:04:38.523558369Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c0249497a19212ca68554e94e79a7ef670cd7d54
   branch: main

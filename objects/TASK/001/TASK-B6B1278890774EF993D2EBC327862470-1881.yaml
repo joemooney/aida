@@ -1,5 +1,6 @@
 id: 01a230e3-6387-7ee2-a690-d8161f8dcea5
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1881
+agreed_id: TASK-4081
 title: 'Review follow-up: TASK-3578: uncommitted_scaffold.rs:14–15 treats all aida-prefixed command and hook filenam'
 description: |-
   From TASK-3674
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23eb9-a99f-7de3-8f82-de91b5067975
+  author: joe
+  timestamp: 2026-12-04T01:44:44.703788103Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c95edf30483629626b325541a2e2ed812caf0b7f
   branch: pr-5022

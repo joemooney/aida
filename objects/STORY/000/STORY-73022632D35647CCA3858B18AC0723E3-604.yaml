@@ -1,5 +1,6 @@
 id: 01a236f0-63ec-7d63-869d-b13f95a94e51
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-604
+agreed_id: STORY-3433
 title: 'Review PR-5104: [AI:codex] fix(train): identify eligibility check timeouts (Refs BUG-2813)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a236cb`) for branch `bug-b6b1278890774ef993d2ebc327862470-573`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-02T13:27:54.289836477Z
   session_id: 01a236cb9d65
+  changes: []
+- id: 01a23e97-2e99-73b0-8f4a-d6f0611a078a
+  author: joe
+  timestamp: 2026-12-04T01:07:04.985747112Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 152ed6350ba48cca2dd22fbafab2bfc8f2ae201a

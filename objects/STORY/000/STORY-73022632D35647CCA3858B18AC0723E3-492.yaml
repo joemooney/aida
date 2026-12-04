@@ -1,5 +1,6 @@
 id: 01a229d6-1bd3-75c0-ae91-b47f0a819ee4
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-492
+agreed_id: STORY-3436
 title: 'Review PR-4909: [AI:codex] fix(launch): retain reservations with incomplete receipt attribution (BUG-2748)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a229a9`) for branch `bug-2748-partial-bg-receipt`.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e98-4d6b-72b2-a4e5-3ce214862d82
+  author: joe
+  timestamp: 2026-12-04T01:08:18.411308809Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: bb1304248897349c09e6c74226f696edac7589ae
   branch: main

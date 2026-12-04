@@ -1,5 +1,6 @@
 id: 01a22922-7f74-77c3-b80a-5bec9765df05
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1744
+agreed_id: TASK-4159
 title: 'Review follow-up: No test covers the new 3-icon switcher: data-theme-pick wiring, System following prefers-c'
 description: |-
   From STORY-3120
@@ -286,6 +287,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a23ed8-58b7-7aa3-9caa-7363cec9b9ab
+  author: joe
+  timestamp: 2026-12-04T02:18:15.607697093Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 76dbfe8c6ccef928da441bd19ac0f7ff97740c8d

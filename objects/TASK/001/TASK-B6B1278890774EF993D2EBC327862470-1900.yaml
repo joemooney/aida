@@ -1,5 +1,6 @@
 id: 01a230ee-432b-7752-b792-c2b0c30ba6d5
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1900
+agreed_id: TASK-4087
 title: 'Review follow-up: TASK-3578: The hand-maintained path list at uncommitted_scaffold.rs:11–20 and the Markdown'
 description: |-
   From TASK-3685
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ebc-068d-75d3-9a83-9a7a596f2711
+  author: joe
+  timestamp: 2026-12-04T01:47:19.565433978Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c95edf30483629626b325541a2e2ed812caf0b7f
   branch: pr-5022

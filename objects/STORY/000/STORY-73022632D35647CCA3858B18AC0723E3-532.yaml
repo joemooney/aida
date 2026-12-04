@@ -1,5 +1,6 @@
 id: 01a22de7-9224-7ba2-ab76-642f0549722d
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-532
+agreed_id: STORY-3435
 title: 'Review PR-4982: [AI:codex] fix(review): use piped stdin for AGY print mode (TASK-3686)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22dc3`) for branch `task-3686-agy-print-mode`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e97-ede1-75a2-af5d-944c769e77d7
+  author: joe
+  timestamp: 2026-12-04T01:07:53.953867591Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 397e2f9c65e8cba32745e6d6c9e7f1db448cdc6a
   branch: main

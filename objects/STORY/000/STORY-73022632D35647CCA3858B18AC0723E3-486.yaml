@@ -1,5 +1,6 @@
 id: 01a22932-2ac4-78c3-92d9-d368b1861657
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-486
+agreed_id: STORY-3413
 title: 'Review PR-4897: [AI:codex] fix(train): release the run lock before post-landing pull (BUG-2796)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22911`) for branch `bug-2796-train-release-before-pull`.
@@ -52,6 +53,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e8f-916d-7cc3-8990-e8f42465de1d
+  author: joe
+  timestamp: 2026-12-04T00:58:45.997302359Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 7d375ce2d704f6e306e65d2b6e1f011ad118ecff
   branch: main

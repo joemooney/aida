@@ -1,5 +1,6 @@
 id: 01a22a94-4643-7682-b093-0a348928c7ee
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-502
+agreed_id: STORY-3440
 title: 'Review PR-4926: [AI:codex] test(train): verify SIGTERM after the open checkpoint (TASK-3636)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22a77`) for branch `task-3636-p62`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e99-cbd5-7c10-9072-e018d35af765
+  author: joe
+  timestamp: 2026-12-04T01:09:56.309661680Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: bf8954334d4d6783b967b279c7f498dc1ec01e02
   branch: main

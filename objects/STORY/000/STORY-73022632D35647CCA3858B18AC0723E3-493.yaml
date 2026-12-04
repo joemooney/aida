@@ -1,5 +1,6 @@
 id: 01a229da-0fcc-7471-ac34-1c847f5d0c07
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-493
+agreed_id: STORY-3434
 title: 'Review PR-4910: [AI:codex] fix(watch): stop gracefully and preserve CI idle time on throttle (TASK-3888)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a229b9`) for branch `task-3888-graceful-throttle-stop`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e97-8e4d-7262-acd0-03a6e247c34d
+  author: joe
+  timestamp: 2026-12-04T01:07:29.485256742Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: bb1304248897349c09e6c74226f696edac7589ae
   branch: main

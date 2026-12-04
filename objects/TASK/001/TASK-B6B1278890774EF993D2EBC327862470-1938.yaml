@@ -1,5 +1,6 @@
 id: 01a231c7-8945-7fd3-8df0-e22d1e46e178
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1938
+agreed_id: TASK-4169
 title: 'Review follow-up: Deferred follow-up: tests/test_showcase_build.py:472–476 — The inline picker path executes'
 description: |-
   From TASK-3770
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23edc-3529-74d2-bd1e-501d7f45b1f8
+  author: joe
+  timestamp: 2026-12-04T02:22:28.649650255Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4da3be686cddd9f9675d3c9ad72cc8c13fd29bb7
   branch: pr-5036

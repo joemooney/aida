@@ -1,5 +1,6 @@
 id: 01a23238-a251-7683-a403-5c8add30ee05
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1951
+agreed_id: TASK-4033
 title: 'Review follow-up: ship_from_seat.rs:1952–1959. The new single-line refusal drops the existing per-reference '
 description: |-
   From BUG-2804
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a23195-7995-7420-aa0b-6a955ac827db
   created_at: 2026-12-01T15:28:52.185584718Z
+history:
+- id: 01a23ea6-a0d8-72e0-8658-a91d5f8cd457
+  author: joe
+  timestamp: 2026-12-04T01:23:57.272051880Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: cdc95270634e73a0efaeb1bedd509df491b18fb2
   branch: pr-5039

@@ -1,5 +1,6 @@
 id: 01a22c53-6de4-7f43-ae91-d5e592d2259c
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1813
+agreed_id: TASK-4037
 title: 'Review follow-up: Deferred follow-up. aida-cli-lib/src/pr_train_check.rs:600–624 and aida-cli-lib/src/pr_tra'
 description: |-
   From TASK-3653
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ea8-28c7-7dc2-9890-d1ad94366511
+  author: joe
+  timestamp: 2026-12-04T01:25:37.607180617Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 101cc6df658beaa083f8ab947e33257c3551b16d
   branch: pr-4927

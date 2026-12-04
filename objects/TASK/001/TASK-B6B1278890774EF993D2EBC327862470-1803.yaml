@@ -1,5 +1,6 @@
 id: 01a22c3d-2d3c-73f0-b1d5-12474ee85dbe
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1803
+agreed_id: TASK-4120
 title: 'Review follow-up: aida-cli-lib/src/review_prepare.rs:3150–3163. Applying repository-source exclusions to the'
 description: |-
   From TASK-3869
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ec8-fe55-7f61-a66f-c0d3ff7220b0
+  author: joe
+  timestamp: 2026-12-04T02:01:29.429304777Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8f07cc87d34b806599f38758a49c8e225a04a916
   branch: pr-4766

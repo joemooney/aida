@@ -1,5 +1,6 @@
 id: 01a231c1-e19c-76f1-9858-0f0c266fe1c5
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-566
+agreed_id: STORY-3445
 title: 'Review PR-5038: [AI:codex] fix(review): require boundaries for inferred anchors (TASK-3696)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a231a4`) for branch `task-3696-anchor-word-boundary`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e9b-ade4-71e0-8ae3-a1f03119630c
+  author: joe
+  timestamp: 2026-12-04T01:11:59.716613835Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 91739a206631be16eef34899d5be1f0a23c15082
   branch: main

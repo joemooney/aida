@@ -1,5 +1,6 @@
 id: 01a22bde-c6a4-7292-af14-b96044786b1d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1792
+agreed_id: TASK-4105
 title: 'Review follow-up: Deleted source stops earning addressed credit (lines 2656–2692 and aida-cli-lib/src/review'
 description: |-
   From TASK-3869
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ec3-1b2d-7443-8624-d5b701f0b9bf
+  author: joe
+  timestamp: 2026-12-04T01:55:03.597861939Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 235ea7b69250a280a4ef2008be13733f2f23b3bf
   branch: pr-4766

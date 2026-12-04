@@ -1,5 +1,6 @@
 id: 01a23475-0e9b-79c2-b21c-aee00f1bd034
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-592
+agreed_id: STORY-3415
 title: 'Review PR-5080: [AI:codex] fix(train): terminate post-landing pull on interrupt (TASK-3717)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-b6b1278890774ef993d2ebc327862470-1747`.
@@ -33,6 +34,12 @@ history:
 - id: 01a23475-359e-7dc3-b0af-349227976812
   author: dirtlab
   timestamp: 2026-12-02T01:53:46.398676202Z
+  changes: []
+- id: 01a23e90-58af-7f31-8101-65559c11330a
+  author: joe
+  timestamp: 2026-12-04T00:59:37.007297004Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 413f156f4eaf98a9800c0f3ce25581fa2661b00e

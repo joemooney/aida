@@ -1,5 +1,6 @@
 id: 01a23074-e262-77d1-b0dc-3155fd44613e
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-548
+agreed_id: STORY-3465
 title: 'Review PR-5014: [AI:codex] fix(throughput-guard): preserve evidence on partial scans (Refs TASK-3875)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23053`) for branch `task-b6b1278890774ef993d2ebc327862470-1359`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T07:15:07.902570404Z
   session_id: 01a230532140
+  changes: []
+- id: 01a23ea3-3828-7303-ac3a-911af6fd5b3a
+  author: joe
+  timestamp: 2026-12-04T01:20:13.864319166Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: bd4d9763c95d9acfc906233c5311daa5aa96e2f6

@@ -1,5 +1,6 @@
 id: 01a22f6a-026c-7e43-ab91-5b960c081182
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1864
+agreed_id: TASK-4114
 title: 'Review follow-up: queue_cmd/work.rs:5196–5208 and :6772–6780. The cached preflight vendor survives the poten'
 description: |-
   From BUG-2740
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ec6-a178-79e1-8fab-590295c28487
+  author: joe
+  timestamp: 2026-12-04T01:58:54.584250951Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: e3e19a80fa7650615ea7f23f48021dd97550aea9
   branch: pr-4951

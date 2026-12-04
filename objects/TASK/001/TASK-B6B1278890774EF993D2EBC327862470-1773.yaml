@@ -1,5 +1,6 @@
 id: 01a22b2f-f1d1-7953-84b5-dc9bef37b2ef
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1773
+agreed_id: TASK-4125
 title: 'Review follow-up: review_prepare now runs file_patch (one git diff) for every non-excluded tracked file befo'
 description: |-
   From BUG-2793
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23eca-f356-7c90-883c-1415f4acb234
+  author: joe
+  timestamp: 2026-12-04T02:03:37.686254542Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8a21718cfa28a3b6f48c3b01e7c9b4ebbab1d28e
   branch: pr-4940

@@ -1,5 +1,6 @@
 id: 01a231b3-dfd4-7462-a894-cd9c155b7f94
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1935
+agreed_id: TASK-4080
 title: 'Review follow-up: Piped first-run onboarding still predicts uppercase node hex in aida-cli-lib/src/init_cmd.'
 description: |-
   From TASK-3694
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23eb9-473d-7aa3-b4ef-e8f103526c55
+  author: joe
+  timestamp: 2026-12-04T01:44:19.517352583Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0ebeb6c98718180578638188c70619cbe7a198a2
   branch: pr-5021

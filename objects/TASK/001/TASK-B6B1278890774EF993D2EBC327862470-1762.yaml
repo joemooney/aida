@@ -1,5 +1,6 @@
 id: 01a22ae4-f6ed-77d3-a787-f8bb0a6544cc
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1762
+agreed_id: TASK-4141
 title: 'Review follow-up: Test coverage gap: the new Done re-check in apply_closure_hold (db_reconcile.rs:1764), now'
 description: |-
   From BUG-2797
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ed1-2368-7c91-b9b8-e2da6d2a83c7
+  author: joe
+  timestamp: 2026-12-04T02:10:23.208876219Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 0b129913949fa75fc8d891e1823ae954d6d503d8
   branch: pr-4930

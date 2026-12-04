@@ -1,5 +1,6 @@
 id: 01a22d69-5d60-7bf2-a5ff-4df9481b7dc8
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1852
+agreed_id: TASK-4107
 title: 'Review follow-up: aida-cli-lib/src/review_prepare.rs:6139 and :7579: The two new behavioral fixtures carry o'
 description: |-
   From BUG-2801
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ec3-e4db-7143-8b0b-31161c03f43b
+  author: joe
+  timestamp: 2026-12-04T01:55:55.227636271Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 509b36a456437259e79e80296df08fbc9ec4e884
   branch: pr-4976

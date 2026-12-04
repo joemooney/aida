@@ -1,5 +1,6 @@
 id: 01a23270-e736-7582-ad92-8c93d4cf1289
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1981
+agreed_id: TASK-4144
 title: 'Review follow-up: The authoritative rework brief sets a 150-changed-line bound. The final rework commit chan'
 description: |-
   From STORY-3321
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a23195-fea7-7e03-9f60-9b907ad945fb
   created_at: 2026-12-01T16:29:49.750168588Z
+history:
+- id: 01a23ed2-6407-7841-95f2-7253daa4de56
+  author: joe
+  timestamp: 2026-12-04T02:11:45.287980668Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
   branch: pr-5042

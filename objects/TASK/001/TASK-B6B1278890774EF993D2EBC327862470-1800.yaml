@@ -1,5 +1,6 @@
 id: 01a22c3c-196b-7cd2-94b5-afe0ecfdddc9
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1800
+agreed_id: TASK-4160
 title: 'Review follow-up: aida-cli-lib/src/queue_cmd/work.rs:5131, :5414 and :5524. A full cold-start pool now block'
 description: |-
   From BUG-2740
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ed8-ba42-7ba3-ac66-39bd8721c51f
+  author: joe
+  timestamp: 2026-12-04T02:18:40.578689785Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d6f5aaed27934c75b0e96bf7e6e71a054051a428
   branch: pr-4951

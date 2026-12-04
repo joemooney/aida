@@ -1,5 +1,6 @@
 id: 01a2317e-484e-7382-af41-5cf17bf78735
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-563
+agreed_id: STORY-3459
 title: 'Review PR-5033: [AI:codex] fix(criteria): ignore fenced acceptance examples (TASK-3743)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2315e`) for branch `task-b6b1278890774ef993d2ebc327862470-1840`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T12:05:06.660449173Z
   session_id: 01a2315e0453
+  changes: []
+- id: 01a23ea0-f5e0-7072-96a8-f91b7dbbca41
+  author: joe
+  timestamp: 2026-12-04T01:17:45.824393748Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee

@@ -1,5 +1,6 @@
 id: 01a2319d-5241-7e83-b581-ef1c5cd53d83
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1930
+agreed_id: TASK-4155
 title: 'Review follow-up: aida-cli-lib/src/maintenance_schedule.rs:1692 and 2145–2147, 2233–2242 — a malformed sched'
 description: |-
   From TASK-3737
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ed6-cfc4-7871-9449-c328a48c0947
+  author: joe
+  timestamp: 2026-12-04T02:16:35.012030997Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 465c87b5b43077ea16f40e833e4dc86faf88cc74
   branch: pr-5024

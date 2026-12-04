@@ -1,5 +1,6 @@
 id: 01a23239-1999-73b1-bdd9-eed18fa78f87
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1952
+agreed_id: TASK-4154
 title: 'Review follow-up: ship_from_seat.rs:14. The module overview still promises a diff stat against the default b'
 description: |-
   From BUG-2804
@@ -26,6 +27,12 @@ history:
 - id: 01a23ab3-1b18-7d33-861d-e5f711588faf
   author: joe
   timestamp: 2026-12-03T06:59:06.136849509Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a23ed6-6f31-7300-8ced-ff345c591278
+  author: joe
+  timestamp: 2026-12-04T02:16:10.289143114Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []

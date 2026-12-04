@@ -1,5 +1,6 @@
 id: 01a22fb2-94bf-7753-9ecd-e213637ba779
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-540
+agreed_id: STORY-3424
 title: 'Review PR-4994: [AI:codex] fix(reconcile): withhold completion while a spec has open children (Refs TASK-3885)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22f8a`) for branch `task-3885-s1v2-reconcile-veto`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T03:43:02.902989988Z
   session_id: 01a22f8a5199
+  changes: []
+- id: 01a23e93-d06f-78f0-9aa8-c74aae7be3bd
+  author: joe
+  timestamp: 2026-12-04T01:03:24.271838922Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 4692264736e52b86718a6f27c85d0724e30d206f

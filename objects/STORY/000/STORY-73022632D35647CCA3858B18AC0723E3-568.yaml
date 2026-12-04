@@ -1,5 +1,6 @@
 id: 01a231d4-3dc8-7972-bc93-70d14e411b73
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-568
+agreed_id: STORY-3470
 title: 'Review PR-5040: [AI:codex] fix(queue): reclaim published work from exited private seats (Refs BUG-2805)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a231b2`) for branch `bug-b6b1278890774ef993d2ebc327862470-565`.
@@ -36,6 +37,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-01T13:39:11.601869247Z
   session_id: 01a231b2e184
+  changes: []
+- id: 01a23ea5-1a5c-7622-8c20-472d51fd4236
+  author: joe
+  timestamp: 2026-12-04T01:22:17.308342697Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 91739a206631be16eef34899d5be1f0a23c15082

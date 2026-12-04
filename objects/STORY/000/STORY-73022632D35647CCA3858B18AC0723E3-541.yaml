@@ -1,5 +1,6 @@
 id: 01a22fd6-e317-7a91-a6c0-626872fd46f5
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-541
+agreed_id: STORY-3469
 title: 'Review PR-5001: [AI:codex] fix(showcase): initialize navigation without theme script (TASK-b6b1278890774ef993d2ebc327862470-1847)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22fc1`) for branch `task-home-1847-showcase-nav`.
@@ -60,6 +61,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23ea4-b966-7c50-aa65-26b46c8f907a
+  author: joe
+  timestamp: 2026-12-04T01:21:52.486741286Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 4692264736e52b86718a6f27c85d0724e30d206f
   branch: main

@@ -1,5 +1,6 @@
 id: 01a22b34-e86a-7801-859a-714f8806a652
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1775
+agreed_id: TASK-4166
 title: 'Review follow-up: Deferred follow-up (p3): the worker''s exit error is moved into last_exit_error only when t'
 description: |-
   From STORY-3131
@@ -21,6 +22,13 @@ relationships:
 - rel_type: References
   target_id: 01a21272-0001-7041-9d91-e0fef9f67516
   created_at: 2026-11-30T06:47:18.185868244Z
+history:
+- id: 01a23edb-0b1c-76a3-9188-1aa92d2e04d7
+  author: joe
+  timestamp: 2026-12-04T02:21:12.348020127Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 24a43e45a1ba45f48257e623d267caa448de741a
   branch: pr-4931

@@ -1,5 +1,6 @@
 id: 01a22af3-fe3f-7931-b1fa-3ebdf81c962b
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1768
+agreed_id: TASK-4083
 title: 'Review follow-up: TASK-3905''s own AC1 (TASK-b6b1278890774ef993d2ebc327862470-1420.AC1) is still reported unt'
 description: |-
   From TASK-3905
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23eba-6d9c-7881-8df8-7da3f4c220e6
+  author: joe
+  timestamp: 2026-12-04T01:45:34.876355314Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 3d039b14b30b99d70a4ee9c6a2c0faea19d27a0b
   branch: pr-4933

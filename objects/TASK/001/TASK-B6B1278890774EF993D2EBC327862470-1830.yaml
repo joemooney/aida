@@ -1,5 +1,6 @@
 id: 01a22c94-d544-7c83-b315-9c0b012aa697
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1830
+agreed_id: TASK-4143
 title: 'Review follow-up: aida-cli-lib/src/queue_cmd/work.rs:5532–5536 and :5693–5701. The early disk refusal is car'
 description: |-
   From BUG-2740
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ed1-f429-71f0-b1ec-7db377ba0264
+  author: joe
+  timestamp: 2026-12-04T02:11:16.649968909Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5a487f0c8b5ef82ab33c7ed37d0bc01fc34c5be3
   branch: pr-4951

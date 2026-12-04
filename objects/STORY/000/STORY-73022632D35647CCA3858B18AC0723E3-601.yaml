@@ -1,5 +1,6 @@
 id: 01a2360c-f76f-7e22-9b44-09c8be2bcb94
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-601
+agreed_id: STORY-3414
 title: 'Review PR-5094: [AI:codex] fix(reap): preserve tracking refs during session scans (TASK-3902)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a235e1`) for branch `task-3902-review-debt-leases`.
@@ -33,6 +34,12 @@ history:
 - id: 01a2360d-1dba-79a2-939e-f3c19a7c866d
   author: dirtlab
   timestamp: 2026-12-02T09:19:18.970400204Z
+  changes: []
+- id: 01a23e8f-f4c1-7c43-9533-616ef45b10b6
+  author: joe
+  timestamp: 2026-12-04T00:59:11.425362050Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
   code_sha: 10f31e50ee3b92c26cfb208809ff596a76cf16fd

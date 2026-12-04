@@ -1,5 +1,6 @@
 id: 01a23556-2b04-70e1-a545-82904e484a99
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-596
+agreed_id: STORY-3437
 title: 'Review PR-5086: [AI:codex] test(queue): guard ledger directory discovery before track refusal (TASK-3688)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a23530`) for branch `task-3688-r2-ledger-dir-test`.
@@ -47,6 +48,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e98-ad2e-7282-966e-1958e1ddef6a
+  author: joe
+  timestamp: 2026-12-04T01:08:42.926256763Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a1c7bf67586e98c9fdef76df7b9820e05d58f798
   branch: main

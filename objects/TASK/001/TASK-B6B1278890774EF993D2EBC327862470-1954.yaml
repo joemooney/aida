@@ -1,5 +1,6 @@
 id: 01a23244-b70a-7380-9e9b-905a650fbe1a
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1954
+agreed_id: TASK-4076
 title: 'Review follow-up: tests/test_showcase_build.py:472–476 — The inline picker path executes a raw page-text sli'
 description: |-
   From TASK-3770
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23eb7-b23f-7b02-8025-38d424120413
+  author: joe
+  timestamp: 2026-12-04T01:42:35.839495294Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d55d89378530c0e7f6b9257cdace9dc0dd7adee3
   branch: pr-5036

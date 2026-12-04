@@ -1,5 +1,6 @@
 id: 01a22d43-eba6-7423-a635-8ec555d036f4
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-527
+agreed_id: STORY-3423
 title: 'Review PR-4973: [AI:codex] fix(showcase): preserve System theme across pages (TASK-b6b1278890774ef993d2ebc327862470-1742)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22d24`) for branch `task-home-1742-theme-storage`.
@@ -64,6 +65,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e93-6b74-7120-b04c-cc776ee80b42
+  author: joe
+  timestamp: 2026-12-04T01:02:58.420467163Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: f064c805bfa6cd29826f55543a495304cede0150
   branch: main

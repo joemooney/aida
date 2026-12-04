@@ -1,5 +1,6 @@
 id: 01a22ae6-7350-72b1-9370-faf6b4227c9e
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-508
+agreed_id: STORY-3441
 title: 'Review PR-4934: [AI:codex] test(repair): verify pickup preserves the remote PR head (TASK-3904)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22ac4`) for branch `task-3904-p63`.
@@ -90,6 +91,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e9a-2b6e-7f43-909a-8e34d9761aa9
+  author: joe
+  timestamp: 2026-12-04T01:10:20.782697227Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 671fdce2ffab60ba730e6dc5f12dbf29616b36ee
   branch: main

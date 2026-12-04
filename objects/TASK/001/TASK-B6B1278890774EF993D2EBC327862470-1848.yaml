@@ -1,5 +1,6 @@
 id: 01a22d4e-2b61-7292-b5cf-c4c424a3fa5f
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1848
+agreed_id: TASK-4046
 title: 'Review follow-up: docs/showcase/about.html:1284 — With localStorage unavailable, choosing System updates the'
 description: |-
   From TASK-B6B1278890774EF993D2EBC327862470-1742
@@ -123,6 +124,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Completed
+- id: 01a23eab-a673-7622-aede-aec3cdd0e150
+  author: joe
+  timestamp: 2026-12-04T01:29:26.387555210Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 processing_record:
 - id: 01a230c8-c17f-77f1-aaea-ae2cf546ec73
   timestamp: 2026-12-01T08:46:32.831488430Z

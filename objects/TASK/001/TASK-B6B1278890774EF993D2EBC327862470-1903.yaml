@@ -1,5 +1,6 @@
 id: 01a230ef-484f-7520-8b7a-1db9b4b88892
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1903
+agreed_id: TASK-4178
 title: 'Review follow-up: TASK-3578: uncommitted_scaffold.rs:23 fails on an otherwise legal non-UTF-8 Git pathname, '
 description: |-
   From TASK-3685
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23edf-b366-70f2-974e-18b4c33b5099
+  author: joe
+  timestamp: 2026-12-04T02:26:17.574012646Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c95edf30483629626b325541a2e2ed812caf0b7f
   branch: pr-5022

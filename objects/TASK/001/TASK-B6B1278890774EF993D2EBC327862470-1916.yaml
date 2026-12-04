@@ -1,5 +1,6 @@
 id: 01a2315d-219c-7cb2-bb63-cb8b530c8c61
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1916
+agreed_id: TASK-4176
 title: 'Review follow-up: work.rs:5014, :5121–5128 and :7621–7640. On a changed queue head, pass two rewrites the at'
 description: |-
   From BUG-2740
@@ -31,6 +32,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23ede-eadd-7ca1-81a5-fcbdbc9841d4
+  author: joe
+  timestamp: 2026-12-04T02:25:26.237110558Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 6b3653aa02617c6d0d6accb30ffb71d4fc6cccc6
   branch: pr-4951

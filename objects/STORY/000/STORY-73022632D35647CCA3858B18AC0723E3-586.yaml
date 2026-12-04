@@ -1,5 +1,6 @@
 id: 01a233bb-ad78-7a03-b519-6d805d925f16
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-586
+agreed_id: STORY-3410
 title: 'Review PR-5068: [AI:codex] fix(lane): retry seat inspection and defer publication (Refs BUG-2810)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23392`) for branch `bug-b6b1278890774ef993d2ebc327862470-570`.
@@ -54,6 +55,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23e8e-6a01-71c3-a0fd-95ef269e9248
+  author: joe
+  timestamp: 2026-12-04T00:57:30.369684756Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
   branch: main

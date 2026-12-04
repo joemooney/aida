@@ -1,5 +1,6 @@
 id: 01a22c2b-203b-7242-9299-7f07155af6e6
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-517
+agreed_id: STORY-3420
 title: 'Review PR-4953: [AI:codex] test(worktrees): verify mailbox prune preserves rejected indexes (TASK-3907)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22c10`) for branch `task-3907-worktrees-gc-debt`.
@@ -63,6 +64,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e92-42f5-7b33-bce2-95193ea1313f
+  author: joe
+  timestamp: 2026-12-04T01:01:42.517688493Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: eb128a27e2c4d09177a5b06b446dff21de76b107
   branch: main

@@ -1,5 +1,6 @@
 id: 01a23168-41c3-7163-ba48-82022e7db65f
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1922
+agreed_id: TASK-4031
 title: 'Review follow-up: aida-cli-lib/src/events.rs:1294–1298 adds plain text to stdout when both log writes fail. '
 description: |-
   From TASK-3701
@@ -112,6 +113,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Rejected
+- id: 01a23ea5-dd1c-7b40-91db-487b60063af6
+  author: joe
+  timestamp: 2026-12-04T01:23:07.164190622Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e

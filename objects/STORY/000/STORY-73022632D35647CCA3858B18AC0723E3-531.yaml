@@ -1,5 +1,6 @@
 id: 01a22d9f-82ae-7023-9069-0eaf8c6f6780
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-531
+agreed_id: STORY-3450
 title: 'Review PR-4979: [AI:codex] test(store): verify Git GC child priorities (TASK-3702)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a22d87`) for branch `task-3702-p67`.
@@ -71,6 +72,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a23e9d-91a8-7113-ac63-95c87c2de7d4
+  author: joe
+  timestamp: 2026-12-04T01:14:03.560211456Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 50bfc7e48e46c6ebf1de069a5f4c2189a44ff7fa
   branch: main
