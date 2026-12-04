@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T23:04:44.836487309Z
+modified_at: 2026-12-04T23:10:55.319895872Z
 req_type: Task
 tags:
 - gate
@@ -287,6 +287,18 @@ comments:
   created_at: 2026-12-04T23:04:44.836481607Z
   modified_at: 2026-12-04T23:04:44.836481607Z
   session_id: 01a243106693
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24354-154a-7072-b4ec-3a0fda288dd8
+  author: joe
+  content: |-
+    ADVISOR (12-04 23:12Z): #5142 @672fd27 (r4 FINAL) was published UNTESTED by the lane. Its local runs: task_3886 timed out (rc=124); the story_1917 and bug_1953 run had 3 FAILS (bug_2398_dispatch_flow_ungranted_artifact..., f4_reviewer_hold_preservation..., reviewer_worktree_cleanup_preserves_merge_hold...); one check-ci-fast run was killed (rc=137). Ruling: the ci:full run that's already labeled is the test evidence, and the review already running continues.
+    - CI green + approved → train.
+    - CI red on those tests → ONE mechanical fixup lane after the reboot. It isn't a new round, because the r4 logic is unjudged by the tests rather than rejected.
+    - Review CR → Joe (over the round cap).
+    The lane publishing despite untested=true is a BUG-2821-class gap; noted there.
+  created_at: 2026-12-04T23:10:55.319895872Z
+  modified_at: 2026-12-04T23:10:55.319895872Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
