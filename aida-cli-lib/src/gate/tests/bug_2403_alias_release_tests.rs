@@ -535,6 +535,71 @@ fn task_3889_stale_change_approval_never_releases_and_spec_key_still_does() {
     assert_eq!(clearance["released_by_verdict"]["key"], FRIENDLY);
 }
 
+/// r2 repro (a): the local projection of the arming key is a refusal at another
+/// head, yet the change-key approval at the live head still releases.
+// trace:TASK-3889 | ai:claude
+#[test]
+fn task_3889_stale_local_refusal_does_not_skip_live_change_approval() {
+    use crate::gate::ledger::{self, ChangeKey, EventBody, GateEvent};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    let _env = AmbientGuard::hermetic_with_seat(&root, "reviewer", &[]);
+    commit_snapshot(&root);
+    arm(&root);
+    record(&root, FRIENDLY, "request-changes", MOVED);
+    let change = ChangeKey::pr(PR);
+    let mut approval = rv::build_verdict_object(
+        &root,
+        &rv::verdict_path(&root, &change.as_key()),
+        Some("approved"),
+        Some(HEAD),
+        Some("story-2220-work"),
+        Some("reviewed"),
+        &[],
+        REVIEWER,
+    )
+    .unwrap();
+    stamp_record_grant(&root, &mut approval);
+    let mut event = GateEvent::new(change, EventBody::Verdict { record: approval });
+    event.head = Some(HEAD.into());
+    ledger::store::append(&ledger::store_root(&root).unwrap(), change, vec![event]).unwrap();
+    let (result, _) = release(&root, lawful(&[HEAD]));
+    assert_eq!(result.unwrap(), Outcome::Released { mandate: None });
+    let clearance = Value::Object(mh::recorded_clearance(&root, PR).unwrap());
+    assert_eq!(clearance["released_by_verdict"]["key"], change.as_key());
+}
+
+/// r2 repro (b): a PR-key hold whose current PR-key verdict is an older
+/// approval is released by the covered spec key's approval at the live head.
+// trace:TASK-3889 | ai:claude
+#[test]
+fn task_3889_spec_key_approval_answers_pr_key_hold_with_stale_pr_approval() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    let _env = AmbientGuard::hermetic_with_seat(&root, "reviewer", &[]);
+    commit_snapshot(&root);
+    let key = crate::gate::ledger::ChangeKey::pr(PR).as_key();
+    record(&root, &key, "request-changes", OLD);
+    let mut hold = rework(&key);
+    hold.spec = Some(FRIENDLY.into());
+    mh::place_hold(&root, &hold).unwrap();
+    record(&root, &key, "approved", OLD);
+    record(&root, FRIENDLY, "approved", HEAD);
+    let (result, _) = release(&root, lawful(&[HEAD]));
+    assert_eq!(result.unwrap(), Outcome::Released { mandate: None });
+    let clearance = Value::Object(mh::recorded_clearance(&root, PR).unwrap());
+    assert_eq!(clearance["released_by_verdict"]["key"], FRIENDLY);
+    let pr_body: Value =
+        serde_json::from_str(&rv::current_verdict(&root, &key).unwrap().body).unwrap();
+    assert_eq!(
+        (
+            pr_body["verdict"].as_str(),
+            pr_body["reviewed_sha"].as_str()
+        ),
+        (Some("approved"), Some(OLD))
+    );
+}
+
 // trace:BUG-2718 | ai:codex
 #[test]
 fn bug_2718_unreadable_change_ledger_yields_unknown() {

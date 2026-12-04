@@ -1334,92 +1334,82 @@ fn auto_release_steps(
                 // trace:BUG-2718 | ai:codex
                 let judged = (|| -> Result<Release> {
                     let body = (io.read_body)(&r.key)?;
-                    let mut history = (io.read_history)(&r.key)?;
-                    let arming_round = |round: &Value| {
-                        !rv::delivery_pending(round)
-                            && round
-                                .get("verdict")
-                                .and_then(Value::as_str)
-                                .is_some_and(|v| rv::VerdictKind::parse(v).requires_changes())
-                            && r.reviewed_sha
-                                .as_deref()
-                                .is_none_or(|sha| round["reviewed_sha"].as_str() == Some(sha))
-                            && r.recorded_by
-                                .as_deref()
-                                .is_none_or(|by| round["recorded_by"].as_str() == Some(by))
-                    };
+                    let history = (io.read_history)(&r.key)?;
                     let published = body
                         .pointer("/recorder_attestation/receipt_id")
                         .and_then(Value::as_str)
                         .is_some_and(|id| id.starts_with("publication:"));
-                    let kind = body["verdict"].as_str().map(rv::VerdictKind::parse);
-                    let stale_approval = kind == Some(rv::VerdictKind::Approved)
-                        && body["reviewed_sha"].as_str() != Some(head.as_str());
-                    let retained_refusal = || -> Result<bool> {
-                        Ok(retained_rounds(&body)?
-                            .iter()
-                            .chain(&history.archived)
-                            .any(arming_round))
-                    };
+                    let pr_key = crate::gate::ledger::ChangeKey::parse(&r.key).is_some();
                     let mut stale: Option<String> = None;
-                    if !rv::delivery_pending(&body)
-                        && r.pr == Some(hold.pr)
-                        && crate::gate::ledger::ChangeKey::parse(&r.key)
-                            .is_none_or(|key| published && Some(key) == io.change_key)
-                        && (arming_round(&body)
-                            || (stale_approval && retained_refusal()?)
-                            || (published && kind == Some(rv::VerdictKind::Approved)))
-                    {
-                        if let Some(change) = io.change_key {
-                            // A signed projection may represent the very same spec-bound act.
-                            // In the cross-key case only a change-only event may answer.
-                            let allowed_specs = if published {
-                                if crate::gate::ledger::ChangeKey::parse(&r.key).is_some() {
-                                    ids.to_vec()
-                                } else {
-                                    arming_labels(root, &r.key)
-                                }
-                            } else {
-                                Vec::new()
-                            };
-                            let found = change_approval(root, change, &head, &allowed_specs)?;
-                            if let ChangeApproval::Stale(sha) = &found {
-                                let sha: String = sha.chars().take(12).collect();
-                                stale = Some(format!(
-                                    "refusal under {}; the approval under {} is at stale head {sha}",
-                                    r.key,
-                                    change.as_key()
-                                ));
+                    let mut live: Vec<(String, Value, Option<rv::RecordedVerdict>)> = Vec::new();
+                    // The live-head lookup is unconditional: nothing read from a
+                    // local ref or the hold's own body may skip it; eligibility
+                    // still requires the arming refusal. trace:TASK-3889 | ai:claude
+                    if let Some(change) = io.change_key {
+                        // A signed projection may represent the very same spec-bound act.
+                        // In the cross-key case only a change-only event may answer.
+                        let allowed_specs = match (published, pr_key) {
+                            (false, _) => Vec::new(),
+                            (true, true) => ids.to_vec(),
+                            (true, false) => arming_labels(root, &r.key),
+                        };
+                        let found = change_approval(root, change, &head, &allowed_specs)?;
+                        if let ChangeApproval::Stale(sha) = &found {
+                            let sha: String = sha.chars().take(12).collect();
+                            stale = Some(format!(
+                                "refusal under {}; the approval under {} is at stale head {sha}",
+                                r.key,
+                                change.as_key()
+                            ));
+                        }
+                        if let ChangeApproval::Live(approval, selected) = found {
+                            if published && body["reviewed_sha"].as_str() == Some(head.as_str()) {
+                                ensure!(
+                                    rv::parse_recorded_verdict(&body.to_string()).as_ref()
+                                        == Some(&selected),
+                                    "conflicting published review under {}",
+                                    r.key
+                                );
                             }
-                            if let ChangeApproval::Live(approval, selected) = found {
-                                if published && body["reviewed_sha"].as_str() == Some(head.as_str())
-                                {
-                                    ensure!(
-                                        rv::parse_recorded_verdict(&body.to_string()).as_ref()
-                                            == Some(&selected),
-                                        "conflicting published review under {}",
-                                        r.key
-                                    );
-                                }
-                                let key = change.as_key();
-                                history.archived.extend_from_slice(retained_rounds(&body)?);
-                                history.archived.push(body);
-                                let mut release =
-                                    check(&armed, &approval, Some(&selected), &history, ids, store)
-                                        .with_context(|| {
-                                            format!("refusal under {}, approval under {key}", r.key)
-                                        })?;
+                            live.push((change.as_key(), approval, Some(selected)));
+                        }
+                    }
+                    // A PR-key refusal: each covered spec key's approval at the live
+                    // head answers it before the wrong-head fallback. trace:TASK-3889 | ai:claude
+                    if pr_key {
+                        live.extend(ids.iter().filter_map(|id| {
+                            let approval = (io.read_body)(id).ok()?;
+                            (approval["verdict"].as_str().map(rv::VerdictKind::parse)
+                                == Some(rv::VerdictKind::Approved)
+                                && approval["reviewed_sha"].as_str() == Some(head.as_str()))
+                            .then(|| (id.clone(), approval, None))
+                        }));
+                    }
+                    let mut answered = history.clone();
+                    answered.archived.extend_from_slice(retained_rounds(&body)?);
+                    answered.archived.push(body.clone());
+                    let mut miss: Option<anyhow::Error> = None;
+                    for (key, approval, selected) in live {
+                        match check(&armed, &approval, selected.as_ref(), &answered, ids, store) {
+                            Ok(mut release) => {
                                 release.verdict.key = key;
                                 return Ok(release);
                             }
+                            Err(e) => {
+                                let why = format!("refusal under {}, approval under {key}", r.key);
+                                miss.get_or_insert(e.context(why));
+                            }
                         }
                     }
-                    // Both keys were consulted: a spec-key approval at the live head
-                    // still answers here. trace:TASK-3889 | ai:claude
-                    let fallback = check(&armed, &body, None, &history, ids, store);
-                    match stale {
-                        Some(why) => fallback.context(why),
-                        None => fallback,
+                    match (
+                        check(&armed, &body, None, &history, ids, store),
+                        miss,
+                        stale,
+                    ) {
+                        (Ok(release), _, _) => Ok(release),
+                        (Err(_), Some(e), _) => Err(e),
+                        (Err(e), None, Some(why)) => Err(e.context(why)),
+                        (Err(e), None, None) => Err(e),
                     }
                 })();
                 match judged {
