@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-review-watch-fd6e1b3a-d13d-4262-b037-fd8d7fcbf3dc",
+  "thread_id": "advisor-loop-review-watch-fd6e1b3a-d13d-4262-b037-fd8d7fcbf3dc",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796419522024,
+  "body": "review-watch failed 3 consecutive times. Last failure: cannot establish implementer review deferral: change metadata unavailable: gh pr view failed for #4906: error connecting to api.github.comcheck your internet connection or https://githubstatus.com. Inspect aida advisor loops status and train-status, and .aida/review-watch/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "review-watch: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
