@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-04T20:33:19.481168582Z
+modified_at: 2026-12-04T20:33:55.392265891Z
 req_type: Task
 tags:
 - merge-hold
@@ -82,6 +82,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for PR #5146. Reviewed head 1befab4d9a98dc1b1ff0ca5f48a8024a615421a4 against protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 and landed tree 542e44df53169ae272e93c83bf77738330d0710a. TASK-3889 claims completion. PARTIAL, with two blocking acceptance failures.. No triage reason was given.'
   created_at: 2026-12-04T20:33:19.481161872Z
   modified_at: 2026-12-04T20:33:19.481161872Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a242c3-73fc-7401-9247-743191cbc245
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3889):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1befab4d9a98
+    Recorded: 2026-12-04T20:28:45.839407029+00:00
+    Findings:
+    1. [unmet-claimed-ac] TASK-b6b1278890774ef993d2ebc327862470-1383.AC1 — “so an approval at the live head releases the hold.” aida-cli-lib/src/gate/rework_hold_release.rs:1364–1385 leaves the alternate approval lookup conditional on an arming body still resolved from local refs (lines 725–742). Repro state: a covered spec has a retained refusal at H0 that armed the hold, the local tracking ref still points to an earlier H−1 where another enrolled publisher has a signed refusal, and the forge reports H1 with a current signed change-key approval backed by a matching authorized local ledger record and release grant. The stale H−1 projection is a refusal that does not match the hold's H0 SHA. All three entry conditions are false, even with the exact H0 refusal in retained history. The new live-head lookup is skipped and the fallback rejects the signed H−1 body for lacking local grant provenance. Expected: evaluate the authorized H1 approval and release the hold if the remaining gates pass. Pinned main 4bd4ad780c1a also skipped the lookup; the changed block leaves this claimed case unresolved. The new publication test calls change_approval directly and never places or releases a hold. Add a full release regression with the stale ref, retained H0 refusal, and live H1 approval.
+    2. [unmet-claimed-ac] TASK-b6b1278890774ef993d2ebc327862470-1383.AC2 — “Both approval key names are checked BEFORE the wrong-head fallback, so a valid approval recorded under either key releases the hold.” aida-cli-lib/src/gate/rework_hold_release.rs:1364–1368,1417–1422 still falls back to the hold's own body. Repro state: a PR-key Rework hold has a retained refusal, its current local PR-key verdict is an older authorized approval for a previous head, and a covered spec has a newer authorized approval at the forge's live head. Use local verdict files with no signed publication so both approvals are visible to the merge candidates and the latest approval matches the forge head. The change-key guard skips the lookup because the PR-key body is unsigned, and the fallback checks that same stale PR body and fails its SHA check; it never loads the covered spec's live approval. Expected: evaluate the covered spec approval before returning the wrong-head error. Pinned main 4bd4ad780c1a had the same branch restriction; the changed fallback adds context without completing the reverse key lookup. Extend the auto-release test to arm under the PR key and assert clearance by the spec key while the stale PR approval remains present.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T20:33:55.196171242Z
+  modified_at: 2026-12-04T20:33:55.196171242Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
