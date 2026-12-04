@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
 
   aida-cli-lib/src/pr_train_check.rs:553 and aida-cli-lib/src/pr_train_regen.rs:255 — the newly reachable E2 fallback runs `ls-tree`, `cat-file`, and scratch-index Git commands through `host_git`'s direct `Command::output()`, outside the scoped `--check --timeout` runner. A slow ledger blob/index read can stall past the report deadline. If the fallback later returns a timeout-related error, `stack_eligible` labels it a completed ejection (`Evidence::Read`). Use the scoped runner for these Git calls and report a car interrupted during stacking as `not-checked`; cover expiry inside a ledger fallback.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-04T04:05:46.445893662Z
+modified_at: 2026-12-04T04:07:27.713160608Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -251,6 +251,13 @@ comments:
   modified_at: 2026-12-04T04:05:46.445893662Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23f3c-52e1-7441-a567-8ccf512c5ff0
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3724 — FAIL. Reviewed all seven changed files in landed tree 1d2a716ad2d098b367c909afa5cc77169289e3bb against protected base e818825acefad35f04e906f040fe0a4afcf2fa36. The worksheet has no formal Acceptance or Verify section. The checklist below comes from the completing requirement description and its recorded briefs.. No triage reason was given.'
+  created_at: 2026-12-04T04:07:27.713153627Z
+  modified_at: 2026-12-04T04:07:27.713153627Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
@@ -375,6 +382,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23f3c-52e1-7441-a567-8cbe8aa0ef65
+  author: joe
+  timestamp: 2026-12-04T04:07:27.713138362Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
@@ -384,21 +400,3 @@ filed_at:
   aida_build_sha: 855db7bd928
   vendor: claude
   session: 01a22aa3cc10
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3724 — FAIL. Reviewed all seven changed files in landed tree 1d2a716ad2d098b367c909afa5cc77169289e3bb against protected base e818825acefad35f04e906f040fe0a4afcf2fa36. The worksheet has no formal Acceptance or Verify section. The checklist below comes from the completing requirement description and its recorded briefs.
-
-    - Scope E2 blob, tree and scratch-index Git reads to the shared deadline — verified by source tracing from ledger_car_tree through host_git and deadline_output to the bounded process-group runner.
-    - Report every E2 Git timeout as not-checked, including when the follow-up clock predicate is false — unverified. The Git diff path in patch_id_with turns TimedOut into a generic refusal, which falls through to Evidence::Read under that condition.
-    - Keep the completed prefix and mark the interrupted car and every later candidate not-checked after an independently reported timeout — verified by source inspection of the timed_out latch in stack_eligible_with for typed timeouts. The diff path cannot set that latch until its classification is fixed.
-    - Preserve successful E2 behavior — verified by source inspection of unchanged row-merge and patch-equality conditions and the positive scoped assertions in cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows.
-    - Cover an overdue E2 read, independent timeouts and the skipped suffix in the regression fixture — unverified. The diff wrapper matches the wrong argument, so the fixture fails before it can establish the promised coverage on this tree.
-    - Declare the TimedOut dependency and pass the gate-kernel facade ratchet — unverified on this head. The exact dependency and justification are present in FACADE_EXTERNAL_LEAVES and the prior implementation reported the focused ratchet passing. The exact-head CI fast compile job, which runs the ratchet set, was pending at review time.
-
-    Exact-head fast source gates and merge-hold check passed. No local build or runtime tests were run.
-  recovery_hint: address the review findings, move TASK-3724 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T04:05:18.545866612Z
