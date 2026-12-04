@@ -1052,6 +1052,8 @@ const FINAL_ATTEMPT_MARGIN: Duration = Duration::from_millis(50);
 // receipts.lock cannot hold the requester past its bound either.
 // trace:BUG-2703 | ai:claude
 fn acquire_waiting(root: &Path, purpose: &str, mode: Mode, deadline: Deadline) -> Result<Claim> {
+    #[cfg(test)]
+    use tests::wait_clock as std;
     let kind = if mode == Mode::Exclusive {
         IntentKind::Exclusive
     } else {
@@ -1060,6 +1062,10 @@ fn acquire_waiting(root: &Path, purpose: &str, mode: Mode, deadline: Deadline) -
     let step = poll_step(deadline.bound);
     let mut intent: Option<IntentGuard> = None;
     loop {
+        #[cfg(test)]
+        if let Some(now) = tests::WAIT_NOW.get() {
+            tests::ATTEMPTS.with_borrow_mut(|attempts| attempts.push(now));
+        }
         let error = match acquire_mode(root, purpose, mode, deadline) {
             Ok(claim) => return Ok(claim),
             Err(error) => error,
@@ -1091,6 +1097,10 @@ fn acquire_waiting(root: &Path, purpose: &str, mode: Mode, deadline: Deadline) -
                 return Err(gave_up(error, deadline));
             }
             continue;
+        }
+        #[cfg(test)]
+        if let Some(hook) = tests::AFTER_REGISTERED_BUSY.take() {
+            hook();
         }
         // Measured now, never from before an attempt or a registration. The
         // pauses are short enough that even a one-second bound is retried
@@ -1256,6 +1266,32 @@ mod tests {
         }
     }
 
+    thread_local! {
+        pub(super) static AFTER_REGISTERED_BUSY: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = Default::default();
+        pub(super) static WAIT_NOW: std::cell::Cell<Option<std::time::Instant>> = Default::default();
+        pub(super) static ATTEMPTS: std::cell::RefCell<Vec<std::time::Instant>> = Default::default();
+    }
+
+    // Only the retry loop uses virtual time, and only when a test sets WAIT_NOW.
+    pub(super) mod wait_clock {
+        pub use time::clock as thread;
+        pub mod time {
+            pub use clock as Instant;
+            pub mod clock {
+                use super::super::super::WAIT_NOW;
+                pub fn now() -> std::time::Instant {
+                    WAIT_NOW.get().unwrap_or_else(std::time::Instant::now)
+                }
+                pub fn sleep(duration: std::time::Duration) {
+                    match WAIT_NOW.get() {
+                        Some(now) => WAIT_NOW.set(Some(now + duration)),
+                        None => std::thread::sleep(duration),
+                    }
+                }
+            }
+        }
+    }
+
     fn intent_files(root: &Path) -> usize {
         std::fs::read_dir(directory(root))
             .unwrap()
@@ -1383,29 +1419,17 @@ mod tests {
         let root = temp.path().to_path_buf();
         one_second_bound(&root);
         let watcher = acquire(&root, "legacy review-watch", true).unwrap();
-        let (registered, wait_registered) = std::sync::mpsc::channel::<()>();
         let holder = {
             let root = root.clone();
-            std::thread::spawn(move || {
-                // Wait for the published intent, then yield early in the
-                // polling window to leave time for the ship to retry.
-                wait_registered.recv().unwrap();
-                let limit = std::time::Instant::now() + Duration::from_secs(10);
-                while intent_files(&root) == 0 {
-                    assert!(std::time::Instant::now() < limit, "no intent registered");
-                    std::thread::sleep(Duration::from_millis(5));
-                }
-                std::thread::sleep(Duration::from_millis(50));
+            Box::new(move || {
+                assert_eq!(intent_files(&root), 1);
                 drop(watcher);
             })
         };
-        BEFORE_INTENT.with(|cell| {
-            *cell.borrow_mut() = Some(Box::new(move || registered.send(()).unwrap()));
-        });
+        AFTER_REGISTERED_BUSY.set(Some(holder));
         let started = std::time::Instant::now();
         let result = ship_admission(&root);
         let waited = started.elapsed();
-        holder.join().unwrap();
         let claim = result
             .unwrap_or_else(|error| panic!("refused after {waited:?}: {error:#}"))
             .expect("a claim of its own");
@@ -1926,34 +1950,28 @@ mod tests {
         let bound = Duration::from_secs(18);
         let (go, wait_go) = std::sync::mpsc::channel::<std::time::Instant>();
         let (held, wait_held) = std::sync::mpsc::channel();
-        let holder_root = root.clone();
+        let (done, wait_done) = std::sync::mpsc::channel::<()>();
         let stall = std::thread::spawn(move || {
-            // From the waiter's first busy refusal the serializer is held
-            // until 1.8 seconds before the deadline. The claim holder yields
-            // one second past the deadline, inside a two-second extension.
-            let started = wait_go.recv().unwrap();
+            wait_go.recv().unwrap();
             let serial = open(&dir.join("receipts.lock")).unwrap();
             serial.lock_exclusive().unwrap();
             held.send(()).unwrap();
-            let at = |offset: Duration| {
-                std::thread::sleep(offset.saturating_sub(started.elapsed()));
-            };
-            at(bound - Duration::from_millis(1800));
             FileExt::unlock(&serial).unwrap();
-            while intent_files(&holder_root) == 0 && started.elapsed() < bound {
-                std::thread::sleep(Duration::from_millis(5));
-            }
-            let registered = started.elapsed() < bound;
-            at(bound + Duration::from_secs(1));
-            let releasing = started.elapsed();
+            assert!(wait_done.recv().is_err());
             drop(watcher);
-            (registered, releasing)
         });
         let started = std::time::Instant::now();
+        let deadline = started + bound;
+        WAIT_NOW.set(Some(started));
+        let holder_root = root.clone();
+        AFTER_REGISTERED_BUSY.set(Some(Box::new(move || {
+            assert_eq!(intent_files(&holder_root), 1)
+        })));
         BEFORE_INTENT.with(|cell| {
             *cell.borrow_mut() = Some(Box::new(move || {
                 go.send(started).unwrap();
                 wait_held.recv().unwrap();
+                WAIT_NOW.set(Some(deadline - Duration::from_millis(1800)));
             }));
         });
         let result = acquire_waiting(
@@ -1962,7 +1980,7 @@ mod tests {
             Mode::Exclusive,
             Deadline { started, bound },
         );
-        let returned = started.elapsed();
+        let returned = WAIT_NOW.take().unwrap().duration_since(started);
         assert!(
             BEFORE_INTENT.with(|cell| cell.borrow_mut().take().is_none()),
             "the waiter registered no intent"
@@ -1975,21 +1993,15 @@ mod tests {
         assert!(text.contains("purpose legacy review-watch"), "{text}");
         assert!(text.contains("gave up after waiting "), "{text}");
         assert!(text.contains("s (bound 18s, "), "{text}");
-        let (registered, releasing) = stall.join().unwrap();
         assert!(
-            registered,
+            AFTER_REGISTERED_BUSY.take().is_none(),
             "no published intent observed before the deadline"
         );
-        assert!(returned >= bound, "returned early at {returned:?}");
-        let latest_return = bound + Duration::from_millis(250);
-        assert!(
-            returned < latest_return,
-            "busy result returned at {returned:?}, expected before {latest_return:?} from the call"
-        );
-        assert!(
-            returned < releasing,
-            "returned at {returned:?}, holder began releasing at {releasing:?}"
-        );
+        let late = ATTEMPTS.take().iter().filter(|&&at| at >= deadline).count();
+        assert_eq!(late, 0, "late admission attempts");
+        assert_eq!(returned, bound, "returned at {returned:?}");
+        drop(done);
+        stall.join().unwrap();
         assert_eq!(intent_files(&root), 0);
         assert!(acquire(&root, "land run", false).is_ok());
     }
