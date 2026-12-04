@@ -1003,7 +1003,7 @@ pub(crate) fn canonical_resume_branch(
         .filter(|(_, lease)| {
             lease.branch == branch
                 && (lease.tree_kind != crate::seat_clone::TreeKind::Clone
-                    || check_exited_branch_clone(root, &branch, &lease.worktree_path, false)
+                    || check_exited_branch_clone(root, &branch, &lease.worktree_path, false, false)
                         .is_err())
         })
         .collect();
@@ -4410,7 +4410,7 @@ fn inspect_queue_work_branch(
     }
     if let Some(force) = force_claim {
         for path in &clones {
-            check_exited_branch_clone(root, branch, path, force)?;
+            check_exited_branch_clone(root, branch, path, force, reclaim)?;
         }
     }
     for path in clones {
@@ -4458,13 +4458,14 @@ fn inspect_queue_work_branch(
     Ok(())
 }
 
-/// Read-only admission check shared by the all-clone preflight and teardown.
+/// Check admission without refreshing publication evidence during previews.
 // trace:BUG-2455 | ai:codex
 pub(crate) fn check_exited_branch_clone(
     root: &std::path::Path,
     branch: &str,
     path: &std::path::Path,
     force: bool,
+    refresh_publication: bool,
 ) -> Result<(SessionLease, Option<String>, Vec<String>)> {
     let leases: Vec<_> = crate::leases::list_clone_reclaim_leases(root)
         .map_err(anyhow::Error::msg)?
@@ -4500,7 +4501,7 @@ pub(crate) fn check_exited_branch_clone(
                     ),
                 "this lease is not a provably exited implementation owner"
             );
-            crate::seat_clone::reclaim_coverage(root, path, branch)
+            crate::seat_clone::reclaim_coverage(root, path, branch, refresh_publication)
         })();
         return coverage
             .map(|(head, oids)| (lease.clone(), head, oids))
@@ -4552,7 +4553,7 @@ pub(crate) fn reclaim_exited_branch_clone(
     path: &std::path::Path,
     force: bool,
 ) -> Result<()> {
-    let (lease, head, covered) = check_exited_branch_clone(root, branch, path, force)?;
+    let (lease, head, covered) = check_exited_branch_clone(root, branch, path, force, true)?;
     if !force {
         crate::ownership::reader::journal_reclaim(root, &lease)?;
     }

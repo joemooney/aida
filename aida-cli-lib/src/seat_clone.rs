@@ -1813,6 +1813,7 @@ pub(crate) fn reclaim_coverage(
     main: &Path,
     clone: &Path,
     branch: &str,
+    refresh_publication: bool,
 ) -> Result<(Option<String>, Vec<String>)> {
     anyhow::ensure!(
         host_recorded_clone(main, clone).is_some(),
@@ -1822,7 +1823,13 @@ pub(crate) fn reclaim_coverage(
         matches!(probe(main, clone), Probe::Known(facts) if facts.dirty.is_empty()),
         "clone is dirty or unreadable"
     );
-    refresh_origin_branch(main, branch, ORIGIN_REFRESH_CAP);
+    anyhow::ensure!(
+        !has_pending_merge(main, clone)?,
+        "clone has a pending merge"
+    );
+    if refresh_publication {
+        refresh_origin_branch(main, branch, ORIGIN_REFRESH_CAP);
+    }
     let query = origin_read_command(main, &["ls-remote", "origin", "HEAD", "refs/heads/*"]);
     let out = crate::command_output_with_timeout(query, ORIGIN_REFRESH_CAP)
         .context("origin branch lookup timed out")?;
@@ -1885,7 +1892,15 @@ for oid in "${missing[@]}"; do
     if [ ! -f "$scratch/patches" ]; then patches -n 4096 "$1" > "$scratch/patches"; fi
     patch=$(patches -n1 "$oid")
     test -n "$patch"
-    cut -d' ' -f1 "$scratch/patches" | grep -Fx -- "${patch%% *}" >/dev/null
+    if ! cut -d' ' -f1 "$scratch/patches" | grep -Fx -- "${patch%% *}" >/dev/null; then
+      older=$(git rev-list --no-merges --skip=4096 -n1 "$1")
+      if [ -n "$older" ]; then
+        printf '%s\n' 'origin patch search budget exhausted (4096 non-merge commits)' >&2
+      else
+        printf '%s\n' 'no equivalent patch is reachable from the origin branch' >&2
+      fi
+      exit 1
+    fi
   fi
 done
 printf '%s\n' "${missing[@]}"
@@ -6798,6 +6813,10 @@ fn destroy_inner(
         // and dismiss ran their own holder checks, with their own overrides.
         // trace:TASK-2053 | ai:claude
         if mode == DestroyMode::KeepUnshipped {
+            anyhow::ensure!(
+                !has_pending_merge(main, clone)?,
+                "clone has a pending merge"
+            );
             if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(clone) {
                 return Ok(Destroyed::Kept {
                     reason: format!("it is in use: {in_use}"),
@@ -6829,6 +6848,12 @@ fn destroy_inner(
             clone,
             retirement,
             || {
+                if mode == DestroyMode::KeepUnshipped {
+                    anyhow::ensure!(
+                        !has_pending_merge(main, clone)?,
+                        "clone has a pending merge"
+                    );
+                }
                 std::fs::remove_dir_all(clone)
                     .with_context(|| format!("remove the seat clone {}", clone.display()))
             },

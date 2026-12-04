@@ -473,18 +473,20 @@ fn bug_2552_bwrap_refused_holder_requires_dead_clean_pushed_clone() {
 
 // trace:BUG-2805 | ai:codex
 #[test]
-fn bug_2805_bwrap_force_claim_clone_tests_automatic_publication_proof() {
+fn bug_2455_bwrap_automatic_publication_proof() {
     if !bwrap_live() {
         return;
     }
     let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     for case in [
+        "exact",
         "equivalent",
         "merge",
         "unpublished",
         "edited-merge",
         "live",
         "no-origin",
+        "pending-merge",
     ] {
         let fx = fixture();
         let _env = crate::test_env::AmbientGuard::hermetic_and(
@@ -508,6 +510,13 @@ fn bug_2805_bwrap_force_claim_clone_tests_automatic_publication_proof() {
         if matches!(case, "equivalent" | "live" | "no-origin") {
             commit(&fx.main, "seat.txt", "hand-published work");
             git_ok(&fx.main, &["push", "origin", "HEAD:refs/heads/rework"]);
+        } else if matches!(case, "exact" | "pending-merge") {
+            git_ok(&clone, &["push", fx.origin.to_str().unwrap(), "rework"]);
+            if case == "pending-merge" {
+                let head = super::tests::git_ok(&clone, &["rev-parse", "HEAD"]);
+                std::fs::write(clone.join(".git/MERGE_HEAD"), format!("{head}\n")).unwrap();
+                assert!(super::tests::git_ok(&clone, &["status", "--porcelain"]).is_empty());
+            }
         } else if case.ends_with("merge") {
             git_ok(&clone, &["push", "fixture", "rework"]);
             // Remove the fixture tracking ref: publication must come from origin.
@@ -533,17 +542,32 @@ fn bug_2805_bwrap_force_claim_clone_tests_automatic_publication_proof() {
                 dead_pid()
             }),
         );
+        if case == "exact" {
+            reclaim_coverage(&fx.main, &clone, "rework", false).unwrap();
+            assert!(super::tests::git_ok(
+                &fx.main,
+                &["for-each-ref", "refs/remotes/origin/rework"],
+            )
+            .is_empty());
+        }
         let result = crate::queue_cmd::preflight_queue_work_branch_reclaiming(
             &fx.main,
             Some("rework"),
             None,
             false,
         );
-        if matches!(case, "equivalent" | "merge") {
+        if matches!(case, "exact" | "equivalent" | "merge") {
             result.unwrap();
             assert!(!clone.exists() && crate::list_leases(&fx.main).is_empty());
         } else {
-            assert!(format!("{:#}", result.unwrap_err()).contains("aida session end 2805c1"));
+            let failure = format!("{:#}", result.unwrap_err());
+            assert!(
+                failure.contains("aida session end 2805c1"),
+                "{case}: {failure}"
+            );
+            if case == "pending-merge" {
+                assert!(failure.contains("pending merge"), "{failure}");
+            }
             assert!(clone.exists() && crate::list_leases(&fx.main).len() == 1);
         }
     }
