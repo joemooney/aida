@@ -2,17 +2,15 @@
   "version": 1,
   "groups": [
     {
-      "package": "aida-cli",
+      "package": "aida-cli-lib",
       "target": [
-        "--test",
-        "output_format_json"
+        "--lib"
       ],
       "scope": "filter",
-      "filter": "format",
-      "source": "aida-cli/tests/output_format_json.rs",
+      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
       "tests": [
-        "bug_2808_review_prepare_write_format",
-        "unsupported_format_json_on_focus_errors_instead_of_silent_fallback"
+        "task_4014_default_off_matches_pre_pr_launch"
       ]
     },
     {
@@ -626,6 +624,20 @@
       "scope": "filter"
     },
     {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "output_format_json"
+      ],
+      "scope": "filter",
+      "filter": "format",
+      "source": "aida-cli/tests/output_format_json.rs",
+      "tests": [
+        "bug_2808_review_prepare_write_format",
+        "unsupported_format_json_on_focus_errors_instead_of_silent_fallback"
+      ]
+    },
+    {
       "package": "aida-cli-lib",
       "target": [
         "--lib"
@@ -685,6 +697,18 @@
       "source": "aida-cli-lib/src/tests/queue_rework_other_track_tests.rs",
       "tests": [
         "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger"
+      ]
+    },
+    {
+      "package": "aida-core",
+      "target": [
+        "--lib"
+      ],
+      "filter": "git_ops::store_gc_tests::",
+      "scope": "module",
+      "source": "aida-core/src/git_ops/store_gc_tests.rs",
+      "tests": [
+        "store_gc_project_limits_respect_host_ceilings"
       ]
     }
   ],
