@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T21:11:12.463603588Z
+modified_at: 2026-12-04T21:20:50.058867555Z
 req_type: Task
 tags:
 - integration
@@ -772,15 +772,15 @@ comments:
 
     Reviewed HEAD: 5c6124ff279014c9b6671e999995aa56abe40d79. Reviewed origin/main...HEAD and the 96-line native working diff, with no untracked additions.
 
-    AC1: [evidence: behavioral-test] aida-cli-lib/src/forge.rs:7482 accepts the compare OID only when it equals Git's unique best common ancestor of the reviewed head and the pinned target fetched into a temporary repository (aida-cli-lib/src/review_risk.rs:109). The verdict fixture at aida-cli-lib/src/gate/ledger/tests.rs:3136 passes STRICT from the stale tip and FASTTRACK from the newer shared base, rejects candidates outside either ancestry, and returns STRICT for the same criss-cross graph with the target tip absent and present. A standalone Git check confirmed the different diff path sets and the two best criss-cross bases. An earlier fixture denied its own local file transport. The corrected fixture enables it only for its pinned fetch, and the regression now passes.
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/forge.rs:7482 accepts the compare OID only when it equals Git's unique best common ancestor of the reviewed head and the pinned target fetched into a temporary repository (aida-cli-lib/src/review_risk.rs:109). The verdict fixture at aida-cli-lib/src/gate/ledger/tests.rs:3136 passed STRICT for the stale tip and FASTTRACK for the newer shared base, rejected candidates outside either ancestry, and returned STRICT for the criss-cross graph with the target tip absent and present. A standalone Git check confirmed the different diff path sets and the two best criss-cross bases. An earlier fixture denied its own local file transport. The corrected fixture enables it only for the pinned fixture fetch, and the regression passed both final jobs.
 
     AC2: [evidence: behavioral-test] aida-cli-lib/src/gate/ledger/tests.rs:3202 passed with the stalled gh probe, preserving the verdict and producing STRICT in under 17 seconds. Scratch Git subprocesses use the same 15-second scoped deadline.
 
     Deep pass: full hexadecimal OIDs and single-line Git results are required, and comparison is case-insensitive. Zero or multiple best bases and unavailable transport leave STRICT. The checkout supplies objects for offline comparison only. The checkout-admission fingerprint remains in effect and the classification grants no authority. The scratch HTTPS fetch uses isolated Git configuration without credential helpers. Fetches requiring authentication fall back to STRICT. The regression uses a local transport stub, so live GitHub transport is unverified.
 
-    Validation: cargo fmt --all -- --check, git diff --check, Git auto-maintenance and ExecContext checks exited 0. Launcher job j20261204T201917492-2-0 exited 0 with 48 fast gates passed. Launcher job j20261204T201947469-2-0 ran review_risk with AIDA_CARGO_TIMEOUT=2400 and exited 0, test result: ok, 7 passed including both TASK-3874 tests. The separate task_3874 job j20261204T202030069-2-0 is still compiling.
+    Validation: cargo fmt --all -- --check, git diff --check, Git auto-maintenance and ExecContext checks exited 0. Launcher job j20261204T201917492-2-0 exited 0 with 48 fast gates passed. With AIDA_CARGO_TIMEOUT=2400, review_risk j20261204T201947469-2-0 exited 0 with test result: ok, 7 passed, and task_3874 j20261204T202030069-2-0 exited 0 with test result: ok, 2 passed.
   created_at: 2026-12-04T20:48:22.807059179Z
-  modified_at: 2026-12-04T21:11:12.463603503Z
+  modified_at: 2026-12-04T21:20:50.058867464Z
   session_id: 01a242b0041e
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
@@ -1048,6 +1048,11 @@ history:
 - id: 01a242e6-a7cb-7b22-8959-821ed5c1e3f3
   author: joe
   timestamp: 2026-12-04T21:12:22.219286676Z
+  session_id: 01a242b0041e
+  changes: []
+- id: 01a242f0-3019-7891-8aec-fb1882965666
+  author: joe
+  timestamp: 2026-12-04T21:22:46.937741778Z
   session_id: 01a242b0041e
   changes: []
 execution_mode: drive
