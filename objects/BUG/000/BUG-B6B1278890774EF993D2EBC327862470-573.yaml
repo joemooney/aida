@@ -16,8 +16,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-04T13:09:40.370385934Z
+modified_at: 2026-12-04T13:22:15.213321252Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:c1cc3af5
 relationships:
 - rel_type:
     custom: implemented-by
@@ -315,6 +317,19 @@ comments:
   created_at: 2026-12-04T13:09:40.370385934Z
   modified_at: 2026-12-04T13:09:40.370385934Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24138-402d-70d1-aa2f-61519499cd2e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c1cc3af5
+
+    from-review:BUG-2813
+    Reviewed sha: 843d0418145aa0cc19286e09dd878f24f5cb5473
+
+    The new culprit timing regression in aida-cli-lib/src/tests/story_2824_train_check_tests.rs:51–68 can fail with a correct implementation. Its 500 ms deadline starts before the writer thread is spawned and before the typed member gates begin. If the test thread is descheduled until after the deadline, the test still expects culprit-hold even though the deadline preceded entry to that gate. The pinned base has no corresponding wall-clock-sensitive fixture. Synchronize at culprit-read entry or inject timestamps so the test guarantees that expiry lands inside that step.
+  created_at: 2026-12-04T13:22:15.213317365Z
+  modified_at: 2026-12-04T13:22:15.213317365Z
+  session_id: 01a24134d27e
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
