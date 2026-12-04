@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T11:14:09.508790705Z
+modified_at: 2026-12-04T11:57:47.161357472Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -319,6 +319,25 @@ comments:
   modified_at: 2026-12-04T11:03:41.981049674Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a240eb-7db3-73b3-a32f-094027ecf448
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 0bcd9474557c and the native worktree diff for BUG-2821 r3. Reviewed the merge-base diff against origin/main and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] The contained fixture calls the production lane runner with Bubblewrap. It edits the live seat after the freeze and immediately before spawn, then checks the seat-path working directory, frozen bytes, source write refusal, and a successful write to the designated Cargo target.
+    - AC2: [evidence: behavioral-test] The publication fixture pushes pending work after rc=101, injects a metadata failure, and verifies the handoff callback still ran. It then leaves a reconciliation merge in the seat, removes last-test, and retries twice. The assertion binds one PR notice to the published SHA, original job ID, and rc=101. The host settles the fast gate before returning the typed notice outcome. The direct CLI maps that outcome to exit 39.
+    - AC3: [evidence: behavioral-test] The publication fixture retains the pass, edit, fail, publish sequence and asserts untested=true.
+
+    Probes covered first-parent identity, a replaced last-test receipt, repeat publication, and the source-write denial. The receipt writer requires the first commit-body line to match the host's actual last targeted failure. The comment path requires a host-checked branch and same-repository forge metadata. Each PR/SHA gets one exclusive delivery claim. A rejected or uncertain POST leaves the claim in place for manual verification. The fixture exercises metadata refusal and confirmed delivery. Separate fault-injection tests for rejected and ambiguous POST responses remain open. Findings 4–7 remain deferred by the ruling.
+
+    The first fast gate caught the fixture's cross-file Git helper at the auto-maintenance ratchet. The fixture now passes NO_AUTO_MAINTENANCE explicitly at both write sites. The focused ratchet test passed.
+
+    Launcher evidence so far: publication regression j20261204T111740028-2-0 and Bubblewrap fixture j20261204T112058566-2-0 each executed one test and exited 0. The focused auto-maintenance ratchet exited 0 after the fixture guard correction. Final regression and fast-gate reruns are pending.
+  created_at: 2026-12-04T11:57:47.161357472Z
+  modified_at: 2026-12-04T11:57:47.161357472Z
+  session_id: 01a240c25474
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
