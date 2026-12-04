@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T19:25:48.490963856Z
+modified_at: 2026-12-04T19:26:30.148847896Z
 req_type: Task
 tags:
 - gate
@@ -174,6 +174,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 review of original head b4b8ce58fb6ca487443a5bd7b6f5cc0a672a8d12 against protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 and landed tree 10964a0d86b553e8326ab4cb76f39d4854474fdc.. No triage reason was given.'
   created_at: 2026-12-04T19:25:48.490960708Z
   modified_at: 2026-12-04T19:25:48.490960708Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24285-b9d0-7af1-b1ab-adc052003207
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3886):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b4b8ce58fb6c
+    Recorded: 2026-12-04T19:20:51.548867272+00:00
+    Findings:
+    1. Restore the unheld native ship dispatch checkpoint coverage. The exact-number lookup in aida-cli-lib/src/forge.rs:3777 and aida-cli-lib/src/pr_cmd/shipping.rs:886 accepts the story_1917_dispatch_flow_schedule_tests.rs:2637 fixture's pr view response. On pinned main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653, the same fixture returns an empty list and the explicit ship falls back to main. The pinned-base FULL lib-0 shard passed. The PR resolves claude/task-100, includes drive-mode TASK-100 in the supervised gate, and exits awaiting independent review on the unheld fixtures before PostCiWait. CI panics at lines 2986 (PR-9710, expected all six checkpoints and one merge) and 2916 (PR-9711, expected a typed dispatch-authority abort at PostCiWait). Configure the unheld fixture for a legitimately shippable resolved PR, for example by using drain mode for its test spec, and retain the checkpoint, merge and refusal assertions and the held variant. The two intervening base commits do not change this path. CI: https://github.com/joemooney/aida/actions/runs/47401485584/job/145281072450 and https://github.com/joemooney/aida/actions/runs/47398415822/job/145270080835. Pinned-base CI: https://github.com/joemooney/aida/actions/runs/47401022767/job/145279229787.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T19:26:29.840120922Z
+  modified_at: 2026-12-04T19:26:29.840120922Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
