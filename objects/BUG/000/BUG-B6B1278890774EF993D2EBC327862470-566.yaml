@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T09:33:27.675051546Z
+modified_at: 2026-12-04T09:33:42.740714712Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1fa12a84
@@ -820,6 +820,11 @@ history:
   session_id: 01a2402ba6b2
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a24067-6568-78e1-b764-c46f2d382865
+  author: joe
+  timestamp: 2026-12-04T09:34:07.720309090Z
+  session_id: 01a2405cbc4c
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -835,3 +840,23 @@ attention_reason:
   detail: Round 4 requires a host-side merge of pinned origin/main c615344efc3 into bug-2806-r4c. The seat starts at e59d28e1dc2 and the merge preview is conflict-free, but git merge returned 128 because ORIG_HEAD.lock cannot be created on the read-only Git metadata. Mechanical fixups remain in the seat. Any launcher results from this seat are pre-merge evidence. Keep publication vetoed until the host integrates main and both gates pass on the integrated tree.
   raised_by: implementer
   raised_at: 2026-12-04T08:44:27.997042082Z
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep for completing BUG-2806 (BUG-b6b1278890774ef993d2ebc327862470-566). Request changes. Reviewed original PR head 509543c0840dbbb3b27a7ac526043eb9dfdc0cfb as landed tree ea07f99a8420307f66fd0ba9681e52165f47f725 on protected main c615344efc3e872f0ddff56292232284316b1b55. Compared the complete landed diff to main and used the merge-base diff for attribution.
+
+    BUG-b6b1278890774ef993d2ebc327862470-566.AC1 unverified
+    BUG-b6b1278890774ef993d2ebc327862470-566.AC2 unverified
+    BUG-b6b1278890774ef993d2ebc327862470-566.AC3 unverified
+    BUG-b6b1278890774ef993d2ebc327862470-566.AC4 unverified
+
+    AC1 is partially supported by the source of task1993_new_head_waits_then_bug2806_reviews_past_rework_cap and requested_changes_at_older_content_only_need_a_new_review. The land conflict path still starts rework at the cap. AC2's seeded 59/60-minute fixture exercises watcher first-observation age only. AC3's pre-existing lease fixture and process helper exercise reservations and lease publication, with gaps at real entry points. AC4 remains incomplete and FAST did not execute the feature regressions.
+
+    Workspace and test compilation passed in GitHub Actions run 47304380641 at the reviewed SHA. Both FAST lanes failed the named raw executable lookup ratchet (jobs 144943608241 and 144943608324), which failed the aggregate job 144948359163. No local Cargo, build, or test commands were run. The one intervening base commit changes store repack code, its tests and configuration inventory. The recorded findings reproduce by source comparison in the reviewed landed tree and none depends on that base-only change.
+
+    Findings include the drain self-refusal, real same-head manual overlap, the land rework-budget bypass, doctor age and evidence gaps, missing head-attributed skip diagnostics, incomplete AC regressions, the CI ratchet, and stale notice documentation. The findings array carries the complete actionable list.
+  recovery_hint: address the review findings, move BUG-2806 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-04T09:33:42.740714712Z
