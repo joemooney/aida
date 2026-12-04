@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-04T04:51:43.815970074Z
+modified_at: 2026-12-04T05:05:29.623124561Z
 req_type: Story
 tags:
 - agents
@@ -292,6 +292,21 @@ comments:
   created_at: 2026-12-04T04:51:43.815963645Z
   modified_at: 2026-12-04T04:51:43.815963645Z
   session_id: 01a23f428630
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f71-e791-7f32-a907-0f6d87d2e36f
+  author: joe
+  content: |-
+    ADVISOR (12-04 04:55Z): r4 at 87a498776028 does not compile (bug_044_headless_background_tests.rs:1699 calls crate::test_env::run_path_isolated_bwrap_fixture_test; on main it is aida_testkit::test_env::, aida-testkit/src/test_env.rs:222). A MECHANICAL FIXUP is allowed. It is NOT a review round, because no review ran at 87a4987: a one-token path fix, no other change, then vendor_outage::story_3134_vendor_outage_tests::ac1_claude_rejection_before_a_failed_result_carries_resets_at: test
+    vendor_outage::story_3134_vendor_outage_tests::ac1_codex_reset_time_resolves_the_next_occurrence_within_two_weeks: test
+    vendor_outage::story_3134_vendor_outage_tests::ac1_codex_usage_limit_is_typed_with_its_reset_time: test
+    vendor_outage::story_3134_vendor_outage_tests::ac1_free_text_earlier_matches_and_other_failures_are_not_an_outage: test
+    vendor_outage::story_3134_vendor_outage_tests::ac2_a_lane_that_fails_on_a_usage_limit_records_it_and_says_so: test
+    vendor_outage::story_3134_vendor_outage_tests::ac2_an_active_outage_refuses_launches_until_its_reset: test
+
+    6 tests, 0 benchmarks must exit 0 before publishing. After that, the r4 independent review runs at the fixed head as the last round.
+  created_at: 2026-12-04T05:05:29.623124561Z
+  modified_at: 2026-12-04T05:05:29.623124561Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
