@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T22:09:43.111004612Z
+modified_at: 2026-12-04T22:12:03.179129022Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -485,6 +485,13 @@ comments:
   created_at: 2026-12-04T22:09:43.111000350Z
   modified_at: 2026-12-04T22:09:43.111000350Z
   session_id: 01a242babc18
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2431e-219b-7493-ab51-e856354152cb
+  author: joe
+  content: 'ADVISOR NOTE for the #5139 FINAL r4 reviewer (head 528b8e0): I measured the cfg(test) production seam at 10 lines in acquire_waiting (within the ≤20 cap): an attempt recorder, an AFTER_REGISTERED_BUSY hook, and `#[cfg(test)] use tests::wait_clock as std;`. Please judge specifically whether that std shadowing in test builds could mask a production timing path (it must only substitute the clock, not change behaviour). Then judge my 20:04Z r4 items: event-driven handoff, and a deterministic zero-post-deadline-attempts check. A CR here goes to Joe.'
+  created_at: 2026-12-04T22:12:03.179129022Z
+  modified_at: 2026-12-04T22:12:03.179129022Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
