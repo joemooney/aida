@@ -62,10 +62,21 @@ fn culprit_ledger_read_owns_the_deadline() {
     });
     crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
         assert!(checked(&mut checks).eligible && Instant::now() >= deadline);
-        let step = gate_at_check_deadline().map(gate_token);
+        let step = finish_check_gate(Instant::now()).0.map(gate_token);
         assert_eq!(step, Some("culprit-hold"));
     });
     writer.join().unwrap();
+}
+
+#[test]
+fn expiration_during_timing_collection_keeps_the_completed_gate_verdict() {
+    at_gate(Gate::CulpritHold);
+    let finished = Instant::now();
+    std::thread::sleep(Duration::from_millis(1));
+    crate::forge_lookup::with_forge_lookup_deadline_at(Some(Instant::now()), || {
+        let checked = |pr| (eligible(pr), finish_check_gate(finished).1);
+        assert_eq!(check_all(&[41], || false, checked), [eligible(41)]);
+    });
 }
 
 // Acceptance 1: a refused PR names the first gate that stopped it, with the
@@ -250,7 +261,7 @@ fn the_time_budget_stops_new_checks_and_reports_the_rest_unchecked() {
         |pr| {
             gated.push(pr);
             checks_started.set(checks_started.get() + 1);
-            eligible(pr)
+            (eligible(pr), checks_started.get() >= 3)
         },
     );
     assert_eq!(gated, vec![5, 3, 9]);

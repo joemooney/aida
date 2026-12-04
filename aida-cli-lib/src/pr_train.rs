@@ -2136,19 +2136,20 @@ pub(crate) fn gate_step_times() -> Vec<(Gate, std::time::Duration)> {
 }
 
 // trace:BUG-2813 | ai:codex
-fn gate_at_check_deadline() -> Option<Gate> {
-    let deadline = crate::forge_lookup::forge_lookup_deadline()?;
-    GATE_STEPS.with(|steps| {
-        let steps = steps.borrow();
-        let (gate, mut start) = steps.0?;
-        if start <= deadline {
-            return Some(gate);
-        }
+fn finish_check_gate(finished: std::time::Instant) -> (Option<Gate>, bool) {
+    let deadline = crate::forge_lookup::forge_lookup_deadline().filter(|end| *end <= finished);
+    let gate = GATE_STEPS.with(|steps| {
+        let mut steps = steps.borrow_mut();
+        let (gate, since) = steps.0.take()?;
+        steps.1.push((gate, finished - since));
+        let deadline = deadline?;
+        let mut start = finished;
         steps.1.iter().rev().find_map(|(gate, elapsed)| {
             start -= *elapsed;
             (start <= deadline).then_some(*gate)
         })
-    })
+    });
+    (gate, deadline.is_some())
 }
 
 /// The step the member gate on this thread last entered: after a refusal,
