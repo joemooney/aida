@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T07:12:59.321443459Z
+modified_at: 2026-12-04T07:28:07.113947596Z
 req_type: Bug
 comments:
 - id: 01a23f58-77ea-7483-a4a4-be30d64a25b2
@@ -61,6 +61,16 @@ comments:
     Validation: targeted lane_job suite exited 101 with 61 passed, 1 failed, and 2 ignored. The unchanged real Codex process fixture stopped before exercising the runner because the lane target lacks its prerequisite prebuilt agent/aida. Report untested=true. The single make check-ci-fast run exposed an invalid ratchet entry from the carried patch. Removed it because the regression extends an existing test. All eight affected ratchet guard tests now pass, --only-set matches 330 tests, and workspace formatting and git diff --check passed. The host fast gate remains the full gate evidence for the final tree.
   created_at: 2026-12-04T07:12:59.321443459Z
   modified_at: 2026-12-04T07:12:59.321443459Z
+  session_id: 01a23fd36cfc
+- id: 01a23ff4-6f75-79c1-a1f9-d29674acd9d5
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: be3ef3209de; fast-gate repair review.
+    Reviewed the origin/main merge-base diff and the pending inventory diff. The host's fast gate identified eight missing writer sink or caller rows and two stale rows after the forge helper moved. Regenerated scripts/store-writers.toml from the checked-in policy and verified the exact additions and removals. The new rows are blocked. All retained writer rows and operation mappings match HEAD.
+    The new entries cover a temporary PR body file, its checked forge update caller, and lease-local test evidence. The repair changes the source inventory only. The standalone inventory check passes with 3,982 sink sites and git diff --check passes. Prior behavioral evidence is recorded above.
+  created_at: 2026-12-04T07:28:07.113947596Z
+  modified_at: 2026-12-04T07:28:07.113947596Z
   session_id: 01a23fd36cfc
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10

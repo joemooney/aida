@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-04T07:13:07.231824149Z
+modified_at: 2026-12-04T07:28:42.764499326Z
 req_type: Bug
 tags:
 - strict
@@ -202,6 +202,19 @@ comments:
   modified_at: 2026-12-04T06:46:29.514921973Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23ff4-fae3-7fa0-a298-d47f18d5755d
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 89e9316719b (r2 ratchet fixup on PR #5040).
+    Brief premise corrected: CI at c9358c8 did NOT fail the git auto-maintenance ratchet (green locally at c9358c8 and at HEAD). All three red jobs came from the store-writer inventory ratchet (scripts/check-store-writers.py): new unclassified sink site work.rs|end_reclaimed_clone|wrapper:session_end::session_end_with_discard_unpushed. That site was introduced by the advisor-directed routing of reclaim retirement through session_end.
+    Fix: 'check-store-writers.py --regenerate' added one inventory row (blocked, caller-owned, no authority). It matches the existing agent_launch.rs row for the same wrapper. No baseline raised, no code changed. 1 line.
+    Evidence: python3 -m unittest tests/test_git_maintenance_ratchet.py -> 8 OK. make check-ci-fast (lane job j20261204T071811866-5-0) -> exit 0, including 'ok Test git auto-maintenance ratchet' and 'ok Store writer inventory ratchet'.
+    Residual: the other r1 findings are still for the r2 review. Local cargo was not run (inventory-only change).
+  created_at: 2026-12-04T07:28:42.764499326Z
+  modified_at: 2026-12-04T07:28:42.764499326Z
+  session_id: 01a23fe5d346
+  harness_version: 2.1.336 (Claude Code)
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
   author: joe
