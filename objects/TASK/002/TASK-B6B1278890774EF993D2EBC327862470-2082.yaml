@@ -1,5 +1,6 @@
 id: 01a2361a-9431-7833-9715-042e5ce8fe2d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2082
+agreed_id: TASK-4193
 title: 'Review follow-up: The newly used reap advertisement path has a time limit but no output byte limit (seat_clo'
 description: |-
   From TASK-3902
@@ -21,6 +22,11 @@ relationships:
 - rel_type: References
   target_id: 01a2119f-e6ab-7673-9bf0-51628576799f
   created_at: 2026-12-02T09:34:28.293786053Z
+history:
+- id: 01a23f30-716e-7311-abde-b4bf56a1ebf7
+  author: joe
+  timestamp: 2026-12-04T03:54:29.102303507Z
+  changes: []
 filed_at:
   code_sha: f2c9a584b143892e70b9f1fc8def73099ce90142
   branch: pr-5094

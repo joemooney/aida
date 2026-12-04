@@ -1,5 +1,6 @@
 id: 01a23596-1ccb-76b3-849d-926754ed287e
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2076
+agreed_id: TASK-4228
 title: 'Review follow-up: The review CLI guide still says the writer always files each deferred finding as a linked '
 description: |-
   From TASK-4029
@@ -55,6 +56,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a23f30-71bc-75f3-b4f5-0bddc23fc274
+  author: joe
+  timestamp: 2026-12-04T03:54:29.180618930Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: c0d8c44e505458d7e73055a14d8fc2fe65bfdfe7

@@ -1,5 +1,6 @@
 id: 01a234d9-8bfa-75b3-b449-5333da0fdbf2
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2070
+agreed_id: TASK-4254
 title: 'Review follow-up: aida-cli-lib/src/ship_from_seat.rs:2250–2267,2625–2627. Every staged preview now initializ'
 description: |-
   From BUG-2804
@@ -21,6 +22,11 @@ relationships:
 - rel_type: References
   target_id: 01a23195-7995-7420-aa0b-6a955ac827db
   created_at: 2026-12-02T03:43:46.578425323Z
+history:
+- id: 01a23f30-71e9-75d2-b873-cd9cdc76f1bf
+  author: joe
+  timestamp: 2026-12-04T03:54:29.225648412Z
+  changes: []
 filed_at:
   code_sha: cd3129b58f913bdd75948efcefdad88dcf5d8507
   branch: pr-5039

@@ -1,5 +1,6 @@
 id: 01a235df-2f23-7c63-aa1e-c40b41a749f9
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2080
+agreed_id: TASK-4214
 title: 'Review follow-up: docs/cli/04-git-lifecycle.md:504 — The public JSON contract still says failed reads render'
 description: |-
   From TASK-3871
@@ -112,6 +113,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Completed
+- id: 01a23f30-71a1-74e3-b8ec-df6e91951d8d
+  author: joe
+  timestamp: 2026-12-04T03:54:29.153675900Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: eb8113b2e394ca4d2f46673105c3e95d584be6a3

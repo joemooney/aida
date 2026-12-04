@@ -1,5 +1,6 @@
 id: 01a2332e-ce0c-7fb2-ae43-e8ad8ec51464
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2015
+agreed_id: TASK-4225
 title: 'Review follow-up: TASK-3578, aida-cli-lib/src/worktree_gc.rs:1093 and :1115. The shared call site and scrub '
 description: |-
   From TASK-3695
@@ -31,6 +32,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23f30-71b5-7103-8e88-db275fb6aec7
+  author: joe
+  timestamp: 2026-12-04T03:54:29.173660552Z
+  changes: []
 filed_at:
   code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
   branch: pr-5046

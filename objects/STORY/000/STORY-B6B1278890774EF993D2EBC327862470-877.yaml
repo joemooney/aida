@@ -1,5 +1,6 @@
 id: 01a23eec-c2e3-7eb2-81ef-3511db7b7321
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-877
+agreed_id: STORY-3472
 title: 'Review PR-4771: [AI:claude] feat(lanes): a vendor outage ends the lane cleanly, pushes a side branch and shows in doctor [slice 1b] (Refs STORY-3134)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a23e5d`) for branch `story-3134-s1b-outage-end`.
@@ -37,6 +38,10 @@ history:
   timestamp: 2026-12-04T02:42:02.977460524Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a23f30-6df9-7c03-9d56-e93cc718d751
+  author: joe
+  timestamp: 2026-12-04T03:54:28.217863700Z
   changes: []
 filed_at:
   code_sha: f313a2d76717e7a6e50793e23ed81bae61d52959

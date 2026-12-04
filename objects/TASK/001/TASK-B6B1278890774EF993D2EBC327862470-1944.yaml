@@ -1,5 +1,6 @@
 id: 01a231cb-fac8-7b62-bfd6-85cd020737d4
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1944
+agreed_id: TASK-4183
 title: 'Review follow-up: tests/test_showcase_build.py:389–397 and 418–423 — A disabled button or a button inside in'
 description: |-
   From TASK-B6B1278890774EF993D2EBC327862470-1744
@@ -31,6 +32,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23f30-711f-72e3-ae7c-2b50cdcb8cea
+  author: joe
+  timestamp: 2026-12-04T03:54:29.023261629Z
+  changes: []
 filed_at:
   code_sha: 760ff29a8875b1f626cedb1d3fd123c2b22eb22c
   branch: pr-5035

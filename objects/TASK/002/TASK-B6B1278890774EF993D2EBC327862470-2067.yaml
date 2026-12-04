@@ -1,5 +1,6 @@
 id: 01a23421-ea0d-7342-a6b3-540140873597
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2067
+agreed_id: TASK-4191
 title: 'Review follow-up: aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:581–590, 1236–1311. The track-se'
 description: |-
   From BUG-2804
@@ -40,6 +41,10 @@ history:
   timestamp: 2026-12-03T15:40:02.582332948Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a23f30-7167-7bf2-9d32-b29dd275dd5f
+  author: joe
+  timestamp: 2026-12-04T03:54:29.095600679Z
   changes: []
 filed_at:
   code_sha: b3476df192d847f03d95c3ecb4ac8b813ef18ba4

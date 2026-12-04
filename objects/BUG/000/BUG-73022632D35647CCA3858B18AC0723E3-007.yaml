@@ -1,5 +1,6 @@
 id: 01a233cf-9ddf-70c0-b92d-15205ebd0bca
 spec_id: BUG-73022632d35647cca3858b18ac0723e3-007
+agreed_id: BUG-2819
 title: Isolate AIDA_TRACK overrides in parallel seat-publication tests
 description: |
   During BUG-2804 round 5, two lane runs filtered to seat_publish_tests each reported 107 passed, one failed and one ignored. Both named BUG-2804 and BUG-2618 regressions passed. The failure was bug_2459_post_exit_origin_scope_publishes_without_home_alias_trailers at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1311. Its main-only fixture tried to resolve refs/remotes/origin/integration during a later publication case and failed.
@@ -48,6 +49,10 @@ history:
   timestamp: 2026-12-03T15:41:46.815486887Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a23f30-7586-7413-95bc-56273c8a9cf9
+  author: joe
+  timestamp: 2026-12-04T03:54:30.150307182Z
   changes: []
 deferred: true
 deferred_at: 2026-12-03T15:41:21.516723089Z

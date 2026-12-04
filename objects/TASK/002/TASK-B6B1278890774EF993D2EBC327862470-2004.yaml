@@ -1,5 +1,6 @@
 id: 01a2332e-cc41-7131-b836-4b732f9b5fd9
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2004
+agreed_id: TASK-4249
 title: 'Review follow-up: TASK-3695, aida-core/src/review_engine.rs:1790. The ATX check uses char::is_whitespace aft'
 description: |-
   From TASK-3695
@@ -31,6 +32,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23f30-71e1-7831-bada-801adf70bee5
+  author: joe
+  timestamp: 2026-12-04T03:54:29.217277292Z
+  changes: []
 filed_at:
   code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
   branch: pr-5046

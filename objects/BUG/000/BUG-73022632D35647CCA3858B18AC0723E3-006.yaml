@@ -1,5 +1,6 @@
 id: 01a22c8e-9e7f-76f0-908a-8670a3a1a240
 spec_id: BUG-73022632d35647cca3858b18ac0723e3-006
+agreed_id: BUG-2820
 title: Full init with --commit-scaffold leaves its newly generated root README.md untracked
 description: Observed during STORY-2838 S4b PTY validation. Initialize a new Git repo with no README, then run full init with --commit-scaffold. Both accepted sandbox writes are committed, but git status --porcelain reports ?? README.md. The generated root README is absent from the scaffold commit candidate set. Include a README newly created by this invocation without staging a pre-existing user-owned README. Cover both paths.
 status: Draft
@@ -28,6 +29,10 @@ history:
   timestamp: 2026-12-01T16:00:57.810717164Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+  changes: []
+- id: 01a23f30-7610-71f2-9de1-10a935679e87
+  author: joe
+  timestamp: 2026-12-04T03:54:30.288459593Z
   changes: []
 filed_at:
   aida_version: 0.16.0

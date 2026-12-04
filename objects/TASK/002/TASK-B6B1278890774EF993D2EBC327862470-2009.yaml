@@ -1,5 +1,6 @@
 id: 01a2332e-cd10-7a63-b284-718cfbb41674
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2009
+agreed_id: TASK-4204
 title: 'Review follow-up: TASK-3578, aida-cli-lib/src/doctor/uncommitted_scaffold.rs:11–20 and aida-core/src/scaffol'
 description: |-
   From TASK-3695
@@ -31,6 +32,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23f30-718a-7e60-b845-d095965cc9a1
+  author: joe
+  timestamp: 2026-12-04T03:54:29.130889261Z
+  changes: []
 filed_at:
   code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
   branch: pr-5046

@@ -1,5 +1,6 @@
 id: 01a23280-b220-75a1-92a7-3ba6fd758135
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-099
+agreed_id: TASK-4260
 title: Global --format json overrides the Markdown review output path
 description: |-
   Reproduced with installed AIDA 0.16.0, build bbabdfe2f2, in an independent temporary Git repository with one committed text file. Run `aida review prepare --commit HEAD --format json --write out.md`. Exit 0, and `out.md` contains valid JSON with `mode: commit`. The same command without `--format json` writes Markdown beginning `# AIDA Deterministic Review Preparation`. Explicit `--json` also writes JSON.
@@ -126,6 +127,10 @@ history:
   timestamp: 2026-12-02T21:13:15.492567008Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+  changes: []
+- id: 01a23f30-735c-7110-b1e3-b0f3814d8ca5
+  author: joe
+  timestamp: 2026-12-04T03:54:29.596844180Z
   changes: []
 execution_mode: drain
 filed_at:

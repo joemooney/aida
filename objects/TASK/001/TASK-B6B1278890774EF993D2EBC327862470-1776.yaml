@@ -1,5 +1,6 @@
 id: 01a22b35-3b62-79b3-85b2-438a5c4bd116
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-1776
+agreed_id: TASK-4180
 title: 'Review follow-up: Deferred follow-up (test-gap, diagnostic reporting fields only): no test drives note_worke'
 description: |-
   From STORY-3131
@@ -115,6 +116,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Rejected
+- id: 01a23f30-70ff-7f93-971e-e78e4359363a
+  author: joe
+  timestamp: 2026-12-04T03:54:28.991665532Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 24a43e45a1ba45f48257e623d267caa448de741a

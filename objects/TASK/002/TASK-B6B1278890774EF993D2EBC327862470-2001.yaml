@@ -1,5 +1,6 @@
 id: 01a2332e-4057-7ed1-9aaa-3e081369945d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2001
+agreed_id: TASK-4252
 title: 'Review follow-up: TASK-3578, aida-cli-lib/src/worktree_gc.rs:1093–1123. Dropping GIT_CONFIG_GLOBAL from the '
 description: |-
   From TASK-3689
@@ -31,6 +32,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a23f30-71e7-76d2-89db-08f2a1f031ba
+  author: joe
+  timestamp: 2026-12-04T03:54:29.223009654Z
+  changes: []
 filed_at:
   code_sha: a30858207384a6d1da27a03ccce4907773c6e4cb
   branch: pr-5046
