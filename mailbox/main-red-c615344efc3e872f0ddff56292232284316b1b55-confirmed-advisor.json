@@ -1,0 +1,18 @@
+{
+  "id": "main-red-c615344efc3e872f0ddff56292232284316b1b55-confirmed-advisor",
+  "thread_id": "main-red-c615344efc3e872f0ddff56292232284316b1b55-confirmed",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796369475048,
+  "body": "The red at c615344efc3e872f0ddff56292232284316b1b55 ([AI:codex] fix(store): cap project repack resources (TASK-3698) (#5023)) survived its re-run or 30 minutes.\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/47277514914/job/144864903057)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/144864903057/logs` failed (exit status: 1))\n- CI (rest) (https://github.com/joemooney/aida/actions/runs/47277514914/job/144854817114)\n  failed steps: Install Linux dependencies\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/144854817114/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, e818825acefa.",
+  "subject": "main red at c615344efc3e is confirmed",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
