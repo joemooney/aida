@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T02:23:23.547162948Z
-modified_at: 2026-12-04T15:31:46.134373022Z
+modified_at: 2026-12-04T15:35:29.206453450Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -123,6 +123,13 @@ comments:
   created_at: 2026-12-04T15:31:46.424787897Z
   modified_at: 2026-12-04T15:31:46.424787897Z
   session_id: 01a241a916da
+- id: 01a241b2-b68f-7c50-839f-07faf9513e4e
+  author: joe
+  content: 'ADVISOR RULING r1→r2 (12-04 15:36Z, #5138 @2a94387): 1 blocking finding, a narrow r2. Move the diagnostic-only file.metadata() at store_lock.rs:348-353 off the caller thread (into the existing bounded probe worker) or drop it, so no synchronous store-side read happens before or at expiry, per the spec''s own constraint. Add one test proving an already-expired deadline returns without touching file metadata. Deferred p2s stay as parent comments (the try_recv collapse, the global probe mutex, the legacy cache path, the lost operation label). Cap ≤60; 2400s (a timeout = FAIL); check-ci-fast rc=0.'
+  created_at: 2026-12-04T15:35:29.206453450Z
+  modified_at: 2026-12-04T15:35:29.206453450Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23028-f7c6-7203-95f9-ab598e5b6b62
   author: joe
