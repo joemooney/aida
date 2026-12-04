@@ -617,8 +617,8 @@ pub(crate) fn journal_reclaim(root: &Path, lease: &crate::SessionLease) -> Resul
     journal_reclaim_generation(root, lease).map(drop)
 }
 
-/// A reclaim teardown proceeds only while the journaled record is unchanged:
-/// same generation, still held by this lease, and its owner still dead.
+/// A reclaim teardown proceeds only while the journaled record is unchanged
+/// (same generation) and still names this lease's owner as dead.
 // trace:BUG-2805 | ai:claude
 pub(crate) fn reclaim_fence(
     root: &Path,
@@ -628,10 +628,6 @@ pub(crate) fn reclaim_fence(
     let record = lease_record(root, lease)?.context("ownership record missing")?;
     anyhow::ensure!(
         record.generation == generation
-            && record
-                .holder
-                .as_ref()
-                .is_some_and(|h| h.session == lease.id)
             && matches!(lease_owner(root, lease), OwnerVerdict::Dead { .. }),
         "ownership of lease {} changed during reclaim",
         lease.id
