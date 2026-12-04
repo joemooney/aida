@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-04T05:59:22.490118351Z
+modified_at: 2026-12-04T06:00:22.151545542Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -20,6 +20,7 @@ tags:
 - deferred-comment:finding-hash:b6184145
 - finding-hash:89a9a83e
 - from-review:BUG-2796
+- operator-held
 - strict
 relationships:
 - rel_type: References
@@ -580,6 +581,16 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a23fa4-7112-7782-9b99-d420b54d5f08
+  author: joe
+  timestamp: 2026-12-04T06:01:11.186692330Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-04T06:00:22.151545542Z
+deferred_until: manual:joe
+deferred_reason: final round CR with new p1 (PGID reuse SIGKILL)
 execution_mode: drive
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
