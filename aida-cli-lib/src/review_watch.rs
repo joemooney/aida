@@ -2308,7 +2308,7 @@ pub(crate) fn with_reviewer_entry<T>(
         .get(&key)
         .into_iter()
         .flat_map(|e| &e.attempts);
-    for attempt in attempts.filter(|a| active(a)) {
+    for attempt in attempts.filter(|a| active(a) || a.phase == Phase::RemoteHeld) {
         let own = attempt.spawning
             && attempt.phase == Phase::Running
             && attempt.identity.as_ref().is_some_and(|parent| {

@@ -391,6 +391,29 @@ fn review_watch_skips_manual_reviewer_only_at_the_same_head() {
     assert!(probe_unneeded(&store, &c).unwrap().is_none());
 }
 
+// trace:BUG-2806 | ai:codex
+#[test]
+fn bug2806_manual_entry_respects_a_known_remote_hold() {
+    let (temp, store) = fixture();
+    let change = change(1, 1, false);
+    let key = change.key();
+    let attempt = dispatch(select(&store, &change, None, 2).unwrap());
+    store
+        .transaction(&key, |state| {
+            attempt_mut(state, &key, &attempt.token).unwrap().phase = Phase::RemoteHeld;
+            Ok(())
+        })
+        .unwrap();
+    let refused = with_reviewer_entry::<()>(temp.path(), &key, &change.head, || {
+        panic!("local lease must not publish against a known remote hold")
+    });
+    assert!(refused
+        .unwrap_err()
+        .to_string()
+        .contains("reservation conflicts"));
+    with_reviewer_entry(temp.path(), &key, &format!("{:040x}", 2), || Ok(())).unwrap();
+}
+
 // trace:TASK-1993.ac55aab8 | ai:claude
 #[test]
 fn task1993_global_capacity_includes_ambiguous_reservations_and_configuration() {

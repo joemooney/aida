@@ -6713,22 +6713,29 @@ pub(crate) fn handle_queue_work(
 
         // The lease this pickup minted, for the refused-delegation release below.
         let mut minted_lease_id: Option<String> = None;
+        let setup_lease_id = setup_receipt.lease_id.clone();
         // trace:TASK-1337 | ai:codex
         // TASK-2807: the setup rollback stays armed only until `agent` marks a
         // call that can start an agent. trace:TASK-2807 | ai:claude
         let launch_agent = |agent: &AgentLaunchMark| -> Result<()> {
-            // Look up the lease we just minted: by scope, by owner=us, freshest.
-            let lease = list_leases(&project_root)
-        .into_iter()
-        .filter(|l| l.scope.eq_ignore_ascii_case(&plan.scope))
-        .max_by_key(|l| l.started_at)
-        .ok_or_else(|| {
-            anyhow::anyhow!(
-                "session_start completed but no lease for scope `{}` is visible — try `aida session leases`",
-                plan.scope
-            )
-        })?;
+            // trace:BUG-2806 | ai:codex — another pickup can publish a lease for a moved head.
+            let id = setup_lease_id
+                .as_deref()
+                .context("session setup returned no lease ID")?;
+            let lease = crate::leases::read_exact_lease(&project_root, id)?
+                .with_context(|| format!("session setup lease {id} is missing"))?;
+            anyhow::ensure!(
+                lease.scope.eq_ignore_ascii_case(&plan.scope),
+                "session setup lease {id} has the wrong scope"
+            );
             minted_lease_id = Some(lease.id.clone());
+            if !no_launch && plan.review_target.is_some() {
+                let checkout = aida_core::git_ops::head_sha(&lease.worktree_path)?;
+                anyhow::ensure!(
+                    lease.pr_head_sha.as_deref() == Some(checkout.as_str()),
+                    "session setup lease {id} does not cover checkout {checkout}"
+                );
+            }
             if let Some(attempt) = &attempt {
                 if lease.tree_kind == crate::seat_clone::TreeKind::Clone {
                     attempt.set_seat_tree(&lease.worktree_path);
