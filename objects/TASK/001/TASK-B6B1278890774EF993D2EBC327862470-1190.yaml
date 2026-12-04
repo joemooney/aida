@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T22:32:30.889738643Z
+modified_at: 2026-12-04T22:34:45.484356185Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -499,6 +499,18 @@ comments:
   created_at: 2026-12-04T22:32:31.410280425Z
   modified_at: 2026-12-04T22:32:31.410280425Z
   session_id: 01a243281b37
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24332-9d9d-7281-ae41-37330238fb80
+  author: joe
+  content: |-
+    ADVISOR (12-04 22:35Z): the FINAL r4 on #5139 @528b8e0 is REQUEST-CHANGES with 3 blocking findings:
+    (1) the event-driven handoff still loses main's detection when the ship thread is descheduled;
+    (2) the virtual clock lets the serializer unlock before registration, so the post-deadline proof is weaker than main's real wait;
+    (3) the PR body is stale.
+    Over the cap, so this goes to JOE. Four rounds have each traded sensitivity against flakiness without converging. Recommendation: CLOSE #5139 and keep main's tests unchanged. If the flake rate on loaded shards still matters, mark those 3 tests for the serial/low-load shard (a CI-config change, no test-logic change) as a fresh small task. Rewriting admission timing semantics inside test seams isn't worth a fifth round.
+  created_at: 2026-12-04T22:34:45.484356185Z
+  modified_at: 2026-12-04T22:34:45.484356185Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
