@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T14:52:57.675950377Z
+modified_at: 2026-12-04T14:54:04.485758803Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -399,6 +399,13 @@ comments:
   created_at: 2026-12-04T14:52:57.675945806Z
   modified_at: 2026-12-04T14:52:57.675945806Z
   session_id: 01a2414ab6c3
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2418c-b9dd-7dc3-be38-60f192b52df2
+  author: joe
+  content: 'ADVISOR NOTE for the #5135 FINAL r4 reviewer (head 8ab7bb4): judge ONLY my 13:05Z r4 items: (1) the live through-CLI fixture has a real git HEAD and lockfile; (2) PublishedNoticeFailed settles as success-with-warning at every caller; (3) last-test is read once and never reread after commit. Plus regressions. ci:full has been added; approval requires that full run to be green. A CR here goes to Joe.'
+  created_at: 2026-12-04T14:54:04.485758803Z
+  modified_at: 2026-12-04T14:54:04.485758803Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
