@@ -207,6 +207,8 @@ pub mod registry;
 #[cfg(feature = "native")]
 pub mod report;
 pub mod review_config;
+// trace:STORY-3076 | ai:antigravity
+pub mod review_engine;
 pub mod secret_screen;
 // trace:BUG-626 | ai:claude
 pub mod rollup;
@@ -240,6 +242,8 @@ pub mod workspace;
 pub mod worktree_holders;
 pub mod worktree_hooks;
 pub mod worktree_pool;
+#[cfg(feature = "native")]
+pub mod worktree_registration;
 // Migration of pre-pool sibling worktrees into the registry (TASK-1009).
 pub mod worktree_pool_adopt;
 pub mod worktree_pool_destroy;
@@ -290,7 +294,8 @@ pub use dispenser::{Dispenser, DispenserState, IdMode, MemoryDispenser};
 #[cfg(feature = "native")]
 pub use dispenser::{FileDispenser, SqliteDispenser};
 pub use fs_atomic::{
-    read_atomic, write_atomic, write_atomic_mode, write_config_atomic, OWNER_WRITABLE_MODE,
+    read_atomic, write_atomic, write_atomic_mode, write_atomic_mode_owner, write_config_atomic,
+    OWNER_WRITABLE_MODE,
 };
 pub use import::{
     create_backup, execute_import, validate_import_content, validate_import_file, ImportConfig,

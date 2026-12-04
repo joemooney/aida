@@ -731,16 +731,8 @@ fn bug_2383_bwrap_host_cargo_is_read_only() {
         eprintln!("SKIP (bwrap unavailable)");
         return;
     }
-    // Not under /tmp: the profile mounts a private tmpfs there, which would
-    // hide the fixture and let the write "fail" for the wrong reason.
-    let base_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("target/bug-2383-bwrap");
-    std::fs::create_dir_all(&base_dir).unwrap();
-    // A worktree's target/ may be a symlink, which bwrap cannot bind through.
-    let base_dir = std::fs::canonicalize(base_dir).unwrap();
-    let base = tempfile::tempdir_in(base_dir).unwrap();
+    // trace:TASK-3838 | ai:codex
+    let base = aida_testkit::test_env::bwrap_fixture_scratch(None).unwrap();
     let home = base.path().join("home");
     let cargo_home = home.join(".cargo");
     let seat = base.path().join("seat");
@@ -953,6 +945,12 @@ fn implementer_prompt_names_the_sanctioned_path() {
     assert!(contract.contains("untested=true"));
     assert!(contract.contains("do not run cargo yourself"));
     assert!(contract.contains("setsid nohup"), "names what it replaces");
+    // BUG-2781 AC2: push precedes the final gate, and a fix is re-pushed.
+    // trace:BUG-2781 | ai:claude
+    let push = contract.find("Commit and push your work BEFORE the final gate");
+    let gate = contract.find("make check-ci-fast");
+    assert!(push.is_some() && push < gate, "push before the gate");
+    assert!(contract.contains("commit and push again after any fix"));
 }
 
 // Finding 8 / round-3 ruling: the drain's phase-1 launcher leaves the

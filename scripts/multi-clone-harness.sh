@@ -203,7 +203,8 @@ do_setup() {
 
     # aida init in clone A (distributed default): creates + pushes aida-store.
     log "clone A: aida init (distributed)"
-    aida_in "$CLONE_A" init --no-skills --no-hooks --no-agent-config >/dev/null 2>&1 \
+    # --commit: clone B must inherit the scaffold through main (TASK-3952).
+    aida_in "$CLONE_A" init --commit --no-skills --no-hooks --no-agent-config >/dev/null 2>&1 \
         || { echo "${C_RED}FATAL: aida init failed in clone A${C_RST}"; aida_in "$CLONE_A" init --no-skills --no-hooks --no-agent-config; exit 1; }
     # Push the store (and any code changes init made) to origin.
     aida_in "$CLONE_A" push >/dev/null 2>&1 || aida_in "$CLONE_A" db sync --push >/dev/null 2>&1 || true
@@ -892,8 +893,6 @@ case_MU-504() {
     # Clean up any worktrees/leases we created so later cases aren't disturbed.
     aida_in "$CLONE_A" session end "$id" >/dev/null 2>&1 || true
     aida_in "$CLONE_B" session end "$id" >/dev/null 2>&1 || true
-    ( cd "$CLONE_A" && HOME="$WORKDIR/home" git worktree prune >/dev/null 2>&1 ) || true
-    ( cd "$CLONE_B" && HOME="$WORKDIR/home" git worktree prune >/dev/null 2>&1 ) || true
     rm -rf "$WORKDIR/wtA-$id" "$WORKDIR/wtB-$id" 2>/dev/null || true
 }
 
@@ -1109,8 +1108,6 @@ cleanup_multihost_lease() {
     rm -f "$store"/coordination/leases/"${stem}"-*.toml 2>/dev/null || true
     push_store_A
     pull_into "$CLONE_B"
-    ( cd "$CLONE_A" && HOME="$WORKDIR/home" git worktree prune >/dev/null 2>&1 ) || true
-    ( cd "$CLONE_B" && HOME="$WORKDIR/home" git worktree prune >/dev/null 2>&1 ) || true
     rm -rf "$WORKDIR/wtA-$id" "$WORKDIR/wtB-$id" 2>/dev/null || true
 }
 

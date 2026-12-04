@@ -57,12 +57,15 @@ fn approval() -> Approval {
     Approval {
         reviewed: format!("{HEAD:040x}"),
         identity: "reviewer seat at 2026-10-22".into(),
+        ci_info: None,
         carried: None,
     }
 }
 
 /// Evidence snapshots; every reader is a value or an error.
 struct Fake {
+    episode: Option<(String, Vec<String>)>,
+    landing: crate::landing_policy::LandingPolicy,
     stale_policy: crate::pr_rebase::StaleBasePolicy,
     approval: std::result::Result<Approval, String>,
     review: Option<String>,
@@ -75,6 +78,8 @@ impl Fake {
     fn ready() -> Self {
         let head = format!("{HEAD:040x}");
         Self {
+            episode: None,
+            landing: Default::default(),
             stale_policy: Default::default(),
             approval: Ok(approval()),
             review: None,
@@ -86,6 +91,18 @@ impl Fake {
 }
 
 impl Evidence for Fake {
+    fn landing_mode(&self) -> crate::landing_policy::LandingPolicy {
+        self.landing.clone()
+    }
+    fn red_main_episode(&self) -> Option<(String, Vec<String>)> {
+        self.episode.clone()
+    }
+    fn latest_ci_run(&self, _: &str) -> Result<(String, String, u64)> {
+        Ok(("ci".into(), "23".into(), 1))
+    }
+    fn clean_merge_train(&self) -> bool {
+        self.landing.clean_merge_train()
+    }
     fn approval(&self, _: &forge::Change) -> std::result::Result<Approval, String> {
         self.approval.clone()
     }
@@ -101,8 +118,12 @@ impl Evidence for Fake {
     fn required_checks(&self) -> Result<Vec<String>> {
         Ok(vec![CI_AGGREGATOR_CHECK.to_string()])
     }
-    fn base(&self, change: &forge::Change) -> Result<(u64, bool)> {
-        Ok((change.behind.unwrap(), change.overlap.unwrap()))
+    fn base(&self, change: &forge::Change) -> Result<(u64, bool, Option<bool>)> {
+        Ok((
+            change.behind.unwrap(),
+            change.overlap.unwrap(),
+            change.conflict,
+        ))
     }
     fn clean_stale_overlap(&self, change: &forge::Change) -> Result<bool> {
         if self.stale_policy == crate::pr_rebase::StaleBasePolicy::RefuseOnOverlap {
@@ -886,7 +907,7 @@ impl Evidence for Required {
     fn required_checks(&self) -> Result<Vec<String>> {
         self.1.clone().map_err(|e| anyhow::anyhow!(e))
     }
-    fn base(&self, c: &forge::Change) -> Result<(u64, bool)> {
+    fn base(&self, c: &forge::Change) -> Result<(u64, bool, Option<bool>)> {
         self.0.base(c)
     }
     fn head(&self, c: &forge::Change) -> Result<String> {
@@ -1230,7 +1251,7 @@ fn carried_approval_suppresses_both_dispatch_checks_but_not_ci_readiness() {
         Some(description.clone())
     );
     assert!(
-        matches!(select_with_coverage(&store, &c, None, 2, || Some(description.clone())).unwrap(), Action::Skip(why) if why == description)
+        matches!(select_with_coverage(&store, &c, None, 2, || Some(description.clone())).unwrap().0, Action::Skip(why) if why == description)
     );
     assert!(store
         .load()
@@ -1243,6 +1264,7 @@ fn carried_approval_suppresses_both_dispatch_checks_but_not_ci_readiness() {
     evidence.approval = Ok(Approval {
         reviewed: approved,
         identity: "reviewer".into(),
+        ci_info: None,
         carried: Some(description),
     });
     evidence.ci = Ok(CommitChecks {
@@ -1262,7 +1284,9 @@ fn carried_approval_suppresses_both_dispatch_checks_but_not_ci_readiness() {
         None
     );
     assert!(matches!(
-        select_with_coverage(&other, &c, None, 2, || None).unwrap(),
+        select_with_coverage(&other, &c, None, 2, || None)
+            .unwrap()
+            .0,
         Action::Dispatch(_)
     ));
 }
@@ -1405,6 +1429,107 @@ fn story2691_repeated_train_evidence_failures_alert() {
     }
 }
 
+// PR #4382 regression, both ways. Approve head A, then update-branch it with
+// a clean merge of main. When the PR's own diff is unchanged the carried
+// approval covers the new head and the watcher launches no review. When a main
+// edit lands inside the PR hunk's context, the merge is still clean but the
+// PR's own diff changed: the proof refuses and the watcher must start a fresh
+// review of that head (ruling of 2026-11-27).
+// trace:BUG-2719 | ai:claude
+#[test]
+fn bug2719_clean_update_branch_carries_unless_the_pr_diff_changed() {
+    use crate::gate::review_carryover::{tests as fixture, CarryOverRefusal};
+    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_CONTAINED", None)]);
+    let (repo, approved) = fixture::fixture();
+    let root = repo.path();
+    let coverage_of = |head: &str| {
+        let head = head.to_string();
+        let approved = approved.clone();
+        move || {
+            fixture::consumer_coverage(root, &approved, &head)
+                .ok()
+                .map(|proof| {
+                    crate::gate::merge_hold_core::carried_approval_report(&proof)["description"]
+                        .as_str()
+                        .unwrap()
+                        .to_string()
+                })
+        }
+    };
+    let change_at = |head: &str| {
+        let mut c = change(0, false);
+        c.id = 42;
+        c.head = head.to_string();
+        c.head_branch = Some("pr".into());
+        c
+    };
+    let store = Store::open(root, "github:github.com/owner/repo").unwrap();
+
+    // Merge-only head B: main moved far from the PR hunk.
+    let carried = fixture::clean_merge(root);
+    assert_ne!(carried, approved);
+    let c = change_at(&carried);
+    let reason = coverage_of(&carried)().expect("a clean merge with an unchanged diff carries");
+    assert!(reason.contains(&approved), "{reason}");
+    assert_eq!(
+        probe_unneeded_with_coverage(&store, &c, coverage_of(&carried)).unwrap(),
+        Some(reason.clone())
+    );
+    let (action, _) = select_with_coverage(&store, &c, None, 2, coverage_of(&carried)).unwrap();
+    assert!(
+        matches!(&action, Action::Skip(why) if *why == reason),
+        "a carried approval launches no review: {action:?}"
+    );
+    assert!(store
+        .load()
+        .unwrap()
+        .entries
+        .get("PR-42")
+        .is_none_or(|entry| entry.attempts.is_empty()));
+
+    // Merge-only head C from A: main now edits a line inside the hunk context.
+    fixture::git(root, &["checkout", "--quiet", "main"]);
+    fixture::set_line(root, "a.txt", 7, "a line 7 — main edit near the PR hunk");
+    fixture::commit(root, "main: near the hunk");
+    fixture::publish_main(root);
+    fixture::git(root, &["checkout", "--quiet", "pr"]);
+    fixture::git(root, &["reset", "--quiet", "--hard", &approved]);
+    let changed = fixture::clean_merge(root);
+    assert_eq!(
+        fixture::git(
+            root,
+            &[
+                "rev-list",
+                "--count",
+                &format!("{approved}..{changed}"),
+                "--no-merges",
+                "--first-parent"
+            ]
+        ),
+        "0",
+        "C adds no commit of its own beyond the merge"
+    );
+    let refusal = fixture::consumer_coverage(root, &approved, &changed)
+        .expect_err("a changed PR diff does not carry");
+    // The refusal is the patch-id rule, not some unrelated failure.
+    let proof =
+        crate::gate::review_carryover::prove_carry_over(root, 42, "main", &approved, &changed);
+    assert!(
+        matches!(proof, Err(CarryOverRefusal::PatchChanged { .. })),
+        "{proof:?} ({refusal})"
+    );
+    let c = change_at(&changed);
+    assert_eq!(
+        probe_unneeded_with_coverage(&store, &c, coverage_of(&changed)).unwrap(),
+        None
+    );
+    let (action, _) = select_with_coverage(&store, &c, None, 2, coverage_of(&changed)).unwrap();
+    assert!(
+        matches!(&action, Action::Dispatch(attempt) if attempt.head == changed),
+        "a refused carry starts a fresh review of the new head: {action:?}"
+    );
+}
+
 // Approved A and landed B touch different lines of the same file. A clean
 // base merge must traverse watcher suppression and automatic train admission.
 // trace:STORY-2763 | ai:codex
@@ -1481,7 +1606,7 @@ fn story2763_watcher_overlapping_clean_merge_fast_train_and_strict_review() {
                 .is_some(),
             !strict
         );
-        let action = select_with_coverage(&store, &c, None, 2, coverage).unwrap();
+        let (action, _) = select_with_coverage(&store, &c, None, 2, coverage).unwrap();
         let verdict = fixture::approval(&approved);
         let policy = fixture::policy(&verdict);
         let site = carry::CarryOverSite::read_only(root, Some("main"));
@@ -1696,4 +1821,84 @@ fn stale_overlap_live_evidence_reads_project_policy() {
     )
     .unwrap();
     assert!(live.clean_stale_overlap(&c).is_err());
+}
+
+// trace:BUG-2725 | ai:codex
+#[test]
+fn bug_2725_ready_only_with_clean_merge_and_full_head_ci() {
+    let mut evidence = Fake::ready();
+    let mut c = change(2, false);
+    c.conflict = Some(false);
+    assert_eq!(
+        ready::evaluate(&c, &evidence).0,
+        Readiness::ReadyAfterUpdateBranch { behind: 2 }
+    );
+    evidence.landing.ci_base_freshness = crate::landing_policy::CiBaseFreshness::CleanMerge;
+    assert!(not_ready_with(&evidence, &c).contains("full-tier"));
+    c.gitlab = true;
+    assert_eq!(
+        ready::evaluate(&c, &evidence).0,
+        Readiness::ReadyAfterUpdateBranch { behind: 2 }
+    );
+    c.gitlab = false;
+    let rows = &mut evidence.ci.as_mut().unwrap().checks;
+    rows.push(check("ci-tier: fast", CheckOutcome::Passed));
+    for row in rows.iter_mut() {
+        row.run_id = Some("22".into());
+    }
+    for name in [CI_AGGREGATOR_CHECK, "ci-tier: full"] {
+        let mut other = check(name, CheckOutcome::Passed);
+        other.workflow_id = Some("other".into());
+        other.run_id = Some("99".into());
+        rows.push(other);
+    }
+    assert!(not_ready_with(&evidence, &c).contains("full-tier"));
+    let rows = &mut evidence.ci.as_mut().unwrap().checks;
+    rows.retain(|row| row.workflow_id.as_deref() == Some("ci") && row.name != "ci-tier: fast");
+    rows.push(check("ci-tier: full", CheckOutcome::Passed));
+    for row in rows {
+        row.run_id = Some("23".into());
+        row.run_attempt = Some(1);
+    }
+    for overlap in [true, false] {
+        c.overlap = Some(overlap);
+        c.conflict = Some(false);
+        let (decision, approval) = ready::evaluate(&c, &evidence);
+        assert_eq!(decision, Readiness::ReadyForTrain);
+        let wake = ready::wake_message("repo", &c, &decision, &approval.unwrap());
+        assert!(wake.body.contains("`aida pr train 7`"));
+        assert!(!wake.body.contains("aida pr ship"));
+        c.conflict = Some(true);
+        assert!(not_ready_with(&evidence, &c).contains("conflict"));
+    }
+    c.overlap = Some(true);
+    c.conflict = Some(false);
+    evidence.ci.as_mut().unwrap().checks[1].run_in_progress = true;
+    assert!(not_ready_with(&evidence, &c).contains("unsettled"));
+    evidence.ci.as_mut().unwrap().checks[1].run_in_progress = false;
+    evidence.landing.mode = crate::landing_policy::LandingMode::ReviewGated;
+    assert!(not_ready_with(&evidence, &c).contains("overlapping paths"));
+}
+
+// trace:STORY-2897 | ai:codex
+#[test]
+fn story_2897_s1b_covered_red_requires_fresh_base() {
+    let mut f = Fake::ready();
+    f.landing.mode = crate::landing_policy::LandingMode::ReviewGated;
+    f.ci.as_mut().unwrap().checks = vec![
+        check(crate::landing_policy::MERGE_HOLD_GATE, CheckOutcome::Passed),
+        check(CI_AGGREGATOR_CHECK, CheckOutcome::Failed),
+    ];
+    assert!(not_ready(&f, &change(0, false)).contains("CI failed"));
+    f.episode = Some((format!("{HEAD:040x}"), vec![CI_AGGREGATOR_CHECK.into()]));
+    assert_eq!(ready::evaluate(&change(0, false), &f).0, Readiness::Ready);
+    assert!(not_ready(&f, &change(1, false)).contains("full-tier CI"));
+    f.ci.as_mut()
+        .unwrap()
+        .checks
+        .push(check("other", CheckOutcome::Failed));
+    assert!(not_ready(&f, &change(0, false)).contains("CI failed"));
+    f.ci.as_mut().unwrap().checks.pop();
+    f.ci.as_mut().unwrap().checks[0].outcome = CheckOutcome::Pending;
+    assert!(not_ready(&f, &change(0, false)).contains("has not reported success"));
 }

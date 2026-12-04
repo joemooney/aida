@@ -14,7 +14,7 @@ use std::path::Path;
 /// The PR label that selects the full tier in the CI workflow.
 pub(crate) const FULL_LABEL: &str = "ci:full";
 const TIER_PREFIX: &str = "ci-tier: ";
-const FULL_MARKER: &str = "ci-tier: full";
+pub(crate) const FULL_MARKER: &str = "ci-tier: full";
 const AGGREGATE: &str = "Build (ubuntu-latest)";
 
 /// Where full-tier CI stands on one commit.
@@ -232,7 +232,8 @@ pub(crate) fn label_plan(view: &serde_json::Value) -> Result<LabelPlan, String> 
     let running = rollup.iter().any(|c| {
         let status = text(c, "status");
         (!status.is_empty() && status != "COMPLETED")
-            || matches!(text(c, "state").as_str(), "PENDING" | "EXPECTED")
+            || (text(c, "context") != "merge-hold-gate"
+                && matches!(text(c, "state").as_str(), "PENDING" | "EXPECTED"))
     });
     Ok(if running {
         LabelPlan::Leave
@@ -283,25 +284,31 @@ fn gh_pr(repo: &str, pr: u64, verb: &str, tail: &[&str]) -> Vec<String> {
     args
 }
 
-const VIEW_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+pub(crate) const FORGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+
+pub(crate) fn bounded(root: &Path, cli: &str, args: &[String]) -> Result<(bool, String), String> {
+    crate::merge_hold::run_forge_cli_stdout_bounded_with(root, cli, args, FORGE_TIMEOUT)
+}
 
 /// Start a full-tier CI run on PR `pr`'s current head through the `ci:full`
 /// label. `Ok(true)` when a label was edited; `Ok(false)` when the project has
 /// no GitHub forge to ask, or the head already has a run that an edit would
 /// cancel.
-pub(crate) fn request_full_ci(project_root: &Path, pr: u64) -> Result<bool, String> {
-    request_full_ci_with(
-        project_root,
-        pr,
-        |root, cli, args| {
-            crate::merge_hold::run_forge_cli_stdout_bounded_with(root, cli, args, VIEW_TIMEOUT)
-        },
-        crate::merge_hold::run_forge_cli,
-    )
+// trace:TASK-3900 | ai:codex
+pub(crate) fn request_full_ci(
+    project_root: &Path,
+    pr: u64,
+    edit_timeout: std::time::Duration,
+) -> Result<bool, String> {
+    request_full_ci_with(project_root, pr, bounded, |root, cli, args| {
+        crate::pr_train::before_train_forge_call("write full CI label")
+            .map_err(|e| format!("{e:#}"))?;
+        crate::merge_hold::run_forge_cli_stdout_bounded_with(root, cli, args, edit_timeout)
+    })
 }
 
 /// [`request_full_ci`] with the forge CLI injected: `view` returns stdout on
-/// success, `edit` returns stderr; both return stderr on failure.
+/// success, successful `edit` output is ignored; both return stderr on failure.
 pub(crate) fn request_full_ci_with(
     project_root: &Path,
     pr: u64,

@@ -377,7 +377,7 @@ fn bug_home_038_bwrap_import_quarantines_the_seat_branch() {
 
 /// A leased seat clone on `branch` with one committed change titled
 /// `subject` (hooks off); returns the clone and its tip.
-fn seat_with_commit(
+pub(super) fn seat_with_commit(
     fx: &Fixture,
     name: &str,
     id: &str,
@@ -775,6 +775,71 @@ pub(crate) fn seat_with_publication_pending(
         .save(&store)
         .unwrap();
     clone
+}
+
+// trace:BUG-2756 | ai:codex
+#[test]
+fn bug_2756_snapshot_warning_is_recorded_on_leased_spec() {
+    let fx = fixture();
+    let lane = "c0ffee002756";
+    // trace:TASK-3887 | ai:codex
+    let clone = seat_with_publication_pending(&fx, "snapshot-warning", lane, "feat");
+    let golden = "aida-cli-lib/src/tests/golden/cli_help_snapshot.txt";
+    std::fs::create_dir_all(clone.join(golden).parent().unwrap()).unwrap();
+    std::fs::write(clone.join(golden), "resolved help\n").unwrap();
+    git_ok(&clone, &["config", "user.name", "Seat"]);
+    git_ok(&clone, &["config", "user.email", "seat@example.com"]);
+    git_ok(&clone, &["add", golden]);
+    // Exercise the fixture commit without access to an operator's Git identity.
+    let commit = crate::test_git::git_command()
+        .current_dir(&clone)
+        .env_clear()
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .args([
+            "-c",
+            "user.useConfigOnly=true",
+            "commit",
+            "-qm",
+            "fixture golden",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        commit.status.success(),
+        "{}",
+        String::from_utf8_lossy(&commit.stderr)
+    );
+    let output = std::process::Command::new("python3")
+        .args([
+            "-c",
+            include_str!("../../../scripts/repair-generated.py"),
+            "HEAD",
+            "publish",
+        ])
+        .current_dir(&clone)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(75), "{stderr}");
+    assert!(stderr.contains("could not find `Cargo.toml`"), "{stderr}");
+    let warning =
+        crate::seat_clone::record_snapshot_warning(&fx.main, lane, &output.stderr).unwrap();
+    assert!(warning.contains("could not find `Cargo.toml`"));
+    let store = crate::lane_recovery::storage_for(&fx.main)
+        .unwrap()
+        .load()
+        .unwrap();
+    assert_eq!(
+        store
+            .get_requirement_by_spec_id("BUG-1")
+            .unwrap()
+            .comments
+            .last()
+            .unwrap()
+            .content,
+        warning
+    );
 }
 
 /// A commit step that must never run.
@@ -2599,6 +2664,9 @@ fn bug_2456_clone_rework_publishes_through_host_and_never_runs_seat_hooks() {
 }
 
 // trace:TASK-2902 | ai:codex
+// trace:TASK-3755 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1375.AC1 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1375.AC2 | ai:codex
 #[test]
 fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
     use crate::ship_from_seat::{post_exit_commit, PostExitCommit};
@@ -4974,6 +5042,7 @@ if '--write-ledger' in sys.argv:
             &[],
             &aida_core::exec_context::Environment::default(),
             false,
+            None,
         )
         .unwrap();
         if let Some(config) = original_config {
@@ -5009,6 +5078,7 @@ if '--write-ledger' in sys.argv:
                     &[],
                     &aida_core::exec_context::Environment::default(),
                     false,
+                    None,
                 )
                 .unwrap();
                 // The trusted overlay must hide, rather than repair or replace,
@@ -5314,6 +5384,7 @@ fn story_2710_cargo_backed_regeneration_disables_wrapper_and_uses_seat_target() 
         &[],
         &aida_core::exec_context::Environment::capture(),
         false,
+        None,
     )
     .unwrap_or_else(|e| panic!("cargo-backed regeneration: {e:#}"));
     assert_eq!(
@@ -5442,17 +5513,23 @@ fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
     }
     let fx = fixture();
     let id = "c0ffee265701";
-    let clone = leased_clone(&fx, "repair-retry", id);
+    let clone = seat_with_publication_pending(&fx, "repair-retry", id, "feat");
     std::fs::write(clone.join("README.md"), "seat change\n").unwrap();
     let before = commit_pending(&fx.main, &clone, "feat", "fix: seat (BUG-1)")
         .unwrap()
         .unwrap();
     publish_rework_merge(&fx.main, &clone, "feat", &before).unwrap();
     std::fs::write(fx.main.join("README.md"), "main change\n").unwrap();
+    // trace:BUG-2756 | ai:codex — real snapshot command fails without a Cargo manifest.
+    let golden = "aida-cli-lib/src/tests/golden/cli_help_snapshot.txt";
+    std::fs::create_dir_all(fx.main.join(golden).parent().unwrap()).unwrap();
+    std::fs::write(fx.main.join(golden), "main help\n").unwrap();
+    git_ok(&fx.main, &["add", golden]);
     git_ok(&fx.main, &["commit", "-qam", "main change"]);
     git_ok(&fx.main, &["push", "-q", "origin", "main"]);
-    prepare_rework_merge_fixture(&fx.main, &clone, "feat", false, 2657, "retry-lane").unwrap();
+    prepare_rework_merge_fixture(&fx.main, &clone, "feat", false, 2657, id).unwrap();
     std::fs::write(clone.join("README.md"), "resolved\n").unwrap();
+    git_ok(&clone, &["add", "README.md"]);
     let lease_path = crate::lease_path(&fx.main, id);
     let lease_before = std::fs::read(&lease_path).unwrap();
     let forge = crate::forge::fake::RecordingForge {
@@ -5463,7 +5540,10 @@ fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
         bundle: &test_bundle,
         commit: &|main, tree, branch, message| {
             commit_pending_with(main, tree, branch, message, &|_, _, _, _| {
-                (vec!["true".into()], Ok(()))
+                (
+                    vec!["cargo".into(), "check".into()],
+                    Err(anyhow::Error::new(crate::lane_job::RepairCompileFailure)),
+                )
             })
         },
         forge: &|_| Box::new(forge.clone()) as Box<dyn crate::forge::Forge>,
@@ -5491,6 +5571,27 @@ fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
         2
     );
     assert_eq!(git_ok(&fx.origin, &["rev-parse", "refs/heads/feat"]), tip);
+    assert_eq!(
+        git_ok(&fx.origin, &["show", &format!("feat:{golden}")]),
+        "main help"
+    );
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", "feat^1"]), before);
+    assert_eq!(
+        git_ok(&fx.origin, &["rev-parse", "feat^2"]),
+        git_ok(&fx.origin, &["rev-parse", "main"])
+    );
+    let store = crate::lane_recovery::storage_for(&fx.main)
+        .unwrap()
+        .load()
+        .unwrap();
+    assert!(store
+        .get_requirement_by_spec_id("BUG-1")
+        .unwrap()
+        .comments
+        .iter()
+        .any(|c| c.content.starts_with("snapshot regeneration failed: ")
+            && c.content.contains("cargo")
+            && c.content.ends_with("; CI will verify")));
     assert_eq!(forge.opened.lock().unwrap().len(), 1);
 }
 
@@ -6226,6 +6327,7 @@ fn run_refused_launch(
             child_grant: &grant,
             host_main: Some(&launch.fx.main),
         },
+        crate::lane_admission::Startup::reserve_pickup().unwrap(),
         attempt,
         None,
         None,
@@ -7002,4 +7104,109 @@ fn bug_2696_resume_and_drain_self_published_exits_set_done() {
             );
         }
     }
+}
+
+/// Commit MAIN's union driver, its attribute and a ratchet manifest, push
+/// them, and return a writer for the manifest's single test list.
+// trace:BUG-2784 | ai:claude
+#[cfg(target_os = "linux")]
+fn bug_2784_json_list_fixture(fx: &Fixture) -> impl Fn(&Path, &[&str]) {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    std::fs::create_dir_all(fx.main.join("scripts")).unwrap();
+    for file in [".gitattributes", "scripts/json-union-merge.py"] {
+        std::fs::copy(repo.join(file), fx.main.join(file)).unwrap();
+    }
+    let write = |tree: &Path, tests: &[&str]| {
+        let body = serde_json::json!({"groups": [{"filter": "f", "tests": tests}]});
+        let body = serde_json::to_string_pretty(&body).unwrap() + "\n";
+        std::fs::write(tree.join("scripts/ratchet-set.json"), body).unwrap();
+    };
+    write(&fx.main, &["a"]);
+    git_ok(&fx.main, &["add", "-A"]);
+    git_ok(&fx.main, &["commit", "-qm", "ratchet manifest"]);
+    git_ok(&fx.main, &["push", "-q", "origin", "main"]);
+    write
+}
+
+// Rework preparation runs the union driver from MAIN inside the commit
+// sandbox: disjoint ratchet additions merge, and no seat hook runs.
+// trace:BUG-2784 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2784_rework_unions_json_list_additions_in_sandbox_without_seat_hooks() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let write = bug_2784_json_list_fixture(&fx);
+    let id = "c0ffee278401";
+    let clone = seat_with_publication_pending(&fx, "ratchet-union", id, "feat");
+    write(&clone, &["a", "left"]);
+    let tip = commit_pending(&fx.main, &clone, "feat", "fix: seat (BUG-1)")
+        .unwrap()
+        .unwrap();
+    publish_rework_merge(&fx.main, &clone, "feat", &tip).unwrap();
+    write(&fx.main, &["a", "right"]);
+    git_ok(&fx.main, &["commit", "-qam", "main ratchet"]);
+    git_ok(&fx.main, &["push", "-q", "origin", "main"]);
+    let sentinel = fx.root.join("rework-hook-ran");
+    plant_hooks(&clone, &sentinel, &fx.root);
+    let body = format!("#!/bin/sh\necho \"$0\" >> '{}'\n", sentinel.display());
+    crate::test_exec::write_executable(&clone.join(".git/hooks/post-merge"), &body);
+    let conflicts =
+        prepare_rework_merge_fixture(&fx.main, &clone, "feat", false, 2784, id).unwrap();
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    let merged = std::fs::read_to_string(clone.join("scripts/ratchet-set.json")).unwrap();
+    assert!(
+        merged.contains("\"left\"") && merged.contains("\"right\""),
+        "{merged}"
+    );
+    assert!(!merged.contains("<<<<<<<"), "{merged}");
+    assert!(
+        !sentinel.exists(),
+        "a seat hook ran during the rework merge"
+    );
+}
+
+// The publication merge of a moved PR head uses the same driver.
+// trace:BUG-2784 | ai:claude
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2784_publication_merge_unions_json_list_additions() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let write = bug_2784_json_list_fixture(&fx);
+    let clone = seat_with_pending(&fx, "ratchet-publish", "c0ffee278402", "ratchet-publish");
+    write(&clone, &["a", "left"]);
+    test_commit(
+        &fx.main,
+        &clone,
+        "ratchet-publish",
+        "lane work (Refs BUG-1)",
+    )
+    .unwrap();
+    write(&fx.main, &["a", "right"]);
+    git_ok(&fx.main, &["commit", "-qam", "remote ratchet"]);
+    let remote = git_ok(&fx.main, &["rev-parse", "HEAD"]);
+    let message = "merge remote PR head (Refs BUG-1)";
+    let pinned =
+        crate::ship_from_seat::pending_commit_preflight(&fx.main, &clone, Some("BUG-1"), message)
+            .unwrap();
+    crate::seat_clone::merge_publication_head(
+        &fx.main,
+        &clone,
+        "ratchet-publish",
+        &remote,
+        message,
+        pinned.pinned,
+    )
+    .unwrap();
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^2"]), remote);
+    let merged = git_ok(&clone, &["show", "HEAD:scripts/ratchet-set.json"]);
+    assert!(
+        merged.contains("\"left\"") && merged.contains("\"right\""),
+        "{merged}"
+    );
 }

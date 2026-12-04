@@ -2709,6 +2709,7 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
             status,
             json,
             abandon,
+            sweep,
             prs,
             all_ready,
             dry_run,
@@ -2729,6 +2730,10 @@ pub(crate) fn handle_pr_command(cmd: &PrCommand) -> Result<()> {
             }
             if let Some(name) = abandon {
                 return crate::pr_train::abandon_journal(name);
+            }
+            // trace:BUG-2789 | ai:claude
+            if *sweep {
+                return crate::pr_train::sweep_journals(*dry_run);
             }
             // trace:STORY-2824 | ai:claude
             // trace:STORY-2824 | ai:codex

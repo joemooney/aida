@@ -830,23 +830,60 @@ pub(crate) fn single_merge_base(
 /// drivers or text conversion, binary content included.
 // trace:TASK-1960 | ai:claude
 pub(crate) fn patch_id(repo: &Path, from: &str, to: &str) -> Result<String, CarryOverRefusal> {
-    let diff = git_raw(
-        repo,
-        &[
-            "diff",
-            "--no-color",
-            "--no-ext-diff",
-            "--no-textconv",
-            "--no-renames",
-            "--no-relative",
-            "--full-index",
-            "--binary",
-            "--diff-algorithm=myers",
-            from,
-            to,
-            "--",
-        ],
-    )?;
+    patch_id_excluding(repo, from, to, &[])
+}
+
+/// [`patch_id`] with each of `exclude` (literal, top-level paths) left out
+/// of the diff: E2 covers a row-merged ledger by its row delta instead.
+// trace:TASK-3966 | ai:claude
+pub(crate) fn patch_id_excluding(
+    repo: &Path,
+    from: &str,
+    to: &str,
+    exclude: &[&str],
+) -> Result<String, CarryOverRefusal> {
+    patch_id_with(from, to, exclude, || {
+        let mut cmd = std::process::Command::new("git");
+        cmd.arg("-C").arg(repo);
+        cmd
+    })
+}
+
+pub(crate) fn patch_id_with(
+    from: &str,
+    to: &str,
+    exclude: &[&str],
+    git_command: impl Fn() -> std::process::Command,
+) -> Result<String, CarryOverRefusal> {
+    let exclude: Vec<String> = exclude
+        .iter()
+        .map(|p| format!(":(top,literal,exclude){p}"))
+        .collect();
+    // Config never reorders (or opens a file for) the evidence diff: an empty value
+    // makes Git fail to read '', so the order file is cancelled with /dev/null.
+    // trace:TASK-3874 | ai:claude
+    let mut args = vec![
+        "-c",
+        "diff.orderFile=/dev/null",
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--no-relative",
+        "--full-index",
+        "--binary",
+        "--diff-algorithm=myers",
+        from,
+        to,
+        "--",
+    ];
+    args.extend(exclude.iter().map(String::as_str));
+    let mut cmd = git_command();
+    cmd.args(args);
+    let diff = super::kernel_deps::local_output(cmd).map_err(|e| CarryOverRefusal::Git {
+        detail: format!("could not run git: {e}"),
+    })?;
     if !diff.status.success() {
         return Err(CarryOverRefusal::Git {
             detail: format!(
@@ -858,8 +895,8 @@ pub(crate) fn patch_id(repo: &Path, from: &str, to: &str) -> Result<String, Carr
     if diff.stdout.is_empty() {
         return Err(CarryOverRefusal::EmptyDiff);
     }
-    let mut cmd = std::process::Command::new("git");
-    cmd.arg("-C").arg(repo).args(["patch-id", "--verbatim"]);
+    let mut cmd = git_command();
+    cmd.args(["patch-id", "--verbatim"]);
     // trace:TASK-3792 | ai:claude
     let out = super::kernel_deps::local_output_fed(cmd, diff.stdout).map_err(|e| {
         CarryOverRefusal::Git {

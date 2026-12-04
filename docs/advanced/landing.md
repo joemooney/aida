@@ -95,35 +95,23 @@ Each watch call to git or the forge has a time limit, and so does the whole pass
 
 ## Two CI tiers on a pull request
 
+For ordinary pull requests under the default repository configuration:
+
 | Tier | Runs when | What it runs |
 | --- | --- | --- |
-| FAST | every push to a pull request | source guards and a workspace compile check |
-| FULL | the head is approved, or carries the `ci:full` label | the complete test shards, the same ones a train runs |
+| FAST | a push updates the PR head | source guards and a workspace compile check |
+| FULL | `ci:full` is added, or the PR opens or reopens with it | the complete test shards, the same ones a train runs |
 
-A push always runs FAST, including a push to a pull request that still carries
-`ci:full` from an earlier approval. The new head runs FULL only after it is
-approved again.
+A push runs FAST even when the PR carries `ci:full` from an earlier approval.
+A fresh approval requests FULL for the updated head.
 
 ## Full CI starts when a head is approved
 
-`aida review record <ID> --verdict approved --pr <N>` applies the `ci:full`
-label to the pull request after it records the verdict. GitHub starts a FULL
-run on the head that was approved.
-
-Any label change on a pull request cancels its CI run in flight, so the command
-changes labels only when that starts a run without losing one:
-
-- The label is absent: it is added.
-- The label is present from an earlier head and no check is running on the
-  current head: it is removed and added again, because adding a label that is
-  already there starts nothing.
-- A single full-tier run is verified completed and cancelled, with no checks
-  still running: the label is added, or removed and added again if present.
-- A check is still running on a labelled head, or an existing full-tier run
-  is successful, failed, or ambiguous: nothing changes. `aida pr train` asks
-  again for missing or red full-tier evidence on approved heads; only a
-  verified cancelled run qualifies for an automatic retry.
-<!-- trace:TASK-3105 | ai:codex -->
+<!-- trace:TASK-3282 | ai:codex -->
+Manual and review-watch approvals persist the reviewed SHA as a FULL request.
+The two-minute `approved-head-full-ci` job waits for that head’s FAST workflow to finish, then adds
+`ci:full` (removing it first if inherited). Removal triggers no workflow. Label-triggered
+FULL runs have their own per-PR concurrency group. The train can retry a missing or cancelled run.
 
 An advisor can start the same run by hand:
 
@@ -132,10 +120,10 @@ gh pr edit <N> --add-label ci:full
 ```
 
 FULL runs for different pull requests run at the same time, within the
-repository's Actions concurrency limits. Only a superseded run of the same
-pull request is cancelled.
+repository's Actions concurrency limits. Reapplying `ci:full` can supersede an earlier label-triggered FULL run
+on that PR. Its FAST run continues in a separate group.
 
-A change to any other label (a merge hold, for example) starts a run in which
+Adding any other label (a merge hold, for example) starts a run in which
 every job is skipped. That run is ignored: it does not replace the FAST or FULL
 run on the head, and a head that carries only such a run has no CI result.
 
@@ -162,6 +150,42 @@ named on the command line that is left out makes the command exit non-zero.
 The train still runs its own CI on the combined result before it merges. The
 full run on each head removes the failures a single PR would cause by itself;
 the train's run catches the ones that appear only when PRs are combined.
+
+Before that run, the train regenerates the showcase search data
+(`docs/showcase/search-data.js`) and the store-writer inventory
+(`scripts/store-writers.toml`) at its tip when two or more of its PRs touch
+their inputs. Each generator runs from the base branch's copy, never a PR's:
+when a PR changes a generator, the train does not regenerate that file. It
+runs twice in an offline sandbox that sees only a scratch checkout of the tip
+and the system toolchain (no home directory), and the second run must change
+nothing. A changed output becomes one
+`[AI:aida-train] chore(train): regenerate generated files` commit after the
+last PR's commit. That commit changes only those files, records each file's
+hashes and command in its trailers and in the train PR's
+`aida-train-regenerated:` block, and completes no spec. In the inventory,
+existing rows must stay as reviewed and new rows must start `blocked`.
+When a check fails, or the protected-path configuration cannot be read, the
+train is left as built and its PR body gives the reason on an
+`aida-train-regeneration-refused:` line. Commits that land
+before the tip can carry stale generated files; only the tip is tested.
+<!-- trace:TASK-3963 | ai:claude -->
+
+Two PRs that each change different rows of the store-writer inventory no
+longer eject each other. When git cannot stack a PR, or its diff changes
+when stacked, and the PR also changes code outside the generated files (but
+not the inventory's generator), the train merges the inventory row by row.
+It takes each row the PR changed (keyed by `id`, or `operation` for a
+mediated route) and keeps every other row from the train so far, in the
+order the generator writes them: writer and operation rows sorted by `id`,
+mediated routes in the train's order. The PR's
+approval then covers its row changes and its diff outside the inventory,
+and both must be unchanged when stacked. A row that an earlier PR or main
+also changed still ejects the PR, as does any other conflict. When the
+inventory is protected, or the protected-path configuration cannot be read,
+the train does not merge it. Regeneration may not delete a reviewed row,
+change a reviewed `operation` policy field, add a mediated route or change
+the inventory's `version`.
+<!-- trace:TASK-3966 | ai:claude -->
 
 ## Overriding the check
 

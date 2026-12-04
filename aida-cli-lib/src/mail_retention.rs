@@ -152,6 +152,7 @@ pub(crate) fn failed_step_refusal(tree: &Path, failure: String) -> RetentionRefu
         checkout: tree.to_path_buf(),
         reason: failure,
         needs_activation: false,
+        transient_admission: false,
         retained_dir: None,
     }
 }
@@ -270,12 +271,13 @@ pub(crate) fn prune_removed_sources(
         .map(|source| {
             let outcome = if source.locked && !include_locked {
                 PruneOutcome::KeptLocked
-            } else if dry_run {
-                PruneOutcome::Dropped
             } else {
-                match crate::session_reap::clear_missing_worktree_registration(
+                match aida_core::worktree_registration::inspect_missing_registration(
                     project_root,
                     &source.path,
+                    None,
+                    dry_run,
+                    include_locked,
                     || {},
                     || {},
                 ) {
@@ -302,6 +304,7 @@ mod tests {
             checkout: "/w".into(),
             reason: "the mailbox holds mail".into(),
             needs_activation,
+            transient_admission: false,
             retained_dir: Some("/anchor/retained/k/3".into()),
         }
     }

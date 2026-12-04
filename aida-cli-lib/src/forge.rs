@@ -36,6 +36,8 @@ use std::process::Command;
 mod commit_ci;
 #[path = "forge_throughput.rs"]
 mod throughput;
+#[path = "forge_tier_runs.rs"]
+pub(crate) mod tier_runs;
 pub(crate) use commit_ci::*;
 
 /// One CI job as [`Forge::run_job_report`] reads it; the log is an error
@@ -912,6 +914,15 @@ pub trait Forge {
     /// Health scans must not silently turn a failed listing into an empty backlog.
     fn landing_open_changes(&self) -> Result<Vec<ChangeRef>> {
         anyhow::bail!("open-change health inventory unavailable for this forge")
+    }
+
+    /// When each change opened since `since` was created, by number.
+    // trace:STORY-3143 | ai:claude
+    fn landing_opened_since(
+        &self,
+        _since: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Vec<(u64, chrono::DateTime<chrono::Utc>)>> {
+        anyhow::bail!("change creation times unavailable for this forge")
     }
 
     /// Historical requested changes or failed FULL CI runs before landing.
@@ -1872,6 +1883,116 @@ pub fn resolve_forge_kind(project_root: &Path) -> ForgeKind {
         .unwrap_or(ForgeKind::None)
 }
 
+// trace:TASK-3847 | ai:codex
+pub(crate) const CORE_BUDGET_CATEGORY: &str = "github-core-budget";
+
+// GitHub reports account totals; the local call log attributes them to pollers.
+// trace:BUG-2735 | ai:claude
+fn describe_core_budget(body: &[u8]) -> Option<(String, bool)> {
+    let value: serde_json::Value = serde_json::from_slice(body).ok()?;
+    let core = value.pointer("/resources/core")?;
+    let limit = core["limit"].as_u64()?;
+    let remaining = core["remaining"].as_u64()?;
+    if limit == 0 || remaining > limit {
+        return None;
+    }
+    let reset = chrono::DateTime::from_timestamp(core["reset"].as_i64()?, 0)?;
+    let low = u128::from(remaining) * 5 < u128::from(limit);
+    let warning = if low { " WARNING: below 20%." } else { "" };
+    let top = crate::forge_calls::describe_top_consumers(chrono::Utc::now().timestamp());
+    Some((
+        format!("GitHub core REST budget: {remaining}/{limit} remaining, resets {reset}.{warning} {top}"),
+        low,
+    ))
+}
+
+// trace:TASK-3847 | ai:codex
+pub(crate) fn github_core_budget(root: &Path) -> Option<(String, bool)> {
+    github_core_budget_with_cache(root, true)
+}
+
+// trace:STORY-3095 | ai:codex
+pub(crate) fn github_core_budget_uncached(root: &Path) -> Option<(String, bool)> {
+    github_core_budget_with_cache(root, false)
+}
+
+fn github_core_budget_with_cache(root: &Path, cache: bool) -> Option<(String, bool)> {
+    use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
+    use crate::review_watch::forge::{main_root, Repository};
+    use std::time::Duration;
+
+    // Use the same main-repository identity and host pin as land discovery.
+    // trace:TASK-3852 | ai:codex
+    // trace:TASK-3854 | ai:codex
+    crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(5), || {
+        let root = main_root(root).ok()?;
+        let repo = Repository::load(&root).ok()?;
+        repo.github_slug()?;
+        let reading = (|| {
+            let gh_bin = std::path::absolute(crate::kernel::resolve_gh_binary_for_probe()?).ok()?;
+            let mut command = Command::new(gh_bin);
+            repo.pin_command(&mut command);
+            command
+                .current_dir(&root)
+                .args(["api", "rate_limit"])
+                .stdin(std::process::Stdio::null());
+            if cache {
+                command.args(["--cache", "60s"]);
+            }
+            let remaining = crate::forge_lookup::forge_lookup_deadline()?
+                .checked_duration_since(std::time::Instant::now())?;
+            let BoundedCommandOutput::Completed(out) =
+                command_output_with_timeout_capped(command, remaining, 65536)
+            else {
+                return None;
+            };
+            if !out.status.success() {
+                return None;
+            }
+            describe_core_budget(&out.stdout)
+        })();
+        Some(reading.unwrap_or_else(|| {
+            (
+                format!(
+                    "GitHub core REST budget: unknown. {}",
+                    crate::forge_calls::describe_top_consumers(chrono::Utc::now().timestamp())
+                ),
+                false,
+            )
+        }))
+    })
+}
+
+#[test]
+fn task_3847_cached_rate_limit_report() {
+    for (remaining, low) in [(0, true), (999, true), (1000, false), (5000, false)] {
+        let fake = serde_json::json!({"resources":{"core":{"remaining":remaining,"limit":5000,"reset":3600}}});
+        let (summary, warning) = describe_core_budget(fake.to_string().as_bytes()).unwrap();
+        assert_eq!(warning, low);
+        assert_eq!(summary.contains("WARNING"), low);
+        assert!(summary.contains(&format!("{remaining}/5000")));
+        assert!(summary.contains("1970-01-01 01:00:00 UTC"));
+        assert!(summary.contains("Top consumers in the last hour: "));
+    }
+    assert!(describe_core_budget(b"{}").is_none());
+}
+
+// A low fake budget names the poller that recorded the most calls this hour.
+// trace:BUG-2735 | ai:claude
+#[test]
+fn bug2735_doctor_budget_names_top_consumers() {
+    let log = crate::forge_calls::log_path().unwrap();
+    let now = chrono::Utc::now().timestamp();
+    for at in [now - 30, now - 20, now - 10, now - 7200] {
+        crate::forge_calls::append(&log, at, "bug2735-poller").unwrap();
+    }
+    let fake = serde_json::json!({"resources":{"core":{"remaining":12,"limit":5000,"reset":3600}}});
+    let (summary, low) = describe_core_budget(fake.to_string().as_bytes()).unwrap();
+    assert!(low, "{summary}");
+    assert!(summary.contains("12/5000 remaining"), "{summary}");
+    assert!(summary.contains("bug2735-poller 3"), "{summary}");
+}
+
 /// [`resolve_forge_kind`]'s answer for a read-only report: a stale pure-git
 /// config still resolves to the origin forge, but the config is not repaired.
 // trace:STORY-2824 | ai:claude
@@ -2093,7 +2214,12 @@ pub(crate) fn required_checks_from_output(
     Ok(rows.into_iter().map(|r| r.name).collect())
 }
 
+/// Ceiling on one `gh` write fed on stdin (a review comment), when no tighter
+/// forge deadline is in scope. trace:STORY-3120 | ai:claude
+const GH_POST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
 pub struct GitHubForge {
+    metadata_repo: Option<String>,
     project_root: PathBuf,
 }
 
@@ -2155,11 +2281,20 @@ impl GitHubForge {
         let args: Vec<String> = github_merge_argv(c.id, opts);
         let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
         let project_root = self.project_root.clone();
-        let out = crate::network_retry::run_with_retry_checked(
+        // Retry sleeps are neither local gate work nor GitHub transport time.
+        // trace:BUG-2584 | ai:codex
+        let _retry = train
+            .as_ref()
+            .map(|_| crate::pr_train::timing::phase("merge retry overhead"));
+        let out = crate::network_retry::retry_output(
             &format!("gh pr merge {}", c.id),
             &cfg,
             sink,
+            None,
             || {
+                let _gate = train
+                    .as_ref()
+                    .map(|_| crate::pr_train::timing::phase("final gate re-check"));
                 // trace:BUG-b6b1278890774ef993d2ebc327862470-179 | ai:codex
                 if let Some(context) = train.as_deref_mut() {
                     if let Some(reason) =
@@ -2181,7 +2316,10 @@ impl GitHubForge {
                 let mut cmd = Command::new("gh");
                 cmd.current_dir(&project_root)
                     .args(args.iter().map(String::as_str));
-                Ok(cmd)
+                let _phase = train
+                    .as_ref()
+                    .map(|_| crate::pr_train::timing::phase("forge merge call"));
+                cmd.output_retrying_etxtbsy()
             },
         )
         .context("could not invoke `gh pr merge`")?;
@@ -2198,9 +2336,21 @@ impl GitHubForge {
         })
     }
 
+    // trace:TASK-3862 | ai:codex
+    pub(crate) fn for_review(root: &Path) -> Result<Self> {
+        let pin = crate::merge_hold::resolve_pinned_repo(root, ForgeKind::GitHub)
+            .map_err(anyhow::Error::msg)?
+            .context("missing origin")?;
+        Ok(Self {
+            metadata_repo: Some(pin.repo_arg()),
+            ..Self::new(root)
+        })
+    }
+
     pub fn new(project_root: &Path) -> Self {
         Self {
             project_root: project_root.to_path_buf(),
+            metadata_repo: None,
         }
     }
 
@@ -2277,6 +2427,40 @@ impl GitHubForge {
             .context("could not invoke `gh` — is the GitHub CLI installed?")
     }
 
+    /// [`Self::gh`] with `input` as its stdin, read from an unlinked temp
+    /// file so no writer can block. It runs under the scoped forge deadline,
+    /// capped at [`GH_POST_TIMEOUT`], with its process group killed at the
+    /// bound: a hung `gh` never blocks the caller.
+    // trace:STORY-3120 | ai:claude
+    fn gh_stdin(&self, args: &[&str], input: &str) -> Result<std::process::Output> {
+        use crate::bounded_process::BoundedCommandOutput as Bounded;
+        use std::io::{Seek, Write};
+        crate::pr_train::before_train_forge_call("GitHub command")?;
+        let gh = crate::resolve_forge_cli(ForgeKind::GitHub).ok_or_else(|| {
+            anyhow::anyhow!("could not invoke `gh` — is the GitHub CLI installed?")
+        })?;
+        let mut body = tempfile::tempfile().context("stage `gh` stdin")?;
+        body.write_all(input.as_bytes())
+            .and_then(|()| body.rewind())
+            .context("stage `gh` stdin")?;
+        let timeout = crate::forge_lookup::remaining_call_budget(GH_POST_TIMEOUT)
+            .context("forge deadline expired before `gh` ran")?;
+        let mut cmd = Command::new(&gh);
+        cmd.current_dir(&self.project_root).args(args).stdin(body);
+        // The spawn errno (ENOENT, EACCES) stays in the error chain.
+        let run = crate::bounded_process::command_output_with_timeout_io(cmd, timeout)
+            .with_context(|| format!("could not invoke `gh` at {}", gh.display()))?;
+        match run {
+            Bounded::Completed(out) => Ok(out),
+            Bounded::TimedOut => {
+                anyhow::bail!("`gh` timed out after {:.1}s", timeout.as_secs_f32())
+            }
+            Bounded::SpawnFailed => {
+                anyhow::bail!("could not invoke `gh` — is the GitHub CLI installed?")
+            }
+        }
+    }
+
     // trace:BUG-2492 | ai:codex — retain hold labels for coarse pending classification.
     fn ci_probe_evidence(&self, branch: &str) -> CiProbeEvidence {
         let out = self.gh(&[
@@ -2313,6 +2497,105 @@ impl GitHubForge {
     }
 }
 
+// Resolve a repository-qualified route for interactive GitHub watchers.
+fn watcher_repo(root: &Path, gh: &Path) -> Option<String> {
+    if let Ok(repo) = aida_core::exec_context::Environment::capture().var("GH_REPO") {
+        if !repo.is_empty() {
+            return Some(repo.to_owned());
+        }
+    }
+    // Let gh select its base repository and print its URL. With several
+    // remotes and no default set, gh's resolution may issue a GraphQL
+    // repo-network query; that does not draw on the core REST budget.
+    // trace:BUG-2735 | ai:claude
+    let mut cmd = Command::new(gh);
+    cmd.current_dir(root).args(["browse", "--no-browser"]);
+    let out = crate::forge_lookup::deadline_output(cmd, Command::output_retrying_etxtbsy).ok()?;
+    let url = std::str::from_utf8(&out.stdout)
+        .ok()?
+        .trim()
+        .strip_prefix("https://")?;
+    out.status.success().then(|| url.to_owned())
+}
+
+pub(crate) fn watcher_command(root: &Path) -> Option<impl Fn() -> Command + '_> {
+    let (gh, repo) =
+        crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(5), || {
+            let gh = crate::resolve_gh_binary()?;
+            let repo = watcher_repo(root, gh.as_ref())?;
+            Some((gh, repo))
+        })?;
+    Some(move || {
+        let mut command = Command::new(&gh);
+        command.current_dir(root);
+        if let [host, _, _] = repo.split('/').collect::<Vec<_>>().as_slice() {
+            command.env("GH_HOST", host);
+        }
+        command.env("GH_REPO", &repo);
+        command
+    })
+}
+
+/// gh caches the authenticated GET across processes for one minute. A missing
+/// budget observation preserves the poller's existing forge error handling.
+/// Apply only at watcher boundaries so a train can still read exact-head CI.
+// trace:BUG-2735 | ai:codex
+pub(crate) fn watcher_backoff(
+    root: &Path,
+    kind: ForgeKind,
+    pinned: Option<&crate::review_watch::forge::Repository>,
+) -> Option<String> {
+    watcher_api_backoff(root, kind, || {
+        if let Some(repo) = pinned {
+            let mut command = Command::new("gh"); // Repository::discover uses PATH directly.
+            repo.pin_command(&mut command);
+            Some(command)
+        } else {
+            Some(watcher_command(root)?())
+        }
+    })
+}
+
+pub(crate) fn main_watch_backoff(root: &Path, kind: ForgeKind) -> Option<String> {
+    // Main watch uses gh api on the configured API host.
+    watcher_api_backoff(root, kind, || crate::resolve_gh_binary().map(Command::new))
+}
+
+pub(crate) fn watcher_api_backoff(
+    root: &Path,
+    kind: ForgeKind,
+    prepare: impl FnOnce() -> Option<Command>,
+) -> Option<String> {
+    use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
+    if kind != ForgeKind::GitHub {
+        return None;
+    }
+    let out =
+        crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(5), || {
+            let mut command = prepare()?;
+            command
+                .current_dir(root)
+                .args(["api", "rate_limit", "--cache", "60s"])
+                .stdin(std::process::Stdio::null());
+            let remaining = crate::forge_lookup::forge_lookup_deadline()?
+                .checked_duration_since(std::time::Instant::now())?;
+            match command_output_with_timeout_capped(command, remaining, 65536) {
+                BoundedCommandOutput::Completed(out) => Some(out),
+                _ => None,
+            }
+        })?;
+    if !out.status.success() {
+        return None;
+    }
+    let value: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+    let core = value.pointer("/resources/core")?;
+    let limit = core.get("limit")?.as_u64()?;
+    let remaining = core.get("remaining")?.as_u64()?;
+    (u128::from(remaining) * 5 < u128::from(limit)).then(|| format!(
+        "backing off: GitHub core budget {remaining}/{limit} remaining (below 20%); reserving requests for train CI"
+    ))
+}
+
 // trace:BUG-2690 | ai:codex
 fn landing_github_call(
     root: &Path,
@@ -2327,7 +2610,8 @@ fn landing_github_call(
         .current_dir(root)
         .stdin(std::process::Stdio::null());
     repo.pin_command(&mut command);
-    match command_output_with_timeout_capped(command, std::time::Duration::from_secs(10), CAP) {
+    let timeout = crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(10))?;
+    match command_output_with_timeout_capped(command, timeout, CAP) {
         BoundedCommandOutput::Completed(out)
             if out.stdout.len() as u64 <= CAP && out.stderr.len() as u64 <= CAP =>
         {
@@ -2465,12 +2749,14 @@ pub(crate) fn github_open_changes_detailed(
             "--repo",
             slug,
             "--json",
-            "number,title,headRefOid,headRefName,baseRefName,isDraft,labels,statusCheckRollup,updatedAt",
+            // `mergeable` names conflicts for landing-drought. trace:STORY-3131 | ai:claude
+            "number,title,headRefOid,headRefName,baseRefName,isDraft,labels,mergeable,statusCheckRollup,updatedAt",
         ])
         .current_dir(root)
         .stdin(std::process::Stdio::null());
     pin(&mut command);
-    let out = crate::command_output_with_timeout(command, std::time::Duration::from_secs(60))
+    let timeout = crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(60))?;
+    let out = crate::command_output_with_timeout(command, timeout)
         .context("the forge listing of open changes failed to run or timed out")?;
     anyhow::ensure!(
         out.status.success(),
@@ -2493,7 +2779,8 @@ impl GitHubForge {
         let gh = crate::resolve_forge_cli(ForgeKind::GitHub).ok_or_else(|| {
             anyhow::anyhow!("could not invoke `gh` — is the GitHub CLI installed?")
         })?;
-        let mut api = |endpoint: &str| commit_ci_api(&gh, &self.project_root, endpoint);
+        let mut api =
+            |endpoint: &str| commit_ci_api_read(&gh, &self.project_root, endpoint, verify_jobs);
         // `gh api` fills `{owner}/{repo}` from this checkout's repository.
         github_checks_with_attempts("{owner}/{repo}", sha, &mut api, verify_jobs)
     }
@@ -2520,6 +2807,35 @@ impl Forge for GitHubForge {
         Ok(String::from_utf8(out.stdout)?)
     }
 
+    // trace:STORY-3143 | ai:claude
+    fn landing_opened_since(
+        &self,
+        since: chrono::DateTime<chrono::Utc>,
+    ) -> Result<Vec<(u64, chrono::DateTime<chrono::Utc>)>> {
+        let search = format!("created:>={}", since.format("%Y-%m-%d"));
+        let out = self.landing_gh(&[
+            "pr",
+            "list",
+            "--state",
+            "all",
+            "--limit",
+            "1000",
+            "--search",
+            &search,
+            "--json",
+            "number,createdAt",
+        ])?;
+        anyhow::ensure!(out.status.success(), "PR creation-time listing failed");
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)?;
+        Ok(rows
+            .iter()
+            .filter_map(|r| {
+                let at = chrono::DateTime::parse_from_rfc3339(r["createdAt"].as_str()?).ok()?;
+                Some((r["number"].as_u64()?, at.with_timezone(&chrono::Utc)))
+            })
+            .collect())
+    }
+
     // trace:STORY-2849 | ai:codex
     fn landing_open_changes(&self) -> Result<Vec<ChangeRef>> {
         let out = self.landing_gh(&[
@@ -2530,7 +2846,8 @@ impl Forge for GitHubForge {
             "--limit",
             "1000",
             "--json",
-            "number,url,headRefName,baseRefName",
+            // trace:STORY-3143 | ai:claude
+            "number,url,headRefName,baseRefName,title",
         ])?;
         anyhow::ensure!(out.status.success(), "open PR inventory failed");
         let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)?;
@@ -2553,7 +2870,7 @@ impl Forge for GitHubForge {
                         .as_str()
                         .ok_or_else(|| anyhow::anyhow!("missing PR base"))?
                         .into(),
-                    title: None,
+                    title: v["title"].as_str().map(Into::into),
                 })
             })
             .collect()
@@ -2735,7 +3052,7 @@ impl Forge for GitHubForge {
     }
     // trace:STORY-1166 | ai:claude
     fn ci_progress_snapshot(&self, branch: &str) -> String {
-        crate::ci_rollup_json_for_branch(branch)
+        crate::ci_rollup_json_for_branch(&self.project_root, branch)
     }
 
     fn supports_delegated_review(&self) -> bool {
@@ -3069,6 +3386,9 @@ impl Forge for GitHubForge {
                     "--json",
                     "state,title,author,mergedAt,baseRefName,headRefName,headRefOid,isCrossRepository,headRepository,isDraft",
                 ]);
+                if let Some(repo) = &self.metadata_repo {
+                    c.env_remove("GH_REPO").args(["-R", repo]);
+                }
                 crate::forge_lookup::deadline_output(
                     c,
                     crate::process_retry::command_output_retrying_etxtbsy,
@@ -3100,7 +3420,7 @@ impl Forge for GitHubForge {
         let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
         let label = format!("gh pr view {id} --json commits");
         let project_root = self.project_root.clone();
-        let out = crate::network_retry::run_with_retry(&label, &cfg, sink, || {
+        let out = crate::network_retry::retry_output(&label, &cfg, sink, None, || {
             let mut c = Command::new(&gh);
             c.current_dir(&project_root).args([
                 "pr",
@@ -3111,7 +3431,7 @@ impl Forge for GitHubForge {
                 "-q",
                 ".commits[].messageHeadline",
             ]);
-            c
+            c.output_at_launch(crate::forge_calls::record)
         })
         .context("could not invoke `gh pr view`")?;
         anyhow::ensure!(
@@ -3150,7 +3470,7 @@ impl Forge for GitHubForge {
         let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
         let label = format!("gh pr view {id} --json reviewDecision");
         let project_root = self.project_root.clone();
-        let out = crate::network_retry::run_with_retry(&label, &cfg, sink, || {
+        let out = crate::network_retry::retry_output(&label, &cfg, sink, None, || {
             let mut c = Command::new(&gh);
             c.current_dir(&project_root).args([
                 "pr",
@@ -3159,7 +3479,7 @@ impl Forge for GitHubForge {
                 "--json",
                 "reviewDecision,latestReviews",
             ]);
-            c
+            c.output_at_launch(crate::forge_calls::record)
         })
         .context("could not invoke `gh pr view`")?;
         anyhow::ensure!(
@@ -3394,8 +3714,18 @@ impl Forge for GitHubForge {
     }
 
     fn comment(&self, c: &ChangeRef, body: &str) -> Result<()> {
-        let out = self.gh(&["pr", "comment", &c.id.to_string(), "--body", body])?;
-        anyhow::ensure!(out.status.success(), "gh pr comment failed for #{}", c.id);
+        let id = c.id.to_string();
+        // The body goes on stdin: a large review in argv fails with E2BIG.
+        let mut args = vec!["pr", "comment", &id, "--body-file", "-"];
+        // A pinned client posts to the repository it read. trace:STORY-3120 | ai:claude
+        args.extend(self.metadata_repo.iter().flat_map(|r| ["-R", r.as_str()]));
+        let out = self.gh_stdin(&args, body)?;
+        anyhow::ensure!(
+            out.status.success(),
+            "gh pr comment failed for #{}: {}",
+            c.id,
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
         Ok(())
     }
 
@@ -5747,6 +6077,7 @@ pub(crate) fn commit_ci_api_tail(
     let mut child = command
         .spawn()
         .with_context(|| format!("`{} api {endpoint}` failed to spawn", cli.display()))?;
+    crate::forge_calls::record_command(&command);
     let mut stdout = child.stdout.take().context("no stdout pipe")?;
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -5802,6 +6133,28 @@ pub(crate) fn commit_ci_api_tail(
 /// a spawn failure, timeout or non-zero exit is an `Err`.
 // trace:STORY-1689 | ai:claude
 fn commit_ci_api(cli: &Path, root: &Path, endpoint: &str) -> Result<Vec<u8>> {
+    commit_ci_api_read(cli, root, endpoint, false)
+}
+
+// trace:TASK-3859 | ai:codex
+#[derive(Debug)]
+pub(crate) struct WatchAuthenticationFailed;
+
+impl std::fmt::Display for WatchAuthenticationFailed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(
+            "GitHub CLI authentication failed while reading commit CI; refresh gh credentials",
+        )
+    }
+}
+impl std::error::Error for WatchAuthenticationFailed {}
+
+fn commit_ci_api_read(
+    cli: &Path,
+    root: &Path,
+    endpoint: &str,
+    watch_github: bool,
+) -> Result<Vec<u8>> {
     // The verified train gate reads check-run pages and commit statuses here,
     // independently of the ordinary PR checks runner. Each request needs its
     // own durable checkpoint. Outside an active train this is a no-op.
@@ -5819,6 +6172,22 @@ fn commit_ci_api(cli: &Path, root: &Path, endpoint: &str) -> Result<Vec<u8>> {
                 cli.display()
             )
         })?;
+    if watch_github && !out.status.success() {
+        let diagnostic = String::from_utf8_lossy(&out.stderr).to_ascii_lowercase();
+        if out.status.code() == Some(4)
+            || [
+                "http 401",
+                "bad credentials",
+                "to get started with github cli",
+                "gh_token environment variable",
+                "authentication required",
+            ]
+            .iter()
+            .any(|marker| diagnostic.contains(marker))
+        {
+            return Err(WatchAuthenticationFailed.into());
+        }
+    }
     anyhow::ensure!(
         out.status.success(),
         "`{} api {endpoint}` failed ({}): {}",
@@ -6783,24 +7152,46 @@ mod fast_gate_tests;
 /// must pin this HEAD. A capped history is unknown, never deletion authority.
 // trace:TASK-1222 | ai:codex
 pub(crate) fn observe_gc_branch_closed(root: &Path, branch: &str, head: &str) -> Observed<bool> {
+    observe_terminal_branch(root, branch, head, false).map(|tip| tip.matched)
+}
+
+/// Result of an exact-tip terminal lookup: whether a qualifying row pins the
+/// tip, and the PR/MR number of that row when the forge reported one.
+// trace:STORY-3059 | ai:claude
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct TerminalTip {
+    pub(crate) matched: bool,
+    pub(crate) number: Option<u64>,
+}
+
+// trace:STORY-3059 | ai:codex
+pub(crate) fn observe_terminal_branch(
+    root: &Path,
+    branch: &str,
+    head: &str,
+    unmerged_only: bool,
+) -> Observed<TerminalTip> {
     let kind = resolve_forge_kind(root);
     let Some(binary) = crate::resolve_forge_cli(kind) else {
         return Observed::Transient("forge CLI unavailable".into());
     };
     let mut cmd = forge_read_command(&binary);
     cmd.current_dir(root).stdin(std::process::Stdio::null());
-    match kind {
-        ForgeKind::GitHub if gc_reviewer_pr_number(branch).is_some() => {
+    let reviewer = (!unmerged_only)
+        .then(|| gc_reviewer_pr_number(branch))
+        .flatten();
+    match (kind, reviewer) {
+        (ForgeKind::GitHub, Some(number)) => {
             // Reviewer checkouts use a local alias, not the forge head ref.
             cmd.args([
                 "pr",
                 "view",
-                &gc_reviewer_pr_number(branch).unwrap().to_string(),
+                &number.to_string(),
                 "--json",
                 "number,state,headRefName,headRefOid,isCrossRepository",
             ]);
         }
-        ForgeKind::GitHub => {
+        (ForgeKind::GitHub, None) => {
             cmd.args([
                 "pr",
                 "list",
@@ -6811,10 +7202,10 @@ pub(crate) fn observe_gc_branch_closed(root: &Path, branch: &str, head: &str) ->
                 "--limit",
                 "100",
                 "--json",
-                "state,headRefName,headRefOid,isCrossRepository",
+                "number,state,headRefName,headRefOid,isCrossRepository",
             ]);
         }
-        ForgeKind::GitLab => {
+        (ForgeKind::GitLab, _) => {
             cmd.args([
                 "api",
                 "-X",
@@ -6828,7 +7219,12 @@ pub(crate) fn observe_gc_branch_closed(root: &Path, branch: &str, head: &str) ->
                 "per_page=100",
             ]);
         }
-        ForgeKind::None => return Observed::Known(false),
+        (ForgeKind::None, _) => {
+            return Observed::Known(TerminalTip {
+                matched: false,
+                number: None,
+            })
+        }
     }
     let Some(out) = crate::command_output_with_timeout(cmd, std::time::Duration::from_secs(15))
     else {
@@ -6840,9 +7236,14 @@ pub(crate) fn observe_gc_branch_closed(root: &Path, branch: &str, head: &str) ->
             String::from_utf8_lossy(&out.stderr)
         ));
     }
-    let closed = match (kind, gc_reviewer_pr_number(branch)) {
-        (ForgeKind::GitHub, Some(number)) => parse_gc_reviewer_pr_closed(&out.stdout, number, head),
-        _ => parse_gc_branch_closed(&out.stdout, kind, branch, head),
+    let closed = match (kind, reviewer) {
+        (ForgeKind::GitHub, Some(number)) => parse_gc_reviewer_pr_closed(&out.stdout, number, head)
+            .map(|matched| TerminalTip {
+                matched,
+                number: Some(number),
+            }),
+        _ if unmerged_only => parse_terminal_branch(&out.stdout, kind, branch, head, true),
+        _ => parse_terminal_branch(&out.stdout, kind, branch, head, false),
     };
     match closed {
         Some(value) => Observed::Known(value),
@@ -6876,11 +7277,23 @@ fn parse_gc_reviewer_pr_closed(body: &[u8], number: u64, head: &str) -> Option<b
 
 // trace:TASK-1222 | ai:codex
 fn parse_gc_branch_closed(body: &[u8], kind: ForgeKind, branch: &str, head: &str) -> Option<bool> {
+    parse_terminal_branch(body, kind, branch, head, false).map(|tip| tip.matched)
+}
+
+// trace:STORY-3059 | ai:codex
+fn parse_terminal_branch(
+    body: &[u8],
+    kind: ForgeKind,
+    branch: &str,
+    head: &str,
+    unmerged_only: bool,
+) -> Option<TerminalTip> {
     let rows: Vec<serde_json::Value> = serde_json::from_slice(body).ok()?;
     if rows.len() >= 100 {
         return None;
     }
     let mut found = false;
+    let mut number = None;
     let mut open = false;
     for row in rows {
         let state = row.get("state")?.as_str()?;
@@ -6902,13 +7315,31 @@ fn parse_gc_branch_closed(body: &[u8], kind: ForgeKind, branch: &str, head: &str
             ),
             ForgeKind::None => return None,
         };
-        if name != branch || (!closed && !is_open) {
+        if name != branch || (!closed && !is_open) || (unmerged_only && !is_full_commit_sha(sha)) {
             return None;
         }
         open |= is_open && same_repo;
-        found |= closed && same_repo && sha == head;
+        let hit = closed
+            && same_repo
+            && sha.eq_ignore_ascii_case(head)
+            && (!unmerged_only || matches!(state, "CLOSED" | "closed"));
+        if hit {
+            found = true;
+            // GitHub reports `number`; GitLab's project-scoped MR id is `iid`.
+            // trace:STORY-3059 | ai:claude
+            let key = if kind == ForgeKind::GitLab {
+                "iid"
+            } else {
+                "number"
+            };
+            number = number.or_else(|| row.get(key).and_then(|v| v.as_u64()));
+        }
     }
-    Some(found && !open)
+    let matched = found && (unmerged_only || !open);
+    Some(TerminalTip {
+        matched,
+        number: number.filter(|_| matched),
+    })
 }
 
 #[cfg(test)]
@@ -6964,6 +7395,33 @@ pub(crate) fn pr_state_batch(
     anyhow::ensure!(rows.len() < 1000, "PR state snapshot truncated at 1000 PRs");
     Ok(rows)
 }
+/// Pin the advisory risk comparison to origin's PR at the reviewed head.
+// trace:BUG-2737 | ai:codex
+// `url` is origin read through the admitted checkout (TASK-3874), not ambient Git.
+pub(crate) fn review_risk_pr_base(root: &Path, url: &str, pr: u64, head: &str) -> Option<String> {
+    let (host, project) = pr_state_remote(url).ok()?;
+    let mut cmd = forge_read_command(&crate::resolve_gh_binary_for_probe()?);
+    pr_state_pin(&mut cmd, root, &host);
+    cmd.args([
+        "pr",
+        "view",
+        &pr.to_string(),
+        "--repo",
+        &format!("{host}/{project}"),
+        "--json",
+        "headRefOid,baseRefOid",
+    ]);
+    let out = crate::command_output_with_timeout(cmd, std::time::Duration::from_secs(15))?;
+    if !out.status.success() {
+        return None;
+    }
+    let row: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
+    if !row["headRefOid"].as_str()?.eq_ignore_ascii_case(head) {
+        return None;
+    }
+    Some(row["baseRefOid"].as_str()?.to_owned())
+}
+
 // trace:STORY-2688 | ai:codex
 fn pr_state_repository(root: &Path) -> Result<(String, String)> {
     let mut git = Command::new("git");
@@ -6971,12 +7429,14 @@ fn pr_state_repository(root: &Path) -> Result<(String, String)> {
     let out = crate::command_output_with_timeout(git, std::time::Duration::from_millis(500))
         .context("repository probe failed or timed out")?;
     anyhow::ensure!(out.status.success(), "cannot resolve PR state repository");
-    let remote = String::from_utf8(out.stdout)?;
-    anyhow::ensure!(detect_forge_kind(remote.trim()) == ForgeKind::GitHub,
+    pr_state_remote(String::from_utf8(out.stdout)?.trim())
+}
+fn pr_state_remote(remote: &str) -> Result<(String, String)> {
+    anyhow::ensure!(detect_forge_kind(remote) == ForgeKind::GitHub,
         "PR state batch collection currently supports GitHub; unsupported forge requires advisor routing");
     Ok((
-        forge_host_of(remote.trim()).context("missing forge host")?,
-        project_path_of(remote.trim()).context("missing forge project")?,
+        forge_host_of(remote).context("missing forge host")?,
+        project_path_of(remote).context("missing forge project")?,
     ))
 }
 fn pr_state_pin(cmd: &mut Command, root: &Path, host: &str) {
@@ -7269,6 +7729,9 @@ pub(crate) mod emergency_land {
                 .stderr(stderr.try_clone()?)
                 .spawn()?;
             let deadline = Instant::now() + budget.min(Duration::from_secs(45));
+            if self.kind == ForgeKind::GitHub {
+                crate::forge_calls::record();
+            }
             let status = loop {
                 if let Some(status) = child.try_wait()? {
                     break status;
@@ -7507,6 +7970,7 @@ pub(crate) fn github_stall_read(
         .env("GIT_TERMINAL_PROMPT", "0")
         .stdin(std::process::Stdio::null())
         .args(args);
+    let timeout = crate::forge_lookup::remaining_call_budget(timeout).map_err(|e| e.to_string())?;
     let out = crate::command_output_with_timeout(command, timeout)
         .ok_or_else(|| format!("gh timed out after {}s or did not start", timeout.as_secs()))?;
     if !out.status.success() {
@@ -7527,9 +7991,9 @@ pub(crate) fn github_startup_api(root: &Path, endpoint: &str) -> Result<std::pro
     github_startup_output(root, &["api", endpoint])
 }
 pub(crate) fn github_startup_output(root: &Path, args: &[&str]) -> Result<std::process::Output> {
-    let gh = crate::resolve_gh_binary().context("gh unavailable")?;
-    let mut command = std::process::Command::new(gh);
-    command.current_dir(root).args(args);
+    let prepare = watcher_command(root).context("gh unavailable")?;
+    let mut command = prepare();
+    command.args(args);
     match crate::command_output_with_timeout_capped(
         command,
         std::time::Duration::from_secs(3),

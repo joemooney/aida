@@ -1,5 +1,6 @@
 """Behavioral checks for read-only generated publication verification."""
 # trace:TASK-B6B1278890774EF993D2EBC327862470-111 | ai:codex
+from html.parser import HTMLParser
 import json
 import posixpath
 from pathlib import Path
@@ -7,8 +8,65 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from urllib.parse import urljoin, urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+class ThemePickMarkup(HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.page_url = page.as_uri()
+        self.picks = []
+        self.has_picker_header = False
+        self.in_head = False
+        self.head_scripts = []
+        self.inert_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('template', 'noscript'):
+            self.inert_depth += 1
+        if self.inert_depth:
+            return
+        attributes = dict(attrs)
+        if tag in ('head', 'body'):
+            self.in_head = tag == 'head'
+        if self.in_head and tag == 'script' and attributes.get('src'):
+            url = urlsplit(urljoin(self.page_url, attributes['src'].strip()))._replace(query='', fragment='')
+            if url.geturl() in (urljoin(self.page_url, 'theme.js'), urljoin(self.page_url, 'app.js')):
+                self.head_scripts.append({**attributes, 'src': posixpath.basename(url.path)})
+        if tag == 'header' and {'nav', 'guide-header', 'topbar'}.intersection(
+            (attributes.get('class') or '').split()
+        ):
+            self.has_picker_header = True
+        if 'data-theme-pick' in attributes:
+            self.picks.append((tag, attributes))
+
+    def handle_endtag(self, tag):
+        if self.inert_depth and tag in ('template', 'noscript'):
+            self.inert_depth -= 1
+        if not self.inert_depth and tag == 'head':
+            self.in_head = False
+
+
+class ProductGlossaryTests(unittest.TestCase):
+    # trace:STORY-2839 | ai:codex
+    def test_delivery_terms_have_searchable_definitions(self):
+        site = REPO / 'docs/showcase'
+        index = (site / 'search-data.js').read_text().split('window.AIDA_DOCS = ', 1)[1]
+        terms = [row for row in json.loads(index.strip().removesuffix(';'))
+                 if row.get('kind') == 'term']
+        page = (site / 'glossary.html').read_text()
+        for title in ('Autoland (aida land)', 'Bisect', 'ci:full', 'Delta review',
+                      'Deputy shell', 'Include gate paths (--include-gate-paths)',
+                      'Merge train', 'Post-train pull', 'Ratchet', 'Rider'):
+            with self.subTest(term=title):
+                matches = [term for term in terms if term['title'] == title]
+                self.assertEqual(len(matches), 1)
+                path, anchor = matches[0]['url'].split('#')
+                self.assertEqual(path, 'glossary.html')
+                self.assertEqual(page.count(f'<h3 id="{anchor}">{title}</h3>'), 1)
+                self.assertTrue(matches[0]['text'].strip())
 
 
 class ShowcaseBuildTests(unittest.TestCase):
@@ -199,6 +257,294 @@ class ShowcaseBuildTests(unittest.TestCase):
         before = self.snapshot()
         self.build(expected=1)
         self.assertEqual(before, self.snapshot())
+
+    # trace:STORY-2839 | ai:claude
+    def build_table(self, markdown):
+        self.source.write_text('# Fixture guide\n\n' + markdown)
+        self.git('add', '.')
+        self.build()
+        self.git('add', '.')
+        self.build('--check')
+        return (self.site / 'guide.html').read_text()
+
+    def search_record(self):
+        index = (self.site / 'search-data.js').read_text().split('window.AIDA_DOCS = ', 1)[1]
+        return json.loads(index.strip().removesuffix(';'))[0]['text']
+
+    def test_markdown_tables_render_headers_cells_and_links(self):
+        page = self.build_table(
+            '| Step | Role |\n'
+            '| --- | :-: |\n'
+            '| `aida approve` | [advisor](elsewhere.md) |\n'
+            '| short |\n'
+            '\nAfter the table.\n')
+        self.assertIn('<div class="table-wrap"><table><thead><tr><th>Step</th><th>Role</th></tr></thead>'
+                      '<tbody><tr><td><code>aida approve</code></td><td><a href="../elsewhere.md">advisor</a></td></tr>'
+                      '<tr><td>short</td><td></td></tr></tbody></table></div>\n<p>After the table.</p>', page)
+        self.assertEqual(self.search_record(), 'Fixture guide Step Role aida approve advisor short After the table.')
+
+    def test_table_cells_are_html_escaped(self):
+        page = self.build_table(
+            '| Cell | Note |\n'
+            '| --- | --- |\n'
+            '| <b>bold</b> | <script>alert(1)</script> |\n')
+        self.assertIn('<td>&lt;b&gt;bold&lt;/b&gt;</td><td>&lt;script&gt;alert(1)&lt;/script&gt;</td>', page)
+        self.assertNotIn('<b>bold</b>', page)
+        self.assertNotIn('<script>alert', page)
+
+    def test_escaped_pipe_stays_inside_one_cell(self):
+        page = self.build_table(
+            '| Command | Meaning |\n'
+            '| --- | --- |\n'
+            r'| `a \| b` | either a \| b |' '\n')
+        self.assertIn('<tbody><tr><td><code>a | b</code></td><td>either a | b</td></tr></tbody>', page)
+        self.assertIn('a | b either a | b', self.search_record())
+
+    def test_pipe_lines_without_a_separator_stay_paragraphs(self):
+        page = self.build_table('| not | a table |\n| still | prose |\n\n| a | b |\n| --- |\n')
+        self.assertNotIn('<table>', page)
+        self.assertIn('<p>| not | a table | | still | prose |</p>', page)
+
+    # trace:STORY-2839 | ai:claude
+    def refused(self, markdown):
+        self.source.write_text('# Fixture guide\n\n' + markdown)
+        before = self.snapshot()
+        stderr = self.build(expected=1).stderr
+        self.assertEqual(before, self.snapshot())
+        return stderr
+
+    def relative_source(self):
+        return self.source.relative_to(self.root).as_posix()
+
+    def test_nested_list_item_is_refused_naming_file_and_line(self):
+        for marker in ('  - child', '    * child', '  1. child'):
+            with self.subTest(marker=marker):
+                stderr = self.refused('- parent\n' + marker + '\n')
+                self.assertIn(self.relative_source() + ':4: nested list items are not rendered', stderr)
+
+    def test_single_asterisk_emphasis_is_refused_naming_file_and_line(self):
+        for text in ('An *"emphasised"* example.', 'Ends with stray* mark.', '- item *em*'):
+            with self.subTest(text=text):
+                stderr = self.refused('Intro.\n\n' + text + '\n')
+                self.assertIn(self.relative_source() + ':5: single-asterisk emphasis is not rendered', stderr)
+
+    def test_bold_code_spans_fences_and_bullets_with_asterisks_still_build(self):
+        page = self.build_table('* **bold** item with `glob*` and `*em*`\n\n'
+                                '```\n  - nested in code\n*literal*\n```\n\nA 5 * 3 product.\n')
+        self.assertIn('<li><strong>bold</strong> item with <code>glob*</code> and <code>*em*</code></li>', page)
+        self.assertIn('  - nested in code\n*literal*', page)
+
+    def test_header_groups_pages_into_dropdowns_and_marks_the_current_one(self):
+        self.manifest['pages'][0]['output'] = 'workflow.html'
+        self.manifest['pages'].append({'source': 'guide.md', 'output': 'trust.html', 'label': 'Trust & evidence', 'category': 'human'})
+        self.save_manifest()
+        (self.site / 'code-review.html').write_text('<p>static</p>')
+        self.git('add', '.')
+        self.build()
+        page = (self.site / 'workflow.html').read_text()
+        how = ('<div class="nav-group nav-group-active"><button type="button" class="nav-trigger" aria-expanded="false">'
+               'How it works <span class="nav-caret" aria-hidden="true">▾</span></button>'
+               '<div class="nav-menu"><a href="workflow.html" aria-current="page">Guide</a><a href="code-review.html">Code review</a></div></div>')
+        self.assertIn(how, page)
+        self.assertIn('<div class="nav-group"><button type="button" class="nav-trigger" aria-expanded="false">Governance', page)
+        self.assertIn('<a href="trust.html">Trust &amp; evidence</a>', page)
+        self.assertNotIn('Operations', page)
+        self.assertNotIn('engineering-audit.html', page)
+        library = (self.site / 'library.html').read_text()
+        self.assertIn('Reference <span class="nav-caret" aria-hidden="true">▾</span></button><div class="nav-menu"><a href="library.html" aria-current="page">Library</a></div>', library)
+
+    # trace:TASK-HOME-1847 | ai:codex
+    @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
+    def test_navigation_works_without_theme_script(self):
+        script = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const trigger = new EventTarget();
+trigger.setAttribute = (key, value) => attributes.set(key, value);
+const attributes = new Map([['aria-expanded', 'false']]);
+const menuLink = {};
+const document = new EventTarget();
+document.activeElement = menuLink;
+trigger.focus = () => { document.activeElement = trigger; };
+const group = {
+  querySelector: selector => selector === '.nav-trigger' ? trigger : null,
+  toggleAttribute: (key, open) => { if (open) attributes.set(key, ''); else attributes.delete(key); },
+  hasAttribute: key => attributes.has(key),
+  contains: element => element === menuLink,
+};
+document.querySelectorAll = selector => selector === '.nav-group' ? [group] : [];
+document.getElementById = () => null;
+vm.runInNewContext(fs.readFileSync('app.js', 'utf8'), {document});
+
+trigger.dispatchEvent(new Event('click'));
+assert.equal(group.hasAttribute('data-open'), true);
+assert.equal(attributes.get('aria-expanded'), 'true');
+document.dispatchEvent(Object.assign(new Event('keydown'), {key: 'Escape'}));
+assert.equal(group.hasAttribute('data-open'), false);
+assert.equal(attributes.get('aria-expanded'), 'false');
+assert.equal(document.activeElement, trigger);
+"""
+        subprocess.run(['node', '-e', script], cwd=REPO / 'docs/showcase', check=True)
+
+    def test_misordered_relative_head_script_is_detected(self):
+        markup = ThemePickMarkup(self.site / 'index.html')
+        markup.feed('<head><script src="./app.js"></script><script src="../showcase/theme.js?v=1#init"></script>'
+                    '<script src="app.js" defer></script></head>')
+        self.assertEqual([attrs['src'] for attrs in markup.head_scripts], ['app.js', 'theme.js', 'app.js'])
+
+    # trace:TASK-HOME-1742 | ai:codex
+    # trace:TASK-HOME-1744 | ai:codex
+    # trace:TASK-3770 | ai:codex
+    @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
+    def test_system_theme_survives_navigation_and_reload(self):
+        showcase = REPO / 'docs/showcase'
+        published = {}
+        for page in sorted(showcase.glob('*.html')):
+            if page.stem.endswith('-template'):
+                continue
+            markup = ThemePickMarkup(page)
+            markup.feed(page.read_text())
+            # Shared picker headers keep a page covered if all its controls disappear.
+            if markup.picks or markup.has_picker_header:
+                published[page] = markup
+        self.assertTrue(published)
+        self.assertIn(showcase / 'index.html', published)
+        pages = dict(published)
+        for name in ('guide.html', 'library.html'):
+            page = self.site / name
+            pages[page] = ThemePickMarkup(page)
+            pages[page].feed(page.read_text())
+        inline_pages = ('code-review.html', 'features.html', 'about.html',
+                        'engineering-audit.html', 'reviewbench-report.html')
+        for name in inline_pages:
+            self.assertIn(showcase / name, published)
+        fixtures = {}
+        for page, markup in pages.items():
+            with self.subTest(page=page.name):
+                self.assertCountEqual(
+                    [(tag, attrs.get('type'), attrs.get('data-theme-pick'),
+                      attrs.get('aria-label'), attrs.get('aria-pressed')) for tag, attrs in markup.picks],
+                    [('button', 'button', pref, pref.title() + ' theme', 'false')
+                     for pref in ('light', 'dark', 'system')],
+                )
+                head_scripts = [attrs['src'] for attrs in markup.head_scripts]
+                expected = ['theme.js', 'app.js'] if page.name not in inline_pages else []
+                if page.name == 'about.html':
+                    expected = ['theme.js']
+                self.assertEqual(head_scripts, expected)
+                for attrs in markup.head_scripts:
+                    self.assertFalse({'async', 'nomodule'}.intersection(attrs), attrs)
+                    self.assertIn((attrs.get('type') or '').strip().lower(), ('', 'text/javascript'))
+                    self.assertEqual('defer' in attrs, attrs['src'] == 'app.js')
+                fixtures[str(page)] = {'buttons': [attrs for _, attrs in markup.picks],
+                                       'headScripts': head_scripts}
+
+        script = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const read = name => fs.readFileSync(name, 'utf8');
+const fixtures = JSON.parse(process.argv[1]);
+const workflow = process.argv[2];
+const store = new Map();
+const writes = [];
+const storage = {
+  getItem: key => store.get(key) ?? null,
+  setItem(key, value) { writes.push([key, value]); store.set(key, value); },
+};
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1848 | ai:codex
+const blockedStorage = {
+  getItem() { throw new Error('Storage unavailable'); },
+  setItem() { throw new Error('Storage unavailable'); }
+};
+function load(page, dark, localStorage = storage) {
+  const {buttons, headScripts} = fixtures[page];
+  const picks = buttons.map(attrs => {
+    const attributes = new Map(Object.entries(attrs));
+    const button = new EventTarget();
+    button.getAttribute = key => attributes.get(key) ?? null;
+    button.setAttribute = (key, value) => attributes.set(key, String(value));
+    return button;
+  });
+  const root = {setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k]; }};
+  const media = new EventTarget();
+  media.matches = dark;
+  const document = {documentElement: root, getElementById: () => null, addEventListener() {},
+    querySelectorAll: q => q === '[data-theme-pick]' ? picks : []};
+  const window = {matchMedia(query) {
+    assert.equal(query, '(prefers-color-scheme: dark)', page);
+    return media;
+  }};
+  const ctx = vm.createContext({document, localStorage, window});
+  for (const src of headScripts) {
+    vm.runInContext(read(src), ctx, {filename: src});
+    if (src === 'theme.js' && localStorage === storage && store.get('aida-theme') === 'system' && dark) {
+      assert.equal(root.getAttribute('data-theme'), 'terminal', page + ' before picker setup');
+    }
+  }
+  if (!headScripts.includes('app.js')) {
+    const html = read(page);
+    const start = html.indexOf('const themePicks');
+    const end = html.indexOf('\n  }', html.indexOf("mql.addEventListener('change'", start));
+    vm.runInContext(html.slice(start, end + 4), ctx);
+  }
+  return {
+    click(choice) {
+      const button = picks.find(pick => pick.getAttribute('data-theme-pick') === choice);
+      button.dispatchEvent(new Event('click'));
+    },
+    changeScheme(dark) {
+      media.matches = dark;
+      media.dispatchEvent(new Event('change'));
+    },
+    assertTheme(choice, palette) {
+      assert.equal(root.getAttribute('data-theme'), palette, page);
+      for (const pick of picks) {
+        const value = pick.getAttribute('data-theme-pick');
+        assert.equal(pick.getAttribute('aria-pressed'), String(value === choice), page + ' ' + value);
+      }
+    },
+  };
+}
+for (const page of Object.keys(fixtures)) {
+  store.clear();
+  writes.length = 0;
+  const source = load(page, true);
+  source.assertTheme('light', 'paper');
+  source.click('dark');
+  source.changeScheme(false);
+  source.assertTheme('dark', 'terminal');
+  source.click('light');
+  source.assertTheme('light', 'paper');
+  source.changeScheme(true);
+  source.assertTheme('light', 'paper');
+  source.changeScheme(false);
+  source.click('system');
+  source.assertTheme('system', 'paper');
+  source.changeScheme(true);
+  source.assertTheme('system', 'terminal');
+
+  const destination = load(workflow, true);
+  destination.assertTheme('system', 'terminal');
+  destination.changeScheme(false);
+  destination.assertTheme('system', 'paper');
+  load(page, true).assertTheme('system', 'terminal');
+  assert.deepEqual(writes, ['dark', 'light', 'system'].map(choice => ['aida-theme', choice]), page);
+}
+for (const page of process.argv.slice(3)) {
+  const source = load(page, true, blockedStorage);
+  source.click('system');
+  source.assertTheme('system', 'terminal');
+  source.changeScheme(false);
+  source.assertTheme('system', 'paper');
+  source.changeScheme(true);
+  source.assertTheme('system', 'terminal');
+  source.click('light');
+  source.changeScheme(true);
+  source.assertTheme('light', 'paper');
+}
+"""
+        subprocess.run(['node', '-e', script, json.dumps(fixtures), str(showcase / 'workflow.html'),
+                        *(str(showcase / name) for name in inline_pages)],
+                       cwd=showcase, check=True)
+        self.assertNotIn('innerHTML', (REPO / 'docs/showcase/app.js').read_text())
 
     @unittest.skipUnless(shutil.which('node'), 'Node is needed for the DOM fixture')
     def test_term_cards_show_only_for_a_search(self):

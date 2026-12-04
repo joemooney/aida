@@ -21,7 +21,6 @@ const HOLDER_PURPOSE: &str = if TRAIN {
 const MAX_RETIRED_GRANTS: usize = 4;
 
 #[derive(Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct Binding {
     grant: String,
     subject: String,
@@ -76,7 +75,6 @@ impl Binding {
 }
 
 #[derive(Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct Service {
     version: u32,
     deputy: String,
@@ -148,7 +146,7 @@ pub(crate) fn rebind(root: &Path, deputy: &str, grant: &SeatGrant) -> Result<()>
     let binding = Binding::from_grant(grant);
     binding.validate(root)?;
     let dir = directory(root, true)?.context("missing advisor loop directory")?;
-    let _lock = dir.lock("admission.lock")?;
+    let _lock = dir.admission_lock(&format!("{NAME} rebinding controller"))?;
     // Revalidate at the locked acceptance boundary, including the full parent chain.
     binding.validate(root)?;
     let state = match read(&dir)? {
@@ -203,7 +201,7 @@ pub(crate) fn command(action: &AdvisorLoopsCommand) -> Result<()> {
                 print_status("not-configured", None, &[], *json)?;
                 return Ok(());
             };
-            let _lock = dir.lock("admission.lock")?;
+            let _lock = dir.admission_lock(&format!("{NAME} reading status"))?;
             let Some(state) = read(&dir)? else {
                 print_status("not-configured", None, &[], *json)?;
                 return Ok(());
@@ -271,7 +269,15 @@ pub(crate) fn command(action: &AdvisorLoopsCommand) -> Result<()> {
             println!("{}", crate::admission_drain::resume(&root)?);
             Ok(())
         }
-        AdvisorLoopsCommand::Worker | AdvisorLoopsCommand::TrainWorker => worker(&root),
+        // trace:TASK-3924 | ai:claude
+        AdvisorLoopsCommand::ReleaseWaiter { id } => {
+            crate::admission_owner::release_waiter(&root, id)
+        }
+        AdvisorLoopsCommand::Worker | AdvisorLoopsCommand::TrainWorker => {
+            // trace:BUG-2735 | ai:claude
+            crate::forge_calls::set_caller(NAME);
+            worker(&root)
+        }
     }
 }
 
@@ -490,11 +496,8 @@ fn status_value(
     degraded: &[String],
 ) -> Result<serde_json::Value> {
     let failure = failure_state(root)?;
-    let binary = binary_status(
-        state,
-        &crate::dev_build::default_live_dir()?.join("aida"),
-        crate::dev_build::binary_sha_label,
-    );
+    let live = crate::dev_build::default_live_dir()?.join("aida");
+    let binary = binary_status(state, &live, crate::dev_build::binary_sha_label);
     let mut value = serde_json::json!({
         "service": NAME, "status": status,
         "worker_binary_sha": binary["worker_binary_sha"],
@@ -510,6 +513,7 @@ fn status_value(
         "last_pass": pass,
         "degraded_reasons": degraded,
         "recovery": "docs/cli/06-roles-sessions.md#review-watch-service-recovery",
+        "deputy_binary": host_deputy_binary(state, &live), // trace:BUG-2774 | ai:claude
     });
     // The train service says when its passes do nothing: review-gated mode,
     // or a landing policy it cannot read (STORY-2905, advisor call (c)).
@@ -518,6 +522,11 @@ fn status_value(
         if let Some(line) = crate::gate::landing_merge::train_stand_down_line(root) {
             value["standing_down"] = serde_json::json!(line);
         }
+        // A long auto-train hold, live, with its phase. trace:BUG-2769 | ai:claude
+        value["admission_hold"] = serde_json::json!(super::train::live_hold_line(root));
+        // A manual train the auto-train yields its next train to. trace:BUG-2771 | ai:claude
+        // Every queued waiter, first in line first. trace:TASK-3924 | ai:claude
+        value["manual_waiters"] = serde_json::json!(crate::admission_owner::waiter_lines(root));
     }
     // trace:BUG-2703 | ai:claude
     let admission = admission_status(root, state, Utc::now());
@@ -538,20 +547,30 @@ fn status_lines(
     let mut lines = vec![binary_line(value)];
     lines.push(format!("{NAME}: {status}; deputy {}; binding issued {}; controller {}; last exit {}; retired controllers {}; review blockers {}; recovery {}; consecutive failures {}; alert {}",
         value["deputy"], value["binding_issued_at"], value["controller"], value["last_exit"], value["retired_controllers"], value["review_blockers"], value["recovery"], value["consecutive_failures"], value["alert"]));
+    if value["deputy_binary"].is_object() {
+        lines.push(format!("{NAME}: {}", deputy_binary_line(&value["deputy_binary"]))); // trace:BUG-2774 | ai:claude
+    }
     if let Some(line) = value["standing_down"].as_str() {
         lines.push(format!("{NAME}: {line}"));
     }
     lines.push(format!("{NAME}: {}", admission_line(value))); // trace:BUG-2703 | ai:claude
+    if let Some(line) = value["admission_hold"].as_str() {
+        lines.push(line.to_string()); // trace:BUG-2769 | ai:claude
+    }
+    for line in value["manual_waiters"].as_array().into_iter().flatten() {
+        lines.push(format!("{NAME}: {}", line.as_str().unwrap_or_default())); // trace:BUG-2771 TASK-3924 | ai:claude
+    }
     // trace:BUG-2674 | ai:claude
     if let Some(pass) = pass {
         lines.push(format!(
-            "last pass: {}; {} open change(s); {} dispatched; {} not admitted; {} busy; {} refused",
+            "last pass: {}; {} open change(s); {} dispatched; {} not admitted; {} busy; {} refused{}",
             pass.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
             pass.changes,
             pass.dispatched,
             pass.unadmitted,
             pass.busy,
-            pass.refused
+            pass.refused,
+            skipped_summary(pass)
         ));
     }
     for reason in degraded {
@@ -591,6 +610,161 @@ fn binary_line(value: &serde_json::Value) -> String {
     )
 }
 
+/// The doctor category for a service's deputy on an old binary.
+// trace:BUG-2774 | ai:claude
+pub(crate) const DEPUTY_BINARY_CATEGORY: &str = "deputy-binary";
+
+/// The hosting deputy's runner image, `exe` (its `/proc/<pid>/exe`), when it
+/// is not the live build: removed from disk (the kernel's ` (deleted)`
+/// marker) or replaced by a promotion (another inode with another sha). A
+/// deputy on an old binary cannot run current jobs, so the service blocks
+/// behind it. An unreadable image or live build reports nothing.
+// trace:BUG-2774 | ai:claude
+pub(crate) fn deputy_binary(
+    deputy: &str,
+    pid: u32,
+    exe: &Path,
+    live: &Path,
+    sha: impl Fn(&Path) -> Option<String>,
+    now: std::time::SystemTime,
+) -> Option<serde_json::Value> {
+    let path = std::fs::read_link(exe).ok()?.to_string_lossy().into_owned();
+    let deleted = path.ends_with(" (deleted)");
+    let replaced = || {
+        crate::launch::control::service_image_is_live(exe, live).is_ok_and(|same| !same)
+            && sha(exe).is_some_and(|image| sha(live).is_some_and(|live| live != image))
+    };
+    if !deleted && !replaced() {
+        return None;
+    }
+    let age = std::fs::metadata(exe)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|built| now.duration_since(built).ok())
+        .map(|age| age.as_secs());
+    Some(serde_json::json!({
+        "deputy": deputy, "pid": pid, "path": path, "deleted": deleted,
+        "binary_age_seconds": age,
+    }))
+}
+
+/// The probe for this service's recorded live deputy host.
+// trace:BUG-2774 | ai:claude
+fn host_deputy_binary(state: Option<&Service>, live: &Path) -> Option<serde_json::Value> {
+    host_deputy_binary_at(state, live, proc_exe)
+}
+
+fn proc_exe(pid: u32) -> PathBuf {
+    PathBuf::from(format!("/proc/{pid}/exe"))
+}
+
+/// [`host_deputy_binary`] with the host's image link supplied by `exe`.
+// trace:TASK-3936 | ai:claude
+fn host_deputy_binary_at(
+    state: Option<&Service>,
+    live: &Path,
+    exe: impl Fn(u32) -> PathBuf,
+) -> Option<serde_json::Value> {
+    let state = state?;
+    let host = state.host.as_ref().filter(|h| h.alive())?;
+    deputy_binary(
+        &state.deputy,
+        host.pid,
+        &exe(host.pid),
+        live,
+        crate::dev_build::binary_sha_label,
+        std::time::SystemTime::now(),
+    )
+}
+
+/// The report line for a [`deputy_binary`] finding, with the fix.
+// trace:BUG-2774 | ai:claude
+fn deputy_binary_line(value: &serde_json::Value) -> String {
+    let age = value["binary_age_seconds"]
+        .as_u64()
+        .map_or_else(
+            || "age unknown".to_string(),
+            |s| format!("{}h{}m old", s / 3600, s % 3600 / 60),
+        );
+    format!(
+        "deputy {} (pid {}) runs a {} binary {} ({age}); it cannot run current jobs, so {NAME} blocks behind it. Fix: {}",
+        value["deputy"].as_str().unwrap_or("?"),
+        value["pid"],
+        if value["deleted"] == true { "deleted" } else { "stale" },
+        value["path"].as_str().unwrap_or("?"),
+        deputy_binary_fix(value["deputy"].as_str().unwrap_or("NAME")),
+    )
+}
+
+fn deputy_binary_fix(deputy: &str) -> String {
+    format!("restart the deputy on the live build with the binding reset (docs/cli/06-roles-sessions.md#review-watch-service-recovery), then `aida advisor loops rebind --deputy {deputy}`")
+}
+
+/// `aida doctor`'s finding for this service's deputy on an old binary.
+// trace:BUG-2774 | ai:claude
+pub(crate) fn deputy_binary_finding(root: &Path) -> Option<crate::DoctorFinding> {
+    deputy_binary_finding_at(root, proc_exe)
+}
+
+/// [`deputy_binary_finding`] with the host's image link supplied by `exe`.
+// trace:TASK-3936 | ai:claude
+pub(crate) fn deputy_binary_finding_at(
+    root: &Path,
+    exe: impl Fn(u32) -> PathBuf,
+) -> Option<crate::DoctorFinding> {
+    let state = read(&directory(root, false).ok()??).ok()??;
+    let live = crate::dev_build::default_live_dir().ok()?.join("aida");
+    let value = host_deputy_binary_at(Some(&state), &live, exe)?;
+    Some(crate::DoctorFinding {
+        category: DEPUTY_BINARY_CATEGORY.into(),
+        id: format!("{}:{}", state.deputy, value["pid"]),
+        summary: deputy_binary_line(&value),
+        action: deputy_binary_fix(&state.deputy),
+        safe_heal: false,
+    })
+}
+
+/// Test fixture: a service receipt whose live deputy host is `pid`.
+// trace:TASK-3936 | ai:claude
+#[cfg(test)]
+pub(crate) fn write_test_host_receipt(root: &Path, deputy: &str, pid: u32) {
+    let binding = Binding {
+        grant: "fixture-grant".into(),
+        subject: "fixture-subject".into(),
+        principal: "fixture-principal".into(),
+        issued_at: Utc::now(),
+        delegations: Vec::new(),
+    };
+    let state = Service {
+        version: 1,
+        deputy: deputy.into(),
+        binding,
+        worker: None,
+        child_grant: None,
+        retired_grants: Vec::new(),
+        host_active: true,
+        host: Some(Identity::of(pid).unwrap()),
+        checked_at: None,
+        retry_after: Utc::now(),
+        last_exit: None,
+        image_handoff: false,
+    };
+    write(&directory(root, true).unwrap().unwrap(), &state).unwrap();
+}
+
+/// Test fixture: a stand-in for `/proc/<pid>/exe` of a deputy whose image a
+/// promotion removed — a link whose target carries the kernel's ` (deleted)`
+/// marker. Returns the link and the removed image path. No process or /proc
+/// layout is involved, so it is host independent.
+// trace:TASK-3936 | ai:claude
+#[cfg(test)]
+pub(crate) fn deleted_image_link(dir: &Path) -> (PathBuf, PathBuf) {
+    let image = dir.join("deputy-image").join("aida");
+    let link = dir.join("deputy-exe");
+    std::os::unix::fs::symlink(format!("{} (deleted)", image.display()), &link).unwrap();
+    (link, image)
+}
+
 // A promotion is an orderly retirement, not a failed dispatch episode.
 // trace:BUG-2645 | ai:codex
 #[derive(Debug)]
@@ -619,7 +793,7 @@ pub(super) fn check_controller(root: &Path) -> Result<()> {
         return Ok(());
     }
     let dir = directory(root, false)?.context("advisor loop service state disappeared")?;
-    let _lock = dir.lock("admission.lock")?;
+    let _lock = dir.admission_lock(&format!("{NAME} checking controller"))?;
     check_controller_locked(root, &dir)
 }
 
@@ -703,7 +877,7 @@ fn worker(root: &Path) -> Result<()> {
     loop {
         let dir = directory(root, false)?.context("advisor loop service state missing")?;
         let ready = {
-            let _lock = dir.lock("admission.lock")?;
+            let _lock = dir.admission_lock(&format!("{NAME} confirming worker"))?;
             let state = read(&dir)?.context("advisor loop service state missing")?;
             anyhow::ensure!(
                 state.child_grant.as_ref() == Some(&child.id),
@@ -950,7 +1124,7 @@ fn tick_with_launcher(
     let Some(dir) = directory(root, false)? else {
         return Ok(None);
     };
-    let _lock = match dir.lock("admission.lock") {
+    let _lock = match dir.admission_lock(&format!("{NAME} supervising worker")) {
         Ok(lock) => lock,
         Err(error) => return contended(root, error),
     };
@@ -1161,9 +1335,10 @@ fn contended(root: &Path, error: anyhow::Error) -> Result<Option<u32>> {
     }
     match crate::admission_owner::service_holder(root, HOLDER_PURPOSE) {
         crate::admission_owner::ServiceHolder::Verified(pid) => Ok(Some(pid)),
-        crate::admission_owner::ServiceHolder::Unverified(evidence) => Err(error.context(format!(
-            "{NAME} admission.lock busy; holder not verified: {evidence}"
-        ))),
+        crate::admission_owner::ServiceHolder::Unverified(evidence) => {
+            let message = format!("{NAME} admission.lock busy; holder not verified: {error}; {evidence}");
+            Err(error.context(message))
+        }
     }
 }
 
@@ -1178,11 +1353,15 @@ fn recover_closed_reviews(root: &Path) -> Result<()> {
         return Ok(());
     }
     let repo = forge::Repository::load(root)?;
-    let open = repo
-        .discover(root)?
-        .iter()
-        .map(forge::Change::key)
-        .collect();
+    // trace:TASK-3888 | ai:codex
+    let changes = match repo.discover_for_watch(root) {
+        Err(error) if error.is::<forge::WatchThrottle>() => {
+            eprintln!("{NAME} recovery: {error}");
+            return Ok(());
+        }
+        changes => changes?,
+    };
+    let open = changes.iter().map(forge::Change::key).collect();
     Store::open(root, &repo.identity)?.prune(&open)?;
     Ok(())
 }
@@ -1344,7 +1523,7 @@ fn rebind_after_launch_with(
     request: impl FnOnce(&str, &Path, &SeatGrant, bool) -> Result<()>,
 ) -> Result<()> {
     let state = if let Some(dir) = directory(root, false)? {
-        let _lock = dir.lock("admission.lock")?;
+        let _lock = dir.admission_lock(&format!("{NAME} checking deputy binding"))?;
         read(&dir)?
     } else {
         None
@@ -1363,7 +1542,6 @@ fn rebind_after_launch_with(
 // restarts. Success starts a new episode; backoff ticks never clear failures.
 // trace:STORY-2691 | ai:codex
 #[derive(Default, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct Failures {
     #[serde(default)]
     dispatch_pending: bool,
@@ -1516,6 +1694,121 @@ mod loop_tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
+    // trace:TASK-3684 | ai:codex
+    #[test]
+    fn task3684_worker_entrypoint_labels_forge_calls() {
+        // Isolate the fixture log and the worker environment.
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let root = std::env::current_dir().unwrap();
+        forge::git(&root, &["init"]).unwrap();
+        forge::git(
+            &root,
+            &["remote", "add", "origin", "https://github.com/fixture/project.git"],
+        )
+        .unwrap();
+        let repository = forge::Repository::load(&root).unwrap();
+        let gh = root.join("gh");
+        crate::test_exec::write_executable(&gh, "#!/bin/sh\nexit 0\n");
+        let mut probe = Command::new(gh);
+        repository.pin_command(&mut probe);
+        probe.output().unwrap();
+        crate::forge_calls::record_command(&probe);
+
+        let (action, expected) = if TRAIN {
+            (AdvisorLoopsCommand::TrainWorker, "auto-train")
+        } else {
+            (AdvisorLoopsCommand::Worker, "review-watch")
+        };
+        // The real entrypoint labels its thread before grant validation.
+        let error = command(&action).unwrap_err();
+        assert_eq!(error.to_string(), "advisor loop worker needs its child grant");
+        probe.output().unwrap();
+        crate::forge_calls::record_command(&probe);
+
+        crate::forge_calls::flush_for_tests();
+        let log = std::fs::read_to_string(crate::forge_calls::log_path().unwrap()).unwrap();
+        let callers: Vec<_> = log
+            .lines()
+            .map(|line| {
+                let (timestamp, caller) = line.split_once(' ').unwrap();
+                timestamp.parse::<i64>().unwrap();
+                caller
+            })
+            .collect();
+        assert_eq!(callers, ["cli", expected]);
+    }
+
+    // trace:TASK-b6b1278890774ef993d2ebc327862470-1812 | ai:codex
+    // trace:TASK-b6b1278890774ef993d2ebc327862470-1392.AC1 | ai:codex
+    #[test]
+    fn task3892_rollover_service_binding_and_failures() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = directory(temp.path(), true).unwrap().unwrap();
+        let now = Utc::now();
+        let receipt = serde_json::json!({
+            "version": 1, "deputy": "fixture", "host_active": false, "retry_after": now,
+            "future": true, "binding": {
+                "grant": "g", "principal": "p", "subject": "s", "issued_at": now,
+                "delegations": ["reviewer"], "future": {"nested": 1}
+            }
+        });
+        dir.write(SERVICE, &serde_json::to_vec(&receipt).unwrap()).unwrap();
+        let loaded = read(&dir).unwrap().unwrap();
+        assert_eq!(loaded.deputy, "fixture");
+        assert_eq!(loaded.binding.grant, "g");
+        dir.write("failures.json", br#"{"count":2,"episode":"first","future":true}"#).unwrap();
+        assert_eq!(failure_state(temp.path()).unwrap().count, 2);
+    }
+
+    // trace:BUG-2720 | ai:codex
+    /// A change held behind a kept reviewer checkout ages across passes and
+    /// degrades the worker after 30 minutes, naming the fix; a pass that no
+    /// longer finds it held clears it. trace:BUG-2776 | ai:claude
+    #[test]
+    fn bug2776_retained_checkout_block_surfaces_after_thirty_minutes() {
+        let held = Unadmitted { key: "PR-4638".into(), head: "d69af92a".into(), cause: "dirty".into() };
+        let counts = PassCounts { retained: vec![held], ..Default::default() };
+        let start = Utc::now() - chrono::Duration::minutes(RETAINED_STALE_MINUTES + 1);
+        let first = next_pass_report(None, &counts, &[], start);
+        assert!(retained_blocks(&first, start + chrono::Duration::minutes(29)).is_empty());
+        let now = Utc::now();
+        let later = next_pass_report(Some(&first), &counts, &[], now);
+        let blocks = retained_blocks(&later, now);
+        assert_eq!(blocks.len(), 1, "{blocks:?}");
+        let (key, line) = &blocks[0];
+        assert_eq!(key, "PR-4638");
+        assert!(line.starts_with("review blocked by a retained reviewer worktree: PR-4638 held"), "{line}");
+        assert!(line.contains("(dirty)") && line.contains("aida session end --branch pr-4638 --yes"), "{line}");
+        assert!(line.contains("aida review watch --release PR-4638"), "{line}");
+        assert!(pass_degradation(&Ok(Some(later.clone())), None, now).iter().any(|r| r == line));
+        let findings = crate::landing_drought::retained_findings(blocks);
+        assert_eq!(findings[0].id, "PR-4638");
+        assert!(findings[0].action.starts_with("inspect the `pr-4638` checkout"));
+        // A capped retry surfaces at once, with the next step. trace:TASK-3921 | ai:claude
+        let cause = crate::review_watch::PICKUP_RETRY_CAP.to_string();
+        let capped = Unadmitted { key: "PR-4639".into(), head: "e0".into(), cause };
+        let capped = PassCounts { retained: vec![capped], ..Default::default() };
+        let blocks = retained_blocks(&next_pass_report(None, &capped, &[], now), now);
+        assert_eq!(blocks.len(), 1, "{blocks:?}");
+        assert!(blocks[0].1.contains("held 0 min (pickup retry cap reached)"), "{}", blocks[0].1);
+        assert!(blocks[0].1.contains("aida review watch --release PR-4639"), "{}", blocks[0].1);
+        let cleared = next_pass_report(Some(&later), &PassCounts::default(), &[], now);
+        assert!(cleared.retained.is_empty());
+    }
+
+    #[test]
+    fn bug2720_pass_summary_names_skipped_heads() {
+        let mut counts = PassCounts::default();
+        counts.skipped.insert("held by exited attempts".into(), vec!["PR-7".into(), "MR-9".into()]);
+        counts.skipped.insert("capped".into(), vec!["PR-10".into()]);
+        let report = next_pass_report(None, &counts, &[], Utc::now());
+        let line = pass_log_line(&report);
+        assert!(line.contains("2 held by exited attempts (PR-7, MR-9)"));
+        assert!(line.contains("1 capped (PR-10)"));
+    }
+
     // trace:BUG-2621 | ai:claude
     fn bug2621_sleeper() -> std::process::Child {
         std::process::Command::new("sleep")
@@ -1576,6 +1869,32 @@ mod loop_tests {
         // A stale, unlocked lock file cannot hide a real receipt refusal.
         let error = tick(temp.path(), "fixture", true, &mut None).unwrap_err();
         assert!(format!("{error:#}").contains("invalid advisor loop service receipt"));
+    }
+
+    // trace:BUG-2746 | ai:codex
+    #[test]
+    fn bug2746_busy_alert_carries_activity_and_age() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = directory(temp.path(), true).unwrap().unwrap();
+        let _lock = dir.admission_lock("checking deputy binding").unwrap();
+        let mut skipped = None;
+        let mut reported = None;
+        for _ in 0..3 {
+            settle(
+                temp.path(),
+                bug2621_busy_tick(temp.path()),
+                Ok(()),
+                &mut skipped,
+                &mut reported,
+            );
+        }
+        let alert = failure_state(temp.path()).unwrap().alert.unwrap();
+        let (_, age) = alert
+            .message
+            .body
+            .split_once("last recorded activity checking deputy binding, age ")
+            .unwrap();
+        assert!(age.split_once('s').unwrap().0.parse::<u64>().is_ok());
     }
 
     // Every other contention stays a counted, alerting refusal carrying the
@@ -2430,6 +2749,7 @@ mod loop_tests {
             dispatched: 1,
             unadmitted: Vec::new(),
             busy: watched.busy,
+            ..Default::default()
         };
 
         // Without a controller (a manual watcher) nothing is recorded.
@@ -2665,7 +2985,7 @@ mod loop_tests {
         while at < Utc::now() {
             // The production selection each pass runs for this head.
             let reason = probe_unneeded(&store, &change).unwrap().unwrap();
-            let super::super::Admission::Unadmitted(cause) = skipped_admission(&reason) else {
+            let super::super::Admission::Unadmitted(cause) = skipped_admission(&store, &reason) else {
                 panic!("an unresolved remote hold is not settled: {reason}");
             };
             let counts = PassCounts {
@@ -2735,7 +3055,7 @@ mod loop_tests {
         .unwrap()
         .unwrap();
         assert_eq!(
-            skipped_admission(&covered),
+            skipped_admission(&store, &covered),
             super::super::Admission::Settled
         );
         let settled = next_pass_report(Some(&report), &PassCounts::default(), &[], now);
@@ -3403,19 +3723,126 @@ mod loop_tests {
             .iter()
             .any(|l| l.contains("claim review-watch not held; auto-train not held")));
     }
+
+    /// AC2/AC3: a deputy host on a deleted or replaced binary is reported,
+    /// with its name, pid, path, age and the fix; one on the live build (or
+    /// on an identical copy of it) is not.
+    // trace:BUG-2774 | ai:claude
+    #[test]
+    fn bug2774_a_deputy_on_a_stale_or_deleted_binary_is_reported() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = |name: &str, body: &[u8]| {
+            let path = temp.path().join(name);
+            std::fs::write(&path, body).unwrap();
+            path
+        };
+        let link = |name: &str, target: &Path| {
+            let path = temp.path().join(name);
+            std::os::unix::fs::symlink(target, &path).unwrap();
+            path
+        };
+        let (live, copy, old) = (
+            file("aida", b"live"),
+            file("copy", b"live"),
+            file("old", b"old"),
+        );
+        let sha = |p: &Path| std::fs::read(p).ok().map(|b| format!("{b:?}"));
+        let now = std::time::SystemTime::now() + std::time::Duration::from_secs(7200);
+        let probe = |exe: &Path| deputy_binary("default", 7, exe, &live, sha, now);
+        assert!(probe(&link("live-exe", &live)).is_none());
+        assert!(probe(&link("copy-exe", &copy)).is_none(), "same sha");
+
+        let stale = probe(&link("old-exe", &old)).expect("a replaced image");
+        assert_eq!(stale["deleted"], false);
+        assert_eq!(stale["pid"], 7);
+        assert!(stale["path"].as_str().unwrap().ends_with("/old"), "{stale}");
+        assert!(stale["binary_age_seconds"].as_u64().unwrap() >= 7200);
+        assert!(deputy_binary_line(&stale).contains("runs a stale binary"));
+
+        let gone = Path::new(&format!("{} (deleted)", old.display())).to_path_buf();
+        let deleted = probe(&link("gone-exe", &gone)).expect("the deleted marker");
+        assert_eq!(deleted["deleted"], true);
+        let value = serde_json::json!({ "deputy_binary": deleted });
+        let lines = status_lines("running", &value, None, &[]);
+        let line = lines
+            .iter()
+            .find(|l| l.contains("runs a deleted binary"))
+            .unwrap_or_else(|| panic!("{lines:?}"));
+        for part in [
+            &format!("{NAME}: deputy default (pid 7)"),
+            "(age unknown)",
+            "with the binding reset",
+            "#review-watch-service-recovery",
+            "`aida advisor loops rebind --deputy default`",
+        ] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
+        let quiet = status_lines("running", &serde_json::json!({}), None, &[]);
+        assert!(!quiet.iter().any(|l| l.contains("runs a")), "{quiet:?}");
+    }
+
+    // A receipt naming a live deputy on a deleted image yields a doctor
+    // finding that names the deputy, pid, binary and the fix; once the deputy
+    // is gone the finding clears. trace:TASK-3936 | ai:claude
+    #[test]
+    fn task3936_deputy_on_a_deleted_image_is_reported_with_pid_binary_and_fix() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let mut env = crate::test_env::AmbientGuard::hermetic(root, None);
+        env.set_key("AIDA_DEV_LIVE_DIR", root);
+        let (exe, image) = deleted_image_link(root);
+        let at = |exe: PathBuf| move |_: u32| exe.clone();
+        assert!(
+            deputy_binary_finding_at(root, at(exe.clone())).is_none(),
+            "no receipt"
+        );
+        // The test process hosts the receipt, so the host is alive anywhere.
+        let pid = std::process::id();
+        write_test_host_receipt(root, "night", pid);
+
+        let finding = deputy_binary_finding_at(root, at(exe)).expect("a deputy on a deleted image");
+        assert_eq!(finding.category, DEPUTY_BINARY_CATEGORY);
+        assert_eq!(finding.id, format!("night:{pid}"));
+        assert!(!finding.safe_heal);
+        for part in [
+            format!("deputy night (pid {pid}) runs a deleted binary"),
+            format!("{} (deleted)", image.display()),
+            format!("{NAME} blocks behind it"),
+            "restart the deputy on the live build with the binding reset".into(),
+            "`aida advisor loops rebind --deputy night`".into(),
+        ] {
+            assert!(finding.summary.contains(&part), "{part}: {}", finding.summary);
+        }
+        assert!(finding.action.contains("restart the deputy"), "{}", finding.action);
+        assert!(finding.action.contains("rebind --deputy night"), "{}", finding.action);
+
+        let live = root.join("aida");
+        std::fs::write(&live, "live").unwrap();
+        let on_live = root.join("live-exe");
+        std::os::unix::fs::symlink(&live, &on_live).unwrap();
+        assert!(
+            deputy_binary_finding_at(root, at(on_live)).is_none(),
+            "a deputy on the live build"
+        );
+    }
 }
 
 /// What one review-watch pass did with the open changes it considered.
 // trace:BUG-2674 | ai:claude
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct PassCounts {
+    pub(super) skipped: std::collections::BTreeMap<String, Vec<String>>,
     pub(super) changes: usize,
     pub(super) dispatched: usize,
     /// Heads local state found eligible that the admission hub holds for
     /// another node, with no recorded verdict yet.
     pub(super) unadmitted: Vec<Unadmitted>,
+    /// Changes an exited attempt holds behind a kept leftover review
+    /// checkout, with why it was kept. trace:BUG-2776 | ai:claude
+    pub(super) retained: Vec<Unadmitted>,
     /// Changes that found watcher admission busy.
     pub(super) busy: usize,
+    pub(super) stopped: Option<String>,
 }
 
 /// One eligible head a pass could not admit, and why.
@@ -3444,6 +3871,8 @@ struct Held {
 // trace:BUG-2674 | ai:claude
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 struct PassReport {
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    skipped: std::collections::BTreeMap<String, Vec<String>>,
     at: DateTime<Utc>,
     changes: usize,
     dispatched: usize,
@@ -3451,7 +3880,9 @@ struct PassReport {
     unadmitted: usize,
     #[serde(default)]
     busy: usize,
-    /// Every refusal or stop in the pass; `errors` keeps a bounded sample.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    stopped: Option<String>,
+    /// Every refusal in the pass; `errors` keeps a bounded sample.
     #[serde(default)]
     refused: usize,
     /// Start of the current run of passes that left eligible work refused,
@@ -3465,6 +3896,10 @@ struct PassReport {
     /// was first found held.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     held: Vec<Held>,
+    /// Every change held behind a retained review checkout, with when a pass
+    /// first found it so. trace:BUG-2776 | ai:claude
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    retained: Vec<Held>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     errors: Vec<String>,
 }
@@ -3477,6 +3912,9 @@ const PASS_STALE_MINUTES: i64 = 15;
 // remote review in progress. Longer than a review normally takes.
 // trace:BUG-2674 | ai:claude
 const HELD_STALE_MINUTES: i64 = 60;
+// A review blocked this long by a kept reviewer checkout needs an operator.
+// trace:BUG-2776 | ai:claude
+const RETAINED_STALE_MINUTES: i64 = 30;
 
 // trace:BUG-2674 | ai:claude
 fn next_pass_report(
@@ -3485,7 +3923,7 @@ fn next_pass_report(
     errors: &[String],
     now: DateTime<Utc>,
 ) -> PassReport {
-    let stuck = counts.busy + errors.len() > 0;
+    let stuck = counts.busy > 0 || !errors.is_empty() || counts.stopped.is_some();
     let stuck_since = if counts.dispatched > 0 || !stuck {
         None
     } else {
@@ -3505,13 +3943,30 @@ fn next_pass_report(
                 .map_or(now, |h| h.since),
         })
         .collect();
+    // Aged by change: the block persists while the change waits on it.
+    // trace:BUG-2776 | ai:claude
+    let retained = counts
+        .retained
+        .iter()
+        .map(|u| Held {
+            key: u.key.clone(),
+            head: u.head.clone(),
+            cause: bounded_diagnostic(&u.cause),
+            since: previous
+                .and_then(|p| p.retained.iter().find(|h| h.key == u.key))
+                .map_or(now, |h| h.since),
+        })
+        .collect();
     PassReport {
         at: now,
+        retained,
+        skipped: counts.skipped.clone(),
         changes: counts.changes,
         dispatched: counts.dispatched,
         unadmitted: counts.unadmitted.len(),
         busy: counts.busy,
         refused: errors.len(),
+        stopped: counts.stopped.as_deref().map(bounded_diagnostic),
         stuck_since,
         held,
         errors: errors
@@ -3522,17 +3977,34 @@ fn next_pass_report(
     }
 }
 
+// trace:BUG-2720 | ai:codex
+fn skipped_summary(report: &PassReport) -> String {
+    report
+        .skipped
+        .iter()
+        .map(|(category, keys)| {
+            let entries = keys
+                .iter()
+                .map(|key| key.split(['\r', '\n']).next().unwrap_or_default().trim_end()) // trace:TASK-3720 | ai:codex
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("; {} {category} ({entries})", keys.len())
+        })
+        .collect()
+}
+
 /// The one bounded `service.log` line every pass writes.
 // trace:BUG-2674 | ai:claude
 fn pass_log_line(report: &PassReport) -> String {
     format!(
-        "{} {NAME} pass: {} open change(s), {} dispatched, {} not admitted, {} busy, {} refused",
+        "{} {NAME} pass: {} open change(s), {} dispatched, {} not admitted, {} busy, {} refused{}",
         report.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
         report.changes,
         report.dispatched,
         report.unadmitted,
         report.busy,
-        report.refused
+        report.refused,
+        skipped_summary(report)
     )
 }
 
@@ -3617,6 +4089,9 @@ fn pass_degradation(
         .iter()
         .map(|e| format!("last pass: {e}"))
         .collect();
+    if let Some(stop) = &report.stopped {
+        reasons.push(format!("last pass: {stop}"));
+    }
     let omitted = report.refused.saturating_sub(report.errors.len());
     if omitted > 0 {
         reasons.push(format!(
@@ -3646,10 +4121,36 @@ fn pass_degradation(
             ));
         }
     }
+    reasons.extend(retained_blocks(report, now).into_iter().map(|(_, line)| line));
     if minutes(report.at) >= PASS_STALE_MINUTES {
         reasons.push(format!("no discovery pass for {} min", minutes(report.at)));
     }
     reasons
+}
+
+/// Each change held behind a retained reviewer checkout for at least
+/// [`RETAINED_STALE_MINUTES`], with the fix. trace:BUG-2776 | ai:claude
+fn retained_blocks(report: &PassReport, now: DateTime<Utc>) -> Vec<(String, String)> {
+    report
+        .retained
+        .iter()
+        // A capped retry will not try again: surface it now. trace:TASK-3921 | ai:claude
+        .filter(|h| {
+            now.signed_duration_since(h.since).num_minutes() >= RETAINED_STALE_MINUTES
+                || h.cause.starts_with(crate::review_watch::PICKUP_RETRY_CAP)
+        })
+        .map(|h| {
+            let branch = h.key.to_ascii_lowercase();
+            let line = format!(
+                "review blocked by a retained reviewer worktree: {} held {} min ({}); fix: inspect the `{branch}` checkout (`git worktree list`), and once it is safe to drop run `aida session end --branch {branch} --yes`, then `aida review watch --release {}`",
+                h.key,
+                now.signed_duration_since(h.since).num_minutes(),
+                h.cause,
+                h.key
+            );
+            (h.key.clone(), line)
+        })
+        .collect()
 }
 
 /// The pass evidence status reports, and why it degrades a live worker. Only
@@ -3699,4 +4200,40 @@ pub(super) fn controller_dispatch(root: &Path, failure: Option<&str>, success: b
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod task3924_waiter_status_tests {
+    use super::*;
+
+    /// TASK-3924 AC3: `train-status` shows one line per queued manual train,
+    /// with its id, record file, expiry and release command; released, the
+    /// line goes. trace:TASK-3924 trace:TASK-3924.AC1 trace:TASK-3924.AC3 | ai:claude
+    #[test]
+    fn task3924_train_status_lists_each_waiter_with_its_release_command() {
+        if !TRAIN {
+            return;
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor"]);
+        let first = crate::admission_owner::record_test_waiter(root, &[4464]);
+        crate::admission_owner::record_test_waiter(root, &[]);
+        let value = status_value(root, "running", None, &[], None, &[]).unwrap();
+        let lines = status_lines("running", &value, None, &[]);
+        let waiting: Vec<_> = lines.iter().filter(|l| l.contains("waiting since")).collect();
+        assert_eq!(waiting.len(), 2, "{lines:?}");
+        assert!(waiting[0].starts_with(&format!("{NAME}: operator train for #4464 waiting since ")));
+        assert!(waiting[1].contains("operator train for all ready PRs"), "{lines:?}");
+        assert!(waiting[0].contains("manual-train.waiters, expires "), "{lines:?}");
+        assert!(
+            waiting[0].ends_with(&format!("release: aida advisor loops release-waiter {first})")),
+            "{lines:?}"
+        );
+        crate::admission_owner::release_waiter(root, &first).unwrap();
+        let value = status_value(root, "running", None, &[], None, &[]).unwrap();
+        let lines = status_lines("running", &value, None, &[]);
+        assert_eq!(lines.iter().filter(|l| l.contains("waiting since")).count(), 1);
+        assert!(crate::admission_owner::release_waiter(root, &first).is_err());
+    }
 }

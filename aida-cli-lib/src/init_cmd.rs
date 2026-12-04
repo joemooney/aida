@@ -5,7 +5,7 @@
 // init-oriented scaffold helpers (`complete_init_scaffolding`, the
 // `init_scaffold_*` /`commit_init_scaffolding` family,
 // `build_initial_scaffold_requirement`, `enqueue_initial_scaffold_task`)
-// live here. The SHARED scaffold machinery — discipline/ecosystem-watch pack
+// live here. The SHARED scaffold machinery — discipline pack
 // scaffolds, `.aida` gitignore helpers, and the whole memory-pack +
 // frontmatter helper block — stays in `main.rs` because `aida scaffold`,
 // `aida memories`, `digest`, and their tests also consume it; this module
@@ -14,11 +14,10 @@
 
 use crate::{
     add_aida_gitignore_entries, attached_store_present, auto_allocate_initial_blocks,
-    auto_allocate_initial_blocks_with_scope, branch_exists_anywhere, bwrap_status_line,
-    bypass_confirm, cli, commit, config_cmd, config_commit, config_lookup, config_path_for_project,
-    confirm_destructive_reset, count_requirements_in_sqlite, count_requirements_in_store,
-    current_user_id, decide_init_push_plan, detect_distributed_store, dispatch,
-    ensure_discipline_pack_scaffold, ensure_ecosystem_watch_scaffold,
+    auto_allocate_initial_blocks_with_scope, branch_exists_anywhere, bypass_confirm, cli, commit,
+    config_cmd, config_commit, config_lookup, config_path_for_project, confirm_destructive_reset,
+    count_requirements_in_sqlite, count_requirements_in_store, current_user_id,
+    decide_init_push_plan, detect_distributed_store, dispatch, ensure_discipline_pack_scaffold,
     ensure_project_manifest_scaffold, first_run, focus, forge, git_init_decision,
     gitlab_project_create, glyph, handle_init_minimal, history, hostname,
     init_autopilot_config_section, init_bootstrap, init_capture_config_section, init_cmd,
@@ -41,6 +40,10 @@ use colored::Colorize;
 #[path = "init_cmd_args.rs"]
 pub(crate) mod init_cmd_args;
 pub(crate) use init_cmd_args::*;
+
+// trace:STORY-2838 | ai:claude
+#[path = "init_allowlist_report.rs"]
+mod init_allowlist_report;
 
 use aida_core::{
     determine_requirements_path, merge_agents_md_aida_block, seed_meta_requirements,
@@ -206,6 +209,7 @@ pub(crate) fn handle_init_command(
     verbose: bool,
     _name: Option<&str>,
     footprint: Option<crate::cli::InitFootprint>,
+    commit_scaffold: bool,
 ) -> Result<()> {
     eprintln!(
         "{}: --centralized initializes a SQLite-canonical store, which is deprecated.",
@@ -276,9 +280,9 @@ pub(crate) fn handle_init_command(
         "Requirements database (SQLite)",
         verbose,
         footprint,
-        // Legacy centralized first-init: commit scaffolding as before (BUG-570
-        // suppression is the bootstrap-clone path only). trace:BUG-570
-        false,
+        // Legacy centralized first-init: commit only when asked.
+        // trace:BUG-570 trace:TASK-3952 | ai:claude
+        ScaffoldCommit::from_flag(commit_scaffold),
     )
 }
 
@@ -330,7 +334,6 @@ pub(crate) fn init_scaffold_candidate_paths() -> &'static [&'static str] {
         ".aida/discipline",
         "docs/agents",
         "docs/extending-skills.md",
-        "docs/competitive-analysis",
     ]
 }
 
@@ -407,17 +410,48 @@ fn portable_pack_commit_paths(root: &std::path::Path) -> Vec<String> {
         .collect()
 }
 
-/// Decide whether init should auto-commit its scaffolding (`Some(true)`),
-/// never commit (`Some(false)`), or prompt the operator (`None`). Pure so the
-/// auto-vs-prompt branch is unit-testable without a real TTY.
+/// How init treats a commit of the files it wrote to the user's branch.
+// trace:TASK-3952 | ai:claude
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ScaffoldCommit {
+    /// Bootstrap clone of an existing project: never commit, never ask
+    /// (BUG-570).
+    Suppress,
+    /// First-init default: leave the files uncommitted; at a terminal, ask
+    /// (default no).
+    Ask,
+    /// `--commit`: commit without asking.
+    Commit,
+}
+
+impl ScaffoldCommit {
+    fn from_flag(commit: bool) -> Self {
+        if commit {
+            Self::Commit
+        } else {
+            Self::Ask
+        }
+    }
+}
+
+/// Decide whether init should commit its scaffolding (`Some(true)`), leave it
+/// uncommitted (`Some(false)`), or ask the operator (`None`). Pure so the
+/// branch is unit-testable without a real TTY.
 ///
-/// Auto when non-interactive (no TTY: orchestrator / agent / CI / piped) —
-/// same non-TTY-fast-path discipline as BUG-422/BUG-407. On a TTY we return
-/// `None` so the caller prompts (default-Y) and an operator with unrelated
-/// WIP can decline. An explicit `AIDA_INIT_COMMIT_SCAFFOLD` env override wins
-/// over the TTY heuristic in both directions (`1`/`true`/`yes`/`on` → auto,
-// `0`/`false`/`no`/`off` → never). trace:TASK-631 | ai:claude
-fn should_auto_commit_scaffold(stdin_is_tty: bool, env_override: Option<&str>) -> Option<bool> {
+/// `--commit` always commits. Otherwise an explicit `AIDA_INIT_COMMIT_SCAFFOLD`
+/// override wins (`1`/`true`/`yes`/`on` → commit, `0`/`false`/`no`/`off` →
+/// never). With neither, a terminal is asked and everything else (CI, scripts,
+/// agents, piped) leaves the files uncommitted: init never commits to the
+/// user's branch unless asked.
+// trace:TASK-631 trace:TASK-3952 | ai:claude
+fn should_auto_commit_scaffold(
+    commit_requested: bool,
+    stdin_is_tty: bool,
+    env_override: Option<&str>,
+) -> Option<bool> {
+    if commit_requested {
+        return Some(true);
+    }
     if let Some(raw) = env_override {
         match raw.trim().to_ascii_lowercase().as_str() {
             "1" | "true" | "yes" | "on" => return Some(true),
@@ -426,12 +460,75 @@ fn should_auto_commit_scaffold(stdin_is_tty: bool, env_override: Option<&str>) -
         }
     }
     if stdin_is_tty {
-        // TTY → caller should prompt (default-Y), not auto-commit.
         None
     } else {
-        // Non-interactive → auto-commit.
-        Some(true)
+        Some(false)
     }
+}
+
+/// Files and lines under `path` (a file, or a directory walked recursively).
+/// Symlinks count as one file with no lines and are never followed.
+// trace:TASK-3952 | ai:claude
+fn count_files_and_lines(path: &std::path::Path) -> (usize, usize) {
+    let Ok(meta) = std::fs::symlink_metadata(path) else {
+        return (0, 0);
+    };
+    if meta.is_dir() {
+        let Ok(entries) = std::fs::read_dir(path) else {
+            return (0, 0);
+        };
+        entries.flatten().fold((0, 0), |(f, l), e| {
+            let (ef, el) = count_files_and_lines(&e.path());
+            (f + ef, l + el)
+        })
+    } else if meta.is_file() {
+        let bytes = std::fs::read(path).unwrap_or_default();
+        let mut lines = bytes.iter().filter(|&&b| b == b'\n').count();
+        if bytes.last().is_some_and(|&b| b != b'\n') {
+            lines += 1;
+        }
+        (1, lines)
+    } else {
+        (1, 0)
+    }
+}
+
+/// One display row per scaffold path, `path  (N files, M lines)`, then a
+/// total. AIDA's entries in the shared `.agents/skills/` directory collapse
+/// into one row so the listing stays readable.
+// trace:TASK-3952 | ai:claude
+fn scaffold_summary_rows(root: &std::path::Path, paths: &[String]) -> Vec<String> {
+    use aida_core::scaffolding::inventory::PORTABLE_PACK;
+    let plural = |n: usize, word: &str| format!("{n} {word}{}", if n == 1 { "" } else { "s" });
+    let both = |f: usize, l: usize| format!("{}, {}", plural(f, "file"), plural(l, "line"));
+    let pack_prefix = format!("{PORTABLE_PACK}/");
+    let (mut rows, mut pack, mut total) = (Vec::new(), None::<(usize, usize)>, (0, 0));
+    for p in paths {
+        let full = root.join(p);
+        let (files, lines) = count_files_and_lines(&full);
+        total = (total.0 + files, total.1 + lines);
+        if p.starts_with(&pack_prefix) {
+            let (f, l) = pack.unwrap_or((0, 0));
+            pack = Some((f + files, l + lines));
+        } else if std::fs::symlink_metadata(&full).is_ok_and(|m| m.is_dir()) {
+            rows.push(format!("{p}  ({})", both(files, lines)));
+        } else {
+            rows.push(format!("{p}  ({})", plural(lines, "line")));
+        }
+    }
+    if let Some((f, l)) = pack {
+        rows.push(format!("{PORTABLE_PACK}  ({})", both(f, l)));
+    }
+    rows.push(format!("in all: {}", both(total.0, total.1)));
+    rows
+}
+
+/// Render the stageable scaffold paths verbatim so the hint stages only the
+/// individual shipped skills selected by `portable_pack_commit_paths`.
+// trace:TASK-3952 | ai:claude
+// trace:TASK-3580 | ai:codex
+fn git_add_hint_paths(paths: &[String]) -> String {
+    paths.join(" ")
 }
 
 /// BUG-565: split scaffold paths into `(to_stage, ignored)` by asking git which
@@ -641,12 +738,9 @@ pub(crate) fn parse_agent_selection(agent: &str) -> Result<AgentSelection> {
     Ok(sel)
 }
 
-fn agent_cli_detected(program: &str) -> bool {
-    std::process::Command::new(program)
-        .arg("--version")
-        .output_retrying_etxtbsy()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+// trace:TASK-3965 | ai:claude
+pub(crate) fn agent_cli_detected(program: &str) -> bool {
+    crate::version_probe_available(program)
 }
 
 pub(crate) const ANTIGRAVITY_AIDA_MCP_JSON: &str =
@@ -1469,6 +1563,7 @@ pub(crate) fn write_enabled_agent_selection(
 fn commit_init_scaffolding(
     root: &std::path::Path,
     footprint: crate::cli::InitFootprint,
+    commit_requested: bool,
 ) -> Result<bool> {
     use aida_core::git_ops;
 
@@ -1479,31 +1574,46 @@ fn commit_init_scaffolding(
 
     let stdin_is_tty = std::io::stdin().is_terminal();
     let env_override = std::env::var("AIDA_INIT_COMMIT_SCAFFOLD").ok();
-    let decision = should_auto_commit_scaffold(stdin_is_tty, env_override.as_deref());
+    let decision =
+        should_auto_commit_scaffold(commit_requested, stdin_is_tty, env_override.as_deref());
+
+    // Always say what init wrote before deciding on a commit, so a commit is
+    // never a surprise and an uncommitted tree is never a mystery.
+    // trace:TASK-3952 | ai:claude
+    let branch = git_ops::current_branch(root).unwrap_or_else(|_| "your branch".to_string());
+    println!();
+    println!("  AIDA wrote these files to your project:");
+    for row in scaffold_summary_rows(root, &paths) {
+        println!("    {}", row.dimmed());
+    }
 
     let proceed = match decision {
-        Some(true) => true,
-        Some(false) => false,
-        None => {
-            // TTY: show what will be staged, then prompt default-Y.
-            println!();
-            println!(
-                "  {} will stage these AIDA scaffolding paths:",
-                "init".bold()
-            );
-            for p in &paths {
-                println!("    {}", p.dimmed());
-            }
-            prompt_yes_no("  Commit the AIDA scaffolding now? [Y/n] ", true).unwrap_or(false)
-        }
+        Some(proceed) => proceed,
+        None => prompt_yes_no(&format!("  Commit them to `{branch}` now? [y/N] "), false)
+            .unwrap_or(false),
     };
 
     if !proceed {
-        println!(
-            "  {} scaffolding left uncommitted — commit it with `git add {} && git commit -m 'chore: scaffold AIDA'`.",
-            "Note:".dimmed(),
-            paths.join(" "),
-        );
+        // Name only stageable paths: one gitignored path makes the whole
+        // `git add` fail (BUG-565). trace:TASK-3952 | ai:claude
+        let (stageable, _) = partition_scaffold_paths_by_gitignore(root, &paths);
+        if stageable.is_empty() {
+            println!("  They are not committed; your .gitignore covers all of them.");
+        } else {
+            // One commit instruction, not two: the end-of-init config
+            // refresh stays quiet while this hint covers the config.
+            // trace:TASK-3664 | ai:claude
+            if stageable
+                .iter()
+                .any(|p| p == crate::config_commit::CONFIG_REL_PATH)
+            {
+                crate::config_commit::mark_init_scaffold_hint_covers_config();
+            }
+            println!(
+                "  They are not committed. Review them with `git status`, then save them with:\n    git add {} && git commit -m 'chore: scaffold AIDA'\n  (Scripts and CI can run `aida init --commit` instead.)",
+                git_add_hint_paths(&stageable),
+            );
+        }
         return Ok(false);
     }
 
@@ -1560,7 +1670,7 @@ fn commit_init_scaffolding(
             // instead of leaving the file dirty. trace:BUG-1938 | ai:claude
             crate::config_commit::mark_init_scaffold_committed();
             println!(
-                "  {} saved your AIDA setup",
+                "  {} committed them to `{branch}` as \"chore: scaffold AIDA\"",
                 crate::glyph(crate::glyphs::Glyph::Check).green()
             );
             Ok(true)
@@ -1574,6 +1684,106 @@ fn commit_init_scaffolding(
                 e
             );
             Ok(false)
+        }
+    }
+}
+
+/// The ID `aida add` will issue for this project's first task, predicted
+/// without writing anything, so the first-run loop names a real ID instead of
+/// a hard-coded `TASK-1`. `None` when the store cannot be read yet, or when
+/// `aida add` will dispense from an ID block (claimed at add time, so not
+/// predictable here) — the caller then prints a placeholder, never a guess.
+// trace:TASK-3956 | ai:claude
+pub(crate) fn first_task_id_example(root: &std::path::Path) -> Option<String> {
+    let store_path = crate::usage_mcp_helpers::detect_store_path(root)?;
+    let policy = aida_core::allocation_authority::effective_policy_for(
+        &store_path,
+        crate::store_sync::read_id_format_policy(root),
+        Some(aida_core::RequirementType::Task.default_prefix()),
+    )
+    .ok()?;
+    if policy.uses_blocks() {
+        return None;
+    }
+    let backend = aida_core::GitBackend::new(&store_path).ok()?;
+    let mut template = aida_core::Requirement::new(String::new(), String::new());
+    template.req_type = aida_core::RequirementType::Task;
+    let id = backend
+        .peek_spec_id(&template, 0, &std::collections::HashSet::new())
+        .ok()?;
+    (!id.is_empty()).then(|| id.to_ascii_uppercase())
+}
+
+/// Whether `id` carries a node-local machine part (`TASK-<32 hex>-001`).
+// trace:TASK-3956 | ai:claude
+fn is_long_local_id(id: &str) -> bool {
+    aida_core::id_identity::IdKey::parse(id).is_some_and(|k| k.is_node_local())
+}
+
+// trace:TASK-3604 | ai:codex
+fn register_codex_mcp(
+    list_cmd: std::process::Command,
+    add_cmd: std::process::Command,
+    timeout: std::time::Duration,
+) -> bool {
+    use crate::bounded_process::{command_output_with_timeout_io, BoundedCommandOutput};
+
+    let run = |mut cmd: std::process::Command, args: &[&str]| {
+        cmd.args(args).stdin(std::process::Stdio::null());
+        command_output_with_timeout_io(cmd, timeout)
+    };
+    let Ok(BoundedCommandOutput::Completed(list)) = run(list_cmd, &["mcp", "list"]) else {
+        return false;
+    };
+    if !list.status.success() || String::from_utf8_lossy(&list.stdout).contains("aida") {
+        return false;
+    }
+    matches!(
+        run(add_cmd, &["mcp", "add", "aida", "--", "aida", "mcp-serve"]),
+        Ok(BoundedCommandOutput::Completed(add)) if add.status.success()
+    )
+}
+
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+mod mcp_registration_tests {
+    use super::register_codex_mcp;
+
+    #[test]
+    // trace:TASK-3604 | ai:codex
+    fn sleeping_mcp_commands_are_bounded() {
+        use std::os::unix::fs::PermissionsExt;
+        use std::time::{Duration, Instant};
+
+        let dir = tempfile::tempdir().unwrap();
+        for slow in ["list", "add"] {
+            let program = dir.path().join(slow);
+            let log = program.with_extension("log");
+            std::fs::write(
+                &program,
+                format!(
+                    r#"#!/bin/sh
+[ "$(readlink /proc/self/fd/0)" = /dev/null ] || exit 2
+echo "$*" >> "$0.log"
+if [ "$2" = "{slow}" ]; then exec sleep 15; fi
+"#
+                ),
+            )
+            .unwrap();
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let start = Instant::now();
+            assert!(!register_codex_mcp(
+                std::process::Command::new(&program),
+                std::process::Command::new(&program),
+                Duration::from_secs(1)
+            ));
+            assert!(start.elapsed() < Duration::from_secs(10));
+            let expected = if slow == "list" {
+                "mcp list\n"
+            } else {
+                "mcp list\nmcp add aida -- aida mcp-serve\n"
+            };
+            assert_eq!(std::fs::read_to_string(log).unwrap(), expected);
         }
     }
 }
@@ -1601,8 +1811,12 @@ fn complete_init_scaffolding(
     // scaffold dump to the shared default branch — the operator commits
     // deliberately if they want. Genuinely-new first-init passes false and
     // commits its own scaffolding as before. trace:BUG-570 | ai:claude
-    suppress_scaffold_commit: bool,
+    // TASK-3952: first-init now leaves its files uncommitted unless asked
+    // (`Ask`), and commits only on `--commit` (`Commit`).
+    scaffold_commit: ScaffoldCommit,
 ) -> Result<()> {
+    let suppress_scaffold_commit = scaffold_commit == ScaffoldCommit::Suppress;
+    let commit_requested = scaffold_commit == ScaffoldCommit::Commit;
     write_init_footprint(root, footprint)?;
     if footprint == crate::cli::InitFootprint::MemoryLane {
         ensure_minimal_cache(root, &db_path);
@@ -1642,7 +1856,7 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested).unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -1688,7 +1902,7 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested).unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -1886,10 +2100,11 @@ fn complete_init_scaffolding(
     // trace:STORY-829 | ai:codex
     let discipline_report = ensure_discipline_pack_scaffold(root, force).unwrap_or_default();
 
-    // Scaffold a starter ecosystem-watch log so a fresh project's first
-    // `scripts/release.sh minor` doesn't trip the missing-file warning
-    // path. trace:TASK-126
-    let ecosystem_watch_written = ensure_ecosystem_watch_scaffold(root, force).unwrap_or(false);
+    // AIDA's release process owns its ledger, so init skips scaffolding it.
+    // The ecosystem-scan skill and command direct agents to append dated entries
+    // to docs/competitive-analysis/ecosystem-watch.md.
+    // trace:TASK-3669 | ai:claude
+    // trace:TASK-3704 | ai:codex
 
     // Scaffold the project manifest — the checked-in statement of what this
     // project IS, pre-filled from the directory name, the README lead and
@@ -1945,34 +2160,18 @@ fn complete_init_scaffolding(
     // trace:BUG-2611 | ai:codex
     if with_mcp
         && codex_profile_selected
-        && std::process::Command::new("codex")
-            .arg("--version")
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
+        // trace:TASK-3965 | ai:claude
+        && crate::version_probe_available("codex")
     {
-        // Check if already configured
-        let mcp_list = std::process::Command::new("codex")
-            .args(["mcp", "list"])
-            .output()
-            .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-            .unwrap_or_default();
-
-        if !mcp_list.contains("aida") {
-            match std::process::Command::new("codex")
-                .args(["mcp", "add", "aida", "--", "aida", "mcp-serve"])
-                .output()
-            {
-                Ok(o) if o.status.success() => {
-                    println!(
-                        "{} Codex CLI MCP server configured",
-                        crate::glyph(crate::glyphs::Glyph::Check).green()
-                    );
-                }
-                _ => {
-                    // Silently skip — codex mcp add may fail for various reasons
-                }
-            }
+        if register_codex_mcp(
+            std::process::Command::new("codex"),
+            std::process::Command::new("codex"),
+            crate::bounded_process::VERSION_PROBE_TIMEOUT,
+        ) {
+            println!(
+                "{} Codex CLI MCP server configured",
+                crate::glyph(crate::glyphs::Glyph::Check).green()
+            );
         }
     }
 
@@ -2071,10 +2270,10 @@ fn complete_init_scaffolding(
         println!("  Storage: {}", storage_label.dimmed());
     }
 
-    // The discipline pack + ecosystem-watch log are real, but announcing them
-    // at minute one is noise for a newcomer — they didn't ask for 21 guides or a
-    // competitive-analysis log and don't yet know what they're for. Surface the
-    // count only under --verbose; the files are on disk either way.
+    // The discipline pack is real, but announcing it at minute one is noise
+    // for a newcomer — they didn't ask for 21 guides and don't yet know what
+    // they're for. Surface the count only under --verbose; the files are
+    // on disk either way.
     // trace:BUG-19 | ai:claude
     if verbose {
         if discipline_report.written > 0 {
@@ -2087,12 +2286,6 @@ fn complete_init_scaffolding(
                     "s"
                 },
                 ".aida/discipline/".dimmed(),
-            );
-        }
-        if ecosystem_watch_written {
-            println!(
-                "  starter ecosystem-watch log scaffolded to {}",
-                "docs/competitive-analysis/ecosystem-watch.md".dimmed(),
             );
         }
     }
@@ -2130,38 +2323,55 @@ fn complete_init_scaffolding(
         "capture".bold(),
         "link".bold()
     );
+    // TASK-3956: show the ID `aida add` will really issue here, not a
+    // hard-coded `TASK-1` that a local-only clone never mints.
+    // trace:TASK-3956 | ai:claude
+    let first_id = first_task_id_example(root);
+    let shown_id = first_id.as_deref().unwrap_or("<ID>");
     println!(
-        "    {}{}capture a task{}",
+        "    {}{}capture a task",
         "aida add \"Build login page\"".cyan(),
-        " ".repeat(3),
-        "   → TASK-1".dimmed()
+        " ".repeat(4),
     );
+    match &first_id {
+        Some(id) => println!(
+            "      {} AIDA will give it the ID {}",
+            "→".dimmed(),
+            id.bold()
+        ),
+        None => println!(
+            "      {} {}",
+            "→".dimmed(),
+            "aida add prints the new task's ID; use it below".dimmed()
+        ),
+    }
+    if first_id.as_deref().is_some_and(is_long_local_id) {
+        println!(
+            "        {}",
+            "(the long middle part names this copy of the project, so IDs made in different copies never clash)"
+                .dimmed()
+        );
+    }
     println!(
         "    {}{}see what's on your plate",
         "aida list".cyan(),
-        " ".repeat(21)
+        " ".repeat(22)
     );
     println!(
         "    {}",
-        "… now build it in your editor, and put (TASK-1) in your commit message …".dimmed()
+        format!("… now build it in your editor, and put ({shown_id}) in your commit message …")
+            .dimmed()
     );
     println!(
-        "    {}{}mark it finished",
-        "aida done TASK-1".cyan(),
-        " ".repeat(14)
+        "    {}    mark it finished",
+        format!("aida done {shown_id}").cyan()
     );
-    // BUG-585: `aida done` is advisor-gated off a TTY, so a scripted/agent
-    // first-user (a primary intended caller) would hit the gate on this taught
-    // step. Name the non-interactive escape hatch inline so it doesn't
-    // dead-end. trace:BUG-585 | ai:claude
+    // BUG-585's dead end is closed where it happens: off a TTY, `aida done`'s
+    // own refusal names the command that unblocks it, so the first-run guide
+    // stays free of role jargon. trace:BUG-585 trace:TASK-3961 | ai:claude
     println!(
-        "    {}",
-        "      (enter advisor at a human TTY with `aida role enter advisor`)".dimmed()
-    );
-    println!(
-        "    {}{}see your commit linked to the task — {}",
-        "aida show TASK-1".cyan(),
-        " ".repeat(14),
+        "    {}    see your commit linked to the task — {}",
+        format!("aida show {shown_id}").cyan(),
         "that's the point".bold()
     );
 
@@ -2173,12 +2383,15 @@ fn complete_init_scaffolding(
     // window — but for a newcomer that's one gentle line, not a lecture on the
     // role model. The switch command + the advisor/reviewer seats surface later
     // (`aida role --help`, the discipline pack) once the project grows into them.
-    // trace:TASK-645 | ai:claude
-    println!();
-    println!(
-        "  You're set up as the {} (the default) — you can ignore roles until your project grows.",
-        "implementer".green().bold()
-    );
+    // TASK-3961: the default role needs no action, so a first run does not
+    // mention it; `--verbose` keeps the line. trace:TASK-645 trace:TASK-3961 | ai:claude
+    if verbose {
+        println!();
+        println!(
+            "  You're set up as the {} (the default) — you can ignore roles until your project grows.",
+            "implementer".green().bold()
+        );
+    }
 
     if !verbose {
         println!();
@@ -2212,44 +2425,12 @@ fn complete_init_scaffolding(
     }
     println!();
 
-    // TASK-865: report the bubblewrap OS-sandbox availability so a new user
-    // learns up front whether userns confinement is available on this host.
-    // Informational only — never a prompt, never blocks init, and never enables
-    // `os_wrap` (that knob is opt-in / off by default). trace:TASK-865 | ai:claude
-    {
-        let avail = crate::session::bwrap_availability();
-        let glyph = match avail {
-            crate::session::BwrapAvailability::Ok => {
-                crate::glyph(crate::glyphs::Glyph::Check).green()
-            }
-            crate::session::BwrapAvailability::NotInstalled => {
-                crate::glyph(crate::glyphs::Glyph::Bullet).dimmed()
-            }
-            crate::session::BwrapAvailability::UsernsBlocked { .. } => {
-                crate::glyph(crate::glyphs::Glyph::Warning).yellow()
-            }
-        };
-        println!("  {} {}", glyph, bwrap_status_line());
-        // STORY-665: when confinement isn't ready, point at the guided setup
-        // command instead of just naming the knob — the operator needs a path,
-        // not a hint. trace:STORY-665 | ai:claude
-        if avail == crate::session::BwrapAvailability::Ok {
-            println!(
-                "    {}",
-                "OS sandbox is opt-in (off by default); enable via [contained] os_wrap".dimmed()
-            );
-        } else {
-            println!(
-                "    {}",
-                "OS sandbox is opt-in (off by default); run `aida doctor --fix-sandbox` for the setup steps"
-                    .dimmed()
-            );
-        }
-        println!();
-    }
-
-    // trace:STORY-2642 | ai:codex — report readiness without blocking project setup.
-    crate::lane_host::report(root);
+    // TASK-865 / STORY-2642: host sandbox and lane readiness are optional on
+    // a first run, so init prints one summary line and leaves the per-check
+    // list to `aida doctor --lane-host` (bwrap is one of its checks).
+    // Informational only — never a prompt, never blocks init.
+    // trace:TASK-865 trace:STORY-2642 trace:TASK-3961 | ai:claude
+    crate::lane_host::report_summary(root);
 
     // TASK-860: report the forge CLI (`gh`/`glab`) availability so a new user
     // learns up front whether PR/review automation will work — instead of the
@@ -2299,7 +2480,7 @@ fn complete_init_scaffolding(
         }
         false
     } else {
-        commit_init_scaffolding(root, footprint).unwrap_or(false)
+        commit_init_scaffolding(root, footprint, commit_requested).unwrap_or(false)
     };
 
     // BUG-789: having just made a commit on the code branch, say plainly
@@ -2330,7 +2511,12 @@ fn complete_init_scaffolding(
     // also skip the onboarding task — a clone of an already-set-up project
     // shouldn't be nudged to commit a scaffold dump to the shared branch; the
     // uncommitted-files note above already covers the deliberate-commit option.
-    if !scaffolding_committed && !suppress_scaffold_commit {
+    //
+    // TASK-3952: the same holds when the user chose not to commit (the
+    // default): the note already names the git command, and a seeded task
+    // would take the user's first ID. Only a requested commit that failed
+    // leaves the onboarding task behind. trace:TASK-3952 | ai:claude
+    if !scaffolding_committed && commit_requested {
         if let Err(e) = enqueue_initial_scaffold_task(root, &db_path) {
             eprintln!(
                 "  {} could not enqueue initial scaffolding task: {}",
@@ -2970,6 +3156,7 @@ pub(crate) fn push_set_upstream(dir: &std::path::Path, branch: &str) -> bool {
 }
 
 #[allow(clippy::too_many_arguments)]
+/// Returns true only for ordinary re-init of an existing distributed checkout.
 pub(crate) fn handle_init_distributed_worktree(
     force: bool,
     no_skills: bool,
@@ -2987,7 +3174,7 @@ pub(crate) fn handle_init_distributed_worktree(
     // default pre-filled. trace:STORY-652
     node_name: Option<&str>,
     footprint: Option<crate::cli::InitFootprint>,
-) -> Result<()> {
+) -> Result<bool> {
     use aida_core::git_ops;
 
     let cwd = std::env::current_dir()?;
@@ -3036,7 +3223,7 @@ pub(crate) fn handle_init_distributed_worktree(
     // handle_init_adopted would ignore. trace:TASK-b6b1278890774ef993d2ebc327862470-036 | ai:claude
     let Some(footprint) = distributed_init_footprint(&cwd, footprint, resolve_init_footprint)?
     else {
-        return handle_init_adopted(&cwd, worktree_dir, branch_name, node_name);
+        return handle_init_adopted(&cwd, worktree_dir, branch_name, node_name).map(|()| false);
     };
 
     // BUG-446: refuse to initialize over a workspace-of-projects. A fresh
@@ -3106,7 +3293,8 @@ pub(crate) fn handle_init_distributed_worktree(
             commit_scaffold,
             node_name,
             Some(footprint),
-        );
+        )
+        .map(|()| false);
     }
 
     // Check if already initialized
@@ -3147,7 +3335,8 @@ pub(crate) fn handle_init_distributed_worktree(
                 commit_scaffold,
                 node_name,
                 Some(footprint),
-            );
+            )
+            .map(|()| false);
         }
         if explicit_footprint == Some(crate::cli::InitFootprint::Full)
             && read_init_footprint(&cwd) == Some(crate::cli::InitFootprint::Minimal)
@@ -3186,9 +3375,10 @@ pub(crate) fn handle_init_distributed_worktree(
                 &storage_label,
                 verbose,
                 crate::cli::InitFootprint::Full,
-                false,
+                // trace:TASK-3952 | ai:claude
+                ScaffoldCommit::from_flag(commit_scaffold),
             )?;
-            return Ok(());
+            return Ok(false);
         }
         maybe_repair_codex_hooks_on_reinit(&cwd, agent, no_hooks)?;
         eprintln!(
@@ -3198,7 +3388,7 @@ pub(crate) fn handle_init_distributed_worktree(
         eprintln!("  Use {} to reinitialize.", "--force".bold());
         eprintln!("  To refresh just the scaffolding (CLAUDE.md, .claude/skills/, hooks),");
         eprintln!("  use `aida scaffold apply --force` instead — preserves your store.");
-        return Ok(());
+        return Ok(true);
     }
 
     // --force on a populated store would silently wipe N requirements and reseed
@@ -3208,7 +3398,7 @@ pub(crate) fn handle_init_distributed_worktree(
         let existing_store = cwd.join(worktree_dir);
         if let Some(count) = count_requirements_in_store(&existing_store) {
             if count > 0 && !confirm_destructive_reset(count, &existing_store)? {
-                return Ok(());
+                return Ok(false);
             }
         }
     }
@@ -3618,9 +3808,9 @@ pub(crate) fn handle_init_distributed_worktree(
         &storage_label,
         verbose,
         footprint,
-        // Genuinely-new first-init: commit the scaffolding as before (BUG-570
-        // suppression applies only to the bootstrap-clone path).
-        false,
+        // Genuinely-new first-init: commit only when asked (`--commit`), else
+        // leave the files uncommitted. trace:BUG-570 trace:TASK-3952 | ai:claude
+        ScaffoldCommit::from_flag(commit_scaffold),
     )?;
 
     // Sharing + teammate onboarding are real, but premature for a solo
@@ -3653,7 +3843,7 @@ pub(crate) fn handle_init_distributed_worktree(
         maybe_scaffold_codex_prompts_on_init(std::path::Path::new("."));
     }
 
-    Ok(())
+    Ok(false)
 }
 
 // trace:STORY-2539 | ai:codex
@@ -4124,9 +4314,13 @@ fn handle_init_post_clone(
         verbose,
         footprint,
         // BUG-570: bootstrap-clone → suppress the scaffold commit by default.
-        // Only `--commit-scaffold` opts into a deliberate code-branch commit.
+        // Only `--commit` opts into a deliberate code-branch commit.
         // trace:BUG-570 | ai:claude
-        !commit_scaffold,
+        if commit_scaffold {
+            ScaffoldCommit::Commit
+        } else {
+            ScaffoldCommit::Suppress
+        },
     )?;
 
     finish_clone_node_setup(&store_path, work_binding, node_name)
@@ -4314,6 +4508,7 @@ pub(crate) fn handle_init_distributed_sibling(
     verbose: bool,
     name: Option<&str>,
     footprint: Option<crate::cli::InitFootprint>,
+    commit_scaffold: bool,
 ) -> Result<()> {
     use aida_core::git_ops;
 
@@ -4708,9 +4903,9 @@ pub(crate) fn handle_init_distributed_sibling(
         &storage_label,
         verbose,
         footprint,
-        // Genuinely-new sibling first-init: commit scaffolding as before (no
-        // bootstrap-clone path here). trace:BUG-570
-        false,
+        // Genuinely-new sibling first-init: commit only when asked.
+        // trace:BUG-570 trace:TASK-3952 | ai:claude
+        ScaffoldCommit::from_flag(commit_scaffold),
     )?;
 
     println!();
@@ -5090,14 +5285,13 @@ pub(crate) struct InitArgs {
     #[clap(long)]
     pub git_init: bool,
 
-    /// When bootstrapping a clone of an already-initialized AIDA project,
-    /// commit the locally-written scaffold files to the code branch. The
-    /// safe default leaves them uncommitted so a clone never pushes a
-    /// scaffold dump to the shared default branch; pass this to opt into a
-    /// deliberate scaffold commit. No effect on a genuinely-new first init,
-    /// which always commits its own scaffolding.
-    // trace:BUG-570 | ai:claude
-    #[clap(long)]
+    /// Commit the files init writes to your current branch, as
+    /// "chore: scaffold AIDA". By default init lists what it wrote and leaves
+    /// it uncommitted for you to review; at a terminal it asks first (default
+    /// no). Scripts and CI that rely on init's commit must pass --commit.
+    /// `--commit-scaffold` is the older spelling.
+    // trace:BUG-570 trace:TASK-3952 | ai:claude
+    #[clap(long = "commit", alias = "commit-scaffold")]
     pub commit_scaffold: bool,
 
     /// Friendly name for this node, recorded alongside the node id in the
@@ -5115,6 +5309,21 @@ pub(crate) struct InitArgs {
     // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
     #[clap(long, value_name = "N", value_parser = clap::value_parser!(u8).range(0..=12))]
     pub id_width: Option<u8>,
+
+    /// Report the sandbox allowlist and permission entries init would set
+    /// for each enabled agent (from `--agent` or PATH detection), using the
+    /// forge hosts your git remotes name. Writes nothing unless you pass
+    /// `--write` or confirm when asked. Honors the global `--format json`.
+    // trace:STORY-2838 | ai:claude
+    #[clap(long)]
+    pub report_allowlists: bool,
+
+    /// With `--report-allowlists`, add the reported entries to each file
+    /// after showing them. Additive: entries already there are kept, and a
+    /// second run changes nothing. Without it, an interactive run asks first.
+    // trace:STORY-2838 | ai:claude
+    #[clap(long, requires = "report_allowlists")]
+    pub write: bool,
 }
 
 /// Record `[ids] seq_width` and/or `node_seq_width` in
@@ -5149,7 +5358,7 @@ pub(crate) fn write_ids_widths(
 }
 
 // Handle init before path resolution (no DB exists yet)
-fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> anyhow::Result<()> {
+fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> anyhow::Result<()> {
     let args = <InitArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
     let InitArgs {
         no_skills,
@@ -5187,7 +5396,20 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
         gitlab_enable_ci,
         gitlab_runner_tags,
         id_width,
+        report_allowlists,
+        write,
     } = &args;
+    // Read-only report; short-circuits before any init path writes.
+    // trace:STORY-2838 | ai:claude
+    if *report_allowlists {
+        let json = ctx.globals.and_then(|g| g.format) == Some(crate::cmdkit::OutputFormat::Json);
+        // `aida init DIR` reports on DIR (not yet created → no remotes).
+        let root = match dir {
+            Some(d) => std::path::PathBuf::from(d),
+            None => std::env::current_dir()?,
+        };
+        return init_allowlist_report::run_report_allowlists(&root, agent.as_deref(), json, *write);
+    }
     // STORY-757: the markdown-only first run — scaffold just a `specs/`
     // folder + a runnable `aida why` demo, none of the orphan-branch / cache
     // / MCP / skills / roles machine. Proves the 60-second magic needs no
@@ -5260,7 +5482,8 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             *commit_scaffold,
             node_name.as_deref(),
             *footprint,
-        );
+        )
+        .map(|_| ());
     }
     let init_footprint = self::resolve_init_footprint(&init_root, *footprint)?;
     let init_selection = if init_footprint == cli::InitFootprint::Full {
@@ -5271,6 +5494,9 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
     } else {
         None
     };
+    // Ordinary re-init can commit an explicitly accepted policy. Clone bootstrap
+    // still follows its scaffold commit decision. trace:BUG-2752 | ai:codex
+    let mut initialized = false;
     let resolved_agent = init_selection.map(|selection| selection.names().join(","));
     let agent = resolved_agent.as_deref().or(agent.as_deref());
     // Default: distributed (git-canonical) mode per EPIC-1-001.
@@ -5288,6 +5514,7 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             *verbose,
             name.as_deref(),
             Some(init_footprint),
+            *commit_scaffold,
         )?;
     } else if *sibling || store_path.is_some() {
         // STORY-676: --store-path implies the sibling storage model at an
@@ -5304,9 +5531,10 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             *verbose,
             name.as_deref(),
             Some(init_footprint),
+            *commit_scaffold,
         )?;
     } else {
-        self::handle_init_distributed_worktree(
+        initialized = self::handle_init_distributed_worktree(
             *force,
             *no_skills,
             agent.as_deref(),
@@ -5320,6 +5548,18 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             Some(init_footprint),
         )?;
     }
+    // Settle an explicit native opt-in while the scaffold commit is still
+    // clean, before unrelated setup prompts can edit the same config.
+    // trace:BUG-2752 | ai:codex
+    if !*no_agent_config
+        && init_selection.is_some_and(|selection| selection.codex)
+        && std::io::stdin().is_terminal()
+        && std::io::stdout().is_terminal()
+    {
+        if let Err(error) = config_cmd::setup_init_native_policy(&init_root, initialized) {
+            eprintln!("  Native sandbox opt-in skipped: {error}");
+        }
+    }
     // TASK-638: bootstrap the default GLOBAL role set so a fresh machine is
     // ready out of the box — consistent with how init already scaffolds
     // skills / hooks / discipline-pack. Idempotent + non-destructive
@@ -5330,7 +5570,10 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
     // A projected (adopted) clone was never asked the Setup style question;
     // don't ask it here either. trace:TASK-b6b1278890774ef993d2ebc327862470-036 | ai:claude
     if !*no_roles && init_footprint == cli::InitFootprint::Full {
+        // TASK-3961: the role set installs quietly; `--verbose` reports it.
+        // trace:TASK-3961 | ai:claude
         match scaffold_starter_roles(&statusline_project_root()) {
+            Ok(_) if !*verbose => {}
             Ok((created, skipped)) => {
                 println!(
                     "  {} global roles installed: implementer, product, advisor, reviewer, integrator",
@@ -5371,17 +5614,10 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
                 e
             );
         }
-        // trace:BUG-2513 | ai:codex
-        let root = statusline_project_root();
-        if let Err(e) = config_cmd::offer_init_codex_native(
-            &root,
-            init_selection.is_some_and(|selection| selection.codex),
-            std::io::stdin().is_terminal() && std::io::stdout().is_terminal(),
-            || crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false),
+        if let Err(e) = config_cmd::maybe_offer_permission_posture_fix(
+            &statusline_project_root(),
+            init_selection.is_none_or(|selection| selection.codex),
         ) {
-            eprintln!("  Native sandbox opt-in skipped: {e}");
-        }
-        if let Err(e) = config_cmd::maybe_offer_permission_posture_fix(&statusline_project_root()) {
             eprintln!(
                 "  {} agent permission posture check skipped: {}",
                 "Note:".dimmed(),
@@ -5396,7 +5632,8 @@ fn run_init(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             );
         }
     }
-    if init_footprint == cli::InitFootprint::Full {
+    // trace:TASK-3961 | ai:claude — a setting the user never chose: verbose only.
+    if *verbose && init_footprint == cli::InitFootprint::Full {
         let setting = bypass_confirm::load(&statusline_project_root());
         println!(
             "  Agent bypass confirmation: {} ({})",

@@ -10,12 +10,13 @@ fn config_barrier(opportunistic: bool) {
         "git_ops::task_1981_gc_config_tests::task_1981_gc_env_config_waits_for_writer"
     };
     if std::env::var_os("AIDA_TEST_GC_CONFIG_BARRIER_CHILD").is_none() {
-        let global = tempfile::NamedTempFile::new().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let global = tempfile::NamedTempFile::new_in(home.path()).unwrap();
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", test, "--nocapture"])
             .env("AIDA_TEST_GC_CONFIG_BARRIER_CHILD", "1")
             .env("AIDA_STORE_GC_AUTO", "777")
-            .env("AIDA_STORE_GC_AGGRESSIVE_PACKS", "off")
+            .env("HOME", home.path())
             .env("GIT_CONFIG_GLOBAL", global.path())
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .output()

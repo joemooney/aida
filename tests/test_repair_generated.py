@@ -113,6 +113,66 @@ class RepairGenerationTests(unittest.TestCase):
             self.assertEqual(golden.read_text(), 'rendered help\n')
             self.assertEqual(ledger.read_text(), 'regenerated\n')
 
+            # trace:BUG-2756 | ai:codex — publication preserves the resolved
+            # snapshot even if cargo partially overwrote it before failing.
+            # trace:TASK-3887 | ai:codex
+            cargo.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "from pathlib import Path\n"
+                f"Path({path!r}).write_text('partial')\n"
+                "print('discarded-start', 'x' * 20000, file=sys.stderr)\n"
+                "print('error[E0308]: mismatched types', file=sys.stderr)\n"
+                "sys.exit(23)\n")
+            git('add', '.')
+            result = self.run_driver(root, base, 'publish', env)
+            self.assertEqual(result.returncode, 75, result.stderr)
+            self.assertTrue(result.stderr.splitlines()[-1].startswith('snapshot regeneration failed: '))
+            self.assertIn('exit status 23', result.stderr)
+            self.assertIn('error[E0308]: mismatched types', result.stderr.splitlines()[-1])
+            self.assertNotIn('discarded-start', result.stderr)
+            self.assertLess(len(result.stderr), 5000)
+            self.assertIn('; CI will verify', result.stderr)
+            self.assertEqual(golden.read_text(), 'rendered help\n')
+            git('commit', '-qm', 'resolved merge')
+            remote = root.parent / 'remote.git'
+            git('init', '--bare', str(remote))
+            git('push', str(remote), 'HEAD:refs/heads/repair')
+            self.assertEqual(git('--git-dir', str(remote), 'rev-parse', 'repair^2').stdout.strip(), base)
+
+    # trace:TASK-3887 | ai:codex
+    def test_publish_snapshot_timeout_reports_diagnostic_and_restores_golden(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'repo'
+            root.mkdir()
+            git, _ = self.fixture(root)
+            git('merge', '--abort')
+            golden = root / driver.CLI_HELP_GOLDEN
+            golden.parent.mkdir(parents=True)
+            golden.write_text('resolved help\n')
+            git('add', driver.CLI_HELP_GOLDEN)
+            git('commit', '-qm', 'fixture golden')
+            cargo = root.parent / 'cargo'
+            cargo.write_text(
+                '#!/usr/bin/env python3\n'
+                'import subprocess, sys, time\n'
+                'from pathlib import Path\n'
+                f'Path({driver.CLI_HELP_GOLDEN!r}).write_text("partial")\n'
+                # Keep the stderr pipe open in a descendant until cleanup.
+                'subprocess.Popen(["sleep", "30"], start_new_session=True)\n'
+                'print("diagnostic before timeout", file=sys.stderr, flush=True)\n'
+                'time.sleep(30)\n')
+            cargo.chmod(0o755)
+            result = subprocess.run(
+                ('python3', str(DRIVER), 'HEAD', 'publish', '[]', '2'),
+                cwd=root, env={'PATH': f'{cargo.parent}{os.pathsep}{os.defpath}'},
+                capture_output=True, text=True, timeout=8)
+            self.assertEqual(result.returncode, 75, result.stderr)
+            warning = result.stderr.splitlines()[-1]
+            self.assertIn('timed out', warning)
+            self.assertIn('diagnostic before timeout', warning)
+            self.assertEqual(golden.read_text(), 'resolved help\n')
+
     def test_restore_and_regenerate_conflicted_ledger_retains_merge(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -540,6 +600,108 @@ class RepairGenerationTests(unittest.TestCase):
         self.assertFalse(driver.registered('.claude/settings.json', '100644'))
         self.assertFalse(driver.registered('.claude/skills/local/SKILL.md', '120000'))
         self.assertFalse(driver.registered('.claude/commands/custom.local.md', '120000'))
+
+
+class TrainRegenerationTests(unittest.TestCase):
+    """The driver's train phase: deterministic, registered paths only, E2.
+    trace:TASK-3963 | ai:claude
+    """
+    ROW = '{ id = "a", disposition = "blocked", blocker = "b" }'
+    INVENTORY = 'version = 2\nwriter = [\n  %s,\n]\n'
+
+    def tip(self, root, store_body, build_body='Path("docs/showcase/search-data.js").write_text("data\\n")\n'):
+        def git(*args):
+            return subprocess.run(('git', *args), cwd=root, check=True, capture_output=True, text=True).stdout
+        git('init', '-q', '-b', 'main')
+        (root / 'docs/showcase').mkdir(parents=True)
+        (root / 'scripts').mkdir()
+        (root / 'docs/showcase/search-data.js').write_text('data\n')
+        (root / 'scripts/store-writers.toml').write_text(self.INVENTORY % self.ROW)
+        prelude = 'import sys, time\nfrom pathlib import Path\n'
+        (root / 'docs/showcase/build.py').write_text(prelude + build_body)
+        (root / 'scripts/check-store-writers.py').write_text(
+            prelude + 'assert sys.argv[1:3] == ["--regenerate", "--baseline"]\n' + store_body)
+        git('add', '.')
+        git('-c', 'user.name=T', '-c', 'user.email=t@e.invalid', 'commit', '-qm', 'tip')
+        return git('rev-parse', 'HEAD').strip()
+
+    def train(self, store_body='', names='["showcase-search", "store-writers"]', **kw):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = self.tip(root, store_body, **kw)
+            out = subprocess.run(('python3', str(DRIVER), base, 'train', names), cwd=root,
+                                 capture_output=True, text=True)
+            status = subprocess.run(('git', 'status', '--porcelain'), cwd=root,
+                                    capture_output=True, text=True).stdout
+            return out, status
+
+    def test_clean_tip_regeneration_is_a_no_op(self):
+        out, status = self.train()
+        self.assertEqual(out.returncode, 0, out.stderr)
+        report = __import__('json').loads(out.stdout)
+        self.assertEqual([e['name'] for e in report], ['showcase-search', 'store-writers'])
+        for output in (o for e in report for o in e['outputs']):
+            self.assertEqual(output['before'], output['after'])
+        self.assertEqual(status, '')
+
+    def test_each_failure_mode_refuses_and_rolls_back(self):
+        write = 'Path("scripts/store-writers.toml").write_text(%r)\n'
+        cases = {
+            'non-zero exit status': 'sys.exit(3)\n',
+            'unregistered outputs': 'Path("scripts/other.txt").write_text("x")\n',
+            'is not deterministic': 'Path("scripts/store-writers.toml").write_text("version = 2 # " + str(time.time_ns()))\n',
+            'changed reviewed store-writers row': write % (self.INVENTORY % self.ROW.replace('"b"', '"edited"')),
+            'non-blocked store-writers row': write % (self.INVENTORY % (self.ROW + ',\n  { id = "n", disposition = "s2_typed" }')),
+        }
+        for reason, body in cases.items():
+            with self.subTest(reason):
+                out, status = self.train(body)
+                self.assertNotEqual(out.returncode, 0)
+                self.assertIn(reason, out.stderr)
+                self.assertIn('rolled back', out.stderr)
+                self.assertEqual(status, '')
+                self.assertEqual(out.stdout, '')
+
+    def test_only_cheap_train_entries_may_run(self):
+        for names in ('["cli-help"]', '["templates"]', '[]', '["store-writers", "nope"]'):
+            out, _ = self.train(names=names)
+            self.assertIn('train regeneration refuses entries', out.stderr)
+
+    def test_new_blocked_rows_are_reported(self):
+        row = self.ROW + ',\n  { id = "n", disposition = "blocked" }'
+        out, status = self.train('Path("scripts/store-writers.toml").write_text(%r)\n' % (self.INVENTORY % row),
+                                 names='["store-writers"]')
+        self.assertEqual(out.returncode, 0, out.stderr)
+        [entry] = __import__('json').loads(out.stdout)
+        self.assertNotEqual(entry['outputs'][0]['before'], entry['outputs'][0]['after'])
+        self.assertEqual(status, ' M scripts/store-writers.toml\n')
+
+    # trace:TASK-3966 | ai:claude
+    def test_the_ledger_check_covers_every_table_deletions_and_the_version(self):
+        op = '{ id = "o", sites = ["s"], disposition = "blocked", lock = "l" }'
+        route = '{ operation = "o", scope = "x" }'
+
+        def inv(writer=self.ROW, ops=op, routes=route, version=2):
+            text = f'version = {version}\nwriter = [\n  {writer},\n]\n'
+            text += f'\noperation = [\n  {ops},\n]\n' if ops else ''
+            return (text + (f'\nmediated_route = [\n  {routes},\n]\n' if routes else '')).encode()
+        self.assertIsNone(driver.ledger_violation(inv(), inv()))
+        # The generator re-derives an operation's sites; that is not review.
+        self.assertIsNone(driver.ledger_violation(inv(), inv(ops=op.replace('"s"', '"t"'))))
+        cases = {
+            'deleted reviewed writer row': inv(writer='{ id = "z", disposition = "blocked" }'),
+            'deleted reviewed operation row': inv(ops=''),
+            'deleted reviewed mediated_route row': inv(routes=''),
+            "row 'o' (operation)": inv(ops=op.replace('"l"', '"edited"')),
+            "row 'o' (mediated_route)": inv(routes=route.replace('"x"', '"y"')),
+            "non-blocked store-writers row 'p' (operation)":
+                inv(ops=op + ', { id = "p", disposition = "s2_typed" }'),
+            "row 'p' (mediated_route)": inv(routes=route + ', { operation = "p" }'),
+            'header (version)': inv(version=3),
+        }
+        for reason, after in cases.items():
+            with self.subTest(reason):
+                self.assertIn(reason, driver.ledger_violation(inv(), after) or '')
 
 
 if __name__ == '__main__':

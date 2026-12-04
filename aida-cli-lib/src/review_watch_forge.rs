@@ -30,6 +30,16 @@ impl Change {
         format!("{}-{}", if self.gitlab { "MR" } else { "PR" }, self.id)
     }
 }
+// trace:TASK-3888 | ai:codex
+#[derive(Debug)]
+pub(crate) struct WatchThrottle(pub String);
+impl std::fmt::Display for WatchThrottle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "discovery throttled: {}", self.0)
+    }
+}
+impl std::error::Error for WatchThrottle {}
+
 pub(crate) struct Repository {
     pub identity: String,
     kind: ForgeKind,
@@ -65,8 +75,21 @@ fn output(root: &Path, program: &str, args: &[&str]) -> Result<Vec<u8>> {
     let mut command = Command::new(program);
     command.current_dir(root).args(args).stdin(Stdio::null());
     clear_routing(&mut command);
-    let out = crate::command_output_with_timeout(command, std::time::Duration::from_secs(30))
-        .with_context(|| format!("review-watch {program} probe failed or exceeded 30 seconds"))?;
+    // trace:TASK-3854 | ai:codex
+    let cap = std::time::Duration::from_secs(30);
+    let timeout = crate::forge_lookup::forge_lookup_deadline()
+        .map(|deadline| {
+            deadline
+                .saturating_duration_since(std::time::Instant::now())
+                .min(cap)
+        })
+        .unwrap_or(cap);
+    anyhow::ensure!(
+        !timeout.is_zero(),
+        "review-watch {program} deadline expired"
+    );
+    let out = crate::command_output_with_timeout(command, timeout)
+        .with_context(|| format!("review-watch {program} probe failed or exceeded {timeout:?}"))?;
     anyhow::ensure!(
         out.status.success(),
         "review-watch {program} probe failed ({})",
@@ -96,7 +119,7 @@ fn merge_conflicts(root: &Path, base: &str, head: &str) -> Option<bool> {
         _ => None,
     }
 }
-fn git(root: &Path, args: &[&str]) -> Result<String> {
+pub(super) fn git(root: &Path, args: &[&str]) -> Result<String> {
     String::from_utf8(output(root, "git", args)?).context("non-UTF8 Git probe output")
 }
 // Resolve the initial root with the same bounded, sanitized Git probes as all
@@ -217,7 +240,7 @@ impl Repository {
                 "--repo",
                 &format!("{}/{}", self.host, self.project),
                 "--json",
-                "number,headRefOid,headRefName,baseRefName,isDraft,state,author",
+                "number,headRefOid,headRefName,baseRefName,isDraft,state,author,title",
             ]);
         } else {
             program = "glab";
@@ -246,8 +269,9 @@ impl Repository {
         }
         command.current_dir(root).stdin(Stdio::null());
         self.pin_command(&mut command);
-        let out = crate::command_output_with_timeout(command, std::time::Duration::from_secs(30))
-            .with_context(|| {
+        let timeout =
+            crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(30))?;
+        let out = crate::command_output_with_timeout(command, timeout).with_context(|| {
             format!("{program} discovery timed out or failed to spawn; ensure {program} is on PATH")
         })?;
         anyhow::ensure!(
@@ -261,11 +285,41 @@ impl Repository {
         );
         serde_json::from_slice(&out.stdout).context("invalid forge discovery JSON")
     }
+    // trace:BUG-2735 | ai:codex
+    pub fn discover_for_watch(&self, root: &Path) -> Result<Vec<Change>> {
+        if let Some(reason) = crate::forge::watcher_backoff(root, self.kind, Some(self)) {
+            return Err(WatchThrottle(reason).into());
+        }
+        self.discover(root)
+    }
     pub fn discover(&self, root: &Path) -> Result<Vec<Change>> {
+        let (changes, cut) = self.discover_with(root, |change, _| Ok(change))?;
+        anyhow::ensure!(!cut, "forge discovery ran out of time");
+        Ok(changes)
+    }
+
+    // Keep the title already returned in the GitLab listing for landing reads.
+    // A page lost to the scoped read deadline returns the pages already read
+    // with `true`: the caller reports a partial inventory, never a closed one.
+    // trace:BUG-2730 | ai:codex ai:claude
+    pub(crate) fn discover_with<T>(
+        &self,
+        root: &Path,
+        project: impl Fn(Change, &serde_json::Value) -> Result<T>,
+    ) -> Result<(Vec<T>, bool)> {
         let mut changes = Vec::new();
         let mut ids = BTreeSet::new();
         for page in 1..=10 {
-            let value = self.json(root, None, page)?;
+            let value = match self.json(root, None, page) {
+                Ok(value) => value,
+                Err(_)
+                    if crate::forge_lookup::forge_lookup_deadline()
+                        .is_some_and(|end| std::time::Instant::now() >= end) =>
+                {
+                    return Ok((changes, true));
+                }
+                Err(err) => return Err(err),
+            };
             let rows = value
                 .as_array()
                 .context("forge discovery did not return an array")?;
@@ -277,11 +331,11 @@ impl Repository {
             for row in rows {
                 if let Some(change) = parse_change(row, self.kind == ForgeKind::GitLab)? {
                     anyhow::ensure!(ids.insert(change.id), "duplicate change in forge discovery");
-                    changes.push(change);
+                    changes.push(project(change, row)?);
                 }
             }
             if rows.len() < cap {
-                return Ok(changes);
+                return Ok((changes, false));
             }
             anyhow::ensure!(
                 self.kind == ForgeKind::GitLab && page < 10,
@@ -297,16 +351,18 @@ impl Repository {
         anyhow::ensure!(change.id == id, "forge returned the wrong change identity");
         Ok(change)
     }
-    pub fn probe(&self, root: &Path, change: &mut Change) -> Result<()> {
+    /// Probe the change against its base; returns the base tip it judged.
+    // trace:BUG-2566 | ai:claude — a conflict receipt records this tip.
+    pub fn probe(&self, root: &Path, change: &mut Change) -> Result<String> {
         anyhow::ensure!(
             Self::load(root)?.identity == self.identity,
             "origin identity changed during base probe"
         );
-        let (overlap, behind, conflict) = self.overlap(root, change)?;
+        let (overlap, behind, conflict, base_tip) = self.overlap(root, change)?;
         change.overlap = Some(overlap);
         change.behind = Some(behind);
         change.conflict = conflict;
-        Ok(())
+        Ok(base_tip)
     }
     /// Every CI check on `sha`, through the shared commit-keyed reader,
     /// pinned to this repository like discovery. Any failure is an error.
@@ -391,7 +447,7 @@ impl Repository {
         }
         Ok(())
     }
-    fn overlap(&self, root: &Path, change: &Change) -> Result<(bool, u64, Option<bool>)> {
+    fn overlap(&self, root: &Path, change: &Change) -> Result<(bool, u64, Option<bool>, String)> {
         let branch = change.base.as_str();
         git(root, &["check-ref-format", &format!("refs/heads/{branch}")])
             .context("change base branch is not a valid branch name")?;
@@ -422,12 +478,16 @@ impl Repository {
                 resolved.trim() == change.head,
                 "change head moved during discovery; retry the next pass"
             );
+            let base_tip = git(root, &["rev-parse", "--verify", &base])?
+                .trim()
+                .to_string();
+            anyhow::ensure!(valid_sha(&base_tip), "invalid base tip evidence");
             let behind = git(root, &["rev-list", "--count", &format!("{head}..{base}")])?
                 .trim()
                 .parse::<u64>()
                 .context("invalid behind count")?;
             if behind == 0 {
-                return Ok((false, 0, None));
+                return Ok((false, 0, None, base_tip));
             }
             // Fast freshness reports the same overlap and conflict evidence as
             // any other change: which stale heads are refused is the project's
@@ -458,10 +518,15 @@ impl Repository {
             };
             let overlap = paths_overlap(&names(&base)?, &names(&head)?);
             // trace:STORY-2821 | ai:claude
-            let conflict = overlap
+            // trace:BUG-2725 | ai:codex
+            let verify_merge = overlap
+                || (!change.gitlab
+                    && change.base == "main"
+                    && crate::landing_policy::load(root).clean_merge_train());
+            let conflict = verify_merge
                 .then(|| merge_conflicts(root, &base, &head))
                 .flatten();
-            Ok((overlap, behind, conflict))
+            Ok((overlap, behind, conflict, base_tip))
         })();
         // These UUID refs belong only to this probe, never another watcher.
         let _ = output(root, "git", &["update-ref", "-d", &base]);

@@ -8,7 +8,50 @@
 // mandate-gate
 // trace:TASK-b6b1278890774ef993d2ebc327862470-024 | ai:claude
 
-use std::io::IsTerminal;
+use std::io::{ErrorKind, IsTerminal};
+use std::time::{Duration, Instant};
+
+/// Acquire an exclusive lock before the caller's absolute deadline.
+// trace:TASK-3884 | ai:codex
+pub(crate) fn lock_exclusive_until(file: &std::fs::File, deadline: Instant) -> std::io::Result<()> {
+    lock_before(file, deadline, Instant::now)
+}
+
+fn lock_before(
+    file: &std::fs::File,
+    deadline: Instant,
+    now: impl Fn() -> Instant,
+) -> std::io::Result<()> {
+    use fs2::FileExt;
+    loop {
+        if now() >= deadline {
+            return Err(ErrorKind::TimedOut.into());
+        }
+        match file.try_lock_exclusive() {
+            Ok(()) if now() >= deadline => {
+                FileExt::unlock(file)?;
+                return Err(ErrorKind::TimedOut.into());
+            }
+            Err(err) if err.kind() == ErrorKind::WouldBlock => {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                std::thread::sleep(remaining.min(Duration::from_millis(2)));
+            }
+            result => return result,
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn task_3884_releases_lock_acquired_at_expiry() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    let start = Instant::now();
+    let end = start + Duration::from_secs(1);
+    let sample = std::cell::Cell::new(start);
+    let error = lock_before(file.as_file(), end, || sample.replace(end)).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::TimedOut);
+    fs2::FileExt::try_lock_exclusive(&file.reopen().unwrap()).unwrap();
+}
 
 // ── Identity and home ───────────────────────────────────────────────────────
 
@@ -864,19 +907,28 @@ pub(crate) mod review_blocking {
     /// all-block default.
     // trace:STORY-2913 | ai:claude
     pub(crate) fn effective(root: &Path) -> Effective {
+        effective_with_config(root).0
+    }
+
+    // trace:TASK-4014 | ai:codex
+    // Prompt guidance must use the same config snapshot as the blocking classes.
+    pub(crate) fn effective_with_config(root: &Path) -> (Effective, Option<String>) {
         let all_block = |source| Effective {
             policy: Policy::AllBlock,
             source,
         };
         let Some(sha) = crate::trusted_config::local_trusted_default_branch_sha(root) else {
-            return all_block(Source::NoDefaultBranch);
+            return (all_block(Source::NoDefaultBranch), None);
         };
         match crate::trusted_config::read_config_at_sha(root, &sha) {
-            Some(text) => from_config_text(&text),
-            None => match crate::trusted_config::config_present_at_sha(root, &sha) {
-                Some(false) => all_block(Source::Unset),
-                _ => all_block(Source::Unavailable),
-            },
+            Some(text) => (from_config_text(&text), Some(text)),
+            None => {
+                let source = match crate::trusted_config::config_present_at_sha(root, &sha) {
+                    Some(false) => Source::Unset,
+                    _ => Source::Unavailable,
+                };
+                (all_block(source), None)
+            }
         }
     }
 
@@ -992,6 +1044,17 @@ pub(crate) mod review_blocking {
     /// linked follow-ups). `Result` is kept for callers; it never fails.
     pub(crate) fn enabled(root: &Path) -> Result<bool> {
         Ok(matches!(effective(root).policy, Policy::Tiers(_)))
+    }
+
+    // trace:TASK-4029 | ai:codex
+    pub(crate) fn findings_delivery(root: &Path) -> (bool, bool) {
+        let config = crate::trusted_config::read_trusted_config_toml_local(root)
+            .and_then(|text| toml::from_str::<toml::Value>(&text).ok());
+        let get = |key| config.as_ref()?.get("review")?.get(key);
+        (
+            get("blocking_tiers").is_some_and(|value| parse_value(value).is_ok()),
+            get("deferred_findings").and_then(toml::Value::as_str) == Some("comment"),
+        )
     }
 
     /// Use the existing structured finding format, retaining the finding evidence.

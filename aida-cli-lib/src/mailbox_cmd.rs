@@ -197,13 +197,21 @@ fn view_read_latency_ms(view: &crate::mailbox_view::OwnMail, who: &str) -> Optio
     reads.into_iter().take(100).map(|(_, l)| l).max()
 }
 
+pub(crate) struct MailboxTarget<'a>(pub &'a std::path::Path, pub bool);
+
+impl<'a, P: AsRef<std::path::Path> + ?Sized> From<&'a P> for MailboxTarget<'a> {
+    fn from(path: &'a P) -> Self {
+        Self(path.as_ref(), false)
+    }
+}
+
 /// Handler for `aida mailbox` — the local layer of the hybrid inter-agent
 /// mailbox (STORY-493). Reads/writes `.aida/mailbox/` via the pure
 /// `aida_core::mailbox` core; the git-canonical digest is a later slice.
 // trace:STORY-493 trace:TASK-603 | ai:claude
-pub(crate) fn handle_mailbox_command(
+pub(crate) fn handle_mailbox_command<'a>(
     cmd: &MailboxCommand,
-    store_path: &std::path::Path,
+    store_path: impl Into<MailboxTarget<'a>>,
 ) -> Result<()> {
     use aida_core::mailbox::{
         default_inbox_view, inbox_for, merge_dedup, thread as thread_view, Message, Recipient,
@@ -211,6 +219,7 @@ pub(crate) fn handle_mailbox_command(
     // store_path is the orphan-store worktree root (the canonical layer lives at
     // <store_root>/mailbox); its parent is the project root (the local layer at
     // <project_root>/.aida/mailbox).
+    let MailboxTarget(store_path, lane) = store_path.into();
     let store_root = store_path;
     let checkout_root = store_path
         .parent()
@@ -439,9 +448,10 @@ pub(crate) fn handle_mailbox_command(
                     ),
                 }
             };
+            let personal = to.as_deref().filter(|s| lane && s.starts_with("person:"));
             let recipient = resolution
                 .as_ref()
-                .map(|r| Recipient::Agent(r.address.clone()))
+                .map(|r| Recipient::Agent(personal.unwrap_or(&r.address).to_owned()))
                 .unwrap_or(Recipient::Broadcast);
             if let Some(note) = resolution.as_ref().and_then(|r| r.reader_notice.as_ref()) {
                 eprintln!("{note}");
@@ -464,6 +474,8 @@ pub(crate) fn handle_mailbox_command(
             let id = uuid::Uuid::new_v4().to_string();
             // A role send records its send-time cohort beside the message.
             // trace:STORY-1843 | ai:claude
+            // Personal lane alerts also ignore relays matching the catalog name.
+            let resolution = resolution.filter(|_| personal.is_none());
             let (deliveries, delivery_warnings) = match &resolution {
                 Some(r) => crate::mailbox_resolver::delivery_sidecar(
                     r,
@@ -691,6 +703,10 @@ pub(crate) fn handle_mailbox_command(
                 &crate::mailbox_view::explicit_limits(),
                 crate::mailbox_view::BindWait::Explicit,
             );
+            // trace:TASK-3846 | ai:codex
+            if let Some(note) = view.missing_sidecar_note() {
+                eprintln!("{note}");
+            }
             let inbox = select_inbox_rows(view.records(), *archived, *unread, *recent_read_tail);
             let who_label = audience.keys().collect::<Vec<_>>().join(" + ");
             let partial = view.partial_note();
@@ -1218,7 +1234,10 @@ fn read_send_body(
 // trace:STORY-1843 | ai:claude
 #[cfg(unix)]
 fn print_retention_report(project_root: &std::path::Path, json: bool) -> Result<()> {
-    let report = aida_core::mailbox_lifecycle::activation::dry_run_report(project_root);
+    // trace:TASK-3918 | ai:claude
+    let report = crate::agent_registry_root::with_leftover_scope(project_root, None, |scope| {
+        aida_core::mailbox_lifecycle::activation::dry_run_report(project_root, scope)
+    });
     if json {
         println!("{}", serde_json::to_string_pretty(&report)?);
         return Ok(());
@@ -1366,6 +1385,14 @@ pub(crate) fn retention_leftover_lines(
             leftovers.reapable.len()
         ));
     }
+    // trace:TASK-3918 | ai:claude
+    if !leftovers.held.is_empty() {
+        lines.push(format!(
+            "{} leftover(s) kept: their owner is live or cannot be proven gone; \
+             `aida agent gc` reports each one",
+            leftovers.held.len()
+        ));
+    }
     lines
 }
 
@@ -1380,8 +1407,10 @@ fn print_retention_report(_project_root: &std::path::Path, _json: bool) -> Resul
 // trace:STORY-1843 | ai:claude
 #[cfg(unix)]
 fn record_retention_activation(project_root: &std::path::Path, json: bool) -> Result<()> {
-    let report = aida_core::mailbox_lifecycle::activation::record(project_root)
-        .map_err(|e| anyhow::anyhow!("mail retention activation could not be recorded: {e}"))?;
+    let report = crate::agent_registry_root::with_leftover_scope(project_root, None, |scope| {
+        aida_core::mailbox_lifecycle::activation::record(project_root, scope)
+    })
+    .map_err(|e| anyhow::anyhow!("mail retention activation could not be recorded: {e}"))?;
     if json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else if report.recorded {

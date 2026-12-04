@@ -902,6 +902,44 @@ const CONFIG_KNOBS: &[KnobSpec] = &[
             max_secs: 7 * 24 * 3600,
         },
     },
+    // trace:TASK-3903 | ai:codex
+    KnobSpec {
+        section: "landing",
+        key: "watch_host",
+        doc: "Node ID that schedules the red-main watch.",
+        default: "every clone",
+        edit: EditSafety::ReadOnly { reason: "set watch_host in the default branch project config" },
+    },
+    // trace:TASK-3912 | ai:claude
+    KnobSpec {
+        section: "landing",
+        key: "max_prs_per_train",
+        doc: "At most this many PRs ride one automatic merge train; the rest wait for the next train in order. Unset keeps 10. An explicit `aida pr train` keeps its own --max.",
+        default: "10",
+        edit: EditSafety::ReadOnly {
+            reason: "landing policy is read from the default branch only: change it in a reviewed PR to the project config",
+        },
+    },
+    // trace:STORY-3181 | ai:claude
+    KnobSpec {
+        section: "landing",
+        key: "auto_train_supervised_under_mandate",
+        doc: "Whether the automatic merge train may land a supervised PR that an active mandate covers. Off (the default), the automatic train leaves every supervised PR for a human; a manual `aida pr train` is unchanged.",
+        default: "false",
+        edit: EditSafety::ReadOnly {
+            reason: "landing policy is read from the default branch only: change it in a reviewed PR to the project config",
+        },
+    },
+    // trace:STORY-3038 | ai:codex
+    KnobSpec {
+        section: "gate.unset_mode",
+        key: "default",
+        doc: "An unset mode stays supervised by default. Use approved-small to preview eligibility for Approved specs tagged small outside strict-tier paths, or drain with a drain_types list.",
+        default: "supervised",
+        edit: EditSafety::ReadOnly {
+            reason: "change the default in a reviewed PR to .aida/config.toml",
+        },
+    },
     // --- [telemetry]. ---
     KnobSpec {
         section: "telemetry",
@@ -1130,11 +1168,53 @@ fn render_effective_policy(project_root: &std::path::Path) {
         section.print();
     }
 
+    let environment = aida_core::exec_context::Environment::capture();
+    let tuning_root = crate::session::headless_worktree_root();
+    for profile in &aida_core::vendors::PROFILES {
+        println!(
+            "{}",
+            agent_tuning_section(&tuning_root, profile, &environment)
+        );
+    }
+
     println!();
     println!(
         "  {}",
         "Override any AIDA_* env var per docs/environment-variables.md.".dimmed()
     );
+}
+
+// trace:TASK-3171 | ai:codex
+fn agent_tuning_section(
+    project_root: &std::path::Path,
+    profile: &aida_core::vendors::VendorProfile,
+    environment: &aida_core::exec_context::Environment,
+) -> String {
+    use aida_core::agents_config::AgentSeat::*;
+    let vendor = profile.session_name;
+    let tiers = aida_core::agents_config::resolve_agent_model_tiers(project_root, vendor);
+    let mut lines = vec![
+        format!("\n[agents.{vendor}]"),
+        format!("  tiers: {:?}", tiers.tiers),
+    ];
+    for seat in [Implementer, Reviewer, Advisor, Integrator, Product, Trivial] {
+        let (tuning, model_source, effort_source) =
+            crate::session::effective_agent_tuning(project_root, vendor, seat, environment);
+        let model = if profile.manages_headless_model() {
+            format!(
+                "{} ({model_source})",
+                tuning.model.as_deref().unwrap_or("default").escape_debug()
+            )
+        } else {
+            "unmanaged by headless launch".to_string()
+        };
+        lines.push(format!(
+            "  {}: model={model}, effort={} ({effort_source})",
+            seat.as_str(),
+            tuning.effort.as_deref().unwrap_or("default").escape_debug()
+        ));
+    }
+    lines.join("\n")
 }
 
 // trace:STORY-1127 | ai:codex
@@ -1409,7 +1489,29 @@ pub(crate) fn apply_permission_posture(
             "refusing to write the bypass posture outside the terminal confirmation gate"
         );
     }
-    write_permission_posture(project_root, tier, scope)
+    write_permission_posture(project_root, tier, scope, true)
+}
+
+/// [`apply_permission_posture`] for a project whose agent selection may
+/// leave out Codex: with `codex` false the Codex config file and the
+/// `[agents]` Codex table are not written.
+// trace:STORY-2838 | ai:claude
+pub(crate) fn apply_permission_posture_for_selection(
+    project_root: &std::path::Path,
+    tier: ConfigPermissionTier,
+    scope: PermissionPostureScope,
+    codex: bool,
+) -> Result<PermissionPostureWriteResult> {
+    // Fails closed on its own, before any branching. trace:STORY-2838 | ai:claude
+    if tier == ConfigPermissionTier::Bypass {
+        anyhow::bail!(
+            "refusing to write the bypass posture outside the terminal confirmation gate"
+        );
+    }
+    if !codex {
+        return write_permission_posture(project_root, tier, scope, false);
+    }
+    apply_permission_posture(project_root, tier, scope)
 }
 
 // Private so only this module's typed terminal gate can select the bypass
@@ -1419,13 +1521,14 @@ fn apply_confirmed_bypass_posture(
     project_root: &std::path::Path,
     scope: PermissionPostureScope,
 ) -> Result<PermissionPostureWriteResult> {
-    write_permission_posture(project_root, ConfigPermissionTier::Bypass, scope)
+    write_permission_posture(project_root, ConfigPermissionTier::Bypass, scope, true)
 }
 
 fn write_permission_posture(
     project_root: &std::path::Path,
     tier: ConfigPermissionTier,
     scope: PermissionPostureScope,
+    codex: bool,
 ) -> Result<PermissionPostureWriteResult> {
     // trace:BUG-2131 | ai:claude
     if tier == ConfigPermissionTier::Contained {
@@ -1436,12 +1539,15 @@ fn write_permission_posture(
     let mut backup_paths = Vec::new();
 
     backup_paths.push(backup_file(&paths.agents)?);
-    write_agents_posture(&paths.agents, tier)?;
+    write_agents_posture(&paths.agents, tier, codex)?;
     edited_paths.push(paths.agents);
 
-    backup_paths.push(backup_file(&paths.codex)?);
-    write_codex_posture(&paths.codex, tier)?;
-    edited_paths.push(paths.codex);
+    // trace:STORY-2838 | ai:claude
+    if codex {
+        backup_paths.push(backup_file(&paths.codex)?);
+        write_codex_posture(&paths.codex, tier)?;
+        edited_paths.push(paths.codex);
+    }
 
     Ok(PermissionPostureWriteResult {
         edited_paths,
@@ -1525,13 +1631,20 @@ fn save_edit_doc(path: &std::path::Path, doc: &DocumentMut) -> Result<()> {
         .with_context(|| format!("failed to write {}", path.display()))
 }
 
-fn write_agents_posture(path: &std::path::Path, tier: ConfigPermissionTier) -> Result<()> {
+fn write_agents_posture(
+    path: &std::path::Path,
+    tier: ConfigPermissionTier,
+    with_codex: bool,
+) -> Result<()> {
     let mut doc = load_edit_doc(path)?;
     let agents = ensure_root_table(&mut doc, "agents");
     match tier {
         ConfigPermissionTier::Contained => {
             agents["contained"] = value(true);
             agents["bypass"] = value(false);
+            if !with_codex {
+                return save_edit_doc(path, &doc);
+            }
             let codex = ensure_child_table(agents, "codex");
             codex["default_flags"] = value(string_array([
                 "--sandbox",
@@ -1689,6 +1802,48 @@ pub(crate) fn scan_permission_posture_findings(
         .collect()
 }
 
+// trace:BUG-2752 | ai:codex
+pub(crate) fn setup_init_native_policy(root: &std::path::Path, initialized: bool) -> Result<()> {
+    use crate::config_commit::{self, CommitMode};
+    let vendor = crate::vendors::native_setup::KEY;
+    let default = crate::forge::default_branch_of(root);
+    let branch = aida_core::git_ops::current_branch(root)?;
+    anyhow::ensure!(
+        branch == default && branch != "HEAD",
+        "run `aida init --agent {vendor}` on the trusted default branch ({default})"
+    );
+    if crate::agent_config::load_contained_vendor(root, vendor)?.is_none() {
+        if let Some(hint) = crate::vendors::native_setup::unpublished_hint(root, &default) {
+            println!("  {hint}");
+            return Ok(());
+        }
+    }
+    let clean = config_commit::config_is_clean(root);
+    anyhow::ensure!(
+        clean == Some(true),
+        "review and commit .aida/config.toml on {default}, then rerun `aida init --agent {vendor}`"
+    );
+    if offer_init_codex_native(root, true, true, || {
+        anyhow::ensure!(
+            initialized || config_commit::init_refresh_mode() == CommitMode::Auto,
+            "finish committing the scaffold, then rerun `aida init --agent {vendor}` on {default}"
+        );
+        crate::prompt_yes_no(crate::vendors::native_setup::PROMPT, false)
+    })? {
+        config_commit::finish_config_change(
+            root,
+            clean,
+            CommitMode::Auto,
+            "[AI:aida] chore(init): opt into native sandbox",
+        );
+        if aida_core::git_ops::has_remote(root, "origin") {
+            let destination = crate::cast_recording::shell_quote(&format!("refs/heads/{default}"));
+            println!("  After committing, publish the policy with: git push origin {destination}:{destination}");
+        }
+    }
+    Ok(())
+}
+
 // trace:BUG-2513 | ai:codex
 pub(crate) fn offer_init_codex_native(
     project_root: &std::path::Path,
@@ -1724,6 +1879,10 @@ pub(crate) fn offer_init_codex_native(
     if !consent()? {
         return Ok(false);
     }
+    anyhow::ensure!(
+        load_edit_doc(&path)?.to_string() == doc.to_string(),
+        "project config changed during the native sandbox prompt; rerun init"
+    );
     let contained = ensure_root_table(&mut doc, "contained");
     if !contained.contains_key("vendors") {
         contained.insert("vendors", Item::Table(Table::new()));
@@ -1737,9 +1896,21 @@ pub(crate) fn offer_init_codex_native(
     Ok(true)
 }
 
+/// Offer the contained-posture repair at a terminal. `codex` is whether the
+/// project's agent selection includes Codex; without it, Codex findings are
+/// not offered and no Codex config is written.
 // trace:TASK-1233 | ai:codex
-pub(crate) fn maybe_offer_permission_posture_fix(project_root: &std::path::Path) -> Result<()> {
-    let report = permission_posture_report(project_root);
+// trace:STORY-2838 | ai:claude
+pub(crate) fn maybe_offer_permission_posture_fix(
+    project_root: &std::path::Path,
+    codex: bool,
+) -> Result<()> {
+    let mut report = permission_posture_report(project_root);
+    if !codex {
+        report
+            .findings
+            .retain(|f| !crate::vendors::init_allowlists::is_codex(&f.agent));
+    }
     if report.findings.is_empty() {
         return Ok(());
     }
@@ -1759,7 +1930,7 @@ pub(crate) fn maybe_offer_permission_posture_fix(project_root: &std::path::Path)
         );
     }
     let accepted = crate::prompt_yes_no(
-        "  Set contained posture now (project-local agents + Codex sandbox)? [Y/n]: ",
+        crate::vendors::init_allowlists::posture_fix_prompt(codex),
         true,
     )?;
     if !accepted {
@@ -1771,10 +1942,11 @@ pub(crate) fn maybe_offer_permission_posture_fix(project_root: &std::path::Path)
         return Ok(());
     }
 
-    let result = apply_permission_posture(
+    let result = apply_permission_posture_for_selection(
         project_root,
         ConfigPermissionTier::Contained,
         PermissionPostureScope::Local,
+        codex,
     )?;
     eprintln!("  {} contained permission posture written.", "+".green());
     for path in result.edited_paths {
@@ -3381,12 +3553,41 @@ fn policy_registry(project_root: &std::path::Path) -> Vec<PolicySection> {
             header: "[landing]".to_string(),
             rows: vec![
                 row("mode", policy.mode.as_str().to_string()),
+                row(
+                    "watch_host",
+                    policy.watch_host.as_deref().unwrap_or("every clone").into(),
+                ),
                 // trace:STORY-2897 | ai:claude
                 row(
                     "red_main.fix_window",
                     crate::landing_policy::duration_text(policy.red_main_fix_window),
                 ),
+                // trace:TASK-3912 | ai:claude
+                row("max_prs_per_train", policy.auto_train_max().to_string()),
+                // trace:STORY-3181 | ai:claude
+                row(
+                    crate::landing_policy::AUTO_TRAIN_SUPERVISED_KEY,
+                    policy.auto_train_supervised_under_mandate.to_string(),
+                ),
             ],
+        }
+    });
+
+    // trace:STORY-3038 | ai:codex
+    sections.push({
+        let policy = crate::gate::unset_mode::UnsetModePolicy::load(project_root);
+        PolicySection {
+            section: "gate.unset_mode",
+            header: "[gate.unset_mode]".to_string(),
+            rows: vec![PolicyRow {
+                key: "default",
+                value: policy.default.as_str().into(),
+                source: if policy.configured_default {
+                    PolicySource::DefaultBranchConfig
+                } else {
+                    PolicySource::Default
+                },
+            }],
         }
     });
 
@@ -5117,6 +5318,25 @@ mod bug_533_config_show_tests {
         );
     }
 
+    // trace:TASK-3171 | ai:codex
+    #[test]
+    fn agent_tuning_section_reports_seat_and_independent_env_override() {
+        let env = aida_core::exec_context::Environment::from_pairs([
+            ("AIDA_AGENT_MODEL".into(), " ".into()),
+            ("AIDA_AGENT_EFFORT".into(), "high".into()),
+        ]);
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join(".aida")).unwrap();
+        std::fs::write(dir.path().join(".aida/config.toml"),
+            "[agents.claude]\nmodel = 'base'\ntiers = ['base', 'review']\n[agents.claude.seats.reviewer]\nmodel = 'review'\neffort = 'low'").unwrap();
+        let section = agent_tuning_section(dir.path(), &aida_core::vendors::PROFILES[0], &env);
+        assert!(section.contains(
+            "reviewer: model=review (.aida/config.toml), effort=high (AIDA_AGENT_EFFORT)"
+        ));
+        assert!(section.contains("implementer: model=base (.aida/config.toml)"));
+        assert!(section.contains(r#"tiers: ["base", "review"]"#));
+    }
+
     #[test]
     fn agents_enabled_profiles_appear_in_config_show() {
         let dir = tempfile::tempdir().unwrap();
@@ -6324,6 +6544,17 @@ mod bug_1667_bypass_gate_tests {
             .0;
         assert!(writer.contains("tier == ConfigPermissionTier::Bypass"));
         assert!(writer.contains("anyhow::bail!"));
+        // The selection-aware writer refuses bypass by itself too.
+        // trace:STORY-2838 | ai:claude
+        let selection = src
+            .split_once("pub(crate) fn apply_permission_posture_for_selection(")
+            .unwrap()
+            .1
+            .split_once("fn apply_confirmed_bypass_posture(")
+            .unwrap()
+            .0;
+        assert!(selection.contains("tier == ConfigPermissionTier::Bypass"));
+        assert!(selection.contains("anyhow::bail!"));
 
         // The gated function is the only production path with authority to
         // invoke the bypass writer. Audit other Rust modules with writer call
@@ -6350,7 +6581,7 @@ mod bug_1667_bypass_gate_tests {
         assert_eq!(
             production
                 .matches(
-                    "write_permission_posture(project_root, ConfigPermissionTier::Bypass, scope)"
+                    "write_permission_posture(project_root, ConfigPermissionTier::Bypass, scope, true)"
                 )
                 .count(),
             1,
@@ -6467,6 +6698,70 @@ mod bug_1667_bypass_gate_tests {
         .unwrap_err();
         assert!(error.to_string().contains("terminal confirmation gate"));
         assert_untouched(dir.path());
+    }
+
+    /// A project that did not select Codex gets no Codex config from the
+    /// contained posture; one that did gets both. trace:STORY-2838 | ai:claude
+    #[test]
+    fn contained_posture_writes_codex_config_only_when_codex_is_selected() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let result = apply_permission_posture_for_selection(
+            root,
+            ConfigPermissionTier::Contained,
+            PermissionPostureScope::Local,
+            false,
+        )
+        .unwrap();
+        assert!(!root.join(".codex").exists(), "no .codex/ when unselected");
+        assert_eq!(result.edited_paths, vec![root.join(".aida/agents.toml")]);
+        let agents: toml::Value =
+            toml::from_str(&std::fs::read_to_string(root.join(".aida/agents.toml")).unwrap())
+                .unwrap();
+        assert_eq!(agents["agents"]["contained"].as_bool(), Some(true));
+        assert!(agents["agents"].get("codex").is_none(), "{agents:?}");
+
+        // Bypass stays behind the terminal gate whatever the selection.
+        let error = apply_permission_posture_for_selection(
+            root,
+            ConfigPermissionTier::Bypass,
+            PermissionPostureScope::Local,
+            false,
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("terminal confirmation gate"));
+
+        apply_permission_posture_for_selection(
+            root,
+            ConfigPermissionTier::Contained,
+            PermissionPostureScope::Local,
+            true,
+        )
+        .unwrap();
+        assert!(root.join(".codex/config.toml").is_file());
+        let agents: toml::Value =
+            toml::from_str(&std::fs::read_to_string(root.join(".aida/agents.toml")).unwrap())
+                .unwrap();
+        assert!(agents["agents"]["codex"]["default_flags"].is_array());
+    }
+
+    /// Bypass is refused whatever the Codex selection, and nothing is
+    /// written. trace:STORY-2838 | ai:claude
+    #[test]
+    fn selection_writer_refuses_bypass_with_and_without_codex() {
+        for codex in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            seed(dir.path());
+            let error = apply_permission_posture_for_selection(
+                dir.path(),
+                ConfigPermissionTier::Bypass,
+                PermissionPostureScope::Local,
+                codex,
+            )
+            .unwrap_err();
+            assert!(error.to_string().contains("terminal confirmation gate"));
+            assert_untouched(dir.path());
+        }
     }
 }
 

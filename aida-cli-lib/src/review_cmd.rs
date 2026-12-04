@@ -8,7 +8,7 @@ use anyhow::Result;
 pub(crate) mod review_cmd_args;
 pub(crate) use review_cmd_args::*;
 
-/// Drive human review of a held spec, or generate review prompts.
+/// Review changes with an AI agent. Start with `aida review prepare`.
 ///
 /// `aida review <SPEC>` is the human-review counterpart to `aida queue
 /// work`: it locates the spec's review surface (an open draft PR, else
@@ -18,6 +18,7 @@ pub(crate) use review_cmd_args::*;
 /// changes, open the diff, or defer. It never auto-merges.
 ///
 /// The `prompt` / `assemble` subcommands are the review-prompt helpers.
+// trace:TASK-3590 | ai:codex
 // trace:STORY-67 | ai:claude
 // trace:STORY-553 | ai:claude
 #[derive(clap::Parser, Debug)]
@@ -55,6 +56,10 @@ pub(crate) struct ReviewArgs {
     #[clap(long, value_name = "BRANCH")]
     pub target_branch: Option<String>,
 
+    /// Apply recorded approvals whose FAST runs have finished.
+    #[arg(long, hide = true, exclusive = true)]
+    promote_approved_heads: bool,
+
     #[clap(subcommand)]
     pub cmd: Option<crate::cli::ReviewCommand>,
 }
@@ -66,6 +71,23 @@ fn run_review(
     use crate::handle_review_spec;
     use aida_core::Storage;
     let args = <ReviewArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
+    if args.promote_approved_heads {
+        anyhow::ensure!(
+            args.cmd.is_none(),
+            "promotion cannot be combined with a review command"
+        );
+        // One line per approved PR on stdout; every failure, including a
+        // missing project root, on stderr. trace:BUG-2764 | ai:claude
+        let root = crate::find_project_root().inspect_err(|error| {
+            eprintln!("promotion pass failed: {error:#}");
+        })?;
+        crate::review_watch::promote_approved_heads(
+            &root,
+            &mut std::io::stdout(),
+            &mut std::io::stderr(),
+        )?;
+        return Ok(crate::cmdkit::Flow::Return);
+    }
     match &ctx.store {
         // A reviewer's draft validation reads only the launch
         // directory it is given: it runs before project discovery, so it
@@ -75,6 +97,22 @@ fn run_review(
             Some(crate::ReviewCommand::SubmitDraft { launch_dir }) => {
                 crate::review_draft::handle_submit_draft(launch_dir)?;
                 Ok(crate::cmdkit::Flow::Return)
+            }
+            // Standalone Git repositories without `.aida-store` (`aida init` not run yet)
+            // can still run `aida review prepare` directly; when a store exists,
+            // fall through to `StoreCtx::Git` / `StoreCtx::Legacy` so linked specs resolve.
+            // trace:STORY-3120 | ai:antigravity
+            Some(crate::ReviewCommand::Prepare(prepare_args)) => {
+                let root = crate::find_project_root()?;
+                let has_store = std::fs::symlink_metadata(root.join(".aida-store")).is_ok()
+                    || root.join("requirements.db").is_file()
+                    || root.join("requirements.yaml").is_file();
+                if !has_store {
+                    let storage = Storage::new(root.join(".aida-store"));
+                    crate::review_prepare::handle_review_prepare(prepare_args, &storage)?;
+                    return Ok(crate::cmdkit::Flow::Return);
+                }
+                Ok(crate::cmdkit::Flow::Continue)
             }
             _ => Ok(crate::cmdkit::Flow::Continue),
         },
@@ -92,6 +130,7 @@ fn run_review(
                     allow_stale_base,
                     target_branch,
                     cmd,
+                    ..
                 } => {
                     // trace:STORY-553 | ai:claude — `aida review <SPEC>` drives a
                     // human-decision review of a held spec (the dual of `aida queue
@@ -132,6 +171,7 @@ fn run_review(
                     allow_stale_base,
                     target_branch,
                     cmd,
+                    ..
                 } => {
                     // trace:STORY-553 | ai:claude — `aida review <SPEC>` drives the
                     // human-decision review; `prompt` / `assemble` stay the helper
@@ -218,9 +258,12 @@ pub(crate) fn handle_review_command(
             );
             Ok(())
         }
+        // trace:STORY-3076 | ai:antigravity
+        ReviewCommand::Prepare(args) => crate::review_prepare::handle_review_prepare(args, storage),
         // trace:BUG-775 | ai:claude
         ReviewCommand::Record {
             no_carry,
+            needs,
             spec,
             verdict,
             sha,
@@ -239,6 +282,7 @@ pub(crate) fn handle_review_command(
             finding_class,
             *pr,
             *no_carry,
+            needs,
         ),
         // trace:STORY-1417 | ai:claude
         ReviewCommand::Classes { since, json } => handle_review_classes(since.as_deref(), *json),

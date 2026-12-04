@@ -65,6 +65,12 @@ pub(crate) fn handle_dev_command(cmd: &DevCommand) -> Result<()> {
         DevCommand::Rollback { after_wave, force } => {
             crate::dev_build::handle_dev_rollback(*after_wave, *force)
         }
+        // trace:STORY-3148 | ai:claude
+        DevCommand::Provisional {
+            target,
+            reason,
+            expect_head,
+        } => crate::dev_provisional::handle(target, reason, expect_head.as_deref()),
         DevCommand::BuildGuard {
             profile,
             after_wave,
@@ -1193,6 +1199,10 @@ fn handle_dev_deactivate() -> Result<()> {
 }
 
 fn handle_dev_status() -> Result<()> {
+    // trace:BUG-2728 | ai:codex
+    if crate::BUILD_GIT_DIRTY == "1" {
+        println!("Running build changes: {}", env!("AIDA_BUILD_GIT_STATUS"));
+    }
     let active = std::env::var("AIDA_DEV_ACTIVE").is_ok();
     let pinned_binary = std::env::var("AIDA_DEV_BIN")
         .ok()

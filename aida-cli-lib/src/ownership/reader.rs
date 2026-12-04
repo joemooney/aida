@@ -6,6 +6,31 @@ use anyhow::Result;
 use chrono::Utc;
 use std::path::Path;
 
+// trace:BUG-2739 | ai:codex
+pub(crate) fn doctor_lease_liveness(
+    lease: &crate::leases::SessionLease,
+    sessions: &std::cell::OnceCell<Vec<crate::process_probe::LiveSession>>,
+    now: chrono::DateTime<Utc>,
+) -> (crate::LeaseState, bool) {
+    let live = sessions.get_or_init(crate::process_probe::probe_live_claude_sessions);
+    let state = crate::leases::lease_state_for(lease, live, now);
+    let dead = lease.creator_pid.is_some_and(|pid| {
+        local_process_is_dead(
+            pid,
+            lease.creator_pid_start_time.as_deref(),
+            lease.pid_namespace,
+            true,
+        )
+    });
+    (state, dead)
+}
+
+// trace:BUG-2755 | ai:codex
+pub(crate) fn current_lease_state(lease: &crate::leases::SessionLease) -> crate::LeaseState {
+    let live = crate::process_probe::probe_live_claude_sessions();
+    crate::leases::lease_state_for(lease, &live, Utc::now())
+}
+
 /// Compatibility death observation for shared-claim creators and headless
 /// workers. Callers bind the recorded process to a local-host claim or a child
 /// they launched; a foreign/unknown PID view cannot supply death evidence.
@@ -17,6 +42,15 @@ pub(crate) fn local_claim_process_is_dead(
     recorded_start: Option<&str>,
     pid_namespace: Option<u64>,
 ) -> bool {
+    local_process_is_dead(pid, recorded_start, pid_namespace, false)
+}
+
+fn local_process_is_dead(
+    pid: u32,
+    recorded_start: Option<&str>,
+    pid_namespace: Option<u64>,
+    count_exited: bool,
+) -> bool {
     pid != 0
         && aida_core::pid_observer::PidObserver::current().can_observe(pid_namespace)
         && match aida_core::proc_identity::observe_legacy_registry(
@@ -24,6 +58,9 @@ pub(crate) fn local_claim_process_is_dead(
             recorded_start,
             pid_namespace,
         ) {
+            aida_core::proc_identity::Verdict::Dead(
+                aida_core::proc_identity::DeadReason::Exited,
+            ) => count_exited,
             aida_core::proc_identity::Verdict::Dead(
                 aida_core::proc_identity::DeadReason::Absent,
             ) => true,
@@ -108,32 +145,63 @@ pub(crate) fn force_claim_clone_owner(
     record: &Ownership,
     lease: &crate::SessionLease,
 ) -> OwnerVerdict {
-    let verdict = owner(record);
-    if !matches!(verdict, OwnerVerdict::Unknown { .. }) {
-        return verdict;
+    // trace:BUG-2715 | ai:codex
+    let unknown = |why: String| OwnerVerdict::Unknown {
+        why: format!(
+            "{why}; inspect {} with `aida session leases --all`",
+            crate::lease_path(Path::new(""), &lease.id).display()
+        ),
+    };
+    let Some(raw) = lease.holder_record.as_deref() else {
+        return unknown("missing holder record".into());
+    };
+    let original = match crate::leases::bound_lease_holder(lease, raw) {
+        Ok(record) => record,
+        Err(reason) => return unknown(format!("invalid holder binding: {reason:?}")),
+    };
+    let Some(holder) = &record.holder else {
+        return unknown("missing ownership holder".into());
+    };
+    let [witness] = holder.witnesses.as_slice() else {
+        return unknown("ambiguous ownership witness".into());
+    };
+    let super::WitnessKind::Process { host, id, pid_ns } = &witness.kind else {
+        return unknown("missing process witness".into());
+    };
+    let process_matches = match original.identity() {
+        Some(process) => id == &process.legacy() && *pid_ns == Some(process.pidns_inode),
+        None => {
+            let ticks = id
+                .start
+                .strip_prefix("linux-starttime:")
+                .and_then(|value| value.parse::<u64>().ok());
+            Some(id.start.as_str()) == lease.active_pid_start_time.as_deref()
+                && ticks.is_some_and(|ticks| id.start == format!("linux-starttime:{ticks}"))
+                && *pid_ns == lease.pid_namespace
+        }
+    };
+    if holder.session != lease.id
+        || witness.admission.as_ref() != Some(&original)
+        || host != &lease.hostname
+        || Some(id.pid) != lease.active_pid
+        || !process_matches
+    {
+        return unknown("ownership witness does not match the current lease worker".into());
     }
+    let verdict = owner(record);
+    let OwnerVerdict::Unknown { why } = verdict else {
+        return verdict;
+    };
     // Admission refusal is not process liveness. Require a local,
     // observable recorded worker PID to be absent; never infer death
     // from a changed start identity or an expired heartbeat here.
     // trace:BUG-2552 | ai:codex
-    let refused_holder = record.holder.as_ref().is_some_and(|holder| {
-        !holder.witnesses.is_empty()
-            && holder.witnesses.iter().all(|witness| {
-                matches!(witness.kind, crate::ownership::WitnessKind::Process { .. })
-                    && witness
-                        .admission
-                        .as_ref()
-                        .is_some_and(|record| record.refusal().is_some())
-            })
-    });
-    let dead = refused_holder
+    let dead = original.refusal().is_some()
         && lease.tree_kind == crate::seat_clone::TreeKind::Clone
         && lease.hostname == crate::coordination::hostname()
         && aida_core::pid_observer::PidObserver::current().can_observe(lease.pid_namespace)
-        && crate::leases::lease_holder_record(lease)
-            .is_some_and(|record| record.refusal().is_some())
         && lease.active_pid.is_some_and(|pid| {
-            pid != 0
+            (2..=i32::MAX as u32).contains(&pid)
                 && matches!(
                     aida_core::proc_identity::observe_legacy_registry(
                         pid,
@@ -151,7 +219,7 @@ pub(crate) fn force_claim_clone_owner(
             proof: "local refused worker process exited".into(),
         }
     } else {
-        verdict
+        unknown(why)
     }
 }
 
@@ -190,7 +258,7 @@ pub(crate) enum LegacyRule {
 
 pub(crate) struct LeaseReader<'a> {
     root: &'a Path,
-    reqs: std::cell::OnceCell<Option<aida_core::RequirementsStore>>,
+    reqs: std::cell::OnceCell<Option<std::borrow::Cow<'a, aida_core::RequirementsStore>>>,
     live: std::cell::OnceCell<Vec<crate::process_probe::LiveSession>>,
     registry: std::cell::OnceCell<Vec<crate::agent_registry::AgentRegistryEntry>>,
 }
@@ -205,6 +273,14 @@ impl<'a> LeaseReader<'a> {
         }
     }
 
+    // trace:STORY-3095 | ai:codex
+    pub(crate) fn with_store(root: &'a Path, store: &'a aida_core::RequirementsStore) -> Self {
+        Self {
+            reqs: Some(std::borrow::Cow::Borrowed(store)).into(),
+            ..Self::new(root)
+        }
+    }
+
     fn key(&self, lease: &crate::SessionLease) -> Result<Option<WorkKey>> {
         let resolve = |label: &str| {
             uuid::Uuid::parse_str(label.trim())
@@ -212,7 +288,9 @@ impl<'a> LeaseReader<'a> {
                 .map(crate::gate::canon::SpecKey)
                 .or_else(|| {
                     self.reqs
-                        .get_or_init(|| crate::load_store_for_lookup(self.root))
+                        .get_or_init(|| {
+                            crate::load_store_for_lookup(self.root).map(std::borrow::Cow::Owned)
+                        })
                         .as_ref()
                         .and_then(|s| dual::spec_key_in_store(s, label))
                 })
@@ -665,7 +743,9 @@ hostname = "test"
         let reader = LeaseReader::new(root.path());
         reader
             .reqs
-            .set(Some(aida_core::RequirementsStore::default()))
+            .set(Some(std::borrow::Cow::Owned(
+                aida_core::RequirementsStore::default(),
+            )))
             .ok()
             .unwrap();
         assert!(reader.record(&lease).unwrap().is_none());
@@ -681,8 +761,42 @@ hostname = "test"
         lease.hostname = crate::coordination::hostname();
         lease.pid_namespace = dual::WriterFacts::here().pid_ns;
         lease.holder_record = Some(serde_json::to_string(&admission).unwrap());
+        // trace:BUG-2715 | ai:codex
+        let mut clone = lease.clone();
+        clone.scope = "PR-2715".into();
+        clone.tree_kind = crate::seat_clone::TreeKind::Clone;
+        let holder = dual::holder_for_lease(&clone, &dual::WriterFacts::here(), Utc::now());
+        let ownership = Ownership {
+            key: dual::key_for_lease(&clone, &|_| None).unwrap().0,
+            generation: 1,
+            holder: Some(holder),
+            phase: Phase::Leased,
+        };
+        let check = |lease: &crate::SessionLease| force_claim_clone_owner(&ownership, lease);
+        assert!(matches!(check(&clone), OwnerVerdict::Alive { .. }));
         child.kill().unwrap();
         child.wait().unwrap();
+        assert!(matches!(check(&clone), OwnerVerdict::Dead { .. }));
+        let valid = clone.holder_record.take().unwrap();
+        let mut wrong_pid = serde_json::to_value(&admission).unwrap();
+        wrong_pid["identity"]["pid"] = "invalid".into();
+        let start = clone.active_pid_start_time.clone();
+        for (raw, stamp) in [
+            (wrong_pid.to_string(), start.clone()),
+            (format!("{valid}{}", " ".repeat(65536)), start),
+            (valid, None),
+        ] {
+            clone.holder_record = Some(raw);
+            clone.active_pid_start_time = stamp;
+            let OwnerVerdict::Unknown { why } = check(&clone) else {
+                panic!("invalid holder authorized reclaim")
+            };
+            assert!(
+                why.contains(".aida/sessions/free-form.toml")
+                    && why.contains("aida session leases --all"),
+                "{why}"
+            );
+        }
         for scope in ["harness-worktree", "PR-3420"] {
             lease.scope = scope.into();
             lease.review_verb = scope.starts_with("PR-");
@@ -741,7 +855,9 @@ hostname = "test"
             let reader = LeaseReader::new(root.path());
             reader
                 .reqs
-                .set(Some(aida_core::RequirementsStore::default()))
+                .set(Some(std::borrow::Cow::Owned(
+                    aida_core::RequirementsStore::default(),
+                )))
                 .ok()
                 .unwrap();
             reader

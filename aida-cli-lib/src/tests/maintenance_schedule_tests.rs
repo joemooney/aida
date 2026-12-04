@@ -78,6 +78,7 @@ fn task(name: &str, interval: &str, command: &str) -> Task {
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     }
@@ -102,6 +103,7 @@ fn seat_task(name: &str, seats: &[&str], interval: Option<&str>, on: &[&str]) ->
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     }
@@ -864,6 +866,7 @@ fn legacy_fires_task_has_no_run_hint() {
         quiet_hours: None,
         enabled: true,
         source: JobSource::Project,
+        watch_skip: None,
         problem: None,
         invalid_command: None,
     };
@@ -1110,6 +1113,187 @@ enabled = true
     assert!(load_registry(other.path())
         .unwrap()
         .is_none_or(|c| c.tasks.is_empty()));
+}
+
+// trace:TASK-3903 | ai:codex
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1418.AC1 | ai:codex
+#[test]
+fn watch_host_requires_agreement_and_a_known_node() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let a = tempfile::tempdir().unwrap();
+    let b = tempfile::tempdir().unwrap();
+    for (dir, node) in [(&a, "A"), (&b, "B")] {
+        init_watch_node(dir.path(), node);
+        tracking(dir.path(), Some("Unknown"));
+        sync_local(dir.path());
+        check(dir.path(), None);
+        tracking(dir.path(), None);
+        sync_local(dir.path());
+        check(dir.path(), None);
+        tracking(dir.path(), Some("A"));
+        sync_local(dir.path());
+        check(dir.path(), (node == "B").then_some("A"));
+    }
+    crate::main_watch::tests::assert_scheduled_red_alert(a.path());
+    tracking(a.path(), Some("B"));
+    sync_local(a.path());
+    check(a.path(), Some("B"));
+    check(b.path(), Some("A")); // B has not fetched yet.
+    {
+        let _routing = crate::test_env::EnvVarGuard::set("GIT_DIR", b.path().join(".git"));
+        check(a.path(), Some("B"));
+    }
+    tracking(b.path(), Some("B"));
+    check(b.path(), None);
+    sync_local(b.path());
+    check(b.path(), None);
+    crate::main_watch::tests::assert_scheduled_red_alert(b.path());
+    let root = a.path();
+    for invalid in ["/checkout/B", "B ", "bad.token!", "", "Retired", "b"] {
+        tracking(root, Some(invalid));
+        sync_local(root);
+        check(root, None);
+    }
+    tracking(root, Some("B"));
+    sync_local(root);
+    git(
+        root,
+        &["update-ref", "refs/heads/origin/main", "refs/heads/main"],
+    );
+    tracking(root, Some("A"));
+    sync_local(root);
+    {
+        let bin = tempfile::tempdir().unwrap();
+        crate::test_exec::write_executable(
+            &bin.path().join("git"),
+            "#!/bin/sh\n[ \"$GIT_NO_LAZY_FETCH\" = 1 ] || exit 1\nexec /usr/bin/git \"$@\"\n",
+        );
+        let _path = crate::test_env::EnvVarGuard::prepend_path(bin.path());
+        assert_eq!(agreed_watch_host(root).as_deref(), Some("A"));
+    }
+    git(
+        root,
+        &["symbolic-ref", "--delete", "refs/remotes/origin/HEAD"],
+    );
+    assert!(agreed_watch_host(root).is_none());
+    check(root, None);
+    tracking(root, Some("B"));
+    sync_local(root);
+    let config = root.join(".aida/config.toml");
+    let original = std::fs::read_to_string(&config).unwrap();
+    let job = |cmd, enabled| {
+        format!("[[schedule.jobs]]\nname='same'\ncommand='{cmd}'\nevery='5m'\nenabled={enabled}\n")
+    };
+    let watch = job("land watch", false);
+    let other = job("doctor", true);
+    for jobs in [format!("{watch}{other}"), format!("{other}{watch}")] {
+        std::fs::write(&config, jobs).unwrap();
+        let seen = Rc::default();
+        let lines = run_now(root, Some("same"), ok_exec(Rc::clone(&seen))).unwrap();
+        assert_eq!(*seen.borrow(), ["doctor"]);
+        assert!(lines.contains(&"skipped: watch_host is B".into()));
+    }
+    std::fs::write(config, original).unwrap();
+    git(
+        root,
+        &[
+            "update-ref",
+            "refs/tags/refs/remotes/origin/main",
+            "refs/heads/main",
+        ],
+    );
+    git(root, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    assert!(agreed_watch_host(root).is_none());
+    check(root, None);
+    let seen = Rc::default();
+    run_now(root, Some("renamed-watch"), ok_exec(Rc::clone(&seen))).unwrap();
+    assert_eq!(*seen.borrow(), ["land watch"]);
+    git(
+        root,
+        &["update-ref", "refs/remotes/origin/main", "refs/heads/main"],
+    );
+    let identity = store_root(root).join(".aida/node.toml");
+    std::fs::remove_file(&identity).unwrap();
+    check(root, None);
+    std::fs::write(identity, "[").unwrap();
+    check(root, None);
+
+    fn check(root: &Path, skip: Option<&str>) {
+        let registry = load_registry(root).unwrap().unwrap();
+        assert_eq!(registry.tasks.iter().any(is_land_watch), skip.is_none());
+        let rows = status_rows(root, &all_tasks(root).unwrap(), at(12)).unwrap();
+        let row = rows.iter().find(|r| r.name == "renamed-watch").unwrap();
+        assert_eq!(row.enabled, skip.is_none());
+        if let Some(host) = skip {
+            assert_eq!(row.status, format!("skipped: watch_host is {host}"));
+        }
+        let mut cron = Vec::new();
+        emit_cron(root, &mut cron).unwrap();
+        assert!(String::from_utf8(cron).unwrap().contains("renamed-watch"));
+    }
+}
+
+#[path = "maintenance_schedule_done_tests.rs"]
+mod done_tests;
+
+fn git(root: &Path, args: &[&str]) {
+    assert!(crate::test_git::git_command()
+        .current_dir(root)
+        .args(args)
+        .status()
+        .unwrap()
+        .success());
+}
+fn init_watch_node(root: &Path, node: &str) {
+    std::fs::create_dir_all(root.join(".aida")).unwrap();
+    let store = store_root(root);
+    std::fs::create_dir(&store).unwrap();
+    crate::test_git::commit_fixture(&store);
+    std::fs::create_dir(store.join(".aida")).unwrap();
+    let mut nodes = aida_core::node::NodeRegistry::default();
+    for id in ["A", "B"] {
+        nodes.register_specific(id.into(), 0, String::new(), None);
+    }
+    nodes.register_specific("Retired".into(), 0, String::new(), None);
+    nodes.nodes.last_mut().unwrap().retired_at = Some(Utc::now());
+    std::fs::create_dir_all(store.join("registry")).unwrap();
+    std::fs::write(
+        store.join("registry/nodes.toml"),
+        toml::to_string(&nodes).unwrap(),
+    )
+    .unwrap();
+    let identity = store.join(".aida/node.toml");
+    std::fs::write(
+        &identity,
+        format!("node_id='{node}'\nuser_id=0\nhostname=''\nregistered_at='2026-01-01T00:00:00Z'"),
+    )
+    .unwrap();
+}
+fn tracking(root: &Path, host: Option<&str>) {
+    let mut body = String::from(
+        "[[schedule.jobs]]\nname='renamed-watch'\ncommand='land watch'\nevery='5m'\nenabled=true\n",
+    );
+    if let Some(host) = host {
+        body.push_str(&format!("[landing]\nwatch_host = '{host}' # designation\n"));
+    }
+    std::fs::write(root.join(".aida/config.toml"), body).unwrap();
+    crate::review_blocking::commit_config_for_test(root);
+    git(
+        root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/main",
+        ],
+    );
+}
+fn sync_local(root: &Path) {
+    git(
+        root,
+        &["update-ref", "refs/heads/main", "refs/remotes/origin/main"],
+    );
 }
 
 /// The install path's stopgap retirement removes the marker line on the
@@ -2756,6 +2940,75 @@ fn bug_1655_only_the_failing_guards_route_comes_due_with_its_own_evidence() {
     );
 }
 
+// trace:TASK-3218 | ai:codex
+#[test]
+// trace:TASK-3859 | ai:codex
+fn task_3859_red_main_watch_routes_only_its_failed_passes_to_advisor() {
+    let shipped = load_config(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())
+        .unwrap()
+        .unwrap();
+    let job = |name: &str| {
+        shipped
+            .tasks
+            .iter()
+            .find(|t| t.name == name)
+            .unwrap()
+            .clone()
+    };
+    let watch = job("red-main-watch");
+    assert_eq!(
+        watch.command.as_ref().unwrap().args,
+        ["land", "watch", "--format", "human"]
+    );
+    let route = job("red-main-watch-route");
+    assert_eq!(route.seats, ["advisor"]);
+    for (status, diagnostic) in [
+        (0, ""),
+        (1, "history: git fetch failed"),
+        (TIMEOUT_EXIT_STATUS, "timed out: land watch was killed"),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        tick_with_executor(
+            tmp.path(),
+            config(vec![watch.clone(), job("hub-drift-guard")]),
+            &mut ScheduleState::default(),
+            at(12),
+            false,
+            |_, cmd| {
+                let (status, line) = if cmd.display == "land watch" {
+                    (status, diagnostic)
+                } else {
+                    (1, "unrelated drift")
+                };
+                Ok(TaskOutcome {
+                    status,
+                    stdout: String::new(),
+                    stderr: format!(
+                        "progress\nError: red-main watch: read history\nCaused by:\n{line}\n"
+                    ),
+                })
+            },
+        )
+        .unwrap();
+        let events = events::read_all(tmp.path());
+        bug_1655_route(tmp.path(), vec![route.clone()], &events);
+        let ledger = schedule_ledger::load(&store_root(tmp.path()), &route.name);
+        if status == 0 {
+            assert!(ledger.is_none_or(|l| l.due_since.is_none() && l.due_failure.is_none()));
+        } else {
+            let ledger = ledger.unwrap();
+            assert!(ledger.due_since.is_some());
+            let failure = ledger.due_failure.unwrap();
+            assert_eq!(failure.job.as_deref(), Some("red-main-watch"));
+            assert!(failure.trip_id.starts_with("red-main-watch@"));
+            assert_eq!(
+                failure.error.unwrap(),
+                format!("exit {status}: Error: red-main watch: read history | {diagnostic}")
+            );
+        }
+    }
+}
+
 #[test]
 fn bug_1655_unbound_trigger_keeps_matching_any_job_failure() {
     let tmp = tempfile::tempdir().unwrap();
@@ -3745,4 +3998,97 @@ fn landing_health_tick_routes_to_live_codex_advisor_or_product() {
             }
         }
     }
+}
+
+// trace:BUG-2762 | ai:codex
+#[test]
+fn bug_2762_repository_job_commands_are_allowlisted() {
+    let config: ConfigFile = toml::from_str(include_str!("../../../.aida/config.toml")).unwrap();
+    for job in config.schedule.unwrap().jobs {
+        if let Some(command) = job.command {
+            parse_scheduled_command(&command)
+                .unwrap_or_else(|err| panic!("job {}: {err}", job.name));
+        }
+    }
+}
+
+// trace:BUG-2762 | ai:codex
+#[test]
+fn bug_2762_stalled_reviews_is_a_scheduler_only_gate() {
+    let command =
+        parse_scheduled_command("doctor check stalled-reviews --fail-on-findings").unwrap();
+    assert_eq!(
+        command.args,
+        [
+            "doctor",
+            "check",
+            "stalled-reviews",
+            "--json",
+            "--fail-on-findings"
+        ]
+    );
+    assert!(!command.hook_allowed);
+}
+
+// The landing-drought guard runs under its own 60s hard ceiling and is
+// registered exactly once. trace:STORY-3131 | ai:claude
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC3 | ai:codex
+#[test]
+fn story_3131_landing_drought_has_own_timeout() {
+    let cmd = parse_scheduled_command("doctor check landing-drought --fail-on-findings").unwrap();
+    assert!(!cmd.hook_allowed);
+    assert_eq!(command_timeout(&cmd), LANDING_DROUGHT_TIMEOUT);
+    assert_eq!(LANDING_DROUGHT_TIMEOUT, std::time::Duration::from_secs(60));
+    for display in [
+        "doctor check landing-drought --fail-on-findings",
+        "doctor check stalled-reviews --fail-on-findings",
+    ] {
+        let rows = command_table()
+            .iter()
+            .filter(|(_, c)| c.display == display)
+            .count();
+        assert_eq!(rows, 1, "{display} must be registered once");
+    }
+}
+
+// trace:STORY-b6b1278890774ef993d2ebc327862470-830.AC3 | ai:codex
+#[test]
+fn story_3131_landing_drought_timeout_alerts_the_advisor() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let command = "doctor check landing-drought --fail-on-findings";
+    tick_with_executor(
+        root,
+        config(vec![task("landing-drought", "10m", command)]),
+        &mut ScheduleState::default(),
+        at(12),
+        false,
+        |root, cmd| {
+            let mut sleeper = ProcessCommand::new("/bin/sleep");
+            sleeper.arg("60");
+            Ok(run_with_kill_timeout(
+                sleeper,
+                cmd.display,
+                root,
+                std::time::Duration::from_millis(100),
+            ))
+        },
+    )
+    .unwrap();
+    bug_1655_route(
+        root,
+        vec![seat_task(
+            "landing-drought-route",
+            &["advisor"],
+            None,
+            &["CronJobFailed:landing-drought"],
+        )],
+        &events::read_all(root),
+    );
+    let error = schedule_ledger::load(&store_root(root), "landing-drought-route")
+        .and_then(|ledger| ledger.due_failure)
+        .and_then(|failure| failure.error)
+        .expect("the advisor route must receive the guard timeout");
+    assert!(error.contains("timed out"), "{error}");
+    assert!(error.contains(command), "{error}");
 }

@@ -33,6 +33,12 @@ pub(super) struct SpecIndex {
     pub(super) changes: Vec<String>,
 }
 
+// trace:TASK-3688 | ai:codex
+#[cfg(test)]
+thread_local! {
+    pub(crate) static KEY_DIRECTORY_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Every key the ledger holds verdicts under, read from `start`: each
 /// change with a ledger file (`PR-<N>`) and each indexed spec, sorted. A
 /// reader that enumerates the legacy verdict directory unions these in, so
@@ -44,6 +50,8 @@ pub(crate) fn recorded_keys(start: &Path) -> Vec<String> {
     };
     let dir = ledger_dir(&root);
     let stems = |dir: PathBuf, ext: &str| -> Vec<String> {
+        #[cfg(test)]
+        KEY_DIRECTORY_SCANS.with(|n| n.set(n.get() + 1));
         std::fs::read_dir(dir)
             .into_iter()
             .flatten()
@@ -171,6 +179,22 @@ fn spec_changes(root: &Path, spec: &str) -> Option<Vec<ChangeKey>> {
     Some(changes)
 }
 
+/// Checked candidate keys, read from `start`: every change a review of
+/// `spec` can sit on (its bindings, its index hint and, on evidence of a lost
+/// binding, a full read). `None` if certification or discovery fails.
+///
+/// BUG-2629: a rework review used to test every key in the store for a
+/// binding to its spec, reading each change's ledger (658 ledgers, 46 MB:
+/// minutes of CPU per `queue rework`). These are the only keys that test
+/// can accept, so callers test these instead.
+// trace:BUG-2629 | ai:claude
+pub(crate) fn spec_change_keys(start: &Path, spec: &str) -> Option<Vec<String>> {
+    let root = store_root(start).ok()?;
+    let spec = spec_key(spec)?;
+    // trace:TASK-3683 | ai:codex
+    super::checked::spec_change_keys(&root, &spec)
+}
+
 /// Add `change` to `spec`'s index entry.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
 pub(crate) fn index_spec(root: &Path, spec: &str, change: ChangeKey) -> std::io::Result<()> {
@@ -224,10 +248,7 @@ pub(crate) fn events(root: &Path, change: ChangeKey) -> Vec<GateEvent> {
 /// index (only events recorded for that spec) — newest last.
 fn verdict_events(root: &Path, key: &str) -> Vec<GateEvent> {
     if let Some(change) = ChangeKey::parse(key) {
-        return events(root, change)
-            .into_iter()
-            .filter(|e| e.verdict_record().is_some() && terminal_annotation_matches(e, key))
-            .collect();
+        return change_verdict_events(events(root, change), key);
     }
     let Some(spec) = spec_key(key) else {
         return Vec::new();
@@ -289,6 +310,16 @@ fn verdict_events(root: &Path, key: &str) -> Vec<GateEvent> {
     out
 }
 
+// Use the same lifecycle scope when the caller has already checked the ledger.
+pub(crate) fn change_verdict_events(events: Vec<GateEvent>, key: &str) -> Vec<GateEvent> {
+    events
+        .into_iter()
+        .filter(|e| {
+            !e.is_spec_only() && e.verdict_record().is_some() && terminal_annotation_matches(e, key)
+        })
+        .collect()
+}
+
 // A spec-scoped closure cannot replace the PR review or another spec review.
 // trace:BUG-2525 | ai:codex
 fn terminal_annotation_matches(event: &GateEvent, key: &str) -> bool {
@@ -319,13 +350,14 @@ pub(crate) fn newest_verdict_event(start: &Path, key: &str) -> Option<GateEvent>
 pub(crate) fn newest_verdict_event_for_change(
     start: &Path,
     key: &str,
-    pr: u64,
+    change: impl Into<ChangeKey>,
     head: Option<&str>,
 ) -> Option<GateEvent> {
+    let change = change.into();
     let root = store_root(start).ok()?;
     let mut events = verdict_events(&root, key);
     if ChangeKey::parse(key).is_none() {
-        events.retain(|event| speaks_for_change(event, pr, head));
+        events.retain(|event| speaks_for_change(event, change, head));
     }
     newest_of(events)
 }
@@ -333,13 +365,13 @@ pub(crate) fn newest_verdict_event_for_change(
 /// Whether `event`, read under a spec key, is evidence about change `pr` at
 /// `head` ([`newest_verdict_event_for_change`]).
 // trace:BUG-2570 | ai:claude
-fn speaks_for_change(event: &GateEvent, pr: u64, head: Option<&str>) -> bool {
+fn speaks_for_change(event: &GateEvent, change: ChangeKey, head: Option<&str>) -> bool {
     let head = head.map(str::trim).filter(|head| !head.is_empty());
     let (Some(bound), Some(head)) = (ChangeKey::parse(&event.change), head) else {
         return true;
     };
-    pr == 0
-        || bound.number == pr
+    change.number == 0
+        || bound == change
         || event
             .head
             .as_deref()
@@ -356,17 +388,23 @@ fn speaks_for_change(event: &GateEvent, pr: u64, head: Option<&str>) -> bool {
 pub(crate) fn newest_verdict_event_for_merge(
     start: &Path,
     key: &str,
-    pr: u64,
+    change: impl Into<ChangeKey>,
     head: Option<&str>,
     in_head: &dyn Fn(&str) -> bool,
 ) -> Option<GateEvent> {
+    let change = change.into();
     let root = store_root(start).ok()?;
     let mut events = verdict_events(&root, key);
     if ChangeKey::parse(key).is_none() {
+        // BUG-2584: whether a bound change stands refused is one answer per
+        // change for this selection, not one fresh read of its whole ledger
+        // per event it holds (a 185-event, 4 MB ledger was parsed 185 times).
+        // trace:BUG-2584 | ai:claude
+        let mut standing = std::collections::HashMap::new();
         events.retain(|event| {
-            speaks_for_change(event, pr, head)
+            speaks_for_change(event, change, head)
                 || has_round_at(event, head)
-                || standing_refusal_in_head(&root, event, in_head)
+                || standing_refusal_in_head(&root, event, in_head, &mut standing)
         });
     }
     newest_of(events)
@@ -397,11 +435,15 @@ fn has_round_at(event: &GateEvent, head: Option<&str>) -> bool {
 /// change still stands under, of a commit `in_head` finds in the judged
 /// head. What cannot be read counts: an event with no parseable verdict or
 /// no recorded commit, and a change whose newest verdict does not approve.
+/// `superseded` keeps, per bound change, whether its newest verdict approves,
+/// for the one selection it is passed through.
 // trace:BUG-2569 | ai:claude
+// trace:BUG-2584 | ai:claude
 fn standing_refusal_in_head(
     root: &Path,
     event: &GateEvent,
     in_head: &dyn Fn(&str) -> bool,
+    superseded: &mut std::collections::HashMap<ChangeKey, bool>,
 ) -> bool {
     let approves = |event: &GateEvent| {
         event
@@ -413,9 +455,11 @@ fn standing_refusal_in_head(
     if approves(event) {
         return false;
     }
-    let superseded = ChangeKey::parse(&event.change)
-        .and_then(|bound| newest_of(verdict_events(root, &bound.as_key())))
-        .is_some_and(|newest| approves(&newest));
+    let superseded = ChangeKey::parse(&event.change).is_some_and(|bound| {
+        *superseded.entry(bound).or_insert_with(|| {
+            newest_of(verdict_events(root, &bound.as_key())).is_some_and(|newest| approves(&newest))
+        })
+    });
     !superseded && event.head.as_deref().is_none_or(in_head)
 }
 

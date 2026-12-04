@@ -78,6 +78,7 @@ pub(crate) fn load_store_for_lookup(
     project_root: &std::path::Path,
 ) -> Option<aida_core::RequirementsStore> {
     let started = std::time::Instant::now();
+    let _timing = STORE_LOOKUP_TIMER.get().map(|start| start());
     let store = load_store_uncounted(project_root);
     STORE_LOADS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     STORE_LOAD_MICROS.fetch_add(
@@ -85,6 +86,13 @@ pub(crate) fn load_store_for_lookup(
         std::sync::atomic::Ordering::Relaxed,
     );
     store
+}
+
+// The driver may time its own store reads without a gate-to-driver dependency.
+// trace:BUG-2584 | ai:codex
+type LookupTimer = fn() -> Box<dyn std::any::Any>;
+thread_local! {
+    pub(crate) static STORE_LOOKUP_TIMER: std::cell::Cell<Option<LookupTimer>> = const { std::cell::Cell::new(None) };
 }
 
 // Every lookup re-reads the whole store from disk, so a caller that reports
@@ -267,6 +275,9 @@ pub(crate) const FACADE_EXTERNAL_LEAVES: &[(&str, &str)] = &[
     // trace:STORY-2492 | ai:codex — bounded execution transport, no decision authority.
     ("crate::command_output_with_timeout_capped", "existing bounded process transport for OpenSSH receipt signing/verification and Git blob reads"),
     ("crate::BoundedCommandOutput::Completed", "bounded process transport result; receipt trust decisions remain in gate/"),
+    // trace:TASK-3115 | ai:codex
+    ("crate::forge_lookup::forge_lookup_deadline", "shared caller deadline on mandate store snapshot subprocesses"),
+    ("crate::bounded_process::kill_process_group", "terminate the mandate dirt query and its descendants on timeout or overflow"),
     // ── this facade ──
     (
         "aida_core::liveness::process_start_identity",

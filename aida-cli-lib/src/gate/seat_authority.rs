@@ -10,6 +10,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 use uuid::Uuid;
 
 pub(crate) const GRANT_ENV: &str = "AIDA_SESSION_GRANT";
@@ -168,6 +169,18 @@ fn write_grant(grant: &SeatGrant) -> Result<()> {
 // trace:BUG-1934 | ai:claude
 fn update_grant(
     id: &str,
+    change: impl FnMut(&mut SeatGrant) -> bool,
+    applied: impl Fn(&SeatGrant) -> bool,
+) -> Result<bool> {
+    update_grant_until(id, None, read_grant, Instant::now, change, applied)
+}
+
+// trace:TASK-3884 | ai:codex
+fn update_grant_until(
+    id: &str,
+    deadline: Option<std::time::Instant>,
+    read: impl Fn(&str) -> Result<SeatGrant>,
+    now: impl Fn() -> Instant,
     mut change: impl FnMut(&mut SeatGrant) -> bool,
     applied: impl Fn(&SeatGrant) -> bool,
 ) -> Result<bool> {
@@ -186,9 +199,15 @@ fn update_grant(
             .write(true)
             .open(locks.join(format!("{id}.lock")))
             .context("cannot open the session grant lock")?;
-        lock.lock_exclusive()
-            .context("cannot lock the session grant record")?;
-        let mut grant = read_grant(id)?;
+        match deadline {
+            Some(end) => crate::gate::kernel_deps::lock_exclusive_until(&lock, end),
+            None => lock.lock_exclusive(),
+        }
+        .context("cannot lock the session grant record")?;
+        let mut grant = read(id)?;
+        if deadline.is_some_and(|end| now() >= end) {
+            return Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into());
+        }
         let changed = change(&mut grant);
         if changed {
             write_grant(&grant)?;
@@ -663,7 +682,53 @@ pub(crate) enum GrantRejection {
     },
 }
 
+/// Where this process's presented subject came from, in
+/// [`crate::current_user_id`]'s order. Names the source, never its value.
+// trace:TASK-3933 | ai:claude
+fn presented_subject_source(env: &aida_core::exec_context::Environment) -> &'static str {
+    ["AIDA_USER", "USER", "USERNAME"]
+        .into_iter()
+        .find(|key| env.var(key).is_ok())
+        .unwrap_or("fallback")
+}
+
+/// A subject as `kind`, a short SHA-256 fingerprint and its length: enough to
+/// compare two subjects (`printf %s <id> | sha256sum`), never the id itself.
+fn redacted_subject(subject: &str) -> String {
+    use sha2::Digest;
+    let digest = sha2::Sha256::digest(subject.as_bytes());
+    let fingerprint: String = digest[..6].iter().map(|b| format!("{b:02x}")).collect();
+    let kind = if subject == "default" {
+        "fallback"
+    } else {
+        "named"
+    };
+    format!("kind={kind} sha256={fingerprint} len={}", subject.len())
+}
+
 impl GrantRejection {
+    /// AC1: a probe-safe line naming both subjects of a SubjectMismatch,
+    /// expected (the grant's) and presented (this process's), redacted.
+    // trace:TASK-3933 | ai:claude
+    pub(crate) fn subject_mismatch_evidence(
+        &self,
+        env: &aida_core::exec_context::Environment,
+    ) -> Option<String> {
+        let Self::SubjectMismatch {
+            grant_subject,
+            caller,
+        } = self
+        else {
+            return None;
+        };
+        Some(format!(
+            "subject_mismatch expected=[{}] presented=[{} source={}]",
+            redacted_subject(grant_subject),
+            redacted_subject(caller),
+            presented_subject_source(env)
+        ))
+    }
+
     pub(crate) fn expired_at(&self) -> Option<DateTime<Utc>> {
         match self {
             Self::Expired { at } => Some(*at),
@@ -671,6 +736,28 @@ impl GrantRejection {
             _ => None,
         }
     }
+}
+
+/// The seat probe's refusal for a rejected grant. A subject mismatch first
+/// writes both subjects, redacted, on their own line to `diagnostics`, so the
+/// returned exact cause line stays machine-matchable. Debug's discriminant
+/// name gives a cause without the record's subject, binding, timestamps or
+/// selector values.
+// Lives on the gate floor (STORY-1888): it decides the probe's refusal text.
+// trace:TASK-3933 | ai:claude
+pub(crate) fn seat_probe_refusal(
+    reason: &GrantRejection,
+    env: &aida_core::exec_context::Environment,
+    diagnostics: &mut dyn std::io::Write,
+) -> anyhow::Error {
+    use std::io::Write as _;
+    if let Some(evidence) = reason.subject_mismatch_evidence(env) {
+        // Best effort: a closed stderr must not mask the refusal itself.
+        let _ = writeln!(diagnostics, "{evidence}");
+    }
+    let detail = format!("{reason:?}");
+    let cause = detail.split([' ', '{', '(']).next().unwrap_or("Rejected");
+    anyhow::anyhow!("seat_grant_valid=false cause={cause}")
 }
 
 // Keep the verdict alongside the existing launch diagnostic.
@@ -3371,10 +3458,14 @@ pub(crate) fn cap_launch_child_expiry(id: &str, deadline: i64) -> Result<()> {
 /// then stays unbound and is refused, never silently trusted.
 // trace:BUG-1934 | ai:claude
 pub(crate) fn bind_grant_to_pid(id: &str, pid: u32) -> Result<()> {
+    bind_pid_until(id, pid, None)
+}
+
+fn bind_pid_until(id: &str, pid: u32, deadline: Option<std::time::Instant>) -> Result<()> {
     let token = pid_binding_token(pid).with_context(|| {
         format!("cannot bind session grant to process {pid}: its start identity could not be read")
     })?;
-    bind_grant_token(id, &token)
+    bind_token_until(id, &token, deadline)
 }
 
 /// TASK-2708: bind a launch child's grant (minted by [`issue_child_for`])
@@ -3391,6 +3482,15 @@ pub(crate) fn bind_contained_launch_worker(
     grant_id: &str,
     receipt: &crate::gate::kernel_deps::ContainmentReceipt,
 ) -> Result<()> {
+    bind_contained_launch_worker_until(grant_id, receipt, None)
+}
+
+/// Apply the caller's absolute lock deadline on every grant update attempt.
+pub fn bind_contained_launch_worker_until(
+    grant_id: &str,
+    receipt: &crate::gate::kernel_deps::ContainmentReceipt,
+    deadline: Option<std::time::Instant>,
+) -> Result<()> {
     anyhow::ensure!(
         receipt.is_accepted(),
         "refusing to bind a session grant to a contained worker: its containment receipt was not accepted"
@@ -3403,14 +3503,22 @@ pub(crate) fn bind_contained_launch_worker(
     if grant_id.is_empty() {
         return Ok(());
     }
-    bind_grant_to_pid(grant_id, receipt.worker_pid())
+    bind_pid_until(grant_id, receipt.worker_pid(), deadline)
 }
 
 /// Token-level core of [`bind_grant_to_pid`].
 // trace:BUG-1934 | ai:claude
+#[cfg(test)]
 pub(crate) fn bind_grant_token(id: &str, token: &str) -> Result<()> {
-    update_grant(
+    bind_token_until(id, token, None)
+}
+
+fn bind_token_until(id: &str, token: &str, deadline: Option<std::time::Instant>) -> Result<()> {
+    update_grant_until(
         id,
+        deadline,
+        read_grant,
+        Instant::now,
         |grant| {
             if grant.binding.iter().any(|b| b == token) {
                 return false;

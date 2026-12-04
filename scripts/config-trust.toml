@@ -111,7 +111,7 @@ sites = 1
 # names them in prose, and routes edits through the registered writers.
 [readers."aida-cli-lib/src/config_cmd.rs"]
 channels = ["worktree", "home", "write", "other-file", "prose"]
-sites = 33
+sites = 34 # Includes the approved-small menu guidance. trace:STORY-3038 | ai:codex
 
 # Settles a config edit by staging and committing exactly `.aida/config.toml`;
 # it reads no keys from the file. trace:BUG-1938 | ai:claude
@@ -348,8 +348,8 @@ channels = ["home"]
 sites = 1
 
 [readers."aida-cli-lib/src/maintenance_schedule.rs"]
-channels = ["worktree", "prose"]
-sites = 3
+channels = ["worktree", "trusted", "prose"]
+sites = 4
 
 [readers."aida-cli-lib/src/mass_change.rs"]
 channels = ["worktree", "write"]
@@ -475,13 +475,15 @@ sites = 1
 channels = ["worktree"]
 sites = 1
 
+# Includes the display-only source label for resolved tuning.
+# trace:TASK-3171 | ai:codex
 [readers."aida-core/src/agents_config.rs"]
 channels = ["worktree"]
-sites = 4
+sites = 5
 
 [readers."aida-core/src/git_ops.rs"]
-channels = ["home"]
-sites = 1
+channels = ["home", "worktree"]
+sites = 2
 
 # BUG-2131: [contained] enable from the main checkout, read only to decide
 # whether old-git store git refuses; it can only make AIDA refuse more.
@@ -569,6 +571,10 @@ send_token = "grandfathered"
 
 [keys.worktree.locking]
 posture = "policy"
+
+# trace:TASK-3241 | ai:codex
+[keys.worktree.admission]
+wait_secs = "policy"
 
 [keys.worktree.role]
 resume_prompt = "policy"
@@ -670,6 +676,12 @@ auto_claim_size = "policy"
 [keys.worktree.ultraplan]
 mode = "policy"
 suggest_threshold = "policy"
+
+[keys.worktree."store.gc"]
+# Both keys are bounded by fixed host ceilings before environment overrides.
+# trace:TASK-3698 | ai:codex
+window_memory_mib = "policy"
+threads = "policy"
 
 [keys.worktree."store.sync"]
 auto_push = "policy"
@@ -977,6 +989,9 @@ kind = "policy"
 [keys.trusted."pr-rebase"]
 smoke_check = "command"
 
+[keys.trusted.landing]
+watch_host = "policy" # trace:TASK-3903 | ai:codex
+
 [keys.trusted.notify]
 command = "command"
 
@@ -985,8 +1000,11 @@ smoke_check = "command" # accepted alternate section spelling
 
 [keys.trusted.agents]
 confirm_bypass = "policy" # can only tighten; malformed means "on"
+"*" = "policy" # review_tuning: [agents.<vendor>.seats.reviewer] model / effort, allowlisted
 
 [keys.trusted.review]
+# trace:TASK-4014 | ai:codex — reviewer prompt guidance from the blocking-class snapshot.
+calibrate_findings = "policy"
 # trace:TASK-3815 | ai:codex — shared trusted reader; optional prompt/report policy.
 implementer_self_review = "policy"
 # trace:STORY-2763 | ai:codex — shared trusted_config reader owns the path site.
@@ -995,6 +1013,7 @@ freshness_strict_paths = "policy"
 # trace:STORY-2913 | ai:claude — blocking classes and their audit stamp come
 # only from the default branch, so a branch cannot relax its own review.
 blocking_tiers = "policy"
+deferred_findings = "policy" # trace:TASK-4029 | ai:codex
 blocking_tiers_set_by = "policy"
 blocking_tiers_set_at = "policy"
 blocking_tiers_authority = "policy"
@@ -1091,6 +1110,13 @@ codex_min_grant_secs = "policy"
 channels = ["write"]
 sites = 1
 
+# Reviewer-seat [agents] tuning from the reviewed change's BASE blob (git
+# cat-file); a change that edits the file is refused, the worktree never read.
+# trace:STORY-3120 | ai:claude
+[readers."aida-cli-lib/src/launch/review_tuning.rs"]
+channels = ["trusted"]
+sites = 1
+
 # STORY-2641: host Cargo config selects the lane wrapper; never seat config.
 [readers."aida-cli-lib/src/lane_job.rs"]
 channels = ["other-file"]
@@ -1100,6 +1126,16 @@ sites = 1
 [readers."aida-cli-lib/src/lane_host.rs"]
 channels = ["home", "write"]
 sites = 2
+
+# BUG-2783: names the OPERATOR's own codex config ($CODEX_HOME or ~/.codex,
+# user-owned) as a read-only bubblewrap bind source for the confined review
+# runner; AIDA never reads it, and a source resolving inside the checkout is
+# refused (launch/review_runner.rs
+# bug2783_confined_auth_source_never_lies_inside_the_checkout).
+# trace:BUG-2783 | ai:claude
+[readers."aida-cli-lib/src/vendors/review_runner.rs"]
+channels = ["other-file"]
+sites = 1
 
 [readers."aida-cli-lib/src/vendors/host_diagnostics.rs"]
 channels = ["home"]
@@ -1122,6 +1158,13 @@ queued_timeout_secs = "policy"
 
 # TASK-3119: operator opt-in, never project enablement.
 [readers."aida-cli-lib/src/gate/relay_parent.rs"]
+channels = ["home"]
+sites = 1
+
+# STORY-3120: operator's trusted CodeGraph SQLite path from ~/.aida/config.toml ([codegraph] db),
+# never from the checkout under review.
+# trace:STORY-3120 | ai:antigravity
+[readers."aida-cli-lib/src/review_prepare.rs"]
 channels = ["home"]
 sites = 1
 

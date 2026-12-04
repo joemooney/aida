@@ -837,6 +837,7 @@ pub(crate) fn rework_conflict_route(
 
 /// The launch facts [`apply_rework_conflict_route`] needs from the pickup.
 // trace:STORY-2475 | ai:claude
+#[derive(Clone, Copy)]
 pub(crate) struct ReworkConflictLaunch<'a> {
     pub(crate) vendor: session::HeadlessVendor,
     pub(crate) resume: bool,
@@ -845,6 +846,46 @@ pub(crate) struct ReworkConflictLaunch<'a> {
     pub(crate) scope: &'a str,
     pub(crate) pr: u64,
     pub(crate) branch: &'a str,
+}
+
+/// The launch route a host-staged conflict repair may take. Host preparation
+/// runs this before it reserves the repair head, so a refused route reserves
+/// nothing. An interactive session has no supervisor to publish the staged
+/// merge, so only a supervised headless launch qualifies.
+// trace:BUG-2761 | ai:claude
+pub(crate) fn conflict_route_admission(launch: &ReworkConflictLaunch<'_>) -> Result<bool> {
+    let (vendor, interactive, contained, pr) = (
+        launch.vendor,
+        launch.interactive,
+        launch.contained,
+        launch.pr,
+    );
+    // Only the host-published route compile-checks the exact merged tree before
+    // it commits and publishes; a lane that commits and ships its own merge
+    // would bypass that check, so refuse it before launch. trace:TASK-3804 | ai:claude
+    let host_publishes = crate::vendors::headless::host_publishes_implementer(vendor, contained);
+    if !host_publishes {
+        return Err(crate::repair_journal::UnvalidatedRepairPublication {
+            pr,
+            route: format!(
+                "self-published {} {} lane",
+                if contained {
+                    "contained"
+                } else {
+                    "uncontained"
+                },
+                vendor.as_str()
+            ),
+        }
+        .into());
+    }
+    anyhow::ensure!(
+        !interactive,
+        "conflict repair for PR #{pr} needs a supervised headless launch; nothing was reserved or merged. Retry the pickup with --no-human"
+    );
+    session::preflight_launch_vendor(vendor, interactive)?;
+    session::require_vendor_containment(vendor, contained, "conflict rework")?;
+    Ok(host_publishes)
 }
 
 /// Append the host-journal conflict paths without changing vendor or model.
@@ -874,28 +915,7 @@ pub(crate) fn apply_rework_conflict_route(
         return Ok(launch.vendor);
     }
     let vendor = route_vendor;
-    // Only the host-published route compile-checks the exact merged tree before
-    // it commits and publishes; a lane that commits and ships its own merge
-    // would bypass that check, so refuse it before launch. trace:TASK-3804 | ai:claude
-    let host_publishes =
-        crate::vendors::headless::host_publishes_implementer(vendor, launch.contained);
-    if !host_publishes {
-        return Err(crate::repair_journal::UnvalidatedRepairPublication {
-            pr: launch.pr,
-            route: format!(
-                "self-published {} {} lane",
-                if launch.contained {
-                    "contained"
-                } else {
-                    "uncontained"
-                },
-                vendor.as_str()
-            ),
-        }
-        .into());
-    }
-    session::preflight_launch_vendor(vendor, launch.interactive)?;
-    session::require_vendor_containment(vendor, launch.contained, "conflict rework")?;
+    let host_publishes = conflict_route_admission(&ReworkConflictLaunch { vendor, ..launch })?;
     prompt.push_str(&format!(
         "\n\n{}",
         crate::rework_direction::host_conflict_task(
@@ -976,12 +996,72 @@ pub(crate) fn canonical_resume_branch(
     }
     // A branch name alone cannot override a foreign lease, including stale
     // leases. Read errors retain the branch rather than guessing ownership.
-    let leases = crate::leases::list_leases_strict_all(root).map_err(anyhow::Error::msg)?;
+    let leases =
+        crate::leases::list_leases_strict_all_with_paths(root).map_err(anyhow::Error::msg)?;
+    let blockers: Vec<_> = leases
+        .iter()
+        .filter(|(_, lease)| lease.branch == branch)
+        .collect();
     anyhow::ensure!(
-        !leases.iter().any(|lease| lease.branch == branch),
-        "canonical branch `{branch}` still has a lease; inspect or resume that lease explicitly"
+        blockers.is_empty(),
+        "{}",
+        canonical_branch_lease_refusal(&branch, &blockers)
     );
     Ok(Some(branch))
+}
+
+/// The canonical-branch refusal: every lease on the branch, with its id, file,
+/// kind, holder and start time, and the command that ends it, so the blocker
+/// can be found and released (the old text named none of them).
+// trace:BUG-2698 | ai:claude
+pub(crate) fn canonical_branch_lease_refusal(
+    branch: &str,
+    blockers: &[&(std::path::PathBuf, crate::leases::SessionLease)],
+) -> String {
+    let count = match blockers.len() {
+        1 => "a lease".to_string(),
+        n => format!("{n} leases"),
+    };
+    let mut out = format!(
+        "canonical branch `{branch}` still has {count}; resume it, or end it if its work is finished:"
+    );
+    for (path, lease) in blockers {
+        let is_claim = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with("mcp-claim."));
+        let kind = if is_claim { "MCP claim" } else { "session" };
+        let pid = lease
+            .active_pid
+            .or(lease.creator_pid)
+            .map_or_else(|| "unknown".to_string(), |pid| pid.to_string());
+        let host = if lease.hostname.trim().is_empty() {
+            "unknown"
+        } else {
+            lease.hostname.as_str()
+        };
+        let owner = if lease.owner.trim().is_empty() {
+            "unknown"
+        } else {
+            lease.owner.as_str()
+        };
+        let role = lease.role.as_deref().unwrap_or("none");
+        // trace:TASK-3678 | ai:codex
+        let next = if is_claim {
+            let args = serde_json::json!({ "lease_id": lease.id });
+            format!("MCP release_task({args})")
+        } else {
+            format!("aida session end {}", lease.id)
+        };
+        out.push_str(&format!(
+            "\n  - {kind} lease {id} ({scope}), file {file}\n    holder: host {host}, pid {pid}, owner {owner}, role {role}; started {started}\n    next: {next}",
+            id = lease.id,
+            scope = lease.scope,
+            file = path.display(),
+            started = lease.started_at.to_rfc3339(),
+        ));
+    }
+    out
 }
 
 /// The canonical branch tip: the local branch when present, otherwise the
@@ -3237,9 +3317,29 @@ fn resolve_rework_review_inner(
     // only these instead of every key in the store (thousands: 180 s+).
     // trace:BUG-2540 | ai:claude
     let all_keys = crate::gate::review_verdict::verdict_keys(project_root);
-    let (bound_keys, rest): (Vec<String>, Vec<String>) = all_keys
-        .into_iter()
-        .partition(|key| !selected_only && change_verdict_bound_to(project_root, key, &labels));
+    // BUG-2629: only a change the spec's bindings or index name can pass the
+    // binding test, so test those instead of reading every change ledger in
+    // the store. A refused candidate listing falls back to testing them all.
+    // trace:BUG-2629 | ai:claude
+    let candidates: Option<std::collections::HashSet<String>> = if selected_only {
+        Some(Default::default())
+    } else {
+        labels
+            .iter()
+            .map(|label| crate::gate::ledger::project::spec_change_keys(project_root, label))
+            .collect::<Option<Vec<_>>>()
+            .map(|keys| keys.into_iter().flatten().collect())
+    };
+    // Compared in the change key's canonical spelling, as the binding test
+    // parses it (`pr-012` is `PR-12`).
+    let may_bind = |key: &String| {
+        candidates.as_ref().is_none_or(|c| {
+            crate::gate::ledger::ChangeKey::parse(key).is_some_and(|k| c.contains(&k.as_key()))
+        })
+    };
+    let (bound_keys, rest): (Vec<String>, Vec<String>) = all_keys.into_iter().partition(|key| {
+        !selected_only && may_bind(key) && change_verdict_bound_to(project_root, key, &labels)
+    });
     let open_keys: Vec<String> = rest
         .into_iter()
         .filter(|key| open_change.is_some_and(|open| open.eq_ignore_ascii_case(key)))
@@ -4048,6 +4148,177 @@ fn review_worktree_retirement(
     Ok(Some(path))
 }
 
+/// What review-watch found holding a PR branch before it retried pickup.
+// trace:BUG-2776 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum RetainedReview {
+    /// No checkout holds the branch.
+    Free,
+    /// The leftover checkout's lease was ended and the checkout is gone.
+    /// trace:TASK-3921 | ai:claude
+    Reclaimed,
+    /// A checkout is kept; the text says why (dirty, live pid N, merge-hold, lock, ...).
+    Kept(String),
+}
+
+/// Review-watch's reclaim of a leftover default review checkout whose
+/// reviewer exited before the PR moved to `pr_head`: ends its lease with
+/// `aida session end <lease> --yes`, the command an operator runs by hand.
+// trace:BUG-2776 | ai:claude
+pub(crate) fn reclaim_retained_review_tree(
+    root: &std::path::Path,
+    forge: ReviewForge,
+    n: u64,
+    pr_head: &str,
+) -> RetainedReview {
+    reclaim_retained_review_tree_with(root, forge, n, pr_head, |lease| {
+        let out = std::process::Command::new(crate::aida_exe_path())
+            .current_dir(root)
+            .args(["session", "end", &lease.id, "--yes", "--skip-ci"])
+            .stdin(std::process::Stdio::null())
+            .output()?;
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let tail = stderr
+            .lines()
+            .rev()
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or("");
+        anyhow::ensure!(out.status.success(), "session end refused: {}", tail.trim());
+        Ok(())
+    })
+}
+
+/// Reclaims only a clean, unlocked, process-free, hold-free checkout at the
+/// head its single stale or ending-retained reviewer lease recorded (so it
+/// carries no reviewer commits), and only once the PR has moved past it.
+/// Every other shape is kept, with the reason; a failed check keeps it too.
+// trace:BUG-2776 | ai:claude
+pub(crate) fn reclaim_retained_review_tree_with(
+    root: &std::path::Path,
+    forge: ReviewForge,
+    n: u64,
+    pr_head: &str,
+    end: impl FnOnce(&SessionLease) -> Result<()>,
+) -> RetainedReview {
+    // trace:TASK-3921 | ai:claude
+    let mut ended = false;
+    let result = retained_review_tree(root, forge, n, pr_head, |lease| {
+        ended = true;
+        end(lease)
+    });
+    match result {
+        Ok(None) if ended => RetainedReview::Reclaimed,
+        Ok(None) => RetainedReview::Free,
+        Ok(Some(why)) => RetainedReview::Kept(why),
+        Err(error) => RetainedReview::Kept(format!("reclaim check failed: {error:#}")),
+    }
+}
+
+fn retained_review_tree(
+    root: &std::path::Path,
+    forge: ReviewForge,
+    n: u64,
+    pr_head: &str,
+    end: impl FnOnce(&SessionLease) -> Result<()>,
+) -> Result<Option<String>> {
+    let branch = forge.local_branch_for(n);
+    let output = aida_core::git_ops::host_git_command(root)
+        .args(["worktree", "list", "--porcelain"])
+        .output()?;
+    anyhow::ensure!(output.status.success(), "could not list worktrees");
+    let inventory = String::from_utf8_lossy(&output.stdout);
+    let records: Vec<&str> = inventory
+        .split("\n\n")
+        .filter(|r| {
+            r.lines()
+                .any(|l| l == format!("branch refs/heads/{branch}"))
+        })
+        .collect();
+    let path =
+        match crate::worktree_reclaim::parse_worktree_entries(&records.join("\n\n")).as_slice() {
+            [] => return Ok(None),
+            [one] => crate::worktree::canonical_or_self(&one.path),
+            _ => return Ok(Some("several checkouts".into())),
+        };
+    if !is_default_review_worktree(root, &branch, &path)? {
+        return Ok(Some("not the default review checkout".into()));
+    }
+    if records
+        .iter()
+        .any(|r| r.lines().any(|l| l.starts_with("locked")))
+    {
+        return Ok(Some("lock".into()));
+    }
+    if let Err(in_use) = aida_core::worktree_holders::check_worktree_removal(&path) {
+        let pids: Vec<String> = in_use.holders.iter().map(|h| h.pid.to_string()).collect();
+        return Ok(Some(if pids.is_empty() {
+            in_use.summary()
+        } else {
+            format!("live pid {}", pids.join(", "))
+        }));
+    }
+    if working_tree_clean(&path) != Some(true) {
+        return Ok(Some("dirty".into()));
+    }
+    let tree_head = aida_core::git_ops::host_git_command(&path)
+        .args(["rev-parse", "HEAD"])
+        .output()?;
+    anyhow::ensure!(
+        tree_head.status.success(),
+        "could not read the checkout head"
+    );
+    let tree_head = String::from_utf8_lossy(&tree_head.stdout)
+        .trim()
+        .to_string();
+    if tree_head.eq_ignore_ascii_case(pr_head) {
+        return Ok(Some("checkout is at the current head".into()));
+    }
+    let leases: Vec<SessionLease> = crate::leases::list_leases_strict_all(root)
+        .map_err(anyhow::Error::msg)?
+        .into_iter()
+        .filter(|l| {
+            l.branch == branch || crate::worktree::canonical_or_self(&l.worktree_path) == path
+        })
+        .collect();
+    let [lease] = leases.as_slice() else {
+        return Ok(Some(format!("{} leases on the checkout", leases.len())));
+    };
+    if crate::pr_lease_takeover::reviewer_target(lease) != Some((forge, n)) {
+        return Ok(Some(format!(
+            "lease {} is not this PR's reviewer",
+            lease.id
+        )));
+    }
+    let state = crate::ownership::reader::current_lease_state(lease);
+    // A live owner keeps it even when its end was retained: its process may
+    // have left the tree. trace:BUG-2776 | ai:claude
+    if state == crate::LeaseState::Live
+        || (lease.ending_retained_at.is_none() && state != crate::LeaseState::Stale)
+    {
+        return Ok(Some(format!("lease {} {}", lease.id, state.label())));
+    }
+    if !lease
+        .pr_head_sha
+        .as_deref()
+        .is_some_and(|h| h.eq_ignore_ascii_case(&tree_head))
+    {
+        return Ok(Some("checkout moved past its recorded review head".into()));
+    }
+    if let Some(why) = crate::review_draft::unconsumed_draft_retention(&path) {
+        return Ok(Some(why));
+    }
+    // BUG-2176: collect this PR's legacy marker onto the ledger before the
+    // tree goes; any marker that remains keeps the tree.
+    if !crate::merge_hold::preserve_review_worktree_holds(root, &path, n, lease.started_at.into())?
+    {
+        return Ok(Some("merge-hold".into()));
+    }
+    end(lease)?;
+    Ok(path
+        .exists()
+        .then(|| "session end kept the checkout".to_string()))
+}
+
 /// [`preflight_queue_work_branch`], except that the orphan's tree `adopting`
 /// (`aida queue work --resume`) holds its own branch: that is the tree the
 /// pickup re-enters, and session start re-verifies it.
@@ -4106,22 +4377,41 @@ fn inspect_queue_work_branch(
     // it too. It is never offered for `git worktree remove` (not a linked
     // worktree); ending its session salvages and removes it.
     // trace:TASK-2053 | ai:claude
-    let clones: Vec<_> = clone_seat_trees(root)
-        .into_iter()
-        .filter(|wt| wt.branch.as_deref() == Some(branch) && !adopted(&wt.path))
-        .collect();
-    // Validate the entire set before retiring any clone. Teardown still
-    // rechecks each owner and working tree to protect against later races.
-    // trace:BUG-2455 | ai:codex
-    if force_claim {
-        for clone in &clones {
-            check_exited_branch_clone(root, branch, &clone.path)?;
+    // trace:BUG-2715 | ai:codex
+    let leases = if force_claim {
+        crate::leases::list_clone_reclaim_leases(root).map_err(anyhow::Error::msg)?
+    } else {
+        list_leases(root)
+    };
+    let mut clones = Vec::new();
+    for lease in &leases {
+        let path = &lease.worktree_path;
+        if lease.tree_kind != crate::seat_clone::TreeKind::Clone
+            || lease.branch != branch
+            || adopted(path)
+        {
+            continue;
+        }
+        match path.symlink_metadata() {
+            Ok(m) if m.is_dir() => clones.push(path),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            other if force_claim => anyhow::bail!(
+                "cannot inspect clone {}; inspect with `stat -- {}`: {other:?}",
+                path.display(),
+                shell_quote(&path.to_string_lossy())
+            ),
+            _ => continue,
         }
     }
-    for clone in &clones {
+    if force_claim {
+        for path in &clones {
+            check_exited_branch_clone(root, branch, path)?;
+        }
+    }
+    for path in clones {
         if force_claim {
             if reclaim {
-                reclaim_exited_branch_clone(root, branch, &clone.path)?;
+                reclaim_exited_branch_clone(root, branch, path)?;
             }
             continue;
         }
@@ -4129,7 +4419,7 @@ fn inspect_queue_work_branch(
             "branch `{branch}` is held by a contained seat's private clone at {} before pickup \
              setup. Continue it in that seat, end that seat's session first (`aida session end`), \
              then retry pickup on this branch.",
-            clone.path.display()
+            path.display()
         );
     }
     let inventory = String::from_utf8_lossy(&out.stdout);
@@ -4137,7 +4427,7 @@ fn inspect_queue_work_branch(
         if wt.branch.as_deref() != Some(branch) || adopted(&wt.path) {
             continue;
         }
-        let leased = list_leases(root)
+        let leased = leases
             .iter()
             .any(|lease| lease.branch == branch || lease.worktree_path == wt.path);
         let live = aida_core::liveness::probe_live_agent_processes()
@@ -4170,7 +4460,8 @@ pub(crate) fn check_exited_branch_clone(
     branch: &str,
     path: &std::path::Path,
 ) -> Result<SessionLease> {
-    let leases: Vec<_> = list_leases(root)
+    let leases: Vec<_> = crate::leases::list_clone_reclaim_leases(root)
+        .map_err(anyhow::Error::msg)?
         .into_iter()
         .filter(|l| {
             crate::worktree::canonical_or_self(&l.worktree_path)
@@ -4215,6 +4506,16 @@ pub(crate) fn check_exited_branch_clone(
     Ok(leases.into_iter().next().unwrap())
 }
 
+/// Whether a reclaim teardown kept the clone only for a transient writer
+/// admission, so [`reclaim_exited_branch_clone`] retries it.
+// trace:TASK-3922 | ai:claude
+pub(crate) fn kept_for_transient_admission(
+    out: &anyhow::Result<crate::seat_clone::Destroyed>,
+) -> bool {
+    matches!(out, Ok(crate::seat_clone::Destroyed::Kept { retention: Some(r), .. })
+        if r.transient_admission)
+}
+
 /// Reuse the PR relaunch evidence and conservative clone teardown. Unlike
 /// --steal, force-claim never removes a clone holding unpublished work.
 // trace:BUG-2455 | ai:codex
@@ -4226,12 +4527,20 @@ pub(crate) fn reclaim_exited_branch_clone(
     let lease = check_exited_branch_clone(root, branch, path)?;
     // KeepUnshipped re-probes immediately before teardown and checks live
     // holders. Any new dirty or unpushed work retains the clone and lease.
-    match crate::seat_clone::destroy(
-        root,
-        path,
-        crate::seat_clone::DestroyMode::KeepUnshipped,
-        None,
-    )? {
+    // A transient writer-admission refusal retries before the relaunch
+    // gives up. trace:BUG-2778 | ai:claude
+    let destroyed = aida_core::mailbox_lifecycle::guard::retry_transient_admission(
+        || {
+            crate::seat_clone::destroy(
+                root,
+                path,
+                crate::seat_clone::DestroyMode::KeepUnshipped,
+                None,
+            )
+        },
+        kept_for_transient_admission,
+    )?;
+    match destroyed {
         crate::seat_clone::Destroyed::Removed { .. } => {
             crate::session_reap::release_lease_files(root, &lease.id);
             anyhow::ensure!(
@@ -4256,6 +4565,40 @@ pub(crate) fn reclaim_exited_branch_clone(
 #[cfg(test)]
 mod force_claim_ownership_tests {
     use super::*;
+
+    // trace:BUG-2715 | ai:codex
+    #[test]
+    fn bug_2715_fifo_refuses_without_waiting_for_writer() {
+        let root = tempfile::tempdir().unwrap();
+        crate::test_git::commit_fixture(root.path());
+        for id in ["session", "lock-fifo", "symlink", "truncated"] {
+            let record = crate::lease_path(root.path(), id);
+            std::fs::create_dir_all(record.parent().unwrap()).unwrap();
+            if id == "truncated" {
+                std::fs::write(&record, "id = \"broken").unwrap();
+            } else if id == "symlink" {
+                std::os::unix::fs::symlink(root.path().join("missing"), &record).unwrap();
+            } else {
+                assert!(std::process::Command::new("mkfifo")
+                    .arg(&record)
+                    .status()
+                    .unwrap()
+                    .success());
+            }
+            let path = root.path().to_owned();
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let result = inspect_queue_work_branch(&path, Some("rework"), None, true, true);
+                tx.send(result.unwrap_err().to_string()).unwrap();
+            });
+            let err = rx
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .expect("FIFO read blocked");
+            let inspection = format!("stat -- '{}'", record.display());
+            assert!(err.contains(&inspection), "{err}");
+            std::fs::remove_file(record).unwrap();
+        }
+    }
 
     // Admission must refuse before touching an orphan or an ambiguous clone.
     // trace:BUG-2455 | ai:codex
@@ -4600,7 +4943,11 @@ pub(crate) fn handle_queue_work(
     } else {
         None
     };
-    let result = (|| -> Result<()> {
+    // Restart read-only route selection with the cold-start reservation in hand.
+    // trace:BUG-2740 | ai:codex
+    use crate::lane_admission::{Reservation, Startup};
+    let mut pickup = |admitted: &mut Option<(String, String, Reservation)>| -> Result<()> {
+        let reserved = admitted.take();
         refuse_retired_steal(steal)?;
         let role_override = role_input.pickup;
         // STORY-132: validate a caller-minted --session-id up front — before
@@ -4760,6 +5107,12 @@ pub(crate) fn handle_queue_work(
         } else {
             None
         };
+        let selected_id = session_id.or_else(|| {
+            reserved
+                .as_ref()
+                .filter(|_| resume.is_none())
+                .map(|(_, id, _)| id.as_str())
+        });
         let launch: Option<QueueWorkLaunch> = if no_launch {
             None
         } else {
@@ -4767,11 +5120,19 @@ pub(crate) fn handle_queue_work(
                 &plan.anchor_display,
                 resume,
                 fresh,
-                session_id,
+                selected_id,
                 adopt_orphan.as_ref().map(|l| l.worktree_path.as_path()),
             )?)
         };
 
+        if let Some((scope, _, _)) = &reserved {
+            anyhow::ensure!(
+                scope == &plan.scope
+                    && implementer_route
+                    && matches!(launch, Some(QueueWorkLaunch::Fresh(_))),
+                "pickup route changed during cold-start admission; retry pickup"
+            );
+        }
         // trace:BUG-2699 | ai:codex
         let brief_pickup = role == "implementer"
             && plan.mode != QueueWorkMode::Cluster
@@ -4876,21 +5237,6 @@ pub(crate) fn handle_queue_work(
         if !no_launch && !list_sessions {
             session::require_vendor_containment(launch_vendor, contained, "queue-work session")?;
         }
-        let model_root = project_root_for_config
-            .clone()
-            .or_else(|| std::path::Path::new(".").canonicalize().ok());
-        let resolved_model = model_override
-            .filter(|m| !m.trim().is_empty())
-            .map(str::to_string)
-            .or_else(|| {
-                model_root
-                    .as_deref()
-                    .and_then(|r| session::resolve_vendor_model(r, launch_vendor))
-            });
-        if let Some(model) = &resolved_model {
-            std::env::set_var("AIDA_AGENT_MODEL", model);
-        }
-
         // trace:TASK-1337 | ai:codex
         // Resolve role, branch, and delegation before calibration, cleanup, pull,
         // lease creation, or status writes. Shell roles route; grants authorize.
@@ -4937,6 +5283,24 @@ pub(crate) fn handle_queue_work(
             selected_change.as_deref(),
         )
         .map_err(|why| anyhow::anyhow!(why))?;
+        // BUG-2785: a round queued before its PR was approved at the current
+        // head is refused when it would start, not only when it was queued.
+        // trace:BUG-2785 | ai:claude
+        if let (Some(change), Some(entry)) = (selected_change.as_deref(), plan.entries.first()) {
+            if plan.entries.len() == 1
+                && !list_sessions
+                && !plan_only
+                && !role.eq_ignore_ascii_case("reviewer")
+            {
+                crate::rework_approval_gate::check_launch(
+                    storage,
+                    &project_root,
+                    &plan.anchor_display,
+                    &entry.spec_id,
+                    change,
+                )?;
+            }
+        }
         // BUG-022: say which existing branch the rework must continue.
         // trace:BUG-b6b1278890774ef993d2ebc327862470-022 | ai:claude
         if let Some((pr, branch)) = rework_pr.as_ref().filter(|_| !list_sessions) {
@@ -5031,7 +5395,15 @@ pub(crate) fn handle_queue_work(
             // trace:TASK-3799 | ai:codex — resolved existing branches are audited too.
             branch: branch_override.is_some() || canonical_resume.is_some(),
         });
-        if !list_sessions && !plan_only {
+        let fresh_standalone_id = match &launch {
+            Some(QueueWorkLaunch::Fresh(id)) if implementer_route => Some(id),
+            _ => None,
+        };
+        let needs_reservation =
+            fresh_standalone_id.filter(|_| reserved.is_none() && !dry_run && !list_sessions);
+        // Defer an exempt branch or explicit override's audit to the authoritative pass.
+        let wip_exempt = over_wip || pickup == crate::wip_limit::Pickup::Branch;
+        if !list_sessions && !plan_only && !(needs_reservation.is_some() && wip_exempt) {
             crate::wip_limit::admit(
                 &project_root,
                 &plan.anchor_display,
@@ -5044,8 +5416,7 @@ pub(crate) fn handle_queue_work(
         // for its child and reports the outcome. Its concurrency slot is taken
         // before any setup and held until this command returns.
         // trace:STORY-1662 | ai:claude
-        let standalone_implementer =
-            !no_launch && matches!(launch, Some(QueueWorkLaunch::Fresh(_))) && implementer_route;
+        let standalone_implementer = fresh_standalone_id.is_some();
         // TASK-619: capture the anchor spec's status from the *local* (pre-pull)
         // view so we can detect whether the pull below reveals that another
         // machine claimed the spec under us. Best-effort + read-only — a load
@@ -5057,6 +5428,7 @@ pub(crate) fn handle_queue_work(
                 .map(|r| r.status.clone())
         });
 
+        let mut early_disk_refusal = None;
         let mut _standalone_slot = None;
         if !list_sessions {
             eprintln!("  pickup role: {role} ({role_origin}); --role overrides queue routing, then scope default");
@@ -5139,15 +5511,6 @@ pub(crate) fn handle_queue_work(
                         crate::gate::seat_authority::preflight_sandboxed_child_key(&child_seat)?;
                     }
                 }
-                // trace:STORY-1662 | ai:claude
-                // trace:STORY-2660 | ai:codex
-                if standalone_implementer {
-                    _standalone_slot = Some(crate::standalone_implementer::acquire_slot(
-                        &project_root,
-                        &plan.scope,
-                        crate::standalone_implementer::configured_cap(&project_root)?,
-                    )?);
-                }
                 // trace:BUG-2548 | ai:codex — refuse conflicts before store I/O.
                 let review_retirement = if role == "reviewer"
                     && adopt_orphan.is_none()
@@ -5173,6 +5536,36 @@ pub(crate) fn handle_queue_work(
                     force_claim,
                     false,
                 )?;
+                // trace:STORY-1662 | ai:claude
+                // trace:STORY-2660 | ai:codex
+                if standalone_implementer {
+                    let cap = crate::standalone_implementer::configured_cap(&project_root)?;
+                    if let Some(id) = needs_reservation {
+                        crate::standalone_implementer::preflight_cap(
+                            &project_root,
+                            &plan.scope,
+                            cap,
+                        )?;
+                        match crate::machine_readiness::lane_disk_preflight(&project_root) {
+                            Err(error) if crate::lane_disk_deferral::refusal(&error).is_some() => {
+                                // Follow ordinary preflights and persist an explicit queue row
+                                // before annotating it, even for a previously unqueued spec.
+                                early_disk_refusal = Some(error);
+                            }
+                            Err(error) => return Err(error),
+                            Ok(()) => {
+                                let slot = Startup::reserve_pickup()?;
+                                *admitted = Some((plan.scope.clone(), id.clone(), slot));
+                                return Ok(());
+                            }
+                        }
+                    }
+                    _standalone_slot = Some(crate::standalone_implementer::acquire_slot(
+                        &project_root,
+                        &plan.scope,
+                        cap,
+                    )?);
+                }
                 let preflight_source_leases = || -> Result<()> {
                     if adopt_orphan.is_none() {
                         if let Some((forge, n)) = plan.review_target {
@@ -5289,7 +5682,31 @@ pub(crate) fn handle_queue_work(
                         );
                     }
                 }
+                if let Some(error) = early_disk_refusal {
+                    let ids = disk_deferral_requirement_ids(storage, &plan);
+                    return Err(crate::lane_disk_deferral::defer(
+                        storage,
+                        &plan.scope,
+                        &ids,
+                        error,
+                    ));
+                }
             }
+        }
+
+        let model_root = project_root_for_config
+            .clone()
+            .or_else(|| std::path::Path::new(".").canonicalize().ok());
+        let resolved_model = model_override
+            .filter(|m| !m.trim().is_empty())
+            .map(str::to_string)
+            .or_else(|| {
+                model_root
+                    .as_deref()
+                    .and_then(|r| session::resolve_vendor_model(r, launch_vendor))
+            });
+        if let Some(model) = &resolved_model {
+            std::env::set_var("AIDA_AGENT_MODEL", model);
         }
 
         // STORY-439: capture pickup-time complexity + assistance estimate
@@ -6322,6 +6739,19 @@ pub(crate) fn handle_queue_work(
             let mut prompt = prompt.clone();
             if !no_launch && !plan_only && !guided && role == "implementer" {
                 if let Some((pr, branch)) = rework_pr.as_ref() {
+                    // Route first, then reserve; the reservation is recorded on
+                    // this attempt's mark for its pre-agent rollback.
+                    // trace:BUG-2761 | ai:claude
+                    let conflict = ReworkConflictLaunch {
+                        vendor: launch_vendor,
+                        resume: matches!(launch, Some(QueueWorkLaunch::Resume(_))),
+                        interactive: !no_human,
+                        contained,
+                        scope: &plan.scope,
+                        pr: *pr,
+                        branch,
+                    };
+                    let admit = || conflict_route_admission(&conflict).map(drop);
                     let files = crate::seat_clone::prepare_rework_merge(
                         &project_root,
                         &lease.worktree_path,
@@ -6329,19 +6759,15 @@ pub(crate) fn handle_queue_work(
                         matches!(launch, Some(QueueWorkLaunch::Resume(_))),
                         *pr,
                         &lease.id,
+                        &crate::seat_clone::RepairAttempt {
+                            admit: &admit,
+                            reserved: &agent.repair,
+                        },
                     );
                     launch_vendor = apply_rework_conflict_route(
                         &project_root,
                         files,
-                        ReworkConflictLaunch {
-                            vendor: launch_vendor,
-                            resume: matches!(launch, Some(QueueWorkLaunch::Resume(_))),
-                            interactive: !no_human,
-                            contained,
-                            scope: &plan.scope,
-                            pr: *pr,
-                            branch,
-                        },
+                        conflict,
                         &mut prompt,
                         &mut resolved_model,
                         |subject, body| {
@@ -6369,6 +6795,9 @@ pub(crate) fn handle_queue_work(
             } else {
                 Vec::new()
             };
+            if let Some(attempt) = &attempt {
+                attempt.set_briefs(briefs.iter().map(|b| b.path.clone()).collect());
+            }
             crate::brief::append_pickup_briefs(&mut prompt, &briefs);
             let on_brief_delivery = || {
                 crate::brief::consume_pickup_briefs(&briefs);
@@ -6772,6 +7201,7 @@ pub(crate) fn handle_queue_work(
                             child_grant,
                             host_main: host_main.as_deref(),
                         },
+                        reserved.context("missing cold-start reservation")?.2,
                         attempt.as_ref(),
                         Some(&|| agent.starting()),
                         on_brief_delivery,
@@ -7183,7 +7613,12 @@ pub(crate) fn handle_queue_work(
             );
         }
         setup_result
-    })();
+    };
+    let mut admitted = None;
+    let mut result = pickup(&mut admitted);
+    if result.is_ok() && admitted.is_some() {
+        result = pickup(&mut admitted);
+    }
     if let Some(attempt) = &attempt {
         attempt.finish_result(&result)?;
     }
@@ -7373,6 +7808,8 @@ pub(crate) fn disk_deferral_requirement_ids(
 pub(crate) struct AgentLaunchMark {
     marked: std::cell::Cell<bool>,
     spawns_at_start: u64,
+    /// The repair reservation this attempt wrote, if any. trace:BUG-2761 | ai:claude
+    pub(crate) repair: std::cell::RefCell<Option<crate::repair_journal::AttemptReservation>>,
 }
 
 impl Default for AgentLaunchMark {
@@ -7380,6 +7817,7 @@ impl Default for AgentLaunchMark {
         Self {
             marked: std::cell::Cell::new(false),
             spawns_at_start: crate::review_watch::agent_spawn_count(),
+            repair: Default::default(),
         }
     }
 }
@@ -7430,6 +7868,20 @@ pub(crate) fn run_pickup_launch(
                 ))),
                 false,
             );
+        }
+        // No child was spawned and the tree is gone: retire exactly the
+        // reservation this attempt wrote. trace:BUG-2761 | ai:claude
+        let attempt = mark.repair.take();
+        if let Some(attempt) =
+            attempt.filter(|_| crate::review_watch::agent_spawn_count() == mark.spawns_at_start)
+        {
+            let retired = crate::repair_journal::RepairGuard::lock(project_root)
+                .and_then(|mut journal| journal.roll_back_attempt(&attempt));
+            if !matches!(retired, Ok(true)) {
+                eprintln!(
+                    "note: this pickup's repair reservation was kept ({retired:?}); inspect `aida doctor check repair-reservations`"
+                );
+            }
         }
         return (result, true);
     }
@@ -7591,6 +8043,7 @@ pub(crate) fn run_standalone_reviewer(
                 pr,
                 head,
                 &crate::gate::kernel_deps::review_blocking::effective_warned(project_root),
+                &crate::landing_policy::load(project_root),
             )?),
             None => {
                 eprintln!(
@@ -7966,11 +8419,7 @@ pub(crate) fn run_standalone_reviewer(
                         )?;
                     }
                     crate::gate::review_verdict::verify_recorded_draft(
-                        project_root,
-                        verdict_path,
-                        &pr_spec_ids,
-                        launched_at,
-                        &checks,
+                        project_root, verdict_path, &pr_spec_ids, launched_at, &checks,
                     )
                     .map_err(anyhow::Error::msg)
                 })();

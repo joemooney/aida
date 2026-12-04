@@ -64,6 +64,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida advisor loops train-status` | JSON honoured | advisor loops train-status (not configured) |
 | `aida advisor loops drain` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida advisor loops resume` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida advisor loops release-waiter` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida advisor loops train-worker` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida advisor loops worker` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida advisor register` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
@@ -365,6 +366,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida dev activate` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida dev build` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida dev rollback` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida dev provisional` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida dev build-guard` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida dev deactivate` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida dev serve` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
@@ -641,6 +643,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida review watch status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida review prompt` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida review assemble` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida review prepare` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida review record` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida review claim` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida review verdict` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
@@ -657,6 +660,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida report` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida report bug` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida report idea` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida report backlog` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida report ai-integration` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida init` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida memories` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |

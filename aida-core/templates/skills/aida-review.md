@@ -440,13 +440,16 @@ aida review claim --pr <N> --spec <SPEC>
 
 This is only needed here for entry points that don't already hold the marker themselves: `aida queue work PR-N --role reviewer` (standalone or orchestrated) and the drain's own reviewer phase hold it automatically for the life of the session, so `aida review claim` is a no-op safety net in those cases, not a duplicate claim. `aida review record` (step 6a) clears the marker as part of recording the verdict — no separate release needed on the happy path. If you abandon the review without recording a verdict, release it explicitly: `aida review claim --pr <N> --release`. The claim also expires on its own (`--ttl-mins`, capped at 1440/24h) so an abandoned review never wedges a PR indefinitely.
 
-### 2. Generate the per-spec checklist (STORY-67)
+### 2. Generate the per-spec checklist (STORY-67) & deterministic review preparation (STORY-3076)
 
 ```bash
 aida review prompt --pr <N> --write .aida/review-prompt-pr-<N>.md
+aida review prepare --pr <N> --write .aida/review-prepare-pr-<N>.md
 ```
 
-`aida review prompt` reads completion and Refs trailers from the PR title and commit range, then emits a structured checklist for the linked specs. Read the generated file; that's the worksheet.
+`aida review prompt` reads completion and Refs trailers from the PR title and commit range, then emits a structured checklist for the linked specs. `aida review prepare` deterministically classifies every changed file (`reviewable` vs `excluded` with reasons), bundles related source + test files into token-budgeted batches, injects path-scoped language playbooks (plus security/concurrency facets selected from file contents), and supports `--verify-coverage <ledger.json>` (100% file accountability) and `--anchor-findings <findings.json>` (exact line-number anchoring for quoted `existing_code` snippets). Use the preparation file to plan the review and record verdicts in the prompt worksheet. Running `aida review prepare` requires an AIDA CLI that includes the command; if it is unavailable (for example, “unexpected argument”), continue with the existing prompt worksheet.
+
+<!-- trace:TASK-3863 | ai:codex -->
 
 **Dim already-Completed specs — but only when they weren't subject of a commit in this PR.** Before walking the checklist, check each spec's current status AND whether it's the subject of a commit in `<base>..HEAD`:
 
@@ -1393,7 +1396,7 @@ merge has already landed; the hand-off is the courier-replacement, not a gate.
 
 <!-- trace:BUG-2500 | ai:codex -->
 <!-- trace:STORY-2697 | ai:codex -->
-When there are no actionable defects, record APPROVED even if CI is pending or running; state "CI pending at review time" in the rationale. A later CI failure keeps the approval unusable through readiness; a fix creates a new head requiring fresh review (or eligible clean-merge carry-over), with destination-head CI still required. Existing ship CI opt-outs are unchanged. Existing CI-only WAITING records are not migrated and still require fresh review. CI alone is not a reason for WAITING: readiness still requires exact-head CI, and landing still requires ship CI or stacked-tip CI. WAITING is reserved for independent external evidence (such as an operator-only canary), or a specific named test result on which the reviewer's judgment depends. Name the dependency, responsible actor and resume condition, with no substantive findings.
+When there are no actionable defects, record APPROVED even if CI is pending or running; state "CI pending at review time" in the rationale. Readiness evaluates later CI results under the effective landing mode; a fix creates a new head requiring fresh review (or eligible clean-merge carry-over), with destination-head CI still required. Existing ship CI opt-outs are unchanged. Existing CI-only WAITING records are not migrated and still require fresh review. Readiness checks CI at the exact head. In review-gated mode, required checks must pass. On a fresh base, an open red-main episode may cover other failed checks. A stale base requires successful latest FULL CI at the exact head. WAITING is reserved for independent external evidence (such as an operator-only canary), or a specific named test result on which the reviewer's judgment depends. Name the dependency, responsible actor and resume condition, with no substantive findings. In review-gated mode, pass repeatable `--needs <kind>:<detail>` (test, artifact, check or actor). WAITING requires a specific dependency. An aggregate check or CI tier marker alone is refused.
 
 A review blocked on that independent evidence records `waiting`
 (displayed `WAITING`), with a summary naming the dependency, responsible actor
@@ -1421,15 +1424,23 @@ Review decision fixtures (same current head, no actionable defects):
 <!-- trace:TASK-3814 | ai:codex -->
 <!-- trace:STORY-2913 | ai:claude -->
 `[review] blocking_tiers` names the finding classes that block. The project
-policy section of `aida review prompt` quotes the active list. Apply that
-quoted list; never read the list from the branch under review. When the
-prompt says every finding blocks because the list is unset, keep the existing
-review behaviour. When it says the list cannot be honoured (invalid or
-unreadable), every finding blocks, including one you mark deferred: record
-request-changes while any finding remains. Otherwise, findings whose `blocking_tier` or `class` is listed
-block, and the rest approve with follow-ups.
-Record every finding, including mixed reviews, using structured `--finding`
-JSON with a registry `blocking_tier` (`p1`, `p2`, `p3`, `data-loss`,
+policy section of `aida review prompt` quotes the active list. Use that
+list from the trusted default branch.
+Apply **Reviewer calibration** below only when that section also appears in
+the generated worksheet or launch prompt.
+<!-- trace:TASK-3257 | ai:codex -->
+
+- **Unset list.** Unresolved findings block approval. To defer a finding,
+  supply structured `--finding` JSON with `text`, `severity`,
+  `"disposition":"deferred"` and a nonempty one-line `rationale`.
+  The example below is complete without a `blocking_tier`.
+- **Invalid or unreadable policy.** Every finding blocks, including an
+  explicit deferral. Record request-changes while any finding remains.
+- **Configured list.** Findings whose `blocking_tier` or `class` is listed
+  block. Eligible findings outside the list become follow-ups.
+
+Under a configured list, record every finding, including mixed reviews, using
+structured `--finding` JSON with text, severity and a registry `blocking_tier` (`p1`, `p2`, `p3`, `data-loss`,
 `security-authority-bypass`, `unmet-claimed-ac`, `test-gap`, `style`), plus a
 `class` when a second class applies. Use `security-authority-bypass` for
 security and authority-bypass findings at any priority; it always blocks.
@@ -1445,8 +1456,7 @@ approval. Name the source spec when recording. Do not drop any finding.
 Nonblocking observations do not downgrade passing acceptance rows; record them
 as follow-ups and derive the overall verdict from the remaining blockers.
 This rule overrides blanket normal-severity or PARTIAL-based refusal rules and
-the general severity/disposition guidance below only when a list is in force; when every finding blocks, retain the existing review behavior and
-add no policy guidance to the review response. Delegated aggregate severity counts
+the general severity/disposition guidance below only when a list is in force. Delegated aggregate severity counts
 cannot establish these classifications: obtain individual findings or use a
 local review before applying this policy.
 
@@ -1480,3 +1490,41 @@ record command (or retry launcher collection with the original handoff); deliver
 is deduplicated by source and finding hash. Completion-time carry-forward remains
 a retry fallback. This slice changes no risk tier, review depth, hold-clearance
 or train eligibility policy.
+
+<!-- reviewer-calibration:start -->
+
+### Reviewer calibration
+
+<!-- trace:TASK-4014 | ai:codex -->
+This guidance is enabled by `[review] calibrate_findings = true` on the
+trusted default branch (default false). Apply it during the acceptance walk
+and adversarial pass, before grading acceptance rows or deciding the verdict.
+
+- **Claimed acceptance.** Use `unmet-claimed-ac` only for a concrete failing
+  scenario within the stated scope of an acceptance criterion this PR claims,
+  tied to code this PR changed. Quote the criterion, identify the changed code,
+  and give the input, expected behavior, and observed behavior. Treat edge cases
+  beyond the criterion's text and pre-existing behavior in untouched code as
+  follow-ups to the acceptance review. A separate regression can still qualify
+  under its own blocking class.
+- **Net safety.** A finding can block only when the PR makes the same scenario
+  worse than the trusted default branch (normally main) or misses its own claimed
+  acceptance under the rule above. Compare behavior against a pinned default-
+  branch SHA and cite the difference. Use the merge-base diff to attribute the
+  change. File hardening beyond main as a linked follow-up spec. Apply the
+  configured blocking classes, including the security and ADR-76 rules, to
+  defects attributable to the PR. For ADR-76 test gaps, ask whether the PR
+  introduces or worsens an untested path or weakens the evidence for changed code.
+  Keep follow-ups visible in the worksheet and verdict summary. Use the writer's
+  follow-up route when the finding is eligible. If its class would force it to
+  block, file it as a separate linked Draft instead of relabeling it, or hand it
+  to the advisor for filing if this seat lacks write authority.
+- **Previous head.** From round 3 onward, for every blocking finding state
+  whether the same scenario already failed at the previous reviewed head.
+  Use the round and previous reviewed head from the launch prompt, which
+  excludes same-head verdicts. Check the scenario
+  against that commit even if the earlier reviewer did not mention it. Record
+  the SHA, yes or no, and the evidence in the worksheet and verdict summary.
+  If the comparison is unavailable, write "unknown" and say what is missing.
+
+<!-- reviewer-calibration:end -->

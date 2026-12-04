@@ -1490,6 +1490,8 @@ mod tests {
         );
         let live = RecipientDirectory::load(tmp.path(), &store).unwrap();
         assert_eq!(live.resolve("joe").unwrap().address, "Joe");
+        let expiry_principal = live.resolve_send("person:joe", true).unwrap();
+        assert_eq!(expiry_principal.address, "Joe");
         let role = live.resolve("advisor").unwrap();
         assert_eq!(role.address, "advisor");
         assert!(role.reader_notice.unwrap().contains("advisor-reader"));

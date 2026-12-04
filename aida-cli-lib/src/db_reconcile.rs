@@ -489,6 +489,7 @@ pub(crate) struct AutoBumpFlip {
     pub(crate) spec_id: String,
     pub(crate) sha: String,
     pub(crate) prior_status: RequirementStatus,
+    requires_done: bool,
 }
 
 /// Return candidate specs with an open forge change. Unknown evidence preserves
@@ -539,6 +540,10 @@ pub(crate) fn open_pr_withheld_message(
 pub(crate) struct HeldCompletion {
     pub(crate) spec_id: String,
     pub(crate) sha: String,
+    // Legacy retry rows omitted the distinction between Refs and completion.
+    // trace:BUG-2797 | ai:codex
+    #[serde(default)]
+    pub(crate) requires_done: Option<bool>,
     /// The open PR that held it; `None` when the lookup was unavailable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) open_pr: Option<u64>,
@@ -549,8 +554,40 @@ impl HeldCompletion {
         Self {
             spec_id: flip.spec_id.clone(),
             sha: flip.sha.clone(),
+            requires_done: Some(flip.requires_done),
             open_pr,
         }
+    }
+
+    // Pre-upgrade retries stored only an id and SHA. Recover trailer intent
+    // from the commit, requiring Done if the object cannot be inspected.
+    // trace:BUG-2797 | ai:codex
+    fn requires_done_on_retry(
+        &self,
+        project_root: &std::path::Path,
+        store: &aida_core::RequirementsStore,
+        target: &Requirement,
+    ) -> bool {
+        self.requires_done.unwrap_or_else(|| {
+            if !matches!(self.sha.len(), 40 | 64)
+                || !self.sha.bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                return true;
+            }
+            crate::head_commit_message(project_root, &self.sha).map_or(true, |message| {
+                let subject = message
+                    .lines()
+                    .find(|line| !line.trim().is_empty())
+                    .unwrap_or("");
+                crate::pr_ship::refs_spec_ids_in_text(subject)
+                    .iter()
+                    .any(|id| {
+                        store
+                            .get_requirement_by_spec_id(id)
+                            .is_some_and(|r| r.id == target.id)
+                    })
+            })
+        })
     }
 }
 
@@ -680,6 +717,7 @@ impl AutoBumpFlip {
             spec_id,
             sha,
             prior_status,
+            requires_done: false,
         }
     }
 }
@@ -1362,7 +1400,10 @@ pub(crate) fn apply_auto_bump_flip(
 ) -> bool {
     // Re-check against the freshest copy — concurrent edits may have
     // moved it off an eligible status.
-    if !auto_bump_eligible_status(&r.status) {
+    // trace:BUG-2797 | ai:codex
+    if (flip.requires_done && r.status != RequirementStatus::Done)
+        || !auto_bump_eligible_status(&r.status)
+    {
         return false;
     }
     // trace:TASK-1600 | ai:codex
@@ -1696,7 +1737,9 @@ pub(crate) fn collect_released_closure_holds(
                 return None;
             }
             let spec_id = r.agreed_id.clone().or_else(|| r.spec_id.clone())?;
-            Some(AutoBumpFlip::new(spec_id, sha, r.status.clone()))
+            let mut flip = AutoBumpFlip::new(spec_id, sha, r.status.clone());
+            flip.requires_done = true;
+            Some(flip)
         })
         .collect()
 }
@@ -1717,7 +1760,10 @@ pub(crate) fn apply_closure_hold(
     if auto_bump_evidence_is_stale(project_root, r, &hold.flip.sha) {
         return false;
     }
-    if !auto_bump_eligible_status(&r.status) {
+    // trace:BUG-2797 | ai:codex
+    if (hold.flip.requires_done && r.status != RequirementStatus::Done)
+        || !auto_bump_eligible_status(&r.status)
+    {
         return false;
     }
     let mut changed = false;
@@ -2248,6 +2294,53 @@ pub(crate) fn auto_bump_done_to_completed_with(
     storage: &Storage,
     extract_followups: bool,
 ) -> Result<(Vec<AutoBumpFlip>, bool)> {
+    scan_and_share(
+        project_root,
+        store_path,
+        ScanCommits::Head(pre_sha),
+        storage,
+        extract_followups,
+    )
+}
+
+/// Which commits a completion scan reads.
+// trace:STORY-3006 | ai:claude
+#[derive(Clone, Copy)]
+enum ScanCommits<'a> {
+    /// Pull side: `pre..HEAD` (or the last 50) with HEAD on the default branch.
+    Head(Option<&'a str>),
+    /// Landing side: exactly the commits the landing put on the default branch.
+    Landed(&'a [String]),
+}
+
+/// STORY-3006: the pull-side scanner run at merge time over exactly the
+/// commits a landing put on the default branch: same trailer rules, same
+/// eligibility guard, same store push. What it completes is no longer
+/// eligible, so the next pull's scan of those commits is a no-op.
+// trace:STORY-3006 | ai:claude
+pub(crate) fn complete_landed_commits(
+    project_root: &std::path::Path,
+    store_path: &std::path::Path,
+    storage: &Storage,
+    landed: &[String],
+) -> Result<(Vec<AutoBumpFlip>, bool)> {
+    scan_and_share(
+        project_root,
+        store_path,
+        ScanCommits::Landed(landed),
+        storage,
+        true,
+    )
+}
+
+// trace:STORY-86 trace:STORY-3006 | ai:claude
+fn scan_and_share(
+    project_root: &std::path::Path,
+    store_path: &std::path::Path,
+    commits: ScanCommits<'_>,
+    storage: &Storage,
+    extract_followups: bool,
+) -> Result<(Vec<AutoBumpFlip>, bool)> {
     // D5 (BUG-2696): landing-time status writes reach the shared store in the
     // same pass, so lane hosts see a completion before their next admission
     // check instead of after someone's `db sync --push`.
@@ -2256,7 +2349,7 @@ pub(crate) fn auto_bump_done_to_completed_with(
     let result = auto_bump_scan(
         project_root,
         store_path,
-        pre_sha,
+        commits,
         storage,
         extract_followups,
     );
@@ -2278,23 +2371,11 @@ pub(crate) fn auto_bump_done_to_completed_with(
     }
 }
 
-// trace:STORY-86 trace:BUG-1633 | ai:claude
-fn auto_bump_scan(
-    project_root: &std::path::Path,
-    store_path: &std::path::Path,
-    pre_sha: Option<&str>,
-    storage: &Storage,
-    extract_followups: bool,
-) -> Result<(Vec<AutoBumpFlip>, bool)> {
-    use aida_core::git_ops;
-    use std::process::Command as ProcessCommand;
-
-    // ── Step 1: detect the default branch ──
-    // Try `git symbolic-ref --short refs/remotes/origin/HEAD` first
-    // (it's set at clone time). Fall back to current_branch ∈
-    // {main, master}. If neither, skip silently — no remote means
-    // no merges to react to.
-    let default_branch: Option<String> = ProcessCommand::new("git")
+/// Step 1 of the pull-side scan: HEAD must be the default branch (origin/HEAD,
+/// else `main`/`master`). No remote means no merges to react to.
+// trace:STORY-86 | ai:claude
+fn scan_head_is_default_branch(project_root: &std::path::Path) -> bool {
+    let default_branch: Option<String> = std::process::Command::new("git")
         .arg("-C")
         .arg(project_root)
         .args(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"])
@@ -2307,18 +2388,45 @@ fn auto_bump_scan(
                 .map(|s| s.trim().to_string())
                 .and_then(|s| s.strip_prefix("origin/").map(|x| x.to_string()))
         });
-
-    let current = git_ops::current_branch(project_root).ok();
+    let current = aida_core::git_ops::current_branch(project_root).ok();
     let default_branch = default_branch.or_else(|| match current.as_deref() {
         Some("main") | Some("master") => current.clone(),
         _ => None,
     });
-    let Some(default_branch) = default_branch else {
-        return Ok((Vec::new(), false));
+    default_branch.is_some_and(|d| current.as_deref() == Some(d.as_str()))
+}
+
+// trace:STORY-3006 | ai:claude
+fn is_full_hex_sha(sha: &str) -> bool {
+    matches!(sha.len(), 40 | 64) && sha.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+// trace:STORY-86 trace:BUG-1633 | ai:claude
+fn auto_bump_scan(
+    project_root: &std::path::Path,
+    store_path: &std::path::Path,
+    commits: ScanCommits<'_>,
+    storage: &Storage,
+    extract_followups: bool,
+) -> Result<(Vec<AutoBumpFlip>, bool)> {
+    use std::process::Command as ProcessCommand;
+
+    // A landing names commits it proved are on the default branch, so HEAD is
+    // moot; only full hex object names reach `git log`. trace:STORY-3006 | ai:claude
+    let pre_sha = match commits {
+        ScanCommits::Head(pre_sha) => {
+            if !scan_head_is_default_branch(project_root) {
+                return Ok((Vec::new(), false));
+            }
+            pre_sha
+        }
+        ScanCommits::Landed(landed) => {
+            if !landed.iter().any(|sha| is_full_hex_sha(sha)) {
+                return Ok((Vec::new(), true));
+            }
+            None
+        }
     };
-    if current.as_deref() != Some(default_branch.as_str()) {
-        return Ok((Vec::new(), false));
-    }
 
     // A Refs-only merge never enters the completion flips below. Close its
     // waiting review even when there are no specs eligible for completion.
@@ -2372,9 +2480,14 @@ fn auto_bump_scan(
         "-z".to_string(),
         "--pretty=format:%H%x1f%B".to_string(),
     ];
-    match pre_sha {
-        Some(pre) => log_args.push(format!("{}..HEAD", pre)),
-        None => {
+    match (commits, pre_sha) {
+        // trace:STORY-3006 | ai:claude
+        (ScanCommits::Landed(landed), _) => {
+            log_args.push("--no-walk=unsorted".to_string());
+            log_args.extend(landed.iter().filter(|s| is_full_hex_sha(s)).cloned());
+        }
+        (ScanCommits::Head(_), Some(pre)) => log_args.push(format!("{}..HEAD", pre)),
+        (ScanCommits::Head(_), None) => {
             log_args.push("--max-count=50".to_string());
             log_args.push("HEAD".to_string());
         }
@@ -2659,11 +2772,9 @@ fn auto_bump_scan(
         {
             continue;
         }
-        flips.push(AutoBumpFlip::new(
-            spec_id.clone(),
-            sha.clone(),
-            req.status.clone(),
-        ));
+        let mut flip = AutoBumpFlip::new(spec_id.clone(), sha.clone(), req.status.clone());
+        flip.requires_done = true;
+        flips.push(flip);
     }
     // BUG-102: also scan the store for Done-status review stories whose
     // title encodes a PR number that just merged. Composes the two
@@ -2791,11 +2902,14 @@ fn auto_bump_scan(
             continue;
         };
         if auto_bump_eligible_status(&req.status) {
-            flips.push(AutoBumpFlip::new(
-                held.spec_id.clone(),
-                held.sha.clone(),
-                req.status.clone(),
-            ));
+            let requires_done = held.requires_done_on_retry(project_root, &store, req);
+            if requires_done && req.status != RequirementStatus::Done {
+                continue;
+            }
+            let mut flip =
+                AutoBumpFlip::new(held.spec_id.clone(), held.sha.clone(), req.status.clone());
+            flip.requires_done = requires_done;
+            flips.push(flip);
         }
     }
     // Round 7 (BUG-2696 finding 1, AC6 / A2): a landing never completes a
@@ -2922,14 +3036,15 @@ fn auto_bump_scan(
         }
         // BUG-1551: closure holds — same targeted write, one commit each.
         for hold in &closure_holds {
-            // Plain lookup: a checked one on a bare GitBackend reloads the whole
-            // store per spec. Trailer ids were vetted by trailer_spec_or_skip.
-            // trace:TASK-1468 | ai:claude
-            let Some(mut r) = backend.get_requirement_by_spec_id(&hold.flip.spec_id)? else {
-                continue;
-            };
-            if apply_closure_hold(&mut r, hold, now, project_root) {
-                backend.update_requirement(&r)?;
+            // Re-read the status under the same lock as the hold write.
+            // trace:BUG-2797 | ai:codex
+            let mut changed = false;
+            backend.update_atomically(|locked| {
+                if let Some(r) = locked.get_requirement_by_spec_id_mut(&hold.flip.spec_id) {
+                    changed = apply_closure_hold(r, hold, now, project_root);
+                }
+            })?;
+            if changed {
                 // STORY-1436: first time this merge is held — record the
                 // non-completion (deduped with the audit note, so a re-pull
                 // of the same held merge does not re-count it).

@@ -106,6 +106,7 @@ a design fork, run `aida punt`; to push the branch but hold the PR for a manual 
 /// recorded lease still vouches for the work. This overrides the ordinary
 /// pickup shipping unit without weakening the live-owner check.
 // trace:TASK-2879 trace:BUG-2493 | ai:codex
+// trace:TASK-3876 | ai:codex
 pub(crate) const NATIVE_STOP_CONTRACT: &str = "\n\nStandalone native implementer launch: \
 Git metadata is read-only. Finish the edits and targeted tests, leave the edits uncommitted, \
 and write a final handoff listing changed files, validation results and blockers, then exit. \
@@ -113,11 +114,10 @@ Do not commit, push, open a PR or run `aida queue done` from this seat. After yo
 exits, the host launcher commits and publishes the PR; queue completion follows publication. \
 Do not run `aida pr ship` or `aida review record`. For a design fork or manual gate, \
 run `aida punt`; existing punt or hold signals remain publication vetoes. \
-For a partial slice, use `aida ship -m \"[AI:codex] type(scope): subject (Refs SPEC-ID)\" \
---commit-body-file <file>` to declare the host publication subject and optional body; \
-this records intent without publishing. \
-For a completing lane, use `aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\" \
---commit-body-file <file>` to declare completion with an optional body. \
+When the exit summary claims every acceptance criterion, declare completion with \
+`aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\" --commit-body-file <file>`. \
+Add `--partial-slice` only when the brief or exit summary declares a partial slice. \
+The host derives the PR title from this declaration and checks for outstanding child slices. \
 Omit `--commit-body-file <file>` when no body trailers are needed. \
 For required commit-body trailers such as `Help-Golden: unchanged`, write a UTF-8 file \
 outside the checkout (for example under `/tmp`) and add `--commit-body-file <file>` \
@@ -127,6 +127,7 @@ to the declaration. Avoid body lines ending in `(ID)` groups, which can supply c
 /// its prompt when the launcher's lane job runner is up.
 // trace:BUG-2383 | ai:claude
 // trace:BUG-2383 | ai:codex
+// trace:BUG-2781 | ai:claude — AC2: push before the final gate.
 pub(crate) const LANE_JOB_CONTRACT: &str = "\n\nLocal tests in this lane: a tool call is capped \
 at 60 seconds and anything you detach (`setsid nohup ...`, `&`) dies with the call, so do not run \
 cargo yourself and do not background it. Hand the run to the launcher instead: \
@@ -137,7 +138,10 @@ timeout: 900 seconds on a warm target, 3600 when the output says `seed: cold` (a
 can take half an hour); set `AIDA_CARGO_TIMEOUT=<secs>` only to override it. When \
 it finishes it prints the output tail and exits with cargo's exit code; while it still runs it \
 prints the job id and exits 75, and you continue with `aida lane job wait <id>` until it \
-finishes. Only a `cargo test` with an executed-test result counts as tested; compile errors, \
+finishes. Commit and push your work BEFORE the final gate (a seat whose Git metadata is \
+read-only skips this; its host publishes), so a lane killed mid-gate keeps its work on its \
+branch; then run `aida lane job run -- make check-ci-fast` and wait the same way, and commit \
+and push again after any fix. The gate runs its own Cargo metadata queries and ratchets. Only a `cargo test` with an executed-test result counts as tested; compile errors, \
 zero-match filters, `--no-run` and `--list` do not. If it reports that this session has no lane \
 job runner, or refuses the run, say `untested=true` in your final result.";
 
@@ -686,6 +690,12 @@ pub(crate) struct HostStatus {
     warnings: Vec<String>,
 }
 
+impl HostStatus {
+    pub(crate) fn over_capacity(&self) -> bool {
+        self.occupied > self.capacity.cap
+    }
+}
+
 /// Observes existing slot state only: no directories, locks or receipts created,
 /// and no dead reservations removed. A busy writer is an unknown observation.
 pub(crate) fn host_status(project_root: &Path) -> Result<HostStatus> {
@@ -853,6 +863,82 @@ impl Drop for SlotGuard {
     }
 }
 
+// trace:BUG-2740 | ai:codex
+pub(crate) fn preflight_cap(project_root: &Path, spec: &str, cap: usize) -> Result<()> {
+    refuse_legacy_slots(project_root)?;
+    let entries = match std::fs::read_dir(slots_dir()?) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(err) => return Err(err.into()),
+    };
+    check_running_slots(
+        entries,
+        spec,
+        cap,
+        std::process::id(),
+        crate::ownership::local_slot_process_is_alive,
+        aida_core::pid_observer::PidObserver::current(),
+        |_| {},
+    )
+}
+
+// trace:BUG-2740 | ai:codex
+fn check_running_slots(
+    entries: std::fs::ReadDir,
+    spec: &str,
+    cap: usize,
+    pid: u32,
+    is_alive: impl Fn(u32, Option<&str>) -> bool,
+    observer: aida_core::pid_observer::PidObserver,
+    on_stale: impl Fn(&Path),
+) -> Result<()> {
+    let mut running = Vec::new();
+    for entry in entries {
+        let path = entry?.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let Some(slot) = read_slot(&path)? else {
+            continue;
+        };
+        match slot_liveness(&slot, observer, &is_alive) {
+            None => {
+                running.push(slot.spec);
+            }
+            // A launcher whose child already logged its final result is
+            // finishing, not running: its slot stays but is not counted.
+            // trace:BUG-B6B1278890774EF993D2EBC327862470-027 | ai:claude
+            Some(true) if slot.pid != pid => {
+                // trace:BUG-B6B1278890774EF993D2EBC327862470-044 | ai:claude
+                let finishing = !slot.waiting
+                    && slot
+                        .log
+                        .as_deref()
+                        .is_some_and(crate::headless_linger::log_has_final_result);
+                if !finishing {
+                    running.push(slot.spec)
+                }
+            }
+            _ => on_stale(&path),
+        }
+    }
+    if running.len() >= cap {
+        running.sort();
+        return Err(anyhow::Error::new(StandaloneImplementerExit {
+            vendor_exit: false,
+            code: CAP_EXIT_CODE,
+            message: format!(
+                "{} standalone implementers are already running ({}); the cap is {cap} \
+                 (`[queue] standalone_implementer_cap` in ~/.aida/host.toml or .aida/config.toml). Wait for one to \
+                 finish, then launch again. Nothing was set up for {spec}.",
+                running.len(),
+                running.join(", ")
+            ),
+        }));
+    }
+    Ok(())
+}
+
 /// Take a slot for this process, or refuse with [`CAP_EXIT_CODE`] when
 /// `cap` live launchers already hold one.
 pub(crate) fn acquire_slot(project_root: &Path, spec: &str, cap: usize) -> Result<SlotGuard> {
@@ -908,53 +994,17 @@ fn acquire_slot_in_from(
         .with_context(|| format!("opening the slot lock in {}", dir.display()))?;
     lock.lock_exclusive()
         .with_context(|| format!("locking {}", dir.display()))?;
-    let mut running = Vec::new();
-    for entry in std::fs::read_dir(&dir)? {
-        let path = entry?.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("json") {
-            continue;
-        }
-        let Some(slot) = read_slot(&path)? else {
-            continue;
-        };
-        match slot_liveness(&slot, observer, &is_alive) {
-            None => {
-                running.push(slot.spec);
-            }
-            // A launcher whose child already logged its final result is
-            // finishing, not running: its slot stays but is not counted.
-            // trace:BUG-B6B1278890774EF993D2EBC327862470-027 | ai:claude
-            Some(true) if slot.pid != pid => {
-                // trace:BUG-B6B1278890774EF993D2EBC327862470-044 | ai:claude
-                let finishing = !slot.waiting
-                    && slot
-                        .log
-                        .as_deref()
-                        .is_some_and(crate::headless_linger::log_has_final_result);
-                if !finishing {
-                    running.push(slot.spec)
-                }
-            }
-            _ => {
-                let _ = std::fs::remove_file(&path);
-            }
-        }
-    }
-    if running.len() >= cap {
-        let _ = FileExt::unlock(&lock);
-        running.sort();
-        return Err(anyhow::Error::new(StandaloneImplementerExit {
-            vendor_exit: false,
-            code: CAP_EXIT_CODE,
-            message: format!(
-                "{} standalone implementers are already running ({}); the cap is {cap} \
-                 (`[queue] standalone_implementer_cap` in ~/.aida/host.toml or .aida/config.toml). Wait for one to \
-                 finish, then launch again. Nothing was set up for {spec}.",
-                running.len(),
-                running.join(", ")
-            ),
-        }));
-    }
+    check_running_slots(
+        std::fs::read_dir(&dir)?,
+        spec,
+        cap,
+        pid,
+        is_alive,
+        observer,
+        |path| {
+            let _ = std::fs::remove_file(path);
+        },
+    )?;
     let path = dir.join(format!("{pid}.json"));
     anyhow::ensure!(
         !path.exists(),
@@ -1214,6 +1264,86 @@ pub(crate) fn classify_seat_no_change(
     })
 }
 
+// trace:TASK-3978 | ai:codex
+fn finish_attempt(
+    attempt: &crate::lane_result::Attempt,
+    main: &Path,
+    outcome: &Outcome,
+    success: bool,
+    unshipped: bool,
+    untested: bool,
+    terminal_quote: &std::cell::RefCell<Option<String>>,
+) -> Result<crate::lane_result::Kind> {
+    use crate::lane_result::Kind;
+    let kind = attempt.finish_outcome(outcome, success, unshipped, untested)?;
+    if matches!(outcome, Outcome::NoChange) && kind == Kind::NoChangeWithReason {
+        if let Err(error) = attempt.alert_no_work(main, terminal_quote.borrow().as_deref()) {
+            eprintln!("could not deliver no-work alert: {error:#}");
+        }
+    }
+    Ok(kind)
+}
+
+#[cfg(test)]
+#[test]
+fn task_3978_no_work_settlement_reads_quote_after_native_gate_repair() {
+    use crate::lane_result::{recent_no_work, Attempt, Kind};
+    use std::cell::{Cell, RefCell};
+
+    for repaired in [Some(r#""repair found no work""#), None] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let attempt = Attempt::begin(root, "TASK-3978", Some("lane")).unwrap();
+        attempt.started(std::process::id());
+        let terminal_quote = RefCell::new(Some(r#""initial turn""#.to_owned()));
+        let capture_quote = |quote| *terminal_quote.borrow_mut() = quote;
+        let checks = Cell::new(0);
+        let repaired_turn = Cell::new(false);
+        crate::lane_fast_gate::begin(root, "lane").unwrap();
+        crate::lane_fast_gate::native_rounds(
+            root,
+            "lane",
+            || {
+                checks.set(checks.get() + 1);
+                let marker = if repaired_turn.get() { "pass" } else { "fail" };
+                Ok(Some((
+                    "same-head".into(),
+                    marker.into(),
+                    "gate check".into(),
+                )))
+            },
+            |_| {
+                capture_quote(repaired.map(str::to_owned));
+                repaired_turn.set(true);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(checks.get(), 2);
+        assert_eq!(crate::lane_fast_gate::marker(root, "lane"), "pass");
+        let outcome = classify_no_change(Outcome::NoPr, true, || Ok(false)).unwrap();
+        assert_eq!(
+            finish_attempt(
+                &attempt,
+                root,
+                &outcome,
+                true,
+                false,
+                false,
+                &terminal_quote
+            )
+            .unwrap(),
+            Kind::NoChangeWithReason,
+        );
+        let findings = recent_no_work(root, chrono::Utc::now()).unwrap();
+        assert_eq!(findings.len(), 1);
+        assert!(findings[0].summary.ends_with(&format!(
+            "Last agent message: {}",
+            repaired.unwrap_or("unavailable")
+        )));
+    }
+}
+
 /// A self-publishing lane that exited 0 with a clean seat and commits it
 /// never pushed has done its work; its launcher publishes them by the route
 /// `aida ship <SPEC> --from-seat <seat>` takes, and the lane-end fast gate
@@ -1374,7 +1504,7 @@ pub(crate) fn self_published_seat_exit(
 /// empty rework because its old PR head is still blocked, keeps the reason in
 /// its durable record, not only on stderr.
 // trace:BUG-2705 | ai:claude
-fn persist_exit_notes(
+pub(crate) fn persist_exit_notes(
     attempt: &crate::lane_result::Attempt,
     leftover: Option<&str>,
     main: &Path,
@@ -1465,12 +1595,14 @@ fn retained_merge(main: &Path, tree: &Path, outcome: &Outcome) -> Option<String>
 /// outcome's exit code (`Ok` only for an open PR).
 #[cfg(test)]
 pub(crate) fn run_for_test(launch: Launch<'_>) -> Result<()> {
-    run_recorded(launch, None, None, None)
+    let slot = crate::lane_admission::Startup::reserve_pickup()?;
+    run_recorded(launch, slot, None, None, None)
 }
 
-// trace:STORY-2690 | ai:codex
+// trace:STORY-2690 BUG-2740 | ai:codex
 pub(crate) fn run_recorded(
     launch: Launch<'_>,
+    slot: crate::lane_admission::Reservation,
     attempt: Option<&crate::lane_result::Attempt>,
     on_started: Option<&dyn Fn()>,
     on_delivery: Option<&dyn Fn()>,
@@ -1499,7 +1631,7 @@ pub(crate) fn run_recorded(
         }
     }
     let spec = launch.spec;
-    let result = run(launch, attempt, on_started, on_delivery);
+    let result = run(launch, slot, attempt, on_started, on_delivery);
     // Explicit signals outrank later publication/wait failures. Never reuse a
     // previous attempt's veto when this attempt never spawned.
     // trace:STORY-2690 | ai:codex
@@ -1559,6 +1691,7 @@ pub(crate) fn run_recorded(
 // trace:STORY-2690 | ai:codex
 fn run(
     launch: Launch<'_>,
+    slot: crate::lane_admission::Reservation,
     attempt: &crate::lane_result::Attempt,
     on_started: Option<&dyn Fn()>,
     on_delivery: Option<&dyn Fn()>,
@@ -1571,11 +1704,8 @@ fn run(
     // Host limits hold under `--over-wip`; only the explicit, reasoned
     // host-limit override passes them, and it is recorded.
     // trace:BUG-2682 | ai:claude
-    let startup = crate::lane_admission::Startup::acquire(
-        &main_root,
-        Some(launch.spec),
-        crate::lane_admission::HostOverride::from_env()?.as_ref(),
-    )?;
+    let startup =
+        crate::lane_admission::Startup::start_reserved(&main_root, Some(launch.spec), slot)?;
     claim_spec(launch.project_root, launch.spec);
     let worktree = lease_worktree(launch.project_root, launch.lease_id);
     // Resolve transport now, but retain the prior veto until command policy
@@ -1650,7 +1780,12 @@ fn run(
     // The child is spawned, not exec'd: stamp it on the lease for every
     // vendor, so `aida ps` reads the lane as live (signoff C6), and record
     // it as the lease's worker (BUG-1918).
+    // BUG-2781 AC3: when and as which pid the agent ran, to name its end.
+    // trace:BUG-2781 | ai:claude
+    let lane_started = std::time::SystemTime::now();
+    let agent_pid = std::cell::Cell::new(None);
     let on_spawn = |pid: u32| {
+        agent_pid.set(Some(pid));
         attempt.started(pid); // trace:STORY-2690 | ai:codex
         if let Some(on_started) = on_started {
             on_started();
@@ -1710,6 +1845,8 @@ fn run(
     let runner = lane_jobs.clone().map(|lane| {
         crate::lane_job::Runner::start_published(lane, &main_root, Some(startup.release_handle()))
     });
+    let terminal_quote = std::cell::RefCell::new(None);
+    let capture_quote = |quote| *terminal_quote.borrow_mut() = quote;
     let run_child = |prompt: &str, log: &Path, resume: bool, hold: &dyn Fn() -> bool| {
         crate::session::run_standalone_implementer_child(
             // Bind the stamp to this launch's lease root, even uncontained.
@@ -1728,6 +1865,7 @@ fn run(
                 customize: Some(&customize),
                 on_spawn: Some(&on_spawn),
                 on_delivery,
+                on_terminal_quote: Some(&capture_quote),
                 resume,
                 hold_reap: Some(hold),
                 before_spawn: Some(&|| {
@@ -1834,11 +1972,26 @@ fn run(
     } = finished;
     reconcile_signals(&main_root, &worktree, launch.spec)?;
     store_commit.commit();
+    // trace:STORY-3134 | ai:claude
+    let outage_note = crate::vendors::usage_limit::note_failed_run(
+        &main_root,
+        launch.vendor,
+        &run_log,
+        launch.lease_id,
+        status.success(),
+        &outcome,
+        matches!(outcome, Outcome::PrOpened { .. })
+            && launch_seat.is_stale(&outcome, &bg::SeatState::read(&worktree, launch.branch)),
+    );
 
     // Publish before reading the final seat state or ending its lease. A punt
     // or manual hold is an explicit instruction to leave publication alone.
     // trace:STORY-2475 | ai:codex
-    let mut outcome = outcome;
+    let mut outcome = if outage_note.is_some() {
+        Outcome::NoPr
+    } else {
+        outcome
+    };
     // The native fast gate has already had its chance to commit. A pending
     // merge still here must keep its seat, even if the index matches HEAD.
     // Stop before the self-publisher or empty-rework routing can act.
@@ -1864,11 +2017,15 @@ fn run(
         let (_, code) = report(&Outcome::NoPr, status.code(), None);
         return Err(anyhow::Error::new(StandaloneImplementerExit {
             code,
-            message: detail,
+            // trace:STORY-3134 | ai:claude
+            message: crate::vendor_outage::exit_message(outage_note.as_deref(), detail),
             vendor_exit: code != NO_PR_EXIT_CODE,
         }));
     }
-    if publish_native && !matches!(outcome, Outcome::Punted { .. } | Outcome::Held { .. }) {
+    if outage_note.is_none()
+        && publish_native
+        && !matches!(outcome, Outcome::Punted { .. } | Outcome::Held { .. })
+    {
         crate::lane_fast_gate::publication_result(
             &main_root,
             launch.branch,
@@ -1888,11 +2045,10 @@ fn run(
     // A self-publishing lane in a seat clone: publish what it committed and
     // did not push, and call a seat with nothing new "no change".
     // trace:BUG-2580 | ai:claude
-    let seat_clone =
-        !host_published && crate::seat_clone::host_recorded_clone(&main_root, &worktree).is_some();
+    let seat_clone = crate::seat_clone::host_recorded_clone(&main_root, &worktree).is_some();
     let publish_failed = std::cell::Cell::new(false);
     let mut leftover_note = None;
-    if seat_clone {
+    if seat_clone && !host_published && outage_note.is_none() {
         let publish_failed = &publish_failed;
         // trace:BUG-2705 | ai:claude
         (outcome, leftover_note) = self_published_seat_exit(
@@ -1938,6 +2094,50 @@ fn run(
             },
         )?;
     }
+    // BUG-2781: a non-zero end names what ended it (AC3); a seat clone's
+    // committed, unpushed work is salvage-pushed, unverified (AC1).
+    // trace:BUG-2781 | ai:claude
+    if !status.success() {
+        let evidence = crate::lane_salvage::gather(
+            launch.project_root,
+            &main_root,
+            launch.lease_id,
+            lane_started,
+            agent_pid.get(),
+            &crate::lane_salvage::read_kernel_log,
+        );
+        let cause = crate::lane_salvage::exit_cause(status, &evidence);
+        eprintln!("implementer: the lane {cause}");
+        let announce = |text: &str, pr: Option<u64>| {
+            crate::lane_salvage::announce(&main_root, launch.spec, launch.branch, text, pr)
+        };
+        let store = crate::load_store_for_lookup(&main_root);
+        let host = crate::lane_salvage::Host {
+            bundle: &crate::seat_clone::bundle_branch,
+            pr_head: &|main: &std::path::Path, branch: &str| {
+                crate::pr_head_guard::check_branch(main, branch)
+            },
+            store: store.as_ref(),
+        };
+        leftover_note = crate::lane_salvage::failed_exit_note(
+            &crate::lane_salvage::FailedExit {
+                main: &main_root,
+                clone: &worktree,
+                spec: launch.spec,
+                branch: launch.branch,
+                lane: launch.lease_id,
+                seat_clone: seat_clone && (!host_published || outage_note.is_some()),
+                launch_seat: &launch_seat,
+                side_branch_only: outage_note.is_some(), // trace:STORY-3134 | ai:claude
+            },
+            &cause,
+            &outcome,
+            &|| bg::SeatState::read(&worktree, launch.branch),
+            &host,
+            &announce,
+            leftover_note,
+        );
+    }
 
     // trace:STORY-2640 | ai:codex
     let mut fast_rework = false;
@@ -1972,7 +2172,7 @@ fn run(
     let seat = bg::SeatState::read(&worktree, launch.branch);
     // trace:BUG-2452 | ai:codex
     // Check before settlement turns a stale PR with leftover work into NoPr.
-    if let Some((pr, head, reason)) = if fast_rework {
+    if let Some((pr, head, reason)) = if fast_rework || outage_note.is_some() {
         None
     } else {
         empty_rework::inspect(&main_root, launch.spec, &launch_seat, &outcome, &seat)?
@@ -2023,7 +2223,15 @@ fn run(
     let (outcome, unshipped) = settle_outcome(outcome, &launch_seat, &seat);
     let (_, mut code) = report(&outcome, status.code(), unshipped.as_ref());
     // trace:STORY-2690 | ai:codex
-    let kind = attempt.finish_outcome(&outcome, status.success(), unshipped.is_some(), untested)?;
+    let kind = finish_attempt(
+        &attempt,
+        &main_root,
+        &outcome,
+        status.success(),
+        unshipped.is_some(),
+        untested,
+        &terminal_quote,
+    )?;
     // trace:BUG-2705 | ai:claude
     persist_exit_notes(
         &attempt,
@@ -2066,6 +2274,36 @@ fn run(
             );
         }
     }
+    // A usage-limit stop ends with no retained lease once its committed work
+    // is on the side branch. trace:STORY-3134 | ai:claude
+    let outage_end = outage_note.is_some().then(|| {
+        crate::vendor_outage::end_lane(seat.uncommitted, &|| {
+            // Pin the canonical lease path while it still exists.
+            // trace:STORY-3134 | ai:codex
+            let ended = (|| {
+                let path = crate::leases_dir(&main_root)
+                    .canonicalize()
+                    .context("could not resolve the canonical lease directory")?
+                    .join(format!("{}.toml", launch.lease_id));
+                end_finished_lease(launch.project_root, launch.lease_id)?;
+                match std::fs::symlink_metadata(&path) {
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                    Err(e) => Err(anyhow::anyhow!("could not verify {}: {e}", path.display())),
+                    Ok(_) => Err(anyhow::anyhow!(
+                        "{} still exists after session end",
+                        path.display()
+                    )),
+                }
+            })();
+            let kept = ended.as_ref().err().map(|e| anyhow::anyhow!("{e:#}"));
+            if let Err(e) = attempt.record_cleanup(&worktree, ended) {
+                eprintln!("Warning: could not record the lane's cleanup: {e:#}");
+            }
+            kept.map_or(Ok(()), Err)
+        })
+    });
+    // trace:STORY-3134 | ai:codex
+    cleanup_failed |= outage_end.as_ref().is_some_and(|(ended, _)| !ended);
     let line = crate::lane_fast_gate::result_line(&main_root, launch.branch, &attempt.line()?);
     // trace:BUG-2705 | ai:claude
     let line = match &leftover_note {
@@ -2080,8 +2318,10 @@ fn run(
     // Make retained work visible on the same line consumed by host launchers.
     // Unknown evidence also forbids treating an exit as a disposable seat.
     // trace:BUG-2606 | ai:codex
+    let released = outage_end.as_ref().is_some_and(|(ended, _)| *ended);
     let line = if (seat.uncommitted != Some(0) || seat.head_has_unpushed != Some(false))
         && worktree.is_dir()
+        && !released
     {
         crate::lane_result::retained_work_line(line, &worktree)
     } else if cleanup_failed {
@@ -2093,7 +2333,7 @@ fn run(
     if code == 0 {
         return Ok(());
     }
-    let message = if fast_rework {
+    let mut message = if fast_rework {
         format!(
             "fast gate failed for {}; one repair round queued before review",
             launch.spec
@@ -2121,7 +2361,7 @@ fn run(
                 },
                 unpublished_note(
                     unshipped.as_ref(),
-                    seat_clone,
+                    seat_clone && !host_published,
                     publish_failed.get(),
                     launch.spec,
                     &worktree
@@ -2130,6 +2370,11 @@ fn run(
             ),
         }
     };
+    // trace:STORY-3134 | ai:claude
+    if let Some((_, lease)) = &outage_end {
+        message = format!("{message}; {lease}");
+    }
+    let message = crate::vendor_outage::exit_message(outage_note.as_deref(), message);
     Err(anyhow::Error::new(StandaloneImplementerExit {
         vendor_exit: matches!(outcome, Outcome::NoPr) && code != NO_PR_EXIT_CODE,
         code,

@@ -6,6 +6,7 @@ use super::*;
 
 /// Wakes of one kind for a head reach the advisor once.
 pub(super) const WAKE_READY: &str = "ready";
+pub(super) const WAKE_TRAIN: &str = "ready-for-train";
 pub(super) const WAKE_AFTER_UPDATE: &str = "ready-after-update-branch";
 
 /// A change's readiness to ship. Recomputed on every evaluation from the
@@ -13,6 +14,7 @@ pub(super) const WAKE_AFTER_UPDATE: &str = "ready-after-update-branch";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Readiness {
     Ready,
+    ReadyForTrain,
     /// Behind its base only on paths it does not touch: ready once the
     /// branch is updated, which the watcher never does itself.
     ReadyAfterUpdateBranch {
@@ -24,6 +26,7 @@ pub(super) enum Readiness {
 impl Readiness {
     pub(super) fn line(&self, change: &forge::Change) -> String {
         match self {
+            Readiness::ReadyForTrain => "ready for the train".into(),
             Readiness::Ready => "ready".into(),
             Readiness::ReadyAfterUpdateBranch { behind } => format!(
                 "ready after its branch is updated ({behind} commit(s) behind `{}`, no overlapping paths): {}",
@@ -35,6 +38,7 @@ impl Readiness {
     }
     pub(super) fn wake(&self) -> Option<&'static str> {
         match self {
+            Readiness::ReadyForTrain => Some(WAKE_TRAIN),
             Readiness::Ready => Some(WAKE_READY),
             Readiness::ReadyAfterUpdateBranch { .. } => Some(WAKE_AFTER_UPDATE),
             Readiness::NotReady(_) => None,
@@ -65,6 +69,8 @@ pub(super) struct Approval {
     /// Who recorded it and when: with the head and CI commit, it keys the
     /// wake, so a new approval of the same head is a new wake.
     pub identity: String,
+    /// Informational CI line for a review-gated readiness wake.
+    pub ci_info: Option<String>,
     /// The TASK-1960 carry-over that extends it to the head, when it moved.
     pub carried: Option<String>,
 }
@@ -101,13 +107,26 @@ pub(super) trait Evidence {
     /// The checks that must be present and green beyond "every check
     /// passed": the project's configured ones. An unreadable setting is `Err`.
     fn required_checks(&self) -> Result<Vec<String>>;
+    fn landing_mode(&self) -> crate::landing_policy::LandingPolicy {
+        Default::default()
+    }
+    fn red_main_episode(&self) -> Option<(String, Vec<String>)> {
+        None
+    }
     /// Commits behind the base, and whether the base's changes overlap the
     /// change's paths.
-    fn base(&self, change: &forge::Change) -> Result<(u64, bool)>;
+    fn base(&self, change: &forge::Change) -> Result<(u64, bool, Option<bool>)>;
     /// Whether policy permits an overlapping stale head with a verified clean merge.
     // trace:TASK-3108 | ai:codex
     fn clean_stale_overlap(&self, _change: &forge::Change) -> Result<bool> {
         Ok(false)
+    }
+    // trace:BUG-2725 | ai:codex
+    fn clean_merge_train(&self) -> bool {
+        false
+    }
+    fn latest_ci_run(&self, _head: &str) -> Result<(String, String, u64)> {
+        anyhow::bail!("CI workflow identity unavailable")
     }
     /// The change's head, re-read from the forge.
     fn head(&self, change: &forge::Change) -> Result<String>;
@@ -128,12 +147,20 @@ pub(super) fn evaluate(
         Ok(None) => {}
         Err(error) => return not(format!("merge-hold evidence unreadable: {error:#}")),
     }
-    let (behind, overlap) = match evidence.base(change) {
+    let (behind, overlap, conflict) = match evidence.base(change) {
         Ok(base) => base,
         Err(error) => return not(format!("base evidence unknown: {error:#}")),
     };
     // trace:TASK-3108 | ai:codex
-    let clean_stale_overlap = if behind > 0 && overlap {
+    let clean_policy =
+        behind > 0 && !change.gitlab && change.base == "main" && evidence.clean_merge_train();
+    let clean_stale_overlap = if clean_policy {
+        match conflict {
+            Some(false) => true,
+            Some(true) => return not("merge-tree reports a conflict with the base".into()),
+            None => return not("base merge evidence unknown".into()),
+        }
+    } else if behind > 0 && overlap {
         match evidence.clean_stale_overlap(change) {
             Ok(clean) => clean,
             Err(error) => return not(format!("base merge evidence unknown: {error:#}")),
@@ -147,7 +174,7 @@ pub(super) fn evaluate(
             change.base, change.base
         ));
     }
-    let approval = match evidence.approval(change) {
+    let mut approval = match evidence.approval(change) {
         Ok(approval) => approval,
         Err(refusal) => return not(bounded_diagnostic(&refusal)),
     };
@@ -161,13 +188,57 @@ pub(super) fn evaluate(
             short(&checks.sha)
         ));
     }
-    let required = match evidence.required_checks() {
-        Ok(required) => required,
-        Err(error) => return not(format!("required CI checks unknown: {error:#}")),
+    let policy = evidence.landing_mode();
+    let review_gated = policy.mode == crate::landing_policy::LandingMode::ReviewGated;
+    if clean_policy || (behind > 0 && review_gated) {
+        let (workflow, run, attempt) = match evidence.latest_ci_run(&change.head) {
+            Ok(run) => run,
+            Err(error) => return not(format!("latest FULL CI unavailable: {error:#}")),
+        };
+        let mut aggregate = false;
+        let mut full = false;
+        for row in checks.checks.iter().filter(|row| {
+            row.workflow_id.as_ref() == Some(&workflow) && row.run_id.as_ref() == Some(&run)
+        }) {
+            if row.run_in_progress || row.run_attempt != Some(attempt) {
+                return not("latest full-tier CI attempt is unsettled".into());
+            }
+            let marker = match row.name.as_str() {
+                crate::forge::CI_AGGREGATOR_CHECK => &mut aggregate,
+                "ci-tier: full" => &mut full,
+                name if name.starts_with("ci-tier: ") => {
+                    return not("latest CI has a non-full-tier marker".into());
+                }
+                _ => continue,
+            };
+            if *marker || row.outcome != crate::forge::CheckOutcome::Passed {
+                return not("latest full-tier CI evidence is ambiguous or unsuccessful".into());
+            }
+            *marker = true;
+        }
+        if !(aggregate && full) {
+            return not("stale base requires successful full-tier CI on the exact head".into());
+        }
+    }
+    let judgment = if review_gated && behind == 0 {
+        match review_gated_ci(&checks, &policy, || evidence.red_main_episode()) {
+            Ok(info) => approval.ci_info = Some(info),
+            Err(reason) => return not(reason),
+        }
+        crate::forge::CommitCi::Green
+    } else {
+        let required = match evidence.required_checks() {
+            Ok(required) => required,
+            Err(error) => return not(format!("required CI checks unknown: {error:#}")),
+        };
+        let mut required: Vec<_> = required.iter().map(String::as_str).collect();
+        if review_gated {
+            required.extend(policy.review_gated_checks.iter().map(String::as_str));
+        }
+        crate::forge::judge_commit_checks(&checks, &required)
     };
-    let required: Vec<&str> = required.iter().map(String::as_str).collect();
     let names = |names: &[String]| bounded_diagnostic(&names.join(", "));
-    match crate::forge::judge_commit_checks(&checks, &required) {
+    match judgment {
         crate::forge::CommitCi::Green => {}
         crate::forge::CommitCi::NoChecks => return not("no CI checks on the head".into()),
         crate::forge::CommitCi::MissingRequired(name) => {
@@ -187,12 +258,64 @@ pub(super) fn evaluate(
         Ok(head) => return not(format!("head moved to {} during evaluation", short(&head))),
         Err(error) => return not(format!("head re-read refused: {error:#}")),
     }
-    let readiness = if behind > 0 && !clean_stale_overlap {
+    let readiness = if clean_policy {
+        Readiness::ReadyForTrain
+    } else if behind > 0 && !clean_stale_overlap {
         Readiness::ReadyAfterUpdateBranch { behind }
     } else {
         Readiness::Ready
     };
     (readiness, Some(approval))
+}
+
+// trace:STORY-2897 | ai:codex
+fn review_gated_ci(
+    checks: &crate::forge::CommitChecks,
+    policy: &crate::landing_policy::LandingPolicy,
+    episode: impl FnOnce() -> Option<(String, Vec<String>)>,
+) -> std::result::Result<String, String> {
+    use crate::forge::CheckOutcome;
+    let rows = crate::forge::latest_per_name(&checks.checks);
+    for name in &policy.review_gated_checks {
+        let mut matching = rows.iter().filter(|r| r.name == *name).peekable();
+        if matching.peek().is_none()
+            || !matching.all(|r| !r.run_in_progress && r.outcome == CheckOutcome::Passed)
+        {
+            return Err(format!(
+                "CI check `{name}` has not reported success on the head"
+            ));
+        }
+    }
+    let mut info = Vec::new();
+    let mut failures = Vec::new();
+    for row in &rows {
+        let status = match row.outcome {
+            CheckOutcome::Failed => {
+                failures.push(&row.name);
+                "failed"
+            }
+            CheckOutcome::Pending => "pending",
+            CheckOutcome::Passed => "green",
+            CheckOutcome::Skipped => "skipped",
+        };
+        info.push(format!("{} {status}", row.name));
+    }
+    if !failures.is_empty() {
+        let covered =
+            episode().filter(|(_, names)| failures.iter().all(|name| names.contains(name)));
+        let (sha, _) = covered
+            .ok_or_else(|| format!("CI failed: {}", bounded_diagnostic(&info.join(", "))))?;
+        info.push(format!("main red since {}, episode open", short(&sha)));
+    }
+    for name in &policy.ci_gated_checks {
+        if !rows.iter().any(|r| &r.name == name) {
+            info.push(format!("{name} absent"));
+        }
+    }
+    Ok(format!(
+        "CI at head: {}",
+        bounded_diagnostic(&info.join(", "))
+    ))
 }
 
 fn short(sha: &str) -> &str {
@@ -225,6 +348,10 @@ pub(super) fn wake_message(
         .unwrap_or_default();
     let ship = format!("`aida pr ship {}`", change.id);
     let (state, next) = match readiness {
+        Readiness::ReadyForTrain => (
+            format!("behind `{}` with a verified clean merge", change.base),
+            format!("Run `aida pr train {}` to land it.", change.id),
+        ),
         Readiness::ReadyAfterUpdateBranch { behind } => (
             format!(
                 "{behind} commit(s) behind `{}` on paths it does not touch",
@@ -243,9 +370,13 @@ pub(super) fn wake_message(
             format!("Run {ship} to merge it."),
         ),
     };
+    let ci_line = approval
+        .ci_info
+        .clone()
+        .unwrap_or_else(|| format!("every CI check on {} passed", change.head));
     let body = format!(
         "{key} at {head} is ready to ship: an authorized approval of {reviewed}{carried} covers the head, \
-         every CI check on {head} passed, it is {state}, and no merge hold or review in progress is \
+         {ci_line}, it is {state}, and no merge hold or review in progress is \
          recorded. {next} The watcher only reports; it did not merge or update the branch.",
         head = change.head,
         reviewed = approval.reviewed,
@@ -294,6 +425,47 @@ impl Live<'_> {
 }
 
 impl Evidence for Live<'_> {
+    fn latest_ci_run(&self, head: &str) -> Result<(String, String, u64)> {
+        let slug = self
+            .repo
+            .github_slug()
+            .context("unknown GitHub repository")?;
+        let (_, project) = slug.split_once('/').context("unknown project")?;
+        let path = format!("repos/{project}/actions/workflows/ci.yml");
+        let body = crate::forge::landing_ci_api(self.root, self.repo, &path)?;
+        let workflow: serde_json::Value = serde_json::from_slice(&body)?;
+        anyhow::ensure!(
+            workflow["path"] == ".github/workflows/ci.yml",
+            "unexpected CI workflow path"
+        );
+        // TODO(BUG-2723): share latest_runs_at when available on the protected base.
+        anyhow::ensure!(valid_sha(head), "invalid CI head");
+        let id = workflow["id"].as_u64().context("missing CI workflow ID")?;
+        let path =
+            format!("repos/{project}/actions/workflows/{id}/runs?head_sha={head}&per_page=1");
+        let body = crate::forge::landing_ci_api(self.root, self.repo, &path)?;
+        let listing: serde_json::Value = serde_json::from_slice(&body)?;
+        let run = &listing["workflow_runs"][0];
+        anyhow::ensure!(
+            run["workflow_id"].as_u64() == Some(id)
+                && run["head_sha"] == head
+                && run["path"] == ".github/workflows/ci.yml"
+                && run["status"] == "completed"
+                && run["conclusion"] == "success",
+            "latest project CI run is missing, unsettled or unsuccessful"
+        );
+        Ok((
+            id.to_string(),
+            run["id"].as_u64().context("missing run ID")?.to_string(),
+            run["run_attempt"]
+                .as_u64()
+                .filter(|n| *n > 0)
+                .context("missing run attempt")?,
+        ))
+    }
+    fn clean_merge_train(&self) -> bool {
+        crate::landing_policy::load(self.root).clean_merge_train()
+    }
     fn approval(&self, change: &forge::Change) -> std::result::Result<Approval, String> {
         live_approval(self.root, change)
     }
@@ -362,17 +534,24 @@ impl Evidence for Live<'_> {
     fn ci(&self, sha: &str) -> Result<crate::forge::CommitChecks> {
         self.repo.commit_checks(self.root, sha)
     }
+    fn landing_mode(&self) -> crate::landing_policy::LandingPolicy {
+        crate::landing_policy::load(self.root)
+    }
+    fn red_main_episode(&self) -> Option<(String, Vec<String>)> {
+        crate::main_watch::open_episode(self.root)
+    }
     fn required_checks(&self) -> Result<Vec<String>> {
         required_checks(self.root)
     }
-    fn base(&self, change: &forge::Change) -> Result<(u64, bool)> {
+    fn base(&self, change: &forge::Change) -> Result<(u64, bool, Option<bool>)> {
         if let (Some(behind), Some(overlap)) = (change.behind, change.overlap) {
-            return Ok((behind, overlap));
+            return Ok((behind, overlap, change.conflict));
         }
         let probed = self.probe_base(change)?;
         Ok((
             probed.behind.context("behind count unknown")?,
             probed.overlap.context("overlap unknown")?,
+            probed.conflict,
         ))
     }
     // trace:TASK-3108 | ai:codex
@@ -621,6 +800,7 @@ pub(super) fn approval_of(
             newest.recorded_at.as_deref().unwrap_or("")
         ),
         reviewed,
+        ci_info: None,
         carried: None,
     })
 }

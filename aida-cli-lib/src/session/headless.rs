@@ -546,13 +546,28 @@ fn spawn_vendor_headless_forking(
     // trace:TASK-3225 | ai:codex — refuse before issuing a grant or spawning natively.
     crate::containment::launch::require_store_service_surface(&cmd, wrapper)?;
     // trace:BUG-b6b1278890774ef993d2ebc327862470-045 | ai:claude
-    let child_grant = crate::launch::issue_launch_child(
-        &headless_worktree_root(),
-        seat.as_str(),
-        &crate::current_user_id(None),
-        // trace:TASK-2708 | ai:claude
-        sandboxed_child_grant(vendor, contained)?,
-    )?;
+    // trace:TASK-2708 | ai:claude
+    let sandboxed = sandboxed_child_grant(vendor, contained)?;
+    // A child whose env is reduced to the contained allowlist is told the
+    // subject it presents, by the issuer shared with conformance-launch.
+    // Decided once so grant issuance and the env export below never disagree.
+    // trace:TASK-3933 | ai:claude
+    let contained_env = vendor == HeadlessVendor::Codex || wrapper;
+    let child_grant = if contained_env {
+        crate::launch::issue_contained_child(
+            &headless_worktree_root(),
+            seat.as_str(),
+            sandboxed,
+            &mut cmd,
+        )?
+    } else {
+        crate::launch::issue_launch_child(
+            &headless_worktree_root(),
+            seat.as_str(),
+            &crate::current_user_id(None),
+            sandboxed,
+        )?
+    };
     // trace:BUG-2187 | ai:codex
     // trace:STORY-1843 | ai:codex
     let mut handle_guard = child_reservation_guard();
@@ -569,9 +584,8 @@ fn spawn_vendor_headless_forking(
             grant: &child_grant.id,
         },
     )?;
-    if vendor == HeadlessVendor::Codex || wrapper {
-        cmd.env("AIDA_USER", crate::current_user_id(None))
-            .env("AIDA_PROJECT_ROOT", headless_worktree_root());
+    if contained_env {
+        cmd.env("AIDA_PROJECT_ROOT", headless_worktree_root());
     }
     if vendor == HeadlessVendor::Codex && posture != ContainmentPosture::Aida {
         if let Err(error) = crate::vendors::profile::finalize_codex(&mut cmd) {
@@ -682,7 +696,7 @@ pub(crate) fn record_headless_session_end(worktree_root: &Path, session_id: &str
 /// cwd fallback could be `$HOME`. It uses [`contained_session_write_roots`],
 /// which has no fallback.
 /// trace:STORY-612 | ai:claude
-fn headless_worktree_root() -> PathBuf {
+pub(crate) fn headless_worktree_root() -> PathBuf {
     // trace:BUG-2001 | ai:antigravity
     #[cfg(test)]
     if let Some(cwd) = contained_cwd_seam::cwd() {
@@ -875,21 +889,45 @@ pub(crate) fn resolve_agent_tuning(
     vendor: HeadlessVendor,
     seat: aida_core::agents_config::AgentSeat,
 ) -> aida_core::agents_config::ResolvedAgentTuning {
-    let mut tuning =
-        aida_core::agents_config::resolve_agent_tuning(worktree_root, vendor.as_str(), seat);
-    if let Some(model) = std::env::var("AIDA_AGENT_MODEL")
+    effective_agent_tuning(
+        worktree_root,
+        vendor.as_str(),
+        seat,
+        &aida_core::exec_context::Environment::capture(),
+    )
+    .0
+}
+
+// trace:TASK-3171 | ai:codex
+pub(crate) fn effective_agent_tuning(
+    root: &Path,
+    vendor: &str,
+    seat: aida_core::agents_config::AgentSeat,
+    environment: &aida_core::exec_context::Environment,
+) -> (
+    aida_core::agents_config::ResolvedAgentTuning,
+    &'static str,
+    &'static str,
+) {
+    let (mut tuning, mut model_source, mut effort_source) =
+        aida_core::agents_config::resolve_agent_tuning_with_source(root, vendor, seat);
+    if let Some(model) = environment
+        .var("AIDA_AGENT_MODEL")
         .ok()
         .filter(|s| !s.trim().is_empty())
     {
-        tuning.model = Some(model);
+        tuning.model = Some(model.to_owned());
+        model_source = "AIDA_AGENT_MODEL";
     }
-    if let Some(effort) = std::env::var("AIDA_AGENT_EFFORT")
+    if let Some(effort) = environment
+        .var("AIDA_AGENT_EFFORT")
         .ok()
         .filter(|s| !s.trim().is_empty())
     {
-        tuning.effort = Some(effort);
+        tuning.effort = Some(effort.to_owned());
+        effort_source = "AIDA_AGENT_EFFORT";
     }
-    tuning
+    (tuning, model_source, effort_source)
 }
 
 fn agent_selection_allows_vendor(
@@ -1744,8 +1782,9 @@ pub(crate) fn finalize_coordinator_launch(
     if vendor != HeadlessVendor::Codex {
         return Ok(());
     }
-    cmd.env("AIDA_USER", crate::current_user_id(None))
-        .env("AIDA_PROJECT_ROOT", project_root);
+    // trace:TASK-3934 | ai:claude
+    crate::launch::bind_launcher_subject(cmd);
+    cmd.env("AIDA_PROJECT_ROOT", project_root);
     crate::vendors::profile::finalize_codex(cmd)
 }
 
@@ -1787,8 +1826,9 @@ pub(crate) fn coordinator_status_with_handle_guard(
     {
         let grant = explicit(crate::gate::seat_authority::GRANT_ENV)
             .context("contained coordinator requires an explicit child grant decision")?;
-        cmd.env("AIDA_USER", crate::current_user_id(None))
-            .env("AIDA_PROJECT_ROOT", &root);
+        // trace:TASK-3934 | ai:claude
+        crate::launch::bind_launcher_subject(cmd);
+        cmd.env("AIDA_PROJECT_ROOT", &root);
         let host_main = crate::seat_clone::host_main_from(&root);
         let mut run =
             crate::containment::launch::PreparedLaunch::prepare(cmd, &root, host_main.as_deref())?
@@ -2540,6 +2580,9 @@ pub(crate) struct HeadlessChildHooks<'a> {
     pub(crate) customize: Option<&'a dyn Fn(&mut std::process::Command)>,
     pub(crate) on_spawn: Option<&'a dyn Fn(u32)>,
     pub(crate) on_delivery: Option<&'a dyn Fn()>,
+    /// The terminal excerpt is captured while child-owned vendor state exists.
+    // trace:TASK-3978 | ai:codex
+    pub(crate) on_terminal_quote: Option<&'a dyn Fn(Option<String>)>,
     /// Consume prior-attempt markers only after command policy/prepare succeeds.
     pub(crate) before_spawn: Option<&'a dyn Fn() -> Result<()>>,
     /// BUG-044: `--resume` the existing `session_id` instead of starting it
@@ -2732,9 +2775,9 @@ fn run_vendor_headless_child(
         child_cmd.env(crate::headless_background::LANE_MARKER_ENV, id);
     }
     if vendor == HeadlessVendor::Codex || wrapper {
-        child_cmd
-            .env("AIDA_USER", crate::current_user_id(None))
-            .env("AIDA_PROJECT_ROOT", headless_worktree_root());
+        // trace:TASK-3934 | ai:claude
+        crate::launch::bind_launcher_subject(&mut child_cmd);
+        child_cmd.env("AIDA_PROJECT_ROOT", headless_worktree_root());
         if let Some(id) = lease_id {
             child_cmd.env(crate::gate::review_authority::WORKER_SESSION_ENV, id);
         }
@@ -2762,6 +2805,8 @@ fn run_vendor_headless_child(
             if let Some(before_spawn) = hooks.before_spawn {
                 before_spawn()?;
             }
+            let vendor_home = prepared.vendor_home.clone();
+            let started = chrono::Utc::now();
             let mut run = prepared.spawn(Stdio::from(log))?;
             anyhow::ensure!(
                 containment_applied(vendor, true, Some(run.receipt())),
@@ -2801,6 +2846,19 @@ fn run_vendor_headless_child(
             .map(|w| w.status)
             .with_context(|| format!("failed to wait for contained {}", vendor.program()))
             .and_then(|status| run.vendor_exit(status))
+            .inspect(|_| {
+                if let Some(capture) = hooks.on_terminal_quote {
+                    capture(crate::vendors::terminal_quote::capture(
+                        vendor.launch_vendor(),
+                        log_path,
+                        &headless_worktree_root(),
+                        vendor_home
+                            .as_deref()
+                            .map(crate::vendors::terminal_quote::RolloutHome::Contained),
+                        started,
+                    ));
+                }
+            })
         })();
         if registered {
             crate::lane_liveness::finish_headless_lane_for_child(
@@ -2821,6 +2879,15 @@ fn run_vendor_headless_child(
             return Err(error);
         }
     }
+    let quote_context = hooks.on_terminal_quote.map(|capture| {
+        let home =
+            crate::vendors::terminal_quote::command_home(vendor.launch_vendor(), &mut child_cmd);
+        let cwd = child_cmd
+            .get_current_dir()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(headless_worktree_root);
+        (capture, home, cwd, chrono::Utc::now())
+    });
     let mut child = child_cmd
         .stdout(Stdio::from(log))
         .spawn_retrying_etxtbsy()
@@ -2909,6 +2976,16 @@ fn run_vendor_headless_child(
         }
     }
     let status = status?;
+    if let Some((capture, home, cwd, started)) = quote_context {
+        capture(crate::vendors::terminal_quote::capture(
+            vendor.launch_vendor(),
+            log_path,
+            &cwd,
+            home.as_deref()
+                .map(crate::vendors::terminal_quote::RolloutHome::Native),
+            started,
+        ));
+    }
     tee.stop();
     // trace:TASK-2838 | ai:codex
     Ok(if vendor == HeadlessVendor::Agy {
@@ -3430,8 +3507,10 @@ pub(crate) fn spawn_vendor_headless_resume_granted(
     stamp_containment_posture(&mut cmd, posture);
     // Finalize like every fresh headless Codex launch; a refusal leaves no
     // live child grant. trace:BUG-2386 | ai:claude
-    cmd.env("AIDA_USER", crate::current_user_id(None))
-        .env("AIDA_PROJECT_ROOT", headless_worktree_root());
+    // The child presents the subject its grant was minted for.
+    // trace:TASK-3934 | ai:claude
+    crate::launch::bind_child_subject(&mut cmd, &child_grant.subject);
+    cmd.env("AIDA_PROJECT_ROOT", headless_worktree_root());
     if let Err(error) = crate::vendors::profile::finalize_codex(&mut cmd) {
         tee.stop();
         revoke_headless_child_grant(&child_grant.id);

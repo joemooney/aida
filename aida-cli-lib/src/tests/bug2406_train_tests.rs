@@ -75,6 +75,10 @@ if a[:2]==['pr','create']:
     s['prs']['77']=dict(number=77,url='https://github.com/fixture/train/pull/77',state='OPEN',title=opt('--title'),body=opt('--body'),headRefName=branch,headRefOid=sha,baseRefName='main',isDraft=False,isCrossRepository=False,labels=[])
     (r/'transport.json').write_text(json.dumps(s)); print(s['prs']['77']['url']); sys.exit(0)
 if a[:2]==['pr','view']:
+    if 'fail_labels_after' in s and 'url,state,headRefOid,labels' in a:
+        if s['fail_labels_after']==0: sys.exit(1)
+        s['fail_labels_after']-=1
+        (r/'transport.json').write_text(json.dumps(s))
     v=meta(a[2])
     if '-q' in a or '--jq' in a:
         q=a[a.index('-q')+1] if '-q' in a else a[a.index('--jq')+1]
@@ -85,6 +89,7 @@ if a[:2]==['pr','view']:
             if '.state' in q: print('OPEN\tMERGEABLE\tAPPROVED\t'+v['headRefOid']); sys.exit(0)
     emit(v)
 if a[:2]==['pr','list']:
+    if 'number,headRefName,body' in a: emit([])
     if '--state' in a and a[a.index('--state')+1]=='open':
         for n in ['11','12']:
             v=meta(n)
@@ -126,6 +131,7 @@ if a[0]=='api':
             repo['p'+n]=dict(headRefOid=v['headRefOid'],commits=dict(totalCount=1,nodes=[dict(commit=dict(oid=v['headRefOid'],message=message))]))
         emit(dict(data=dict(repository=repo)))
     endpoint=next((x for x in a[1:] if x.startswith('repos/')),a[1])
+    if '/actions/runs?head_sha=' in endpoint: emit(dict(total_count=0, workflow_runs=[]))
     if '/check-runs' in endpoint:
         # trace:STORY-2905 | ai:claude — a grant lapsing during the CI wait.
         if s.get('revoke_dir') and not s.get('revoke_on'):
@@ -1514,7 +1520,7 @@ fn supervised_member_lands(held: bool) {
         serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     mandate.include_supervised = true;
     crate::gate::mandate::write_private(&path, &serde_json::to_vec(&mandate).unwrap()).unwrap();
-    let gate = |request_full| {
+    let gate = |read_only, request_full| {
         gate_member_with(
             &mut LiveChecks {
                 project_root: f.root(),
@@ -1522,7 +1528,7 @@ fn supervised_member_lands(held: bool) {
                 forge: &forge,
                 base: "main",
                 named: true,
-                read_only: false,
+                read_only,
                 actor_probe: None,
                 request_full,
                 released_member: None,
@@ -1531,8 +1537,107 @@ fn supervised_member_lands(held: bool) {
             11,
         )
     };
-    let planned = gate(false).expect("dry-run admission");
-    let member = gate(true).expect("live admission");
+    if !held {
+        use crate::pr_train::check::{collect_report, render_json, CheckOptions};
+        use std::time::{Duration, Instant};
+
+        let report = |timeout| {
+            let opts = CheckOptions {
+                prs: &[11],
+                all_open: false,
+                skip_full_check: false,
+                json: true,
+                timeout,
+            };
+            let (base, rows) =
+                collect_report(&opts, || Ok((f.root().into(), f.root().into()))).unwrap();
+            render_json(base.as_deref(), &rows)["prs"][0].clone()
+        };
+        let config = f.root().join(".aida/config.toml");
+        let stale = FIXTURE_CONFIG.replace("github", "pure-git");
+        fs::write(&config, &stale).unwrap();
+        mandate.include_supervised = false;
+        crate::gate::mandate::write_private(&path, &serde_json::to_vec(&mandate).unwrap()).unwrap();
+        let index = store_root.join(".git/aida/mandate-history-index.json");
+        let evidence = || {
+            [
+                crate::gate::mandate::mandate_dir()
+                    .unwrap()
+                    .join("exclusions.jsonl"),
+                ledger::store_root(f.root())
+                    .unwrap()
+                    .join(".aida/gate-ledger/PR-11.jsonl"),
+                crate::gate::merge_hold_core::hold_path(f.root(), 11),
+                crate::events::events_path(f.root()),
+                index.clone(),
+                index.with_extension("lock"),
+            ]
+            .map(|p| match fs::read(p) {
+                Ok(bytes) => Some(bytes),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                Err(e) => panic!("reading fixture evidence: {e}"),
+            })
+        };
+        let before = evidence();
+        assert_eq!(&before[4..], &[None, None]);
+        let row = report(Duration::from_secs(60));
+        assert_eq!(row["evidence"], "read", "{row}");
+        assert!(
+            row["reason"]
+                .as_str()
+                .unwrap()
+                .contains("--include-supervised"),
+            "{row}"
+        );
+        assert_eq!(fs::read(&config).unwrap(), stale.as_bytes());
+        assert_eq!(evidence(), before);
+        let mut failing = state.clone();
+        // The member label gate succeeds before the mandate reads the pinned head.
+        failing["fail_labels_after"] = json!(1);
+        save(f.root(), &failing);
+        let row = report(Duration::from_secs(60));
+        assert_eq!(row["evidence"], "unavailable", "{row}");
+        assert!(
+            row["reason"].as_str().unwrap().contains("pinned labels"),
+            "{row}"
+        );
+        assert_eq!(evidence(), before);
+        save(f.root(), &state);
+        assert!(gate(false, false)
+            .unwrap_err()
+            .contains("--include-supervised"));
+        assert_ne!(
+            evidence()[3],
+            before[3],
+            "recording gate must audit the refusal"
+        );
+
+        let git = f.root().join("bin/git");
+        let original = fs::read_to_string(&git).unwrap();
+        for (action, expected, budget) in [
+            ("exit 1", "unavailable", 60),
+            ("sleep 30", "not-checked", 8),
+        ] {
+            let marker = f.root().join("mandate-query");
+            crate::test_exec::write_executable(&git, original.replacen("#!/bin/sh", &format!(
+                "#!/bin/sh\ncase \"$*\" in *'check-ref-format refs/remotes/origin/main'*) touch '{}'; {action};; esac", marker.display()), 1));
+            let start = Instant::now();
+            let row = report(Duration::from_secs(budget));
+            assert!(marker.exists(), "mandate query was never attempted: {row}");
+            assert_eq!(row["evidence"], expected, "{row}");
+            assert!(start.elapsed() < Duration::from_secs(budget + 3));
+            fs::remove_file(marker).unwrap();
+        }
+        crate::test_exec::write_executable(&git, original);
+        fs::write(config, FIXTURE_CONFIG).unwrap();
+        mandate.include_supervised = true;
+        crate::gate::mandate::write_private(&path, &serde_json::to_vec(&mandate).unwrap()).unwrap();
+    }
+    // trace:TASK-3115 | ai:codex
+    let checked = gate(true, false).expect("read-only train check admission");
+    let planned = gate(false, false).expect("dry-run admission");
+    let member = gate(false, true).expect("live admission");
+    assert_eq!(checked, planned);
     assert_eq!(planned, member);
     assert_eq!(member.release.is_some(), held);
     assert_eq!(member.live_cover().unwrap().supervised_by_mode, !held);
@@ -1545,8 +1650,9 @@ fn supervised_member_lands(held: bool) {
         let mut label_only = state.clone();
         label_only["prs"]["11"]["labels"] = json!([{"name": "aida:merge-hold"}]);
         save(f.root(), &label_only);
-        assert!(gate(false).is_err());
-        assert!(gate(true).is_err());
+        assert!(gate(true, false).is_err());
+        assert!(gate(false, false).is_err());
+        assert!(gate(false, true).is_err());
         save(f.root(), &state);
     }
     let mut rails = ForgeRails::new(&mut live, "bug-2666".into());
@@ -1896,7 +2002,7 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
         180,
         || {
             reads.set(reads.get() + 1);
-            Ok(checks("tip", CheckOutcome::Pending))
+            Ok((checks("tip", CheckOutcome::Pending), Default::default()))
         },
         || time.elapsed(),
         || time.sleep(),
@@ -1916,7 +2022,7 @@ fn bug2528_exact_tip_ci_wait_is_bounded_and_fails_closed() {
             "tip",
             &["merge-hold-gate"],
             180,
-            || Ok(checks(sha, outcome)),
+            || Ok((checks(sha, outcome), Default::default())),
             || 0,
             || panic!("must refuse immediately"),
         )
@@ -2572,4 +2678,176 @@ exec '@B@/@T@' "$@"
         unbounded.is_empty(),
         "spawned without the check's deadline:\n{unbounded}"
     );
+}
+
+/// BUG-2584: a long history expands into many bodies with one verdict; the
+/// evidence pass asks the approval policy once per distinct verdict.
+// trace:BUG-2584 | ai:claude
+#[test]
+fn bug2584_authority_asked_once_per_distinct_verdict() {
+    let approve = rv::RecordedVerdict {
+        reviewed_sha: Some("a".repeat(40)),
+        recorded_by: Some("reviewer".into()),
+        ..Default::default()
+    };
+    let other = rv::RecordedVerdict {
+        recorded_by: Some("second reviewer".into()),
+        ..approve.clone()
+    };
+    let asked = std::cell::Cell::new(0);
+    let mut answers = AuthorityAnswers::default();
+    for _ in 0..226 {
+        assert!(!answers.refused(&approve, || {
+            asked.set(asked.get() + 1);
+            false
+        }));
+    }
+    assert_eq!(asked.get(), 1, "equal verdicts share one policy read");
+    assert!(answers.refused(&other, || {
+        asked.set(asked.get() + 1);
+        true
+    }));
+    assert_eq!(asked.get(), 2, "a different verdict is asked afresh");
+}
+
+/// BUG-2584: a refusal is remembered as a refusal for every equal body, so
+/// the reuse can never turn a refused verdict into an admitted one.
+// trace:BUG-2584 | ai:claude
+#[test]
+fn bug2584_remembered_refusal_still_refuses() {
+    let verdict = rv::RecordedVerdict {
+        reviewed_sha: Some("b".repeat(40)),
+        ..Default::default()
+    };
+    let mut answers = AuthorityAnswers::default();
+    assert!(answers.refused(&verdict, || true));
+    assert!(answers.refused(&verdict, || panic!("must not be asked again")));
+    assert!(
+        AuthorityAnswers::default().refused(&verdict, || true),
+        "a fresh pass asks again and keeps refusing"
+    );
+}
+
+/// BUG-2584 slice 2: the primary's gate ledger holds ~1,800 change ledgers
+/// (90 MB, some with hundreds of lines), while a member's own ledger is a
+/// few lines. Ledgers on unrelated specs are never read; ledgers on the
+/// member's spec are each parsed a bounded number of times, however many
+/// events they hold, and the member's gate result is unchanged. The bound is
+/// proven by counting ledger bytes read on a small fixture, not by timing a
+/// large one (the 8 x 40 + 100 ledger fixture took 85 s in CI).
+// trace:BUG-2584 | ai:claude
+#[test]
+fn bug2584_member_gate_parses_each_sibling_ledger_boundedly() {
+    use crate::gate::ledger::checked::discovery_work_tests as w;
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        eprintln!("{}", String::from_utf8_lossy(&out.stderr));
+        return;
+    }
+    let f = Fixture::new(true);
+    let forge = GitHubForge::new(f.root());
+    let mut live = f.live(&forge);
+    let measure = |live: &mut LiveTrainForge<'_>, stage: &str| {
+        w::READ_BYTES.with(|n| n.set(0));
+        w::LOSSY_READ_BYTES.with(|n| n.set(0));
+        let started = std::time::Instant::now();
+        let member = live.gate(11).unwrap();
+        let bytes = w::READ_BYTES.with(|n| n.get()) + w::LOSSY_READ_BYTES.with(|n| n.get());
+        eprintln!(
+            "BUG-2584 {stage}: {:?}, ledger bytes {bytes}, steps {:?}",
+            started.elapsed(),
+            crate::pr_train::gate_step_times()
+        );
+        (member, bytes)
+    };
+    // `events` refusals on `spec`, on change `n`, each at a head the member
+    // does not contain; returns the ledger's size. One event is built by the
+    // writer (its patch identity is a git call); the rest copy it with their
+    // own head, and the ledger is appended in one write.
+    // trace:BUG-2584 | ai:claude
+    let plant = |n: u64, spec: &str, events: usize, finding: usize| {
+        let record = |e: usize| {
+            json!({"verdict":"request-changes",
+                "reviewed_sha":format!("{:040x}", n * 1000 + e as u64),
+                "recorded_at":chrono::Utc::now().to_rfc3339(), "recorded_by":"sibling reviewer",
+                "findings":vec!["x".repeat(finding)]})
+        };
+        let first = ledger::event::verdict_event(
+            f.root(),
+            ledger::ChangeKey::pr(n),
+            record(0).as_object().unwrap(),
+            Some(&ledger::GateSpec::with_key(spec, None)),
+        );
+        let batch = (0..events)
+            .map(|e| {
+                let mut event = first.clone();
+                let record = record(e);
+                event.head = Some(record["reviewed_sha"].as_str().unwrap().to_string());
+                event.body = ledger::event::EventBody::Verdict {
+                    record: record.as_object().unwrap().clone(),
+                };
+                event
+            })
+            .collect();
+        let written = ledger::store::append(f.root(), ledger::ChangeKey::pr(n), batch).unwrap();
+        assert_eq!(
+            written
+                .iter()
+                .filter(|e| e.verdict_record().is_some())
+                .count(),
+            events,
+            "every planted refusal is on the ledger"
+        );
+        fs::metadata(ledger::store::ledger_file(
+            f.root(),
+            ledger::ChangeKey::pr(n),
+        ))
+        .unwrap()
+        .len()
+    };
+    let (alone, base_bytes) = measure(&mut live, "baseline");
+    let unrelated: u64 = (1000..1010u64)
+        .map(|n| plant(n, &format!("TASK-{n}"), 1, 64 * 1024))
+        .sum();
+    let (_, with_unrelated) = measure(&mut live, "10 unrelated ledgers");
+    assert!(
+        with_unrelated.saturating_sub(base_bytes) < unrelated / 20,
+        "ledgers on unrelated specs were read: {with_unrelated} bytes against {base_bytes}"
+    );
+    // trace:BUG-2584 | ai:claude — 3 ledgers of 24 events: a per-event
+    // re-read costs >= 24 reads of each ledger, the bounded gate ~5.
+    let same: u64 = (2000..2003u64)
+        .map(|n| plant(n, "BUG-b6b1278890774ef993d2ebc327862470-173", 24, 4 * 1024))
+        .sum();
+    let (member, bytes) = measure(&mut live, "3 same-spec ledgers of 24 events");
+    assert_eq!(member, alone, "refusals at other heads change nothing");
+    // Reading every same-spec ledger once per spec-keyed selection is
+    // bounded; re-reading a ledger per event in it is 24 times that.
+    assert!(
+        bytes.saturating_sub(with_unrelated) < 8 * same,
+        "the member gate read {bytes} ledger bytes for {same} bytes of same-spec ledgers"
+    );
+}
+
+/// BUG-2584: whether a bound change stands refused is decided once per
+/// change in a selection. Change 99's first refusal (at a commit outside the
+/// head) is judged first; its later refusal at a commit PR 11's carried head
+/// contains must still stop PR 11 at the gate.
+// trace:BUG-2584 | ai:claude
+#[test]
+fn bug2584_judged_change_still_refuses_at_a_contained_commit() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let f = Fixture::with_member_metadata(false, Some(BUG2569_BRANCH), None);
+    bug2569_carried_head(&f, "Merge main into the member (STORY-2220)");
+    let inside = f.records[0]["reviewed_sha"].as_str().unwrap().to_string();
+    bug2569_refusal(&f, 99, &"c".repeat(40));
+    bug2569_refusal(&f, 99, &inside);
+    let forge = GitHubForge::new(f.root());
+    let mut live = f.live(&forge);
+    let refused = match live.gate(11) {
+        Ok(_) => panic!("a standing refusal in the member's head was admitted"),
+        Err(why) => format!("{why:#}"),
+    };
+    assert!(refused.contains("do not approve"), "{refused}");
 }

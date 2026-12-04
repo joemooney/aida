@@ -210,23 +210,62 @@ fn enroll_root_is_dry_run_first_single_and_refuses_an_upstream() {
     );
 }
 
+// trace:TASK-3671 | ai:codex
+#[test]
+fn human_add_and_show_suggest_the_printed_id() {
+    let f = Fixture::new();
+    // Acquire the opaque WORK node ID used by a first-run project.
+    fs::remove_file(f.store.join(".aida/node.toml")).unwrap();
+    fs::remove_file(f.store.join(".aida/dispenser.toml")).unwrap();
+    f.ok(&["node", "acquire"]);
+    let add = f.ok(&[
+        "--format", "human", "add", "--title", "Greeting", "--status", "draft",
+    ]);
+    let id = add
+        .lines()
+        .find_map(|line| line.strip_prefix("Added: ")?.strip_suffix(" - Greeting"))
+        .expect("add prints the new ID");
+    let show = f.ok(&["--format", "human", "show", id]);
+    let approve = format!("aida edit {id} --status approved");
+    assert!(add.contains(&approve), "{add}");
+    assert!(show.contains(&approve), "{show}");
+}
+
 #[test]
 fn add_says_once_per_session_why_blocks_are_unusable() {
     let f = Fixture::new();
-    let first = f.aida(&["add", "--title", "generic fixture defect", "--type", "bug"]);
+    let first = f.aida(&[
+        "--format",
+        "human",
+        "add",
+        "--title",
+        "generic fixture defect",
+        "--type",
+        "bug",
+        "--status",
+        "draft",
+    ]);
     assert!(
         first.status.success(),
         "{}",
         String::from_utf8_lossy(&first.stderr)
     );
     let stderr = String::from_utf8_lossy(&first.stderr);
-    assert!(
-        stderr.contains("Issuing a node-local ID: no upstream is declared"),
-        "{stderr}"
-    );
+    // trace:TASK-3671 | ai:claude — no upstream is the plain single-user
+    // case: one plain sentence, no node-local / upstream jargon.
+    assert!(stderr.contains("Long IDs keep specs"), "{stderr}");
+    assert!(!stderr.contains("node-local"), "{stderr}");
+    assert!(!stderr.contains("upstream"), "{stderr}");
+    // trace:TASK-3685 | ai:codex
+    let stdout = String::from_utf8_lossy(&first.stdout);
+    assert!(stdout.contains("Added: "), "{stdout}");
+    assert!(stdout.contains("Next:"), "{stdout}");
+    assert!(stdout.contains("// trace:"), "{stdout}");
+    assert!(!stdout.contains("node-local"), "{stdout}");
+    assert!(!stdout.contains("upstream"), "{stdout}");
     let second = f.aida(&["add", "--title", "second fixture defect", "--type", "bug"]);
     assert!(second.status.success());
-    assert!(!String::from_utf8_lossy(&second.stderr).contains("Issuing a node-local ID"));
+    assert!(!String::from_utf8_lossy(&second.stderr).contains("Long IDs keep specs"));
     // A changed reason is news again.
     f.git(&["remote", "add", "gitlab", "https://example.invalid/hub.git"]);
     f.ok(&["node", "upstream", "gitlab"]);

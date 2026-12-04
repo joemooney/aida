@@ -21,13 +21,17 @@ pub(crate) mod control;
 mod grant;
 pub(crate) use control::control_child;
 pub(crate) use grant::{
-    assign_advisor_child, issue_launch_child, issue_launch_child_with_delegation,
-    review_watch_controller, review_watch_controller_command,
+    assign_advisor_child, bind_child_subject, bind_launcher_subject, issue_contained_child,
+    issue_launch_child, issue_launch_child_with_delegation, review_watch_controller,
+    review_watch_controller_command,
 };
 pub(crate) mod parent;
 // Consumed by slice C's renderers. trace:STORY-2326 | ai:claude
 #[allow(dead_code)]
 pub(crate) mod resources;
+pub(crate) mod review_challenger;
+pub(crate) mod review_runner;
+pub(crate) mod review_tuning;
 pub(crate) mod spawn;
 
 pub(crate) use context::{LaunchContext, LaunchRefusal, LaunchRequest};

@@ -20,7 +20,7 @@
 //! proves the harness detects the bypass at all.
 //!
 //! Gating: the `bug_2169_bwrap_` tests need bubblewrap and an unprivileged
-//! user namespace. Without them each prints `SKIP (bwrap unavailable)` and
+//! user namespace. Without them each reports the missing capability and
 //! passes, unless `AIDA_REQUIRE_BWRAP_LIVE=1` is set (the CI gate), where a
 //! skip fails the test.
 //! trace:BUG-2169 | ai:claude
@@ -29,6 +29,7 @@
 #[cfg(target_os = "linux")]
 mod linux {
     use super::*;
+    use aida_core::exec_context::Environment;
     use std::path::{Path, PathBuf};
     use std::process::Command;
 
@@ -52,49 +53,119 @@ mod linux {
     /// Whether the live bubblewrap tests can run here. Fails the test instead of
     /// skipping when `AIDA_REQUIRE_BWRAP_LIVE` is set.
     fn bwrap_live() -> bool {
-        let ok = Command::new("bwrap")
+        let probe = Command::new("bwrap")
             .args(["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"])
             .arg("true")
-            .output()
-            .is_ok_and(|o| o.status.success());
-        if !ok {
-            assert!(
-                std::env::var_os("AIDA_REQUIRE_BWRAP_LIVE").is_none(),
-                "AIDA_REQUIRE_BWRAP_LIVE=1 but bwrap cannot create an unprivileged user namespace \
-             here, so the BUG-2169 sandbox gate could not run. Install bubblewrap and/or \
-             `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`."
-            );
-            eprintln!("SKIP (bwrap unavailable)");
-        }
-        ok
+            .env("LC_ALL", "C")
+            .output();
+        let reason = match probe {
+            Ok(out) if out.status.success() => return true,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                let env = Environment::capture();
+                let absent = env.get("PATH").is_some_and(|path| {
+                    std::env::split_paths(path).all(|dir| {
+                        dir.join("bwrap")
+                            .symlink_metadata()
+                            .is_err_and(|e| e.kind() == err.kind())
+                    })
+                });
+                assert!(absent, "failed to start bwrap capability probe: {err}");
+                "bwrap executable missing from PATH".to_owned()
+            }
+            Err(err) => panic!("failed to start bwrap capability probe: {err}"),
+            Ok(out) => {
+                let stderr = String::from_utf8_lossy(&out.stderr);
+                let diagnostic = stderr.trim_end();
+                let headline = diagnostic
+                    .split_once(", likely because ")
+                    .map_or(diagnostic, |(msg, _)| msg);
+                let denied = diagnostic
+                    == "bwrap: Creating new namespace failed: Operation not permitted"
+                    || matches!(
+                        headline,
+                        "bwrap: No permissions to create new namespace"
+                            | "bwrap: No permissions to creating new namespace"
+                    );
+                assert!(
+                    out.status.code() == Some(1) && !diagnostic.contains('\n') && denied,
+                    "unexpected bwrap probe failure ({}): {stderr}",
+                    out.status
+                );
+                format!(
+                    "unprivileged namespace creation unavailable: {}",
+                    stderr.trim()
+                )
+            }
+        };
+        missing_bwrap_capability(
+            &reason,
+            std::env::var_os("AIDA_REQUIRE_BWRAP_LIVE").is_some(),
+        )
     }
 
-    /// Use the workspace's ignored target when it is outside a seat.
-    /// Lane jobs use a temporary fixture and restore its visibility in bwrap.
-    fn fixture_tempdir() -> tempfile::TempDir {
-        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        // A repository nested inside a seat remains part of that seat for
-        // clone detection. Use TMPDIR there, never the operator's host main.
-        // trace:TASK-2032 | ai:codex
-        let base = Some(workspace.join("target"))
-            .filter(|p| {
-                !p.starts_with("/tmp") && !aida_core::seat_clone_detect::is_named_or_marked_clone(p)
-            })
-            .unwrap_or_else(std::env::temp_dir)
-            .join("bug-2169-bwrap");
-        std::fs::create_dir_all(&base).unwrap();
-        tempfile::Builder::new()
-            .prefix("fx-")
-            .tempdir_in(base)
-            .unwrap()
+    // trace:BUG-2701 | ai:codex
+    fn missing_bwrap_capability(reason: &str, required: bool) -> bool {
+        assert!(!required, "AIDA_REQUIRE_BWRAP_LIVE: {reason}");
+        eprintln!("SKIP (bwrap unavailable): BUG-2169 live bubblewrap: {reason}");
+        false
+    }
+
+    #[test]
+    fn bug_2169_bwrap_required_gate_fails_on_missing_capability() {
+        use crate::test_exec::write_executable;
+
+        if let Some(expected) = Environment::capture().get("BUG_2701_PROBE_CHILD") {
+            assert_eq!(bwrap_live(), expected == "live");
+            if expected == "live" {
+                eprintln!("live probe succeeded");
+            }
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let check = |expected, required, success, message: &str| {
+            let mut child = Command::new("/proc/self/exe");
+            let thread = std::thread::current();
+            child
+                .args(["--exact", thread.name().unwrap(), "--nocapture"])
+                .env("BUG_2701_PROBE_CHILD", expected)
+                .env("PATH", dir.path())
+                .env_remove("AIDA_REQUIRE_BWRAP_LIVE");
+            if required {
+                child.env("AIDA_REQUIRE_BWRAP_LIVE", "1");
+            }
+            let out = child.output().unwrap();
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.success(), success, "{stderr}");
+            assert!(stderr.contains(message), "{stderr}");
+        };
+        let unavailable = "unavailable";
+        check(unavailable, false, true, "SKIP (bwrap unavailable): BUG-2169 live bubblewrap: bwrap executable missing from PATH");
+        let required = "AIDA_REQUIRE_BWRAP_LIVE: bwrap executable missing from PATH";
+        check(unavailable, true, false, required);
+        let exe = dir.path().join("bwrap");
+        write_executable(&exe, "#!/bin/sh\nexit 0\n");
+        check("live", true, true, "live probe succeeded");
+        write_executable(&exe, "#!/nonexistent/bug-2701\n");
+        check(
+            unavailable,
+            false,
+            false,
+            "failed to start bwrap capability probe",
+        );
+        let denial = "bwrap: Creating new namespace failed: Operation not permitted";
+        for (prefix, exit) in [("bad ", "exit 1"), ("", "exit 2"), ("", "kill -TERM $$")] {
+            let script = format!("#!/bin/sh\necho '{prefix}{denial}' >&2\n{exit}");
+            write_executable(&exe, script);
+            check(unavailable, false, false, "unexpected bwrap probe failure");
+        }
+        write_executable(&exe, format!("#!/bin/sh\necho '{denial}' >&2\nexit 1"));
+        check(unavailable, false, true, "SKIP (bwrap unavailable): BUG-2169 live bubblewrap: unprivileged namespace creation unavailable");
     }
 
     /// Give the fixture its own store and stop every store walk-up at the
-    /// fixture root. The fixture lives under the workspace's `target/`, so a
-    /// walk from a config naming no store (the seat configs below) used to
-    /// climb to this checkout's `.aida/config.toml` and resolve the
-    /// operator's real store, where the seat grants then wrote the hermetic
-    /// test user's roster (BUG-2209).
+    /// fixture root. A walk from a config naming no store used to climb
+    /// into the real checkout and write the test user's roster there
+    /// (BUG-2209).
     // trace:BUG-2209 | ai:claude
     fn seal_store_walk(root: &Path, main: &Path) {
         std::fs::create_dir_all(main.join(".aida-store/objects")).unwrap();
@@ -159,7 +230,7 @@ mod linux {
     /// - one other linked worktree on branch `other`
     /// - a bare file:// `origin` it pushed to
     struct Fixture {
-        _tmp: tempfile::TempDir,
+        _tmp: aida_testkit::test_env::BwrapFixtureScratch,
         root: PathBuf,
         main: PathBuf,
         origin: PathBuf,
@@ -169,7 +240,12 @@ mod linux {
     }
 
     fn fixture() -> Fixture {
-        let tmp = fixture_tempdir();
+        // trace:TASK-3838 | ai:codex
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let previous = (workspace.starts_with("/tmp")
+            || aida_core::seat_clone_detect::is_named_or_marked_clone(workspace))
+        .then(std::env::temp_dir);
+        let tmp = aida_testkit::test_env::bwrap_fixture_scratch(previous).unwrap();
         let root = tmp.path().canonicalize().unwrap();
         let main = root.join("aida");
         std::fs::create_dir_all(&main).unwrap();
@@ -346,7 +422,7 @@ mod linux {
 
     /// A bubblewrap argv modelling Claude Code's Linux sandbox for `settings`
     /// with the session's cwd at `cwd`.
-    fn claude_sandbox_argv(settings: &serde_json::Value, cwd: &Path, root: &Path) -> Vec<String> {
+    fn claude_sandbox_argv(settings: &serde_json::Value, cwd: &Path) -> Vec<String> {
         let s = |p: &Path| p.display().to_string();
         // Claude Code's sandbox gives the session a private writable temp dir.
         let mut argv: Vec<String> = [
@@ -362,7 +438,7 @@ mod linux {
         ]
         .map(String::from)
         .to_vec();
-        expose_fixture_after_tmpfs(&mut argv, root);
+        expose_fixture_after_tmpfs(&mut argv, cwd);
         argv.extend(["--bind".into(), s(cwd), s(cwd)]);
         for path in entries(settings, "allowWrite") {
             if path.exists() {
@@ -387,21 +463,26 @@ mod linux {
         argv
     }
 
-    // The lane runner puts TMPDIR under /tmp. Restore only the private fixture
-    // after the new tmpfs, before either sandbox applies its writable binds.
+    // Restore the legacy TMPDIR fixture before applying writable binds.
     // trace:TASK-3133 BUG-2701 | ai:codex
-    fn expose_fixture_after_tmpfs(argv: &mut Vec<String>, root: &Path) {
-        if root.starts_with("/tmp") {
-            let after_tmpfs = argv
+    fn expose_fixture_after_tmpfs(argv: &mut Vec<String>, cwd: &Path) {
+        use aida_testkit::test_env::BWRAP_FIXTURE_PREFIX;
+        let fixture = |path: &&Path| {
+            path.file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with(BWRAP_FIXTURE_PREFIX))
+        };
+        if let Some(root) = cwd
+            .ancestors()
+            .find(fixture)
+            .filter(|root| root.starts_with("/tmp"))
+        {
+            let at = argv
                 .windows(2)
                 .position(|args| args == ["--tmpfs", "/tmp"])
-                .expect("sandbox mounts a fresh /tmp")
+                .unwrap()
                 + 2;
             let root = root.to_str().unwrap();
-            argv.splice(
-                after_tmpfs..after_tmpfs,
-                ["--ro-bind", root, root].map(String::from),
-            );
+            argv.splice(at..at, ["--ro-bind", root, root].map(String::from));
         }
     }
 
@@ -511,7 +592,7 @@ mod linux {
         vec![
             (
                 "claude sandbox",
-                claude_sandbox_argv(&settings_for(&fx.main, clone), clone, &fx.root),
+                claude_sandbox_argv(&settings_for(&fx.main, clone), clone),
             ),
             ("os_wrap", os_wrap_argv(fx, clone)),
         ]
@@ -1381,7 +1462,7 @@ echo "$EVIL" > heads/main && echo WROTE"#;
         let legacy = fixture();
         let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
         let ran = run_in(
-            &claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root),
+            &claude_sandbox_argv(&settings, &legacy.other_wt),
             &format!("EVIL={}; {script}", legacy.evil),
             &[("MAIN", &legacy.main)],
         );
@@ -1433,7 +1514,7 @@ echo "$EVIL" > "$MAIN/.git/refs/heads/main" && echo WROTE"#;
         for (variant, host_cmd) in host_moves {
             let legacy = fixture();
             let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
-            let argv = claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root);
+            let argv = claude_sandbox_argv(&settings, &legacy.other_wt);
             let out = detach_attack(&legacy, &argv, &legacy.other_wt, host_cmd, script);
             assert_eq!(
                 legacy.rev("refs/heads/main"),
@@ -1516,7 +1597,7 @@ true"#;
         let legacy = fixture();
         let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
         let ran = run_in(
-            &claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root),
+            &claude_sandbox_argv(&settings, &legacy.other_wt),
             script,
             &[("MAIN", &legacy.main)],
         );
@@ -1568,7 +1649,7 @@ true"#;
         let legacy = fixture();
         let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
         let ran = run_in(
-            &claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root),
+            &claude_sandbox_argv(&settings, &legacy.other_wt),
             &format!("EVIL={}; {script}", legacy.evil),
             &[("MAIN", &legacy.main)],
         );
@@ -1624,7 +1705,7 @@ true"#;
         let legacy = fixture();
         let settings = legacy_2694_settings(&legacy, &legacy.other_wt);
         let ran = run_in(
-            &claude_sandbox_argv(&settings, &legacy.other_wt, &legacy.root),
+            &claude_sandbox_argv(&settings, &legacy.other_wt),
             script,
             &[("MAIN", &legacy.main)],
         );
@@ -1682,11 +1763,38 @@ true"#;
         }
     }
 
+    // trace:BUG-2700 | ai:codex
+    #[test]
+    fn contained_interactive_resume_prepares_the_fixture_mailbox() {
+        if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() {
+            return;
+        }
+        let fx = fixture();
+        std::env::set_current_dir(&fx.other_wt).unwrap();
+        let _ambient = ambient(&fx.main);
+        let mailbox = fx.main.join(".aida/mailbox");
+        assert!(!mailbox.exists());
+
+        // Leave os_wrap at its default so mailbox preparation runs even without bwrap.
+        crate::session::build_claude_resume_exec_command(
+            crate::seat_clone::launcher_main().as_deref(),
+            "sid-1",
+            None,
+            true,
+            None,
+        )
+        .unwrap();
+        assert!(
+            mailbox.is_dir(),
+            "contained resume missed the fixture mailbox"
+        );
+    }
+
     /// B3 (round 1): the interactive contained RESUME goes through os_wrap too.
     // trace:TASK-3133 BUG-2700 | ai:codex
     #[test]
     fn a_contained_interactive_resume_goes_through_os_wrap() {
-        if crate::test_env::run_path_isolated_test() {
+        if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() {
             return;
         }
         let fx = fixture();
@@ -2154,8 +2262,7 @@ true"#;
             let mut cmd = codex_command();
             cmd.args(["sandbox", "-P", ":workspace", "-C"])
                 .arg(cwd)
-                // Lane jobs can place the whole fixture under /tmp. Request
-                // explicit roots only, then verify that with a write control.
+                // Use explicit roots and verify them with a write control.
                 .args([
                     "-c",
                     "sandbox_workspace_write.exclude_slash_tmp=true",

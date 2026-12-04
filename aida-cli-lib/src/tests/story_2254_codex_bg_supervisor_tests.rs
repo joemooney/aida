@@ -568,7 +568,7 @@ fn story_2254_bg_transfer_before_drop_never_rolls_back() {
 /// A receipt lost or corrupted mid-attempt is never read as acceptance: the
 /// supervisor refuses before release (the worker never executes), revokes
 /// its own grant, and the scope the corrupt receipt names stays held until
-/// it is explicitly retired as provably dead.
+/// complete evidence is available.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
 #[test]
 fn story_2254_bg_lost_or_corrupt_receipt_is_unknown_not_acceptance() {
@@ -604,9 +604,10 @@ fn story_2254_bg_lost_or_corrupt_receipt_is_unknown_not_acceptance() {
     let err = recover_launch_at(&h.dir, h.root(), &h.attempt, &own_process_chain()).unwrap_err();
     assert!(format!("{err:#}").contains("UNKNOWN"), "{err:#}");
     assert!(wait_gone(&worker));
-    receipt::retire_unknown(&h.dir, h.root(), &h.attempt).unwrap();
-    assert!(!path.exists());
-    assert!(receipt::scope_entry_blocker(h.root(), "implementer", "TASK-2259").is_none());
+    // trace:BUG-2748 | ai:codex
+    assert!(receipt::retire_unknown(&h.dir, h.root(), &h.attempt, Path::new("/proc")).is_err());
+    assert!(path.exists());
+    assert!(receipt::scope_entry_blocker(h.root(), "implementer", "TASK-2259").is_some());
 }
 
 /// A bootstrap killed before release is a failed launch, never acceptance.
@@ -819,9 +820,10 @@ fn story_2254_bg_recover_launch_fresh_scan_fails_closed() {
             h.root(),
             &h.attempt,
             |_| Ok(()),
-            move |r| {
+            |r| {
                 r.phase = Phase::RecoveryRequired;
                 r.owner = Owner::Released;
+                r.supervisor = Some(leader_id.clone());
                 r.worker = Some(w);
             },
         )
@@ -845,13 +847,14 @@ fn story_2254_bg_recover_launch_fresh_scan_fails_closed() {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
     // A missing start identity is unknown, never gone.
-    set_worker(ProcId {
-        pid: leader_id.pid,
-        start: String::new(),
-    });
+    let path = h.dir.join("attempts").join(format!("{}.json", h.attempt));
+    let intact = std::fs::read(&path).unwrap();
+    let mut damaged: serde_json::Value = serde_json::from_slice(&intact).unwrap();
+    damaged["worker"]["start"] = "".into();
+    std::fs::write(&path, damaged.to_string()).unwrap();
     let err = recover_launch_at(&h.dir, h.root(), &h.attempt, &own).unwrap_err();
     assert!(format!("{err:#}").contains("UNKNOWN"), "{err:#}");
-    set_worker(leader_id);
+    std::fs::write(path, intact).unwrap();
     // A process still running in the worktree.
     let mut occupant = std::process::Command::new("sleep")
         .arg("30")
@@ -1380,5 +1383,66 @@ fn bug_2511_occupancy_unreadable_foreign_cwd() {
     std::os::unix::fs::symlink(tmp.path(), process.join("cwd")).unwrap();
     assert!(
         matches!(scan(&probe, false), receipt::Occupancy::Occupied(why) if why.contains("running in"))
+    );
+}
+
+// trace:BUG-b6b1278890774ef993d2ebc327862470-508.AC1 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn bug_2747_recovery_ancestry_only_exempts_argv() {
+    let tmp = tempfile::tempdir().unwrap();
+    let process = tmp.path().join("4242");
+    std::fs::create_dir(&process).unwrap();
+    std::fs::write(process.join("stat"), "4242 (recover) S 1 42 43").unwrap();
+    std::fs::write(
+        process.join("cmdline"),
+        b"aida\0agent\0recover-launch\0attempt-1\0",
+    )
+    .unwrap();
+    let own = [4242].into();
+    let mut probe = receipt::OccupancyProbe {
+        attempt: Some("attempt-1"),
+        recovery: true,
+        ..Default::default()
+    };
+    let scan = |probe: &_| receipt::scan_occupancy_in(tmp.path(), probe, &own);
+    std::fs::write(process.join("environ"), b"TOKEN=attempt-10\0").unwrap();
+    std::os::unix::fs::symlink("/bin/sh", process.join("exe")).unwrap();
+    assert!(matches!(scan(&probe), receipt::Occupancy::Occupied(_)));
+    std::fs::remove_file(process.join("exe")).unwrap();
+    std::os::unix::fs::symlink("/proc/self/exe", process.join("exe")).unwrap();
+    assert_eq!(scan(&probe), receipt::Occupancy::Clear);
+    for tail in ["attempt-10", "another-attempt\0--config\0attempt-1"] {
+        std::fs::write(
+            process.join("cmdline"),
+            format!("aida\0agent\0recover-launch\0{tail}\0"),
+        )
+        .unwrap();
+        assert!(matches!(scan(&probe), receipt::Occupancy::Occupied(_)));
+    }
+    std::fs::write(
+        process.join("cmdline"),
+        b"aida\0agent\0recover-launch\0attempt-1\0",
+    )
+    .unwrap();
+    std::fs::write(process.join("environ"), b"OTHER=x\0TOKEN=attempt-1\0").unwrap();
+    assert!(matches!(scan(&probe), receipt::Occupancy::Occupied(_)));
+    std::fs::write(process.join("environ"), []).unwrap();
+    std::fs::write(process.join("cmdline"), b"worker\0attempt-1\0").unwrap();
+    assert!(matches!(scan(&probe), receipt::Occupancy::Occupied(_)));
+    std::fs::write(process.join("cmdline"), b"worker\0").unwrap();
+    probe.group = Some(42);
+    assert!(matches!(scan(&probe), receipt::Occupancy::Occupied(_)));
+    probe.group = None;
+    probe.session = Some(43);
+    assert!(matches!(scan(&probe), receipt::Occupancy::Occupied(_)));
+    probe.session = None;
+    std::fs::remove_file(process.join("environ")).unwrap();
+    std::fs::create_dir(process.join("environ")).unwrap();
+    assert!(matches!(scan(&probe), receipt::Occupancy::Unknown(_)));
+    // The same PID is unrelated with no birth bound and no ancestry evidence.
+    assert_eq!(
+        receipt::scan_occupancy_in(tmp.path(), &probe, &Default::default()),
+        receipt::Occupancy::Clear
     );
 }

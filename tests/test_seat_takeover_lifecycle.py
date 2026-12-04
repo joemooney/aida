@@ -1,10 +1,14 @@
 # trace:TASK-1607 | ai:codex
 # Hermetic actual-CLI takeover regressions; only fixture-owned children are targets.
-import datetime, json, os, pathlib, subprocess, sys, tempfile, time, uuid, textwrap
+import datetime, json, os, pathlib, subprocess, sys, time, uuid, textwrap
 import ctypes, fcntl, select
+from fixture_teardown import temp_project  # trace:TASK-3962 | ai:claude
 
 
 def main():
+    # trace:TASK-3850 | ai:codex
+    from test_mcp_stdio import own_process_binding
+
     BIN = sys.argv[1]
     MODE = sys.argv[2] if len(sys.argv)>2 else 'expired'
     ACTION = sys.argv[3] if len(sys.argv)>3 else 'ack'
@@ -22,7 +26,7 @@ def main():
     '''
     worker = textwrap.dedent(worker)
     assert ACTION in ("ack", "release")
-    with tempfile.TemporaryDirectory(prefix='c7-lifecycle-') as tmp:
+    with temp_project('c7-lifecycle-') as tmp:
         root=pathlib.Path(tmp); home=root/'home'; repo=root/'repo'
         home.mkdir(); repo.mkdir()
         env={k:v for k,v in os.environ.items() if not k.startswith(('AIDA_','CLAUDE','CODEX','GIT_'))}
@@ -34,10 +38,9 @@ def main():
         (repo/'.aida-store/registry/team.toml').write_text('[members]\nholder = ["orchestrator"]\nrequester = ["orchestrator"]\n')
         grants=home/'.aida/session-grants'; grants.mkdir(parents=True)
         # BUG-1934: bind to this process, the ancestor of every worker. trace:BUG-1934 | ai:claude
-        stat=pathlib.Path('/proc/self/stat').read_text(); own_binding=f"proc:{os.getpid()}@linux-starttime:{stat[stat.rindex(')')+1:].split()[19]}"
         def mint(subject):
             now=datetime.datetime.now(datetime.timezone.utc); gid=str(uuid.uuid4())
-            data=dict(id=gid,principal=subject,subject=subject,session_id=str(uuid.uuid4()),seat='orchestrator',tty_issued_at=now.isoformat(),delegable_seats=[],parent_grant_id=None,issued_at=now.isoformat(),expires_at=(now+datetime.timedelta(hours=1)).isoformat(),revoked_at=None,binding=[own_binding])
+            data=dict(id=gid,principal=subject,subject=subject,session_id=str(uuid.uuid4()),seat='orchestrator',tty_issued_at=now.isoformat(),delegable_seats=[],parent_grant_id=None,issued_at=now.isoformat(),expires_at=(now+datetime.timedelta(hours=1)).isoformat(),revoked_at=None,binding=own_process_binding())
             (grants/(gid+'.json')).write_text(json.dumps(data)); return gid,data
         script=root/'worker.py'; script.write_text(worker)
         workers=[]

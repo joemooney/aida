@@ -41,6 +41,7 @@ use crate::doctor_root::collect_doctor_findings;
 use crate::output_format::{toon_local_id_cell, with_local_id_column};
 use crate::rel_cards::hostname;
 use crate::upgrade_release::confirm;
+use aida_core::id_identity::render_id;
 use aida_core::{
     forbidden_attention_transition, DatabaseBackend, FieldChange, RelationshipType, Requirement,
     RequirementPriority, RequirementStatus, RequirementType, RequirementsStore, Storage,
@@ -2730,6 +2731,10 @@ pub(crate) fn add_args_for_dispatch(matches: &clap::ArgMatches) -> anyhow::Resul
     Ok(args)
 }
 
+fn primary_display_id(req: &Requirement) -> String {
+    req.friendly_id().to_ascii_uppercase()
+}
+
 fn run_add(
     matches: &clap::ArgMatches,
     ctx: &crate::cmdkit::DispatchCtx,
@@ -3209,8 +3214,9 @@ fn run_add(
                                 store_path, &reason,
                             ) {
                                 eprintln!(
-                                    "{} Issuing a node-local ID: {reason}.",
+                                    "{} {}",
                                     crate::glyph(crate::glyphs::Glyph::InfoAlt).cyan(),
+                                    id_downgrade_notice(&reason),
                                 );
                             }
                         }
@@ -3622,14 +3628,29 @@ fn run_add(
 
                     {
                         let last = &added;
+                        // trace:TASK-3694 | ai:codex
+                        let agent_output = agent_output_mode();
+                        // trace:TASK-3729 | ai:codex
+                        let canonical = last.display_id();
                         // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
                         // trace:STORY-B6B1278890774EF993D2EBC327862470-105 | ai:claude
                         println!(
                             "Added: {} - {}",
-                            aida_core::node_alias::agreed_and_local(
-                                last.agreed_id.as_deref(),
-                                last.spec_id.as_deref()
-                            ),
+                            if agent_output {
+                                match last.spec_id.as_deref() {
+                                    Some(local)
+                                        if !aida_core::id_identity::same_id(&canonical, local) =>
+                                    {
+                                        format!("{canonical} ({local})")
+                                    }
+                                    _ => canonical.clone(),
+                                }
+                            } else {
+                                aida_core::node_alias::agreed_and_local(
+                                    last.agreed_id.as_deref(),
+                                    last.spec_id.as_deref(),
+                                )
+                            },
                             last.title
                         );
                         // A contained session files the spec into the store
@@ -3940,20 +3961,23 @@ fn run_add(
                         // Agent mode keeps its TOON `next` block; the two never both fire.
                         // trace:TASK-974 trace:STORY-737 | ai:claude
                         if let Some(sid) = last.spec_id.as_deref() {
-                            if agent_output_mode() {
-                                // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
+                            if agent_output {
+                                // trace:TASK-3694 | ai:codex
                                 let next = crate::help_next::spec_next(
                                     &last.status.to_string(),
-                                    &aida_core::id_identity::render_id(sid),
+                                    &canonical,
                                 );
                                 if let Some(block) = crate::help_next::render(&next) {
                                     println!("{block}");
                                 }
                             } else if is_faq {
                                 // trace:STORY-1642 | ai:claude — no trace breadcrumb.
-                                if let Some(block) = crate::help_next::render_human(
-                                    &crate::help_next::spec_next(&last.status.to_string(), sid),
-                                ) {
+                                if let Some(block) =
+                                    crate::help_next::render_human(&crate::help_next::spec_next(
+                                        &last.status.to_string(),
+                                        &last.friendly_id(),
+                                    ))
+                                {
                                     println!("{block}");
                                 }
                             } else {
@@ -3962,7 +3986,8 @@ fn run_add(
                                     crate::help_next::render_human_add_footer(
                                         &last.status.to_string(),
                                         // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
-                                        &aida_core::id_identity::render_id(sid)
+                                        &last.friendly_id(),
+                                        &aida_core::id_identity::render_id(sid),
                                     )
                                 );
                             }
@@ -6614,6 +6639,7 @@ fn run_show(
                             // while the stored status is non-terminal.
                             // trace:BUG-1767 | ai:claude
                             let stored_status_str = req.status.to_string();
+                            let operand = render_id(&req.display_id().to_ascii_uppercase());
                             let derived_annotation = status_display::derived_status_annotation(
                                 &effective_status_str,
                                 &stored_status_str,
@@ -6807,9 +6833,10 @@ fn run_show(
                                 // `spec_id` stays canonical; `display_id` carries
                                 // the friendly node label when one applies.
                                 // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
+                                let shown_id = primary_display_id(&req);
                                 object.insert(
                                     "display_id".to_string(),
-                                    serde_json::Value::String(req.friendly_id()),
+                                    serde_json::Value::String(shown_id.clone()),
                                 );
                                 // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
                                 // — `spec_id` renders at the `[ids]` width (unchanged
@@ -6934,7 +6961,7 @@ fn run_show(
                                 let mut next = crate::help_next::show_spec_next(
                                     &effective_status_str,
                                     &stored_status_str,
-                                    &req.display_id(),
+                                    &operand,
                                 );
                                 crate::help_next::push_serialize_cluster(
                                     &mut next,
@@ -6968,12 +6995,13 @@ fn run_show(
                             if agent_output_mode() && !*card {
                                 let mut lines: Vec<String> = Vec::new();
                                 // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
-                                let friendly = req.friendly_id();
-                                lines.push(crate::toon::scalar("id", &friendly));
-                                if !friendly.eq_ignore_ascii_case(&req.display_id()) {
+                                // trace:TASK-3729 | ai:codex
+                                let shown_id = primary_display_id(&req);
+                                lines.push(crate::toon::scalar("id", &shown_id));
+                                if !shown_id.eq_ignore_ascii_case(&req.display_id()) {
                                     lines.push(crate::toon::scalar(
                                         "canonical_id",
-                                        &req.display_id().to_ascii_uppercase(),
+                                        &req.display_id(),
                                     ));
                                 }
                                 if let Some(origin) = req.spec_id.as_deref() {
@@ -7108,7 +7136,8 @@ fn run_show(
                                 }) {
                                     // STORY-2884: the project default an unset
                                     // mode takes. trace:STORY-2884 | ai:claude
-                                    lines.push(crate::toon::scalar("effective_mode", &label));
+                                    let (key, _) = crate::gate::unset_mode::label_fields(&label);
+                                    lines.push(crate::toon::scalar(key, &label));
                                 }
                                 // STORY-634: the multi-repo origin dimension, emitted
                                 // only when set. trace:STORY-634 | ai:claude
@@ -7231,10 +7260,11 @@ fn run_show(
                                 // the valid next transition(s) for THIS spec's current
                                 // state, templated with its id. trace:TASK-974
                                 // trace:BUG-1767 | ai:claude — stored-aware.
+                                // trace:TASK-3694 | ai:codex
                                 let mut next = crate::help_next::show_spec_next(
                                     &effective_status_str,
                                     &stored_status_str,
-                                    &req.display_id(),
+                                    &operand,
                                 );
                                 crate::help_next::push_serialize_cluster(
                                     &mut next,
@@ -7782,7 +7812,8 @@ fn run_show(
                             }) {
                                 // STORY-2884: the project default an unset mode
                                 // takes at merge. trace:STORY-2884 | ai:claude
-                                println!("\n{} {}", "Effective mode:".bold(), label.cyan());
+                                let (_, heading) = crate::gate::unset_mode::label_fields(&label);
+                                println!("\n{} {}", heading.bold(), label.cyan());
                             }
                             // Human output at an interactive terminal renders the
                             // markdown in the description (the knowledge body for
@@ -7934,7 +7965,7 @@ fn run_show(
                             let mut next = crate::help_next::show_spec_next(
                                 &effective_status_str,
                                 &stored_status_str,
-                                &req.display_id(),
+                                &req.friendly_id(),
                             );
                             crate::help_next::push_serialize_cluster(
                                 &mut next,
@@ -9341,6 +9372,19 @@ fn run_edit(
                             }
                         }
 
+                        if new_status_for_manifest.as_deref() == Some("Approved") {
+                            if let Ok(root) = find_project_root() {
+                                if let Some(label) =
+                                    crate::gate::unset_mode::show_label(&root, &req, || {
+                                        backend.load().ok().map(|s| s.requirements)
+                                    })
+                                {
+                                    let (_, heading) =
+                                        crate::gate::unset_mode::label_fields(&label);
+                                    eprintln!("  {heading} {label}");
+                                }
+                            }
+                        }
                         // STORY-106: workflow hint when a status flip to Completed
                         // emptied the queue for the active role+scope. Mirrors the
                         // queue-done hint so direct `aida edit --status completed`
@@ -10252,6 +10296,19 @@ pub(crate) static SEARCH: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg 
     run: crate::cmdkit::Handler::Store(run_search),
 };
 
+/// The once-per-session `aida add` line that says why this clone issues a
+/// long, clone-local ID. A clone with no upstream is the normal single-user
+/// project, so it gets one plain sentence instead of the allocation reason;
+/// every other reason names a misconfiguration and is shown as is.
+// trace:TASK-3671 | ai:claude
+pub(crate) fn id_downgrade_notice(reason: &str) -> String {
+    if reason == aida_core::allocation_lineage::Unusable::NoUpstream.to_string() {
+        "Long IDs keep specs made in different copies of the project distinct.".to_string()
+    } else {
+        format!("Issuing a node-local ID: {reason}.")
+    }
+}
+
 /// The one line a refused delegated add prints about the agreed ID its
 /// block dispensed: returned to the block, burned (a concurrent add
 /// advanced `next` past it, so it can never be issued), or not returned
@@ -10280,6 +10337,10 @@ mod task_1981_add_tests;
 #[cfg(test)]
 #[path = "tests/bug_2420_release_note_tests.rs"]
 mod bug_2420_release_note_tests;
+
+#[cfg(test)]
+#[path = "tests/task_3671_first_run_id_tests.rs"]
+mod task_3671_first_run_id_tests;
 
 #[cfg(test)]
 #[path = "tests/story_105_agreed_first_tests.rs"]

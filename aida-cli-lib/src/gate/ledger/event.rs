@@ -271,19 +271,61 @@ pub(crate) fn verdict_event(
         event.spec = Some(spec.label.clone());
         event.spec_key = spec.key;
     }
-    if let Some(head) = event.head.as_deref() {
-        (event.base_ref, event.base_tip, event.patch_id) = patch_identity(root, head);
+    crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(15), || {
+        record_risk_evidence(root, change, &mut event)
+    });
+    event
+}
+
+// trace:TASK-3874 | ai:codex
+fn record_risk_evidence(root: &Path, change: ChangeKey, event: &mut GateEvent) {
+    let mut local = event
+        .head
+        .as_ref()
+        .and_then(|_| crate::review_risk::LocalRepo::probe(root));
+    if let (Some(local), Some(head)) = (&local, event.head.as_deref()) {
+        (event.base_ref, event.base_tip, event.patch_id) = local.patch_identity(head);
+    }
+    let origin = local.as_ref().and_then(|local| local.origin_url());
+    // trace:TASK-3874 | ai:claude
+    // The admitted Git directory must match the fingerprint the walk recorded
+    // before the first child: re-walk before the forge read and after the last diff.
+    // A change that is reverted between the two walks is not detected.
+    let mut changed = local.as_ref().is_some_and(|local| !local.unchanged());
+    if changed {
+        local = None;
     }
     // Compute afresh on every verdict, including refusals and collected verdicts.
     // Keep this outside the signed body and delivery reconciliation identity.
     // trace:STORY-2698 | ai:codex
-    event.risk = serde_json::to_value(crate::review_risk::assess(
+    // Bound PRs need forge evidence for this head. An unavailable base
+    // yields STRICT through assess; carryover retains its protected base.
+    // trace:BUG-2737 | ai:codex
+    let risk_base = if change.forge == super::ChangeForge::Pr && change.number != 0 {
+        event
+            .head
+            .as_deref()
+            .zip(origin.filter(|_| local.is_some()))
+            .and_then(|(head, origin)| {
+                crate::forge::review_risk_pr_base(root, &origin, change.number, head)
+            })
+    } else {
+        event.base_tip.clone()
+    };
+    let mut risk = crate::review_risk::assess(
         root,
-        event.base_tip.as_deref(),
+        local.as_ref(),
+        risk_base.as_deref(),
         event.head.as_deref(),
-    ))
-    .ok();
-    event
+    );
+    changed = changed || local.as_ref().is_some_and(|local| !local.unchanged());
+    if changed {
+        (event.base_ref, event.base_tip, event.patch_id) = (None, None, None);
+        risk = crate::review_risk::assess(root, None, risk_base.as_deref(), event.head.as_deref());
+        risk.reasons
+            .push("Git directory changed while evidence was read".into());
+    }
+    event.risk = serde_json::to_value(risk).ok();
 }
 
 /// The `verdict` event for `record` on `spec`'s unbound ledger: `change` is

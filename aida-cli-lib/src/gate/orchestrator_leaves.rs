@@ -117,6 +117,8 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::events::GATE_STALE_APPROVAL",
             "crate::events::record_gate_held",
             "crate::forge::forge_for",
+            "crate::forge::forge_for_kind",
+            "crate::forge::peek_forge_kind",
             // Typed secondary reads distinguish unavailable evidence from refusal.
             // trace:STORY-2401 | ai:codex
             "crate::forge_observed::Observed",
@@ -169,6 +171,9 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::events::emit",
             "crate::forge::ChangeRef",
             "crate::forge::forge_for",
+            "crate::forge::peek_forge_kind",
+            "crate::forge_lookup::deadline_output",
+            "crate::forge_lookup::forge_lookup_deadline",
             "crate::forge::resolve_forge_kind",
             "crate::forge::resolve_open_change_forge_kind",
             "crate::glyph",
@@ -372,12 +377,17 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "aida_core::ExecutionMode::Drain",
             "aida_core::RelationshipType::SupersededBy",
             "aida_core::Requirement",
+            // trace:STORY-3038 | ai:codex
+            "aida_core::RequirementStatus::Approved",
             "aida_core::RequirementType",
             "aida_core::RequirementType::ALL",
             "aida_core::git_ops::host_git_command",
             "aida_core::node_alias::display_spec_id",
+            "aida_core::object_store::valid_spec_id_format",
+            "crate::pr_lookup::branch_name_references_spec",
             "crate::forge_lookup::deadline_output",
-            "crate::trusted_config::read_trusted_config_toml_local",
+            "crate::trusted_config::local_trusted_default_branch_sha",
+            "crate::trusted_config::read_config_at_sha",
         ],
     ),
 ];
