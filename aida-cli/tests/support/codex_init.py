@@ -49,7 +49,8 @@ def exercise(root, aida):
     git("config", "user.name", "fixture")
     git("commit", "-q", "--allow-empty", "-m", "initial")
     init = ("init", "--footprint", "full", "--agent", "codex", "--node-name", "fixture",
-            "--no-hooks", "--no-skills", "--no-post-hooks", "--no-schedule")
+            "--no-hooks", "--no-skills", "--no-post-hooks", "--no-schedule",
+            "--commit")  # trace:TASK-3952 | ai:claude — relies on committed scaffolding
     explanation = "Codex native sandbox opt-in written. Codex uses its native sandbox, not AIDA containment"
     result = terminal(*init)
     assert explanation in result, result
@@ -95,7 +96,8 @@ def exercise(root, aida):
     # A valid inline table that the editor declines must not abort role setup.
     config.write_text("contained = {}\n" + re.sub(r"(?ms)^\[contained(?:\.vendors)?\].*?(?=^\[|\Z)", "", config.read_text()))
     git("commit", "-qm", "inline policy", "--", path)
-    result = terminal(*init)
+    # Role setup reports only under --verbose (short default output). trace:TASK-3961 | ai:claude
+    result = terminal(*init, "--verbose")
     assert "Native sandbox opt-in skipped" in result and "global roles installed" in result, result
 
 

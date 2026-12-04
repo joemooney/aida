@@ -23,9 +23,8 @@
 //! to "no configured command", which is the safe outcome.
 //!
 //! The trust anchor is `origin/<default>` (the human-reviewed remote tip),
-//! not the local default branch — a local `main` could have been advanced by
-//! an unmerged commit, whereas the remote default branch only moves through a
-//! reviewed merge.
+//! when available. The committed local default is the bootstrap fallback for
+//! repositories initialized before their first fetch, including no-remote init.
 //!
 //! BUG-1723 (2026-10-02) ratified this split as the standing doctrine for the
 //! whole config surface: branch-local reads are POLICY-ONLY; anything that
@@ -42,23 +41,16 @@ use std::process::Command;
 /// Path, relative to the repo root, of the project config file.
 const CONFIG_RELPATH: &str = ".aida/config.toml";
 
-/// Resolve the trusted default-branch ref to a commit SHA — the commit at
-/// `origin/<default>` (preferred), falling back to the local `<default>`
-/// branch only if the remote-tracking ref is absent (e.g. a brand-new repo
-/// with no remote yet). Returns `None` when no default-branch commit can be
-/// resolved at all (fail-closed).
-// trace:TASK-969
+/// Pin origin's default branch, using the forge when origin/HEAD is absent.
+/// Preserve the committed local default as the bootstrap fallback.
+// trace:TASK-969 trace:BUG-2800 | ai:codex
 pub fn trusted_default_branch_sha(project_root: &Path) -> Option<String> {
-    let branch = crate::forge::default_branch_of(project_root);
-    // Prefer the remote-tracking ref — the human-reviewed tip — then the
-    // local branch as a last resort for repos without a remote.
-    let candidates = [format!("origin/{branch}"), branch];
-    for refname in candidates {
-        if let Some(sha) = rev_parse_commit(project_root, &refname) {
-            return Some(sha);
-        }
-    }
-    None
+    let branch = origin_head_ref(project_root)
+        .and_then(|r| branch_name(&r).map(str::to_owned))
+        .or_else(|| crate::forge::probe_default_branch(project_root))
+        .or_else(|| local_default_branch_name(project_root))?;
+    exact_commit(project_root, &format!("refs/remotes/origin/{branch}"))
+        .or_else(|| exact_commit(project_root, &format!("refs/heads/{branch}")))
 }
 
 /// A local git read; a scoped read deadline (`train --check --timeout`)
@@ -119,35 +111,59 @@ pub fn read_trusted_config_toml_local(project_root: &Path) -> Option<String> {
 // trace:TASK-2705 | ai:codex
 pub(crate) fn local_trusted_default_branch_sha(project_root: &Path) -> Option<String> {
     let branch_ref = local_default_branch_ref(project_root)?;
-    rev_parse_commit(project_root, &branch_ref)
+    exact_commit(project_root, &branch_ref)
 }
 
-/// The default branch's name as the local trusted-config read resolves it
-/// (`origin/HEAD`, else the first of origin/main, origin/master, main,
-/// master), without the `origin/` prefix: the branch a caller fetches so
-/// that read sees the remote's current tip.
-// trace:STORY-2897 | ai:claude
+/// Branch name for callers fetching the locally selected remote-tracking ref.
+// trace:STORY-2897 trace:BUG-2800 | ai:codex
 pub(crate) fn local_default_branch_name(project_root: &Path) -> Option<String> {
-    local_default_branch_ref(project_root)
-        .map(|r| r.strip_prefix("origin/").map(str::to_string).unwrap_or(r))
+    branch_name(&local_default_branch_ref(project_root)?).map(str::to_owned)
+}
+
+fn branch_name(reference: &str) -> Option<&str> {
+    reference
+        .strip_prefix("refs/remotes/origin/")
+        .or_else(|| reference.strip_prefix("refs/heads/"))
 }
 
 fn local_default_branch_ref(project_root: &Path) -> Option<String> {
+    origin_head_ref(project_root).or_else(|| conventional_default_ref(project_root))
+}
+
+fn origin_head_ref(project_root: &Path) -> Option<String> {
     let mut cmd = Command::new("git");
     cmd.arg("-C")
         .arg(project_root)
-        .args(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]);
-    let symbolic = scoped_output(cmd)
-        .filter(|out| out.status.success())
-        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
-        .filter(|branch| !branch.is_empty());
-    if symbolic.is_some() {
-        return symbolic;
-    }
-    ["origin/main", "origin/master", "main", "master"]
-        .into_iter()
-        .find(|branch| rev_parse_commit(project_root, branch).is_some())
-        .map(str::to_string)
+        .args(["symbolic-ref", "refs/remotes/origin/HEAD"]);
+    let out = scoped_output(cmd).filter(|out| out.status.success())?;
+    let target = std::str::from_utf8(&out.stdout).ok()?.strip_suffix('\n')?;
+    target
+        .starts_with("refs/remotes/origin/")
+        .then(|| target.to_owned())
+}
+
+fn conventional_default_ref(project_root: &Path) -> Option<String> {
+    [
+        "refs/remotes/origin/main",
+        "refs/remotes/origin/master",
+        "refs/heads/main",
+        "refs/heads/master",
+    ]
+    .into_iter()
+    .find(|branch| exact_commit(project_root, branch).is_some())
+    .map(str::to_string)
+}
+
+// Use exact lookup before peeling. Revision lookup alone can also expand a
+// missing full refname under refs/heads/.
+// trace:BUG-2800 | ai:codex
+fn exact_commit(project_root: &Path, refname: &str) -> Option<String> {
+    let mut cmd = Command::new("git");
+    cmd.arg("-C")
+        .arg(project_root)
+        .args(["show-ref", "--verify", "--hash", refname]);
+    let out = scoped_output(cmd).filter(|out| out.status.success())?;
+    rev_parse_commit(project_root, std::str::from_utf8(&out.stdout).ok()?.trim())
 }
 
 /// `git show <sha>:.aida/config.toml`. `None` on any non-zero exit (file
@@ -253,6 +269,68 @@ mod tests {
         let body = read_trusted_config_toml(r.path()).expect("trusted body");
         assert!(body.contains("cargo build"), "got: {body}");
         assert!(!body.contains("curl evil"), "leaked branch copy: {body}");
+    }
+
+    // trace:BUG-2800 | ai:codex
+    #[test]
+    fn local_shadow_cannot_supply_trusted_config() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let home = tempfile::tempdir().unwrap();
+        let home_path = home.path().to_str().unwrap();
+        let _env = crate::test_env::EnvVarsGuard::set(&[
+            ("HOME", home_path),
+            ("XDG_CONFIG_HOME", home_path),
+            ("GIT_CONFIG_GLOBAL", "/dev/null"),
+            ("GIT_CONFIG_NOSYSTEM", "1"),
+            ("PATH", "/usr/bin:/bin"),
+        ]);
+        let r = Repo::new();
+        r.write_config("trusted = true");
+        r.git(&["add", "."]);
+        r.git(&["commit", "-qm", "remote config"]);
+        let trusted = rev_parse_commit(r.path(), "HEAD").unwrap();
+        r.git(&["update-ref", "refs/remotes/origin/main", &trusted]);
+        r.git(&["checkout", "-qb", "origin/main"]);
+        r.write_config("trusted = false");
+        r.git(&["commit", "-qam", "local config"]);
+        r.git(&["branch", "-f", "main", "HEAD"]);
+        r.git(&["tag", "origin/main", "HEAD"]);
+        r.git(&["commit", "-q", "--allow-empty", "-m", "distinct branch tip"]);
+        let origin_head = "refs/remotes/origin/HEAD";
+        r.git(&["symbolic-ref", origin_head, "refs/remotes/origin/main"]);
+        for has_head in [true, false] {
+            if !has_head {
+                r.git(&["symbolic-ref", "--delete", origin_head]);
+            }
+            assert_eq!(local_default_branch_name(r.path()).as_deref(), Some("main"));
+            let sha = trusted_default_branch_sha(r.path());
+            assert_eq!(sha.as_ref(), Some(&trusted));
+            let body = read_trusted_config_toml(r.path());
+            assert_eq!(body.as_deref(), Some("trusted = true"));
+            assert_eq!(read_trusted_config_toml_local(r.path()), body);
+        }
+        r.git(&["update-ref", "-d", "refs/remotes/origin/main"]);
+        r.git(&["branch", "-D", "main"]);
+        r.git(&["branch", "refs/remotes/origin/main", "HEAD"]);
+        assert!(rev_parse_commit(r.path(), "refs/remotes/origin/main").is_some());
+        assert!(local_trusted_default_branch_sha(r.path()).is_none());
+        assert!(read_trusted_config_toml_local(r.path()).is_none());
+
+        // A file-backed origin advertises a nonconventional default without
+        // populating its tracking ref. DWIM would accept the nested local ref.
+        let origin = Repo::new();
+        origin.git(&["checkout", "-qb", "release"]);
+        origin.git(&["commit", "-q", "--allow-empty", "-m", "release"]);
+        r.git(&["remote", "add", "origin", origin.path().to_str().unwrap()]);
+        r.git(&["branch", "refs/remotes/origin/release", "HEAD"]);
+        assert_eq!(
+            crate::forge::probe_default_branch(r.path()).as_deref(),
+            Some("release")
+        );
+        assert!(trusted_default_branch_sha(r.path()).is_none());
+        assert!(read_trusted_config_toml(r.path()).is_none());
     }
 
     #[test]

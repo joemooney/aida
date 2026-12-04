@@ -209,27 +209,32 @@ const CONFIG_PATH: &str = ".aida/config.toml";
 /// cannot be read; a ref whose tree has no config file is an empty layer.
 // trace:STORY-1700 | ai:claude
 pub(crate) fn committed_layer(project_root: &Path) -> Result<GateLayer> {
+    committed_layer_at(project_root, COMMITTED_REF)
+}
+
+// trace:TASK-3653 | ai:codex
+fn committed_layer_at(project_root: &Path, revision: &str) -> Result<GateLayer> {
     let mut cmd = aida_core::git_ops::host_git_command(project_root);
     cmd.args(["rev-parse", "--verify", "--quiet"])
-        .arg(format!("{COMMITTED_REF}^{{commit}}"));
+        .arg(format!("{revision}^{{commit}}"));
     let has_ref = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !has_ref.status.success() {
-        bail!("no {COMMITTED_REF} ref to read the committed gate layer from");
+        bail!("no {revision} ref to read the committed gate layer from");
     }
     let mut cmd = aida_core::git_ops::host_git_command(project_root);
-    cmd.args(["ls-tree", "--name-only", COMMITTED_REF, "--", CONFIG_PATH]);
+    cmd.args(["ls-tree", "--name-only", revision, "--", CONFIG_PATH]);
     let listed = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
     if !listed.status.success() {
         bail!(
-            "cannot list {COMMITTED_REF}:{CONFIG_PATH}: {}",
+            "cannot list {revision}:{CONFIG_PATH}: {}",
             String::from_utf8_lossy(&listed.stderr).trim()
         );
     }
     if String::from_utf8_lossy(&listed.stdout).trim().is_empty() {
         return Ok(GateLayer::default());
     }
-    let text = crate::history::git_show_blob(project_root, COMMITTED_REF, CONFIG_PATH)?;
-    parse_layer(&text, &format!("{COMMITTED_REF}:{CONFIG_PATH}"))
+    let text = crate::history::git_show_blob(project_root, revision, CONFIG_PATH)?;
+    parse_layer(&text, &format!("{revision}:{CONFIG_PATH}"))
 }
 
 /// The operator layer: `~/.aida/config.toml`; absent = empty.
@@ -238,17 +243,143 @@ pub(crate) fn operator_layer() -> Result<GateLayer> {
     let home = crate::gate::kernel_deps::aida_home_dir()
         .context("cannot locate the user's home directory")?;
     let path = home.join(".aida").join("config.toml");
-    match std::fs::read_to_string(&path) {
-        Ok(text) => parse_layer(&text, &path.display().to_string()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(GateLayer::default()),
-        Err(e) => Err(e).with_context(|| format!("cannot read {}", path.display())),
+    // SAFETY: geteuid only reads the current process credentials.
+    self::operator_layer_at(&path, unsafe { libc::geteuid() })
+}
+
+// trace:TASK-3653 | ai:codex
+fn operator_layer_at(path: &Path, euid: u32) -> Result<GateLayer> {
+    use std::io::{ErrorKind, Read};
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+
+    const LIMIT: u64 = 1024 * 1024;
+    match path.symlink_metadata() {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(GateLayer::default()),
+        result => result.with_context(|| format!("cannot inspect {}", path.display()))?,
+    };
+    let resolved = match path.canonicalize() {
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            let target = path
+                .read_link()
+                .with_context(|| format!("cannot resolve {}", path.display()))?;
+            let target = path.with_file_name(target);
+            bail!("{} -> {}: target missing", path.display(), target.display());
+        }
+        result => result.with_context(|| format!("cannot resolve {}", path.display()))?,
+    };
+    let source = format!("{} -> {}", path.display(), resolved.display());
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW)
+        .open(&resolved)
+        .map_err(|e| anyhow::anyhow!("{source}: {e}"))?;
+    let md = file
+        .metadata()
+        .map_err(|e| anyhow::anyhow!("{source}: {e}"))?;
+    anyhow::ensure!(md.is_file(), "{source}: not a regular file");
+    anyhow::ensure!(
+        md.uid() == euid,
+        "{source}: owned by uid {}, expected {euid}",
+        md.uid()
+    );
+    anyhow::ensure!(md.mode() & 0o022 == 0, "{source}: group- or other-writable");
+    anyhow::ensure!(md.len() <= LIMIT, "{source}: exceeds 1 MiB");
+    #[cfg(test)]
+    if let Some(grow) = BEFORE_OPERATOR_READ.take() {
+        grow();
     }
+    let mut text = String::new();
+    file.take(LIMIT + 1)
+        .read_to_string(&mut text)
+        .map_err(|e| anyhow::anyhow!("{source}: {e}"))?;
+    anyhow::ensure!(text.len() as u64 <= LIMIT, "{source}: exceeds 1 MiB");
+    parse_layer(&text, &source)
+}
+
+#[cfg(test)]
+thread_local! {
+    static BEFORE_OPERATOR_READ: std::cell::Cell<Option<Box<dyn FnOnce()>>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(test)]
+#[test]
+// trace:TASK-3653 | ai:codex
+fn task3653_operator_symlink_validates_opened_target() {
+    use std::os::unix::fs::{symlink, MetadataExt, PermissionsExt};
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("dotfile");
+    let link = dir.path().join("config.toml");
+    let uid = dir.path().metadata().unwrap().uid();
+    assert_eq!(operator_layer_at(&link, uid).unwrap(), GateLayer::default());
+    symlink("dotfile", &link).unwrap();
+    assert_eq!(
+        operator_layer_at(&link, uid).unwrap_err().to_string(),
+        format!("{} -> {}: target missing", link.display(), target.display())
+    );
+    std::fs::write(&target, "[mandate.human_gates]\nops = ['ship']").unwrap();
+    std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(operator_layer_at(&link, uid)
+        .unwrap()
+        .ops
+        .contains(&GateOp::Ship));
+    let refused = |uid, reason: &str| {
+        let err = operator_layer_at(&link, uid).unwrap_err().to_string();
+        assert!(
+            err.contains(target.to_str().unwrap()) && err.contains(reason),
+            "{err}"
+        );
+    };
+    let mut padded = std::fs::read(&target).unwrap();
+    padded.extend_from_slice(b"\n#");
+    padded.resize(1024 * 1024, b'x');
+    std::fs::write(&target, &padded).unwrap();
+    assert!(operator_layer_at(&link, uid)
+        .unwrap()
+        .ops
+        .contains(&GateOp::Ship));
+    std::fs::write(&target, &padded[..padded.len() - 1]).unwrap();
+    let growing = target.clone();
+    BEFORE_OPERATOR_READ.set(Some(Box::new(move || {
+        use std::io::Write;
+        // The first extra byte is valid UTF-8. An uncapped read reaches 0xff.
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(growing)
+            .unwrap()
+            .write_all(&[b'x', b'x', 0xff])
+            .unwrap();
+    })));
+    refused(uid, "exceeds 1 MiB");
+    padded.push(b'x');
+    std::fs::write(&target, padded).unwrap();
+    refused(uid, "exceeds 1 MiB");
+    refused(uid ^ 1, "owned by uid");
+    std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o620)).unwrap();
+    refused(uid, "group- or other-writable");
+    std::fs::remove_file(&target).unwrap();
+    assert!(std::process::Command::new("mkfifo")
+        .arg(&target)
+        .status()
+        .unwrap()
+        .success());
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(operator_layer_at(&link, uid)).unwrap());
+    let err = rx
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("FIFO open blocked")
+        .unwrap_err();
+    assert!(err.to_string().contains("not a regular file"));
 }
 
 /// Both layers, unioned. `Err` = treat every op as gated.
 // trace:STORY-1700 | ai:claude
 pub(crate) fn load_human_gates(project_root: &Path) -> Result<HumanGates> {
     Ok(union(committed_layer(project_root)?, operator_layer()?))
+}
+
+// trace:TASK-3653 | ai:codex
+pub(crate) fn load_human_gates_at(repo: &Path, tip: &str) -> Result<HumanGates> {
+    Ok(union(committed_layer_at(repo, tip)?, operator_layer()?))
 }
 
 /// Why `op` is gated, if it is. `Err` gates everything.

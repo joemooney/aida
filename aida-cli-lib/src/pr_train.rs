@@ -8,7 +8,7 @@
 //! 1. every member passes the member gate — open, not a draft (TASK-1378), on
 //!    the default branch, no merge hold, an attested approval covering its
 //!    head (with the TASK-1960 carry-over), the verdict corpus clear;
-//! 2. [`build`] stacks one squash commit per member on main, written with the
+//! 2. [`build_with`] stacks one squash commit per member on main, written with the
 //!    subject `aida pr ship` would write, and proves each commit's patch-id
 //!    equals the member's approved diff — the attestation carry-over proof. A
 //!    member that conflicts, or whose diff changes when stacked, is dropped
@@ -25,12 +25,17 @@
 
 #[path = "pr_train_check.rs"]
 mod check;
+#[path = "pr_train_timing.rs"]
+pub(crate) mod timing;
 pub(crate) use check::{next_actors, pr_train_check_handler, CheckOptions, NextActor};
 // trace:BUG-2767 | ai:claude
 #[path = "pr_train_culprit.rs"]
 pub(crate) mod culprit;
 #[path = "pr_train_journal.rs"]
 mod journal;
+// trace:TASK-3963 | ai:claude
+#[path = "pr_train_regen.rs"]
+pub(crate) mod regen;
 pub(crate) use journal::TrainJournalBusy;
 /// Holds the train run lock in `dir` until dropped (tests only).
 #[cfg(test)]
@@ -52,6 +57,9 @@ mod store_refresh;
 #[path = "pr_train_verified.rs"]
 mod verified;
 pub(crate) use verified::VerifiedTrainMerge;
+// trace:TASK-3963 | ai:claude
+#[cfg(test)]
+pub(crate) use verified::verify_structure;
 
 use anyhow::{Context, Result};
 use std::collections::VecDeque;
@@ -249,6 +257,10 @@ pub(crate) struct Car {
     pub member: Member,
     pub commit: String,
     pub patch_id: String,
+    /// The keyed-ledger paths this car row-merged (E2): its patch-id leaves
+    /// them out and its row delta covers them. trace:TASK-3966 | ai:claude
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub row_merged: Vec<String>,
 }
 
 /// A train built on `base`: `tip` is `base` plus one commit per car.
@@ -258,6 +270,13 @@ pub(crate) struct Built {
     pub tip: String,
     pub cars: Vec<Car>,
     pub dropped: Vec<Ejected>,
+    /// The tip's regeneration commit on top of the last car. trace:TASK-3963 | ai:claude
+    #[serde(default)]
+    pub regen: Option<crate::gate::train_generated::RegenCommit>,
+    /// Why the train did not regenerate (journaled with the train and named
+    /// in its PR body). trace:TASK-3963 | ai:claude
+    #[serde(default)]
+    pub regen_refused: Option<String>,
 }
 
 impl Built {
@@ -338,6 +357,11 @@ pub(crate) fn car_message(m: &Member) -> String {
     }
 }
 
+#[cfg(test)]
+pub(crate) fn build(repo: &Path, base: &str, members: &[Member]) -> Result<Built> {
+    build_with(repo, base, members, None)
+}
+
 /// Build a train on `base` from `members`, in order, in `repo`'s object store
 /// (no worktree is touched). For each member: the member's own diff is
 /// `merge-base(base, head)..head`; its car is git's merge of that diff onto
@@ -345,13 +369,21 @@ pub(crate) fn car_message(m: &Member) -> String {
 /// must equal the member's. A conflict, an empty diff, criss-cross history or
 /// a patch-id that changes when stacked drops the member with its reason.
 // trace:STORY-1690 | ai:claude
-pub(crate) fn build(repo: &Path, base: &str, members: &[Member]) -> Result<Built> {
+/// A configured ledger can recover a strict ejection through its E2 row merge.
+// trace:TASK-3966 | ai:claude
+pub(crate) fn build_with(
+    repo: &Path,
+    base: &str,
+    members: &[Member],
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+) -> Result<Built> {
     let base = rev_parse(repo, base).with_context(|| format!("train base `{base}`"))?;
     let mut tip = base.clone();
     let mut cars = Vec::new();
     let mut dropped = Vec::new();
     for m in members {
-        match add_car(repo, &base, &tip, m) {
+        let car = add_car_with_ledger(repo, &base, &tip, m, ledger);
+        match car {
             Ok(car) => {
                 tip = car.commit.clone();
                 cars.push(car);
@@ -364,6 +396,8 @@ pub(crate) fn build(repo: &Path, base: &str, members: &[Member]) -> Result<Built
         tip,
         cars,
         dropped,
+        regen: None,
+        regen_refused: None,
     })
 }
 
@@ -441,6 +475,60 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
         member: m.clone(),
         commit,
         patch_id: got,
+        row_merged: Vec::new(),
+    })
+}
+
+// trace:TASK-3653 | ai:codex
+fn add_car_with_ledger(
+    repo: &Path,
+    base: &str,
+    tip: &str,
+    m: &Member,
+    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+) -> std::result::Result<Car, String> {
+    match (add_car(repo, base, tip, m), ledger) {
+        (Err(why), Some(entry)) => add_ledger_car(repo, base, tip, m, entry).map_err(|e2| {
+            e2.map_or(why.clone(), |e2| {
+                format!("{why} (store-writers row merge: {e2})")
+            })
+        }),
+        (car, _) => car,
+    }
+}
+
+/// E2: the car of a member that stacking ejected, when its only overlap is
+/// the store-writers rows. `Err(None)`: the member is not eligible, so the
+/// strict reason stands. trace:TASK-3966 | ai:claude
+fn add_ledger_car(
+    repo: &Path,
+    base: &str,
+    tip: &str,
+    m: &Member,
+    entry: &crate::gate::train_generated::TrainEntry,
+) -> std::result::Result<Car, Option<String>> {
+    use crate::gate::review_carryover::{patch_id_excluding, single_merge_base};
+    let head = rev_parse(repo, &m.head).map_err(|_| None)?;
+    let fork = single_merge_base(repo, base, &head).map_err(|_| None)?;
+    let paths = regen::touched(repo, &fork, &head).map_err(|_| None)?;
+    if !crate::gate::train_generated::ledger_member(entry, &paths) {
+        return Err(None);
+    }
+    let tree = regen::ledger_car_tree(repo, &fork, tip, &head)?;
+    let commit = commit_tree(repo, &tree, tip, &car_message(m)).map_err(|e| format!("{e:#}"))?;
+    let exclude = [crate::gate::train_generated::LEDGER];
+    let want = patch_id_excluding(repo, &fork, &head, &exclude).map_err(|e| e.reason())?;
+    let got = patch_id_excluding(repo, tip, &commit, &exclude).map_err(|e| e.reason())?;
+    if got != want {
+        return Err(Some(
+            "its diff outside the store-writers rows changes too".to_string(),
+        ));
+    }
+    Ok(Car {
+        member: m.clone(),
+        commit,
+        patch_id: got,
+        row_merged: vec![exclude[0].to_string()],
     })
 }
 
@@ -1655,8 +1743,18 @@ fn rev_parse(repo: &Path, rev: &str) -> Result<String> {
     )
 }
 
+/// The largest car message passed on argv; Linux caps one argument at 128 KiB.
+const ARGV_MESSAGE_MAX: usize = 64 * 1024;
+
 fn commit_tree(repo: &Path, tree: &str, parent: &str, message: &str) -> Result<String> {
     use std::io::Write;
+    // On argv the spawn runs under a scoped `--check` deadline like every
+    // other git call (the bounded runner has no stdin). `-m` writes the same
+    // bytes: git ends it with one newline, and car_message already does.
+    // trace:TASK-3964 | ai:claude
+    if message.len() <= ARGV_MESSAGE_MAX && !message.contains('\0') {
+        return git(repo, &["commit-tree", tree, "-p", parent, "-m", message]);
+    }
     let mut child = std::process::Command::new("git")
         .arg("-C")
         .arg(repo)
@@ -1690,6 +1788,8 @@ pub(crate) struct LocalRails<'a> {
     pub main: String,
     pub check: Box<dyn FnMut(&Path) -> std::result::Result<(), String> + 'a>,
     pub history: Vec<String>,
+    pub ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    pub initial_plan: Option<Built>,
 }
 
 impl LocalRails<'_> {
@@ -1724,7 +1824,11 @@ impl Rails for LocalRails<'_> {
         Ok(self.main.clone())
     }
     fn build(&mut self, base: &str, members: &[Member]) -> Result<Built> {
-        build(&self.repo, base, members)
+        // The first wave is the printed plan, including its commit timestamps.
+        if let Some(plan) = self.initial_plan.take() {
+            return Ok(plan);
+        }
+        build_with(&self.repo, base, members, self.ledger)
     }
     fn test(&mut self, trains: &[Built]) -> Result<Vec<CiVerdict>> {
         trains.iter().map(|t| self.check_rev(&t.tip)).collect()
@@ -2195,6 +2299,7 @@ pub(crate) fn member_spec_policy_refusal(
 pub(crate) enum MemberGateError {
     Refused(String),
     Unavailable(String),
+    GateConfigUnreadable(String),
 }
 impl From<&str> for MemberGateError {
     fn from(why: &str) -> Self {
@@ -2211,12 +2316,13 @@ impl MemberGateError {
         match self {
             Self::Refused(why) => Self::Refused(f(why)),
             Self::Unavailable(why) => Self::Unavailable(f(why)),
+            Self::GateConfigUnreadable(why) => Self::GateConfigUnreadable(f(why)),
         }
     }
 
     fn reason(self) -> String {
         match self {
-            Self::Refused(why) | Self::Unavailable(why) => why,
+            Self::Refused(why) | Self::Unavailable(why) | Self::GateConfigUnreadable(why) => why,
         }
     }
 }
@@ -2431,6 +2537,14 @@ fn typed_gate_member_with(
         release,
         cover,
     })
+}
+
+/// Why the automatic train refuses a supervised PR, read from the default
+/// branch's committed `[landing]` only (never a worktree edit). An
+/// unreadable policy is the default: off, so it refuses.
+// trace:STORY-3181 | ai:claude
+pub(crate) fn auto_train_supervised_refusal(main_worktree: &Path) -> Option<String> {
+    crate::landing_policy::load(main_worktree).auto_train_supervised_refusal()
 }
 
 /// [`MemberChecks`] against the project's forge, store and main clone.
@@ -2717,6 +2831,16 @@ impl MemberChecks for LiveChecks<'_> {
         head_ref: &str,
         head: &str,
     ) -> std::result::Result<crate::gate::mandate_ship::MandateCover, Option<MemberGateError>> {
+        // The automatic pass (and its read-only pre-scan) lands no supervised
+        // PR unless the default branch's `[landing]` allows it; the refusal
+        // comes before any mandate read. Manual trains are unchanged.
+        // trace:STORY-3181 | ai:claude
+        if ADVISOR_LOOP.with(std::cell::Cell::get) {
+            if let Some(why) = auto_train_supervised_refusal(self.main_worktree) {
+                at_gate(Gate::Mandate);
+                return Err(Some(MemberGateError::Refused(why)));
+            }
+        }
         // trace:STORY-2824 | ai:claude
         if self.read_only {
             if !self.mandate_active() {
@@ -2737,6 +2861,7 @@ impl MemberChecks for LiveChecks<'_> {
                 use crate::gate::mandate::MandateRefusal::*;
                 let message = refusal.message(pr);
                 let error = match &refusal {
+                    GateConfigUnreadable(_) => MemberGateError::GateConfigUnreadable(message),
                     TraceEvidenceUnreadable(_)
                     | LabelsUnreadable(_)
                     | LedgerUnreadable(_)
@@ -2832,8 +2957,13 @@ impl MemberChecks for LiveChecks<'_> {
     }
     // trace:STORY-2809 | ai:claude
     fn request_full_tier(&mut self, pr: u64) -> Option<std::result::Result<bool, String>> {
-        self.request_full
-            .then(|| crate::full_tier::request_full_ci(self.project_root, pr))
+        self.request_full.then(|| {
+            crate::full_tier::request_full_ci(
+                self.project_root,
+                pr,
+                crate::full_tier::FORGE_TIMEOUT,
+            )
+        })
     }
 }
 
@@ -3484,6 +3614,15 @@ pub(crate) fn train_pr_body(train: &Built) -> String {
     {
         s.push_str(&format!("Not in this train: #{} {}\n\n", d.pr, d.reason));
     }
+    if let Some(regen) = &train.regen {
+        s.push_str(&crate::gate::train_generated::pr_body_block(regen));
+        s.push('\n');
+    }
+    if let Some(why) = &train.regen_refused {
+        // A code span: generator output never renders as markup or a mention.
+        let why = why.replace('`', "'");
+        s.push_str(&format!("aida-train-regeneration-refused: `{why}`\n\n"));
+    }
     s.push_str(&members_line(&train.cars));
     s.push('\n');
     s
@@ -3915,6 +4054,26 @@ impl LiveTrainForge<'_> {
         }
         assert_head()?;
         self.dispatch_check()?;
+        if state == TrainCiReadiness::Green {
+            let completed = selection
+                .selected
+                .iter()
+                .flat_map(|run| &run.jobs)
+                .filter(|job| {
+                    job["name"]
+                        .as_str()
+                        .is_some_and(|n| crate::ci_gate::check_name_eq(n, TRAIN_CI_AGGREGATE))
+                        && job["conclusion"] == "success"
+                })
+                .filter_map(|job| {
+                    job["completed_at"]
+                        .as_str()?
+                        .parse::<chrono::DateTime<chrono::Utc>>()
+                        .ok()
+                })
+                .max();
+            timing::BUILD_END.set(completed);
+        }
         Ok(state)
     }
 
@@ -3982,11 +4141,12 @@ impl TrainForge for LiveTrainForge<'_> {
     fn build(&mut self, base: &str, members: &[Member]) -> Result<Built> {
         self.dispatch_check()?;
         // trace:BUG-2538 | ai:codex
+        let ledger = regen::ledger_gate(&self.project_root); // trace:TASK-3966 | ai:claude
         let mut accepted = Vec::new();
         let mut dropped = Vec::new();
         for member in members {
             accepted.push(member.clone());
-            let candidate = build(&self.main_worktree, base, &accepted)?;
+            let candidate = build_with(&self.main_worktree, base, &accepted, ledger)?;
             if let Err(error) = verified::preflight(self, &candidate, "train/preflight") {
                 if error.downcast_ref::<verified::EvidenceTooLarge>().is_none() {
                     return Err(error);
@@ -3998,8 +4158,9 @@ impl TrainForge for LiveTrainForge<'_> {
                 });
             }
         }
-        let mut train = build(&self.main_worktree, base, &accepted)?;
+        let mut train = build_with(&self.main_worktree, base, &accepted, ledger)?;
         train.dropped.extend(dropped);
+        regen::regenerate(&self.main_worktree, &self.project_root, &mut train);
         Ok(train)
     }
 
@@ -4044,7 +4205,7 @@ impl TrainForge for LiveTrainForge<'_> {
         ) {
             Ok(member) => Observed::Known(Ok(member)),
             Err(MemberGateError::Refused(why)) => Observed::Known(Err(why)),
-            Err(MemberGateError::Unavailable(why)) => Observed::Transient(why),
+            Err(error) => Observed::Transient(error.reason()),
         }
     }
     fn confirmation_backoff(&self) -> std::time::Duration {
@@ -4111,6 +4272,9 @@ impl TrainForge for LiveTrainForge<'_> {
             },
             &specs,
             &train.cars.iter().map(|c| c.member.pr).collect::<Vec<_>>(),
+            // The number is durable before the binding calls reach the forge,
+            // so a killed driver leaves `train PR #N open`. trace:BUG-2789 | ai:claude
+            &mut |change| journal::opened(change.id),
         )
         .inspect(|change| {
             // Dual-write: each rider's change record names the train. // trace:STORY-2325 | ai:claude
@@ -4756,6 +4920,13 @@ pub(crate) struct ForgeRails<'a> {
     // trace:STORY-2401 | ai:codex
     built: std::collections::HashMap<u64, Built>,
     reconciled: std::collections::HashSet<u64>,
+    green_times: std::collections::HashMap<
+        u64,
+        (
+            chrono::DateTime<chrono::Utc>,
+            Option<chrono::DateTime<chrono::Utc>>,
+        ),
+    >,
     journal_dir: Option<PathBuf>,
     _journal_scope: Option<journal::Scope>,
 }
@@ -4772,6 +4943,7 @@ impl<'a> ForgeRails<'a> {
             live: Vec::new(),
             built: std::collections::HashMap::new(),
             reconciled: std::collections::HashSet::new(),
+            green_times: Default::default(),
             journal_dir: None,
             _journal_scope: None,
         }
@@ -4839,7 +5011,9 @@ impl<'a> ForgeRails<'a> {
         change: &crate::forge::ChangeRef,
         train: &Built,
     ) -> Result<Landing> {
+        let _confirmation = timing::phase("record landed merge");
         self.intent(change, train, Some(journal::Step::Members))?;
+        timing::LandingClock::recorded(self.journal_dir.as_deref());
         journal::before("fetch landed base")?;
         let main = match self.ports.fetch_main() {
             Ok(main) => main,
@@ -4975,6 +5149,7 @@ impl Rails for ForgeRails<'_> {
             journal::before("wait for CI")?;
             // trace:STORY-2401 | ai:codex — a failed read never proves a
             // red train. Reconcile a possible landing, otherwise preserve it.
+            timing::BUILD_END.set(None);
             let mut v = match self.ports.wait_ci(change, train) {
                 Ok(v) => v,
                 // A revoked dispatch authority is not a CI refusal to confirm:
@@ -5055,6 +5230,8 @@ impl Rails for ForgeRails<'_> {
                     ),
                 )?;
             } else {
+                self.green_times
+                    .insert(change.id, (chrono::Utc::now(), timing::BUILD_END.take()));
                 println!(
                     "{}",
                     train_progress(format_args!("train PR #{} is green", change.id))
@@ -5071,6 +5248,10 @@ impl Rails for ForgeRails<'_> {
         // trace:BUG-2584 | ai:codex
         let _discovery = crate::gate::ledger::checked::DiscoveryScope::enter();
         let change = self.change_for(&train.tip)?;
+        let _clock = self
+            .green_times
+            .remove(&change.id)
+            .map(|(green, build)| timing::LandingClock::start(change.id, green, build));
         self.intent(&change, train, Some(journal::Step::Gate))?;
         if self.reconciled.remove(&change.id) {
             return self.finish_landed(&change, train);
@@ -5301,6 +5482,7 @@ impl Rails for ForgeRails<'_> {
             // reached the forge, so it surfaces at once.
             // trace:BUG-2433 | ai:claude
             let verdict = if is_forge_merge_call_error(&e) {
+                let _phase = timing::phase("forge confirmation");
                 self.ports.merged_despite_error(&change, &checked)
             } else {
                 MergeErrorVerdict::NotLanded
@@ -5533,6 +5715,35 @@ pub(crate) fn split_bounded_train<T>(members: &mut Vec<T>, max: usize) -> Vec<T>
     members.split_off(max.max(1).min(members.len()))
 }
 
+/// Put `members` in the order the train stacks them on `main`: the fewest
+/// files disturbed in the rest first ([`overlap::order`]). `--check` stacks in
+/// the same order. trace:STORY-2693 | ai:codex
+// trace:TASK-3964 | ai:claude
+fn sort_for_stacking(repo: &Path, main: &str, members: &mut [Member]) -> Result<()> {
+    let mut files = std::collections::BTreeMap::new();
+    for member in members.iter() {
+        let range = format!("{main}...{}", member.head);
+        let args = ["diff", "--no-renames", "--name-only", "-z", &range, "--"];
+        let changed = git_raw(repo, &args)?;
+        anyhow::ensure!(
+            changed.status.success(),
+            "could not read changed files for PR #{}: {}",
+            member.pr,
+            String::from_utf8_lossy(&changed.stderr)
+        );
+        let paths = changed.stdout.split(|b| *b == 0).filter(|p| !p.is_empty());
+        files.insert(member.pr, paths.map(<[u8]>::to_vec).collect());
+    }
+    let order = overlap::order(&files);
+    members.sort_by_key(|m| order.iter().position(|pr| *pr == m.pr).unwrap());
+    Ok(())
+}
+
+// Unit tests exercise the actual deadline through the CLI handler.
+// trace:BUG-2796 | ai:codex
+const POST_LANDING_PULL_TIMEOUT: std::time::Duration =
+    std::time::Duration::from_secs(if cfg!(test) { 6 } else { 600 });
+
 /// `aida pr train`.
 // trace:STORY-1690 | ai:claude
 pub(crate) fn pr_train_handler(opts: &TrainOptions<'_>) -> Result<()> {
@@ -5581,7 +5792,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         }
     }
     // trace:STORY-2857 | ai:codex
-    let _admission = if opts.dry_run {
+    let admission = if opts.dry_run {
         None
     } else {
         // A manual train waits a bounded time for the auto-train to yield.
@@ -5764,37 +5975,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // Gate all candidates before choosing a bounded train: waiting approved
     // PRs must contribute to the overlap cost. trace:STORY-2693 | ai:codex
     let main = fetch_base(&main_worktree, &base)?;
-    let mut files = std::collections::BTreeMap::new();
-    for member in &members {
-        let changed = git_raw(
-            &main_worktree,
-            &[
-                "diff",
-                "--no-renames",
-                "--name-only",
-                "-z",
-                &format!("{main}...{}", member.head),
-                "--",
-            ],
-        )?;
-        anyhow::ensure!(
-            changed.status.success(),
-            "could not read changed files for PR #{}: {}",
-            member.pr,
-            String::from_utf8_lossy(&changed.stderr)
-        );
-        files.insert(
-            member.pr,
-            changed
-                .stdout
-                .split(|b| *b == 0)
-                .filter(|p| !p.is_empty())
-                .map(|p| p.to_vec())
-                .collect(),
-        );
-    }
-    let order = overlap::order(&files);
-    members.sort_by_key(|m| order.iter().position(|pr| *pr == m.pr).unwrap());
+    sort_for_stacking(&main_worktree, &main, &mut members)?;
     let waiting: Vec<u64> = split_bounded_train(&mut members, opts.max)
         .iter()
         .map(|m| m.pr)
@@ -5810,7 +5991,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         );
     }
     // trace:STORY-2857 | ai:codex
-    let _journal_lock = if opts.dry_run || members.is_empty() {
+    let journal_lock = if opts.dry_run || members.is_empty() {
         None
     } else {
         Some(journal::lock(&journal_dir)?)
@@ -5820,7 +6001,9 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // Cars another merge hand holds stay off this train (STORY-2905).
     let mut claim_ejected: Vec<Ejected> = Vec::new();
     let mut outcome = if opts.dry_run {
-        let built = build(&main_worktree, &main, &members)?;
+        // trace:TASK-3653 | ai:codex
+        let ledger = regen::ledger_gate(&project_root);
+        let built = build_with(&main_worktree, &main, &members, ledger)?;
         println!(
             "\nplan: {} car(s) on {} → train tip {}",
             built.cars.len(),
@@ -5847,6 +6030,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         let mut rails = LocalRails {
             repo: main_worktree.clone(),
             main,
+            ledger,
+            initial_plan: Some(built),
             check: Box::new(shell_check(cmd)),
             history: Vec::new(),
         };
@@ -5903,6 +6088,9 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             }
         }
     }
+    drop(member_reviews);
+    drop(admission);
+    drop(journal_lock);
     outcome.ejected.extend(review_ejected);
     outcome.ejected.extend(claim_ejected);
     outcome.landed.extend(recovered.landed);
@@ -5928,12 +6116,10 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         complete_landed_specs(&main_worktree, &outcome.landed);
     }
     if !opts.dry_run && !outcome.landed.is_empty() && !opts.no_pull {
-        let status = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe())
-            .arg("pull")
-            .current_dir(&main_worktree)
-            .status();
-        if !matches!(status, Ok(s) if s.success()) {
-            eprintln!("  warning: `aida pull` after the train did not finish; run it by hand");
+        let mut pull = std::process::Command::new(crate::pr_cmd::pr_ship_post_merge_aida_exe());
+        pull.arg("pull").current_dir(&main_worktree);
+        if let Err(error) = journal::post_landing_pull(pull, POST_LANDING_PULL_TIMEOUT) {
+            eprintln!("  warning: post-landing pull: {error:#}; run `aida pull` by hand");
         }
     }
     if let Some(error) = &outcome.error {
@@ -6069,6 +6255,35 @@ pub(crate) fn abandon_journal(name: &str) -> Result<()> {
     journal::abandon(&main.join(".aida/train"), name)
 }
 
+/// `aida pr train --sweep [--dry-run]`.
+// trace:BUG-2789 | ai:claude
+pub(crate) fn sweep_journals(dry_run: bool) -> Result<()> {
+    let root = crate::find_project_root()?;
+    let main = crate::main_worktree_root_from(&root);
+    let forge = crate::forge::forge_for(&root);
+    let swept = journal::sweep(&main.join(".aida/train"), dry_run, &|pr| {
+        match crate::forge_confirmation::metadata_for(
+            &main,
+            forge.as_ref(),
+            pr,
+            &mut crate::network_retry::NoopSink,
+            |_| false,
+        ) {
+            crate::forge_observed::Observed::Known(m) => Some(m.state),
+            _ => None,
+        }
+    })?;
+    if swept.is_empty() {
+        println!("No train journal to retire.");
+    } else if dry_run {
+        println!(
+            "Dry run: rerun without --dry-run to retire {} journal(s).",
+            swept.len()
+        );
+    }
+    Ok(())
+}
+
 // trace:BUG-2618 | ai:codex
 pub(crate) fn pr_head_pins(root: &Path, pr: u64) -> Result<Vec<String>> {
     Ok(pr_head_pin_journals(root, pr)?
@@ -6192,6 +6407,11 @@ impl AutomaticPrescan {
         .map(|_| ())
     }
 }
+
+// trace:STORY-3181 | ai:claude
+#[cfg(test)]
+#[path = "tests/story_3181_auto_train_knob_tests.rs"]
+mod story_3181_auto_train_knob_tests;
 
 // trace:STORY-2905 | ai:claude
 #[cfg(test)]

@@ -75,7 +75,7 @@ pub(crate) fn route_refused_conflict(
         Err(e) if e.is::<freshness::NeedsRework>() => {}
         Err(e) => return Err(e),
     }
-    route_rework(root, pr, &head)?;
+    route_rework(root, pr, &head, &base)?;
     Ok(true)
 }
 
@@ -127,7 +127,7 @@ pub(crate) fn review_prompt(
         // prompt. trace:STORY-2763 | ai:claude
         Err(e) if e.is::<freshness::NeedsRework>() => {
             if conflict_refused(root, allow_stale_base)? {
-                route_rework(root, pr, &head)?;
+                route_rework(root, pr, &head, &base)?;
                 return Err(e);
             }
             eprintln!(
@@ -355,9 +355,28 @@ fn delta_baseline(root: &Path, base: &str, reviewed: &str) -> Result<(String, bo
 /// Route a textual conflict to the ordinary implementer queue, without a
 /// reviewer reservation or a failed review round. The receipt makes polling
 /// idempotent; each mutation still checks the exact forge head.
-pub(crate) fn route_rework(root: &Path, pr: u64, head: &str) -> Result<()> {
-    if freshness::decision_exists(root, pr, head, "rework-routed")? {
-        return Ok(());
+///
+/// The receipt records the base tip the conflict was probed against. A head
+/// already routed whose conflict persists on a moved base is not re-dispatched:
+/// its receipt is re-recorded with the new base tip.
+// trace:BUG-2566 | ai:claude
+pub(crate) fn route_rework(root: &Path, pr: u64, head: &str, base: &str) -> Result<()> {
+    if let Some(receipt) = freshness::rework_receipt(root, pr, head)? {
+        if receipt.get("base").and_then(serde_json::Value::as_str) == Some(base) {
+            return Ok(());
+        }
+        let subjects = receipt
+            .get("subjects")
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!([]));
+        return freshness::record(
+            root,
+            pr,
+            head,
+            freshness::Freshness::Fast,
+            freshness::REWORK_ROUTED,
+            serde_json::json!({"subjects": subjects, "base": base}),
+        );
     }
     let (ids, _, _, _) = crate::pr_cmd::pr_gate_subject(root, pr, &[], None);
     anyhow::ensure!(
@@ -397,9 +416,39 @@ pub(crate) fn route_rework(root: &Path, pr: u64, head: &str) -> Result<()> {
         pr,
         head,
         freshness::Freshness::Fast,
-        "rework-routed",
-        serde_json::json!({"subjects": ids}),
+        freshness::REWORK_ROUTED,
+        serde_json::json!({"subjects": ids, "base": base}),
     )
+}
+
+/// Re-probe a head holding a live rework receipt, since a moved base may have
+/// resolved (or changed) its conflict. A persisting conflict keeps the receipt
+/// at the new base tip and returns `true` (stay routed); a cleared one records
+/// `rework-cleared` and returns `false` (review proceeds). `refused` is the
+/// watcher's fast-conflict refusal for the probed change.
+// trace:BUG-2566 | ai:claude
+pub(crate) fn reprobe_rework<C>(
+    root: &Path,
+    pr: u64,
+    head: &str,
+    change: &mut C,
+    probe: impl FnOnce(&mut C) -> Result<String>,
+    refused: impl FnOnce(&C) -> Result<bool>,
+) -> Result<bool> {
+    let base = probe(change)?;
+    if refused(change)? {
+        route_rework(root, pr, head, &base)?;
+        return Ok(true);
+    }
+    freshness::record(
+        root,
+        pr,
+        head,
+        freshness::Freshness::Fast,
+        freshness::REWORK_CLEARED,
+        serde_json::json!({"base": base}),
+    )?;
+    Ok(false)
 }
 
 #[cfg(test)]
@@ -893,20 +942,92 @@ pub(crate) mod tests {
             None,
             &[("PATH", Some(&path)), ("AIDA_CONTAINED", None)],
         );
-        assert!(route_rework(root, 42, &approved).is_err());
+        let base = "b".repeat(40);
+        assert!(route_rework(root, 42, &approved, &base).is_err());
         freshness::record(
             root,
             42,
             &approved,
             freshness::Freshness::Fast,
             "rework-routed",
-            serde_json::json!({"subjects": ["STORY-1"]}),
+            serde_json::json!({"subjects": ["STORY-1"], "base": base}),
         )
         .unwrap();
-        route_rework(root, 42, &approved).expect("receipt short-circuits routing");
+        route_rework(root, 42, &approved, &base).expect("receipt short-circuits routing");
         assert!(
-            route_rework(root, 42, "f".repeat(40).as_str()).is_err(),
+            route_rework(root, 42, "f".repeat(40).as_str(), &base).is_err(),
             "a receipt for one head never covers another"
+        );
+    }
+
+    // BUG-2566: a routed head is re-probed after its base moves. A conflict
+    // the new base resolved retires the receipt; one that persists keeps it,
+    // re-recorded at the new base tip, without dispatching rework again.
+    // trace:BUG-2566 | ai:claude
+    #[test]
+    fn bug2566_moved_base_reprobes_rework_receipt() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use crate::gate::review_carryover::tests as carry;
+        let (fixture, approved) = carry::fixture();
+        let root = fixture.path();
+        carry::write(root, ".aida/config.toml", "[review]\nfreshness = 'fast'\n");
+        let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let (old_base, new_base) = ("a".repeat(40), "c".repeat(40));
+        let receipt = || freshness::rework_receipt(root, 42, &approved).unwrap();
+        let route = |pr: u64| {
+            freshness::record(
+                root,
+                pr,
+                &approved,
+                freshness::Freshness::Fast,
+                freshness::REWORK_ROUTED,
+                serde_json::json!({"subjects": ["STORY-1"], "base": old_base}),
+            )
+            .unwrap()
+        };
+        route(42);
+        let reprobe = |conflicts: bool, base: &str| {
+            let mut probed = false;
+            recording_rework_dispatches(|| {
+                reprobe_rework(
+                    root,
+                    42,
+                    &approved,
+                    &mut probed,
+                    |p| {
+                        *p = true;
+                        Ok(base.to_string())
+                    },
+                    |p| Ok(*p && conflicts),
+                )
+            })
+        };
+
+        // The base moves and the conflict persists: still routed, at the new tip.
+        let (routed, calls) = reprobe(true, &new_base);
+        assert!(routed.unwrap(), "a persisting conflict stays routed");
+        assert!(calls.is_empty(), "no second rework dispatch: {calls:?}");
+        let live = receipt().expect("the receipt stays");
+        assert_eq!(live["base"], new_base.as_str(), "{live}");
+        assert_eq!(live["subjects"], serde_json::json!(["STORY-1"]));
+
+        // The base moves again and the conflict clears: the receipt retires.
+        let cleared = "d".repeat(40);
+        let (routed, calls) = reprobe(false, &cleared);
+        assert!(!routed.unwrap(), "a cleared conflict proceeds to review");
+        assert!(calls.is_empty(), "{calls:?}");
+        assert_eq!(
+            receipt(),
+            None,
+            "the cleared receipt no longer skips the head"
+        );
+        assert!(
+            freshness::rework_receipt(root, 7, &approved)
+                .unwrap()
+                .is_none(),
+            "another PR never had a receipt"
         );
     }
 
@@ -943,7 +1064,7 @@ pub(crate) mod tests {
             commit_subjects: vec!["[AI:claude] feat(x): conflicting work (STORY-1)".to_string()],
         };
         let (routed, calls) = crate::with_review_pr_subject(subject, || {
-            recording_rework_dispatches(|| route_rework(root, 42, &approved))
+            recording_rework_dispatches(|| route_rework(root, 42, &approved, &"b".repeat(40)))
         });
         routed.expect("conflict routes to implementer rework");
         assert_eq!(calls.len(), 1, "{calls:?}");
@@ -968,7 +1089,8 @@ pub(crate) mod tests {
             freshness::decision_exists(root, 42, &approved, "rework-routed").unwrap(),
             "routing writes the per-head receipt"
         );
-        let (again, calls) = recording_rework_dispatches(|| route_rework(root, 42, &approved));
+        let (again, calls) =
+            recording_rework_dispatches(|| route_rework(root, 42, &approved, &"b".repeat(40)));
         again.unwrap();
         assert!(calls.is_empty(), "the receipt prevents a second dispatch");
     }

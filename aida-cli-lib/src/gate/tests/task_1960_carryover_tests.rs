@@ -84,7 +84,7 @@ pub(crate) fn write(repo: &Path, file: &str, body: &str) {
 }
 
 /// Replace line `n` (1-based) of `file`.
-fn set_line(repo: &Path, file: &str, n: usize, text: &str) {
+pub(crate) fn set_line(repo: &Path, file: &str, n: usize, text: &str) {
     let body = std::fs::read_to_string(repo.join(file)).unwrap();
     let mut ls: Vec<String> = body.lines().map(str::to_string).collect();
     ls[n - 1] = text.to_string();
@@ -97,7 +97,7 @@ pub(crate) fn commit(repo: &Path, msg: &str) -> String {
     git(repo, &["rev-parse", "HEAD"])
 }
 
-fn publish_main(repo: &Path) {
+pub(crate) fn publish_main(repo: &Path) {
     git(repo, &["push", "--quiet", "origin", "main"]);
 }
 

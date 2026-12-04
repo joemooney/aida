@@ -48,6 +48,65 @@ impl FileChangeKind {
     }
 }
 
+/// Lossless, injective text form of a raw git path: printable UTF-8 is kept,
+/// `\` becomes `\\` and each control or invalid UTF-8 byte becomes `\xHH`.
+/// `decode_path` returns the exact bytes. trace:TASK-3869 | ai:claude
+pub fn encode_path(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(bytes.len());
+    for chunk in bytes.utf8_chunks() {
+        for ch in chunk.valid().chars() {
+            if ch.is_control() {
+                for b in ch.encode_utf8(&mut [0; 4]).bytes() {
+                    write!(out, "\\x{b:02X}").unwrap();
+                }
+            } else if ch == '\\' {
+                out.push_str("\\\\");
+            } else {
+                out.push(ch);
+            }
+        }
+        for b in chunk.invalid() {
+            write!(out, "\\x{b:02X}").unwrap();
+        }
+    }
+    out
+}
+
+/// The raw bytes `encode_path` encoded. A `\` starting no escape stays
+/// literal, so a hand-written path such as `a\b` keeps its bytes.
+// trace:TASK-3869 | ai:claude
+pub fn decode_path(text: &str) -> Vec<u8> {
+    let (bytes, mut out, mut i) = (text.as_bytes(), Vec::with_capacity(text.len()), 0);
+    while i < bytes.len() {
+        let hex = bytes
+            .get(i + 2..i + 4)
+            .and_then(|h| std::str::from_utf8(h).ok());
+        let byte = hex.filter(|h| h.bytes().all(|c| c.is_ascii_hexdigit()));
+        match (bytes[i], bytes.get(i + 1), byte) {
+            (b'\\', Some(b'\\'), _) => (out.push(b'\\'), i += 2),
+            (b'\\', Some(b'x'), Some(h)) => (out.push(u8::from_str_radix(h, 16).unwrap()), i += 4),
+            (b, ..) => (out.push(b), i += 1),
+        };
+    }
+    out
+}
+
+/// Git forbids NUL in paths. Represent each invalid byte by one NUL for
+/// character globbing, preserving separators and valid Unicode literally.
+/// Display escapes must never participate in policy matching.
+fn policy_path(raw: &[u8]) -> std::borrow::Cow<'_, str> {
+    if let Ok(text) = std::str::from_utf8(raw) {
+        return text.into();
+    }
+    let mut text = String::with_capacity(raw.len());
+    for chunk in raw.utf8_chunks() {
+        text.push_str(chunk.valid());
+        text.extend(chunk.invalid().iter().map(|_| '\0'));
+    }
+    text.into()
+}
+
 /// Raw entry describing one changed path discovered from git.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RawDiffEntry {
@@ -147,10 +206,28 @@ pub struct ExcludedFile {
     pub reason: String,
 }
 
+impl ExcludedFile {
+    /// True when the file is left out because it could not be reviewed
+    /// (too large for a batch, binary, or not a regular file), not because
+    /// a policy says it needs no review. Such a file counts as reviewable
+    /// but NOT REVIEWED: it keeps coverage below 100% and the result from
+    /// reading as a pass. Policy exclusions (generated, lockfile, substrate,
+    /// secret, user pattern, pure deletion) need no review.
+    // trace:BUG-2793 | ai:claude
+    pub fn is_unreviewed(&self) -> bool {
+        self.reason.starts_with("oversize: ")
+            || self.reason == ExclusionReason::BinaryFile.label()
+            || self.reason.starts_with("non_regular:")
+            || self.reason.starts_with("unreadable")
+    }
+}
+
 /// Complete classified inventory of a diff or workspace change set.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClassifiedInventory {
     pub reviewable_files: Vec<ReviewableFile>,
+    #[serde(default)]
+    pub unreviewed_files: Vec<ExcludedFile>,
     pub excluded_files: Vec<ExcludedFile>,
     pub inventory_sha256: String,
 }
@@ -176,6 +253,13 @@ pub struct ProjectReviewRulesConfig {
     /// Effort for the `--adversarial` challenger pass, validated the same way.
     #[serde(default)]
     pub challenger_effort: Option<String>,
+    /// Optional telemetry recording toggle from `.aida/review-rules.toml`.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub record_telemetry: Option<bool>,
+    /// Optional default A/B arm label from `.aida/review-rules.toml`.
+    #[serde(default)]
+    pub ab_arm: Option<String>,
 }
 
 /// A single path-scoped rule entry in `.aida/review-rules.toml`.
@@ -436,15 +520,17 @@ impl PlaybookRegistry {
 
     /// Resolve the effective base playbook for a relative repository path.
     pub fn resolve(&self, rel_path: &str) -> ResolvedPlaybook {
+        let raw = decode_path(rel_path);
+        let rel_path = policy_path(&raw);
         let builtin = self
             .builtin_rules
             .iter()
-            .find(|(glob, _)| glob.matches(rel_path))
+            .find(|(glob, _)| glob.matches(&rel_path))
             .map(|(_, rule)| rule)
             .unwrap_or(&self.default_playbook);
 
         for (index, (glob, custom)) in self.custom_rules.iter().enumerate() {
-            if glob.matches(rel_path) {
+            if glob.matches(&rel_path) {
                 if custom.merge_builtin {
                     return ResolvedPlaybook {
                         id: format!("{}+{}", builtin.id, custom.id),
@@ -671,7 +757,7 @@ fn expand_braces(pattern: &str) -> Vec<String> {
 }
 
 fn glob_to_regex(pat: &str) -> String {
-    let mut out = String::from("^");
+    let mut out = String::from("(?s)^");
     let chars: Vec<char> = pat.chars().collect();
     let mut i = 0;
     while i < chars.len() {
@@ -749,7 +835,7 @@ pub fn classify_compiled(
     // entry is excluded and never read. trace:TASK-3869 | ai:claude
     std::iter::once(entry.path.as_str())
         .chain(entry.old_path.as_deref())
-        .find_map(|path| classify_path_exclusion(path, user_excludes))
+        .find_map(|path| classify_raw_path_exclusion(&decode_path(path), user_excludes))
         .or(entry.non_regular.map(ExclusionReason::NonRegular))
 }
 
@@ -760,6 +846,14 @@ pub fn classify_path_exclusion(
     path: &str,
     user_excludes: &[(&str, CompiledGlob)],
 ) -> Option<ExclusionReason> {
+    classify_raw_path_exclusion(path.as_bytes(), user_excludes)
+}
+
+pub fn classify_raw_path_exclusion(
+    raw: &[u8],
+    user_excludes: &[(&str, CompiledGlob)],
+) -> Option<ExclusionReason> {
+    let path = policy_path(raw);
     let norm = path.replace('\\', "/");
     let file_name = Path::new(&norm)
         .file_name()
@@ -909,6 +1003,19 @@ pub fn classify_with_exclusions(
     token_cap: usize,
     mut trace_detector: impl FnMut(&str) -> bool,
 ) -> ClassifiedInventory {
+    let limit = |_: &str| token_cap;
+    let trace = |path: &str| Ok(trace_detector(path));
+    classify_with_limits(entries, registry, excludes, limit, trace)
+}
+
+// trace:BUG-2793 | ai:codex
+pub fn classify_with_limits(
+    entries: &[RawDiffEntry],
+    registry: &PlaybookRegistry,
+    excludes: &[(&str, CompiledGlob)],
+    limit: impl Fn(&str) -> usize,
+    mut trace_detector: impl FnMut(&str) -> Result<bool, String>,
+) -> ClassifiedInventory {
     let mut reviewable_files = Vec::new();
     let mut excluded_files = Vec::new();
 
@@ -927,6 +1034,7 @@ pub fn classify_with_exclusions(
     for entry in &sorted_entries {
         let estimated_tokens =
             estimate_file_tokens(entry.patch_bytes, entry.additions, entry.deletions);
+        let token_cap = limit(&entry.path);
         let reason = classify_compiled(entry, excludes)
             .map(|r| r.label())
             .or_else(|| {
@@ -934,16 +1042,16 @@ pub fn classify_with_exclusions(
                     format!("oversize: {estimated_tokens} estimated tokens > cap {token_cap}")
                 })
             });
-        if let Some(reason_str) = reason {
+        let trace = reason.map_or_else(|| trace_detector(&entry.path), Err);
+        if let Err(reason_str) = trace {
             frame(&["excluded", &entry.path, &reason_str]);
             excluded_files.push(ExcludedFile {
                 path: entry.path.clone(),
                 kind: entry.kind,
                 reason: reason_str,
             });
-        } else {
+        } else if let Ok(has_trace_comment) = trace {
             let playbook = registry.resolve(&entry.path);
-            let has_trace_comment = trace_detector(&entry.path);
             frame(&["reviewable", &entry.path, entry.kind.as_str(), &playbook.id]);
             reviewable_files.push(ReviewableFile {
                 path: entry.path.clone(),
@@ -959,16 +1067,32 @@ pub fn classify_with_exclusions(
     }
 
     let inventory_sha256 = format!("{:x}", hasher.finalize());
+    let (unreviewed_files, excluded_files) = excluded_files
+        .into_iter()
+        .partition(ExcludedFile::is_unreviewed);
     ClassifiedInventory {
         reviewable_files,
+        unreviewed_files,
         excluded_files,
         inventory_sha256,
     }
 }
 
+// trace:BUG-2793 | ai:codex
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct PatchWindow {
+    pub target_lines: Vec<usize>,
+    pub start: usize,
+    pub end: usize,
+    pub body: String,
+    pub tokens: usize,
+}
+
 /// One token-bounded review batch produced by [`bundle_review_batches`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReviewBatch {
+    #[serde(skip)]
+    pub chunk: Option<PatchWindow>,
     pub batch_index: usize,
     pub label: String,
     pub playbook_ids: Vec<String>,
@@ -1160,6 +1284,7 @@ pub fn bundle_review_batches(
                 estimated_tokens = estimated_tokens.saturating_add(m.estimated_tokens);
             }
             ReviewBatch {
+                chunk: None,
                 batch_index: idx + 1,
                 label,
                 playbook_ids: playbooks.into_iter().collect(),
@@ -1256,7 +1381,16 @@ pub fn verify_coverage_ledger(
         }
     }
 
-    let total_reviewable = inventory.reviewable_files.len();
+    // Files that could not be reviewed are reviewable files nobody reviewed:
+    // they sit in the denominator and fail the pass. trace:BUG-2793 | ai:claude
+    let not_reviewable_by_batch: Vec<ExcludedFile> = inventory
+        .excluded_files
+        .iter()
+        .filter(|f| f.is_unreviewed())
+        .chain(&inventory.unreviewed_files)
+        .cloned()
+        .collect();
+    let total_reviewable = inventory.reviewable_files.len() + not_reviewable_by_batch.len();
     let accounted = reviewed_count + skipped_count.saturating_sub(skipped_without_reason.len());
     let coverage_rate_pct = if total_reviewable == 0 {
         100
@@ -1264,17 +1398,14 @@ pub fn verify_coverage_ledger(
         (accounted * 100) / total_reviewable
     };
 
-    let passed =
-        ambiguous.is_empty() && unaccounted_files.is_empty() && skipped_without_reason.is_empty();
+    let passed = ambiguous.is_empty()
+        && unaccounted_files.is_empty()
+        && skipped_without_reason.is_empty()
+        && not_reviewable_by_batch.is_empty();
 
     CoverageVerificationReport {
         passed,
-        not_reviewable_by_batch: inventory
-            .excluded_files
-            .iter()
-            .filter(|f| f.reason.starts_with("oversize: "))
-            .cloned()
-            .collect(),
+        not_reviewable_by_batch,
         total_reviewable,
         reviewed_count,
         skipped_count,
@@ -1286,7 +1417,7 @@ pub fn verify_coverage_ledger(
 }
 
 /// Resolved 1-based inclusive line span for a quoted code snippet.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct AnchoredSpan {
     pub start_line: usize,
     pub end_line: usize,
@@ -1506,7 +1637,7 @@ where
     for f in findings {
         let mut cloned = f.clone();
         cloned.resolved_span = None;
-        if let Some(snippet) = f.existing_code.as_deref() {
+        if let Some(snippet) = f.existing_code.as_deref().filter(|s| !s.trim().is_empty()) {
             if let Some(content) = read_file(&f.path) {
                 if let Some(span) = anchor_snippet_lines(&content, snippet, f.start_line) {
                     cloned.anchor_status = Some(span.match_kind.clone());
@@ -1517,12 +1648,173 @@ where
             } else {
                 cloned.anchor_status = Some("file_unreadable".to_string());
             }
+        } else if let Some(content) = read_file(&f.path) {
+            if let Some((start_line, end_line, fallback_snippet)) =
+                infer_doc_or_omission_anchor(&f.path, &content, &f.message)
+            {
+                if cloned.start_line.is_none() {
+                    cloned.start_line = Some(start_line);
+                }
+                if cloned.end_line.is_none() {
+                    cloned.end_line = Some(end_line);
+                }
+                cloned.existing_code = Some(fallback_snippet);
+                cloned.anchor_status = Some("inferred_doc".to_string());
+                cloned.resolved_span = Some(AnchoredSpan {
+                    start_line,
+                    end_line,
+                    match_kind: "inferred_doc".to_string(),
+                });
+            } else {
+                cloned.anchor_status = Some("no_snippet".to_string());
+            }
         } else {
             cloned.anchor_status = Some("no_snippet".to_string());
         }
         out.push(cloned);
     }
     out
+}
+
+/// When an omission or documentation finding omits `existing_code` (or provides an empty snippet),
+/// attempt to deterministically locate the line its message actually names: a `#NNN` issue entry
+/// or a backticked identifier present in `file_content`. Only for Markdown documents does it fall
+/// back to the first heading (a file-level anchor for a doc finding). Otherwise it returns `None`
+/// and the finding stays unlocated rather than receiving an invented line.
+// trace:STORY-3120 TASK-3618 | ai:claude
+// trace:TASK-3696 | ai:codex
+pub fn infer_doc_or_omission_anchor(
+    path: &str,
+    file_content: &str,
+    message: &str,
+) -> Option<(usize, usize, String)> {
+    let lines: Vec<&str> = file_content.lines().collect();
+    if lines.is_empty() {
+        return None;
+    }
+
+    static ISSUE_REF_RE: once_cell::sync::Lazy<Regex> =
+        once_cell::sync::Lazy::new(|| Regex::new(r"#(\d{2,6})\b").expect("static issue ref regex"));
+    for cap in ISSUE_REF_RE.captures_iter(message) {
+        if let Some(m) = cap.get(0) {
+            let issue = regex::escape(m.as_str());
+            let reference =
+                Regex::new(&format!(r"{issue}(?:\D|$)")).expect("issue reference regex");
+            if let Some((idx, line)) = lines
+                .iter()
+                .enumerate()
+                .find(|(_, l)| reference.is_match(l))
+            {
+                return Some((idx + 1, idx + 1, (*line).to_string()));
+            }
+        }
+    }
+
+    static BACKTICK_RE: once_cell::sync::Lazy<Regex> = once_cell::sync::Lazy::new(|| {
+        Regex::new(r"`([A-Za-z0-9_./:-]{3,64})`").expect("static backtick regex")
+    });
+    for cap in BACKTICK_RE.captures_iter(message) {
+        if let Some(m) = cap.get(1) {
+            let token = regex::escape(m.as_str());
+            let identifier = Regex::new(&format!(r"(?:^|\W){token}(?:\W|$)"))
+                .expect("identifier boundary regex");
+            if let Some((idx, line)) = lines
+                .iter()
+                .enumerate()
+                .find(|(_, l)| identifier.is_match(l))
+            {
+                return Some((idx + 1, idx + 1, (*line).to_string()));
+            }
+        }
+    }
+
+    // No real match. A code file's first `#` line (`#[derive]`, `#include`) or
+    // first non-empty line says nothing about where the finding is, so only a
+    // Markdown document gets its first heading as a file-level anchor.
+    // trace:TASK-3618 | ai:claude
+    if !is_markdown_doc_path(path) {
+        return None;
+    }
+    first_markdown_heading(&lines).map(|idx| (idx + 1, idx + 1, lines[idx].to_string()))
+}
+
+/// Whether `path` names a Markdown document, where a leading `#` marks a heading.
+// trace:TASK-3618 | ai:claude
+fn is_markdown_doc_path(path: &str) -> bool {
+    std::path::Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| {
+            ["md", "markdown", "mdx"]
+                .iter()
+                .any(|x| e.eq_ignore_ascii_case(x))
+        })
+}
+
+/// Index of the first ATX heading (`#`..`######` then a space or end of line)
+/// outside fenced code blocks, with at most three leading spaces.
+// trace:TASK-3618 | ai:claude
+// trace:TASK-3689 | ai:codex
+// trace:TASK-3695 | ai:codex
+// trace:TASK-4019 | ai:codex
+fn first_markdown_heading(lines: &[&str]) -> Option<usize> {
+    let mut open_fence = None;
+    for (idx, line) in lines.iter().enumerate() {
+        let t = line.trim_start_matches(' ');
+        if line.len() - t.len() > 3 {
+            continue;
+        }
+        if t.starts_with("```") || t.starts_with("~~~") {
+            let marker = t.as_bytes()[0];
+            let length = t.bytes().take_while(|&byte| byte == marker).count();
+            match open_fence {
+                None if marker == b'~' || !t[length..].contains('`') => {
+                    open_fence = Some((marker, length));
+                }
+                None => {}
+                Some((opening_marker, opening_length)) => {
+                    if marker == opening_marker
+                        && length >= opening_length
+                        && t[length..].bytes().all(|byte| matches!(byte, b' ' | b'\t'))
+                    {
+                        open_fence = None;
+                    }
+                }
+            }
+            continue;
+        }
+        if open_fence.is_some() {
+            continue;
+        }
+        let hashes = t.chars().take_while(|c| *c == '#').count();
+        if (1..=6).contains(&hashes) && t[hashes..].chars().next().is_none_or(char::is_whitespace) {
+            return Some(idx);
+        }
+    }
+    None
+}
+
+/// The SARIF `artifactLocation.uri` for a repo-relative path, relative to
+/// `%SRCROOT%`: every byte but `[A-Za-z0-9/-._~]` is percent-encoded, so a
+/// space, `#`, `%`, `\` or a non-ASCII byte stays part of the filename.
+// trace:STORY-3120 BUG-2793 | ai:claude
+pub fn sarif_artifact_uri(path: impl AsRef<[u8]>) -> String {
+    let mut uri = String::new();
+    for &byte in path.as_ref() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
+            uri.push(char::from(byte));
+        } else {
+            use std::fmt::Write;
+            write!(uri, "%{byte:02X}").unwrap();
+        }
+    }
+    uri
+}
+
+/// SARIF 2.1 §3.11.5: literal braces in a message string are doubled.
+// trace:STORY-3120 BUG-2793 | ai:claude
+pub fn sarif_message_text(text: &str) -> String {
+    text.replace('{', "{{").replace('}', "}}")
 }
 
 /// Convert anchored review findings into a SARIF 2.1.0 JSON document suitable for
@@ -1562,9 +1854,9 @@ pub fn findings_to_sarif_json_with_suppressed(
             })
         });
 
-        let level = match severity_rank(&f.severity) {
-            Some(3..=4) | None => "error",
-            Some(2) => "warning",
+        let level = match effective_severity_rank(f) {
+            3..=4 => "error",
+            2 => "warning",
             _ => "note",
         };
 
@@ -1575,16 +1867,7 @@ pub fn findings_to_sarif_json_with_suppressed(
         let start_line = start.max(1);
         let end_line = end.max(start_line);
 
-        // Encode path bytes so reserved characters remain part of the filename.
-        let mut uri = String::new();
-        for byte in f.path.bytes() {
-            if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
-                uri.push(char::from(byte));
-            } else {
-                use std::fmt::Write;
-                write!(uri, "%{byte:02X}").unwrap();
-            }
-        }
+        let uri = sarif_artifact_uri(decode_path(&f.path));
 
         let mut message_text = f.message.clone();
         if let Some(suggestion) = f.suggestion_code.as_deref() {
@@ -1594,8 +1877,7 @@ pub fn findings_to_sarif_json_with_suppressed(
             }
         }
 
-        // SARIF 2.1 §3.11.5 requires doubling literal braces in message strings.
-        let message_text = message_text.replace('{', "{{").replace('}', "}}");
+        let message_text = sarif_message_text(&message_text);
         let mut result = serde_json::json!({
             "ruleId": rule_id,
             "level": level,
@@ -1677,10 +1959,12 @@ pub fn parse_runner_findings_json(
     };
     if trimmed.starts_with('[') {
         let findings: Vec<RawReviewFinding> = serde_json::from_str(trimmed)
+            .or_else(|_| serde_json::from_str(&sanitize_unescaped_json_inner_quotes(trimmed)))
             .map_err(|e| format!("failed to parse runner findings array: {e}"))?;
         return Ok((findings, CoverageLedger::default()));
     }
     let env: BatchRunnerOutput = serde_json::from_str(trimmed)
+        .or_else(|_| serde_json::from_str(&sanitize_unescaped_json_inner_quotes(trimmed)))
         .map_err(|e| format!("failed to parse runner output object: {e}"))?;
     Ok((env.findings, CoverageLedger { files: env.files }))
 }
@@ -1697,6 +1981,12 @@ pub fn severity_rank(severity: &str) -> Option<u8> {
     }
 }
 
+/// Rank a finding, treating unknown severity labels as critical.
+// trace:TASK-3715 | ai:codex
+pub fn effective_severity_rank(finding: &RawReviewFinding) -> u8 {
+    severity_rank(&finding.severity).unwrap_or(4)
+}
+
 /// Return all findings whose severity meets or exceeds `threshold` (`critical`, `high`, `medium`, `low`).
 // trace:STORY-3120 | ai:codex
 pub fn findings_exceeding_threshold<'a>(
@@ -1710,13 +2000,1313 @@ pub fn findings_exceeding_threshold<'a>(
     })?;
     Ok(findings
         .iter()
-        .filter(|f| severity_rank(&f.severity).unwrap_or(4) >= min_rank)
+        .filter(|f| effective_severity_rank(f) >= min_rank)
         .collect())
+}
+
+/// A Pass-1 candidate finding that was dismissed/refuted by the Pass-2 Challenger or folded
+/// during cross-batch consolidation.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DismissedReviewFinding {
+    pub finding: RawReviewFinding,
+    pub dismissal_reason: String,
+}
+
+/// Comprehensive telemetry record for a single `aida review prepare` execution.
+/// Stored in `.aida/review-telemetry/reviews.jsonl` (and embedded in SARIF 2.1.0
+/// `runs[0].properties.aidaTelemetry`) for A/B testing, latency/cost analysis,
+/// and false-positive tracking. Contains IDs, counts, and timings only — never file
+/// contents, secrets, or raw finding messages.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReviewTelemetryRecord {
+    pub review_id: String,
+    pub timestamp: String,
+    pub ab_arm: String,
+    pub mode: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pr_number: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub head_ref: Option<String>,
+    pub inventory_sha256: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub linked_specs: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub detected_author_agents: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finder_agent: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finder_model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finder_effort: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenger_agent: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenger_model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenger_effort: Option<String>,
+    pub reviewable_files: usize,
+    pub excluded_files: usize,
+    pub batch_count: usize,
+    pub total_added_lines: usize,
+    pub total_removed_lines: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub active_playbooks: Vec<String>,
+    pub prepare_elapsed_ms: u64,
+    pub finder_elapsed_ms: u64,
+    pub challenger_elapsed_ms: u64,
+    pub verify_elapsed_ms: u64,
+    pub total_elapsed_ms: u64,
+    pub finder_prompt_bytes: usize,
+    pub finder_response_bytes: usize,
+    pub challenger_prompt_bytes: usize,
+    pub challenger_response_bytes: usize,
+    pub estimated_input_tokens: usize,
+    pub estimated_output_tokens: usize,
+    pub estimated_cost_usd: f64,
+    pub pass1_candidate_findings: usize,
+    pub confirmed_findings: usize,
+    pub dismissed_findings: usize,
+    pub false_positive_suppression_pct: u8,
+    pub critical_count: usize,
+    pub high_count: usize,
+    pub medium_count: usize,
+    pub low_count: usize,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub counts_by_category: BTreeMap<String, usize>,
+    pub exact_anchor_count: usize,
+    pub shifted_anchor_count: usize,
+    pub unanchored_count: usize,
+    pub exact_anchor_rate_pct: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coverage_rate_pct: Option<u8>,
+    pub gate_failed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sarif_archive_path: Option<String>,
+    #[serde(default)]
+    pub severity_weighted_score: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub addressed_findings: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub addressed_rate_pct: Option<u8>,
+}
+
+/// One external caller or callee edge discovered in the operator's trusted CodeGraph index.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CodegraphCrossFileEdge {
+    pub file_path: String,
+    pub symbol_name: String,
+    pub symbol_kind: String,
+    pub line: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
+    pub is_untouched_in_diff: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body_snippet: Option<String>,
+}
+
+/// CodeGraph impact analysis for a single modified function, method, struct, trait, or enum.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CodegraphTouchedSymbol {
+    pub file_path: String,
+    pub name: String,
+    pub kind: String,
+    pub start_line: usize,
+    pub end_line: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signature: Option<String>,
+    pub total_external_callers: usize,
+    pub untouched_external_callers: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sample_callers: Vec<CodegraphCrossFileEdge>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sample_callees: Vec<CodegraphCrossFileEdge>,
+}
+
+/// File-level fan-in hub statistics from the trusted CodeGraph index.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CodegraphFileFanIn {
+    pub file_path: String,
+    pub distinct_caller_files: usize,
+    pub inbound_edges: usize,
+    pub is_high_fan_in_hub: bool,
+}
+
+/// Complete CodeGraph AST blast-radius & cross-file caller/callee enrichment report
+/// attached to `aida review prepare` when a trusted CodeGraph index is available.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CodegraphReviewContext {
+    pub index_path: String,
+    pub total_touched_symbols: usize,
+    pub total_untouched_external_callers: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub file_fan_in: Vec<CodegraphFileFanIn>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub touched_symbols: Vec<CodegraphTouchedSymbol>,
+}
+
+/// Parse unified diff (`@@ -old_start,old_len +new_start,new_len @@`) headers and return
+/// 1-based inclusive `(start_line, end_line)` spans in the new/target file.
+// trace:STORY-3120 | ai:antigravity
+pub fn parse_unified_diff_new_line_ranges(patch: &str) -> Vec<(usize, usize)> {
+    let mut ranges = Vec::new();
+    for line in patch.lines() {
+        if !line.starts_with("@@") {
+            continue;
+        }
+        let Some(plus_idx) = line.find('+') else {
+            continue;
+        };
+        let after_plus = &line[plus_idx + 1..];
+        let token = after_plus.split_whitespace().next().unwrap_or("");
+        let (start_str, count_str) = match token.split_once(',') {
+            Some((s, c)) => (s, Some(c)),
+            None => (token, None),
+        };
+        let Ok(start) = start_str.parse::<usize>() else {
+            continue;
+        };
+        let count = count_str.and_then(|c| c.parse::<usize>().ok()).unwrap_or(1);
+        if start == 0 && count == 0 {
+            continue;
+        }
+        let s = start.max(1);
+        let e = if count <= 1 { s } else { s + count - 1 };
+        ranges.push((s, e));
+    }
+    ranges
+}
+
+fn cg_longest_backtick_run(text: &str) -> usize {
+    let mut run = 0;
+    text.chars()
+        .map(|c| {
+            run = if c == '`' { run + 1 } else { 0 };
+            run
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+fn cg_code_span(text: &str) -> String {
+    let flat: String = text
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
+    let ticks = "`".repeat(cg_longest_backtick_run(&flat) + 1);
+    format!("{ticks} {flat} {ticks}")
+}
+
+fn cg_fenced_block(indent: &str, text: &str) -> String {
+    let fence = "`".repeat(cg_longest_backtick_run(text).max(2) + 1);
+    let mut out = format!("{indent}{fence}text\n");
+    for line in text.replace('\r', "").lines() {
+        out.push_str(indent);
+        out.push_str(line);
+        out.push('\n');
+    }
+    out.push_str(indent);
+    out.push_str(&fence);
+    out.push('\n');
+    out
+}
+
+/// Format the CodeGraph cross-file caller/callee impact section for a specific batch of files
+/// (or all files when `filter_files` is `None`). Every symbol name, path, signature, and
+/// body snippet is code-spanned or fenced inert so untrusted identifier strings cannot inject
+/// Markdown or HTML.
+// trace:STORY-3120 | ai:antigravity
+pub fn format_codegraph_batch_context_markdown(
+    cg: &CodegraphReviewContext,
+    filter_files: Option<&[String]>,
+) -> String {
+    let matches_file = |path: &str| match filter_files {
+        Some(list) => list.iter().any(|f| f == path),
+        None => true,
+    };
+
+    let matching_hubs: Vec<&CodegraphFileFanIn> = cg
+        .file_fan_in
+        .iter()
+        .filter(|h| matches_file(&h.file_path) && h.distinct_caller_files > 0)
+        .collect();
+    let matching_syms: Vec<&CodegraphTouchedSymbol> = cg
+        .touched_symbols
+        .iter()
+        .filter(|s| matches_file(&s.file_path))
+        .collect();
+
+    if matching_hubs.is_empty() && matching_syms.is_empty() {
+        return String::new();
+    }
+
+    let mut out = String::new();
+    out.push_str("## CodeGraph AST Blast-Radius & Cross-File Caller/Callee Context\n\n");
+    out.push_str("Use this deterministic AST dependency context from the trusted CodeGraph index to detect `contract-drift` and `incomplete-fix` across untouched callers, and to verify real callee signatures before flagging speculative false positives:\n\n");
+
+    if !matching_hubs.is_empty() {
+        out.push_str("### File-Level Inbound Fan-In\n");
+        for h in matching_hubs {
+            let hub_badge = if h.is_high_fan_in_hub {
+                " **[HIGH BLAST-RADIUS HUB]**"
+            } else {
+                ""
+            };
+            out.push_str(&format!(
+                "- {}: referenced by **{}** distinct caller file(s) ({} inbound AST edges){}\n",
+                cg_code_span(&h.file_path),
+                h.distinct_caller_files,
+                h.inbound_edges,
+                hub_badge
+            ));
+        }
+        out.push('\n');
+    }
+
+    if !matching_syms.is_empty() {
+        out.push_str("### Modified Symbols & Cross-File Call Graph\n");
+        for sym in matching_syms {
+            let sig_suffix = sym
+                .signature
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(|s| format!(" — {}", cg_code_span(s)))
+                .unwrap_or_default();
+            out.push_str(&format!(
+                "- **{}** ({} in {} lines {}-{}){}\n",
+                cg_code_span(&sym.name),
+                cg_code_span(&sym.kind),
+                cg_code_span(&sym.file_path),
+                sym.start_line,
+                sym.end_line,
+                sig_suffix
+            ));
+            if sym.total_external_callers > 0 {
+                out.push_str(&format!(
+                    "  - **Inbound External Callers**: {} total (**{} untouched in this diff**)\n",
+                    sym.total_external_callers, sym.untouched_external_callers
+                ));
+                for caller in &sym.sample_callers {
+                    let status = if caller.is_untouched_in_diff {
+                        "UNTOUCHED in diff"
+                    } else {
+                        "in diff"
+                    };
+                    out.push_str(&format!(
+                        "    - {} line {} in {} ({}) [{}]\n",
+                        cg_code_span(&caller.file_path),
+                        caller.line,
+                        cg_code_span(&caller.symbol_name),
+                        cg_code_span(&caller.symbol_kind),
+                        status
+                    ));
+                    if let Some(body) = caller
+                        .body_snippet
+                        .as_deref()
+                        .filter(|b| !b.trim().is_empty())
+                    {
+                        out.push_str(&cg_fenced_block("      ", body));
+                    }
+                }
+            }
+            if !sym.sample_callees.is_empty() {
+                out.push_str("  - **Outbound External Callees**:\n");
+                for callee in &sym.sample_callees {
+                    let callee_sig = callee
+                        .signature
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(|s| format!(": {}", cg_code_span(s)))
+                        .unwrap_or_default();
+                    out.push_str(&format!(
+                        "    - {} ({} line {}){}\n",
+                        cg_code_span(&callee.symbol_name),
+                        cg_code_span(&callee.file_path),
+                        callee.line,
+                        callee_sig
+                    ));
+                    if let Some(body) = callee
+                        .body_snippet
+                        .as_deref()
+                        .filter(|b| !b.trim().is_empty())
+                    {
+                        out.push_str(&cg_fenced_block("      ", body));
+                    }
+                }
+            }
+        }
+        out.push('\n');
+    }
+
+    out
+}
+
+/// Aggregated statistics for a single A/B experiment arm across recorded reviews.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReviewArmSummary {
+    pub ab_arm: String,
+    pub runs: usize,
+    pub avg_total_ms: u64,
+    pub avg_prepare_ms: u64,
+    pub avg_finder_ms: u64,
+    pub avg_challenger_ms: u64,
+    pub avg_input_tokens: usize,
+    pub avg_output_tokens: usize,
+    pub total_cost_usd: f64,
+    pub avg_cost_usd: f64,
+    pub total_pass1_candidates: usize,
+    pub total_confirmed_findings: usize,
+    pub total_dismissed_findings: usize,
+    pub overall_suppression_pct: u8,
+    pub avg_exact_anchor_rate_pct: u8,
+    pub avg_coverage_rate_pct: u8,
+    pub gate_failures: usize,
+    pub total_severity_weighted_score: usize,
+    pub avg_severity_weighted_score: f64,
+    pub total_addressed_findings: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overall_addressed_rate_pct: Option<u8>,
+    pub f05_score: f64,
+    pub f1_score: f64,
+    pub f2_score: f64,
+}
+
+/// Summary of a Pass-1 Finder -> Pass-2 Challenger adversarial review run.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AdversarialReviewSummary {
+    pub finder_agent: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finder_model: Option<String>,
+    pub challenger_agent: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenger_model: Option<String>,
+    pub candidate_findings: usize,
+    pub confirmed_findings: usize,
+    pub dismissed_findings: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub detected_author_agents: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dismissed_details: Vec<DismissedReviewFinding>,
+}
+
+/// Format a consolidated GitHub PR / GitLab MR Markdown review comment from the
+/// classified inventory, optional coverage report, linked spec `(spec_id, title)` list,
+/// and anchored findings.
+// trace:STORY-3120 | ai:antigravity
+pub fn format_forge_review_markdown(
+    mode: &str,
+    head_ref: Option<&str>,
+    inventory: &ClassifiedInventory,
+    coverage: Option<&CoverageVerificationReport>,
+    linked_specs: &[(String, String)],
+    findings: &[RawReviewFinding],
+) -> String {
+    format_forge_review_markdown_with_adversarial(
+        mode,
+        head_ref,
+        inventory,
+        coverage,
+        linked_specs,
+        findings,
+        None,
+    )
+}
+
+/// Format a GitHub PR / GitLab MR Markdown review comment with optional adversarial
+/// Finder -> Challenger verification summary.
+// trace:STORY-3120 | ai:antigravity
+pub fn format_forge_review_markdown_with_adversarial(
+    mode: &str,
+    head_ref: Option<&str>,
+    inventory: &ClassifiedInventory,
+    coverage: Option<&CoverageVerificationReport>,
+    linked_specs: &[(String, String)],
+    findings: &[RawReviewFinding],
+    adversarial: Option<&AdversarialReviewSummary>,
+) -> String {
+    let mut out = String::new();
+    out.push_str("## AIDA Deterministic Code Review\n\n");
+
+    let head_short = head_ref
+        .map(|h| if h.len() > 12 { &h[..12] } else { h })
+        .unwrap_or("workspace");
+    let inv_short = if inventory.inventory_sha256.len() > 12 {
+        &inventory.inventory_sha256[..12]
+    } else {
+        &inventory.inventory_sha256
+    };
+
+    out.push_str(&format!(
+        "- **Mode**: `{mode}` | **Head**: `{head_short}` | **Inventory SHA-256**: `{inv_short}`\n"
+    ));
+    out.push_str(&format!(
+        "- **Reviewable files**: {} | **Excluded files**: {}\n",
+        inventory.reviewable_files.len(),
+        inventory.excluded_files.len()
+    ));
+
+    if let Some(cov) = coverage {
+        let status_label = if cov.passed { "PASSED" } else { "INCOMPLETE" };
+        out.push_str(&format!(
+            "- **File coverage**: **{status_label}** ({}% — {} reviewed, {} skipped of {})\n",
+            cov.coverage_rate_pct, cov.reviewed_count, cov.skipped_count, cov.total_reviewable
+        ));
+    }
+
+    if let Some(adv) = adversarial {
+        let finder_label = match &adv.finder_model {
+            Some(m) => format!("`{}` (`{m}`)", adv.finder_agent),
+            None => format!("`{}`", adv.finder_agent),
+        };
+        let challenger_label = match &adv.challenger_model {
+            Some(m) => format!("`{}` (`{m}`)", adv.challenger_agent),
+            None => format!("`{}`", adv.challenger_agent),
+        };
+        out.push_str(&format!(
+            "- **Adversarial verification**: Finder {finder_label} → Challenger {challenger_label} — **{}** candidate(s) challenged → **{}** confirmed, **{}** dismissed as false positive(s)\n",
+            adv.candidate_findings, adv.confirmed_findings, adv.dismissed_findings
+        ));
+        if !adv.detected_author_agents.is_empty() {
+            let authors: Vec<String> = adv
+                .detected_author_agents
+                .iter()
+                .map(|a| format!("`{a}`"))
+                .collect();
+            out.push_str(&format!(
+                "- **Authorship separation**: Detected commit/trace author(s) {} → Reviewed by `{}`\n",
+                authors.join(", "),
+                adv.finder_agent
+            ));
+        }
+    }
+
+    if !linked_specs.is_empty() {
+        let specs_str: Vec<String> = linked_specs
+            .iter()
+            .map(|(id, title)| format!("`{id}` ({title})"))
+            .collect();
+        out.push_str(&format!(
+            "- **Linked AIDA specs**: {}\n",
+            specs_str.join(", ")
+        ));
+    }
+    out.push('\n');
+
+    if findings.is_empty() {
+        out.push_str("### Findings\n\nNo actionable defects reported.\n");
+        return out;
+    }
+
+    let mut crit_high = 0usize;
+    let mut medium = 0usize;
+    let mut low = 0usize;
+    for f in findings {
+        match f.severity.trim().to_ascii_lowercase().as_str() {
+            "critical" | "high" => crit_high += 1,
+            "medium" => medium += 1,
+            _ => low += 1,
+        }
+    }
+
+    out.push_str(&format!(
+        "### Findings ({} critical/high, {} medium, {} low)\n\n",
+        crit_high, medium, low
+    ));
+
+    for f in findings {
+        let loc = match (f.start_line, f.end_line) {
+            (Some(s), Some(e)) if s != e => format!("{}:{s}-{e}", f.path),
+            (Some(s), _) => format!("{}:{s}", f.path),
+            _ => f.path.clone(),
+        };
+        let sev = f.severity.trim().to_ascii_uppercase();
+        let cat = f.category.trim();
+        out.push_str(&format!(
+            "- **[{}] `{}`** (`{}`) — {}\n",
+            sev,
+            loc,
+            cat,
+            f.message.trim()
+        ));
+        if let Some(sugg) = f.suggestion_code.as_deref() {
+            if !sugg.trim().is_empty() {
+                out.push_str("  ```suggestion\n");
+                for line in sugg.trim_end().lines() {
+                    out.push_str("  ");
+                    out.push_str(line);
+                    out.push('\n');
+                }
+                out.push_str("  ```\n");
+            }
+        }
+    }
+
+    out
+}
+
+/// Convert confirmed and Pass-2 suppressed review findings plus optional review telemetry
+/// into a SARIF 2.1.0 JSON document, preserving `findings_to_sarif_json_with_suppressed`'s
+/// URI encoding, brace escaping, and suppression structure.
+// trace:STORY-3120 | ai:antigravity
+pub fn findings_to_sarif_json_with_telemetry(
+    findings: &[RawReviewFinding],
+    dismissed: &[DismissedReviewFinding],
+    telemetry: Option<&ReviewTelemetryRecord>,
+) -> serde_json::Value {
+    let suppressed: Vec<(RawReviewFinding, String)> = dismissed
+        .iter()
+        .map(|d| (d.finding.clone(), d.dismissal_reason.clone()))
+        .collect();
+    let mut doc = findings_to_sarif_json_with_suppressed(findings, &suppressed);
+    if let Some(results) = doc["runs"][0]["results"].as_array_mut() {
+        let all_rows = findings
+            .iter()
+            .map(|f| (f, false))
+            .chain(dismissed.iter().map(|d| (&d.finding, true)));
+        for (result_obj, (f, is_dismissed)) in results.iter_mut().zip(all_rows) {
+            let cat_clean = if f.category.trim().is_empty() {
+                "general"
+            } else {
+                f.category.trim()
+            };
+            let anchor_status = f.anchor_status.as_deref().unwrap_or("unanchored");
+            let mut props = serde_json::json!({
+                "category": cat_clean,
+                "severity": f.severity.trim().to_ascii_lowercase(),
+                "anchorStatus": anchor_status,
+                "disposition": if is_dismissed { "dismissed_by_challenger" } else { "confirmed" }
+            });
+            if let Some(existing) = f.existing_code.as_deref().filter(|s| !s.trim().is_empty()) {
+                props["existingCode"] = serde_json::Value::String(existing.to_string());
+            }
+            if let Some(suggestion) = f
+                .suggestion_code
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+            {
+                props["suggestionCode"] = serde_json::Value::String(suggestion.to_string());
+            }
+            result_obj["properties"] = props;
+        }
+    }
+    if let Some(t) = telemetry {
+        doc["runs"][0]["invocations"] = serde_json::json!([
+            {
+                "executionSuccessful": !t.gate_failed,
+                "properties": {
+                    "reviewId": t.review_id,
+                    "abArm": t.ab_arm,
+                    "prepareElapsedMs": t.prepare_elapsed_ms,
+                    "finderElapsedMs": t.finder_elapsed_ms,
+                    "challengerElapsedMs": t.challenger_elapsed_ms,
+                    "verifyElapsedMs": t.verify_elapsed_ms,
+                    "totalElapsedMs": t.total_elapsed_ms,
+                    "estimatedInputTokens": t.estimated_input_tokens,
+                    "estimatedOutputTokens": t.estimated_output_tokens,
+                    "estimatedCostUsd": t.estimated_cost_usd
+                }
+            }
+        ]);
+        doc["runs"][0]["properties"] = serde_json::json!({
+            "aidaTelemetry": t
+        });
+    }
+    doc
+}
+
+/// Estimate USD cost for a review invocation based on agent, model family,
+/// and input/output token counts.
+// trace:STORY-3120 | ai:antigravity
+pub fn estimate_review_cost_usd(
+    agent: Option<&str>,
+    model: Option<&str>,
+    input_tokens: usize,
+    output_tokens: usize,
+) -> f64 {
+    let (in_rate, out_rate) = crate::vendors::review_vendor_token_rates_per_1m(agent, model);
+    let raw = (input_tokens as f64 / 1_000_000.0) * in_rate
+        + (output_tokens as f64 / 1_000_000.0) * out_rate;
+    (raw * 100_000.0).round() / 100_000.0
+}
+
+/// Resolve the A/B experiment arm label and whether `--adversarial` Pass 2 should run.
+// trace:STORY-3120 | ai:antigravity
+pub fn resolve_ab_arm_assignment(
+    requested_arm: Option<&str>,
+    pr_number: Option<u64>,
+    head_ref: Option<&str>,
+    inventory_sha256: &str,
+    run_review: bool,
+    explicit_adversarial: bool,
+) -> (String, bool) {
+    let cleaned = requested_arm.map(str::trim).filter(|s| !s.is_empty());
+    if !run_review {
+        return (
+            cleaned.unwrap_or("prepare-only").to_string(),
+            explicit_adversarial,
+        );
+    }
+    if let Some(arm) = cleaned {
+        if arm.eq_ignore_ascii_case("auto") {
+            if explicit_adversarial {
+                return ("ab-adversarial".to_string(), true);
+            }
+            let bucket_is_odd = if let Some(pr) = pr_number {
+                pr % 2 == 1
+            } else {
+                let seed = head_ref
+                    .filter(|h| !h.is_empty())
+                    .unwrap_or(inventory_sha256);
+                seed.bytes().next().unwrap_or(0) % 2 == 1
+            };
+            return if bucket_is_odd {
+                ("ab-adversarial".to_string(), true)
+            } else {
+                ("ab-single-pass".to_string(), false)
+            };
+        }
+        // Only the exact adversarial arm names turn on Pass 2; a label that merely
+        // contains the word (e.g. `non-adversarial`) does not.
+        // trace:TASK-3616 | ai:claude
+        let named_adversarial = ["adversarial", "ab-adversarial"]
+            .iter()
+            .any(|name| arm.eq_ignore_ascii_case(name));
+        let adv = explicit_adversarial || named_adversarial;
+        return (arm.to_string(), adv);
+    }
+    if explicit_adversarial {
+        ("adversarial".to_string(), true)
+    } else {
+        ("single-pass".to_string(), false)
+    }
+}
+
+/// Compute ReviewBench-aligned severity-weighted defect signal (`10*critical + 5*high + 2*medium + 1*low`).
+// trace:STORY-3120 | ai:antigravity
+pub fn compute_severity_weighted_score(
+    critical: usize,
+    high: usize,
+    medium: usize,
+    low: usize,
+) -> usize {
+    critical * 10 + high * 5 + medium * 2 + low
+}
+
+/// Compute the generalized F_beta score (`beta = 0.5` for precision-weighted, `beta = 1.0` for F1,
+/// `beta = 2.0` for recall-weighted) given `precision` and `recall` in `[0.0, 1.0]`.
+// trace:STORY-3120 | ai:antigravity
+pub fn compute_f_beta_score(precision: f64, recall: f64, beta: f64) -> f64 {
+    let p = precision.clamp(0.0, 1.0);
+    let r = recall.clamp(0.0, 1.0);
+    if p <= 0.0 || r <= 0.0 {
+        return 0.0;
+    }
+    let b2 = beta * beta;
+    let denom = b2 * p + r;
+    if denom <= 0.0 {
+        return 0.0;
+    }
+    let raw = (1.0 + b2) * (p * r) / denom;
+    (raw * 10_000.0).round() / 10_000.0
+}
+
+/// Evaluate how many snippet-bearing confirmed findings have been addressed in the current file
+/// contents returned by `read_current_file`. Returns `(addressed_count, evaluable_count, addressed_rate_pct)`.
+// trace:STORY-3120 | ai:antigravity
+pub fn compute_addressed_findings_with<F>(
+    findings: &[RawReviewFinding],
+    mut read_current_file: F,
+) -> (usize, usize, Option<u8>)
+where
+    F: FnMut(&str) -> Option<String>,
+{
+    let mut addressed = 0usize;
+    let mut evaluable = 0usize;
+
+    for f in findings {
+        let Some(existing) = f.existing_code.as_deref() else {
+            continue;
+        };
+        let trimmed_existing = existing.trim();
+        if trimmed_existing.is_empty() {
+            continue;
+        }
+        match read_current_file(&f.path) {
+            Some(current_body) => {
+                evaluable += 1;
+                let still_has_defect =
+                    anchor_snippet_lines(&current_body, trimmed_existing, f.start_line).is_some();
+                if !still_has_defect {
+                    addressed += 1;
+                } else if let Some(sugg) = f.suggestion_code.as_deref() {
+                    let trimmed_sugg = sugg.trim();
+                    if !trimmed_sugg.is_empty()
+                        && trimmed_sugg != trimmed_existing
+                        && anchor_snippet_lines(&current_body, trimmed_sugg, f.start_line).is_some()
+                    {
+                        addressed += 1;
+                    }
+                }
+            }
+            None => continue,
+        }
+    }
+
+    let rate = if evaluable > 0 {
+        Some(((addressed * 100) / evaluable).min(100) as u8)
+    } else {
+        None
+    };
+    (addressed, evaluable, rate)
+}
+
+/// Extract confirmed `RawReviewFinding` entries from a SARIF 2.1.0 JSON document so
+/// `--telemetry-report` can compute live Online Addressed Rate against current repository files.
+// trace:STORY-3120 | ai:antigravity
+pub fn extract_confirmed_findings_from_sarif(sarif: &serde_json::Value) -> Vec<RawReviewFinding> {
+    let mut out = Vec::new();
+    let Some(results) = sarif
+        .get("runs")
+        .and_then(|r| r.get(0))
+        .and_then(|r0| r0.get("results"))
+        .and_then(|res| res.as_array())
+    else {
+        return out;
+    };
+
+    for item in results {
+        if item
+            .get("suppressions")
+            .and_then(|s| s.as_array())
+            .map(|a| !a.is_empty())
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let props = item.get("properties");
+        if props
+            .and_then(|p| p.get("disposition"))
+            .and_then(|d| d.as_str())
+            == Some("dismissed_by_challenger")
+        {
+            continue;
+        }
+        let path = item
+            .get("locations")
+            .and_then(|l| l.get(0))
+            .and_then(|l0| l0.get("physicalLocation"))
+            .and_then(|pl| pl.get("artifactLocation"))
+            .and_then(|al| al.get("uri"))
+            .and_then(|u| u.as_str())
+            .unwrap_or("")
+            .to_string();
+        if path.is_empty() {
+            continue;
+        }
+        let region = item
+            .get("locations")
+            .and_then(|l| l.get(0))
+            .and_then(|l0| l0.get("physicalLocation"))
+            .and_then(|pl| pl.get("region"));
+        let start_line = region
+            .and_then(|r| r.get("startLine"))
+            .and_then(|v| v.as_u64())
+            .map(|v| v as usize);
+        let end_line = region
+            .and_then(|r| r.get("endLine"))
+            .and_then(|v| v.as_u64())
+            .map(|v| v as usize);
+        let category = props
+            .and_then(|p| p.get("category"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("general")
+            .to_string();
+        let severity = props
+            .and_then(|p| p.get("severity"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("medium")
+            .to_string();
+        let anchor_status = props
+            .and_then(|p| p.get("anchorStatus"))
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let existing_code = props
+            .and_then(|p| p.get("existingCode"))
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let suggestion_code = props
+            .and_then(|p| p.get("suggestionCode"))
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let message = item
+            .get("message")
+            .and_then(|m| m.get("text"))
+            .and_then(|t| t.as_str())
+            .unwrap_or("")
+            .to_string();
+
+        out.push(RawReviewFinding {
+            path,
+            severity,
+            category,
+            message,
+            existing_code,
+            suggestion_code,
+            start_line,
+            end_line,
+            resolved_span: match (start_line, end_line) {
+                (Some(s), Some(e)) => Some(AnchoredSpan {
+                    start_line: s,
+                    end_line: e,
+                    match_kind: anchor_status.clone().unwrap_or_else(|| "exact".to_string()),
+                }),
+                _ => None,
+            },
+            anchor_status,
+        });
+    }
+    out
+}
+
+/// Aggregate a slice of `ReviewTelemetryRecord` entries by `ab_arm` for A/B comparison.
+// trace:STORY-3120 | ai:antigravity
+pub fn summarize_review_telemetry_by_arm(
+    records: &[ReviewTelemetryRecord],
+) -> Vec<ReviewArmSummary> {
+    let mut grouped: BTreeMap<String, Vec<&ReviewTelemetryRecord>> = BTreeMap::new();
+    for r in records {
+        grouped.entry(r.ab_arm.clone()).or_default().push(r);
+    }
+
+    let mut summaries = Vec::with_capacity(grouped.len());
+    for (arm, rows) in grouped {
+        let n = rows.len();
+        if n == 0 {
+            continue;
+        }
+        let sum_total_ms: u64 = rows.iter().map(|r| r.total_elapsed_ms).sum();
+        let sum_prepare_ms: u64 = rows.iter().map(|r| r.prepare_elapsed_ms).sum();
+        let sum_finder_ms: u64 = rows.iter().map(|r| r.finder_elapsed_ms).sum();
+        let sum_challenger_ms: u64 = rows.iter().map(|r| r.challenger_elapsed_ms).sum();
+        let sum_in_tok: usize = rows.iter().map(|r| r.estimated_input_tokens).sum();
+        let sum_out_tok: usize = rows.iter().map(|r| r.estimated_output_tokens).sum();
+        let total_cost: f64 = rows.iter().map(|r| r.estimated_cost_usd).sum();
+        let total_candidates: usize = rows.iter().map(|r| r.pass1_candidate_findings).sum();
+        let total_confirmed: usize = rows.iter().map(|r| r.confirmed_findings).sum();
+        let total_dismissed: usize = rows.iter().map(|r| r.dismissed_findings).sum();
+        let overall_suppression_pct = if total_candidates > 0 {
+            ((total_dismissed * 100) / total_candidates).min(100) as u8
+        } else {
+            0
+        };
+        let sum_anchor_pct: usize = rows.iter().map(|r| r.exact_anchor_rate_pct as usize).sum();
+        let avg_exact_anchor_rate_pct = (sum_anchor_pct / n) as u8;
+        let mut cov_sum = 0usize;
+        let mut cov_cnt = 0usize;
+        for r in &rows {
+            if let Some(c) = r.coverage_rate_pct {
+                cov_sum += c as usize;
+                cov_cnt += 1;
+            }
+        }
+        let avg_cov = if cov_cnt > 0 {
+            (cov_sum / cov_cnt) as u8
+        } else {
+            100
+        };
+        let gate_failures = rows.iter().filter(|r| r.gate_failed).count();
+
+        let total_severity_weighted_score: usize = rows
+            .iter()
+            .map(|r| {
+                if r.severity_weighted_score > 0 {
+                    r.severity_weighted_score
+                } else {
+                    compute_severity_weighted_score(
+                        r.critical_count,
+                        r.high_count,
+                        r.medium_count,
+                        r.low_count,
+                    )
+                }
+            })
+            .sum();
+        let avg_severity_weighted_score =
+            ((total_severity_weighted_score as f64 / (n as f64)) * 100.0).round() / 100.0;
+
+        let total_addressed_findings: usize =
+            rows.iter().filter_map(|r| r.addressed_findings).sum();
+        let mut addressed_pct_sum = 0usize;
+        let mut addressed_pct_cnt = 0usize;
+        for r in &rows {
+            if let Some(pct) = r.addressed_rate_pct {
+                addressed_pct_sum += pct as usize;
+                addressed_pct_cnt += 1;
+            }
+        }
+        let overall_addressed_rate_pct = if addressed_pct_cnt > 0 {
+            Some((addressed_pct_sum / addressed_pct_cnt).min(100) as u8)
+        } else {
+            None
+        };
+
+        let precision_proxy = match overall_addressed_rate_pct {
+            Some(pct) if pct > 0 => (pct as f64) / 100.0,
+            _ => (avg_exact_anchor_rate_pct as f64) / 100.0,
+        };
+        let recall_proxy = (avg_cov as f64) / 100.0;
+        let f05_score = compute_f_beta_score(precision_proxy, recall_proxy, 0.5);
+        let f1_score = compute_f_beta_score(precision_proxy, recall_proxy, 1.0);
+        let f2_score = compute_f_beta_score(precision_proxy, recall_proxy, 2.0);
+
+        summaries.push(ReviewArmSummary {
+            ab_arm: arm,
+            runs: n,
+            avg_total_ms: sum_total_ms / (n as u64),
+            avg_prepare_ms: sum_prepare_ms / (n as u64),
+            avg_finder_ms: sum_finder_ms / (n as u64),
+            avg_challenger_ms: sum_challenger_ms / (n as u64),
+            avg_input_tokens: sum_in_tok / n,
+            avg_output_tokens: sum_out_tok / n,
+            total_cost_usd: (total_cost * 100_000.0).round() / 100_000.0,
+            avg_cost_usd: ((total_cost / (n as f64)) * 100_000.0).round() / 100_000.0,
+            total_pass1_candidates: total_candidates,
+            total_confirmed_findings: total_confirmed,
+            total_dismissed_findings: total_dismissed,
+            overall_suppression_pct,
+            avg_exact_anchor_rate_pct,
+            avg_coverage_rate_pct: avg_cov,
+            gate_failures,
+            total_severity_weighted_score,
+            avg_severity_weighted_score,
+            total_addressed_findings,
+            overall_addressed_rate_pct,
+            f05_score,
+            f1_score,
+            f2_score,
+        });
+    }
+    summaries
+}
+
+/// Format an A/B telemetry comparison report in Markdown from recorded review telemetry rows.
+// trace:STORY-3120 | ai:antigravity
+pub fn format_review_telemetry_report_markdown(records: &[ReviewTelemetryRecord]) -> String {
+    let mut out = String::new();
+    out.push_str("# AIDA Code Review Telemetry & A/B Comparison Report\n\n");
+    out.push_str(&format!(
+        "- **Total recorded review runs**: {}\n\n",
+        records.len()
+    ));
+    if records.is_empty() {
+        out.push_str(
+            "No review telemetry records found in `.aida/review-telemetry/reviews.jsonl`.\n",
+        );
+        return out;
+    }
+
+    let summaries = summarize_review_telemetry_by_arm(records);
+    out.push_str("## A/B Arm Summary\n\n");
+    out.push_str("| A/B Arm | Runs | Avg Total (ms) | Avg Finder / Challenger (ms) | Avg Tokens (in/out) | Avg Cost ($) | Candidates → Confirmed (Dismissed %) | Sev-Weighted Score | Addressed Rate | F0.5 / F1 / F2 | Exact Anchor % | Avg Coverage % |\n");
+    out.push_str("| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n");
+    for s in &summaries {
+        let addressed_str = match s.overall_addressed_rate_pct {
+            Some(pct) => format!("{pct}% ({})", s.total_addressed_findings),
+            None => "n/a".to_string(),
+        };
+        out.push_str(&format!(
+            "| {} | {} | {} ms | {} / {} ms | {} / {} | ${:.4} | {} → {} ({}% suppressed) | {:.1} (total {}) | {} | {:.2} / {:.2} / {:.2} | {}% | {}% |\n",
+            cg_code_span(&s.ab_arm),
+            s.runs,
+            s.avg_total_ms,
+            s.avg_finder_ms,
+            s.avg_challenger_ms,
+            s.avg_input_tokens,
+            s.avg_output_tokens,
+            s.avg_cost_usd,
+            s.total_pass1_candidates,
+            s.total_confirmed_findings,
+            s.overall_suppression_pct,
+            s.avg_severity_weighted_score,
+            s.total_severity_weighted_score,
+            addressed_str,
+            s.f05_score,
+            s.f1_score,
+            s.f2_score,
+            s.avg_exact_anchor_rate_pct,
+            s.avg_coverage_rate_pct
+        ));
+    }
+    out.push('\n');
+
+    let mut cat_totals: BTreeMap<String, usize> = BTreeMap::new();
+    for r in records {
+        for (cat, cnt) in &r.counts_by_category {
+            *cat_totals.entry(cat.clone()).or_insert(0) += cnt;
+        }
+    }
+    if !cat_totals.is_empty() {
+        out.push_str("## Confirmed Findings by Category (All Stored in SARIF 2.1.0)\n\n");
+        out.push_str("| Category (`aida.review.<category>`) | Confirmed Findings |\n");
+        out.push_str("| :--- | :---: |\n");
+        for (cat, cnt) in cat_totals {
+            out.push_str(&format!(
+                "| {} | {cnt} |\n",
+                cg_code_span(&format!("aida.review.{cat}"))
+            ));
+        }
+        out.push('\n');
+    }
+
+    out
+}
+
+/// Deterministically repair unescaped inner double quotes inside JSON string values.
+/// Callers always re-run `serde_json::from_str` on the output so ambiguous or malformed
+/// payloads fail closed.
+// trace:STORY-3120 | ai:antigravity
+pub fn sanitize_unescaped_json_inner_quotes(input: &str) -> String {
+    let chars: Vec<char> = input.chars().collect();
+    let mut out = String::with_capacity(input.len() + 16);
+    let mut in_string = false;
+    let mut escaped = false;
+
+    for i in 0..chars.len() {
+        let c = chars[i];
+        if in_string {
+            if escaped {
+                out.push(c);
+                escaped = false;
+                continue;
+            }
+            if c == '\\' {
+                out.push(c);
+                escaped = true;
+                continue;
+            }
+            if c == '"' {
+                let mut j = i + 1;
+                while j < chars.len() && chars[j].is_whitespace() {
+                    j += 1;
+                }
+                let is_closing = if j >= chars.len() {
+                    true
+                } else {
+                    matches!(chars[j], ':' | ',' | '}' | ']')
+                };
+                if is_closing {
+                    out.push('"');
+                    in_string = false;
+                } else {
+                    out.push('\\');
+                    out.push('"');
+                }
+                continue;
+            }
+            if c == '\n' {
+                out.push_str("\\n");
+                continue;
+            }
+            if c == '\r' {
+                out.push_str("\\r");
+                continue;
+            }
+            out.push(c);
+        } else {
+            if c == '"' {
+                in_string = true;
+            }
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Consolidate cross-batch duplicate findings (folding doc counterparts that share >= 2
+/// backticked identifiers into primary code findings, and deduplicating cross-batch code
+/// findings that share the same category and >= 3 backticked identifiers). The most severe
+/// member of each merge group stays primary, independent of input order.
+// trace:STORY-3120 | ai:antigravity
+pub fn consolidate_cross_batch_findings(
+    findings: Vec<RawReviewFinding>,
+) -> (Vec<RawReviewFinding>, Vec<DismissedReviewFinding>) {
+    if findings.len() <= 1 {
+        return (findings, Vec::new());
+    }
+
+    static BACKTICK_ID_RE: once_cell::sync::Lazy<Regex> = once_cell::sync::Lazy::new(|| {
+        Regex::new(r"`([A-Za-z_][A-Za-z0-9_]{3,63})`").expect("static backtick identifier regex")
+    });
+
+    let is_doc_path = |p: &str| {
+        let lower = p.to_ascii_lowercase();
+        lower.ends_with(".md")
+            || lower.ends_with(".mdx")
+            || lower.ends_with(".rst")
+            || lower.ends_with(".txt")
+            || lower.contains("changelog")
+            || lower.contains("readme")
+    };
+
+    let extract_ids = |msg: &str| -> BTreeSet<String> {
+        BACKTICK_ID_RE
+            .captures_iter(msg)
+            .filter_map(|c| c.get(1).map(|m| m.as_str().to_string()))
+            .collect()
+    };
+
+    // Visit findings most severe first, with a total tie-break, so every merge group keeps
+    // its most severe member as primary and the result does not depend on input order.
+    // Primaries are returned in their original input order.
+    // trace:TASK-3623 | ai:claude
+    let canonical = |a: &(usize, RawReviewFinding), b: &(usize, RawReviewFinding)| {
+        let (fa, fb) = (&a.1, &b.1);
+        effective_severity_rank(fb)
+            .cmp(&effective_severity_rank(fa))
+            .then_with(|| fa.path.cmp(&fb.path))
+            .then_with(|| fa.start_line.cmp(&fb.start_line))
+            .then_with(|| fa.end_line.cmp(&fb.end_line))
+            .then_with(|| fa.category.cmp(&fb.category))
+            .then_with(|| fa.message.cmp(&fb.message))
+            .then_with(|| fa.severity.cmp(&fb.severity))
+            .then_with(|| fa.existing_code.cmp(&fb.existing_code))
+            .then_with(|| fa.suggestion_code.cmp(&fb.suggestion_code))
+            .then_with(|| fa.resolved_span.cmp(&fb.resolved_span))
+            .then_with(|| fa.anchor_status.cmp(&fb.anchor_status))
+    };
+
+    let mut code_findings: Vec<(usize, RawReviewFinding)> = Vec::new();
+    let mut doc_findings: Vec<(usize, RawReviewFinding)> = Vec::new();
+    for (idx, f) in findings.into_iter().enumerate() {
+        if is_doc_path(&f.path) {
+            doc_findings.push((idx, f));
+        } else {
+            code_findings.push((idx, f));
+        }
+    }
+    code_findings.sort_by(canonical);
+    doc_findings.sort_by(canonical);
+
+    let mut deduped_code: Vec<(usize, RawReviewFinding)> = Vec::with_capacity(code_findings.len());
+    let mut folded_dismissed: Vec<DismissedReviewFinding> = Vec::new();
+
+    for (idx, f) in code_findings {
+        let f_ids = extract_ids(&f.message);
+        if let Some((_, existing)) = deduped_code.iter_mut().find(|(_, e)| {
+            let same_loc = e.path == f.path
+                && e.category == f.category
+                && e.start_line.is_some()
+                && e.start_line == f.start_line;
+            if same_loc {
+                return true;
+            }
+            if f_ids.len() >= 3 && e.category == f.category {
+                let e_ids = extract_ids(&e.message);
+                return f_ids.intersection(&e_ids).count() >= 3;
+            }
+            false
+        }) {
+            folded_dismissed.push(DismissedReviewFinding {
+                finding: f,
+                dismissal_reason: format!(
+                    "Consolidated cross-batch duplicate finding into `{}:{:?}`",
+                    existing.path, existing.start_line
+                ),
+            });
+        } else {
+            deduped_code.push((idx, f));
+        }
+    }
+
+    let code_ids: Vec<_> = deduped_code
+        .iter()
+        .map(|(_, f)| extract_ids(&f.message))
+        .collect();
+    for (doc_idx, doc_f) in doc_findings {
+        let doc_ids = extract_ids(&doc_f.message);
+        if let Some(index) = code_ids
+            .iter()
+            .position(|ids| doc_ids.intersection(ids).take(2).count() == 2)
+        {
+            let primary = &mut deduped_code[index].1;
+            // A more severe documentation counterpart lifts the primary, so the gate still
+            // sees its severity. trace:TASK-3623 | ai:claude
+            if effective_severity_rank(&doc_f) > effective_severity_rank(primary) {
+                primary.severity = doc_f.severity.clone();
+            }
+            let doc_loc = match doc_f.start_line {
+                Some(line) => format!("{}:{line}", doc_f.path),
+                None => doc_f.path.clone(),
+            };
+            primary.message = format!(
+                "{} (Also noted in `{doc_loc}`: {})",
+                primary.message.trim_end(),
+                doc_f.message.trim()
+            );
+            folded_dismissed.push(DismissedReviewFinding {
+                finding: doc_f,
+                dismissal_reason: format!(
+                    "Consolidated cross-batch documentation counterpart into primary code finding at `{}`",
+                    primary.path
+                ),
+            });
+        } else {
+            deduped_code.push((doc_idx, doc_f));
+        }
+    }
+
+    deduped_code.sort_by_key(|(idx, _)| *idx);
+    (
+        deduped_code.into_iter().map(|(_, f)| f).collect(),
+        folded_dismissed,
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-3616 | ai:claude
+    #[test]
+    fn ab_arm_adversarial_requires_exact_arm_name() {
+        let resolve = |arm: &str, explicit: bool| {
+            resolve_ab_arm_assignment(Some(arm), Some(7), None, "sha", true, explicit)
+        };
+        for arm in [
+            "non-adversarial",
+            "not-adversarial",
+            "adversarial-off",
+            "single-pass",
+        ] {
+            assert_eq!(resolve(arm, false), (arm.to_string(), false), "{arm}");
+            // An explicit --adversarial still runs Pass 2 under any label.
+            assert_eq!(resolve(arm, true), (arm.to_string(), true), "{arm}");
+        }
+        for arm in [
+            "adversarial",
+            "Adversarial",
+            "ab-adversarial",
+            "AB-ADVERSARIAL",
+        ] {
+            assert_eq!(resolve(arm, false), (arm.to_string(), true), "{arm}");
+        }
+        // Surrounding whitespace is trimmed before matching.
+        assert_eq!(
+            resolve("  adversarial ", false),
+            ("adversarial".to_string(), true)
+        );
+    }
 
     // trace:STORY-3120 | ai:codex
     #[test]
@@ -1814,6 +3404,27 @@ mod tests {
     }
 
     // trace:TASK-3872 | ai:codex
+    /// Raw path bytes survive the text form exactly, and distinct byte
+    /// strings never share one. trace:TASK-3869 | ai:claude
+    #[test]
+    fn t3869_path_text_form_is_lossless_and_injective() {
+        let cases: [&[u8]; 6] = [
+            b"caf\xe9.rs",
+            br"caf\xE9.rs",
+            br"a\\b",
+            "naïve.rs".as_bytes(),
+            b"\xff\\x",
+            b"",
+        ];
+        let encoded: BTreeSet<String> = cases.iter().map(|c| encode_path(c)).collect();
+        assert_eq!(encoded.len(), cases.len());
+        for c in cases {
+            assert_eq!(decode_path(&encode_path(c)), c);
+        }
+        assert_eq!(encode_path(b"caf\xe9.rs"), r"caf\xE9.rs");
+        assert_eq!(encode_path("naïve.rs".as_bytes()), "naïve.rs");
+    }
+
     #[test]
     fn h2b_compiled_globs_bound_expansion() {
         let rules = [String::from("*{*,x}/FoO")];
@@ -1959,19 +3570,73 @@ mod tests {
         entries[0].additions = 3;
         let inv =
             classify_diff_inventory(&entries, &Default::default(), &[], 32, |_| false).unwrap();
-        assert_eq!(inv.excluded_files.len(), 1);
-        assert_eq!(inv.excluded_files[0].path, "large.rs");
+        assert_eq!(inv.unreviewed_files.len(), 1);
+        assert_eq!(inv.unreviewed_files[0].path, "large.rs");
         assert_eq!(
-            inv.excluded_files[0].reason,
+            inv.unreviewed_files[0].reason,
             "oversize: 36 estimated tokens > cap 32"
         );
         assert_eq!(
             verify_coverage_ledger(&inv, &CoverageLedger::default()).not_reviewable_by_batch,
-            inv.excluded_files
+            inv.unreviewed_files
         );
         let batches = bundle_review_batches(&inv.reviewable_files, 32, 2).unwrap();
         assert_eq!(batches.len(), 1);
         assert_eq!(batches[0].files, ["small.rs"]);
+    }
+
+    /// A file left out because it could not be reviewed (oversize, binary,
+    /// non-regular) is reviewable but NOT REVIEWED: it fails the pass and
+    /// counts in the coverage denominator. Policy exclusions do not.
+    // trace:BUG-2793 | ai:claude
+    #[test]
+    fn bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not() {
+        let mut entries = diff_entries(
+            &[
+                "big.rs",
+                "small.rs",
+                "logo.png",
+                "link",
+                "Cargo.lock",
+                "gone.rs",
+            ],
+            false,
+        );
+        entries[0].additions = 3; // 36 tokens > cap 32
+        entries[2].is_binary = true;
+        entries[3].non_regular = Some(NonRegularKind::Symlink);
+        entries[5].kind = FileChangeKind::Deleted;
+        let inv =
+            classify_diff_inventory(&entries, &Default::default(), &[], 32, |_| false).unwrap();
+        assert_eq!(inv.reviewable_files.len(), 1);
+        let reviewed = CoverageLedger {
+            files: vec![FileCoverageEntry {
+                path: "small.rs".into(),
+                status: FileCoverageStatus::Reviewed,
+                reason: None,
+            }],
+        };
+        let rep = verify_coverage_ledger(&inv, &reviewed);
+        assert!(!rep.passed);
+        let unreviewed: Vec<_> = rep
+            .not_reviewable_by_batch
+            .iter()
+            .map(|f| f.path.as_str())
+            .collect();
+        assert_eq!(unreviewed, ["big.rs", "link", "logo.png"]);
+        assert_eq!(rep.total_reviewable, 4);
+        assert_eq!(rep.reviewed_count, 1);
+        assert_eq!(rep.coverage_rate_pct, 25);
+
+        // Policy exclusions alone keep today's pass.
+        let policy = diff_entries(&["small.rs", "Cargo.lock", "vendor/x.rs"], false);
+        let inv =
+            classify_diff_inventory(&policy, &Default::default(), &[], 32, |_| false).unwrap();
+        assert_eq!(inv.excluded_files.len(), 2);
+        let rep = verify_coverage_ledger(&inv, &reviewed);
+        assert!(rep.passed, "{rep:?}");
+        assert!(rep.not_reviewable_by_batch.is_empty());
+        assert_eq!((rep.total_reviewable, rep.coverage_rate_pct), (1, 100));
     }
 
     #[test]
@@ -2494,6 +4159,7 @@ mod tests {
                     has_trace_comment: true,
                 },
             ],
+            unreviewed_files: Vec::new(),
             excluded_files: Vec::new(),
             inventory_sha256: "abc".to_string(),
         };
@@ -2729,5 +4395,526 @@ fn beta() {
             "{:?}",
             batches[0].label
         );
+    }
+
+    fn snippetless(path: &str, message: &str) -> RawReviewFinding {
+        RawReviewFinding {
+            path: path.into(),
+            severity: "medium".into(),
+            category: "bug".into(),
+            message: message.into(),
+            existing_code: None,
+            suggestion_code: None,
+            start_line: None,
+            end_line: None,
+            resolved_span: None,
+            anchor_status: None,
+        }
+    }
+
+    // trace:TASK-3618 | ai:claude
+    #[test]
+    fn snippetless_code_finding_without_a_real_match_stays_unlocated() {
+        let content = "#[derive(Debug)]\nstruct Foo;\n\nfn bar() {}\n";
+        let anchored = anchor_findings_with(
+            &[snippetless("src/lib.rs", "Error handling is missing here")],
+            |_| Some(content.to_string()),
+        );
+        let f = &anchored[0];
+        assert_eq!(f.anchor_status.as_deref(), Some("no_snippet"));
+        assert_eq!((f.start_line, f.end_line), (None, None));
+        assert!(f.resolved_span.is_none() && f.existing_code.is_none());
+
+        // A token absent from the file is not a match either.
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", content, "`missing_fn` is wrong"),
+            None
+        );
+        // A Markdown-looking path is required for the heading fallback;
+        // a `.txt` or extensionless path gets none.
+        assert_eq!(
+            infer_doc_or_omission_anchor("NOTES.txt", "# heading\n", "x"),
+            None
+        );
+    }
+
+    // trace:TASK-3618 | ai:claude
+    #[test]
+    fn snippetless_code_finding_with_a_real_match_is_anchored() {
+        let content = "#[derive(Debug)]\nstruct Foo;\n\nfn bar() {}\n";
+        let anchored = anchor_findings_with(
+            &[snippetless("src/lib.rs", "`bar` swallows the error")],
+            |_| Some(content.to_string()),
+        );
+        let f = &anchored[0];
+        assert_eq!(f.anchor_status.as_deref(), Some("inferred_doc"));
+        assert_eq!((f.start_line, f.end_line), (Some(4), Some(4)));
+        assert_eq!(f.existing_code.as_deref(), Some("fn bar() {}"));
+    }
+
+    // trace:TASK-3696 | ai:codex
+    #[test]
+    fn snippetless_identifier_matches_require_boundaries() {
+        let content = "// barrier\nlet foo_bar = 0;\nlet bar2 = 0;\nlet ébar = 0;";
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", content, "`bar`"),
+            None
+        );
+        for line in ["bar()", "bar = 0"] {
+            let content = format!("{content}\n{line}");
+            assert_eq!(
+                infer_doc_or_omission_anchor("src/lib.rs", &content, "`bar`"),
+                Some((5, 5, line.to_string()))
+            );
+        }
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", "fooxbar()\nfoo.bar()", "`foo.bar`"),
+            Some((2, 2, "foo.bar()".to_string()))
+        );
+    }
+
+    // trace:TASK-3696 | ai:codex
+    #[test]
+    fn snippetless_issue_reference_cannot_match_a_longer_number() {
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", "// #123", "#12"),
+            None
+        );
+        assert_eq!(
+            infer_doc_or_omission_anchor("src/lib.rs", "// #123\n// #12a", "#12"),
+            Some((2, 2, "// #12a".to_string()))
+        );
+    }
+
+    // trace:TASK-3618 | ai:claude
+    #[test]
+    fn snippetless_doc_finding_falls_back_to_first_heading_outside_fences() {
+        let content = "Intro text.\n\n```sh\n# not a heading\n```\n\n#hashtag\n## Install\n";
+        let anchored = anchor_findings_with(
+            &[snippetless(
+                "docs/Guide.MD",
+                "Missing a section on upgrades",
+            )],
+            |_| Some(content.to_string()),
+        );
+        let f = &anchored[0];
+        assert_eq!(f.anchor_status.as_deref(), Some("inferred_doc"));
+        assert_eq!(f.start_line, Some(8));
+        assert_eq!(f.existing_code.as_deref(), Some("## Install"));
+
+        // A Markdown file with no heading and no match stays unlocated.
+        assert_eq!(
+            infer_doc_or_omission_anchor("README.md", "plain text\n", "x"),
+            None
+        );
+    }
+
+    // trace:TASK-3689 | ai:codex
+    #[test]
+    fn snippetless_doc_finding_tracks_opening_fence() {
+        for (case, content, heading_line) in [
+            ("different marker", "```sh\n~~~\n# comment\n```\n# Title", 5),
+            (
+                "shorter marker run",
+                "````\n```\n# comment\n````\n# Title",
+                5,
+            ),
+            ("equal marker run", "~~~\n# comment\n~~~\n# Title", 4),
+            ("longer marker run", "```\n# comment\n```` \t\n# Title", 4),
+            ("closing suffix", "```\n```sh\n# comment\n```\n# Title", 5),
+            (
+                "inline code spans",
+                "```code```\n\n```more```\n\n# Title",
+                5,
+            ),
+        ] {
+            assert_eq!(
+                infer_doc_or_omission_anchor("README.md", content, "Missing a section"),
+                Some((heading_line, heading_line, "# Title".to_string())),
+                "{case}"
+            );
+        }
+        assert_eq!(
+            infer_doc_or_omission_anchor("README.md", "````\n```\n# comment", "Missing a section"),
+            None
+        );
+    }
+
+    // trace:TASK-4019 | ai:codex
+    #[test]
+    fn snippetless_doc_finding_limits_fence_indentation() {
+        for marker in ["```", "~~~"] {
+            for (indent, is_fence) in [("", true), ("   ", true), ("    ", false), (" \t", false)] {
+                let delimiter = format!("{indent}{marker}");
+                assert_eq!(
+                    first_markdown_heading(&[&delimiter, "# Inside", marker, "# Outside"]),
+                    Some(if is_fence { 3 } else { 1 }),
+                    "opening {delimiter:?}"
+                );
+                assert_eq!(
+                    first_markdown_heading(&[marker, &delimiter, "# After"]),
+                    if is_fence { Some(2) } else { None },
+                    "closing {delimiter:?}"
+                );
+            }
+        }
+    }
+    // trace:TASK-3695 | ai:codex
+    #[test]
+    fn first_markdown_heading_requires_zero_to_three_leading_spaces() {
+        for heading in ["# x", " # x", "  # x", "   # x"] {
+            assert_eq!(first_markdown_heading(&[heading]), Some(0), "{heading:?}");
+        }
+        for code in ["    # x", "     # x", "\t# x", "  \t# x", "\u{a0}# x"] {
+            assert_eq!(first_markdown_heading(&[code]), None, "{code:?}");
+        }
+        assert_eq!(
+            first_markdown_heading(&["    # x", "    code", "", "   # Title"]),
+            Some(3)
+        );
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn s7_s8_telemetry_f_beta_codegraph_and_consolidation() {
+        let mut contents = BTreeMap::new();
+        contents.insert(
+            "docs/guide.md".to_string(),
+            "# Title\n\n## Architecture\nDetails here.\n".to_string(),
+        );
+        let doc_finding = RawReviewFinding {
+            path: "docs/guide.md".into(),
+            severity: "medium".into(),
+            category: "documentation".into(),
+            message: "Missing section under `Architecture`".into(),
+            existing_code: None,
+            suggestion_code: None,
+            start_line: None,
+            end_line: None,
+            resolved_span: None,
+            anchor_status: None,
+        };
+        let anchored = anchor_findings_with(&[doc_finding], |p| contents.get(p).cloned());
+        assert_eq!(anchored[0].anchor_status.as_deref(), Some("inferred_doc"));
+        assert_eq!(anchored[0].start_line, Some(3));
+
+        let unescaped = r#"{"findings":[{"path":"src/a.rs","severity":"high","category":"bug","message":"Call "foo()" fails when x > 0"}]}"#;
+        let (parsed, cov) = parse_runner_findings_json(unescaped).unwrap();
+        assert_eq!(parsed.len(), 1);
+        assert!(cov.files.is_empty());
+        assert!(parse_runner_findings_json(r#"{"findings":[{"path":"src/a.rs""#).is_err());
+
+        let dismissed = vec![DismissedReviewFinding {
+            finding: anchored[0].clone(),
+            dismissal_reason: "false positive".into(),
+        }];
+        let sarif = findings_to_sarif_json_with_telemetry(&anchored, &dismissed, None);
+        let extracted = extract_confirmed_findings_from_sarif(&sarif);
+        assert_eq!(extracted.len(), 1);
+
+        assert_eq!(compute_f_beta_score(0.8, 0.8, 0.5), 0.8);
+        assert_eq!(compute_f_beta_score(0.0, 0.8, 0.5), 0.0);
+        assert_eq!(compute_severity_weighted_score(1, 2, 3, 4), 30);
+
+        let f_a = RawReviewFinding {
+            path: "src/lib.rs".into(),
+            severity: "medium".into(),
+            category: "bug".into(),
+            message: "Short msg".into(),
+            existing_code: Some("let x = 1;".into()),
+            suggestion_code: Some("let x = 2;".into()),
+            start_line: Some(10),
+            end_line: Some(10),
+            resolved_span: None,
+            anchor_status: Some("exact".into()),
+        };
+        let f_b = RawReviewFinding {
+            severity: "high".into(),
+            message: "Detailed explanation of the same defect".into(),
+            start_line: Some(10),
+            end_line: Some(10),
+            ..f_a.clone()
+        };
+        let (deduped, folded) = consolidate_cross_batch_findings(vec![f_b, f_a]);
+        assert_eq!(deduped.len(), 1);
+        assert_eq!(folded.len(), 1);
+        assert_eq!(deduped[0].severity, "high");
+
+        let (addressed, evaluable, rate) =
+            compute_addressed_findings_with(&deduped, |_| Some("let x = 2;\n".into()));
+        assert_eq!((addressed, evaluable, rate), (1, 1, Some(100)));
+
+        let diff = "@@ -10,2 +20,3 @@\n+a\n+b\n+c\n";
+        assert_eq!(parse_unified_diff_new_line_ranges(diff), vec![(20, 22)]);
+
+        let cg = CodegraphReviewContext {
+            index_path: ".codegraph/codegraph.db".into(),
+            total_touched_symbols: 1,
+            total_untouched_external_callers: 1,
+            file_fan_in: vec![CodegraphFileFanIn {
+                file_path: "src/lib.rs".into(),
+                distinct_caller_files: 7,
+                inbound_edges: 12,
+                is_high_fan_in_hub: true,
+            }],
+            touched_symbols: vec![CodegraphTouchedSymbol {
+                file_path: "src/lib.rs".into(),
+                name: "run`x".into(),
+                kind: "function".into(),
+                start_line: 1,
+                end_line: 5,
+                signature: Some("fn run()".into()),
+                total_external_callers: 1,
+                untouched_external_callers: 1,
+                sample_callers: vec![CodegraphCrossFileEdge {
+                    file_path: "src/main.rs".into(),
+                    symbol_name: "main".into(),
+                    symbol_kind: "function".into(),
+                    line: 10,
+                    signature: Some("fn main()".into()),
+                    is_untouched_in_diff: true,
+                    body_snippet: Some("fn main() {\n    run();\n}".into()),
+                }],
+                sample_callees: Vec::new(),
+            }],
+        };
+        let md = format_codegraph_batch_context_markdown(&cg, Some(&["src/lib.rs".to_string()]));
+        assert!(md.contains("CodeGraph"), "{md}");
+        assert!(md.contains("src/main.rs") && md.contains("line 10"), "{md}");
+
+        let reg = PlaybookRegistry::new(Vec::new()).unwrap();
+        let inv = classify_with_exclusions(
+            &[RawDiffEntry {
+                path: "src/lib.rs".into(),
+                old_path: None,
+                kind: FileChangeKind::Modified,
+                additions: 5,
+                deletions: 1,
+                patch_bytes: 120,
+                is_binary: false,
+                non_regular: None,
+            }],
+            &reg,
+            &[],
+            12_000,
+            |_| true,
+        );
+        let cov = verify_coverage_ledger(
+            &inv,
+            &CoverageLedger {
+                files: vec![FileCoverageEntry {
+                    path: "src/lib.rs".into(),
+                    status: FileCoverageStatus::Reviewed,
+                    reason: None,
+                }],
+            },
+        );
+        let forge_md = format_forge_review_markdown(
+            "pr",
+            Some("deadbeef123456"),
+            &inv,
+            Some(&cov),
+            &[("STORY-3120".into(), "Turnkey PR/MR Review".into())],
+            &deduped,
+        );
+        assert!(
+            forge_md.contains("## AIDA Deterministic Code Review"),
+            "{forge_md}"
+        );
+        assert!(
+            forge_md.contains("STORY-3120") && forge_md.contains("```suggestion"),
+            "{forge_md}"
+        );
+    }
+
+    // trace:TASK-3623 | ai:claude
+    #[test]
+    fn consolidate_keeps_higher_severity_primary_regardless_of_order() {
+        let base = RawReviewFinding {
+            path: "src/lib.rs".into(),
+            severity: "low".into(),
+            category: "bug".into(),
+            message: "Style nit on this line".into(),
+            existing_code: None,
+            suggestion_code: None,
+            start_line: Some(10),
+            end_line: Some(10),
+            resolved_span: None,
+            anchor_status: None,
+        };
+        let unknown = RawReviewFinding {
+            severity: "sev-unknown".into(),
+            ..base.clone()
+        };
+        let (kept, _) = consolidate_cross_batch_findings(vec![base.clone(), unknown.clone()]);
+        assert_eq!(kept, vec![unknown.clone()]);
+        assert_eq!(
+            findings_exceeding_threshold(&kept, "critical")
+                .unwrap()
+                .len(),
+            1
+        );
+
+        let anchored = RawReviewFinding {
+            resolved_span: Some(AnchoredSpan {
+                start_line: 30,
+                end_line: 30,
+                match_kind: "exact".into(),
+            }),
+            anchor_status: Some("exact".into()),
+            ..base.clone()
+        };
+        for other in [
+            RawReviewFinding {
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 40,
+                    end_line: 40,
+                    match_kind: "exact".into(),
+                }),
+                ..anchored.clone()
+            },
+            RawReviewFinding {
+                anchor_status: Some("trimmed_whitespace".into()),
+                ..anchored.clone()
+            },
+        ] {
+            for pair in [
+                vec![anchored.clone(), other.clone()],
+                vec![other.clone(), anchored.clone()],
+            ] {
+                let (kept, folded) = consolidate_cross_batch_findings(pair);
+                assert_eq!(kept, vec![anchored.clone()]);
+                assert_eq!(folded.len(), 1);
+                assert_eq!(folded[0].finding, other);
+            }
+        }
+        let code = RawReviewFinding {
+            message: "`alpha_fn` `beta_fn`".into(),
+            ..base.clone()
+        };
+        let doc = RawReviewFinding {
+            path: "guide.md".into(),
+            message: "`alpha_fn` `beta_fn` `gamma_fn` `delta_fn`".into(),
+            ..unknown
+        };
+        let independent = RawReviewFinding {
+            path: "api.md".into(),
+            severity: "medium".into(),
+            message: "`gamma_fn` `delta_fn`".into(),
+            ..base.clone()
+        };
+        let (kept, folded) = consolidate_cross_batch_findings(vec![
+            code,
+            independent.clone(),
+            doc.clone(),
+            independent.clone(),
+        ]);
+        assert_eq!(kept[0].severity, doc.severity);
+        assert_eq!(kept[1..], [independent.clone(), independent]);
+        assert_eq!(folded.len(), 1);
+        assert_eq!(folded[0].finding, doc);
+        let same_line_high = RawReviewFinding {
+            severity: "high".into(),
+            message: "Distinct overflow defect on this line".into(),
+            ..base.clone()
+        };
+        let ids_medium = RawReviewFinding {
+            path: "src/a.rs".into(),
+            severity: "medium".into(),
+            message: "`alpha_fn` calls `beta_fn` with `gamma_val`".into(),
+            start_line: Some(3),
+            end_line: Some(3),
+            ..base.clone()
+        };
+        let ids_critical = RawReviewFinding {
+            path: "src/b.rs".into(),
+            severity: "critical".into(),
+            message: "`alpha_fn` leaks `beta_fn` state into `gamma_val`".into(),
+            start_line: Some(40),
+            end_line: Some(40),
+            ..base.clone()
+        };
+        let doc_high = RawReviewFinding {
+            path: "docs/guide.md".into(),
+            severity: "high".into(),
+            message: "Docs for `delta_fn` and `epsilon_fn` are wrong".into(),
+            start_line: Some(1),
+            end_line: Some(1),
+            ..base.clone()
+        };
+        let code_low_for_doc = RawReviewFinding {
+            path: "src/c.rs".into(),
+            message: "`delta_fn` disagrees with `epsilon_fn`".into(),
+            start_line: Some(7),
+            end_line: Some(7),
+            ..base.clone()
+        };
+        let all = [
+            base,
+            same_line_high,
+            ids_medium,
+            ids_critical,
+            doc_high,
+            code_low_for_doc,
+        ];
+
+        let summarize = |input: Vec<RawReviewFinding>| {
+            let (kept, folded) = consolidate_cross_batch_findings(input);
+            let mut kept: Vec<(String, String, Option<usize>)> = kept
+                .into_iter()
+                .map(|f| (f.path, f.severity, f.start_line))
+                .collect();
+            kept.sort();
+            let mut folded: Vec<(String, String, Option<usize>)> = folded
+                .into_iter()
+                .map(|d| (d.finding.path, d.finding.severity, d.finding.start_line))
+                .collect();
+            folded.sort();
+            (kept, folded)
+        };
+
+        let expected_kept = vec![
+            ("src/b.rs".to_string(), "critical".to_string(), Some(40)),
+            ("src/c.rs".to_string(), "high".to_string(), Some(7)),
+            ("src/lib.rs".to_string(), "high".to_string(), Some(10)),
+        ];
+        let expected_folded = vec![
+            ("docs/guide.md".to_string(), "high".to_string(), Some(1)),
+            ("src/a.rs".to_string(), "medium".to_string(), Some(3)),
+            ("src/lib.rs".to_string(), "low".to_string(), Some(10)),
+        ];
+
+        // Every permutation of the input reports the same primaries and suppressions.
+        let n = all.len();
+        let mut order: Vec<usize> = (0..n).collect();
+        let mut c = vec![0usize; n];
+        let check = |order: &[usize]| {
+            let input: Vec<RawReviewFinding> = order.iter().map(|&i| all[i].clone()).collect();
+            let (kept, folded) = summarize(input);
+            assert_eq!(kept, expected_kept, "order {order:?}");
+            assert_eq!(folded, expected_folded, "order {order:?}");
+        };
+        check(&order);
+        let mut i = 0;
+        while i < n {
+            if c[i] < i {
+                if i % 2 == 0 {
+                    order.swap(0, i);
+                } else {
+                    order.swap(c[i], i);
+                }
+                check(&order);
+                c[i] += 1;
+                i = 0;
+            } else {
+                c[i] = 0;
+                i += 1;
+            }
+        }
+
+        // Reported primaries keep their input order.
+        let (kept, _) = consolidate_cross_batch_findings(all.to_vec());
+        let paths: Vec<&str> = kept.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(paths, vec!["src/lib.rs", "src/b.rs", "src/c.rs"]);
     }
 }

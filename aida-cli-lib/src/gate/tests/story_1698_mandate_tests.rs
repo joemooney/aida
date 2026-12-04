@@ -3736,6 +3736,30 @@ fn bug_2554_history_index_equals_the_full_walk_and_refreshes_incrementally() {
     std::fs::write(&index, b"{ not json").unwrap();
     bug_2554_assert_index_equals_full_walk(root, &bug_2554_ids(60));
     assert_eq!(take().first(), Some(&Refresh::Rebuild));
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::{fd::AsRawFd, unix::fs::symlink};
+        let mut bogus: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&index).unwrap()).unwrap();
+        bogus["versions"] = serde_json::json!({});
+        bogus["aliases"] = serde_json::json!({});
+        let (reader, writer) = std::io::pipe().unwrap();
+        serde_json::to_writer(writer, &bogus).unwrap();
+        std::fs::remove_file(&index).unwrap();
+        symlink(format!("/proc/self/fd/{}", reader.as_raw_fd()), &index).unwrap();
+        let aliases = store_history_alias_map(root, &["TASK-201".into()], false).unwrap();
+        assert_eq!(aliases.get("TASK-201"), Some(&vec!["TASK-1-101".into()]));
+    }
+    std::fs::remove_file(&index).unwrap();
+    let mut fifo = std::process::Command::new("mkfifo");
+    assert!(fifo.arg(&index).status().unwrap().success());
+    let (tx, rx) = std::sync::mpsc::channel();
+    let path = root.to_owned();
+    std::thread::spawn(move || {
+        tx.send(store_history_alias_map(&path, &["TASK-201".into()], false))
+    });
+    let result = rx.recv_timeout(std::time::Duration::from_secs(5));
+    assert_eq!(result.unwrap().unwrap()["TASK-201"], ["TASK-1-101"]);
     // It is never tracked: the store's own status stays clean.
     assert!(git_stdout(root, &["status", "--porcelain"])
         .trim()
@@ -4268,6 +4292,13 @@ fn story_2893_preview_matches_the_ship_cover_and_writes_no_gate_evidence() {
             "the ship records the sticky exclusion the preview left alone"
         );
     }
+}
+
+pub(crate) fn with_unreadable_mandate_config(check: impl FnOnce(&Path, &str)) {
+    let tmp = tempfile::tempdir().unwrap();
+    let (_ambient, head) = story_2893_preview_fixture(tmp.path(), false);
+    std::fs::create_dir_all(crate::test_home::test_home().join(".aida/config.toml")).unwrap();
+    story_2893_subject(|| check(tmp.path(), &head));
 }
 
 /// The preview's carry-over proof runs on a read-only site: it still proves a

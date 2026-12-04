@@ -146,6 +146,27 @@ pub(crate) fn mark_init_scaffold_committed() {
     INIT_SCAFFOLD_COMMITTED.store(true, Ordering::SeqCst);
 }
 
+/// Set when `aida init` left its scaffolding uncommitted and its printed
+/// `git add` hint already names the config, so the end-of-init refresh must
+/// not print a second, different commit instruction for the same file.
+// trace:TASK-3664 | ai:claude
+static INIT_SCAFFOLD_HINT_COVERS_CONFIG: AtomicBool = AtomicBool::new(false);
+
+// trace:TASK-3664 | ai:claude
+pub(crate) fn mark_init_scaffold_hint_covers_config() {
+    INIT_SCAFFOLD_HINT_COVERS_CONFIG.store(true, Ordering::SeqCst);
+}
+
+/// Whether the end-of-init refresh has nothing new to say: the scaffold hint
+/// already told the user to `git add` the config, and the file is still
+/// untracked, so that one `git add` stages whatever the refresh wrote too.
+/// Once the file is tracked (the user committed mid-run, or a later rerun),
+/// the refresh hint is real news again.
+// trace:TASK-3664 | ai:claude
+fn init_refresh_already_covered(hint_covers_config: bool, config_tracked: bool) -> bool {
+    hint_covers_config && !config_tracked
+}
+
 /// Mode for the end-of-init refresh: commit only when the operator already
 /// accepted (or the run auto-made) the scaffold commit.
 // trace:BUG-1938 | ai:claude
@@ -162,6 +183,13 @@ pub(crate) fn init_refresh_mode() -> CommitMode {
 /// never fails init.
 // trace:BUG-1938 | ai:claude
 pub(crate) fn finish_init_refresh(root: &Path, was_clean: Option<bool>) {
+    // trace:TASK-3664 | ai:claude
+    if init_refresh_already_covered(
+        INIT_SCAFFOLD_HINT_COVERS_CONFIG.load(Ordering::SeqCst),
+        config_is_tracked(root),
+    ) {
+        return;
+    }
     let outcome = finish_config_change(
         root,
         was_clean,
@@ -215,6 +243,15 @@ mod tests {
         // since another test may already have set it.
         mark_init_scaffold_committed();
         assert_eq!(init_refresh_mode(), CommitMode::Auto);
+    }
+
+    // trace:TASK-3664 | ai:claude
+    #[test]
+    fn refresh_hint_is_skipped_only_while_the_scaffold_hint_covers_an_untracked_config() {
+        assert!(init_refresh_already_covered(true, false));
+        assert!(!init_refresh_already_covered(true, true));
+        assert!(!init_refresh_already_covered(false, false));
+        assert!(!init_refresh_already_covered(false, true));
     }
 
     #[test]

@@ -1812,9 +1812,10 @@ pub(crate) const PARKED_PREV_RECORD: &str = "prev.promoted";
 // trace:STORY-1646 | ai:claude
 pub(crate) const PROMOTED_FILE: &str = ".promoted";
 
-/// What `commit_staged` records about a promotion. `aida dev status` uses it,
-/// not the `+dirty` in the version banner (which build.rs also sets for
-/// untracked files the gate allows), to decide whether to warn.
+/// What `commit_staged` records about a promotion. The banner's `+dirty`
+/// stamp describes tracked changes at build time. This record tells
+/// `aida dev status` whether the promotion used a gate override.
+// trace:TASK-3898 | ai:codex
 // trace:STORY-1646 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct PromotionMeta {
@@ -2729,9 +2730,8 @@ pub(crate) fn binary_sha_label(bin: &Path) -> Option<String> {
 
 /// Pure: what `aida dev status` should flag about the live / prev / built SHAs.
 ///
-/// `live_meta` is the live pair's `.promoted` record; when present it alone
-/// decides the dirty warning (the banner's `+dirty` also counts untracked
-/// files, which the gate allows). Without it, fall back to the banner.
+/// A live `.promoted` record decides whether to warn about an `--allow-dirty`
+/// promotion. Without that record, the banner can only report build-time dirt.
 pub(crate) fn live_status_notes(
     live: Option<&str>,
     live_meta: Option<&PromotionMeta>,
