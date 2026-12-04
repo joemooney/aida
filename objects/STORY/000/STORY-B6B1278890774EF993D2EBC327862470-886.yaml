@@ -1,0 +1,23 @@
+id: 01a24329-ce81-74c2-8a82-6dbf703a5d47
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-886
+title: 'Team Review Home Base: PR/MR inbox, isolated worktree runner, and conflict-free Git ref sync'
+description: |-
+  Provide a team-first Review Home Base in aida review ui and CLI:
+  1. Conflict-free Git metadata ref (default refs/aida/reviews, configurable fallback to orphan branch aida/reviews) storing immutable per-run SARIF files (reviews/<scope>/runs/<sha>-<run-id>.sarif) and immutable per-batch feedback JSONL files (reviews/<scope>/feedback/<ts>-<author>-<rand>.jsonl) via pure Git plumbing without polluting main or feature PR branches and with automatic fetch/merge-tree retry on concurrent pushes (zero merge conflicts).
+  2. PR/MR Home Base in aida review ui listing open GitHub PRs (via gh) and GitLab MRs (via glab) alongside local branches, with CI status, review freshness (not reviewed / current / stale), finding counts, and team feedback summary (approvals, votes, comments).
+  3. One-click isolated worktree review (POST /api/hub/review-pr) using an ephemeral detached worktree under <git-common-dir>/aida-review-worktrees/ so reviewing any PR/MR never disturbs the developer's active checkout or creates throwaway branches.
+  4. One-click Pull / Push Team Reviews in the UI and aida review sync [--push|--pull|--status] [--ref <REF>] [--remote <REMOTE>] on the CLI.
+status: InProgress
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-04T22:25:43.041527691Z
+modified_at: 2026-12-04T22:25:43.041527691Z
+req_type: Story
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: antigravity
