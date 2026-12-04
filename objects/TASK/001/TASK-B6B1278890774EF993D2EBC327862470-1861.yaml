@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: e3e19a80fa7650615ea7f23f48021dd97550aea9
 
   store_lock.rs:145–162, :264–283 and :381–429. Timeout reporting always opens and reads the sidecar on the same store filesystem, even when procfs could identify the live holder. A regular-file read can block on a stalled filesystem despite O_NONBLOCK. This inserts store I/O after both the mediated Busy deadline and the disk-pressure fail-fast deadline, where returning promptly matters most. Keep the bounded paths independent of synchronous store-side reads at expiry, and skip the fallback whenever live evidence is sufficient.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T02:23:23.547162948Z
-modified_at: 2026-12-04T15:30:50.889333942Z
+modified_at: 2026-12-04T15:31:46.134373022Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -117,6 +117,12 @@ comments:
   created_at: 2026-12-04T15:30:50.889330103Z
   modified_at: 2026-12-04T15:30:50.889330103Z
   session_id: 01a241a916da
+- id: 01a241ae-d478-7493-8791-7abbfa9bb9aa
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-04T15:31:46.424787897Z
+  modified_at: 2026-12-04T15:31:46.424787897Z
+  session_id: 01a241a916da
 history:
 - id: 01a23028-f7c6-7203-95f9-ab598e5b6b62
   author: joe
@@ -157,6 +163,14 @@ history:
   session_id: 01a24180d1e2
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a241ae-d478-7493-8791-7aac40472846
+  author: aida-orchestrator
+  timestamp: 2026-12-04T15:31:46.424784682Z
+  session_id: 01a241a916da
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: e3e19a80fa7650615ea7f23f48021dd97550aea9
@@ -166,3 +180,22 @@ filed_at:
   aida_build_sha: c0249497a19
   vendor: claude
   session: 01a22f64224e
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3723 — REQUEST CHANGES. Reviewed the complete landed diff on protected main 7b04ed9fccd9520a88d5c713fefc46d48ad3374b. Pinned landed tree d34531be21eff43a08c6e3d8101cff338b9cfd4e equals the tree of original head 2a943872fdb6b0fc53913328ba6095272f024326. The generated worksheet has no formal Acceptance or Verify section. The rows below use the requirement description and the implementer self-review's three criteria.
+
+    AC1 — Skip the recorded writer sidecar when procfs identifies the live holder. verified by the production branch at store_lock.rs:162–188 and the dangling-symlink assertion in `cargo test -p aida-core bug_2740_reused_pid_and_holder_change`; the implementer reported a passing targeted run.
+
+    AC2 — Keep the bounded Busy and disk-pressure fail-fast paths independent of synchronous store-side reads at expiry. unverified
+
+    AC3 — Keep an identity-checked, explicitly unconfirmed fallback when procfs has no matching holder and the wait has no deadline. verified by store_lock.rs:163–173 and :388–390, plus the empty-row, matching identity, reused PID, and changing-holder assertions in `cargo test -p aida-core bug_2740_reused_pid_and_holder_change`; the implementer reported a passing targeted run.
+
+    AC2 fails the source walk because synchronous diagnostic fstat can occur after an already-expired fail-fast deadline and before the mediated timer starts. The unchanged `cargo test -p aida-core bug_home_041_store_lock_wait_gives_up_at_the_fail_fast_deadline` checks a responsive single-store cache and does not exercise blocked fstat, a probe spanning refresh ticks, or concurrent probes on separate stores. Findings 2–5 are P2 follow-ups under the configured policy.
+
+    Exact-head CI at review time: FAST gates passed and FAST compile was pending. The FULL run 47363252909 was cancelled. Its aggregate Build (ubuntu-latest) failed because the required FULL result was cancelled; the failed log shows no product test assertion. The review decision rests on source evidence. No local build or tests were run.
+  recovery_hint: address the review findings, move TASK-3723 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-04T15:31:46.134373022Z
