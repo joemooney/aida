@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
 
   aida-cli-lib/src/admission_owner.rs tests: three new tests depend on sub-second scheduling margins and can fail on a loaded full-suite shard. bug2703_one_second_bound_acquires_a_holder_released_after_registration requires the whole acquisition inside a 1 s bound after a helper thread polls for the intent, sleeps 150 ms and drops the claim; bug2703_registration_wait_does_not_extend_the_bound relies on 300 ms and 500 ms windows around a 3 s deadline; bug2703_one_second_bound_refusal_names_the_current_holder shares the 1 s bound. The CI run at this head was the fast tier (test shards skipped), so none of these has run in CI yet. Widen the margins (a longer bound with the same proportions) or make the handoff event-driven.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T13:56:02.635426360Z
+modified_at: 2026-12-04T14:44:17.945878478Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -221,6 +221,27 @@ comments:
   modified_at: 2026-12-04T13:54:46.886820137Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24183-416c-7aa3-8dee-7759cd302584
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d7b559f9c47a62136f53bc4564f41cf379104508, the merge-base diff against origin/main, the native working-tree diff, and the three-way result against origin/main at 7b04ed9fccd9520a88d5c713fefc46d48ad3374b. The proposed main patch changes 42 lines in aida-cli-lib/src/admission_owner.rs. No untracked additions.
+
+    AC1: [evidence: behavioral-test] — The handoff, current-holder refusal and registration deadline fixtures at lines 1171, 1221 and 1664 passed 5/5 each (3 passed per run, 15 total). Cargo job IDs: j20261204T135731117-2-0, j20261204T135901793-4-0, j20261204T135902825-6-0, j20261204T135903856-8-0, j20261204T135904891-10-0.
+
+    AC2: [evidence: manual-inspection] — The patch applies cleanly to the pinned main file. Production text and BUG test names are identical. Assertion predicates and non-timing values are preserved. Checked the TOML wait values against the elapsed checks and bound text, the single intent and successive holder observations, and the ordering of serializer and holder release. The patch adds no code path that grants, denies or bypasses an admission check. The tests still use real time and may fail if a host stalls beyond the widened margins.
+
+    Formatting passed through cargo-fmt. The 51 CI guard tests passed in j20261204T135747311-2-0. The Cargo jobs used a 2400-second timeout. The runner uses its fixed policy for the fast gate.
+
+    The native lease resolves to a previously pushed branch, so fresh-main publication is a host gate. Use the pinned-main patch and draft PR body in the handoff. Strict independent review is required on the resulting head.
+
+    Fast gate j20261204T135926995-2-0 exited 0. The fast-tier source runner reported 48 gates passed. No required lane command timed out.
+
+    Host handoff files: /tmp/task-3211.1QYYUN/main.patch and /tmp/task-3211.1QYYUN/pr-body.md. Intended commit subject: [AI:codex] fix(admission): widen scheduling margins in bounded-wait tests (TASK-3211).
+  created_at: 2026-12-04T14:43:45.390658625Z
+  modified_at: 2026-12-04T14:43:45.390658625Z
+  session_id: 01a241567d04
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
   author: joe
@@ -319,6 +340,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24183-c31f-76a3-9e1e-e1e4ef3f20b8
+  author: joe
+  timestamp: 2026-12-04T14:44:43.935554612Z
+  session_id: 01a241567d04
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
@@ -328,3 +357,8 @@ filed_at:
   aida_build_sha: 29e77b85236
   vendor: claude
   session: 01a1fb77a5cf
+attention_reason:
+  category: blocked-dependency
+  detail: The brief requires a fresh branch from main. This native seat has read-only Git metadata and its host publication lane is bound to the previously pushed task-b6b1278890774ef993d2ebc327862470-1190 branch at d7b559f9c47a. The test-only edits are ready and left uncommitted. Formatting passed, each of the three named tests passed 5/5, all 51 CI guard tests passed, and make check-ci-fast exited 0. Host publication requires a new branch from main. The patch against pinned origin/main is /tmp/task-3211.1QYYUN/main.patch and the draft PR body is /tmp/task-3211.1QYYUN/pr-body.md. The new PR head requires independent strict review.
+  raised_by: implementer
+  raised_at: 2026-12-04T14:44:17.945878478Z
