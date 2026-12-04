@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T03:42:53.271969444Z
+modified_at: 2026-12-04T03:46:37.613103390Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -267,6 +267,21 @@ comments:
   modified_at: 2026-12-03T16:06:30.553375460Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23f29-c79c-7ca2-a4b0-eab5c533f01e
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: e03392f47d1 (merge-base range origin/main...HEAD), plus the uncommitted native-seat patch. No untracked additions.
+    AC1 [behavioral-test] The existing past-cap test covers selection and conflict refusal, but its verdict-writing callback leaves production launch unproven (F4).
+    AC2 [behavioral-test] The branch's stalled-review test covers the 59/60-minute boundary and exact-head lease suppression. The round does not change that test.
+    AC3 [behavioral-test] queue_cmd/work.rs now reads the exact setup receipt lease and checks scope and reviewer checkout head before proceeding (F3). review_watch.rs holds the existing local lock across the known RemoteHeld refusal and lease publication. The new bug2806_manual_entry_respects_a_known_remote_hold case covers a matching hold and a different head. AC3 remains partial because manual hub arbitration and interactive admission are missing (F1/F2).
+    AC4 [behavioral-test] The existing pickup fixture exercises failed metadata and lease publication in setup-only mode. The actual vendor-launch subprocess covering both orders is still due (F4).
+    Probe findings: exact lease IDs use the existing validated reader, including embedded-ID and nonregular-file refusals. Scope comparison retains existing case-insensitive matching. Exact checkout SHA comparison uses the full Git result from the same API used during publication. Missing IDs, unreadable leases, and scope/head mismatches refuse. Additional same-scope leases cannot win by timestamp. The watcher parent-process exemption and seat/grant checks are unchanged. The new local refusal requires a known same-head receipt. It does not confer launch authority. No existing test oracle changed in this patch.
+    Validation at comment time: git diff --check and rustfmt on the three changed files passed. The lane job runner refused cargo fmt. Focused tests j20261204T034130831-680255-0 and fast gate j20261204T034158519-683901-0 were submitted. No new PR head or CI evidence.
+    Punted F1, F2 and F4 because the shared reservation lifetime and production fixture exceed the 80-line pickup cap. F5-F8 are reserved for the advisor-directed product follow-up. Worktree retains the 54-line patch, with publication vetoed by the punt.
+  created_at: 2026-12-04T03:46:37.613103390Z
+  modified_at: 2026-12-04T03:46:37.613103390Z
+  session_id: 01a23f20b015
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
