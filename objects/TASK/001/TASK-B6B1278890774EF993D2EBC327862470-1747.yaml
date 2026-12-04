@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
 
   pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-04T05:17:17.713957597Z
+modified_at: 2026-12-04T05:34:15.981755877Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -335,6 +335,13 @@ comments:
   created_at: 2026-12-04T05:17:17.713957597Z
   modified_at: 2026-12-04T05:17:17.713957597Z
   session_id: 01a23f5ec4e6
+- id: 01a23f8b-cbad-7ca1-977b-f16760d26386
+  author: aida-publication-done
+  content: Implementer push bc9cda41ce17 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-04T05:34:15.981754807Z
+  modified_at: 2026-12-04T05:34:15.981754807Z
+  session_id: 01a23f5ec4e6
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
@@ -499,6 +506,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23f8b-cbad-7ca1-977b-f157f39b4f47
+  author: aida-publication-done
+  timestamp: 2026-12-04T05:34:15.981752889Z
+  session_id: 01a23f5ec4e6
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
