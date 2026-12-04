@@ -7,14 +7,6 @@
   for_role: reviewer
   added_by_machine: imac
 - user_id: claude-product-19
-  requirement_id: 01a236f0-63ec-7d63-869d-b13f95a94e51
-  position: 4000
-  added_by: claude-product-19
-  note: auto-queue retry reused canonical review story; covers 0 specs
-  added_at: 2026-12-04T04:04:46.467755607Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-product-19
   requirement_id: 01a231d4-298e-7bd3-b8f0-f88ac275cb7e
   position: 5000
   added_by: claude-product-19
@@ -68,5 +60,13 @@
   added_by: claude-product-19
   note: auto-queue retry reused canonical review story; covers 1 spec
   added_at: 2026-12-04T12:47:37.356033795Z
+  for_role: reviewer
+  added_by_machine: imac
+- user_id: claude-product-19
+  requirement_id: 01a236f0-63ec-7d63-869d-b13f95a94e51
+  position: 21000
+  added_by: claude-product-19
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-04T13:06:56.680079685Z
   for_role: reviewer
   added_by_machine: imac
