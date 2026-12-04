@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T20:08:13.867745458Z
+modified_at: 2026-12-04T20:09:04.176993350Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -428,6 +428,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3211 — PARTIAL. The generated worksheet lists one completing spec (origin ID TASK-b6b1278890774ef993d2ebc327862470-1190) with no formal Acceptance or Verify section. The coverage rows below come from its description, the advisor''s recorded rework criteria, and the claims made in the PR.. No triage reason was given.'
   created_at: 2026-12-04T20:08:13.867742983Z
   modified_at: 2026-12-04T20:08:13.867742983Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a242ac-b18d-7270-83b1-1bbbb8ddb8dd
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3211):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5985ce843e6c
+    Recorded: 2026-12-04T20:02:53.846785188+00:00
+    Findings:
+    1. TASK-3211 / BUG-2703 ac336622, aida-cli-lib/src/admission_owner.rs:1393-1412. The advisor required that “Widening must not weaken what the tests detect.” The one-second handoff fixture now releases the holder 50 ms after observing the intent, down from 150 ms on protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. Consider a regression that makes only the immediate post-registration attempt, then returns its busy result at expiry without polling again. If the ship thread is descheduled for 75 ms immediately after publishing the intent and the helper observes and releases it promptly, that sole attempt can acquire on the landed tree. At the same 75 ms offset on pinned main the holder is still present, so the sole attempt gets busy and the fixture fails. The assertion on poll_step cannot distinguish those cases. Keep the real one-second ship route and synchronize holder release with an observed busy post-registration attempt so success requires a further retry.
+    2. TASK-3211, aida-cli-lib/src/admission_owner.rs:1943-1946,1965,1978-1991. The task asks to “Widen the margins ... or make the handoff event-driven” because loaded shards can fail these fixtures. The landed registration test adds a new 250 ms real-time scheduling requirement to an unchanged production path. For example, let the waiter make its last busy attempt before the 18 s deadline, then resume 300 ms after its final sleep was due to finish. The holder remains in place until 19 s, the caller correctly returns the existing busy result and cleans up the intent, but the test rejects the 18.300 s measurement. On protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653, the same 300 ms wake-up delay relative to the original deadline still returns busy before the 500 ms holder release, and the fixture passes. The new intent evidence also relies on the holder thread being scheduled in time to see a transient file. If it is paused from serializer unlock at 16.2 s until just after cleanup at 18 s, the registration check fails even with an on-time return. Preserve detection of a 250 ms deadline extension with controlled time or direct evidence of the requested deadline, and capture publication on the writer side so observation does not depend on polling a transient file.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T20:09:03.629727348Z
+  modified_at: 2026-12-04T20:09:03.629727348Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
