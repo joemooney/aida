@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-04T04:33:33.245724191Z
+modified_at: 2026-12-04T04:34:20.040568340Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -921,6 +921,13 @@ comments:
   created_at: 2026-12-04T04:33:33.982173258Z
   modified_at: 2026-12-04T04:33:33.982173258Z
   session_id: 01a23f4bd90e
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f55-9d59-7931-a743-a6e37bd6b081
+  author: joe
+  content: 'ADVISOR RULING (12-04 04:33Z): the Joe-authorized FINAL round on #5039 (fa7c911d18, round 12 in the ledger) is REQUEST-CHANGES. (1) The new tests do not compile: bug_2804_ship_from_seat_tests.rs:97/:166 call the private seat_clone::rework_pin_ref (seat_clone.rs:2066), so the lane''s ''untested=false'' self-report was wrong; a lane-integrity issue to note. (2)-(4) The persisted rework-base pin design is unsound: check_staged subtracts every ancestor of the pin (ship_from_seat.rs:2611) and can skip seat-authored commits; a single saved base is overwritten on retarget (seat_clone.rs:3677); and the clean merge advances HEAD before the pin is written (:4400), so an interrupted write is unrecoverable. (5) No production-path test of pin cleanup and reuse. No more rounds. DEFERRED to Joe. Recommendation: stop patching per-transport. Record the launch base ONCE at seat creation, as immutable lease metadata, and validate trailers against origin/<base>..HEAD minus commits reachable from the recorded launch base, with one regression through pickup, rework and ship. Design sketch first, then a dell1 Claude lane. Meanwhile, integration lanes keep the hand-publish workaround.'
+  created_at: 2026-12-04T04:34:20.040568340Z
+  modified_at: 2026-12-04T04:34:20.040568340Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
