@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T02:23:23.547162948Z
-modified_at: 2026-12-04T14:41:58.528618102Z
+modified_at: 2026-12-04T14:50:50.805230424Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -30,6 +30,22 @@ comments:
   modified_at: 2026-12-04T14:31:34.380506553Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24189-ce52-7911-8d8a-4853bc2b5ebb
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7b04ed9fccd9520a88d5c713fefc46d48ad3374b. The merge-base diff is empty in the native lane. Reviewed the full working-tree diff and verified there are no untracked additions. The patch changes 150 lines.
+
+    AC1: [evidence: behavioral-test] aida-core/src/db/store_lock.rs:871 provides a refused symlink sidecar. Its real reader would fail the test if the live-holder path called it. The diagnostic still reports the live PID and start time.
+    AC2: [evidence: behavioral-test] aida-core/src/db/store_lock.rs:670 exercises the fail-fast refusal. The bounded Busy and disk-pressure return paths use procfs and lock metadata captured before the wait (store_lock.rs:350, :385, :414). Cache evidence is checked without joining the probe thread (store_lock.rs:269), including when the cache shares the store device.
+    AC3: [evidence: behavioral-test] store_lock.rs:871 also exercises the real fallback with empty procfs rows, rejects a reused start time, and preserves the holder-change diagnostic. The final targeted runner job j20261204T144833262-2-0 used AIDA_CARGO_TIMEOUT=2400 and returned 0 with 15 tests passed. Workspace formatting returned 0.
+
+    Probe 1: The existing device/inode parser and PID identity checks remain the comparison points. Probe 2: Sidecar JSON, refusal of symlinks, and operation-string validation are retained. Probe 3: Empty scans can use the fallback. Single and multiple procfs rows still undergo the same per-PID recheck. Probe 4: Checked a dangling symlink, a reused PID, and holder replacement between scans. Self-review made the asynchronous cache lookup read-only so a probe cannot migrate a legacy cache. Probe 5: The probe supplies refusal evidence only. Missing or stalled cache evidence cannot grant admission, and the actual flock still decides acquisition. The existing fail-fast refusal test passed and no tests were removed or ignored.
+
+    Residual risks: The fallback remains synchronous for ordinary lock timeouts with no fail-fast deadline. If the cache probe cannot finish, fail-fast uses available disk-pressure evidence and otherwise retains the ordinary lock timeout. No end-to-end stalled-filesystem fixture was used.
+  created_at: 2026-12-04T14:50:50.805230424Z
+  modified_at: 2026-12-04T14:50:50.805230424Z
+  session_id: 01a24180d1e2
 history:
 - id: 01a23028-f7c6-7203-95f9-ab598e5b6b62
   author: joe
