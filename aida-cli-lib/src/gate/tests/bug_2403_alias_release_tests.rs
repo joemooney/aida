@@ -555,7 +555,7 @@ fn task_3889_stale_local_refusal_does_not_skip_live_change_approval() {
         Some(HEAD),
         Some("story-2220-work"),
         Some("reviewed"),
-        &[],
+        &[String::new()],
         REVIEWER,
     )
     .unwrap();
@@ -583,21 +583,20 @@ fn task_3889_spec_key_approval_answers_pr_key_hold_with_stale_pr_approval() {
     let mut hold = rework(&key);
     hold.spec = Some(FRIENDLY.into());
     mh::place_hold(&root, &hold).unwrap();
-    record(&root, &key, "approved", OLD);
+    // The spec approval is newer than the refusal; the PR key's own
+    // (stale-head) approval is recorded last so it stays its current verdict.
     record(&root, FRIENDLY, "approved", HEAD);
+    record(&root, &key, "approved", OLD);
+    let pr_body = read_arming_body(&root, &root, &key).unwrap();
+    // The stale PR-key approval is the current PR-key verdict.
+    assert_eq!(
+        (&pr_body["verdict"], &pr_body["reviewed_sha"]),
+        (&"approved".into(), &OLD.into())
+    );
     let (result, _) = release(&root, lawful(&[HEAD]));
     assert_eq!(result.unwrap(), Outcome::Released { mandate: None });
     let clearance = Value::Object(mh::recorded_clearance(&root, PR).unwrap());
     assert_eq!(clearance["released_by_verdict"]["key"], FRIENDLY);
-    let pr_body: Value =
-        serde_json::from_str(&rv::current_verdict(&root, &key).unwrap().body).unwrap();
-    assert_eq!(
-        (
-            pr_body["verdict"].as_str(),
-            pr_body["reviewed_sha"].as_str()
-        ),
-        (Some("approved"), Some(OLD))
-    );
 }
 
 // trace:BUG-2718 | ai:codex

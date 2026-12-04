@@ -1344,8 +1344,10 @@ fn auto_release_steps(
                     let mut live: Vec<(String, Value, Option<rv::RecordedVerdict>)> = Vec::new();
                     // The live-head lookup is unconditional: nothing read from a
                     // local ref or the hold's own body may skip it; eligibility
-                    // still requires the arming refusal. trace:TASK-3889 | ai:claude
-                    if let Some(change) = io.change_key {
+                    // still requires the arming refusal. A pending delivery barrier
+                    // keeps the hold (fail closed). trace:TASK-3889 | ai:claude
+                    let barrier = rv::delivery_pending(&body);
+                    if let Some(change) = io.change_key.filter(|_| !barrier) {
                         // A signed projection may represent the very same spec-bound act.
                         // In the cross-key case only a change-only event may answer.
                         let allowed_specs = match (published, pr_key) {
@@ -1376,7 +1378,7 @@ fn auto_release_steps(
                     }
                     // A PR-key refusal: each covered spec key's approval at the live
                     // head answers it before the wrong-head fallback. trace:TASK-3889 | ai:claude
-                    if pr_key {
+                    if pr_key && !barrier {
                         live.extend(ids.iter().filter_map(|id| {
                             let approval = (io.read_body)(id).ok()?;
                             (approval["verdict"].as_str().map(rv::VerdictKind::parse)
