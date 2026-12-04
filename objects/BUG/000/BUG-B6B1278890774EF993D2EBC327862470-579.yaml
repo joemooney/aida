@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T08:16:45.877640105Z
+modified_at: 2026-12-04T09:21:09.763131467Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b253dba7
@@ -138,6 +138,19 @@ comments:
   created_at: 2026-12-04T08:16:46.133401017Z
   modified_at: 2026-12-04T08:16:46.133401017Z
   session_id: 01a240184c9b
+- id: 01a2405b-e512-7512-bd4d-7de7f542bc21
+  author: joe
+  content: |-
+    ADVISOR RULING r1→r2 (12-04 09:24Z, #5135 @63ae1d2): route r2, scoped to the 5 blocking findings.
+    (1) AC1 TOCTOU: freeze the tree. Run the targeted test against a committed tree (snapshot the commit, then test that exact tree id), and set untested=false only when the tested tree id == the published tree id.
+    (2+3) AC2: drop the existing-PR BODY rewrite entirely, which removes the data-loss read/replace race and the forge-head refusal. Post the 'last targeted test failed (job id, rc)' line as a PR COMMENT plus in the commit message/publication summary.
+    (4) AC3: the regression test must publish the EDITED tree after pass→edit→fail and assert untested=true.
+    (5) is covered by (2+3).
+    Deferred p2s go in a parent comment only. Cap ≤300 lines. A codex lane on the PR branch; gates: targeted test rc=0 (a timeout = FAIL) and check-ci-fast rc=0.
+  created_at: 2026-12-04T09:21:09.763131467Z
+  modified_at: 2026-12-04T09:21:09.763131467Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
