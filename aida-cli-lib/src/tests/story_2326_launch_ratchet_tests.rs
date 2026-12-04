@@ -637,7 +637,9 @@ fn story_2326_ambient_aida_inputs_have_a_disposition() {
             assert!(
                 OWNED_KEYS.iter().any(|(name, _)| *name == key)
                     || AMBIENT_AIDA_KEYS.contains(&key)
-                    || DROPPED_AIDA_KEYS.contains(&key),
+                    || DROPPED_AIDA_KEYS.contains(&key)
+                    // Test-only fixture selection, outside the launch environment.
+                    || (key == "AIDA_TEST_SCRATCH" && path == "aida-testkit/src/test_env.rs"),
                 "unclassified production input {key} in {path}"
             );
         }

@@ -39,6 +39,7 @@ pub(crate) enum Evidence {
     Read,
     /// A read failed; the PR is reported not eligible, fail closed.
     Unavailable,
+    Unknown, // trace:TASK-3871 | ai:codex
     /// The time budget ran out before this PR's verdict.
     NotChecked,
 }
@@ -46,6 +47,7 @@ pub(crate) enum Evidence {
 impl Evidence {
     fn token(self) -> &'static str {
         match self {
+            Evidence::Unknown => "unknown",
             Evidence::Read => "read",
             Evidence::Unavailable => "unavailable",
             Evidence::NotChecked => "not-checked",
@@ -175,6 +177,9 @@ pub(crate) fn check_one(
         Err(MemberGateError::Refused(reason)) => refused(pr, last_gate(), reason, Evidence::Read),
         Err(MemberGateError::Unavailable(reason)) => {
             refused(pr, last_gate(), reason, Evidence::Unavailable)
+        }
+        Err(MemberGateError::GateConfigUnreadable(reason)) => {
+            refused(pr, last_gate(), reason, Evidence::Unknown)
         }
     }
 }
@@ -505,7 +510,7 @@ fn stacked_row(pr: u64, reason: String, evidence: Evidence) -> Row {
              or check it without them: `aida pr train --check {pr}`"
         ),
         Evidence::NotChecked => "check again with fewer PRs or a longer --timeout".into(),
-        Evidence::Unavailable => "check again; the evidence for this step could not be read".into(),
+        _ => "check again; the evidence for this step could not be read".into(),
     };
     Row {
         pr,
@@ -661,17 +666,14 @@ fn stack_report_inner(
                 .as_ref()
                 .ok()
                 .and_then(|g| crate::gate::train_generated::ledger_entry(&g.protected));
-            stack_eligible_with(repo, &tip, rows, ledger, |row| completed(row), expired)?;
             if let Err(error) = gates {
-                for row in rows
-                    .iter_mut()
-                    .filter(|r| r.gate == Some(STACKED_GATE) && r.evidence == Evidence::Read)
-                {
-                    if let Some(reason) = &mut row.reason {
-                        reason.push_str(&format!(" (ledger row merge disabled: {error:#})"));
-                        completed(row);
-                    }
+                for row in rows.iter_mut().filter(|r| r.eligible) {
+                    let reason = format!("not stacked: human-gate config unreadable: {error:#}");
+                    *row = stacked_row(row.pr, reason, Evidence::Unknown);
+                    completed(row);
                 }
+            } else {
+                stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)?;
             }
             Ok(())
         });
@@ -1036,7 +1038,7 @@ mod task3964_stacked_tests {
         // Keep the clone's origin/main stale while the remote changes policy.
         let clone = tempfile::tempdir().unwrap();
         git(r, &["clone", "-q", ".", clone.path().to_str().unwrap()]);
-        let home = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
         let _home =
             crate::test_env::EnvVarsGuard::set(&[("AIDA_HOME", home.path().to_str().unwrap())]);
         git(r, &["checkout", "-q", "main"]);
@@ -1107,13 +1109,19 @@ mod task3964_stacked_tests {
             .status()
             .unwrap()
             .success());
-        let checked = report();
-        assert!(!checked[1].eligible);
-        assert!(checked[1]
-            .reason
-            .as_deref()
-            .unwrap()
-            .contains("ledger row merge disabled"));
+        let mut checked = rows.clone();
+        stack_report(clone.path(), "main", &mut checked, load_human_gates_at);
+        let rendered = render_json(None, &checked);
+        let rendered_rows = rendered["prs"].as_array().unwrap();
+        assert_eq!(rendered_rows.len(), 2);
+        for row in rendered_rows {
+            assert_eq!(row["eligible"], false, "{row}");
+            assert_eq!(row["evidence"], "unknown", "{row}");
+            assert!(row["reason"]
+                .as_str()
+                .unwrap()
+                .contains("human-gate config unreadable"));
+        }
         drop(_home);
 
         // Stall Git during E2 and leave evidence that we reached the chosen command.

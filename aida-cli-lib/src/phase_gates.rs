@@ -267,7 +267,7 @@ pub(crate) fn latest_run_id_for_branch(branch: &str) -> Option<String> {
             "--json",
             "databaseId",
         ])
-        .output_retrying_etxtbsy()
+        .output_at_launch(crate::forge_calls::record)
         .ok()?;
     if !out.status.success() {
         return None;
