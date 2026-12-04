@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T12:50:41.172922110Z
+modified_at: 2026-12-04T12:51:46.238772774Z
 req_type: Task
 tags:
 - advisor
@@ -333,6 +333,31 @@ comments:
     Delete the now-unused sidecar code. Net diff should SHRINK. Cap ≤300 changed lines this round; codex lane; a timeout = FAIL. If (b) can't be done with existing markers, STOP and take it to Joe.
   created_at: 2026-12-04T12:49:04.268854452Z
   modified_at: 2026-12-04T12:49:04.268854452Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2411c-5655-72a3-aed1-f32e3a5e7426
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4769):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f1c4290784cf
+    Recorded: 2026-12-04T12:48:08.433691606+00:00
+    Findings:
+    1. Lines 23–36 and 47–58 authorize an identified AIDA-managed process with no presented grant as an operator whenever the standalone-implementer marker is absent. AC1 and the PR description limit writes to the advisor or an unseated operator. The pinned base treats missing grants as the implementer baseline (role.rs:1401) and exposes require_direct_human for genuine operator attribution. The new route allows the baseline caller to write a train refusal and canonical comments with operator attribution. Verify direct-human authority on the operator branch at resolution and before mutation, and cover a grantless managed session as a refusal.
+    2. AC1 requires recording the ruling ‘at the current head’. Lines 128–154 read the head, then call a second forge metadata route for spec coverage and save with an authority-only verification callback. If the head changes from H1 to H2 during that second read, the command reports success, writes a hold for H1, and can annotate H2’s specs with H1’s ruling. An otherwise eligible H2 remains trainable. Pinned main has no split-snapshot rule, and the new writer at pr_train_culprit.rs:181–193 replaces the PR row even when it already holds H2. Bind coverage to the verified head, and refuse or refresh a moved head before changing the sidecar.
+    3. AC1 requires a successful ruling to take the head out of train candidacy immediately. The new read at lines 2357–2364 catches rulings already present at a member refresh. For a two-car train, a ruling that completes for the first car while the verified merge is still checking the second car is missed: pr_train_verified.rs:379–413 checks each car once, then enforce at lines 129–148 checks train corpus, train head and caller authority without rereading FIX-FIRST for the pinned car heads. The train can reach the forge with the first car ruled fix-first. The independent sidecar and this timing gap are new relative to pinned main. Check all car rulings at the final transport boundary and cover a ruling arriving after its car’s refresh.
+    4. The PR’s AC1 claim says ‘The ruling is also added as a comment on each spec the PR covers.’ For an open PR whose sole spec is identified by a valid title trailer, lines 142–143 use review_subject, which consumes branch and locally available commit subjects but has no title input. The command can succeed and write zero comments. Pinned main recognizes title-only coverage in review_prompt.rs:156–177 and pr_ship.rs:391–408. Resolve ruling notes from the canonical covered-spec set at the pinned head, including title-only coverage, and test that case.
+    5. AC1 requires an ‘advisor ruling, attributed, with the reason’ and AC2 requires ‘who ruled’. Lines 136–141 call review_recorded_by_from, whose name-and-type-absent branch returns ‘aida review record (operator)’ regardless of the validated role. A valid advisor grant from a shell with no agent display metadata records an operator instead. Pinned main’s grant already provides a validated principal and subject in gate/seat_authority.rs; the misattributed ruling is new. Use the validated authority for the attribution fallback and test the advisor-shell case.
+    6. Covered AC2 says ‘aida pr train --check … names a fix-first ruling as the reason a PR is not admitted, with the reason text and who ruled.’ For a ruled, approved head whose FULL CI is pending, live typed admission now refuses FIX-FIRST first (pr_train.rs:2357–2364). Read-only check skips that lookup, exits at FullCi, and reaches the FIX-FIRST renderer at lines 157–167 only after all ordinary gates pass. The caller sees no ruling, reason or ruler. Pinned main shared the ordinary gate ordering, so the live/read-only discrepancy is new. Report the known ruling consistently and cover this competing gate. A ruling on a car still running on a train is also masked by the early Riding return at lines 150–153.
+    7. The supplied untraced-criteria list identifies AC1’s one-command gate. The diff fixtures invoke RulingAuthority::resolve or rule_fix_first_at individually, and train fixtures seed the file using record_fix_first. None invokes the new handler to demonstrate that the validated advisor’s actual command succeeds on a pinned open change, writes to the same root the train reads, and refuses unauthorized or ambiguous inputs before any mutation. This production authority path does not exist on pinned main. Add a hermetic command-level regression covering the production dispatch, forge observation, authority, and observed train refusal.
+    8. Lines 13–17 drop the PR/MR kind before the forge is resolved at line 127. In a GitHub checkout an MR-prefixed identifier can resolve to an unrelated same-number PR. In a GitLab checkout the command can report a successful hold although train and --check reject GitLab (pr_train.rs:5684–5694) and ship has no reader for the sidecar. Pinned main has no such misleading success path. Validate the explicit identifier kind and refuse forges with no supported consumer, or wire the supported hold into the appropriate forge gate.
+    9. The new --fix-first help at lines 189–190 says the head ‘must be fixed before it lands’. The implementation only supplies a train sidecar. An otherwise eligible same-head aida pr ship still reaches the shared GitHub merge chokepoint in forge.rs:2259–2284, which checks the supported merge-hold marker and review corpus but has no FIX-FIRST input. The base already has those shared checks. Scope the success/help to the train, or carry the ruling through the supported shared merge gate if all AIDA landing routes are intended to honor it.
+    10. Known deferred TASK-3569: a malformed or unreadable FIX-FIRST sidecar yields ‘held: <error>’ and --check labels it culprit-hold with the named-train remedy. Naming the PR cannot bypass this refusal. Give unreadable ruling evidence its own truthful classification and remedy.
+    11. Known deferred TASK-3571: concurrent writers for different PRs can lose a ruling because load and rename at lines 180–193 are unsynchronized. Serialize the shared sidecar update or store independent PR records.
+    12. Known deferred TASK-3570: train status omits the FIX-FIRST reason and attribution for rejected candidates. Add status reporting in the separately scoped work.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T12:51:45.877898575Z
+  modified_at: 2026-12-04T12:51:45.877898575Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
