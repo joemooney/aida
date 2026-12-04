@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T05:58:33.259156689Z
+modified_at: 2026-12-04T06:10:46.059420150Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -467,6 +467,13 @@ comments:
   content: Returned from NeedsAttention to Approved via `aida queue rework`. No triage reason was given.
   created_at: 2026-12-04T05:58:33.259155041Z
   modified_at: 2026-12-04T05:58:33.259155041Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23fad-d8a9-7e83-a6cf-5acbe2d6fc95
+  author: joe
+  content: 'ADVISOR (12-04 06:08Z): the r4 unpublished work is PRESERVED on origin side branch bug-2806-r4-wip @e59d28e1dc2 (it builds on PR head 85245ad), and refs/backup/bug-2806-r4-wip in the primary. The r4 seat session is ended (lease released). The r4 continuation lane starts from the PR branch, runs `git merge --ff-only origin/bug-2806-r4-wip`, then applies the mechanical fixups (a)-(d) from my 05:55Z comment, with the same gates. Delete the side branch after #5041 publishes.'
+  created_at: 2026-12-04T06:10:46.059420150Z
+  modified_at: 2026-12-04T06:10:46.059420150Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
