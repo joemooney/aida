@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
 
   aida-cli-lib/src/admission_owner.rs tests: three new tests depend on sub-second scheduling margins and can fail on a loaded full-suite shard. bug2703_one_second_bound_acquires_a_holder_released_after_registration requires the whole acquisition inside a 1 s bound after a helper thread polls for the intent, sleeps 150 ms and drops the claim; bug2703_registration_wait_does_not_extend_the_bound relies on 300 ms and 500 ms windows around a 3 s deadline; bug2703_one_second_bound_refusal_names_the_current_holder shares the 1 s bound. The CI run at this head was the fast tier (test shards skipped), so none of these has run in CI yet. Widen the margins (a longer bound with the same proportions) or make the handoff event-driven.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T17:38:58.470936764Z
+modified_at: 2026-12-04T17:42:12.597851436Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -343,6 +343,13 @@ comments:
   modified_at: 2026-12-04T17:38:58.470936764Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24226-3f75-7e12-aee5-40ba329731cc
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3211 — PARTIAL (round 2). PASS: both ship_admission fixtures retain the real wait_secs=1 behavior. The handoff waits for visible intent, then releases 100 ms earlier than main. The refusal fixture checks the replacement holder. PASS: the PR body supplies the per-test margin table, reports 5/5 runs for each fixture under the 2,400 s limit, and reports 48 fast gates passed. FAIL: the deadline test now verifies intent publication and catches a 2 s extension, but loses coverage of shorter post-registration retry extensions that pinned main catches. TASK-3211 / BUG-2703 ac336622, aida-cli-lib/src/admission_owner.rs:1947,1983. The round-2 acceptance requires “Widening must not weaken what the tests detect” and a holder release “well inside any wrongly extended retry window.” The revised test releases the holder 1 s after the deadline and accepts any busy return before that release. Consider a fixed 800 ms grace erroneously added only to the post-registration retry deadline, with the configured bound still used in the diagnostic. On pinned main 5c9fc0ed16202a3075848d8bb2a5f722c223c49e the holder releases at about 3.5 s and the late retry can take admission by the final attempt at about 3.75 s, so the fixture rejects it. On the proposed landing tree the holder is still present at the final attempt around 18.75 s. The busy return at about 18.8 s satisfies both elapsed assertions, and the unchanged configured-bound text and intent cleanup satisfy the other assertions. This is a source-derived coverage regression. Keep the release inside the original detection window or assert the original deadline through controlled timing. Reviewed the complete diff of pinned main 5c9fc0ed16202a3075848d8bb2a5f722c223c49e to landed tree 34745904bba3f0db7453726967ebcc6733c1c151 and attributed it against merge base 7b04ed9fccd9520a88d5c713fefc46d48ad3374b. The PR head is two commits behind. Neither intervening base commit changes the reviewed file. An earlier FULL CI run succeeded on this exact head, and the latest FULL run was pending at review time. The local review claim was refused by the read-only filesystem.. No triage reason was given.'
+  created_at: 2026-12-04T17:42:12.597849410Z
+  modified_at: 2026-12-04T17:42:12.597849410Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
   author: joe
@@ -496,6 +503,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24226-3f75-7e12-aee5-40a5455eff37
+  author: joe
+  timestamp: 2026-12-04T17:42:12.597834062Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 3299d3f57e360284ec651a031f1943cec6ef4be4
@@ -505,11 +521,3 @@ filed_at:
   aida_build_sha: 29e77b85236
   vendor: claude
   session: 01a1fb77a5cf
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'TASK-3211 — PARTIAL (round 2). PASS: both ship_admission fixtures retain the real wait_secs=1 behavior. The handoff waits for visible intent, then releases 100 ms earlier than main. The refusal fixture checks the replacement holder. PASS: the PR body supplies the per-test margin table, reports 5/5 runs for each fixture under the 2,400 s limit, and reports 48 fast gates passed. FAIL: the deadline test now verifies intent publication and catches a 2 s extension, but loses coverage of shorter post-registration retry extensions that pinned main catches. TASK-3211 / BUG-2703 ac336622, aida-cli-lib/src/admission_owner.rs:1947,1983. The round-2 acceptance requires “Widening must not weaken what the tests detect” and a holder release “well inside any wrongly extended retry window.” The revised test releases the holder 1 s after the deadline and accepts any busy return before that release. Consider a fixed 800 ms grace erroneously added only to the post-registration retry deadline, with the configured bound still used in the diagnostic. On pinned main 5c9fc0ed16202a3075848d8bb2a5f722c223c49e the holder releases at about 3.5 s and the late retry can take admission by the final attempt at about 3.75 s, so the fixture rejects it. On the proposed landing tree the holder is still present at the final attempt around 18.75 s. The busy return at about 18.8 s satisfies both elapsed assertions, and the unchanged configured-bound text and intent cleanup satisfy the other assertions. This is a source-derived coverage regression. Keep the release inside the original detection window or assert the original deadline through controlled timing. Reviewed the complete diff of pinned main 5c9fc0ed16202a3075848d8bb2a5f722c223c49e to landed tree 34745904bba3f0db7453726967ebcc6733c1c151 and attributed it against merge base 7b04ed9fccd9520a88d5c713fefc46d48ad3374b. The PR head is two commits behind. Neither intervening base commit changes the reviewed file. An earlier FULL CI run succeeded on this exact head, and the latest FULL run was pending at review time. The local review claim was refused by the read-only filesystem.'
-  recovery_hint: address the review findings, move TASK-3211 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T17:37:04.233498887Z
