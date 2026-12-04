@@ -3130,3 +3130,302 @@ fn bug_2517_local_review_survives_open_record_and_collect_without_binding() {
 // trace:BUG-2543 BUG-2551 | ai:claude — one shared, re-validated discovery.
 #[path = "bug_2543_shared_discovery_tests.rs"]
 mod bug_2543_shared_discovery;
+
+// trace:TASK-3874 | ai:codex
+#[cfg(unix)]
+#[test]
+fn review_risk_refuses_blobless_linked_checkout_before_transport() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root) = root();
+    let script = r#"
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.com
+export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.com
+git init -q -b main source
+git -C source commit --allow-empty -qm base
+git -C source config uploadpack.allowFilter true
+git -C source config uploadpack.allowAnySHA1InWant true
+printf '# promised blob\n' >source/.gitmodules
+git -C source add .gitmodules
+git -C source commit -qm topic
+git -C source update-ref refs/remotes/origin/main HEAD^
+git -C source symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+GIT_ALLOW_PROTOCOL=file git clone -q --no-checkout --filter=blob:none "file://$PWD/source" partial
+git -C partial worktree add --no-checkout --detach ../linked HEAD
+git -C partial remote set-url origin ssh://git@github.com/test/project
+git -C partial config ssh.variant ssh
+git -C partial config core.sshCommand "$PWD/fixture-ssh"
+printf '#!/bin/sh\ntouch "%s/transport"\nexec git-upload-pack "%s/source"\n' "$PWD" "$PWD" >fixture-ssh
+chmod +x fixture-ssh
+blob=$(git -C source rev-parse HEAD:.gitmodules)
+git -C linked rev-list --objects --missing=print HEAD | grep -Fxq "?$blob"
+git -C source remote add origin https://github.com/own/repo
+git -C source repack -adq
+printf '#!/bin/sh\n{ echo "$*"; tr "\\0" "\\n" </proc/$$/environ; echo; } >>"%s/git.log"
+exec git "$@"\n' "$PWD" >rec-git
+printf '#!/bin/sh\necho "$*" >"%s/gh.log"\nexit 1\n' "$PWD" >rec-gh
+chmod +x rec-git rec-gh
+git -C source rev-parse HEAD "$blob"
+"#;
+    let fixture = std::process::Command::new("/bin/sh")
+        .current_dir(&root)
+        .args(["-ec", script])
+        .output()
+        .unwrap();
+    assert!(fixture.status.success(), "{fixture:?}");
+    let ids = String::from_utf8(fixture.stdout).unwrap();
+    let (head, blob) = ids.trim().split_once('\n').unwrap();
+    let marker = root.join("transport");
+    let mut env = crate::test_env::EnvVarsGuard::apply(&[
+        ("GIT_ALLOW_PROTOCOL", Some("ssh")),
+        ("GIT_NO_LAZY_FETCH", Some("0")),
+    ]);
+    let linked = root.join("linked");
+    env.set_key("AIDA_TEST_GH_BINARY", root.join("rec-gh"));
+    let mut rec = record("approved", &ts(0), None);
+    rec.insert("reviewed_sha".into(), head.into());
+    let source = root.join("source");
+    env.set_key("GIT_CONFIG_COUNT", "1");
+    env.set_key("GIT_CONFIG_KEY_0", "remote.injected.promisor");
+    env.set_key("GIT_CONFIG_VALUE_0", "true");
+    env.set_key("GIT_DIR", linked.join(".git"));
+    env.set_key("GIT_OBJECT_DIRECTORY", root.join("partial/.git/objects"));
+    // Every Git child verdict_event spawns is observed through a recording shim.
+    crate::review_risk::test_hooks::GIT.set(root.join("rec-git"));
+    let clean = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
+    assert!(clean.base_ref.as_deref() == Some("main") && clean.patch_id.is_some());
+    // A bound PR's origin comes from the admitted checkout, not the ambient GIT_DIR.
+    event::verdict_event(&source, ChangeKey::pr(7), &rec, None);
+    let gh_log = root.join("gh.log");
+    let gh = std::fs::read_to_string(&gh_log).unwrap();
+    assert!(gh.contains("--repo github.com/own/repo"), "{gh}");
+    std::fs::remove_file(&gh_log).unwrap();
+    let dir = source.canonicalize().unwrap().display().to_string();
+    let expected = format!(
+        "PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+         GIT_ALLOW_PROTOCOL= GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0 \
+         GIT_OPTIONAL_LOCKS=0 GIT_ATTR_SOURCE=4b825dc642cb6eb9a060e54bf8d69288fbee4904 \
+         GIT_DIR={dir}/.git GIT_COMMON_DIR={dir}/.git GIT_WORK_TREE={dir} \
+         AIDA_TEST_SCOPED_DEADLINE_SPAWN=1" // test-only: each child ran under the deadline
+    );
+    let mut expected: Vec<_> = expected.split(' ').collect();
+    expected.sort();
+    let log = std::fs::read_to_string(root.join("git.log")).unwrap();
+    let mut issued = String::new();
+    for child in log.split("\n\n").filter(|child| !child.is_empty()) {
+        let (args, env) = child.split_once('\n').unwrap();
+        let mut seen: Vec<_> = env.lines().collect();
+        seen.sort();
+        assert_eq!(seen, expected, "{args}");
+        issued = issued + args + "\n";
+    }
+    for args in [
+        "config --no-includes",
+        "patch-id",
+        "--patch",
+        "get-url origin",
+    ] {
+        assert!(issued.contains(args), "{args} not issued:\n{issued}");
+    }
+    env.unset_key("GIT_DIR");
+    env.unset_key("GIT_CONFIG_COUNT");
+    env.unset_key("GIT_OBJECT_DIRECTORY");
+    let refused = |at: &Path, pr| {
+        let v = event::verdict_event(at, ChangeKey::pr(pr), &rec, None);
+        v.risk.unwrap()["tier"] == "STRICT" && v.base_ref.or(v.base_tip).or(v.patch_id).is_none()
+    };
+    let log_path = root.join("git.log");
+    for at in ["linked", "partial"] {
+        let before = std::fs::read_to_string(&log_path).unwrap().len();
+        assert!(
+            refused(&root.join(at), 1) && !marker.exists() && !gh_log.exists(),
+            "{at}"
+        );
+        // Read the command log AFTER the verdict: a gitfile refuses before any Git child,
+        // and a partial clone allows only config inspection, never an object read.
+        let added = std::fs::read_to_string(&log_path).unwrap()[before..].to_owned();
+        let children: Vec<_> = added.split("\n\n").filter(|c| !c.is_empty()).collect();
+        assert!(at == "partial" || children.is_empty(), "{at}: {added}");
+        let config_only = |c: &&str| c.lines().next().unwrap().contains(" config --no-includes ");
+        assert!(children.iter().all(config_only), "{at}: {added}");
+    }
+    git(&linked, &["cat-file", "blob", blob]);
+    assert!(marker.exists());
+    // A symlinked pack directory holding a complete external pack is not self-contained.
+    let (pack, external) = (source.join(".git/objects/pack"), root.join("pack"));
+    std::fs::rename(&pack, &external).unwrap();
+    std::os::unix::fs::symlink(&external, &pack).unwrap();
+    assert!(refused(&source, 0), "symlinked pack directory");
+    std::fs::remove_file(&pack).unwrap();
+    std::fs::rename(&external, &pack).unwrap();
+    // Allowlist: a symlink ANYWHERE in the Git directory refuses identity, e.g. an
+    // externally backed loose object below a real fan-out dir, or a tracking-ref subtree.
+    let fanout = source.join(".git/objects/ab");
+    std::fs::create_dir(&fanout).unwrap();
+    std::os::unix::fs::symlink(root.join("outside"), fanout.join("c".repeat(38))).unwrap();
+    assert!(refused(&source, 0), "symlinked loose object");
+    std::fs::remove_dir_all(&fanout).unwrap();
+    let (refs, outside) = (source.join(".git/refs/remotes/origin"), root.join("refs"));
+    std::fs::rename(&refs, &outside).unwrap();
+    std::os::unix::fs::symlink(&outside, &refs).unwrap();
+    assert!(refused(&source, 0), "symlinked tracking refs");
+    std::fs::remove_file(&refs).unwrap();
+    std::fs::rename(&outside, &refs).unwrap();
+    let alternates = source.join(".git/objects/info/alternates");
+    std::fs::create_dir_all(alternates.parent().unwrap()).unwrap();
+    std::fs::write(
+        &alternates,
+        root.join("partial/.git/objects").display().to_string(),
+    )
+    .unwrap();
+    assert!(refused(&source, 0), "alternates");
+    std::fs::remove_file(&alternates).unwrap();
+    crate::review_risk::test_hooks::ENTRY_LIMIT.set(8);
+    assert!(refused(&source, 0), "over the entry cap");
+    crate::review_risk::test_hooks::ENTRY_LIMIT.set(200_000);
+    // Config includes are never followed: any include.* or includeIf.* key refuses.
+    let external = root.join("external.config").display().to_string();
+    for key in ["include.path", "includeIf.gitdir:/.path"] {
+        git(&source, &["config", key, &external]);
+        assert!(refused(&source, 0), "{key}");
+        git(&source, &["config", "--unset", key]);
+    }
+    let again = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
+    assert!(again.patch_id.is_some(), "clean checkout regains identity");
+    // trace:TASK-3874 | ai:claude
+    let children_since = |before: usize| -> Vec<String> {
+        let added = std::fs::read_to_string(&log_path).unwrap()[before..].to_owned();
+        added
+            .split("\n\n")
+            .filter(|c| !c.is_empty())
+            .map(str::to_owned)
+            .collect()
+    };
+    // Config cannot direct the evidence diff to an order file outside the checkout: a
+    // missing file fails any diff that opens it, yet identity and risk are unchanged.
+    let order = root.join("absent-order");
+    git(
+        &source,
+        &["config", "diff.orderFile", order.to_str().unwrap()],
+    );
+    let before = std::fs::read_to_string(&log_path).unwrap().len();
+    let ordered = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
+    assert!(ordered.patch_id.is_some() && !order.exists());
+    assert_eq!(
+        (&ordered.patch_id, &ordered.risk),
+        (&again.patch_id, &again.risk)
+    );
+    let diffs: Vec<_> = children_since(before)
+        .into_iter()
+        .filter(|c| c.lines().next().unwrap().contains(" diff "))
+        .collect();
+    assert_eq!(diffs.len(), 4, "{diffs:?}"); // patch identity + raw, numstat, patch
+    assert!(diffs
+        .iter()
+        .all(|c| c.contains("-c diff.orderFile=/dev/null diff ")));
+    git(&source, &["config", "--unset", "diff.orderFile"]);
+    // Reads are bracketed: a Git-directory change after the admission walk, made while
+    // the named child runs, discards the identity. A changed walk skips the forge read.
+    let arm = root.join("arm");
+    for (trigger, mutation, pr) in [
+        (
+            "config --no-includes",
+            "touch \"$GIT_DIR/objects/info/planted\"",
+            7,
+        ),
+        (
+            "symbolic-ref",
+            "git update-ref refs/remotes/origin/main HEAD",
+            0,
+        ),
+        (
+            "merge-base",
+            "printf '[aida]\\n\\tplanted = 1\\n' >>\"$GIT_DIR/config\"",
+            0,
+        ),
+        // The last identity-feeding child: the risk diff's patch text.
+        ("--patch", "touch \"$GIT_DIR/objects/info/planted\"", 0),
+    ] {
+        let shim = root.join("mutating-git");
+        crate::test_exec::write_executable(
+            &shim,
+            format!(
+                "#!/bin/sh\nif [ -e '{arm}' ]; then case \"$*\" in *'{trigger}'*) rm '{arm}'; {mutation};; esac; fi\nexec git \"$@\"\n",
+                arm = arm.display()
+            ),
+        );
+        std::fs::write(&arm, "").unwrap();
+        crate::review_risk::test_hooks::GIT.set(shim);
+        let v = event::verdict_event(&source, ChangeKey::pr(pr), &rec, None);
+        let risk = v.risk.unwrap();
+        assert!(!arm.exists(), "{trigger}: mutation never ran");
+        assert!(risk["tier"] == "STRICT" && v.base_ref.or(v.base_tip).or(v.patch_id).is_none());
+        assert!(
+            risk["reasons"]
+                .to_string()
+                .contains("changed while evidence"),
+            "{risk}"
+        );
+        assert!(
+            !gh_log.exists(),
+            "{trigger}: forge read after a changed walk"
+        );
+        let _ = std::fs::remove_file(source.join(".git/objects/info/planted"));
+        let _ = std::process::Command::new("git")
+            .args([
+                "-C",
+                source.to_str().unwrap(),
+                "config",
+                "--remove-section",
+                "aida",
+            ])
+            .output();
+        git(
+            &source,
+            &["update-ref", "refs/remotes/origin/main", "HEAD^"],
+        );
+    }
+    crate::review_risk::test_hooks::GIT.set(root.join("rec-git"));
+    let restored = event::verdict_event(&source, ChangeKey::pr(0), &rec, None);
+    assert_eq!(
+        (&restored.patch_id, &restored.risk),
+        (&again.patch_id, &again.risk)
+    );
+    // Partial-clone config alone (no .promisor pack) refuses at the config child, and no
+    // object or forge read follows it. The marker was left by the lazy fetch above.
+    std::fs::remove_file(&marker).unwrap();
+    for (key, value) in [
+        ("extensions.partialClone", "origin"),
+        ("remote.origin.promisor", "true"),
+        ("remote.origin.partialCloneFilter", "blob:none"),
+    ] {
+        git(&source, &["config", key, value]);
+        let before = std::fs::read_to_string(&log_path).unwrap().len();
+        assert!(
+            refused(&source, 7) && !gh_log.exists() && !marker.exists(),
+            "{key}"
+        );
+        let children = children_since(before);
+        assert_eq!(children.len(), 1, "{key}: {children:?}");
+        assert!(children[0]
+            .lines()
+            .next()
+            .unwrap()
+            .contains(" config --no-includes "));
+        git(&source, &["config", "--unset", key]);
+    }
+    // Git directory indirection out of the checkout records nothing: commondir, gitfile, symlink.
+    std::fs::write(source.join(".git/commondir"), "../../partial/.git").unwrap();
+    assert!(refused(&source, 0));
+    std::fs::remove_file(source.join(".git/commondir")).unwrap();
+    let moved = root.join("moved.git");
+    std::fs::rename(source.join(".git"), &moved).unwrap();
+    let gitfile = format!("gitdir: {}\n", moved.display());
+    std::fs::write(source.join(".git"), gitfile).unwrap();
+    assert!(refused(&source, 0));
+    std::fs::remove_file(source.join(".git")).unwrap();
+    std::os::unix::fs::symlink(&moved, source.join(".git")).unwrap();
+    assert!(refused(&source, 0));
+}

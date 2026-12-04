@@ -95,7 +95,15 @@ fn rollouts_named(root: &Path, keep: impl Fn(&str) -> bool) -> Vec<CodexRollout>
 
 fn read_rollout_meta(path: &Path) -> Option<CodexRollout> {
     use std::io::{BufRead, Read};
-    let file = std::fs::File::open(path).ok()?;
+    use std::os::unix::fs::OpenOptionsExt;
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .ok()?;
+    if !file.metadata().ok()?.is_file() {
+        return None;
+    }
     let mut first = String::new();
     std::io::BufReader::new(file)
         .take(1024 * 1024)
@@ -136,6 +144,19 @@ pub(crate) fn find_rollout(root: &Path, id: &str) -> Option<CodexRollout> {
     rollouts_named(root, |name| name.contains(id))
         .into_iter()
         .find(|r| r.id == id)
+}
+
+/// Find a single rollout for display evidence. Duplicate thread files cannot
+/// corroborate which transcript supplied a quote.
+pub(crate) fn find_unique_rollout(root: &Path, id: &str) -> Option<CodexRollout> {
+    if !valid_thread_id(id) {
+        return None;
+    }
+    let mut hits = rollouts_named(root, |name| name.contains(id))
+        .into_iter()
+        .filter(|r| r.id == id);
+    let rollout = hits.next()?;
+    hits.next().is_none().then_some(rollout)
 }
 
 /// How an id handed to a resume verb is resumed: the vendor that recorded

@@ -8,7 +8,7 @@ repository.workspace = true
 description = "Terminal output, telemetry and process utilities for AIDA"
 
 [dependencies]
-aida-core = { version = "0.16", path = "../aida-core" }
+aida-core = { version = "0.17", path = "../aida-core" }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true

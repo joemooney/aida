@@ -501,8 +501,12 @@ so remote-tracking refs are refreshed). For a PR that depends on an active manda
 the check evaluates the same coverage rules in memory and reports the reason
 for any refusal. `--json`
 prints `{base, eligible, prs: [{pr, eligible, head, gate, reason, remedy,
-evidence}]}`. The exit status is 0 only when every PR is eligible. A read that
-fails counts as not eligible (`evidence: unavailable`). `--all-open` uses an
+evidence}]}`. The exit status is 0 only when every PR is eligible. Failed reads
+make a PR ineligible and generally report `"evidence": "unavailable"`. When the
+human-gate config cannot be read during mandate admission or before checking
+the stack, the affected PRs report `"evidence": "unknown"` and `"eligible": false`.
+Clients should treat those PRs as ineligible and retry the check later, once the
+config is readable. `--all-open` uses an
 explicit 1,000-PR listing limit and refuses results at that limit, failed
 listings, or malformed rows with a nonzero exit instead of reporting eligibility.
 A confirmed empty list remains successful. `--timeout SECS` (default 45) sets
@@ -522,6 +526,7 @@ built offline from git objects; no branch or ref is moved, and the same
 <!-- trace:TASK-3964 | ai:claude -->
 <!-- trace:STORY-2824 | ai:claude -->
 <!-- trace:STORY-2824 | ai:codex -->
+<!-- trace:TASK-HOME-2080 | ai:codex -->
 
 <!-- trace:STORY-2809 | ai:claude -->
 On tiered CI, a member also needs a green FULL run on its exact head before it
