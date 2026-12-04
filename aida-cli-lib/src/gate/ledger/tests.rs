@@ -3133,10 +3133,22 @@ mod bug_2543_shared_discovery;
 
 // trace:TASK-3874 | ai:codex
 #[test]
-fn task_3874_review_risk_uses_merge_base_of_advanced_target() {
+fn task_3874_review_risk_fetches_configured_origin() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
+    check_advanced_review_target(false);
+}
+
+#[test]
+fn task_3874_review_risk_recovers_when_compare_fails() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    check_advanced_review_target(true);
+}
+
+fn check_advanced_review_target(compare_fails: bool) {
     let (_tmp, root) = root();
     let remote = root.join("remote");
     let checkout = root.join("checkout");
@@ -3153,19 +3165,25 @@ fn task_3874_review_risk_uses_merge_base_of_advanced_target() {
     let head = crate::test_git::commit_fixture(&checkout);
     let base = crate::test_git::commit_fixture(&remote);
     assert!(crate::gate::review_carryover::resolve_commit(&checkout, &base).is_none());
-    let url = "https://github.com/test/project";
+    let url = "git@github.com:test/project";
     git(&checkout, &["remote", "set-url", "origin", url]);
-    let git_shim = root.join("git-shim");
-    crate::test_exec::write_executable(&git_shim, format!(
-        "#!/bin/sh\ncase \"$*\" in\n*' fetch '*' -- {url}.git '*)\nfor oid do :; done\nGIT_ALLOW_PROTOCOL=file exec /usr/bin/git fetch --no-auto-maintenance --no-tags --no-write-fetch-head '{}' \"$oid\";;\n*' fetch '*) exit 1;;\nesac\nexec /usr/bin/git \"$@\"\n",
+    let ssh = root.join("fixture-ssh");
+    let global = root.join("gitconfig");
+    crate::test_exec::write_executable(&ssh, format!(
+        "#!/bin/sh\ncase \"$*\" in\n*'git@github.com git-upload-pack '\\'test/project\\') exec /usr/bin/git-upload-pack '{}' ;;\n*) exit 1;;\nesac\n",
         remote.display()
     ));
-    crate::review_risk::test_hooks::GIT.with(|git| git.replace(git_shim));
+    std::fs::write(&global, format!("[core]\nsshCommand = {}\n", ssh.display())).unwrap();
     let gh = root.join("gh");
-    let _gh = crate::test_env::EnvVarGuard::set("AIDA_TEST_GH_BINARY", &gh);
+    let compare_marker = root.join("compare-called");
+    let mut env = crate::test_env::EnvVarsGuard::apply(&[]);
+    env.set_key("GIT_CONFIG_GLOBAL", &global);
+    env.set_key("AIDA_TEST_GH_BINARY", &gh);
     let check = |head: &str, base: &str, candidate: &str, tier: &str| {
+        let candidate = if compare_fails { "" } else { candidate };
         crate::test_exec::write_executable(&gh, format!(
-            "#!/bin/sh\ncase \"$*\" in\n'pr view 7 --repo github.com/test/project --json headRefOid,baseRefOid') echo '{{\"headRefOid\":\"{head}\",\"baseRefOid\":\"{base}\"}}';;\n'api --hostname github.com repos/test/project/compare/{base}...{head}?per_page=1 --jq .merge_base_commit.sha') echo {candidate};;\n*) exit 1;;\nesac\n"
+            "#!/bin/sh\ncase \"$*\" in\n'pr view 7 --repo github.com/test/project --json headRefOid,baseRefOid') echo '{{\"headRefOid\":\"{head}\",\"baseRefOid\":\"{base}\"}}';;\n'api --hostname github.com repos/test/project/compare/{base}...{head}?per_page=1 --jq .merge_base_commit.sha') touch '{}'; [ -n '{candidate}' ] || {{ echo HTTP 429 >&2; exit 1; }}; echo {candidate};;\n*) exit 1;;\nesac\n",
+            compare_marker.display()
         ));
         let mut rec = record("approved", &ts(0), None);
         rec.insert("reviewed_sha".into(), head.into());
@@ -3177,8 +3195,11 @@ fn task_3874_review_risk_uses_merge_base_of_advanced_target() {
     };
     check(&head, &stale, &fork, "STRICT");
     check(&head, &base, &fork, "FASTTRACK");
-    check(&head, &base, &base, "STRICT");
-    check(&head, &base, &head, "STRICT");
+    assert!(compare_marker.exists());
+    if !compare_fails {
+        check(&head, &base, &base, "STRICT");
+        check(&head, &base, &head, "STRICT");
+    }
 
     // Independent merges of the same incomparable parents make both best bases.
     git(&checkout, &["fetch", "../remote", &base]);

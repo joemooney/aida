@@ -106,7 +106,7 @@ impl LocalRepo {
     }
 
     // trace:TASK-3874 | ai:codex
-    pub(crate) fn fetched_merge_base(&self, url: &str, base: &str, head: &str) -> Option<String> {
+    pub(crate) fn fetched_merge_base(&self, base: &str, head: &str) -> Option<String> {
         let scratch = tempfile::tempdir().ok()?;
         let run = |cmd| {
             let out = crate::forge_lookup_output(cmd).ok()??;
@@ -117,12 +117,28 @@ impl LocalRepo {
         init.args(["init", "--template=", "--object-format", format]);
         run(init)?;
         // Expose checkout objects only to the offline ancestry check.
-        let mut fetch = local_git(scratch.path());
+        let mut fetch = aida_core::git_ops::host_remote_git_command(&self.0, "origin");
+        // An explicit transport setting from the credential gate is a refusal.
+        if !fetch.get_envs().any(|(key, _)| key == "GIT_ALLOW_PROTOCOL") {
+            fetch.env("GIT_ALLOW_PROTOCOL", "https:ssh");
+        }
+        let config = self.0.join(".git/config");
         fetch
-            .env("GIT_ALLOW_PROTOCOL", "https")
+            .env("GIT_DIR", scratch.path().join(".git"))
+            .env("GIT_COMMON_DIR", scratch.path().join(".git"))
+            .env("GIT_WORK_TREE", scratch.path())
+            .env_remove("GIT_OBJECT_DIRECTORY")
+            .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+            .env_remove("GIT_SHALLOW_FILE")
+            .env("GIT_NO_LAZY_FETCH", "1")
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .args(["-c", &format!("include.path={}", config.to_str()?)])
+            .args(["-c", "core.hooksPath=/dev/null"])
             .args(["-c", "http.followRedirects=false"])
+            .args(["-c", "fetch.bundleURI=", "-c", "transfer.bundleURI=false"])
             .args(["fetch", "--no-auto-maintenance", "--no-tags"])
-            .args(["--", url, base]);
+            .arg("--no-recurse-submodules")
+            .args(["--no-write-fetch-head", "--refmap=", "--", "origin", base]);
         run(fetch)?;
         let mut compare = local_git(scratch.path());
         let objects = std::env::join_paths([self.0.join(".git/objects")]).ok()?;
