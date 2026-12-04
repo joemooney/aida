@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T13:04:30.143940913Z
+modified_at: 2026-12-04T13:06:39.927796563Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -355,6 +355,27 @@ comments:
     Codex lane; the same gates (a timeout = FAIL). A CR after r4 goes to Joe.
   created_at: 2026-12-04T13:02:46.761390260Z
   modified_at: 2026-12-04T13:02:46.761390260Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24129-aa6a-7830-8d7e-a4cfb45bb5ef
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5135):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: af55a0a41785
+    Recorded: 2026-12-04T13:01:56.449337324+00:00
+    Findings:
+    1. Restore the required live Cargo coverage for the new snapshot path. At lane_job.rs:896–905 the snapshot now needs a real Git repository and HEAD. The existing live through-CLI fixture at bug_2383_seat_target_overlay_tests.rs:1361–1369 creates only an empty .git directory and no committed lockfile. Both the passing and failing jobs are refused before Cargo runs, as recorded in exact-head CI (lib-0 job 145050896447 and gates job 145050896199, panic at :1465). Pinned main 7b04ed9fccd9 runs these jobs without requiring a snapshot and the fixture checks real Cargo rc=0 and rc=101 plus the slot limiter. Initialize and commit a complete fixture that can build from the read-only tree, and retain its real through-CLI assertions. The new fake-Cargo mount test passes but does not replace this coverage.
+    2. AC2 and the advisor's notice-failure ruling require a confirmed publication to settle when the PR notice fails. Inject a forge metadata or comment error after a host push and open-PR lookup succeed. ship_from_seat.rs:767–793 now settles the fast gate, but returns PublishedNoticeFailed as an error. standalone_implementer.rs:2016–2030 propagates it before classifying the pushed PR, persisting the finished attempt or reaching lease cleanup at :2245–2270. session/headless.rs:2199–2222 likewise returns a launch error after the confirmed push. The self-publishing fallback also treats the same typed result as a failed push at standalone_implementer.rs:1369–1376. Pinned main 7b04ed9fccd9 finalized these paths with no notice dependency. Carry published-with-warning through launcher settlement and only then report the distinct nonzero outcome. Extend coverage beyond the direct run_from fixture to the native lane outcome and lease handling. The pinned base's outage changes do not cause this finding.
+    3. AC2 requires the publication summary and SHA-bound PR notice to name the failed job and rc. At ship_from_seat.rs:527–544 and :348–356 the host generates the commit message from last-test, commits, then rereads the mutable last-test to decide whether to save the commit ID. The native fast-gate commit runs before Runner::stop (standalone_implementer.rs:1914–1964 and the equivalent headless path). If a queued job starts while the commit runs, record_test replaces last-test before the second read. The commit contains job A's rc=101 note but no receipt is written, so :2382–2395 falls back to job B or no note and :2743–2745 silently skips the comment even on retry. Also, if the receipt write itself fails after the commit, the caller reports that the work is still uncommitted and a clean retry cannot recreate the receipt. Pinned main 7b04ed9fccd9 had no post-commit evidence write that could misreport a successful local commit. Pass the captured host failure evidence through the commit operation and make the commit-to-receipt transition recoverable. Cover both receipt replacement and a receipt-write failure.
+    4. Deferred follow-up already recorded on BUG-2821 as e385c751. lane_job.rs:1887–1894 and :979–984 let an unparseable request replace a real test result and present a refusal or stop code as a targeted Cargo failure. Preserve actual Cargo exit evidence separately from inbox refusals and incomplete jobs. Pinned main reported these as job refusals.
+    5. Deferred follow-up already recorded on BUG-2821 as 23955bf3. lane_job.rs:972–978 resolves a published tree only in main's object database. A confirmed self-push followed by a nonzero child exit can leave that object unfetched and falsely report untested=true despite a pass on the published tree. Resolve the confirmed tip independently of Done promotion. Pinned main credited the successful executed job.
+    6. Deferred follow-up already recorded on BUG-2821 as 24395c93. lane_job.rs:913–916 and :1967–1975 omit Git metadata and remove write access to the workspace. Existing targets such as contained_ci_fix_on_codex_is_refused_before_launch create a tempdir under CARGO_MANIFEST_DIR, and aida-cli-lib/build_git_stamp.rs reads Git metadata. Preserve the frozen source boundary while supplying writable fixture scratch and pinned Git metadata where required. Pinned main ran those jobs in their ordinary checkout.
+    7. Deferred follow-up already recorded on BUG-2821 as 7ae933ad. session/headless.rs:2282–2290 prints that the push reaches CI untested before native host publication at :2199–2222. The latter can print untested=false for the same tree after a matching test. Report the authoritative publication result once. Pinned main did not emit the warning after a completed local test.
+    8. Deferred follow-up on the stale notice concern recorded on BUG-2821 as edf249d1. The existing-PR comment is now SHA-bound, but when an ordinary pending commit opens a new PR, ship_from_seat.rs:2887–2896 still copies the unqualified failure paragraph into the PR body. A later passing push leaves that paragraph presented as the last targeted test. The pinned base did not insert the generated failure paragraph. Keep mutable-head status out of that initial body or bind the paragraph to its publication SHA.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T13:06:19.370180507Z
+  modified_at: 2026-12-04T13:06:19.370180507Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
