@@ -1,5 +1,6 @@
 id: 01a24053-c6b7-7710-9920-64974cd05cde
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-880
+agreed_id: STORY-3475
 title: 'Review PR-5136: [AI:codex] fix: review-watch silently skips reworked heads past the round cap (#4951 unreviewed ~7h); a reworked head is always dispatched or refused with a reason, with no duplicates '
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2402b`) for branch `bug-2806-r4c`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-04T09:13:51.851453588Z
   session_id: 01a2402ba6b2
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a241d5-e7ca-7fc0-995b-a0cfc1c12fff
+  author: joe
+  timestamp: 2026-12-04T16:14:27.274341233Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:

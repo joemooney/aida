@@ -1,5 +1,6 @@
 id: 01a24025-4add-72e2-9bea-0639bb35968c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-879
+agreed_id: STORY-3474
 title: 'Review PR-4769: [AI:claude] feat(review): aida review rule --fix-first records the rework verdict in one step (TASK-3923)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `task-3923-rule-fix-first`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-04T08:23:01.831891637Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a241d5-7051-70a2-87d6-5a932b203216
+  author: joe
+  timestamp: 2026-12-04T16:13:56.689221401Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:

@@ -1,5 +1,6 @@
 id: 01a24008-a702-7c42-8f98-844ec31ef6b8
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-878
+agreed_id: STORY-3473
 title: 'Review PR-5135: [AI:codex] fix(lane): verify tests against published trees (BUG-2821)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a23fd3`) for branch `bug-2821-untested-at-published-tree`.
@@ -53,6 +54,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a241d4-fdd7-7632-b944-9698ab60540a
+  author: joe
+  timestamp: 2026-12-04T16:13:27.383856065Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c615344efc3e872f0ddff56292232284316b1b55
   branch: main

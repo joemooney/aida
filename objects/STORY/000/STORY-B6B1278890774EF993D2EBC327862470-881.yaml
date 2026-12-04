@@ -1,5 +1,6 @@
 id: 01a2419e-13db-7e91-9d73-68be4e693c66
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-881
+agreed_id: STORY-3477
 title: 'Review PR-5138: [AI:codex] fix(store): keep lock deadline diagnostics off the store filesystem (TASK-3723)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24180`) for branch `task-b6b1278890774ef993d2ebc327862470-1861`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-04T15:14:42.361662976Z
   session_id: 01a24180d1e2
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a241d6-db7c-7be2-818a-d1be00707762
+  author: joe
+  timestamp: 2026-12-04T16:15:29.660568087Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:

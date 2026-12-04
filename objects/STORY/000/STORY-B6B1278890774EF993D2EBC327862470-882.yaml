@@ -1,5 +1,6 @@
 id: 01a2419e-14f7-7493-8406-4ac4dda4c4d0
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-882
+agreed_id: STORY-3476
 title: 'Review PR-5139: [AI:codex] chore: Review follow-up: aida-cli-lib/src/admission_owner.rs tests: three new tests depend on sub-second scheduling (TASK-3211)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24156`) for branch `task-b6b1278890774ef993d2ebc327862470-1190`.
@@ -34,6 +35,12 @@ history:
   author: joe
   timestamp: 2026-12-04T15:20:06.589664466Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a241d6-5cf7-70d0-95b7-325fb995819e
+  author: joe
+  timestamp: 2026-12-04T16:14:57.271403731Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
 filed_at:
