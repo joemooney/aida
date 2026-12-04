@@ -1,6 +1,8 @@
 //! Shared PR operations used by command handlers and other CLI modules.
 // trace:TASK-3786 | ai:codex
 
+use crate::completion::has_unchecked_acceptance as unchecked;
+use crate::gate::trailer_coverage::admits;
 use crate::{
     active_lease_for_cwd, extract_spec_ids_from_commit, find_main_worktree_root,
     load_store_for_lookup, main_worktree_root_from, network_retry, orchestrator, pr_rebase,
@@ -944,7 +946,7 @@ pub(crate) fn derive_pr_ship_squash_subject_from_message(
         &pr.body,
         commit_msg,
         no_complete,
-        |id| crate::gate::trailer_coverage::admits(&store, coverage.as_ref(), id, &refusals),
+        |id| admits(&store, coverage.as_ref(), id, &refusals, unchecked),
         |id| pr_ship::spec_completion_hold_reason(&store, id),
     )
     .unwrap_or_else(|| {
@@ -1093,7 +1095,7 @@ pub(crate) fn ship_completion_trailer_for_method(
         branch,
         pr_body,
         no_complete,
-        |id| crate::gate::trailer_coverage::admits(store, coverage, id, &refusals),
+        |id| admits(store, coverage, id, &refusals, unchecked),
         |id| pr_ship::spec_completion_hold_reason(store, id),
     );
     trailer.notes.extend(refusals.into_inner());

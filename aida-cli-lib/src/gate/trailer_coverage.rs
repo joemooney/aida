@@ -255,14 +255,14 @@ pub(crate) fn admits(
     coverage: Option<&TrailerCoverage>,
     id: &str,
     notes: &std::cell::RefCell<Vec<String>>,
+    unchecked: impl FnOnce(&Requirement) -> bool,
 ) -> bool {
     let Ok(Some(req)) = store.get_requirement_unambiguous(id) else {
         return false;
     };
     let refusal = coverage.and_then(|c| c.refusal(store, id)).or_else(|| {
         // trace:TASK-3743 | ai:codex
-        let unchecked = crate::completion::has_unchecked_acceptance(req);
-        unchecked.then(|| format!("{id}: unchecked acceptance criteria"))
+        unchecked(req).then(|| format!("{id}: unchecked acceptance criteria"))
     });
     match refusal {
         Some(why) => {
@@ -326,6 +326,7 @@ pub(crate) fn ship_trailer_check(
     method: crate::forge::MergeMethod,
     pr: u64,
     branch_messages: impl FnOnce() -> anyhow::Result<Vec<String>>,
+    unchecked: impl Fn(&Requirement) -> bool,
     squash_body: impl FnOnce() -> anyhow::Result<String>,
 ) -> anyhow::Result<Option<String>> {
     use anyhow::Context;
@@ -345,6 +346,19 @@ pub(crate) fn ship_trailer_check(
         })?;
         if let Some(refusal) = branch_commit_refusal(&store, coverage.as_ref(), pr, &messages) {
             return Err(crate::gate::ship::ShipRefusal::Review.error(refusal));
+        }
+        // trace:TASK-3743 | ai:codex
+        let ids = messages
+            .iter()
+            .flat_map(|msg| parse::commit_completion_ids(msg));
+        if let Some(id) = ids.into_iter().find(|id| {
+            matches!(
+                store.get_requirement_unambiguous(id), Ok(Some(req)) if unchecked(req)
+            )
+        }) {
+            return Err(crate::gate::ship::ShipRefusal::Review.error(format!(
+                "PR-{pr} would land a completing trailer for {id} with unchecked acceptance criteria. Ship as a squash merge."
+            )));
         }
         return Ok(None);
     }

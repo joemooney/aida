@@ -1547,6 +1547,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
                     )
                 })
             },
+            crate::completion::has_unchecked_acceptance,
             || match sanitized_squash_body {
                 Some(body) => Ok(body),
                 None => crate::identity_gate::squash_commit_messages_body(

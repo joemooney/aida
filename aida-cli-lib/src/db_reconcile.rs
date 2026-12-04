@@ -492,6 +492,7 @@ pub(crate) struct AutoBumpFlip {
     pub(crate) sha: String,
     pub(crate) prior_status: RequirementStatus,
     requires_done: bool,
+    covered_anchor: Option<uuid::Uuid>,
 }
 
 /// Return candidate specs with an open forge change. Unknown evidence preserves
@@ -720,6 +721,7 @@ impl AutoBumpFlip {
             sha,
             prior_status,
             requires_done: false,
+            covered_anchor: None,
         }
     }
 }
@@ -1106,11 +1108,12 @@ pub(crate) fn collect_covers_completed_review_flips(
                 .and_then(|i| i.completion_sha.clone())
                 .or(pending_sha)
                 .unwrap_or_default();
-            flip = Some(AutoBumpFlip::new(
+            let candidate = flip.insert(AutoBumpFlip::new(
                 spec_id.to_string(),
                 sha,
                 review.status.clone(),
             ));
+            candidate.covered_anchor = Some(covered.id);
             break;
         }
         if let Some(f) = flip {
@@ -1376,7 +1379,12 @@ pub(crate) fn complete_flip_under_lock(
     let Some(parent) = locked.get_requirement_by_spec_id(&flip.spec_id) else {
         return false;
     };
-    if crate::publication_completion::slice_plan_outstanding(locked, parent) {
+    // trace:TASK-3743 | ai:codex
+    if flip.covered_anchor.is_some_and(|anchor| {
+        !locked.get_requirement_by_id(&anchor).is_some_and(|r| r.status == RequirementStatus::Completed)
+            || !parent.relationships.iter().any(|rel| rel.target_id == anchor
+                && matches!(&rel.rel_type, aida_core::RelationshipType::Custom(n) if n.eq_ignore_ascii_case("implements")))
+    }) || crate::publication_completion::slice_plan_outstanding(locked, parent) {
         return false;
     }
     let id = parent.id;
@@ -3724,7 +3732,7 @@ pub(crate) fn handle_db_reconcile_status(
     // model, same `Done` landing (not `Completed`), so an operator recovering
     // a stranded Draft with a wider `--since` window gets the same outcome a
     // fresh pull would have given it at merge time. trace:BUG-1506 | ai:claude
-    let draft_landed = collect_draft_landed_candidates(project_root, &store, &candidates, spec);
+    let mut draft_landed = collect_draft_landed_candidates(project_root, &store, &candidates, spec);
 
     // Build the planned-flip list. For --spec, we narrow to that one
     // candidate (matched against either spec_id or review-story title).
@@ -3912,6 +3920,22 @@ pub(crate) fn handle_db_reconcile_status(
         ));
         flips.push(flip);
     }
+
+    let mut eligible = |id: &str| {
+        let blocked = store
+            .get_requirement_by_spec_id(id)
+            .is_some_and(completion::has_unchecked_acceptance);
+        if blocked {
+            outcomes.set_reason(
+                id,
+                reconcile_evidence::CandidateReason::Held("unchecked acceptance criteria".into()),
+            );
+        }
+        !blocked
+    };
+    flips.retain(|f| eligible(&f.spec_id));
+    stale_review_flips.retain(|(id, ..)| eligible(id));
+    draft_landed.retain(|(id, _)| eligible(id));
 
     // BUG-1454: replay must enforce the same open-PR guard as pull-time
     // auto-bump. Otherwise a manual Completed → Done recovery would be undone

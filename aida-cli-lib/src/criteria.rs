@@ -313,11 +313,10 @@ pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
             Event::Start(Tag::Paragraph) if list_depth == 0 => {
                 let paragraph = &description[range];
                 let mut lines = paragraph.lines();
+                let row = bullet_text(paragraph.trim_start()).is_some();
                 let destination = match section {
-                    Some(false) if !saw_list => &mut headed,
-                    Some(true) if !saw_list && bullet_text(paragraph.trim_start()).is_some() => {
-                        &mut inline
-                    }
+                    Some(false) if !saw_list || row => &mut headed,
+                    Some(true) if row => &mut inline,
                     _ if lines.any(is_inline_acceptance_marker) => {
                         saw_list = false;
                         section = Some(true);
@@ -328,12 +327,10 @@ pub(crate) fn acceptance_criteria(description: &str) -> (Vec<String>, bool) {
                         continue;
                     }
                 };
-                destination.extend(
-                    lines
-                        .map(str::trim)
-                        .filter_map(bullet_text)
-                        .map(str::to_owned),
-                );
+                // trace:TASK-3743 | ai:codex
+                let rows = collect_bulleted_criteria(lines, None);
+                saw_list |= !rows.is_empty();
+                destination.extend(rows);
             }
             Event::Start(Tag::Item) if section.is_some() => {
                 let mut start = range.start;

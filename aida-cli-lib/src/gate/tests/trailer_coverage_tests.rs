@@ -422,6 +422,7 @@ fn a_squash_ship_body_carries_no_uncovered_trailer_to_main() {
         crate::forge::MergeMethod::Squash,
         3159,
         || unreachable!("a squash lands no branch commit verbatim"),
+        crate::completion::has_unchecked_acceptance,
         || Ok(INCIDENT_SQUASH_BODY.to_string()),
     )
     .unwrap()
@@ -465,6 +466,7 @@ fn an_unclaimed_squash_still_passes_an_explicit_body() {
         crate::forge::MergeMethod::Squash,
         1,
         || unreachable!(),
+        crate::completion::has_unchecked_acceptance,
         || Ok(INCIDENT_SQUASH_BODY.to_string()),
     )
     .unwrap();
@@ -484,6 +486,7 @@ fn the_ship_trailer_check_fails_closed() {
             method,
             3159,
             || Ok(vec![]),
+            crate::completion::has_unchecked_acceptance,
             || Ok(String::new()),
         )
         .expect_err("an unreadable store refuses");
@@ -499,6 +502,7 @@ fn the_ship_trailer_check_fails_closed() {
             method,
             3159,
             || Err(anyhow::anyhow!("bad range")),
+            crate::completion::has_unchecked_acceptance,
             || unreachable!(),
         )
         .expect_err("an unreadable range refuses");
@@ -512,6 +516,7 @@ fn the_ship_trailer_check_fails_closed() {
             method,
             3159,
             || Ok(vec!["fix: x (TASK-139)".to_string()]),
+            crate::completion::has_unchecked_acceptance,
             || unreachable!(),
         )
         .expect_err("an uncovered branch commit refuses");
@@ -523,6 +528,7 @@ fn the_ship_trailer_check_fails_closed() {
                 method,
                 3159,
                 || Ok(vec![format!("fix: x ({NODE_138})")]),
+                crate::completion::has_unchecked_acceptance,
                 || unreachable!(),
             )
             .unwrap(),
@@ -535,6 +541,7 @@ fn the_ship_trailer_check_fails_closed() {
         MergeMethod::Squash,
         3159,
         || unreachable!(),
+        crate::completion::has_unchecked_acceptance,
         || Err(anyhow::anyhow!("uninspectable branch")),
     )
     .expect_err("an unreadable squash body refuses");
