@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-04T16:57:54.908683500Z
+modified_at: 2026-12-04T17:43:02.985245607Z
 req_type: Bug
 tags:
 - recovery
@@ -258,6 +258,13 @@ comments:
   created_at: 2026-12-04T16:57:54.908683500Z
   modified_at: 2026-12-04T16:57:54.908683500Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24227-0449-73b2-bb1f-b49e0e204709
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-b6b1278890774ef993d2ebc327862470-482` at head `unavailable`.'
+  created_at: 2026-12-04T17:43:02.985240650Z
+  modified_at: 2026-12-04T17:43:02.985240650Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2063b-fe70-76a3-b92f-fa82ee901b7f
