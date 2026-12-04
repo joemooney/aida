@@ -466,7 +466,10 @@ fn release_locked(main: &Path, branch: &str) -> Result<()> {
 /// Publication errors remain errors, with their gate evidence intact.
 // trace:STORY-2640 | ai:codex
 pub(crate) fn publication_result<T>(main: &Path, branch: &str, result: Result<T>) -> Result<T> {
-    if result.is_err() {
+    if result
+        .as_ref()
+        .is_err_and(|e| !e.is::<crate::ship_from_seat::PublishedNoticeFailed>())
+    {
         if let Err(error) = release(main, branch) {
             eprintln!("fast gate publication cleanup: {error:#}");
         }

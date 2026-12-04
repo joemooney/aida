@@ -387,24 +387,46 @@ fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() 
     };
     let mut options = opts(&clone, false, false);
     options.commit_pending = Some("fix: edited (Refs BUG-1)\n\nKey: value".into());
-    crate::ship_from_seat::run_from(
-        &fx.main,
-        options,
-        &crate::ship_from_seat::Deps {
-            bundle: &test_bundle,
-            commit: &test_commit,
-            forge: &|_| Box::new(forge.clone()),
-            after_open: &|_, _| {},
-        },
-    )
-    .unwrap();
+    let handoffs = std::cell::Cell::new(0);
+    let publish = |options, forge: RecordingForge| {
+        crate::ship_from_seat::run_from(
+            &fx.main,
+            options,
+            &crate::ship_from_seat::Deps {
+                bundle: &test_bundle,
+                commit: &test_commit,
+                forge: &|_| Box::new(forge.clone()),
+                after_open: &|_, _| handoffs.set(handoffs.get() + 1),
+            },
+        )
+    };
+    let unavailable = RecordingForge {
+        metadata_error: Some("metadata unavailable".into()),
+        ..forge.clone()
+    };
+    assert!(publish(options, unavailable)
+        .unwrap_err()
+        .is::<crate::ship_from_seat::PublishedNoticeFailed>());
+    assert_eq!(handoffs.get(), 1);
+    let pending = git_ok(&fx.origin, &["rev-parse", &format!("refs/heads/{branch}")]);
+    use aida_core::git_ops::NO_AUTO_MAINTENANCE;
+    let seat_git = |args: &[&str]| git_ok(&clone, &[&NO_AUTO_MAINTENANCE, args].concat());
+    seat_git(&["checkout", "--detach", "HEAD^"]);
+    seat_git(&["commit", "--allow-empty", "-qm", "remote work (Refs BUG-1)"]);
+    seat_git(&["checkout", branch]);
+    use crate::ship_from_seat::HOST_RECONCILE_SUBJECT;
+    let subject = format!("{HOST_RECONCILE_SUBJECT} (Refs BUG-1)");
+    seat_git(&["merge", "--no-ff", "-m", &subject, "@{-1}"]);
+    clear_last_test(&lane).unwrap();
+    for _ in 0..2 {
+        publish(opts(&clone, false, false), forge.clone()).unwrap();
+    }
     let published = git_ok(&fx.origin, &["rev-parse", &format!("refs/heads/{branch}")]);
     let file = format!("{published}:{branch}.txt");
     assert_eq!(git_ok(&fx.origin, &["show", &file]), "edited");
-    assert_eq!(report(&published), (true, note.clone()));
     let marker = lane.results.join(UNTESTED_MARKER);
     assert_eq!(std::fs::read_to_string(marker).unwrap(), "untested=true\n");
-    let message = git_ok(&fx.origin, &["log", "-1", "--format=%B", &published]);
+    let message = git_ok(&fx.origin, &["log", "-1", "--format=%B", &pending]);
     assert!(message.ends_with("\n\nKey: value"));
     assert!(message.contains(&note));
     let comment =
@@ -798,6 +820,41 @@ fn bwrap_usable() -> bool {
         .stderr(std::process::Stdio::null())
         .status()
         .is_ok_and(|s| s.success())
+}
+
+// trace:BUG-2821 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2383_bwrap_targeted_test_mounts_frozen_tree() {
+    use crate::seat_clone::seat_publish_tests::bwrap_live_or_skip;
+    if aida_testkit::test_env::run_path_isolated_bwrap_fixture_test() || !bwrap_live_or_skip() {
+        return;
+    }
+    let base = aida_testkit::test_env::bwrap_fixture_scratch(None).unwrap();
+    let mut lane = fixture_lane(base.path());
+    lane.sandbox = Sandbox::BwrapDefaultOn;
+    aida_testkit::test_git::commit_fixture(&lane.seat);
+    let source = lane.seat.join("source");
+    std::fs::write(&source, "frozen").unwrap();
+    crate::test_exec::write_executable(Path::new(&lane.program), &format!(
+        "#!/bin/sh -e\ntest \"$(pwd)\" = {}\ntest \"$(cat source)\" = frozen\n\
+         if (echo changed > source); then exit 2; fi\necho writable > \"$CARGO_TARGET_DIR/probe\"\n",
+        crate::cast_recording::shell_quote(lane.seat.to_str().unwrap())
+    ));
+    run_one_timed(
+        &lane,
+        "frozen",
+        Ok(job(&["cargo", "test", "--profile", "agent", "--lib"])),
+        &AtomicBool::new(false),
+        &Tally::default(),
+        &SeedNote::new(None, "fixture".into(), false),
+        |_, _| {
+            std::fs::write(&source, "live edit").unwrap();
+            Duration::from_secs(10)
+        },
+    );
+    let output = std::fs::read_to_string(out_path(&lane.results, "frozen")).unwrap();
+    assert_eq!(read_rc(&lane.results, "frozen"), Some(0), "{output}");
 }
 
 // Round-3 advisor ruling: a job inside the real bubblewrap profile cannot
