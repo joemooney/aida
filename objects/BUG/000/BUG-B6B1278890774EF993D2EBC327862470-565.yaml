@@ -10,12 +10,12 @@ description: |
   - AC2: a lane that ends NOT PUBLISHED keeps its seat (no data loss), and the refusal names the exact recovery command.
   - AC3: a dead lane's seat whose only unpushed commit is a pure merge of the base (tree equal to the auto-merge) is reclaimable without --force.
   - AC4: regressions for each case. Related: BUG-2552, BUG-2761.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-03T16:04:12.016523929Z
+modified_at: 2026-12-04T02:36:32.550965945Z
 req_type: Bug
 tags:
 - strict
@@ -137,6 +137,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a23ee9-15a6-79d3-af97-6c121082850e
+  author: aida-session-start
+  timestamp: 2026-12-04T02:36:32.550962685Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
