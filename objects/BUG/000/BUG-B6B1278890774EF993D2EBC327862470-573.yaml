@@ -16,8 +16,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-04T13:03:28.469780245Z
+modified_at: 2026-12-04T13:05:57.866550428Z
 req_type: Bug
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a236f0-63ec-7d63-869d-b13f95a94e51
+  created_at: 2026-12-04T13:05:14.622423852Z
+  created_by: joe
 comments:
 - id: 01a236d6-574d-7f61-82c1-bb6fcfe9b23b
   author: dirtlab
@@ -371,6 +377,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24129-f59a-79e3-a641-509af56cc317
+  author: joe
+  timestamp: 2026-12-04T13:06:38.618049835Z
+  session_id: 01a240ec6f88
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 55c423da495e3e5e20bbd70ee0bf939974986da0
