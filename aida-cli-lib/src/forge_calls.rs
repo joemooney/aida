@@ -14,6 +14,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{mpsc, OnceLock};
 
 // trace:TASK-3682 | ai:codex
 thread_local! {
@@ -69,19 +70,30 @@ pub(crate) fn tracks(cmd: &std::process::Command) -> bool {
 }
 
 type AppendJob = Box<dyn FnOnce() + Send>;
+static APPENDS: OnceLock<mpsc::Sender<AppendJob>> = OnceLock::new();
 static PENDING: AtomicU64 = AtomicU64::new(0);
-static DROPPED: AtomicU64 = AtomicU64::new(0);
 #[cfg(test)]
-static EXIT_FLUSH_STARTED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
-static APPENDS: std::sync::LazyLock<std::sync::mpsc::SyncSender<AppendJob>> =
-    std::sync::LazyLock::new(|| {
-        let (tx, rx) = std::sync::mpsc::sync_channel::<AppendJob>(256);
+static EXIT_FLUSH_STARTED: OnceLock<()> = OnceLock::new();
+
+fn appends() -> &'static mpsc::Sender<AppendJob> {
+    APPENDS.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<AppendJob>();
         let _ = std::thread::Builder::new().spawn(move || rx.into_iter().for_each(|job| job()));
         tx
-    });
+    })
+}
 
 /// Queue a launch without waiting for the log filesystem.
 pub(crate) fn record() {
+    // Bound append admission while leaving room to enqueue the flush marker.
+    if PENDING
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+            (n < 257).then_some(n + 1)
+        })
+        .is_err()
+    {
+        return;
+    }
     let caller = SCOPES
         .with_borrow(|scopes| scopes.last().map(|label| **label))
         .unwrap_or_else(|| CALLER.get());
@@ -92,22 +104,33 @@ pub(crate) fn record() {
         }
         PENDING.fetch_sub(1, Ordering::Relaxed);
     };
-    PENDING.fetch_add(1, Ordering::Relaxed);
-    if APPENDS.try_send(Box::new(job)).is_err() {
+    if appends().send(Box::new(job)).is_err() {
         PENDING.fetch_sub(1, Ordering::Relaxed);
-        DROPPED.fetch_add(1, Ordering::Relaxed);
     }
 }
 
+// trace:BUG-2812 | ai:codex
 pub(crate) fn flush_on_exit() {
-    use std::time::{Duration, Instant};
     #[cfg(test)]
     EXIT_FLUSH_STARTED.get_or_init(|| ());
-    let deadline = Instant::now() + Duration::from_millis(50);
-    while PENDING.load(Ordering::Relaxed) != 0 && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(1).min(deadline - Instant::now()));
+    let Some(appends) = APPENDS.get() else {
+        return;
+    };
+    let (done, wait) = mpsc::channel();
+    // The worker acknowledges only after finishing the preceding append jobs.
+    let ack = move || {
+        let _ = done.send(());
+    };
+    let result = appends
+        .send(Box::new(ack))
+        .map_err(|_| mpsc::RecvTimeoutError::Disconnected)
+        .and_then(|()| wait.recv_timeout(std::time::Duration::from_secs(5)));
+    if let Err(error) = result {
+        eprintln!(
+            "Error flushing forge-call records: {error} ({} undelivered)",
+            PENDING.load(Ordering::Relaxed)
+        );
     }
-    DROPPED.fetch_add(PENDING.load(Ordering::Relaxed), Ordering::Relaxed);
 }
 
 #[cfg(test)]
@@ -116,7 +139,7 @@ pub(crate) fn flush_for_tests() {
     let ack = move || {
         let _ = done.send(());
     };
-    assert!(APPENDS.try_send(Box::new(ack)).is_ok());
+    assert!(appends().send(Box::new(ack)).is_ok());
     wait.recv_timeout(std::time::Duration::from_secs(5))
         .unwrap();
 }
