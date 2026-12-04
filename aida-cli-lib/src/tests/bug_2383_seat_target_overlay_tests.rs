@@ -1342,13 +1342,26 @@ fn bug_2383_bwrap_real_cargo_test_job_reports_pass_and_fail_through_the_cli() {
     std::fs::create_dir_all(seat.join("src")).unwrap();
     std::fs::write(seat.join("Cargo.toml"), FIXTURE_CRATE_TOML).unwrap();
     std::fs::write(seat.join("src/lib.rs"), FIXTURE_CRATE_LIB).unwrap();
-    std::fs::create_dir_all(seat.join(".git")).unwrap();
     std::fs::create_dir_all(seat.join(".aida")).unwrap();
     std::fs::write(
         seat.join(".aida/config.toml"),
         "[contained]\nos_wrap = true\n",
     )
     .unwrap();
+    let lockfile = std::process::Command::new(&cargo)
+        .args(["generate-lockfile", "--offline"])
+        .current_dir(&seat)
+        .output()
+        .unwrap();
+    assert!(lockfile.status.success(), "fixture lockfile: {lockfile:?}");
+    use crate::seat_clone::seat_publish_tests::git_ok;
+    use aida_core::git_ops::NO_AUTO_MAINTENANCE;
+    let git = |args: &[&str]| git_ok(&seat, &[&NO_AUTO_MAINTENANCE, args].concat());
+    git(&["init", "-q"]);
+    git(&["add", "-f", "."]);
+    git(&["config", "user.name", "Fixture"]);
+    git(&["config", "user.email", "fixture@example.test"]);
+    git(&["commit", "-qm", "fixture"]);
     // The slot limiter: the `cargo` on the job's PATH records the slot it
     // takes in the sandbox-writable slot directory, then runs real cargo.
     // SAFETY: getuid has no preconditions and cannot fail.
