@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: e3e19a80fa7650615ea7f23f48021dd97550aea9
 
   store_lock.rs:145–162, :264–283 and :381–429. Timeout reporting always opens and reads the sidecar on the same store filesystem, even when procfs could identify the live holder. A regular-file read can block on a stalled filesystem despite O_NONBLOCK. This inserts store I/O after both the mediated Busy deadline and the disk-pressure fail-fast deadline, where returning promptly matters most. Keep the bounded paths independent of synchronous store-side reads at expiry, and skip the fallback whenever live evidence is sufficient.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T02:23:23.547162948Z
-modified_at: 2026-12-04T15:38:25.382802435Z
+modified_at: 2026-12-04T16:37:48.297797387Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -212,6 +212,15 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a241eb-4889-7630-a33e-4a7a75f73ac5
+  author: aida-session-start
+  timestamp: 2026-12-04T16:37:48.297794175Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: e3e19a80fa7650615ea7f23f48021dd97550aea9
