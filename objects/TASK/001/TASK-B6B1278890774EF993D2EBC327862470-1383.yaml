@@ -13,11 +13,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-11-24T21:55:59.560655298Z
+modified_at: 2026-12-04T18:30:14.326913556Z
 req_type: Task
 tags:
 - merge-hold
 - strict
+comments:
+- id: 01a24252-cedd-7e91-a859-91f7f3f796d1
+  author: joe
+  content: 'ADVISOR WIP OVERRIDE (12-04 18:30Z): --over-wip AUTHORIZED for this spec only. It''s a merge-hold GATE path, so use a CLAUDE lane. Resolve approvals against the live PR head and check both approval keys before the wrong-head fallback; tests for live-head-moved and each key. Cap ≤150; 2400s (a timeout = FAIL); check-ci-fast rc=0. Strict path: independent review, no self-approve.'
+  created_at: 2026-12-04T18:30:14.326913556Z
+  modified_at: 2026-12-04T18:30:14.326913556Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
   author: joe
