@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T17:53:28.318334520Z
+modified_at: 2026-12-04T18:42:53.905270289Z
 req_type: Task
 tags:
 - integration
@@ -691,6 +691,22 @@ comments:
   modified_at: 2026-12-04T17:47:59.634493823Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2425f-1dcd-7460-b1d7-69566edbfdf8
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 5c9fc0ed16202a3075848d8bb2a5f722c223c49e with the native working diff. The origin/main merge-base diff at HEAD is empty. The working diff is 150 changed lines across four files, with no untracked additions.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/gate/ledger/tests.rs:3136 advances the target after cloning and proves the new tip is absent locally. aida-cli-lib/src/forge.rs:7416 asks GitHub for the pinned merge base and verifies that it is an ancestor of the reviewed local head. The test proves the original merge base gives FASTTRACK and that risk metadata retains the advanced base tip.
+
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/gate/ledger/tests.rs:3169 observes a started, stalled gh --version and checks for STRICT with the verdict intact. AIDA lane job j20261204T175853099-2-0 executed both regressions with rc=0 and test result: ok, 2 passed in 15.13s. The Cargo job used AIDA_CARGO_TIMEOUT=2400.
+
+    Deep pass: head matching is case-insensitive and comparison inputs require full hexadecimal OIDs. The REST request is pinned to the admitted origin and validates both repository path components. Missing, malformed or timed-out evidence yields STRICT. A present local base still needs a unique local merge base, and a forge result needs a locally verifiable ancestor. The comparison route is advisory and makes no Git writes. The GitHub response is stubbed in the regression, so live compare availability is unverified. Existing tests and checkout-admission checks are intact. Removed a redundant fixture environment guard during self-review to use the isolated test child's already-cleared environment.
+
+    cargo fmt --all -- --check and git diff --check exited 0. The first launcher make check-ci-fast run exited 0 (j20261204T175828228-2-0). The final rerun is queued. Published-head CI is pending host publication.
+  created_at: 2026-12-04T18:42:53.905270289Z
+  modified_at: 2026-12-04T18:42:53.905270289Z
+  session_id: 01a2422fd68a
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
