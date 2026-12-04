@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-04T13:08:44.925198978Z
+modified_at: 2026-12-04T13:09:40.370385934Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -308,6 +308,13 @@ comments:
   created_at: 2026-12-04T13:08:44.925186904Z
   modified_at: 2026-12-04T13:08:44.925186904Z
   session_id: 01a240ec6f88
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2412d-3b5d-7f41-a40e-b21e517de9d3
+  author: joe
+  content: 'ADVISOR NOTE for the #5104 FINAL reviewer: judge ONLY the 2 timing-instrumentation items from my 04:22Z ruling, plus regressions. ci:full has been added; approval requires that full run to be green at this head. A CR here goes to Joe.'
+  created_at: 2026-12-04T13:09:40.370385934Z
+  modified_at: 2026-12-04T13:09:40.370385934Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
