@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T16:08:36.029177220Z
+modified_at: 2026-12-04T16:23:22.222399070Z
 req_type: Task
 tags:
 - gate
@@ -58,9 +58,9 @@ comments:
     4. Adversarial inputs. Checked empty refs, divergent local/remote tips, closed PRs and an unavailable PR. Fixed the regression's missing Rust import and formatting.
     5. Authority. Approval and show use the existing classification and supervised fallback. The numeric lookup reads metadata for existing ship callers and grants no authority. The two added tests cover conflicting refs, a closed PR and a failed forge call. Existing tests were preserved.
 
-    Residual limits. The regressions use local Git and a simulated GitHub CLI. Hosted CI awaits host publication. cargo fmt --all -- --check and git diff --check exited 0. Targeted job j20261204T154118527-3-0 launched with AIDA_CARGO_TIMEOUT=2400, and FAST gate j20261204T154118623-2-0 is queued. Their results are pending.
+    Residual limits. The regressions use local Git and a simulated GitHub CLI. Hosted CI awaits host publication. cargo fmt --all -- --check and git diff --check exited 0. Targeted job j20261204T154118527-3-0 ran with AIDA_CARGO_TIMEOUT=2400 and exited 0 with test result: ok, 2 passed. The earlier exploratory compile failed on the missing test import (rc 101). The corrected run executed both tests. make check-ci-fast job j20261204T154118623-2-0 exited 0 with 48 gates passed. No job timed out.
   created_at: 2026-12-04T16:08:36.029177220Z
-  modified_at: 2026-12-04T16:08:36.029177220Z
+  modified_at: 2026-12-04T16:23:22.222398885Z
   session_id: 01a241b3a1df
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
@@ -76,6 +76,11 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a241df-315c-7921-a8ae-c52bd927f853
+  author: joe
+  timestamp: 2026-12-04T16:24:35.932023315Z
+  session_id: 01a241b3a1df
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
