@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T07:12:52.461255960Z
+modified_at: 2026-12-04T07:39:25.751722165Z
 req_type: Task
 tags:
 - advisor
@@ -121,6 +121,35 @@ comments:
   modified_at: 2026-12-04T06:24:26.079810057Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23ffe-d273-7b21-bbd4-e84ef522633c
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 520bca4d62a60916a456f0c6ee47621dc1792da2. Reviewed the merge-base diff against c615344efc3 and the pending native-seat edit. There are no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The CLI registers and dispatches the ruling at `aida-cli-lib/src/review_cmd_args.rs:184`, `aida-cli-lib/src/review_cmd.rs:290` and `aida-cli-lib/src/lib.rs:1601`. `task3923_ruling_holds_the_head_notes_the_spec_once_and_refuses_other_seats` covers recording, attribution, idempotency, reason normalization, and refusal of explicit reviewer and implementer roles. PARTIAL on the handler's grant decision at `aida-cli-lib/src/review_rule.rs:60`: a second grant lookup can collapse rejection to the operator route. Filed SPEC-HOME-028 for independent review. This is outside the advisor's CI-only patch scope.
+    - AC2: [evidence: behavioral-test] `task3923_fix_first_ruling_on_an_approved_head_is_reported_with_its_cause` exercises `--check` reason and attribution at `aida-cli-lib/src/pr_train_check.rs:159`. The train-status extension at `aida-cli-lib/src/pr_train_status.rs:496` is deferred per the advisor record (TASK-3570).
+    - AC3: [evidence: behavioral-test] `task3923_a_fix_first_head_is_refused_even_when_named` at `aida-cli-lib/src/tests/story_1690_train_tests.rs:860` checks named and automatic admission and release on a different head.
+    - AC4: [evidence: behavioral-test] The train-check fixture at `aida-cli-lib/src/tests/story_2824_train_check_tests.rs:1207` covers an approved head, its exclusion and reported cause, and new-head eligibility.
+
+    Probe findings
+
+    1. Ruling write and read both use case-insensitive head matching in `aida-cli-lib/src/pr_train_culprit.rs:171` and `:204`. The refusal renderer and checker agree on the FIX-FIRST prefix for readable records. Malformed records refuse admission, with their gate label already deferred in TASK-3569.
+    2. The pending audit row at `docs/internal/cli-format-json-audit.md:648` matches clap registration and the help golden at `aida-cli-lib/src/tests/golden/cli_help_snapshot.txt:23059`. The command has no dedicated JSON projection. The writer-inventory entries at `scripts/store-writers.toml:1644` match the changed save helper and runtime destination.
+    3. A missing row or a changed head yields no FIX-FIRST hold. One matching row blocks swept and explicit admission at `aida-cli-lib/src/pr_train.rs:6183`. Multiple PR rows are keyed by PR number. Concurrent writes are an existing deferred finding (TASK-3571).
+    4. The rule test covers blank and multiline reasons. The audit checks exercise missing operands and exit behavior on unsupported global JSON output. The pending edit adds one inventory row.
+    5. The handler refuses standalone implementers and rejected grants, requires pinned open-PR metadata with a head, and the ruling helper accepts advisor or unseated operator callers. Both train routes refuse a matching hold and an unreadable sidecar fails closed. The store writer inventory describes a runtime sidecar. The helper's named refusal test does not exercise the handler's split grant decision (SPEC-HOME-028). The rework weakens no test.
+
+    The failing hosted CLI shard and fast compile jobs at e1925d9 both reported the BUG-1502 catalog mismatch. The aggregate Build failure followed the failed full-tier shard. The pending one-line audit update covers the missing review rule row. Independent review is required on the published head.
+
+    Local validation as of this review
+
+    - BUG-1502 audit integration tests passed 2/2, rc=0 (lane job j20261204T071524983-2383352-0).
+    - Ratchet set inventory verified 330 tests, rc=0. Git whitespace and help-golden co-change checks passed.
+    - The first targeted CLI-library build timed out after 900 seconds, rc=124, before running tests. The retry and the fast gate are pending.
+  created_at: 2026-12-04T07:39:25.751722165Z
+  modified_at: 2026-12-04T07:39:25.751722165Z
+  session_id: 01a23fe5ad14
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
