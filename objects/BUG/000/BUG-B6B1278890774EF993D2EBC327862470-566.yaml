@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T03:46:37.613103390Z
+modified_at: 2026-12-04T04:06:13.814701866Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -281,6 +281,14 @@ comments:
     Punted F1, F2 and F4 because the shared reservation lifetime and production fixture exceed the 80-line pickup cap. F5-F8 are reserved for the advisor-directed product follow-up. Worktree retains the 54-line patch, with publication vetoed by the punt.
   created_at: 2026-12-04T03:46:37.613103390Z
   modified_at: 2026-12-04T03:46:37.613103390Z
+  session_id: 01a23f20b015
+- id: 01a23f3b-b6d9-7692-84b3-2a798cfc147d
+  author: joe
+  content: |
+    ## Implementer self-review validation follow-up
+    The focused bug2806 Cargo run timed out during compilation after 900 seconds (exit 124, no tests executed). make check-ci-fast passed workspace formatting, then stopped at the store writer inventory (exit 2). Added the read-only row for the exact lease reader in scripts/store-writers.toml, bringing the retained patch to 55 changed lines. The standalone inventory check then passed with 3,984 sink sites reconciled. git diff --check also passed. The whole fast gate was run once as requested.
+  created_at: 2026-12-04T04:06:13.814701866Z
+  modified_at: 2026-12-04T04:06:13.814701866Z
   session_id: 01a23f20b015
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
