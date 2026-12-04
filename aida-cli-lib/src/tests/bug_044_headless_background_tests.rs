@@ -1677,10 +1677,10 @@ fn story_3134_usage_limit_run_reports_release_and_cleanup_refusal() {
 #[test]
 fn story_3134_bwrap_native_outage_settles_a_host_recorded_clone() {
     const END: &str = "AIDA_TEST_3134_END_LEASE";
-    if let Ok(id) = std::env::var(END) {
+    if let Ok(id) = aida_core::exec_context::Environment::capture().var(END) {
         let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
         crate::session_end::session_end(
-            Some(&id),
+            Some(id),
             None,
             None,
             true,
