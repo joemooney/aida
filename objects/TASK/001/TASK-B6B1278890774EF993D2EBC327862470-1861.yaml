@@ -12,13 +12,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T02:23:23.547162948Z
-modified_at: 2026-12-04T17:37:40.440075208Z
+modified_at: 2026-12-04T17:59:15.576907873Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
 - deferred-comment:finding-hash:443c4e4b
 - deferred-comment:finding-hash:4e137e83
+- deferred-comment:finding-hash:7ddfd764
+- deferred-comment:finding-hash:8a059033
 - deferred-comment:finding-hash:8e28e7f3
+- deferred-comment:finding-hash:d373a229
+- deferred-comment:finding-hash:e4089426
 - deferred-comment:finding-hash:ebc5e757
 - finding-hash:5216e708
 - from-review:BUG-2740
@@ -192,6 +196,58 @@ comments:
   created_at: 2026-12-04T17:37:40.440070789Z
   modified_at: 2026-12-04T17:37:40.440070789Z
   session_id: 01a241e9ff15
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24234-508d-7202-92ea-d8ec9164d3da
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a059033
+
+    from-review:TASK-3723
+    Reviewed sha: cdaaad4ac1df26142a75938dc785a1f10f86f009
+
+    aida-core/src/db/store_lock.rs:413–426 — Under low IO pressure, a readable foreign-cache-holder probe that takes 1.2 seconds loses its receiver at the one-second refresh. The replacement worker sees PROBING busy. If subsequent probes take the same time, the wait falls through to the ordinary 120-second timeout. Pinned main 5c9fc0ed1620 consumes the 1.2-second result on the same input and fails fast. Keep a pending receiver until it reports a result or disconnects, and cover completion after a refresh tick.
+  created_at: 2026-12-04T17:57:34.477126260Z
+  modified_at: 2026-12-04T17:57:34.477126260Z
+  session_id: 01a242300282
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24234-d0d3-7dd2-964b-3eb2c8d16520
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e4089426
+
+    from-review:TASK-3723
+    Reviewed sha: cdaaad4ac1df26142a75938dc785a1f10f86f009
+
+    aida-core/src/db/store_lock.rs:269–281 — A stalled cache worker for store A holds the process-wide PROBING mutex. At low global PSI, store B cannot use its own immediately readable foreign-holder evidence and can wait to the ordinary timeout. Pinned main 5c9fc0ed1620 reads B's independent cache directly and fails fast there. Give independent cache identities separate probe admission under a process-wide resource cap and exercise two stores concurrently.
+  created_at: 2026-12-04T17:58:07.315418645Z
+  modified_at: 2026-12-04T17:58:07.315418645Z
+  session_id: 01a242300282
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24235-585d-77a2-843a-9bc8722cb873
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ddfd764
+
+    from-review:TASK-3723
+    Reviewed sha: cdaaad4ac1df26142a75938dc785a1f10f86f009
+
+    aida-core/src/db/cached_git_backend.rs:187–195 and aida-core/src/db/store_lock.rs:275–279 — A pre-migration worktree whose .aida/cache.db symlink points to a checkout with a populated canonical cache-db directory gets probed at the worktree's missing cache-db link. A readable foreign-holder record in the shared cache is missed and low-PSI waits can run to the ordinary timeout. Pinned main 5c9fc0ed1620 relinks this layout and observes the record. Resolve the legacy link for read-only evidence and exercise an older worktree layout.
+  created_at: 2026-12-04T17:58:42.013998132Z
+  modified_at: 2026-12-04T17:58:42.013998132Z
+  session_id: 01a242300282
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24235-db78-70f2-850f-863fe0d9d13f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d373a229
+
+    from-review:TASK-3723
+    Reviewed sha: cdaaad4ac1df26142a75938dc785a1f10f86f009
+
+    aida-core/src/db/store_lock.rs:175–188 — At an ordinary timeout on a healthy filesystem, a stable procfs row and a valid sidecar for the same live writer still produce operation unknown. Pinned main 5c9fc0ed1620 includes the matching safe operation label, such as operation=aida add, supporting BUG-2740 AC2. Preserve the operation label when matching evidence is already available without blocking or requiring a sidecar read on the live-holder path.
+  created_at: 2026-12-04T17:59:15.576903581Z
+  modified_at: 2026-12-04T17:59:15.576903581Z
+  session_id: 01a242300282
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23028-f7c6-7203-95f9-ab598e5b6b62
