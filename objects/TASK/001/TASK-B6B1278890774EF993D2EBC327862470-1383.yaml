@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-04T21:57:56.849667070Z
+modified_at: 2026-12-04T23:36:36.990038334Z
 req_type: Task
 tags:
 - merge-hold
@@ -99,6 +99,29 @@ comments:
   modified_at: 2026-12-04T20:33:55.196171242Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2436b-409d-7263-b1d7-ebc5339520e5
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d0d890dd877 (r2 on #5146; commits 3bc811d5989 + d0d890dd877)
+
+    Root cause fixed: the live-head lookup in auto_release_steps (rework_hold_release.rs) is no longer gated on the arming body (arming_round / stale_approval / published / r.pr). Every arming ref now (1) queries change_approval at the forge's live head, and (2) for a PR-key refusal, also takes each covered spec key's approval at that head. Each candidate goes through the same check() path (grant, recorder seat, release_grant provenance, newer than the arming refusal, approval_authority, both release-time rechecks, corpus gate). Only if none releases does the existing wrong-head fallback run; when it also fails, the candidate's error (or the stale-head note) is returned.
+
+    Acceptance evidence:
+    - AC1 [evidence: behavioral-test]: task_3889_stale_local_refusal_does_not_skip_live_change_approval (repro a: arming refusal at OLD retained, local spec-key projection is a refusal at another head, change-key approval at the live head releases; clearance names the change key).
+    - AC2 [evidence: behavioral-test]: task_3889_spec_key_approval_answers_pr_key_hold_with_stale_pr_approval (repro b: PR-key hold, current PR-key verdict asserted to be the stale approval at OLD, covered spec approval at the live head releases; clearance names the spec key).
+    - Negative control retained: task_3889_stale_change_approval_never_releases_and_spec_key_still_does passes.
+    - Both new tests FAIL on the r1 code 1befab4 (ran against it): 'approval is at a stale or unverifiable head' and 'verdict is not APPROVED ... STORY-2220 is request-changes', matching the reviewer's analysis.
+
+    Gates: targeted cargo test -p aida-cli-lib --lib -- task_3889 bug_2718 bug_2403: 37 passed, rc=0. cargo test -p aida-ci-guards --lib: 53 passed. cargo fmt --all -- --check rc=0. make check-ci-fast rc=0 (gate downward-dependency ratchet: zero additions; no gate-kernel dependency added).
+
+    Probe findings / fixes: (1) Removing the gate would also have bypassed a sweep_pending delivery barrier, so a pending barrier on the arming body still skips the live lookup (fails closed). (2) Fail closed: an unreadable forge head or change ledger still errors; an unreadable spec body only drops that candidate.
+
+    Residual risks: (a) Repro (a) uses an unsigned stale local projection in the bug_2403 harness. A signed H-1 publication would only widen allowed_specs to the arming labels, and the change-only event still qualifies. (b) An unreadable change ledger now refuses every hold, including spec-armed holds that the fallback used to release. That is fail-closed by design. (c) For spec-armed refs, other covered specs' approvals still do not answer (unchanged, per TASK-1757). (d) The line cap was exceeded: +131/-75 against r1. Most of it is re-indentation of the de-gated block.
+  created_at: 2026-12-04T23:36:36.990038334Z
+  modified_at: 2026-12-04T23:36:36.990038334Z
+  session_id: 01a2430fe453
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
   author: joe
