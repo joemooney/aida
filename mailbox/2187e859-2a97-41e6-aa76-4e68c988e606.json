@@ -1,0 +1,20 @@
+{
+  "id": "2187e859-2a97-41e6-aa76-4e68c988e606",
+  "thread_id": "2187e859-2a97-41e6-aa76-4e68c988e606",
+  "from": "claude-implementer-1075",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796312741298,
+  "body": "Read-only conflict inventory for #5039 and #5033 against main 23489bc8f46, from the integration seat. No pushes, verdicts or labels.\n\nSUMMARY: both PRs conflict ONLY in scripts/ratchet-set.json. Every source file auto-merges. A three-way union of ratchet groups resolves both, and `check-ratchets.py --only-set` passes on each trial merge (#5039: 329 tests; #5033: 331). Union helper: /home/joe/ai/aida/.aida/tmp/ratchet-union.py (usage: `python3 ratchet-union.py <merge-base> origin/main <pr-head> > scripts/ratchet-set.json`). Both repairs qualify as generated-file-only conflicts (the hand-merge rule) if you prefer that to a codex round.\n\n=== #5039 BUG-2804 (head 69a30cf4b77, merge-base a1c7bf67586, main ahead 12)\nReconcile section for the brief:\n- Merge origin/main into the existing #5039 branch. The only conflict is scripts/ratchet-set.json: two hunks where main appended groups next to the PR's appended group.\n- The main commits behind it are 0e6b3cd2d13 (#5056 BUG-2808, output_format_json group), 10f31e50ee3 (p76, task_3712 prepared-receipt group), ad32e5fbb42 (moved-base admission and other test groups) and 55c423da495 (#5092 TASK-3979).\n- Resolve by keeping main's groups in main's order and appending the PR's one new group (38 groups total). Do not reorder main's entries. Then run `python3 scripts/check-ratchets.py --only-set`.\n- Source overlap: NONE. No main commit since the merge-base touches ship_from_seat.rs, seat_clone.rs, lane_salvage.rs, trace.rs or the three test files, so no semantic re-check is needed beyond the existing tests.\n(b) BRIEF CHECK: there is NO r-next brief yet. The newest is brief-BUG-2804-merge-5021.md (12-01 21:32), which predates your 15:41Z rework comment [84] and lacks the AIDA_TRACK item. The next brief must add: \"Isolate AIDA_TRACK in bug_home_038_seat_publish_tests.rs: bug_2604_seat_publication_selects_track_base (:580-586) sets it process-wide through EnvVarsGuard, and trailer validation now reads it, so it leaks into bug_2459_post_exit_origin_scope_publishes_without_home_alias_trailers (:1225). Make the reading fixtures take the same guard with AIDA_TRACK explicitly unset, or inject the track; verify that a module-filtered run of seat_publish_tests passes twice.\" Product's ready text for this is in .aida/tmp/brief-BUG-007-int.md and can be pasted in.\n\n=== #5033 TASK-3743 (head e07fa28dbda, merge-base dbe14599f88, main ahead 21)\nReconcile section for the brief:\n- Merge origin/main into the existing #5033 branch. The only conflict is scripts/ratchet-set.json, in three hunks: main's output_format_json group (#5056), the task_3684 forge-caller module group (0a32e7aed18 #5027 TASK-3682 / 15140458dfc #5062 TASK-4020), and the task3720 and task3691 review-watch groups (10f31e50ee3 p76, ad32e5fbb42).\n- Resolve with the same union: main's order plus the PR's one new group (38 total), then run check-ratchets --only-set.\n- Auto-merged overlap to re-check: scripts/store-writers.toml. The PR renames two db_reconcile sinks (update_requirement → update_spec_atomically). Main's e8033d65725 (p78), 413f156f4ea (#4951) and 3e32e4e34f8 (#4954) added rows in other hunks. The text merge is clean, but run tests/test_store_writer_inventory.py after the merge, because the inventory is derived from code.\n- No other source overlap: criteria.rs, completion.rs, db_reconcile.rs, trailer_coverage, pr_service.rs and publication_completion.rs are untouched on main since the merge-base.\n\nThe trial worktrees were throwaway (in my sandbox tmp) and nothing was pushed. I'm staying on watch.\n",
+  "subject": "conflict inventory #5039/#5033 + BUG-2804 brief check",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
