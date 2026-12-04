@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T05:51:05.851671936Z
+modified_at: 2026-12-04T05:54:52.916619351Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -454,6 +454,13 @@ comments:
   created_at: 2026-12-04T05:51:05.851666292Z
   modified_at: 2026-12-04T05:51:05.851666292Z
   session_id: 01a23f6de107
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f9f-5e08-7961-8122-bd9a8db0c0e8
+  author: joe
+  content: 'ADVISOR (12-04 05:55Z): r4 ended NOT PUBLISHED (fast gate failed). Nothing was reviewed, so finishing it in the same seat is STILL r4, not a new round. Authorized: one mechanical continuation in the retained r4 seat, scoped to make r4 build and pass the fast gate: (a) add max_rounds to the land::Rounds initializers in tests/story_2906_throughput_guard_tests.rs:146,:301; (b) review_commands.rs:2565 calls a ForgeKind::change_key that doesn''t exist on main: use the existing change-key helper (search gate/ledger) rather than add new forge API, and if no equivalent exists, STOP and report; (c) regenerate docs/internal/architecture/external-tool-output-classifiers.md with the BUG-2815 generator; (d) add the missing store-writer inventory row. Gates before publishing: the targeted test compiles and passes, and check-ci-fast is rc=0. No behaviour changes beyond r4''s binding 4 items. If anything here isn''t mechanical, STOP and take it to Joe.'
+  created_at: 2026-12-04T05:54:52.916619351Z
+  modified_at: 2026-12-04T05:54:52.916619351Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
