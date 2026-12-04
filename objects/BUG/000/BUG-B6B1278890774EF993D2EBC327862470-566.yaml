@@ -10,12 +10,12 @@ description: |
   - AC2: every skipped head is logged with its reason, and `aida doctor` reports any open PR whose current head has had no verdict and no live reviewer for 60+ min.
   - AC3: no duplicate dispatch: review-watch checks for a live reviewer on the same head (including a manual or deputy dispatch) before launching.
   - AC4: regressions for each. Related: STORY-2768 (the landing reconciler), the long-term owner.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T05:11:00.660857534Z
+modified_at: 2026-12-04T05:11:31.393434461Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -332,6 +332,14 @@ comments:
   modified_at: 2026-12-04T04:51:26.724365471Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23f77-f8db-7143-a00b-6c44d8e12154
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 30b278866f0abbd4dcc802defe51ac7df3d81796 and its native working diff. AC1: configured cap is threaded through landing content evidence and checked only at the refused content. AC2: doctor uses the watcher’s head observation, and the fixture supplies recent unrelated PR activity. AC3: padded scope fixture and shared marker lookup added, but manual claim publication has an unresolved forge key call. AC4: the process fixture enters real Running+spawning, but it uses a fixture lease publisher and does not prove both live orders through queue work. git diff --check passed. Exact launcher job j20261204T051015039-1456533-0 was still running at handoff. Hard stop at 121 changed lines; uncommitted edits retained.
+  created_at: 2026-12-04T05:11:31.393434461Z
+  modified_at: 2026-12-04T05:11:31.393434461Z
+  session_id: 01a23f6de107
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
   author: joe
@@ -466,14 +474,6 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
-- id: 01a23f77-9033-7342-9ffa-f9237b0744bb
-  author: joe
-  timestamp: 2026-12-04T05:12:10.035598668Z
-  session_id: 01a23f6de107
-  changes:
-  - field_name: status
-    old_value: InProgress
-    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ac1fd34e49197f4656b17e4e116ebe8ad042b9ee
@@ -484,8 +484,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: other
-  detail: 'Round 4 hard stop at 121 changed lines (90 insertions, 31 deletions). Uncommitted edits retained at 30b278866f0. AC3 manual-claim publication is unfinished: the new ForgeKind::change_key call does not resolve. AC4 exercises the real watcher process and reservation with fixture lease publication, but full queue-work publication and both live orders are still unverified. Exact launcher job j20261204T051015039-1456533-0 was submitted; no executed-test result. No publication declaration.'
-  raised_by: implementer
-  raised_at: 2026-12-04T05:11:00.660857534Z
