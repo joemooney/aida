@@ -767,10 +767,11 @@ os.execv(binary, [binary, "--exact", "review_watch::tests::bug2806_publish_watch
 // trace:BUG-2806 | ai:codex
 #[test]
 fn bug2806_publish_watcher_lease() {
-    if std::env::var_os("TEST_REVIEW_WORKER").is_none() {
+    let env = aida_core::exec_context::Environment::capture();
+    if env.get("TEST_REVIEW_WORKER").is_none() {
         return;
     }
-    let head = std::env::var(WATCH_HEAD).unwrap();
+    let head = env.get(WATCH_HEAD).unwrap().to_str().unwrap();
     let root = std::env::current_dir().unwrap();
     let key = std::fs::read_to_string(root.join(".aida/task1993-process-ticket")).unwrap();
     let (key, _) = key.split_once(':').unwrap();
@@ -780,7 +781,7 @@ fn bug2806_publish_watcher_lease() {
         "worktree_path":root,"branch":"test","started_at":chrono::Utc::now(),"role":"reviewer",
         "hostname":crate::coordination::hostname(),"pr_head_sha":head,"active_pid":std::process::id(),
         "pid_namespace":crate::agent_registry::current_pid_namespace()});
-    with_reviewer_entry(&root, key, &head, || {
+    with_reviewer_entry(&root, key, head, || {
         Ok(aida_core::write_atomic(&path, toml::to_string(&lease)?)?)
     })
     .unwrap();
