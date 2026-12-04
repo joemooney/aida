@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, event.rs:283) When the target branch advanced after the review checkout was prepared, review_risk_pr_base must still resolve the merge base correctly: fetch the advanced base OID, or fall back to a bounded remote merge-base, instead of a local-only `git merge-base` that misses it. Test with a base that advanced after preparation.
   - AC2: (F2, forge.rs:6971) The 15-second risk-evidence timeout must cover resolve_gh_binary_for_probe (`gh --version`) too, so a stalled resolver cannot block appending the verdict; the advisory evidence degrades to STRICT on timeout. Test with a stalled resolver.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T19:40:31.532501723Z
+modified_at: 2026-12-04T19:52:37.930191605Z
 req_type: Task
 tags:
 - integration
@@ -726,6 +726,12 @@ comments:
   modified_at: 2026-12-04T19:40:31.532480004Z
   session_id: 01a2422fd68a
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2429d-a8ea-7421-9445-417a217f4047
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-04T19:52:38.378793871Z
+  modified_at: 2026-12-04T19:52:38.378793871Z
+  session_id: 01a24299b68c
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
@@ -963,6 +969,14 @@ history:
   session_id: 01a2422fd68a
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a2429d-a8ea-7421-9445-416d763ee0d4
+  author: aida-orchestrator
+  timestamp: 2026-12-04T19:52:38.378788483Z
+  session_id: 01a24299b68c
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
@@ -974,3 +988,15 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 52f38dc581ff9d426e78b26b457538c65bd97377
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |
+    TASK-3874 — FAIL. Round 1 full sweep of all four files in the landed diff. Reviewed original head c4bd85e47159c896d137b89c8809d31aff3def99 as it would land on protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 (tree 053e8a9079dff4792b4f83a0bc6de02d028a7f91). The landed diff is byte-identical to the PR merge-base diff. The head is one commit behind and neither finding depends on that intervening commit. The exact-head FULL run 47410894697 was pending with no failures observed. No local build or tests were run.
+
+    TASK-b6b1278890774ef993d2ebc327862470-1358.AC1 — unverified. The new test covers one ordinary divergence, and the live compare call for PR 5145 returned the expected merge base 5c9fc0ed16202a3075848d8bb2a5f722c223c49e. The advanced-base fallback can classify ambiguous histories from a single selected ancestor, and the fixture cannot distinguish the correct merge base from the stale local tip.
+    TASK-b6b1278890774ef993d2ebc327862470-1358.AC2 — verified by source inspection of the shared 15-second deadline through verdict_event, resolve_forge_binary_before and the bounded child runner, and the stalled-version regression at aida-cli-lib/src/gate/ledger/tests.rs:3169 (cargo test -p aida-cli-lib --lib task_3874_review_risk_stalled_resolver_yields_strict, reported passing in implementer lane job j20261204T175853099-2-0). The fixture observes gh --version start, checks elapsed time and asserts STRICT with the verdict payload intact. Pinned main already scoped the resolver. The PR uses that same budget for both forge reads and adds the explicit resolver regression.
+  recovery_hint: address the review findings, move TASK-3874 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-04T19:52:37.930191605Z
