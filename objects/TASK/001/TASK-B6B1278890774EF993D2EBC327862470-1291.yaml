@@ -13,7 +13,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-02T19:24:00.157271474Z
+modified_at: 2026-12-04T13:37:09.331416556Z
 req_type: Task
 tags:
 - diagnostics
@@ -32,6 +32,13 @@ comments:
   modified_at: 2026-12-02T19:24:00.157271474Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a24146-4813-7bf2-b4ef-d99aefce7a90
+  author: joe
+  content: 'ADVISOR WIP OVERRIDE (12-04 13:38Z): --over-wip AUTHORIZED for this spec only. Tonight''s active reworks have drained to deferrals awaiting Joe (BUG-2805/2806/2813, TASK-3923/3717/3743, BUG-2804), so the WIP count is parked work, and an iMac slot is idle. Codex lane, fresh from main, cap ≤300; targeted tests with AIDA_CARGO_TIMEOUT=2400 (a timeout = FAIL); check-ci-fast rc=0.'
+  created_at: 2026-12-04T13:37:09.331416556Z
+  modified_at: 2026-12-04T13:37:09.331416556Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
   author: joe
