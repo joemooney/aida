@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2715",
+  "publishes": [
+    {
+      "at": "2026-12-04T17:37:55.197240292Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-22T23:16:21.044044105Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4397,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5171459f65b6d2cfd93a85bf6e713df68bd9c385"
+      }
+    },
+    {
+      "ts": "2026-11-22T23:16:24.388241214Z",
+      "spec": "BUG-2715",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2715 — request changes. Reviewed the complete landed diff against protected base 6be38166be85. CI pending at review time.\nAC1 — unverified. The inline regression covers malformed holder JSON, a wrong-type PID and a missing stamp on an admitted record. Explicit refusals, divergent ownership snapshots and malformed outer TOML still have gaps.\nAC2 — verified by the waited-child Dead assertions in cargo test -p aida-cli-lib bug_2715_force_claim_requires_original_holder_evidence and the targeted passing run reported on BUG-2715.\nAC3 — unverified. The inline regression verifies the path and inspection command for parsed leases, but malformed session TOML misses that diagnostic.\nBUG-2715 (bug protocol): the PR touches at least one test file — met by the inline Rust test in ownership/reader.rs.",
+        "recovery_hint": "address the review findings, move BUG-2715 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-23T00:11:19.301025713Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-23T01:30:31.426649761Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4397,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "38557051cc8e0ae231a2c3791069ded049ef9dcd"
+      }
+    },
+    {
+      "ts": "2026-11-23T01:30:35.903828490Z",
+      "spec": "BUG-2715",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2715. The landed diff covers the four prior regression cases and preserves the positive death control (AC2). FAST gates and compilation passed. AC1 and AC3 remain incomplete at the clone-reclaim directory scan.",
+        "recovery_hint": "address the review findings, move BUG-2715 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-23T01:31:11.132931015Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-23T02:28:50.841551015Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4397,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e1dd1ce40121a346581deb86dd75dd889ac02068"
+      }
+    },
+    {
+      "ts": "2026-11-23T02:29:01.862952106Z",
+      "spec": "BUG-2715",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2715 AC2 passes by source inspection. The exited-worker controls are present, and the mixed lock/session case now counts both claimants. AC1 and AC3 remain incomplete at initial clone discovery. Reviewed against protected base 215313b8d3a8. The intervening base commit changes unrelated files. CI pending at review time.",
+        "recovery_hint": "address the review findings, move BUG-2715 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-23T02:32:08.610050900Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-25T11:42:59.924867961Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4397,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "25068bcbcb24ea6875bbd63bec91ca7a9919cef6"
+      }
+    },
+    {
+      "ts": "2026-11-25T11:43:16.664047157Z",
+      "spec": "BUG-2715",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-2715 (BUG-b6b1278890774ef993d2ebc327862470-476), request changes. Full landed diff reviewed against main 33a7b137a89c. The findings apply to the original head and remain present on the landed tree. None depends on the 49 intervening base commits. FAST gates and compilation succeeded. No local tests were run.\nAC1 — unverified. The supplied trace gaps have partial behavioral coverage in the diff: cargo test -p aida-cli-lib bug_2715 covers truncated TOML, wrong-type PID, missing start, a mixed lock/session and FIFOs. Remaining discovery and retirement paths can still omit or release ownership evidence.\nAC2 — verified by the exited-child positive controls in cargo test -p aida-cli-lib bug_2715_force_claim_requires_original_holder_evidence, covering admitted and explicitly refused holders. The implementer reports the focused suite passed.\nAC3 — unverified. The new assertions cover the normal malformed-file and invalid-holder hints. A mismatched filename or unreadable directory still produces an incorrect or incomplete inspection hint.",
+        "recovery_hint": "address the review findings, move BUG-2715 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T20:55:40.362378552Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4891,
+        "verdict": "APPROVED",
+        "reviewed_sha": "5a9d800a7269daf635a7bf70e3a7fdb01e680528"
+      }
+    },
+    {
+      "ts": "2026-11-29T21:28:35.747169151Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4891,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5a9d800a7269daf635a7bf70e3a7fdb01e680528"
+      }
+    },
+    {
+      "ts": "2026-11-29T21:28:47.850327008Z",
+      "spec": "BUG-2715",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first so the codex conflict-repair round can claim it; the approved content stands.",
+        "recovery_hint": "address the review findings, move BUG-2715 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-29T21:29:20.824062160Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:09:51.540883807Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 4891,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "abb0176fb873c0f4277435ef8a59bc430044cb2b"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:10:04.951356709Z",
+      "spec": "BUG-2715",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Advisor fix-first so the codex conflict-repair round can claim it; the approved content stands.",
+        "recovery_hint": "address the review findings, move BUG-2715 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-11-30T07:10:45.903724625Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-04T15:30:34.979229517Z",
+      "spec": "BUG-2715",
+      "seat": "product",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "37 changes are open and the limit is 10; BUG-2715 continues on the branch selected for existing work, which is not limited",
+        "actor": "claude-product-19"
+      }
+    },
+    {
+      "ts": "2026-12-04T16:50:52.021380947Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5141,
+        "verdict": "APPROVED",
+        "reviewed_sha": "19f03c2de97fa04dbbe9b52fbb5443efb2856838"
+      }
+    },
+    {
+      "ts": "2026-12-04T17:30:08.474178478Z",
+      "spec": "BUG-2715",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5141
+      }
+    },
+    {
+      "ts": "2026-12-04T17:37:54.854544817Z",
+      "spec": "BUG-2715",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "97dcd212195aad0a7dc21c5a5b393cd9eebfce2d",
+        "pr": 5141,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
