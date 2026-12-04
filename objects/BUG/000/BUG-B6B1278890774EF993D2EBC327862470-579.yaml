@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-579
 agreed_id: BUG-2821
 title: Lane reports untested=false although its last targeted cargo test at the published tree failed (rc=101); host then commits and publishes the pending work
 description: 'Evidence: #5039 BUG-2804 final round, lane log .aida/tmp/lanes/BUG-2804-final2.log, attempt 3f5935af. Lane jobs: seat_publish_tests rc=0 at 02:57 and 03:17 (BEFORE the new test file existed); then ''cargo test -p aida-cli-lib --lib -- bug_2804_ship_from_seat_tracking_base_cannot_exempt_post_launch_trailers'' exited rc=101 after 717s (log :479). The agent session then ended. The host committed the pending work as fa7c911d187 (''committed the work lane ... left pending''), ran the fast gate (make check-ci-fast, rc=0, which does not build lib tests), and reported ''pushed ... untested=false''. The independent review found that the new tests do not compile (bug_2804_ship_from_seat_tests.rs:97/:166 call private seat_clone::rework_pin_ref). So the untested flag appears to count ANY earlier successful test job in the attempt, not a passing test run at the final published tree. Acceptance: (AC1) untested=false only when a test job that exited 0 ran against the exact tree being published (same HEAD / no later source edits); a later failing job (rc!=0) or source edits after the last pass yield untested=true and name the failing job. (AC2) when the host commits work a lane left pending after a failed test job, the publication summary and PR body say the last targeted test failed (job id + rc). (AC3) a regression test covers: pass, then edit, then fail, then publish → untested=true. Filed by product at the advisor''s request (12-03 21:35 MST).'
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T05:47:34.469125606Z
+modified_at: 2026-12-04T05:54:54.747889854Z
 req_type: Bug
 comments:
 - id: 01a23f58-77ea-7483-a4a4-be30d64a25b2
@@ -44,6 +44,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a23f9f-760a-7781-ae83-13f06cf23458
+  author: joe
+  timestamp: 2026-12-04T05:55:44.778289490Z
+  session_id: 01a23f974be1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: e818825acefad35f04e906f040fe0a4afcf2fa36
   branch: main
@@ -53,3 +61,8 @@ filed_at:
   vendor: claude
   session: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
+attention_reason:
+  category: other
+  detail: The draft is 153 changed lines including tests and ratchet registration (141 added, 12 removed), exceeding the brief’s hard 150-line stop. Edits are retained uncommitted. Targeted lane test j20261204T055438181-2-0 was still running at the stop; validation remains incomplete.
+  raised_by: implementer
+  raised_at: 2026-12-04T05:54:54.747889854Z
