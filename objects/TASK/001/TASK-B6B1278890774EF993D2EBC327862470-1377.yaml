@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T17:18:03.624919716Z
+modified_at: 2026-12-04T17:18:38.771936597Z
 req_type: Task
 tags:
 - gate
@@ -101,6 +101,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for 92a794f2ffb4747b533bd086547c2f92ca14bae0 against protected main b2694bfe74a59e1ec9b568d3d38f1a4d2c0fd0b8, landed tree 93a144b83e2f2b1045c557f17d6d28791d79ccf1. TASK-3886 is completing.. No triage reason was given.'
   created_at: 2026-12-04T17:18:03.624916866Z
   modified_at: 2026-12-04T17:18:03.624916866Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24210-abda-7182-a7a0-1faeb5ae0e3e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3886):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 92a794f2ffb4
+    Recorded: 2026-12-04T17:12:17.329702120+00:00
+    Findings:
+    1. The numeric lookup in aida-cli-lib/src/forge.rs:3777 and aida-cli-lib/src/pr_cmd/shipping.rs:886 breaks the explicit-ship branch and lease integration fixture. aida-cli/tests/bug_1953_pr_ship_step5_head_branch.rs:78-104 returns PR-42's head only for pr list, so the new pr view request fails and shipping from main falls back to main. The pinned base uses the TSV row to select task-123-work. At the reviewed head CI (cli-1) shows the merge requests branch deletion and step 5 reports no lease for main, failing ship_by_number_from_main_matches_the_lease_on_the_pr_head_branch at line 361. Serve the exact-number JSON with the fixture head and case-specific base, then restore the existing lease, cleanup and landing-policy assertions. Evidence https://github.com/joemooney/aida/actions/runs/47381769357/job/145211549437
+    2. The new lookup makes the preflight contract fixture exit before its conflict, review, CI-definition and hold cases can exercise their guard paths. In tests/test_pr_ship_preflight.py:41-52,90-98, the old no-base list mock supplies JSON where the pinned base parses TSV, so the pinned base reaches the mergeability preflight and CI records PASS conflict with exit 22. The new exact view supplies a valid PR-7 targeting main, and the default-branch probe falls back to the synthetic bare origin whose HEAD points at topic. At the reviewed head the stacked-base guard exits 1 at the first case and aborts the matrix. Make the mock forge or origin advertise main as the fixture default and keep the existing typed exit and pre-CI assertions. Evidence https://github.com/joemooney/aida/actions/runs/47381769357/job/145211549459 and pinned-base https://github.com/joemooney/aida/actions/runs/47371793669/job/145176400096
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T17:18:38.554085983Z
+  modified_at: 2026-12-04T17:18:38.554085983Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
