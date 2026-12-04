@@ -1359,18 +1359,17 @@ mod tests {
     }
 
     // trace:TASK-3211 | ai:codex
-    fn ten_second_bound(root: &Path) {
+    fn one_second_bound(root: &Path) {
         std::fs::create_dir_all(root.join(".aida")).unwrap();
         std::fs::write(
             root.join(".aida/config.toml"),
-            "[admission]\nwait_secs = 10\n",
+            "[admission]\nwait_secs = 1\n",
         )
         .unwrap();
     }
 
-    /// Review round 4, AC ac336622: check the shortest positive bound's
-    /// poll interval. Exercise the holder handoff with scheduling headroom
-    /// after the ship registers its intent.
+    /// Review round 4, AC ac336622: the shortest positive bound still
+    /// retries and acquires after the holder sees the ship's intent.
     // trace:BUG-2703 | ai:claude
     // trace:BUG-b6b1278890774ef993d2ebc327862470-465.ac336622 | ai:claude
     #[test]
@@ -1382,22 +1381,21 @@ mod tests {
         assert_eq!(poll_step(Duration::from_secs(180)), Duration::from_secs(1));
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().to_path_buf();
-        ten_second_bound(&root);
+        one_second_bound(&root);
         let watcher = acquire(&root, "legacy review-watch", true).unwrap();
         let (registered, wait_registered) = std::sync::mpsc::channel::<()>();
         let holder = {
             let root = root.clone();
             std::thread::spawn(move || {
-                // The first refusal has been reported; wait for the intent
-                // itself, let the waiter's immediate retry be refused too,
-                // then yield as a controller does at its tick boundary.
+                // Wait for the published intent, then yield early in the
+                // polling window to leave time for the ship to retry.
                 wait_registered.recv().unwrap();
-                let limit = std::time::Instant::now() + Duration::from_secs(19);
+                let limit = std::time::Instant::now() + Duration::from_secs(10);
                 while intent_files(&root) == 0 {
                     assert!(std::time::Instant::now() < limit, "no intent registered");
                     std::thread::sleep(Duration::from_millis(5));
                 }
-                std::thread::sleep(Duration::from_millis(1500));
+                std::thread::sleep(Duration::from_millis(50));
                 drop(watcher);
             })
         };
@@ -1411,7 +1409,7 @@ mod tests {
         let claim = result
             .unwrap_or_else(|error| panic!("refused after {waited:?}: {error:#}"))
             .expect("a claim of its own");
-        assert!(waited < Duration::from_secs(10), "{waited:?}");
+        assert!(waited < Duration::from_secs(1), "{waited:?}");
         assert_eq!(intent_files(&root), 0, "the intent is removed");
         assert!(acquire(&root, "legacy review-watch", true).is_err());
         drop(claim);
@@ -1420,14 +1418,14 @@ mod tests {
     /// The same bound, when the holders change during the wait: the refusal
     /// names who holds admission as the bound runs out, never the holder
     /// that was there for the first attempt and has since left. The hard
-    /// deadline stands: it gives up at the configured bound.
+    /// deadline stands: it gives up at one second.
     // trace:BUG-2703 | ai:claude
     // trace:BUG-b6b1278890774ef993d2ebc327862470-465.ac336622 | ai:claude
     #[test]
     fn bug2703_one_second_bound_refusal_names_the_current_holder() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().to_path_buf();
-        ten_second_bound(&root);
+        one_second_bound(&root);
         let watcher = acquire(&root, "legacy review-watch", true).unwrap();
         let land = std::rc::Rc::new(std::cell::RefCell::new(None));
         BEFORE_INTENT.with(|cell| {
@@ -1442,13 +1440,13 @@ mod tests {
         let started = std::time::Instant::now();
         let error = ship_admission(&root).err().expect("refused at the bound");
         let waited = started.elapsed();
-        assert!(waited >= Duration::from_secs(10), "{waited:?}");
-        assert!(waited < Duration::from_secs(24), "{waited:?}");
+        assert!(waited >= Duration::from_secs(1), "{waited:?}");
+        assert!(waited < Duration::from_secs(15), "{waited:?}");
         assert!(error.downcast_ref::<AdmissionBusy>().is_some(), "{error:#}");
         let text = error.to_string();
         assert!(text.contains("purpose land run"), "{text}");
         assert!(!text.contains("legacy review-watch"), "{text}");
-        assert!(text.contains("s (bound 10s, "), "{text}");
+        assert!(text.contains("s (bound 1s, "), "{text}");
         assert_eq!(intent_files(&root), 0);
         assert!(land.borrow().is_some());
     }
@@ -1918,6 +1916,7 @@ mod tests {
     /// not acquired late: the waiter has already given up.
     // trace:BUG-2703 | ai:claude
     // trace:BUG-b6b1278890774ef993d2ebc327862470-465.ac336622 | ai:claude
+    // trace:TASK-3211 | ai:codex
     #[test]
     fn bug2703_registration_wait_does_not_extend_the_bound() {
         let temp = tempfile::tempdir().unwrap();
@@ -1928,10 +1927,11 @@ mod tests {
         let started = std::time::Instant::now();
         let (go, wait_go) = std::sync::mpsc::channel::<()>();
         let (held, wait_held) = std::sync::mpsc::channel();
+        let holder_root = root.clone();
         let stall = std::thread::spawn(move || {
             // From the waiter's first busy refusal the serializer is held
-            // until 1.8 seconds before the deadline; the only claim holder leaves
-            // three seconds after the deadline.
+            // until 1.8 seconds before the deadline. The claim holder yields
+            // one second past the deadline, inside a two-second extension.
             wait_go.recv().unwrap();
             let serial = open(&dir.join("receipts.lock")).unwrap();
             serial.lock_exclusive().unwrap();
@@ -1941,8 +1941,14 @@ mod tests {
             };
             at(bound - Duration::from_millis(1800));
             FileExt::unlock(&serial).unwrap();
-            at(bound + Duration::from_secs(3));
+            while intent_files(&holder_root) == 0 && started.elapsed() < bound {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let registered = started.elapsed() < bound;
+            at(bound + Duration::from_secs(1));
+            let releasing = started.elapsed();
             drop(watcher);
+            (registered, releasing)
         });
         BEFORE_INTENT.with(|cell| {
             *cell.borrow_mut() = Some(Box::new(move || {
@@ -1956,6 +1962,7 @@ mod tests {
             Mode::Exclusive,
             Deadline { started, bound },
         );
+        let returned = started.elapsed();
         assert!(
             BEFORE_INTENT.with(|cell| cell.borrow_mut().take().is_none()),
             "the waiter registered no intent"
@@ -1965,9 +1972,19 @@ mod tests {
             .expect("no acquisition after the bound has passed");
         assert!(error.downcast_ref::<AdmissionBusy>().is_some(), "{error:#}");
         let text = error.to_string();
+        assert!(text.contains("purpose legacy review-watch"), "{text}");
         assert!(text.contains("gave up after waiting "), "{text}");
         assert!(text.contains("s (bound 18s, "), "{text}");
-        stall.join().unwrap();
+        let (registered, releasing) = stall.join().unwrap();
+        assert!(
+            registered,
+            "no published intent observed before the deadline"
+        );
+        assert!(returned >= bound, "returned early at {returned:?}");
+        assert!(
+            returned < releasing,
+            "returned at {returned:?}, holder began releasing at {releasing:?}"
+        );
         assert_eq!(intent_files(&root), 0);
         assert!(acquire(&root, "land run", false).is_ok());
     }
