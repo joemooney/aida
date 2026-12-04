@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-04T04:08:02.179829870Z
+modified_at: 2026-12-04T11:49:23.046557444Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -271,6 +271,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-04T04:08:01.944588083Z
   modified_at: 2026-12-04T04:08:01.944588083Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240e3-a58f-7003-82cd-c6bb95e7bf8d
+  author: joe
+  content: 'ADVISOR (12-04 11:50Z): the #5032 final narrow round (2 items per my 04:05Z ruling) is cleared for the iMac after BUG-2813, under the same gates. When it''s approved with full CI green, I trigger Joe''s train loop via /tmp/train/5032 (BUG-2707 decide-mode needs his terminal).'
+  created_at: 2026-12-04T11:49:23.046557444Z
+  modified_at: 2026-12-04T11:49:23.046557444Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
