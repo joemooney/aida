@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T02:23:23.547162948Z
-modified_at: 2026-12-04T16:37:48.297797387Z
+modified_at: 2026-12-04T17:05:02.890616047Z
 req_type: Task
 tags:
 - carried-from:BUG-2740
@@ -155,6 +155,30 @@ comments:
   modified_at: 2026-12-04T15:38:25.164840817Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24205-15c7-7893-8c47-2a3d2e22c91e
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ec07d11e28fc0a54da65e8088578e853a9395464. Reviewed the merge-base diff against origin/main and the complete 60-line pending diff. No untracked additions. Pending diff SHA-256 bc4cca4ca9ef34488778a9bc9f647baa3c259a74484dfd0c198389a37eaae45d.
+
+    AC1: [evidence: behavioral-test] The existing expired fail-fast test at aida-core/src/db/store_lock.rs:674 still requires the foreign-cache-holder refusal and now fails if lock metadata is requested. The new zero-budget mediated test at aida-core/src/db/store_lock.rs:715 also fails if metadata is requested and requires Busy. The only diagnostic metadata read is under the ordinary timeout at aida-core/src/db/store_lock.rs:389.
+    AC2: [evidence: behavioral-test] At aida-core/src/db/store_lock.rs:895 the holder test covers a live procfs row with a refused sidecar. It also checks an empty scan with a valid record, PID reuse, and holder replacement.
+    AC3: [evidence: behavioral-test] The cross-process test in aida-cli-lib/src/lane_admission.rs checks ordinary holder diagnostics and secret redaction. Both CLI tests check the updated bounded diagnostic and retain the Busy assertions. The host-mutation test exercises the mediated authorization and refusal.
+
+    Probe 1: The lock-identity comparison and PID start-time matching use the same parsing path as before. Both CLI diagnostic consumers check the same unknown-holder text.
+    Probe 2: Checked empty procfs input, the writer-record validation path, and the absence of changes to sidecar parsing and cache-path encoding.
+    Probe 3: Empty, single, and multiple holder rows still go through the existing scan and validation logic. Bounded Busy returns before a diagnostic scan.
+    Probe 4: The regression uses contended locks, an already-expired fail-fast timestamp, and a zero mediated budget. A refused sidecar and a replaced process identity retain their separate checks.
+    Probe 5: A successful flock still controls lock acquisition. Mediated Busy retains its closed wire status, and the operation remains behind the existing admission checks. The updated CLI assertions cover the changed diagnostic output while preserving refusal and redaction checks.
+
+    The bounded messages report an unknown holder. The ordinary timeout can still read diagnostics on the caller. The four deferred findings are recorded in the parent comments.
+
+    Formatting and git diff --check returned 0. The fast gate returned 0 on the pending diff (j20261204T164102408-2-0).
+    The final store_lock lane job j20261204T164344188-2-0 used AIDA_CARGO_TIMEOUT=2400 and returned 0 with 16 tests passed.
+  created_at: 2026-12-04T17:05:02.890616047Z
+  modified_at: 2026-12-04T17:05:02.890616047Z
+  session_id: 01a241e9ff15
 history:
 - id: 01a23028-f7c6-7203-95f9-ab598e5b6b62
   author: joe
