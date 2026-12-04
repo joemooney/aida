@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T09:16:03.961043114Z
+modified_at: 2026-12-04T09:17:04.066780145Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -545,6 +545,13 @@ comments:
   created_at: 2026-12-04T09:16:03.961038355Z
   modified_at: 2026-12-04T09:16:03.961038355Z
   session_id: 01a2402ba6b2
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24058-2849-7d63-8c57-26dc6ecdf43e
+  author: joe
+  content: 'ADVISOR NOTE for the #5136 reviewer (FINAL r4, head 509543c0840; supersedes the closed #5041): judge r4''s 4 binding items from my r3 ruling plus the mechanical fixups (a)-(d) (+9/-4 vs e59d28e). Regressions only, no new scope. It''s MERGEABLE against current main; ci:full was added 09:17Z, so gate approval on that run. A CR here goes to Joe (cap reached).'
+  created_at: 2026-12-04T09:17:04.066780145Z
+  modified_at: 2026-12-04T09:17:04.066780145Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
