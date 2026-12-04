@@ -755,14 +755,8 @@ fn mediated_host_routes_owned_comment_and_revalidates_authority_before_replay() 
         let mut diagnostic = Vec::new();
         assert_eq!(host_error_code(&error, &mut diagnostic), "Busy");
         let diagnostic = String::from_utf8(diagnostic).unwrap();
-        assert!(
-            diagnostic.contains(&format!("holder pid={} ", std::process::id())),
-            "{diagnostic}"
-        );
-        assert!(
-            diagnostic.contains("starttime=") && diagnostic.contains("operation unknown"),
-            "{diagnostic}"
-        );
+        assert!(diagnostic.contains("holder unavailable"), "{diagnostic}");
+        assert!(diagnostic.contains("operation unknown"), "{diagnostic}");
         drop(hold);
     });
     let first = host_operation(&context, &request, || Ok(())).unwrap();
