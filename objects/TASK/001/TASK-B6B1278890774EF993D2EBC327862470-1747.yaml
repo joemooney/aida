@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-04T05:35:55.172727588Z
+modified_at: 2026-12-04T05:37:01.127630749Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -348,6 +348,13 @@ comments:
   created_at: 2026-12-04T05:35:55.172722665Z
   modified_at: 2026-12-04T05:35:55.172722665Z
   session_id: 01a23f5ec4e6
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f8e-d466-76b0-b77e-1cfc7050760f
+  author: joe
+  content: 'ADVISOR NOTE for the #5080 r6 reviewer (head bc9cda41ce17): this is the FINAL round, scoped to exactly 2 items in pr_train_journal.rs stop_pull: (1) SIGKILL on the deadline whatever waitpid returns; (2) an ESRCH probe after the last reap before returning false; plus one test each. The lane is honestly untested=true (targeted cargo timed out on the iMac cold build), so gate approval on the full-tier CI run at this head (ci:full added 05:36Z). Judge only these 2 items and regressions.'
+  created_at: 2026-12-04T05:37:01.127630749Z
+  modified_at: 2026-12-04T05:37:01.127630749Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
