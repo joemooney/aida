@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-04T03:08:14.683663308Z
+modified_at: 2026-12-04T03:09:25.174496844Z
 req_type: Story
 tags:
 - agents
@@ -264,6 +264,26 @@ comments:
   content: 'ADVISOR RULING (12-04 03:10Z): #4771 (S1b) r3 at 5078fd4dd8 is REQUEST-CHANGES. r4 is granted and is the LAST round (cap 4). Binding scope is the 5 blocking items only: (1) an existing stale PR must not mask a usage-limit stop (standalone_implementer.rs:1957-1983; vendors/usage_limit.rs:98 must classify the existing-PR case); (2) a detected outage must reach cleanup before the empty-rework allowance (:2167-2213); (3) side-branch salvage must be reachable for host-recorded Codex seats with partial commits (:2039 seat_clone, lane_salvage.rs:498); (4) lease release is established by observing that the lease file is gone, not by session-end exit 0 (:2271-2299); (5) a run-level test drives the real classification → salvage → session-end path, without a stub that pushes or unlinks for it. The 2 p2 items are deferred (comment only; no new tasks). A new blocking class in r4 goes to Joe. Codex lane, iMac OK (lane code, not lease/gate).'
   created_at: 2026-12-04T03:07:18.260437015Z
   modified_at: 2026-12-04T03:07:18.260437015Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f07-2e3f-7b20-a2b0-73e5def48031
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4771):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5078fd4dd867
+    Recorded: 2026-12-04T02:59:33.636654303+00:00
+    Findings:
+    1. STORY-3134 AC1/AC2 — An existing PR masks a usage-limit stop and can receive the partial commit. At standalone_implementer.rs:1957–1983 the forge lookup leaves a stale existing PR as PrOpened, and vendors/usage_limit.rs:98 only classifies NoPr. This runs before settle_outcome at line 2215 can distinguish the old PR from a new push. If a Claude rework seat commits partial work and then hits its limit, side_branch_only stays false, so failed_exit_note can fast-forward the open PR branch through ordinary salvage when the gate and PR head guard allow it. The outage also goes unrecorded. Distinguish an existing unchanged PR from a successful new publication before choosing salvage, while preserving explicit hold and punt precedence.
+    2. STORY-3134 AC1 — A detected outage can still consume the empty-rework allowance and return before cleanup. At standalone_implementer.rs:2167–2213, empty_rework::inspect uses launch_seat.pr and the remote head, independent of outage_note, and can classify Outcome::NoPr. If the post-exit branch lookup missed the existing PR but the empty-rework lookup finds it unchanged and blocked, the lane requeues or escalates the spec and returns an empty-rework error before the outage lease handling at line 2271. Give a detected outage its own settlement path before counting or routing empty rework.
+    3. STORY-3134 AC1 — A clean host-recorded Codex seat with partial commits can never reach side-branch salvage. standalone_implementer.rs:2039–2040 defines seat_clone as false for all host-published lanes, and lane_salvage.rs:498 gates the salvage on that flag even when side_branch_only is true. After a nonzero quota exit, normal native publication also skips the push, so session end correctly refuses the still-unpublished commits and retains the lease. Let the outage path use verified host-recorded clone eligibility and the guarded side-branch transport independently of normal publication ownership, or explicitly narrow the delivered scope.
+    4. STORY-3134 AC1 — A zero session-end exit does not establish that the lease was released. standalone_implementer.rs:2271–2299 converts process success into lease released and suppresses retained-work reporting. session_end.rs:2144–2167 can warn that unlink failed and continue successfully, leaving the lease file available to block relaunch. Confirm removal of the exact lease at its canonical location before reporting released or suppressing retained-state output, and surface unknown or failed verification.
+    5. The new cleanup suppresses the retained-work marker but still emits a stale recovery command. standalone_implementer.rs:2215 takes a pre-cleanup UnpushedCommits snapshot based on the seat's tracking refs. A host side-branch push does not refresh the private clone's refs. After successful cleanup, lines 2326–2344 still use that snapshot to say the commits are in the seat and advise aida ship --from-seat against a path session end may have removed. Use the confirmed salvage destination in the terminal message and only offer the seat recovery command when the seat was retained.
+    6. Doctor can disagree with the launch gate and can block on unrelated directory entries. vendor_outage.rs:115–120 reads every entry with unbounded fs::read, while refuse_launch reads one canonical vendor filename. For example, an unexpired record moved to a backup name still produces a finding and advises removing the now-absent canonical path, although launch will proceed. An unexpected FIFO can also stall doctor or status, including unrelated category checks because doctor_root.rs:922 scans before applying the filter. Read only canonical, matching, bounded regular records, and skip the scan when another doctor category was requested.
+    7. ADR-76 seat cleanup coverage — The new run-level test uses a vendor stub that pushes the salvage ref itself and a session-end stub that unlinks the lease. The separate host-salvage test supplies Outcome::NoPr and side_only=true directly. Neither exercises classification, host salvage and real guarded cleanup together, and the retained-merge test exercises only string formatting. Add a normal run fixture around a host-recorded clone that can prove the existing PR stays pinned, the host creates the salvage ref and the exact lease reaches the expected terminal state. Exercise the real retained-merge early return with a detected outage as well.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T03:09:24.927053207Z
+  modified_at: 2026-12-04T03:09:24.927053207Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
