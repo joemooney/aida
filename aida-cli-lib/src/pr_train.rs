@@ -2354,6 +2354,14 @@ fn typed_gate_member_with(
             "its head could not be read from the forge; failing closed".to_string(),
         ));
     }
+    // Live pre-land and verified merge refreshes both pass through this gate.
+    // The read-only report classifies sidecar refusals separately.
+    // trace:TASK-3923 | ai:codex
+    if !checks.read_only() {
+        if let Some(why) = culprit::fix_first_hold(checks.marker_root(), pr, &head) {
+            return Err(MemberGateError::Refused(why));
+        }
+    }
     // Apply at the typed gate too: recovery and pre-land confirmations use it
     // directly. Compare the authoritative evidence with this metadata snapshot.
     // trace:STORY-2691 | ai:codex

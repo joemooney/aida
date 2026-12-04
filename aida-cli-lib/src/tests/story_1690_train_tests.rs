@@ -879,6 +879,25 @@ fn task3923_a_fix_first_head_is_refused_even_when_named() {
     }
 }
 
+#[test]
+fn task3923_fix_first_after_train_admission_refuses_both_live_gates() {
+    let mut checks = FakeChecks::new();
+    let admitted = gate_member_with(&mut checks, "main", 4702).unwrap();
+    let train = train_of("main", std::slice::from_ref(&admitted));
+    let mut entry = journal::Entry::new(train, "train/testing".into());
+    entry.change_id = Some(901);
+    journal::activate(checks.root.path(), entry).unwrap();
+    journal::clear();
+    culprit::record_fix_first(checks.root.path(), 4702, &admitted.head, "advisor", "fix").unwrap();
+    assert!(matches!(
+        typed_gate_member_with(&mut checks, "main", admitted.pr),
+        Err(MemberGateError::Refused(why)) if why.starts_with(culprit::FIX_FIRST)
+    ));
+    assert!(gate_member_with(&mut checks, "main", admitted.pr)
+        .unwrap_err()
+        .starts_with(culprit::FIX_FIRST));
+}
+
 fn prs_of(ejected: &[Ejected]) -> Vec<u64> {
     let mut prs: Vec<u64> = ejected.iter().map(|e| e.pr).collect();
     prs.sort_unstable();
