@@ -64,6 +64,7 @@ pub(crate) fn retained_review_blocks(root: &Path, now: DateTime<Utc>) -> Vec<(St
 #[cfg(target_os = "linux")]
 mod tests {
     use super::*;
+    include!("tests/task_3720_review_watch_summary_tests.rs");
 
     fn fixture() -> (tempfile::TempDir, crate::test_env::AmbientGuard, SeatGrant) {
         let temp = tempfile::tempdir().unwrap();
