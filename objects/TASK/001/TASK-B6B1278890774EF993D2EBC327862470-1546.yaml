@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T07:39:25.751722165Z
+modified_at: 2026-12-04T08:01:20.239569332Z
 req_type: Task
 tags:
 - advisor
@@ -149,6 +149,14 @@ comments:
     - The first targeted CLI-library build timed out after 900 seconds, rc=124, before running tests. The retry and the fast gate are pending.
   created_at: 2026-12-04T07:39:25.751722165Z
   modified_at: 2026-12-04T07:39:25.751722165Z
+  session_id: 01a23fe5ad14
+- id: 01a24012-e36f-7460-80ce-a332d2d7f0c4
+  author: joe
+  content: |-
+    ## Rework validation
+    The three exact TASK-3923 CLI-library tests passed on the 1800-second retry (3 executed, rc=0, job j20261204T073912443-2-0). The first build timed out before executing tests (rc=124). Both BUG-1502 audit tests passed (rc=0), and `make check-ci-fast` passed all 48 gates (rc=0, job j20261204T071547256-2389595-0). The one-line audit fix remains pending in the native lane on merge 520bca4d62a. SPEC-HOME-028 is filed for independent review of the next PR head.
+  created_at: 2026-12-04T08:01:20.239569332Z
+  modified_at: 2026-12-04T08:01:20.239569332Z
   session_id: 01a23fe5ad14
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
