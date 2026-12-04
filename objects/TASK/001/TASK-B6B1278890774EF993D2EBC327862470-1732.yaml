@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   [store.gc] window_memory_mib / threads from the worktree .aida/config.toml have no upper bound (aida-core/src/git_ops.rs store_gc / StoreGcSettings). Env overrides are clamped to the project value, but the project value itself is uncapped and read from the store's parent checkout, so a lane branch editing config.toml (e.g. threads = 64, window_memory_mib = 100000) raises the repack ceiling on a shared host. The memory floor and lane-cap guard still apply. Follow-up: cap project values at a host-level maximum or read them from the trusted default-branch config.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:01.859930996Z
-modified_at: 2026-12-04T02:27:40.509109950Z
+modified_at: 2026-12-04T02:35:14.458622880Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -112,6 +112,13 @@ comments:
   modified_at: 2026-12-04T02:27:40.640608662Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a23ee7-e49a-74a1-ae2b-8c726422a6ee
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Advisor: revoking the approval at 130a5c10be02 so the rework lane can move the head. Full-tier CI at this head is red with a real failure (task_1717_store_writer_lock.rs:3215, bug_2686 gc limits).. No triage reason was given.'
+  created_at: 2026-12-04T02:35:14.458618372Z
+  modified_at: 2026-12-04T02:35:14.458618372Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a22903-5acd-7a23-844e-809b4dbcbba8
   author: joe
@@ -195,6 +202,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a23ee7-e49a-74a1-ae2b-8c65674b02b8
+  author: joe
+  timestamp: 2026-12-04T02:35:14.458601601Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
@@ -207,11 +223,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 23489bc8f46180eb746a272bd09363519d3c1fd3
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Advisor: revoking the approval at 130a5c10be02 so the rework lane can move the head. Full-tier CI at this head is red with a real failure (task_1717_store_writer_lock.rs:3215, bug_2686 gc limits).'
-  recovery_hint: address the review findings, move TASK-3698 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T02:27:40.509109950Z
