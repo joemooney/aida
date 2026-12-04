@@ -34,6 +34,9 @@ pub(crate) use doctor_cmd_args::*;
 #[path = "doctor/lane_binaries.rs"]
 mod lane_binaries;
 
+#[path = "doctor/uncommitted_scaffold.rs"]
+mod scaffold;
+
 use crate::cli::Command;
 use crate::db_block::{
     doctor_migrate_counter_scope_in_store, doctor_repair_dangling_relationships_in_store,
@@ -307,7 +310,19 @@ pub(crate) fn handle_doctor_command(
             }
             // trace:TASK-1544 | ai:codex
             if !all && !*sub_all {
-                match normalize_doctor_category(category).ok().as_deref() {
+                match lone.as_deref() {
+                    // trace:TASK-3899 | ai:codex
+                    Some(crate::forge::CORE_BUDGET_CATEGORY) => {
+                        if let Some(raw) = since {
+                            let root = main_worktree_root_from(&find_project_root()?);
+                            resolve_completed_since_cutoff(&root, raw)?;
+                        }
+                        return doctor_check_store_free_light(
+                            crate::forge::CORE_BUDGET_CATEGORY,
+                            *json,
+                            *fail_on_findings,
+                        );
+                    }
                     // trace:TASK-2197 | ai:codex
                     Some(crate::loose_objects::CATEGORY) => {
                         return doctor_check_store_free_light(
@@ -331,12 +346,8 @@ pub(crate) fn handle_doctor_command(
                             *fail_on_findings,
                         );
                     }
-                    Some("remote-drift") => {
-                        return doctor_check_store_free_light(
-                            "remote-drift",
-                            *json,
-                            *fail_on_findings,
-                        );
+                    Some(category @ ("remote-drift" | scaffold::CATEGORY)) => {
+                        return doctor_check_store_free_light(category, *json, *fail_on_findings);
                     }
                     _ => {}
                 }
@@ -369,6 +380,33 @@ pub(crate) fn handle_doctor_command(
                 let root = main_worktree_root_from(&find_project_root()?);
                 anyhow::ensure!(!yes && !sub_yes, "attested release refuses --yes");
                 anyhow::ensure!(!json && !heal_json, "attested release refuses --json");
+                let operator_only = || -> Result<()> {
+                    crate::gate::seat_authority::require_direct_human()?;
+                    anyhow::ensure!(
+                        crate::gate::role_authority::has_integrity_floor_authority()
+                            && !crate::pr_service::ship_caller_is_drive_seat()
+                            && !doctor_running_autonomously(&root),
+                        "attested release requires a human operator"
+                    );
+                    Ok(())
+                };
+                // Neither --id nor --attest: release only reservations the
+                // forge and the lease registry prove finished, salvage first.
+                // trace:TASK-3891 | ai:claude
+                if repair && id.is_none() && attest.is_none() {
+                    operator_only()?;
+                    let lines = crate::repair_journal::RepairGuard::release_dead_reservations(
+                        &root,
+                        &mut crate::repair_journal::ForgeProbe,
+                    )?;
+                    if lines.is_empty() {
+                        println!("No held repair reservations");
+                    }
+                    for line in lines {
+                        println!("{line}");
+                    }
+                    return Ok(());
+                }
                 let id = id
                     .as_deref()
                     .context("attested release requires one --id")?;
@@ -377,13 +415,7 @@ pub(crate) fn handle_doctor_command(
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                     .context("attested release requires a nonempty --attest reason")?;
-                crate::gate::seat_authority::require_direct_human()?;
-                anyhow::ensure!(
-                    crate::gate::role_authority::has_integrity_floor_authority()
-                        && !crate::pr_service::ship_caller_is_drive_seat()
-                        && !doctor_running_autonomously(&root),
-                    "attested release requires a human operator"
-                );
+                operator_only()?;
                 if repair {
                     crate::repair_journal::RepairGuard::attest_reservation(
                         &root,
@@ -507,6 +539,14 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     // trace:STORY-2630 | ai:codex
     let invoking_root = find_project_root()?;
     let project_root = main_worktree_root_from(&invoking_root);
+    // trace:TASK-3903 | ai:codex
+    if opts.category.is_none() && !opts.quiet_output {
+        if let Some(message) = crate::landing_policy::load(&project_root)
+            .watch_host_advisory(&project_root.join(".aida-store"))
+        {
+            eprintln!("{message}");
+        }
+    }
     // A bad `--since` fails the run with an error naming the flag rather than
     // silently applying no cutoff. trace:BUG-1622 | ai:claude
     if let Some(raw) = opts.since.as_deref() {
@@ -759,6 +799,10 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
         }
     }
 
+    if doctor_category_selected(opts.category.as_deref(), scaffold::CATEGORY)? {
+        findings.extend(scaffold::scan(&project_root)?);
+    }
+
     // TASK-1124: rule-delivery-rot — hash the DEPLOYED vendor prompts/skills
     // (project `.claude/`+`.codex/` and the machine-global `~/.codex/prompts`)
     // against the binary's embedded source templates and flag drift. Turns the
@@ -932,20 +976,13 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     // deleted binary: two receipt reads and a /proc probe. trace:BUG-2774 | ai:claude
     let deputy_binary = crate::review_watch::service::DEPUTY_BINARY_CATEGORY;
     if doctor_category_selected(opts.category.as_deref(), deputy_binary)? {
-        for finding in [
-            crate::review_watch::service::deputy_binary_finding(&project_root),
-            crate::review_watch::train_service::deputy_binary_finding(&project_root),
-        ]
-        .into_iter()
-        .flatten()
-        {
-            if !findings
-                .iter()
-                .any(|f| f.category == deputy_binary && f.id == finding.id)
-            {
-                findings.push(finding);
-            }
-        }
+        extend_deputy_binary_findings(
+            &mut findings,
+            [
+                crate::review_watch::service::deputy_binary_finding(&project_root),
+                crate::review_watch::train_service::deputy_binary_finding(&project_root),
+            ],
+        );
         findings.sort_by(|a, b| a.category.cmp(&b.category).then(a.id.cmp(&b.id)));
     }
 
@@ -1064,22 +1101,14 @@ pub(crate) fn doctor_multi_agent(opts: DoctorRunOptions) -> Result<()> {
     }
 
     // trace:TASK-3847 | ai:codex
-    let mut budget_info = None;
-    if doctor_category_selected(opts.category.as_deref(), crate::forge::CORE_BUDGET_CATEGORY)? {
-        if let Some((summary, low)) = crate::forge::github_core_budget(&project_root) {
-            if low {
-                findings.push(DoctorFinding {
-                    category: crate::forge::CORE_BUDGET_CATEGORY.into(),
-                    id: "core".into(),
-                    summary,
-                    action: "Reduce watcher polling until the reset.".into(),
-                    safe_heal: false,
-                });
-            } else {
-                budget_info = Some(summary);
-            }
-        }
-    }
+    let budget_info = if doctor_category_selected(
+        opts.category.as_deref(),
+        crate::forge::CORE_BUDGET_CATEGORY,
+    )? {
+        collect_github_core_budget(&project_root, &mut findings)
+    } else {
+        None
+    };
     let mut report = DoctorReport::from_findings(findings);
     report.github_core_budget = budget_info;
     report.codex_token_lifetime = codex_token_lifetime(
@@ -1470,6 +1499,25 @@ fn doctor_stale_locks_bounded(
     )
 }
 
+// trace:TASK-3847 TASK-3899 | ai:codex
+fn collect_github_core_budget(
+    project_root: &std::path::Path,
+    findings: &mut Vec<DoctorFinding>,
+) -> Option<String> {
+    let (summary, low) = crate::forge::github_core_budget(project_root)?;
+    if !low {
+        return Some(summary);
+    }
+    findings.push(DoctorFinding {
+        category: crate::forge::CORE_BUDGET_CATEGORY.into(),
+        id: "core".into(),
+        summary,
+        action: "Reduce watcher polling until the reset.".into(),
+        safe_heal: false,
+    });
+    None
+}
+
 // trace:TASK-1544 | ai:codex
 fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: bool) -> Result<()> {
     // Keep the invoking seat for codegraph reachability; other scans use main.
@@ -1477,6 +1525,15 @@ fn doctor_check_store_free_light(category: &str, json: bool, fail_on_findings: b
     let invoking_root = find_project_root()?;
     let project_root = main_worktree_root_from(&invoking_root);
     let report = match category {
+        scaffold::CATEGORY => DoctorReport::from_findings(scaffold::scan(&project_root)?),
+        // trace:TASK-3899 | ai:codex
+        crate::forge::CORE_BUDGET_CATEGORY => {
+            let mut findings = Vec::new();
+            let budget_info = collect_github_core_budget(&project_root, &mut findings);
+            let mut report = DoctorReport::from_findings(findings);
+            report.github_core_budget = budget_info;
+            report
+        }
         crate::codegraph::CATEGORY => {
             DoctorReport::from_findings(crate::codegraph::scan(&invoking_root))
         }
@@ -1627,6 +1684,10 @@ fn remote_drift_light_report_with(
 #[cfg(test)]
 #[path = "tests/task_1544_light_doctor_tests.rs"]
 mod task_1544_light_doctor_tests;
+
+#[cfg(test)]
+#[path = "tests/doctor_cmd_task_3899_core_budget_tests.rs"]
+mod task_3899_core_budget_tests;
 
 #[cfg(test)]
 #[path = "tests/bug_1675_disk_headroom_light_tests.rs"]
@@ -2828,6 +2889,28 @@ mod story_2326_doctor_tests;
 #[cfg(test)]
 #[path = "tests/doctor_cmd_bug_2486_tests.rs"]
 mod bug_2486_tests;
+
+/// One deputy may host both fixed services; its `deputy:pid` finding is
+/// reported once. trace:BUG-2774 TASK-3936 | ai:claude
+fn extend_deputy_binary_findings(
+    findings: &mut Vec<DoctorFinding>,
+    candidates: impl IntoIterator<Item = Option<DoctorFinding>>,
+) {
+    let deputy_binary = crate::review_watch::service::DEPUTY_BINARY_CATEGORY;
+    for finding in candidates.into_iter().flatten() {
+        if !findings
+            .iter()
+            .any(|f| f.category == deputy_binary && f.id == finding.id)
+        {
+            findings.push(finding);
+        }
+    }
+}
+
+// trace:TASK-3936 | ai:claude
+#[cfg(test)]
+#[path = "tests/doctor_cmd_task_3936_deputy_binary_tests.rs"]
+mod task_3936_deputy_binary_tests;
 
 // trace:BUG-2484 | ai:codex
 #[test]

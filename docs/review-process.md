@@ -291,11 +291,11 @@ Git is required in every mode. Workspace mode compares local changes with HEAD a
 The optional CLI ledger check accounts for each reviewable file as reviewed or skipped with a reason. Merge gates operate independently.
 
 1. **SHA-256-Sealed Inventory & 100% File Coverage (`--verify-coverage <ledger.json>`)**:
-   - Classifies every changed or scanned file into `reviewable_files` vs `excluded_files` (with explicit exclusion reasons: `non_regular:symlink|gitlink|other` (never followed or read), `binary_file`, `pure_deletion`, `generated_or_lockfile`, `aida_substrate`, `secret_sensitive_path`, `user_excluded:<glob>`, or `oversize: N estimated tokens > cap M`).
+   - Lists policy exemptions in `excluded_files` and files that cannot be reviewed in `unreviewed_files`. Binary, non-regular, unreadable and unsplittable files count in the coverage denominator. The report names each under **NOT REVIEWED**.
    - Seals the scope with `inventory_sha256` and records whether the file contains the literal `trace:` marker, without validating an ID.
    - When `--verify-coverage` is passed, `aida review prepare` fails closed unless 100% of `reviewable_files` are explicitly marked `reviewed` or `skipped` (with a non-empty reason).
 2. **Zero-LLM Token-Budgeted Semantic Batching**:
-   - A same-stem heuristic groups likely source and test companions. The default cap is 12,000 estimated tokens per batch. Preparation lists over-cap files and their token estimates in the exclusions and coverage report, then batches the remaining files. Companions include `foo_test`, `test_foo`, JUnit-style `FooTest` (with `src/test/` mirroring `src/main/`) and HDL testbenches `foo_tb` or `tb_foo`.
+   - A same-stem heuristic groups likely source and test companions. The default cap is 12,000 estimated tokens per batch. Preparation, ledger verification and live review use the same plan for tracked ranges. Over-cap textual patches are split into bounded target-line windows, packing consecutive hunks where they fit. The live runner must return reviewed coverage for every window before the file earns credit. A missing or skipped window leaves the file NOT REVIEWED and yields exit 6 on an otherwise successful run. Companions include `foo_test`, `test_foo`, JUnit-style `FooTest` (with `src/test/` mirroring `src/main/`) and HDL testbenches `foo_tb` or `tb_foo`.
 3. **Core Playbooks + Whole-File Substring Security Facets**:
    - Matches files against built-in language playbooks (`rust`, `cargo_toml`, `go`, `typescript_js`, `python`, `c_cpp`, `java_kotlin`, `matlab`, `hdl_rtl`, `shell`, `sql`, `config_data`) layered beneath optional project rules in `.aida/review-rules.toml`.
    - For Rust files, injects an always-on core checklist (~250 tokens mapped directly to AIDA's finding classes: `fail-open`, `absent-evidence-reads-as-good`, `perf`, `portability`, `contract-drift`, `incomplete-fix`, `untested-path`) and appends conditional facets (`rust_unsafe_ffi`, `rust_async_concurrency`, `rust_io_subprocess_security`, `rust_macros` distilled from the Rust API Guidelines, ANSSI Secure Rust, and Tokio) **only** when their substrings appear anywhere in the reviewed files, including unchanged lines and comments.
@@ -309,12 +309,14 @@ The optional CLI ledger check accounts for each reviewable file as reviewed or s
 
 The finder agent is chosen in this order:
 
-1. `--agent claude` or `--agent codex`.
+1. `--agent claude`, `--agent codex` or `--agent agy`. agy runs only when you name it here: it is never the default and never the automatic challenger until its tool confinement is verified.
 2. `AIDA_REVIEW_RUNNER_CMD`, when set and non-empty: your own command runs both passes, with `AIDA_REVIEW_PASS` set to `review` or `challenger`.
-3. `vendor` in `[agents]`: the project's `.aida/agents.toml`, then `.aida/config.toml`, then your `~/.aida/agents.toml` (claude or codex only).
+3. `vendor` in `[agents]`, read only from trusted config: the merge base's `.aida/agents.toml`, then the merge base's `.aida/config.toml`, then your `~/.aida/agents.toml` (claude or codex only). The checkout under review is never read, so a change cannot pick its own reviewer.
 4. claude, the built-in default.
 
-The command prints the agent it picked and where the choice came from, for example `run review: using claude from [agents] vendor`.
+The command first prints the agent it picked, for example `Reviewing with Claude Code (pass --agent codex to use the Codex CLI).`, adding `set in your agent settings` when `[agents] vendor` chose it.
+
+Codex and agy run inside a bubblewrap sandbox. Before any batch, the review checks that the sandbox can start; a missing `bwrap` refuses with an install hint, and a sandbox that cannot start (for example, unprivileged user namespaces turned off) refuses with a message pointing at `aida doctor --fix-sandbox`. The check never skips the sandbox. A challenger whose sandbox cannot start is unavailable, so the finder's findings stay unchallenged (exit 4).
 
 A finding outside the inventory, a finding or coverage row outside its batch, unparsable agent output or a failed finder run refuses the whole run. A file the agent does not report as reviewed stays unaccounted, so coverage verification fails.
 
@@ -357,8 +359,10 @@ The `--write` report, the SARIF file and any permitted `--post-comment` are stil
 | 1 | `--fail-on` matched, coverage verification failed, or the run was refused. |
 | 3 | Not used by `aida review prepare`. It is the `--auto-complete` drive's hard failure. |
 | 4 | Partial review: the challenger was unavailable. The finder report and SARIF are still written. |
+| 5 | Nothing to review: no files changed in the range, commit or working tree, so no file was reviewed and no agent was started. The report says so, and SARIF marks the run as not successful with zero files reviewed. |
+| 6 | Not a pass: some changed files could not be reviewed, because a window lacked reviewed coverage or the file was unsplittable, unreadable, binary or non-regular. The error, the report (a NOT REVIEWED section), `--json` (`coverage_verification.passed: false`, with each file in `not_reviewable_by_batch`) and SARIF (`executionSuccessful: false`, one error notification per file) all name each file and why. These files count in the coverage denominator. SARIF encodes each path as the findings' locations are (percent-encoded, relative to `%SRCROOT%`). Without `--run-review` or `--verify-coverage`, a listing exits 6 only when no changed file can be reviewed at all; a listing that still has files to batch exits 0 and marks the rest NOT REVIEWED. Files excluded by policy (generated files, lockfiles, vendored code, your exclude patterns, secret paths, deletions) need no review and do not cause exit 6. |
 
-When `--fail-on` matches and the challenger was also unavailable, exit code 1 wins. No other `aida review prepare` path exits 4.
+When more than one applies, exit code 1 wins, then 6, then 4: a `--fail-on` match beats unreviewed files, and unreviewed files beat an unavailable challenger. No other `aida review prepare` path exits 4.
 
 ### Output paths and scan paths
 
@@ -372,7 +376,9 @@ When `--fail-on` matches and the challenger was also unavailable, exit code 1 wi
 
 It is also refused when agy is the finder or the challenger. agy's tool confinement in print mode has not been verified, and it may read files outside the review, so its output is not published. For the same reason the automatic challenger pick never chooses agy; name it with `--challenger-agent agy`.
 
-The comment is also refused when any producer of the findings can read local files, because a diff that tells the reviewer to quote a secret, such as a key under `~/.ssh`, could then publish it. That covers codex as the finder or the challenger (its read-only sandbox still reads any file you can), a custom runner set with `AIDA_REVIEW_RUNNER_CMD`, and findings imported with `--anchor-findings`, whose producer AIDA cannot verify. Only a `--run-review` whose finder and challenger are claude, which runs with no tools, can post. This check runs after the run, so the local report (the `--write` file or standard output) and the `--sarif` file are still written; the command then exits with the refusal and posts nothing.
+codex and agy review runners run inside bubblewrap (`bwrap`). The runner gets an empty home directory holding only the vendor's own sign-in files, read-only: `~/.codex/auth.json` and `~/.codex/config.toml` (or the same files under `CODEX_HOME`) for codex, and `~/.gemini/antigravity-cli/antigravity-oauth-token` and `settings.json` for agy. It also gets an empty working directory, the network, and read-only `/usr`, `/bin` and `/lib*`. From `/etc` it gets only the TLS and DNS files: `/etc/ssl`, `/etc/ca-certificates`, `/etc/resolv.conf`, `/etc/hosts` and `/etc/nsswitch.conf`. It cannot see the repository, your other files under your home directory such as `~/.ssh`, `~/.aws` or `~/.config`, or other checkouts. When `bwrap` is not on `PATH`, or cannot run on the host, the run fails rather than run unconfined.
+
+The comment is also refused when any producer of the findings could quote a secret, because a diff that tells the reviewer to quote one could then publish it. That covers codex and agy as the finder or the challenger (even confined, each can still read its own sign-in token), a custom runner set with `AIDA_REVIEW_RUNNER_CMD` (never confined), and findings imported with `--anchor-findings`, whose producer AIDA cannot verify. Only a `--run-review` whose finder and challenger are claude, which runs with no tools, can post. This check runs after the run, so the local report (the `--write` file or standard output) and the `--sarif` file are still written (each file readable only by you), and the command then exits with the refusal and posts nothing.
 <!-- trace:BUG-2783 | ai:claude -->
 
 The comment goes through AIDA's forge client for the origin, the same one that reads the `--pr` metadata. AIDA makes no separate forge CLI or HTTP call for it.

@@ -296,6 +296,36 @@ class Routing(unittest.TestCase):
     STALE_REPORTS = ('test-run.log', 'test-timings.json', 'changed-files.txt',
                      'nextest/ci/junit-lib-0.xml', 'nextest/ci/junit-doc.xml')
 
+    # trace:TASK-3896 | ai:codex
+    def test_time_budget_uses_local_parent_without_origin(self):
+        import subprocess
+        import tempfile
+
+        step = next(s for s in self.build_steps() if s.get('name') == 'Test time budget')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def git(*args):
+                subprocess.run(['git', '-c', 'user.name=CI', '-c', 'user.email=ci@example.org',
+                                *args], cwd=root, check=True, capture_output=True)
+            git('init', '--quiet')
+            (root / 'target').mkdir()
+            (root / 'target/test-run.log').touch()
+            (root / 'aida-tests-started').touch()
+            for name in ('first.rs', 'changed.rs'):
+                (root / name).touch()
+                git('add', name)
+                git('commit', '-qm', name)
+                result = subprocess.run(
+                    ['bash', '-ec', 'python3() { echo "$@"; }\n' + step['run']],
+                    cwd=root, env={'RUNNER_TEMP': directory, 'GITHUB_STEP_SUMMARY': '/dev/null'},
+                    check=True, capture_output=True, text=True)
+                if name == 'first.rs':
+                    self.assertNotIn('--changed-files', result.stdout)
+                    self.assertIn('strict limit', result.stdout)
+                else:
+                    self.assertIn('--changed-files target/changed-files.txt', result.stdout)
+                    self.assertEqual((root / 'target/changed-files.txt').read_text(), name + '\n')
+
     def published_reports(self, workspace):
         """Files the real timing steps would read or upload from this workspace."""
         steps = self.build_steps()
@@ -419,7 +449,7 @@ class Routing(unittest.TestCase):
             'not installed': ([], [action], 'cargo-nextest is not on PATH'),
             'only in CARGO_HOME/bin': ([cargo], [action, cargo], 'cargo nextest resolves to'),
             'seeded CARGO_HOME copy shadows it': ([action, cargo], [cargo, action], 'cargo nextest resolves to'),
-            # cargo runs the CARGO_HOME/bin copy before it searches PATH.
+            # The guard rejects a seeded copy even when PATH order favors the action.
             'seeded CARGO_HOME copy behind it on PATH': ([action, cargo], [action, cargo], 'cargo nextest resolves to'),
             'seeded CARGO_HOME copy off PATH': ([action, cargo], [action], 'cargo nextest resolves to'),
             'only in CARGO_HOME/bin, off PATH': ([cargo], [], 'cargo nextest resolves to'),

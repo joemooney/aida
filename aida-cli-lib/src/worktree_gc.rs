@@ -1090,6 +1090,7 @@ pub(crate) fn main_worktree_root_from(start: &std::path::Path) -> std::path::Pat
     // a listing it cuts off falls back to `start` like any failed one.
     // trace:TASK-3792 | ai:claude
     let mut cmd = std::process::Command::new("git");
+    scrub_inherited_git_env(&mut cmd);
     cmd.arg("-C")
         .arg(start)
         .args(["worktree", "list", "--porcelain"]);
@@ -1109,6 +1110,16 @@ pub(crate) fn main_worktree_root_from(start: &std::path::Path) -> std::path::Pat
         }
     }
     start.to_path_buf()
+}
+
+pub(crate) fn scrub_inherited_git_env(cmd: &mut std::process::Command) {
+    for (key, _) in aida_core::exec_context::Environment::capture().to_pairs() {
+        if key.as_encoded_bytes().starts_with(b"GIT_")
+            && !cmd.get_envs().any(|(name, _)| name == key)
+        {
+            cmd.env_remove(key);
+        }
+    }
 }
 
 /// Convenience wrapper that walks up from cwd. Same fallback semantics.

@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -246,6 +247,25 @@ class EnumeratorTest(unittest.TestCase):
             self.assertEqual(
                 self._run_check(root), 0, "--check must PASS once the doc is regenerated"
             )
+
+    def test_check_ignores_untracked_markers_in_git_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            self._tree_with_one_marker(root)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            source = root / "aida-example/src/new.rs"
+            subprocess.run(["git", "add", "--", str(source)], cwd=root, check=True)
+            doc = root / module.DOC.relative_to(module.ROOT)
+            doc.write_text(module.render(module.enumerate_sites(root)), encoding="utf-8")
+            stray = source.with_name("untracked.rs")
+            stray.write_text(
+                "fn stray() {\n    // external-prose-classifier: fixture::stray\n}\n",
+                encoding="utf-8",
+            )
+
+            self.assertEqual(self._run_check(root), 0)
+            subprocess.run(["git", "add", "--", str(stray)], cwd=root, check=True)
+            self.assertEqual(self._run_check(root), 1)
 
     def test_check_diagnostic_reports_a_move_as_a_change(self):
         """BUG-1526 criterion 3, PATH axis of the DIAGNOSTIC.

@@ -225,6 +225,7 @@ pub(crate) fn record_verdict_at(
         .ok_or_else(|| std::io::Error::other("review has no canonical verdict key"))?;
     if crate::gate::kernel_deps::review_blocking::enabled(&root)
         .map_err(|e| std::io::Error::other(format!("{e:#}")))?
+        || crate::gate::kernel_deps::review_blocking::findings_delivery(&root).1
     {
         if let Some(verdict) = parsed.as_ref().filter(|v| !v.kind.approves()) {
             let metadata = record
@@ -437,14 +438,14 @@ pub(crate) fn record_collected_verdict(
         .iter()
         .map(|(spec, body)| (spec.clone(), normalize(body)))
         .collect();
-    let tier_policy = crate::gate::kernel_deps::review_blocking::enabled(launcher_root)
-        .map_err(|e| std::io::Error::other(format!("{e:#}")))?;
+    let (tier_policy, comment) =
+        crate::gate::kernel_deps::review_blocking::findings_delivery(launcher_root);
     let needs_delivery = |body: &crate::gate::review_verdict::JsonObj| {
         super::review_verdict::parse_recorded_verdict(
             &serde_json::Value::Object(body.clone()).to_string(),
         )
         .and_then(|mut v| {
-            if tier_policy && !v.kind.approves() {
+            if (tier_policy || comment) && !v.kind.approves() {
                 let metadata = body.get("finding_dispositions").and_then(|v| v.as_array());
                 v.findings = v
                     .findings
@@ -494,7 +495,7 @@ pub(crate) fn record_collected_verdict(
         })?;
         // Change-keyed evidence is retained too: source-specific findings can
         // differ from the overall PR record.
-        let overall_source = if tier_policy {
+        let overall_source = if tier_policy || comment {
             spec_records
                 .first()
                 .map(|(s, _)| s.label.clone())
@@ -513,7 +514,7 @@ pub(crate) fn record_collected_verdict(
                     launcher_root,
                     &store_path,
                     &source,
-                    "",
+                    crate::findings_gate::FindingsDelivery::Collected((tier_policy, comment)),
                     None,
                     &verdict,
                 )
@@ -594,7 +595,7 @@ pub(crate) fn open_change_bound(
     req: crate::forge::OpenChange,
     specs: &[String],
 ) -> anyhow::Result<crate::forge::ChangeRef> {
-    open_change_bound_with_riders(forge, start, req, specs, &[])
+    open_change_bound_with_riders(forge, start, req, specs, &[], &mut |_| Ok(()))
 }
 
 // trace:BUG-2451 | ai:codex — train riders remain open until the train lands.
@@ -604,6 +605,10 @@ pub(crate) fn open_change_bound_with_riders(
     req: crate::forge::OpenChange,
     specs: &[String],
     riders: &[u64],
+    // Runs once the change exists, before the binding calls below touch the
+    // forge, so a caller can make the opened number durable first.
+    // trace:BUG-2789 | ai:claude
+    on_opened: &mut dyn FnMut(&crate::forge::ChangeRef) -> anyhow::Result<()>,
 ) -> anyhow::Result<crate::forge::ChangeRef> {
     // trace:BUG-2451 | ai:codex — all AIDA publication paths use this boundary.
     let branch = req.branch.clone();
@@ -643,6 +648,7 @@ pub(crate) fn open_change_bound_with_riders(
         Some(change) => change,
         None => forge.open_change(req)?,
     };
+    let recorded = on_opened(&change);
     if change.id != 0 {
         bind_specs(
             start,
@@ -659,6 +665,7 @@ pub(crate) fn open_change_bound_with_riders(
             specs,
         );
     }
+    recorded?;
     Ok(change)
 }
 

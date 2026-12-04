@@ -39,7 +39,12 @@ pub(crate) fn describe(effective: &Effective) -> String {
 /// classification instructions follow only when a list is in force.
 // trace:STORY-2913 | ai:claude
 pub(crate) fn prompt(root: &Path) -> Result<String> {
-    let effective = policy::effective(root);
+    launch_prompt(root, String::new)
+}
+
+// trace:TASK-4014 | ai:codex
+pub(crate) fn launch_prompt(root: &Path, context: impl FnOnce() -> String) -> Result<String> {
+    let (effective, config) = policy::effective_with_config(root);
     let mut out = format!(
         "\n## Project review blocking policy\n\nActive blocking classes: {}.\n",
         describe(&effective)
@@ -71,15 +76,23 @@ The canonical writer defers eligible findings and durably files each as a linked
             policy::registry_names().join(", "),
         ));
     }
+    // trace:TASK-4014 | ai:codex
+    let calibrate = config
+        .and_then(|body| toml::from_str::<toml::Value>(&body).ok())
+        .and_then(|config| config.get("review")?.get("calibrate_findings")?.as_bool())
+        .unwrap_or(false);
+    if calibrate && !effective.fails_closed() {
+        let skill = include_str!("../../aida-core/templates/skills/aida-review.md");
+        let (_, section) = skill
+            .split_once("<!-- reviewer-calibration:start -->")
+            .expect("reviewer calibration start");
+        let (section, _) = section
+            .split_once("<!-- reviewer-calibration:end -->")
+            .expect("reviewer calibration end");
+        out.push_str(section);
+        out.push_str(&context());
+    }
     Ok(out)
-}
-
-/// The reviewer launch suffix: the same policy section, so every launched
-/// reviewer sees the active list and its provenance, including the all-block
-/// default and an invalid or unreadable list.
-// trace:STORY-2913 | ai:claude
-pub(crate) fn launch_prompt(root: &Path) -> Result<String> {
-    prompt(root)
 }
 
 /// Audit keys written next to the list by `set`.
@@ -285,6 +298,52 @@ pub(crate) mod tests {
             root,
             "[\"p1\", \"data-loss\", \"security\", \"acceptance\"]",
         );
+    }
+
+    // trace:TASK-4014 | ai:codex
+    #[test]
+    fn task_4014_trusted_opt_in_changes_rendered_review_prompt() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let config = root.join(".aida/config.toml");
+        let heading = "### Reviewer calibration";
+        assert!(!prompt(root).unwrap().contains(heading));
+        std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+        let tiers = "[review]\nblocking_tiers = ['p1', 'unmet-claimed-ac']\n";
+        for (trusted, enabled) in [
+            ("", false),
+            ("calibrate_findings = false\n", false),
+            ("calibrate_findings = 'true'\n", false),
+            ("calibrate_findings = true # opt in\n", true),
+        ] {
+            std::fs::write(&config, format!("{tiers}{trusted}")).unwrap();
+            commit_config_for_test(root);
+            // A worktree override in either direction must be ignored.
+            let shadow = !enabled;
+            std::fs::write(&config, format!("{tiers}calibrate_findings = {shadow}\n")).unwrap();
+            let text = prompt(root).unwrap();
+            assert_eq!(text.contains(heading), enabled, "{trusted}: {text}");
+            assert!(text.contains("Active blocking classes: p1, unmet-claimed-ac"));
+            if enabled {
+                let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                for rule in [
+                    "Use `unmet-claimed-ac` only for a concrete failing scenario within the stated scope of an acceptance criterion this PR claims, tied to code this PR changed.",
+                    "A finding can block only when the PR makes the same scenario worse than the trusted default branch (normally main) or misses its own claimed acceptance under the rule above.",
+                    "From round 3 onward, for every blocking finding state whether the same scenario already failed",
+                ] {
+                    assert!(words.contains(rule), "{rule}: {text}");
+                }
+            }
+        }
+        std::fs::write(
+            &config,
+            "[review]\nblocking_tiers = []\ncalibrate_findings = true\n",
+        )
+        .unwrap();
+        commit_config_for_test(root);
+        let text = prompt(root).unwrap();
+        assert!(!text.contains(heading));
+        assert!(text.contains("every finding blocks"));
     }
 
     fn finding(tier: &str) -> String {
@@ -1348,6 +1407,7 @@ pub(crate) mod tests {
                     },
                     None,
                     Some(&snapshot),
+                    &[],
                 )
             })
         })

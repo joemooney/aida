@@ -589,11 +589,13 @@ fn members_line_round_trips_and_malformed_lines_fail_closed() {
             member: member(2599, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "x"),
             commit: String::new(),
             patch_id: String::new(),
+            row_merged: Vec::new(),
         },
         Car {
             member: member(2597, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "y"),
             commit: String::new(),
             patch_id: String::new(),
+            row_merged: Vec::new(),
         },
     ];
     let line = members_line(&cars);
@@ -664,9 +666,12 @@ impl Rails for Script {
                     member: m.clone(),
                     commit: format!("c{}", m.pr),
                     patch_id: String::new(),
+                    row_merged: Vec::new(),
                 })
                 .collect(),
             dropped: Vec::new(),
+            regen: None,
+            regen_refused: None,
         })
     }
     fn test(&mut self, trains: &[Built]) -> Result<Vec<CiVerdict>> {
@@ -1246,6 +1251,8 @@ fn regression_demo_two_green_prs_that_conflict_semantically_never_turn_main_red(
     let mut rails = LocalRails {
         repo: r.to_path_buf(),
         main: main.clone(),
+        ledger: None,
+        initial_plan: None,
         check: Box::new(guard_ci),
         history: Vec::new(),
     };
@@ -2187,6 +2194,7 @@ fn train_of(base: &str, members: &[Member]) -> Built {
             member: m.clone(),
             commit: format!("car{}", m.pr),
             patch_id: format!("pid{}", m.pr),
+            row_merged: Vec::new(),
         })
         .collect();
     Built {
@@ -2194,6 +2202,8 @@ fn train_of(base: &str, members: &[Member]) -> Built {
         tip: cars.last().map(|c| c.commit.clone()).unwrap_or_default(),
         cars,
         dropped: Vec::new(),
+        regen: None,
+        regen_refused: None,
     }
 }
 
@@ -2219,9 +2229,12 @@ fn land_merges_a_clean_train_pinned_and_closes_each_member() {
         ("Lcar2".into(), "Lcar1".into()),
     ];
     let train = train_of("m0", &fms(&[1, 2]));
-    let mut rails = ForgeRails::new(&mut f, "t".into());
+    let dir = tempfile::tempdir().unwrap();
+    let mut rails = ForgeRails::new(&mut f, "t".into()).with_journal(dir.path());
     opened(&mut rails, &train);
     assert_eq!(rails.land(&train).unwrap(), Landing::Landed("m0".into()));
+    let phases = timing::Report::latest(dir.path()).unwrap().summary();
+    assert!(phases.contains("Train #901") && phases.contains("final gate re-check"));
     assert!(rails.warnings.is_empty(), "{:?}", rails.warnings);
     assert_eq!(
         rails.landed_on_main,
@@ -2694,6 +2707,7 @@ fn bug_2214_train_ci_tolerates_only_a_covered_hold_gate_red() {
         member: m.clone(),
         commit: "c".into(),
         patch_id: "p".into(),
+        row_merged: Vec::new(),
     };
     let covered = vec![car(&covered_member(7))];
     let plain = vec![car(&member(7, "head7", "s"))];
@@ -3579,6 +3593,8 @@ esac
         tip: tip.clone(),
         cars: vec![],
         dropped: vec![],
+        regen: None,
+        regen_refused: None,
     };
     assert!(matches!(
         host.wait_ci(&change, &train).unwrap(),
@@ -4024,6 +4040,7 @@ esac
         member: m,
         commit: "c".into(),
         patch_id: "p".into(),
+        row_merged: Vec::new(),
     };
     let held_labels =
         |_: u64| -> std::result::Result<Option<crate::merge_hold::PinnedChange>, String> {
@@ -4757,10 +4774,13 @@ fn story_2401_live_preland_gate_refusal_retains_unconfirmed_close() {
         base: base.clone(),
         tip,
         dropped: vec![],
+        regen: None,
+        regen_refused: None,
         cars: vec![Car {
             member: member(42, "approved-head", "member"),
             commit: base.clone(),
             patch_id: "patch".into(),
+            row_merged: Vec::new(),
         }],
     };
     let change = crate::forge::ChangeRef {
@@ -5193,6 +5213,41 @@ fn pr_train_journal_recovery_consents_only_for_the_named_train() {
     assert!(out.ejected.is_empty() && out.landed.is_empty());
     drop(rails);
     assert!(forge.merged.is_empty());
+}
+
+// A driver killed after the open checkpoint left `Open` with the PR number;
+// the rerun adopts that PR instead of opening a second one.
+// trace:BUG-2789 | ai:claude
+#[test]
+fn bug2789_resume_adopts_the_train_pr_journaled_at_open() {
+    let dir = tempfile::tempdir().unwrap();
+    journal::activate(
+        dir.path(),
+        journal::Entry::new(train_of("main", &fms(&[1])), "train/killed-1".into()),
+    )
+    .unwrap();
+    journal::opened(901).unwrap();
+    journal::clear();
+    let saved = journal::entries(dir.path()).unwrap();
+    assert_eq!(
+        (saved[0].step.label(), saved[0].change_id),
+        ("Open", Some(901))
+    );
+    let mut forge = FakeForge::mains(&["main"]);
+    forge.ci_states = Some(VecDeque::from([
+        TrainCiReadiness::Green,
+        TrainCiReadiness::Green,
+    ]));
+    let mut rails = ForgeRails::new(&mut forge, "resume".into()).with_journal(dir.path());
+    let out = rails.resume_for(Some(&[1])).unwrap();
+    assert_eq!(out.ci_runs, 1);
+    drop(rails);
+    assert_eq!(
+        forge.opened, 0,
+        "the journaled train PR is adopted, not reopened"
+    );
+    assert_eq!(forge.merged.len(), 1);
+    assert!(journal::entries(dir.path()).unwrap().is_empty());
 }
 
 // trace:STORY-2401 | ai:codex
@@ -7186,4 +7241,326 @@ fn bug2735_low_budget_backoff_never_resumes_a_stale_retained_journal() {
         assert!(forge.merged.is_empty());
     }
     assert_eq!(journal::entries(dir.path()).unwrap().len(), 1);
+}
+
+// The same back-off, through the handler: the automatic train below 20% core
+// budget skips recovery, so a stale retained journal is never resumed.
+// trace:TASK-3930 | ai:claude
+#[test]
+fn task3930_low_budget_handler_never_resumes_a_stale_retained_journal() {
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("auto-train: skipping candidate discovery: backing off"),
+            "{stderr}"
+        );
+        // Recovery ran nowhere: it would report skipping the stale journal.
+        assert!(
+            !stderr.contains("Skipping retained train journal"),
+            "{stderr}"
+        );
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let origin = root.join("origin.git");
+    crate::test_git::commit_fixture(root);
+    let git = |args: &[&str]| {
+        let out = crate::test_git::git_command()
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+    };
+    git(&[
+        "init",
+        "-q",
+        "--bare",
+        "-b",
+        "main",
+        origin.to_str().unwrap(),
+    ]);
+    git(&["remote", "add", "origin", origin.to_str().unwrap()]);
+    git(&["push", "-q", "origin", "main"]);
+    std::fs::create_dir_all(root.join(".aida")).unwrap();
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[forge]\nprovider = \"github\"\n",
+    )
+    .unwrap();
+    // A forge with 1/5000 core budget left; any other call is recorded.
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(
+        &gh,
+        "#!/bin/sh\n[ \"$1\" = --version ] && { echo 'gh version 2.60.0'; exit 0; }\necho \"$*\" >> \"$(dirname \"$0\")/gh-calls\"\ncase \"$*\" in\n  'api rate_limit --cache 60s') echo '{\"resources\":{\"core\":{\"limit\":5000,\"remaining\":1}}}' ;;\n  *) exit 1 ;;\nesac\n",
+    );
+    let journal_dir = root.join(".aida/train");
+    std::fs::create_dir_all(&journal_dir).unwrap();
+    let mut entry = journal::Entry::new(train_of("main", &fms(&[3902])), "train/stale-1".into());
+    entry.step = journal::Step::Open;
+    journal::activate(&journal_dir, entry).unwrap();
+    journal::clear();
+    assert!(journal::recovery_needed(&journal_dir).unwrap());
+    let _env = crate::test_env::AmbientGuard::hermetic_and(
+        root,
+        None,
+        &[
+            ("AIDA_TEST_GH_BINARY", Some(gh.to_str().unwrap())),
+            ("GH_REPO", Some("github.com/org/repo")),
+        ],
+    );
+    ADVISOR_LOOP.with(|v| v.set(true));
+    let result = pr_train_handler_with_dispatch_ctx(
+        &TrainOptions {
+            prs: &[],
+            all_ready: true,
+            dry_run: false,
+            local_ci: None,
+            max: 10,
+            no_pull: true,
+        },
+        None,
+    );
+    ADVISOR_LOOP.with(|v| v.set(false));
+    result.unwrap();
+    // Recovery never took the run lock or touched the retained journal.
+    assert!(!journal_dir.join("run.lock").exists());
+    let entries = journal::entries(&journal_dir).unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].branch, "train/stale-1");
+    assert_eq!(entries[0].step, journal::Step::Open);
+    let calls = std::fs::read_to_string(root.join("gh-calls")).unwrap();
+    assert!(
+        calls.lines().all(|l| l == "api rate_limit --cache 60s"),
+        "{calls}"
+    );
+}
+
+// trace:BUG-2796.AC1 | trace:BUG-2796.AC2 | trace:BUG-2796.AC3 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn next_train_boards_while_landed_trains_pull_is_running() {
+    use std::time::{Duration, Instant};
+    let environment = aida_core::exec_context::Environment::capture();
+    if let Some(root) = environment.get("AIDA_TEST_SECOND_TRAIN") {
+        let _env = crate::test_env::AmbientGuard::hermetic(Path::new(root), None);
+        pr_train_handler(&TrainOptions {
+            prs: &[3],
+            all_ready: false,
+            dry_run: false,
+            local_ci: None,
+            max: 10,
+            no_pull: true,
+        })
+        .unwrap();
+        return;
+    }
+    if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+        let log = String::from_utf8_lossy(&out.stderr);
+        assert!(log.contains("aida pull exited with"), "{log}");
+        assert!(log.contains("aida pull timed out"), "{log}");
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout)
+                .matches("1 landed, 0 ejected")
+                .count(),
+            2
+        );
+        return;
+    }
+    let tmp = repo();
+    let root = tmp.path();
+    let base = git(root, &["rev-parse", "HEAD"]);
+    write(root, "merged", "landed");
+    let tip = commit(root, "s (#1)");
+    git(root, &["init", "-q", "--bare", "-b", "main", "origin.git"]);
+    git(
+        root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            root.join("origin.git").to_str().unwrap(),
+        ],
+    );
+    git(root, &["push", "-q", "origin", "main"]);
+    let journal_dir = root.join(".aida/train");
+    std::fs::create_dir_all(&journal_dir).unwrap();
+    write(
+        root,
+        ".aida/config.toml",
+        "[forge]\nprovider = \"github\"\n[admission]\nwait_secs=0\n",
+    );
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(
+        &gh,
+        format!(
+            r#"#!/bin/sh
+case "$1 $2" in
+    'pr view')
+        printf '{{"state":"MERGED","baseRefName":"main","headRefName":"train/test-%s","headRefOid":"{tip}"}}\n' "$3" ;;
+    'pr list') echo '[]' ;;
+    '--version ') echo 'gh version 2.60.0' ;;
+    *) exit 1 ;;
+esac
+"#
+        ),
+    );
+    let path = format!("{}:{}", root.display(), environment.var("PATH").unwrap());
+    let _env = crate::test_env::AmbientGuard::hermetic_and(
+        root,
+        None,
+        &[
+            ("PATH", Some(&path)),
+            ("AIDA_TEST_GH_BINARY", gh.to_str()),
+            ("GH_REPO", Some("github.com/org/repo")),
+        ],
+    );
+    let fake = root.join("aida");
+    let _exe = crate::kernel::test_aida_exe::set(fake.clone());
+    for timed_out in [false, true] {
+        for (member, train) in [(1, 2), (3, 4)] {
+            let mut built = train_of(&base, &fms(&[member]));
+            built.tip = tip.clone();
+            built.cars[0].commit = tip.clone();
+            let mut entry = journal::Entry::new(built, format!("train/test-{train}"));
+            entry.step = journal::Step::Members;
+            entry.change_id = Some(train);
+            entry.completed_members.push(member);
+            journal::activate(&journal_dir, entry).unwrap();
+            journal::clear();
+        }
+        let end = if timed_out { "sleep 30" } else { "exit 7" };
+        crate::test_exec::write_executable(&fake, &format!(
+            "#!/bin/sh\n[ \"$*\" = pull ] && [ \"$(readlink /proc/self/fd/0)\" = /dev/null ] || exit 9\ntouch started\nwhile [ ! -f boarded ]; do sleep 0.02; done\ntouch finishing\n{end}\n"
+        ));
+        let test_name = std::thread::current().name().unwrap().to_owned();
+        std::thread::scope(|scope| {
+            let next = scope.spawn(|| {
+                let deadline = Instant::now() + Duration::from_secs(15);
+                while !root.join("started").exists() {
+                    assert!(Instant::now() < deadline, "pull never started");
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                let second =
+                    std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+                        .args(["--exact", &test_name, "--nocapture"])
+                        .env("AIDA_TEST_SECOND_TRAIN", root)
+                        .output()
+                        .unwrap();
+                assert!(second.status.success(), "{second:?}");
+                assert!(String::from_utf8_lossy(&second.stdout).contains("landed #3"));
+                write(root, "boarded", "");
+            });
+            pr_train_handler(&TrainOptions {
+                prs: &[1],
+                all_ready: false,
+                dry_run: false,
+                local_ci: None,
+                max: 10,
+                no_pull: false,
+            })
+            .unwrap();
+            next.join().unwrap();
+        });
+        for marker in ["started", "boarded", "finishing"] {
+            std::fs::remove_file(root.join(marker)).unwrap();
+        }
+    }
+}
+
+// trace:BUG-2796 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn train_interrupt_reaps_the_pull_and_stops_its_group() {
+    use std::process::Command;
+    let environment = aida_core::exec_context::Environment::capture();
+    if let Some(dir) = environment.get("AIDA_TEST_TRAIN_INTERRUPT_DIR") {
+        let mut pull = Command::new("/bin/sh");
+        pull.current_dir(dir).args([
+            "-c",
+            r#"echo $$ > leader
+               sleep 30 &
+               echo $! > descendant
+               kill -"$1" "$PPID"
+               wait"#,
+            "pull",
+            environment.var("AIDA_TEST_TRAIN_SIGNAL").unwrap(),
+        ]);
+        journal::post_landing_pull(pull, std::time::Duration::from_secs(5)).unwrap();
+        panic!("train survived the interrupt");
+    }
+    for (signal, code) in [("INT", 130), ("TERM", 143)] {
+        let tmp = tempfile::tempdir().unwrap();
+        let result = Command::new(crate::aida_bin::current_executable_path().unwrap())
+            .args(["--exact", std::thread::current().name().unwrap()])
+            .env("AIDA_TEST_TRAIN_INTERRUPT_DIR", tmp.path())
+            .env("AIDA_TEST_TRAIN_SIGNAL", signal)
+            .status()
+            .unwrap();
+        assert_eq!(result.code(), Some(code));
+        let proc_stat = |name| {
+            let pid = std::fs::read_to_string(tmp.path().join(name)).unwrap();
+            std::fs::read_to_string(format!("/proc/{}/stat", pid.trim())).ok()
+        };
+        assert!(proc_stat("leader").is_none(), "pull was not reaped");
+        // The orphan's system reaper may still have its zombie. Scheduler
+        // delivery of the group SIGKILL can also lag the leader's wait.
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while proc_stat("descendant").is_some_and(|s| !s.contains(") Z ")) {
+            assert!(std::time::Instant::now() < until, "descendant survived");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+}
+
+// trace:TASK-3636 | ai:codex
+#[test]
+#[cfg(target_os = "linux")]
+fn train_sigterm_after_open_checkpoints_and_releases_lock() {
+    use std::time::{Duration, Instant};
+
+    let environment = aida_core::exec_context::Environment::capture();
+    if let Some(dir) = environment.get("AIDA_TEST_TRAIN_OPEN_DRIVER") {
+        let dir = std::path::Path::new(dir);
+        journal::SIGTERM_TEST_DRIVER.set(true);
+        let _lock = journal::lock(dir).unwrap();
+        let entry = journal::Entry::new(train_of("main", &fms(&[1])), "train/signal-1".into());
+        journal::activate(dir, entry).unwrap();
+        journal::opened(901).unwrap();
+        assert!(journal::lock_held(dir).unwrap());
+        assert_eq!(journal::entries(dir).unwrap()[0].call, "train PR opened");
+        signal_hook::low_level::raise(libc::SIGTERM).unwrap();
+        loop {
+            std::thread::park();
+        }
+    }
+
+    let tmp = tempfile::tempdir().unwrap();
+    let mut child = std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+        .args(["--exact", std::thread::current().name().unwrap()])
+        .env("AIDA_TEST_TRAIN_OPEN_DRIVER", tmp.path())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("driver exceeded SIGTERM watchdog");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    assert_eq!(status.code(), Some(143));
+    let entries = journal::entries(tmp.path()).unwrap();
+    let [entry] = entries.as_slice() else {
+        panic!("expected one interrupted train journal");
+    };
+    assert_eq!(entry.call, "interrupted by SIGTERM; driver exited");
+    assert_eq!((entry.step.label(), entry.change_id), ("Open", Some(901)));
+    assert!(tmp.path().join("run.lock").is_file());
+    assert!(!journal::lock_held(tmp.path()).unwrap());
 }

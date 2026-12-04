@@ -1717,8 +1717,7 @@ fn task1993_state_stays_bounded_far_past_one_thousand_changes() {
                             worker: None,
                             reviewer_spawning: false,
                             setup_retry: false,
-                            pickup_retries: 0,
-                            pickup_retry_at: None,
+                            pickup: PickupRetry::default(),
                             retryable_fetch: false,
                             fetch_failures: 0,
                             no_verdict_attempts: 0,
@@ -5256,7 +5255,8 @@ if verb in ("pr edit", "label create"):
     sys.exit(0)
 sys.exit(1)
 "#,
-            DISCOVERY_FIELDS = "number,headRefOid,headRefName,baseRefName,isDraft,state,author",
+            DISCOVERY_FIELDS =
+                "number,headRefOid,headRefName,baseRefName,isDraft,state,author,title",
         ),
     );
     // The approval of that head, as `aida review record` stamps it from an
@@ -5769,9 +5769,10 @@ esac
 "#,
     );
     let path = format!("{}:/usr/bin:/bin", root.display());
-    let mut env = crate::test_env::AmbientGuard::hermetic_and(
+    let mut env = crate::test_env::AmbientGuard::hermetic_with_seat_and(
         root,
-        None,
+        "advisor",
+        &["reviewer"],
         &[
             ("PATH", Some(&path)),
             ("AIDA_TEST_GH_BINARY", None),
@@ -5810,11 +5811,19 @@ esac
         .unwrap()
         .contains("999/5000"));
     assert!(crate::queue_cmd::integrate_discovery_backoff(root, false).is_none());
-    assert!(repo
-        .discover_for_watch(root)
-        .unwrap_err()
-        .to_string()
-        .contains("999/5000"));
+    // trace:TASK-3888 | ai:codex
+    let args = ReviewWatchArgs {
+        once: true,
+        interval: 10,
+        max_concurrent: Some(1),
+        vendor: None,
+        control: None,
+        release: None,
+        launch_reservation: None,
+    };
+    let error = run_with_program(&args, root, None).unwrap_err();
+    assert!(error.is::<forge::WatchThrottle>(), "{error:#}");
+    assert!(error.to_string().contains("999/5000"));
     assert!(crate::main_watch::live_pass(root).unwrap()[0].contains("backing off"));
     assert!(!std::fs::read_to_string(root.join("calls"))
         .unwrap()
@@ -5911,8 +5920,8 @@ fn bug2757_bug2720_exited_pickup_retries_after_worktree_release() {
                 let a = &mut state.entries.get_mut("PR-1").unwrap().attempts[0];
                 assert_eq!(a.phase, Phase::Exited);
                 a.identity = Some(identity.clone());
-                a.pickup_retry_at = due.then(chrono::Utc::now);
-                a.pickup_retries = retries;
+                a.pickup.pickup_retry_at = due.then(chrono::Utc::now);
+                a.pickup.pickup_retries = retries;
                 Ok(())
             })
             .unwrap();
@@ -5958,7 +5967,7 @@ fn bug2757_bug2720_exited_pickup_retries_after_worktree_release() {
     git(&["worktree", "remove", "raced"]);
     receipt(&dead, true, 0);
     let retry = dispatch(select(&store, &c, None, 1).unwrap());
-    assert_eq!(retry.pickup_retries, 1);
+    assert_eq!(retry.pickup.pickup_retries, 1);
     assert_eq!(retry.head, c.head);
 }
 
@@ -6012,7 +6021,7 @@ fn bug2776_reclaimed_leftover_dispatches_the_moved_head_in_the_same_pass() {
                 let a = &mut state.entries.get_mut("PR-1").unwrap().attempts[0];
                 assert_eq!(a.phase, Phase::Exited);
                 a.identity = Some(dead.clone());
-                a.pickup_retry_at = Some(chrono::Utc::now());
+                a.pickup.pickup_retry_at = Some(chrono::Utc::now());
                 Ok(())
             })
             .unwrap()
@@ -6057,7 +6066,9 @@ fn bug2776_reclaimed_leftover_dispatches_the_moved_head_in_the_same_pass() {
     let capped = |retries: u8| {
         store
             .transaction("PR-1", |state| {
-                state.entries.get_mut("PR-1").unwrap().attempts[0].pickup_retries = retries;
+                state.entries.get_mut("PR-1").unwrap().attempts[0]
+                    .pickup
+                    .pickup_retries = retries;
                 Ok(())
             })
             .unwrap()
@@ -6080,8 +6091,9 @@ fn bug2776_reclaimed_leftover_dispatches_the_moved_head_in_the_same_pass() {
     capped(2);
     store
         .transaction("PR-1", |state| {
-            state.entries.get_mut("PR-1").unwrap().attempts[0].pickup_retry_at =
-                Some(chrono::Utc::now() + chrono::Duration::hours(1));
+            state.entries.get_mut("PR-1").unwrap().attempts[0]
+                .pickup
+                .pickup_retry_at = Some(chrono::Utc::now() + chrono::Duration::hours(1));
             Ok(())
         })
         .unwrap();
@@ -6093,7 +6105,7 @@ fn bug2776_reclaimed_leftover_dispatches_the_moved_head_in_the_same_pass() {
         select_with_probes(&store, &c, None, 1, || None, reclaimed, probe).unwrap();
     let retry = dispatch(action);
     assert_eq!(retry.head, c.head);
-    assert_eq!(retry.pickup_retries, 0);
+    assert_eq!(retry.pickup.pickup_retries, 0);
     assert!(retry.setup_retry);
     assert_eq!(outcome, Admission::Settled);
 }
@@ -6127,9 +6139,9 @@ fn bug2720_lock_contention_preserves_same_head_retry() {
             .transaction("PR-1", |state| {
                 let a = &mut state.entries.get_mut("PR-1").unwrap().attempts[0];
                 assert_eq!(a.phase, Phase::Exited);
-                assert_eq!(a.pickup_retries, 0);
+                assert_eq!(a.pickup.pickup_retries, 0);
                 a.identity = Some(dead.clone());
-                a.pickup_retry_at = Some(chrono::Utc::now());
+                a.pickup.pickup_retry_at = Some(chrono::Utc::now());
                 Ok(())
             })
             .unwrap()
@@ -6145,7 +6157,7 @@ fn bug2720_lock_contention_preserves_same_head_retry() {
     expire();
     let retry = dispatch(select(&store, &c, None, 1).unwrap());
     assert_eq!(retry.head, c.head);
-    assert_eq!(retry.pickup_retries, 1);
+    assert_eq!(retry.pickup.pickup_retries, 1);
 }
 
 // trace:BUG-2746 | ai:codex
@@ -6193,6 +6205,80 @@ fn bug2746_unrecorded_takeover_and_failed_record() {
     unknown();
 }
 
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1392.AC1 | ai:codex
+#[test]
+fn task3892_rollover_pause_and_admission_hub() {
+    let (_temp, store) = fixture();
+    let now = chrono::Utc::now();
+    pause::fixture_change(&store, &pause_for("cutover", "1h"), "advisor-a", now).unwrap();
+    let mut journal: serde_json::Value =
+        serde_json::from_slice(&store.dir.read("pause.json").unwrap().unwrap()).unwrap();
+    journal["future"] = true.into();
+    journal["events"][0]["pause"]["future"] = true.into();
+    store
+        .dir
+        .write("pause.json", &serde_json::to_vec(&journal).unwrap())
+        .unwrap();
+    assert_eq!(
+        pause::current(&store, now).unwrap().unwrap().reason,
+        "cutover"
+    );
+
+    let hub = serde_json::json!({
+        "repository": "org/repo", "url": "https://example.org/org/repo",
+        "reference": "refs/heads/admission"
+    });
+    let expected: admission::Hub = serde_json::from_value(hub.clone()).unwrap();
+    let mut future = hub;
+    future["future"] = true.into();
+    let change = change(1, 1, false);
+    pause::fixture_change(&store, &pause::Control::Resume, "advisor-a", now).unwrap();
+    dispatch(select(&store, &change, None, 1).unwrap());
+    let mut state: serde_json::Value =
+        serde_json::from_slice(&store.dir.read(STATE).unwrap().unwrap()).unwrap();
+    state["entries"][change.key()]["attempts"][0]["admission_hub"] = future;
+    store
+        .dir
+        .write(STATE, &serde_json::to_vec(&state).unwrap())
+        .unwrap();
+    assert_eq!(
+        store.load().unwrap().entries[&change.key()].attempts[0].admission_hub,
+        Some(expected)
+    );
+}
+
+// trace:TASK-b6b1278890774ef993d2ebc327862470-1392.AC2 | ai:codex
+#[test]
+fn task3892_retry_deadline_and_counter_persist_together() {
+    let due = chrono::Utc::now();
+    let (_temp, store) = fixture();
+    let change = change(1, 1, false);
+    dispatch(select(&store, &change, None, 1).unwrap());
+    for (count, deadline) in [(0, None), (0, Some(due)), (1, None), (2, Some(due))] {
+        store
+            .transaction(&change.key(), |state| {
+                state.entries.get_mut(&change.key()).unwrap().attempts[0].pickup = PickupRetry {
+                    pickup_retries: count,
+                    pickup_retry_at: deadline,
+                };
+                Ok(())
+            })
+            .unwrap();
+        let json: serde_json::Value =
+            serde_json::from_slice(&store.dir.read(STATE).unwrap().unwrap()).unwrap();
+        let attempt = &json["entries"][change.key()]["attempts"][0];
+        let used = count != 0 || deadline.is_some();
+        assert_eq!(attempt.get("pickup_retries").is_some(), used);
+        assert_eq!(attempt.get("pickup_retry_at").is_some(), used);
+        let loaded = store.load().unwrap();
+        let pickup = &loaded.entries[&change.key()].attempts[0].pickup;
+        assert_eq!(
+            (pickup.pickup_retries, pickup.pickup_retry_at),
+            (count, deadline)
+        );
+    }
+}
+
 // trace:BUG-2758 | ai:codex
 #[test]
 fn bug2758_rollover_loads_additive_fields_and_omits_zero_retries() {
@@ -6212,18 +6298,24 @@ fn bug2758_rollover_loads_additive_fields_and_omits_zero_retries() {
         .write(STATE, &serde_json::to_vec(&json).unwrap())
         .unwrap();
     assert_eq!(
-        store.load().unwrap().entries[&c.key()].attempts[0].pickup_retries,
+        store.load().unwrap().entries[&c.key()].attempts[0]
+            .pickup
+            .pickup_retries,
         0
     );
 
     store
         .transaction(&c.key(), |state| {
-            state.entries.get_mut(&c.key()).unwrap().attempts[0].pickup_retries = 2;
+            state.entries.get_mut(&c.key()).unwrap().attempts[0]
+                .pickup
+                .pickup_retries = 2;
             Ok(())
         })
         .unwrap();
     assert_eq!(
-        store.load().unwrap().entries[&c.key()].attempts[0].pickup_retries,
+        store.load().unwrap().entries[&c.key()].attempts[0]
+            .pickup
+            .pickup_retries,
         2
     );
 }
@@ -6432,6 +6524,12 @@ fn bug2765_long_admission_hold_warns_with_its_phase() {
 // trace:BUG-2765 | ai:claude
 #[test]
 fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
+    admit_change_fixture(false);
+}
+
+include!("task_3691_review_watch_admission_tests.rs");
+
+fn admit_change_fixture(reprobe_rework: bool) {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
@@ -6456,12 +6554,15 @@ fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
     };
     git_run(
         temp.path(),
-        &["init", "-q", "--bare", hub.to_str().unwrap()],
+        &["init", "-q", "--bare", "-b", "main", hub.to_str().unwrap()],
     );
     git_run(&root, &["init", "-q", "-b", "main"]);
     git_run(&root, &["config", "user.name", "fixture"]);
     git_run(&root, &["config", "user.email", "fixture@test"]);
     std::fs::write(root.join("own.rs"), "initial").unwrap();
+    if reprobe_rework {
+        crate::test_env::write_project_config_fixture(&root, "[review]\nfreshness = 'fast'\n");
+    }
     git_run(&root, &["add", "."]);
     git_run(&root, &["commit", "-q", "-m", "initial"]);
     git_run(&root, &["checkout", "-q", "-b", "feature"]);
@@ -6489,7 +6590,8 @@ fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
         q(&root.join(".aida/admission-owner"))
     );
     crate::test_exec::write_executable(&bin.join("git"), &format!(
-        "#!/bin/sh\n{claimed}if [ \"$1 $2 $3\" = 'remote get-url origin' ]; then echo https://github.com/owner/repo.git; exit 0; fi\nif [ \"$1\" = fetch ]; then echo \"fetch claim=$c\" >> {log}; shift 5; exec {git} fetch --no-write-fetch-head --no-tags -- {hub} \"$@\"; fi\nexec {git} \"$@\"\n",
+        "#!/bin/sh\n{claimed}if [ \"$1 $2 $3\" = 'remote get-url origin' ]; then echo https://github.com/owner/repo.git; exit 0; fi\nif [ \"$1\" = fetch ]; then echo \"fetch claim=$c\" >> {log}; shift 5; exec {git} fetch --no-write-fetch-head --no-tags -- {hub} \"$@\"; fi\n\
+         case \"$1 $2\" in 'merge-base refs/aida/review-watch/'*|'diff --no-renames') echo \"$1\" >> {log};; esac\nexec {git} \"$@\"\n",
         log = q(&log), hub = q(&hub), git = q(&real_git)));
     crate::test_exec::write_executable(&bin.join("gh"), &format!(
         "#!/bin/sh\n{claimed}echo \"gh $1 $2 $3 claim=$c\" >> {log}\n[ \"$1 $2\" = 'pr update-branch' ]\n",
@@ -6533,13 +6635,69 @@ fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
         release: None,
         launch_reservation: None,
     };
-    let fresh = forge::Change {
+    let mut fresh = forge::Change {
         id: 1,
         head: head.clone(),
         head_branch: Some("feature".into()),
         overlap: None,
+        behind: None,
         ..change(1, 1, false)
     };
+    if reprobe_rework {
+        use crate::gate::{
+            ledger::{self, ChangeKey, EventBody},
+            review_freshness as freshness,
+        };
+        env.unset_key(crate::gate::seat_authority::GRANT_ENV);
+        let ancestor = git_run(&root, &["rev-parse", "main"]);
+        std::fs::write(root.join("own.rs"), "conflicting base edit").unwrap();
+        git_run(&root, &["commit", "-qam", "conflicting base"]);
+        let old = git_run(&root, &["rev-parse", "main"]);
+        git_run(&root, &["push", "origin", "main"]);
+        assert_eq!(repo.probe(&root, &mut fresh).unwrap(), old);
+        assert_eq!(fresh.conflict, Some(true));
+        freshness::record(
+            &root,
+            fresh.id,
+            &head,
+            freshness::Freshness::Fast,
+            freshness::REWORK_ROUTED,
+            serde_json::json!({"subjects": ["STORY-1"], "base": old}),
+        )
+        .unwrap();
+        let rewind = format!("+{ancestor}:refs/heads/main");
+        git_run(&root, &["push", hub.to_str().unwrap(), &rewind]);
+        std::fs::write(&log, "").unwrap();
+        let result = admit_change(
+            &root,
+            &repo,
+            &store,
+            &args,
+            &mut Vec::new(),
+            &update::AuthorLiveness::default(),
+            fresh,
+            None,
+            None,
+        );
+        let events = ledger::checked::read_change_events(
+            &ledger::store_root(&root).unwrap(),
+            ChangeKey::pr(1),
+            &mut ledger::checked::Budget::default(),
+        )
+        .unwrap();
+        assert!(events.iter().any(|event| {
+            event.head.as_deref() == Some(head.as_str())
+                && matches!(&event.body, EventBody::FreshnessDecision { decision, proof, .. }
+                    if decision == freshness::REWORK_CLEARED && proof["base"].as_str() == Some(ancestor.as_str()))
+        }), "admission must clear the receipt against the rewound base {ancestor}");
+        let refused = result.expect_err("fixture has no reviewer grant");
+        assert!(refused.to_string().contains("no valid parent seat grant"));
+        assert_eq!(freshness::rework_receipt(&root, 1, &head).unwrap(), None);
+        // Receipt re-probe, then ordinary probe. Neither needs merge-base or diff.
+        let calls = std::fs::read_to_string(&log).unwrap();
+        assert_eq!(calls, "fetch claim=free\nfetch claim=free\n");
+        return;
+    }
     // PR-2: a stale head already notified, whose author has no live session.
     let stale = forge::Change {
         id: 2,

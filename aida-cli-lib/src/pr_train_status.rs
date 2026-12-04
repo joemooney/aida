@@ -101,6 +101,8 @@ pub(super) struct TrainStatus {
     pub(super) state: State,
     pub(super) exit_code: i32,
     pub(super) driver: Option<DriverView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    last_merge: Option<super::timing::Report>,
     pub(super) trains: Vec<TrainView>,
 }
 
@@ -305,6 +307,7 @@ pub(super) fn collect(dir: &Path, probes: &Probes<'_>) -> Result<TrainStatus> {
     };
     Ok(TrainStatus {
         state,
+        last_merge: super::timing::Report::latest(dir),
         exit_code: state.exit_code(),
         driver,
         trains: journals
@@ -346,6 +349,9 @@ pub(super) fn render(status: &TrainStatus) -> String {
             out.push("Train: orphaned, no live driver (orphaned journal)".into());
         }
         (None, _) => out.push("No train: no journal and no live driver.".into()),
+    }
+    if let Some(report) = &status.last_merge {
+        out.push(report.summary());
     }
     for train in &status.trains {
         let pr = match train.train_pr {
@@ -402,6 +408,16 @@ pub(super) fn render(status: &TrainStatus) -> String {
             (None, None) => out.push("  CI: none, the train PR is not open".into()),
         }
         if status.state == State::Orphaned {
+            // trace:BUG-2789 | ai:claude
+            let open = match train.train_pr {
+                Some(n) => format!("with PR #{n} open"),
+                None => "before its train PR opened".into(),
+            };
+            let gone = train
+                .last_checkpoint_secs
+                .map(|s| format!(" (driver gone since {} ago)", span(s)))
+                .unwrap_or_default();
+            out.push(format!("  orphaned at {} {open}{gone}", train.step));
             let members: Vec<_> = train.members.iter().map(|m| m.pr.to_string()).collect();
             out.push(format!(
                 "  resume with `aida pr train {}`, or discard with `aida pr train --abandon {}`",

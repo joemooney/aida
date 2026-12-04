@@ -151,6 +151,42 @@ The train still runs its own CI on the combined result before it merges. The
 full run on each head removes the failures a single PR would cause by itself;
 the train's run catches the ones that appear only when PRs are combined.
 
+Before that run, the train regenerates the showcase search data
+(`docs/showcase/search-data.js`) and the store-writer inventory
+(`scripts/store-writers.toml`) at its tip when two or more of its PRs touch
+their inputs. Each generator runs from the base branch's copy, never a PR's:
+when a PR changes a generator, the train does not regenerate that file. It
+runs twice in an offline sandbox that sees only a scratch checkout of the tip
+and the system toolchain (no home directory), and the second run must change
+nothing. A changed output becomes one
+`[AI:aida-train] chore(train): regenerate generated files` commit after the
+last PR's commit. That commit changes only those files, records each file's
+hashes and command in its trailers and in the train PR's
+`aida-train-regenerated:` block, and completes no spec. In the inventory,
+existing rows must stay as reviewed and new rows must start `blocked`.
+When a check fails, or the protected-path configuration cannot be read, the
+train is left as built and its PR body gives the reason on an
+`aida-train-regeneration-refused:` line. Commits that land
+before the tip can carry stale generated files; only the tip is tested.
+<!-- trace:TASK-3963 | ai:claude -->
+
+Two PRs that each change different rows of the store-writer inventory no
+longer eject each other. When git cannot stack a PR, or its diff changes
+when stacked, and the PR also changes code outside the generated files (but
+not the inventory's generator), the train merges the inventory row by row.
+It takes each row the PR changed (keyed by `id`, or `operation` for a
+mediated route) and keeps every other row from the train so far, in the
+order the generator writes them: writer and operation rows sorted by `id`,
+mediated routes in the train's order. The PR's
+approval then covers its row changes and its diff outside the inventory,
+and both must be unchanged when stacked. A row that an earlier PR or main
+also changed still ejects the PR, as does any other conflict. When the
+inventory is protected, or the protected-path configuration cannot be read,
+the train does not merge it. Regeneration may not delete a reviewed row,
+change a reviewed `operation` policy field, add a mediated route or change
+the inventory's `version`.
+<!-- trace:TASK-3966 | ai:claude -->
+
 ## Overriding the check
 
 ```bash

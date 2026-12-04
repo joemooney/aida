@@ -1,5 +1,6 @@
 // trace:TASK-3428 | ai:codex
 use crate::bounded_process::{command_output_with_timeout_detail, BoundedCommandOutput};
+use crate::forge_calls::{record, tracks};
 use crate::{command_output_with_timeout, resolve_forge_binary, RetryEtxtbsy};
 use std::time::{Duration, Instant};
 
@@ -29,7 +30,15 @@ pub(crate) fn forge_lookup_deadline() -> Option<Instant> {
 // rework lookup. Existing per-command ceilings can further tighten it.
 // trace:STORY-2690 | ai:codex
 pub(crate) fn with_forge_lookup_deadline<T>(budget: Duration, read: impl FnOnce() -> T) -> T {
-    let deadline = match (Instant::now().checked_add(budget), forge_lookup_deadline()) {
+    with_forge_lookup_deadline_at(Instant::now().checked_add(budget), read)
+}
+
+// trace:TASK-3653 | ai:codex
+pub(crate) fn with_forge_lookup_deadline_at<T>(
+    end: Option<Instant>,
+    read: impl FnOnce() -> T,
+) -> T {
+    let deadline = match (end, forge_lookup_deadline()) {
         (Some(inner), Some(outer)) => Some(inner.min(outer)),
         (inner, outer) => inner.or(outer),
     };
@@ -88,10 +97,11 @@ pub(crate) fn deadline_output(
     mut cmd: std::process::Command,
     unbounded: impl FnOnce(&mut std::process::Command) -> std::io::Result<std::process::Output>,
 ) -> std::io::Result<std::process::Output> {
-    let Some(deadline) = forge_lookup_deadline() else {
-        return unbounded(&mut cmd);
-    };
-    output_before(cmd, deadline)
+    match forge_lookup_deadline() {
+        Some(deadline) => output_before(cmd, deadline),
+        None if tracks(&cmd) => cmd.output_at_launch(record),
+        None => unbounded(&mut cmd),
+    }
 }
 
 /// Run `cmd` killing its process group at `deadline`; an expired deadline
@@ -138,6 +148,7 @@ pub(crate) fn forge_lookup_output(
     match timeout {
         Some(timeout) if timeout.is_zero() => Ok(None),
         // trace:BUG-1735 | ai:claude
+        None if tracks(&cmd) => cmd.output_at_launch(record).map(Some),
         None => cmd.output_retrying_etxtbsy().map(Some),
         Some(timeout) => {
             let started = std::time::Instant::now();
