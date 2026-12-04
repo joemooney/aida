@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   [store.gc] window_memory_mib / threads from the worktree .aida/config.toml have no upper bound (aida-core/src/git_ops.rs store_gc / StoreGcSettings). Env overrides are clamped to the project value, but the project value itself is uncapped and read from the store's parent checkout, so a lane branch editing config.toml (e.g. threads = 64, window_memory_mib = 100000) raises the repack ceiling on a shared host. The memory floor and lane-cap guard still apply. Follow-up: cap project values at a host-level maximum or read them from the trusted default-branch config.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:01.859930996Z
-modified_at: 2026-12-04T03:35:04.974901769Z
+modified_at: 2026-12-04T06:04:45.737555011Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -248,6 +248,24 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Done
+- id: 01a23fa7-b665-7831-94ba-5f5917efe3f1
+  author: aida-auto-bump
+  timestamp: 2026-12-04T06:04:45.541681625Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a23fa7-b729-7981-997a-4b873c05dbed
+  timestamp: 2026-12-04T06:04:45.737550913Z
+  agent: aida
+  commit_sha: 8f5feca099695860ce440d94d00dd4ca76f732e8
+  summary: PASS for the freshness delta. The generated TASK-3698 worksheet has no formal Acceptance or Verify section, so these rows use the requirement description. - Cap project window_memory_mib at the host ceiling — verified by source inspection of StoreGcSettings::effective_limits and the retained regression case for 100,000 MiB (expected 512 MiB per packing thread). - Cap project threads at the host ceiling — verified by source inspection of StoreGcSettings::effective_limits and the retained regression case for 64 threads (expected 2 threads). The supplied delta matches the reproduced diff and changes only scripts/ratchet-set.json. The landed tree 010a0f1d3dcd75e52bce245e549bf922adec4896 is the tree of PR head bcce36baaf52612cf48fccd5964cc76b3ede7539. Relative to protected main e818825acefad35f04e906f040fe0a4afcf2fa36, the resolved manifest preserves all existing entries in order, including the three TASK-3838 scratch tests and both output-format tests. It adds the approved 1c11eeddeac3ab60f203656360f6f77122c559bb store GC group exactly once with the same package, target, filter and test name. The registered Rust regression source matches the approved head. No actionable defects found in the delta. CI pending at review time at the exact head. No local tests run.
+  punted:
+  - 'punted: Advisor: revoking the approval at 130a5c10be02 so the rework lane can move the head. Full-tier CI at this head is red with a real failure (task_1717_store_writer_lock.rs:3215, bug_2686 gc limits).'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
@@ -259,4 +277,6 @@ filed_at:
   session: 01a228d50bd6
 implementation_info:
   implemented: false
+  completed_at: 2026-12-04T06:04:45.541673035Z
+  completion_sha: 8f5feca099695860ce440d94d00dd4ca76f732e8
   reopened_at_sha: 23489bc8f46180eb746a272bd09363519d3c1fd3
