@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F3) approval-time drain classification also resolves the <id>-work branch (brief.rs:413-417), not only refs/remotes/origin/<id>. Test.
   - AC2: (F4) open_change_by_number does not miss PRs beyond gh pr list's 30-item default (paginate or query by number). Test.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T18:27:23.683161743Z
+modified_at: 2026-12-04T19:21:03.332366985Z
 req_type: Task
 tags:
 - gate
@@ -156,6 +156,12 @@ comments:
   modified_at: 2026-12-04T18:27:23.683156034Z
   session_id: 01a2421296e2
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24280-bfe3-7e12-9cd7-7cc1b4131876
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-04T19:21:03.715690728Z
+  modified_at: 2026-12-04T19:21:03.715690728Z
+  session_id: 01a2427c5b48
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
@@ -226,6 +232,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24280-bfe3-7e12-9cd7-7cbcc24d55db
+  author: aida-orchestrator
+  timestamp: 2026-12-04T19:21:03.715685273Z
+  session_id: 01a2427c5b48
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -234,3 +248,17 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2 review of original head b4b8ce58fb6ca487443a5bd7b6f5cc0a672a8d12 against protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 and landed tree 10964a0d86b553e8326ab4cb76f39d4854474fdc.
+
+    TASK-3886 AC1 PASS. The approval and show preview already scan matching local and origin refs on main. The added regression exercises a sole origin/task-42-work ref and retains supervision when the local branch disagrees.
+    TASK-3886 AC2 PASS for the claimed numeric lookup. The GitHub path queries the PR directly and checks its number, OPEN state and metadata. The regression exercises PR 31 beyond a 30-row list, a closed PR and a failed lookup. CI cli-1 and contracts passed after the round-1 fixture corrections.
+
+    REQUEST CHANGES under ADR-76. Both exact-head FULL runs show the same two failures in the native dispatch checkpoint fixture. The pinned main lib-0 shard passed and both aggregate Build failures follow from lib-0. The newly resolved head branch makes the unheld drive-mode fixture refuse before it exercises the mandate checkpoints. The same path is affected in the landed tree. Review used source and hosted CI without local test execution.
+  recovery_hint: address the review findings, move TASK-3886 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-04T19:21:03.332366985Z
