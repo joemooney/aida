@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T09:23:28.701947213Z
+modified_at: 2026-12-04T09:23:55.873011348Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b253dba7
@@ -156,6 +156,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep review of completing BUG-2821 (origin BUG-b6b1278890774ef993d2ebc327862470-579). The generated worksheet has no dedicated Acceptance section and directs review against the title and description, which contains three explicit criteria. The complete supplied diff matches git diff from pinned main c615344efc3e872f0ddff56292232284316b1b55 to landed tree 3146bde82c64348ec5ba6156ae7ae4f89a171ea3. The PR head is 63ae1d2f3181eaa80e857b8836625d23380e5f06.. No triage reason was given.'
   created_at: 2026-12-04T09:23:28.701945771Z
   modified_at: 2026-12-04T09:23:28.701945771Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2405e-0eb2-7313-9b7c-493aa5dd74d6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2821):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 63ae1d2f3181
+    Recorded: 2026-12-04T08:15:02.698170089+00:00
+    Findings:
+    1. AC1 requires that 'untested=false only when a test job that exited 0 ran against the exact tree being published'. At lane_job.rs:2047 and :2115–2127 the two tree reads surround a Cargo process that still reads the live, writable seat. If a source file is changed after the first read, compiled by Cargo, and restored before the second read, the two hashes match. Publishing the original tree then gives untested=false even though Cargo compiled the intermediate file. The changed code still fails claimed AC1. Bind the actual test inputs to the recorded tree for the lifetime of the job and cover an intermediate source change.
+    2. AC2 requires that 'when the host commits work a lane left pending after a failed test job, the publication summary and PR body say the last targeted test failed (job id + rc)'. Run the supported host --commit-pending publication path after a targeted test exits 101. The changed publication code at ship_from_seat.rs:2365–2375 requires the exact generated note in the commit body, but the explicit commit path at :2203–2214 passes the operator's message unchanged. The push log names the job but an ordinary commit message leaves both new and existing PR bodies without that result. Carry the failure note through the explicit host-commit path too.
+    3. AC2 requires that 'the publication summary and PR body say the last targeted test failed (job id + rc)'. After a failed targeted test and host commit on a rework PR, let the successful push be visible on origin while the forge still reports the preceding head. forge.rs:7089–7096 refuses the body update, and the new caller at ship_from_seat.rs:2691–2703 only warns and finishes with no retry. The current PR body never receives the required result. Preserve the head check and make transient annotation failures recoverable against the confirmed push, with a regression for delayed forge visibility.
+    4. AC3 requires 'a regression test covers: pass, then edit, then fail, then publish → untested=true'. The changed fixture at bug_2383_lane_job_tests.rs:330–366 commits edited_tip before the failure and sends the original tip to the final assertion. It never tests publication of the edited tree after a failed run or the resulting host publication output. Drive the changed tree through commit/publication after the failure, assert the flag and job result for that published tip, and keep the original-tip control for failure supersession.
+    5. The new existing-PR path at ship_from_seat.rs:2691–2696 performs a full-body read/replace via forge.rs:7070–7120. If a user saves a body edit after AIDA's GET and before its edit, AIDA overwrites that edit with the older body plus its note. The head guard does not detect body changes. On c615344efc3e872f0ddff56292232284316b1b55, an explicit --from-seat update to an existing PR performs no body write at this seam. Use a publication surface that preserves concurrent user edits or require a conditional body update.
+    6. The new existing-PR annotation at ship_from_seat.rs:2691–2696 appends an unqualified 'last targeted test failed' line and never replaces or removes it. Publish a host-committed failure, then publish a passing head to the same PR. The failure remains presented as the last test result, and multiple failed rounds accumulate contradictory lines. c615344efc3e872f0ddff56292232284316b1b55 did not insert this stale status. Bind managed test text to the head and update it on later publication.
+    7. lane_job.rs:1863–1869 treats an unparseable inbox request as a test, writes its refusal as the last test, and :956–960 formats it as 'last targeted test failed'. A malformed request after a real targeted test can replace the actual job ID and write a false test-failure statement to the commit and PR. c615344efc3e872f0ddff56292232284316b1b55 reports the request as a refusal and does not present it as an executed targeted failure. Keep unknown/refused/stopped requests distinct from observed test exits.
+    8. standalone_implementer.rs:2160–2162 resolves a self-published tip's tree exclusively in the host object database through lane_job.rs:949–955. A private clone's new head can be confirmed at origin while still absent in main, for example after a nonzero self-publishing lane exit where mark_done_after_self_published_round returns before fetching. A passing job on that exact tip then reports untested=true. c615344efc3e872f0ddff56292232284316b1b55 credited completed tests in this scenario. Resolve the verified tip's tree through the authorized seat probe or a pinned host import, independently of Done promotion.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T09:23:55.698040288Z
+  modified_at: 2026-12-04T09:23:55.698040288Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
