@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:24:40.221583815Z
-modified_at: 2026-11-30T11:24:10.826561731Z
+modified_at: 2026-12-04T15:27:32.904639331Z
 req_type: Bug
 tags:
 - authority
@@ -431,6 +431,13 @@ comments:
     A reference merge (commit 01603f9e2aaf, `(Refs BUG-2715)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-30T11:24:10.826551300Z
   modified_at: 2026-11-30T11:24:10.826551300Z
+- id: 01a241ab-5ad4-7890-89f7-14ff24a7e0bc
+  author: joe
+  content: 'ADVISOR WIP OVERRIDE (12-04 15:28Z): --over-wip AUTHORIZED for this spec only. Ownership liveness evidence counts as a trust boundary, so use a CLAUDE lane. Reproduce on main first; if main is already correct, close with evidence and no code change. Otherwise: malformed or invalid holder records are Unknown, never Dead (never reclaimed), with the listed unit tests plus a dead-holder positive control. Cap ≤150; 2400s (a timeout = FAIL); check-ci-fast rc=0. BUG-2721 follows only after this lands.'
+  created_at: 2026-12-04T15:27:32.904639331Z
+  modified_at: 2026-12-04T15:27:32.904639331Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2052b-e0ab-7ea0-a55b-c9fa67d0683a
   author: joe
