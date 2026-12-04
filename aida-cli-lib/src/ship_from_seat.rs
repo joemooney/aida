@@ -516,6 +516,8 @@ pub(crate) fn post_exit_commit_as(
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
     };
     let spec = spec.as_str();
+    let (_, note) = crate::lane_job::test_result(&main, lane, None);
+    let test_summary = |message: &str| pending_test_summary(message, &note);
     if let Some(mut message) = declared {
         // D2: a declaration's trailer already derives from its declared
         // completeness, on a rework round too; only a failed exit downgrades
@@ -527,7 +529,7 @@ pub(crate) fn post_exit_commit_as(
             message =
                 crate::native_publication::join_message(&format!("{prefix}(Refs {spec})"), body);
         }
-        return match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
+        return match commit_seat_pending(&main, tree, Some(spec), &test_summary(&message), commit) {
             Ok(Some(tip)) => PostExitCommit::Committed(tip),
             Ok(None) => PostExitCommit::Clean,
             Err(e) => PostExitCommit::Failed(format!("{e:#}")),
@@ -566,7 +568,7 @@ pub(crate) fn post_exit_commit_as(
         Ok(message) => retag_post_exit_message(message, tool),
         Err(e) => return PostExitCommit::Failed(format!("{e:#}")),
     };
-    match commit_seat_pending(&main, tree, Some(spec), &message, commit) {
+    match commit_seat_pending(&main, tree, Some(spec), &test_summary(&message), commit) {
         Ok(Some(tip)) => PostExitCommit::Committed(tip),
         Ok(None) => PostExitCommit::Clean,
         Err(e) => PostExitCommit::Failed(format!("{e:#}")),
@@ -613,6 +615,15 @@ pub(crate) fn post_exit_commit_reported(
     clean_exit: bool,
 ) -> PostExitCommit {
     post_exit_commit_reported_as(main, tree, spec, lane, clean_exit, None)
+}
+
+// trace:BUG-2821 | ai:codex
+pub(crate) fn pending_test_summary(message: &str, note: &str) -> String {
+    if note.starts_with("last targeted test failed:") {
+        format!("{message}\n\nHost committed pending work after the {note}.")
+    } else {
+        message.to_owned()
+    }
 }
 
 /// [`post_exit_commit_reported`] tagged `[AI:<tool>]` (see
@@ -2335,6 +2346,11 @@ pub(crate) fn run_from_with_reconciliation(
     let completes = mark_done_after_confirmed_push(&main, &spec, tip);
     // Pushed: the quarantine ref has done its job (a failure above keeps it
     // for investigation; a later run prunes it once stale).
+    if let Ok(lease) = seat_lease(&seat) {
+        let (untested, note) = crate::lane_job::test_result(&main, &lease.id, Some(tip));
+        crate::lane_job::record_untested(&main, &lease.id, untested);
+        eprintln!("untested={untested} {note}");
+    }
     git_text(&main, &["update-ref", "-d", quarantine, tip])?;
     finish_published(
         &main,

@@ -3,6 +3,14 @@
   "groups": [
     {
       "package": "aida-cli-lib",
+      "target": ["--lib"],
+      "scope": "filter",
+      "filter": "fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail",
+      "source": "aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs",
+      "tests": ["fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail"]
+    },
+    {
+      "package": "aida-cli-lib",
       "target": [
         "--lib"
       ],

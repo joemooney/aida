@@ -269,7 +269,12 @@ fn run_through(lane: &LaneJobs, j: &JobRequest) -> (i32, String) {
 #[test]
 fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() {
     let tmp = tempfile::tempdir().unwrap();
-    let lane = fixture_lane(tmp.path());
+    // trace:BUG-2821 | ai:codex
+    let mut lane = fixture_lane(tmp.path());
+    lane.results = results_dir(&lane.seat, &lane.lease_id);
+    let tip = crate::test_git::commit_fixture(&lane.seat);
+    std::fs::write(lane.seat.join(".git/info/exclude"), ".aida/\n").unwrap();
+    let report = |tip: &str| test_result(&lane.seat, &lane.lease_id, Some(tip));
     let runner = Runner::start(lane.clone());
 
     let mut pass = job(&[
@@ -306,6 +311,20 @@ fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() 
         "{out}"
     );
 
+    assert!(!report(&tip).0, "pass at the published tree");
+    std::fs::write(lane.seat.join("new-source.rs"), "").unwrap();
+    assert!(crate::test_git::git_command()
+        .current_dir(&lane.seat)
+        .args(["add", "new-source.rs"])
+        .status()
+        .unwrap()
+        .success());
+    let edited_tip = crate::test_git::commit_fixture(&lane.seat);
+    assert!(
+        report(&edited_tip).0,
+        "an added source file invalidates the pass"
+    );
+
     let fail = job(&[
         "cargo",
         "test",
@@ -324,6 +343,15 @@ fn fixture_lane_runs_a_filtered_test_through_the_runner_and_reports_pass_fail() 
     let tally = runner.stop();
     assert_eq!(tally.completed.load(Ordering::Relaxed), 2);
     assert!(!tally.untested());
+    let (untested, note) = report(&tip);
+    assert!(
+        untested,
+        "a later failure overrides the earlier pass at this tree"
+    );
+    let message = crate::ship_from_seat::pending_test_summary("subject", &note);
+    assert!(crate::ship_from_seat::seat_pr_body(&message, "fixture")
+        .contains(&format!("Host committed pending work after the {note}.")));
+    assert!(note.starts_with("last targeted test failed: job ") && note.ends_with("rc=101"));
     let log = std::fs::read_to_string(lane.results.join("jobs.log")).unwrap();
     assert_eq!(log.matches(" started: cargo test").count(), 2, "{log}");
 }
@@ -1235,7 +1263,7 @@ fn drain_launcher_supplies_jobs_for_all_implementer_vendors_and_reports_evidence
                 "a stopped runner is unpublished"
             );
             let warning = phase_test_warning(&main, Some(lease));
-            assert_eq!(warning.is_some(), refused);
+            assert!(warning.is_some(), "the fixture has no published tree");
             if let Some(line) = warning {
                 assert!(line.contains("untested=true"));
             }
