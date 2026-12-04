@@ -92,12 +92,17 @@ impl LocalRepo {
         self.read_line(&["remote", "get-url", "origin"])
     }
 
-    fn merge_base(&self, base: &str, head: &str) -> Option<String> {
+    pub(crate) fn merge_base(&self, base: &str, head: &str) -> Option<String> {
         [base, head]
             .iter()
             .all(|oid| matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit()))
             .then(|| self.read_line(&["merge-base", "--all", base, head]))
             .flatten()
+    }
+
+    // trace:TASK-3874 | ai:codex
+    pub(crate) fn contains_object(&self, oid: &str) -> bool {
+        crate::forge::is_full_commit_sha(oid) && self.read_line(&["cat-file", "-t", oid]).is_some()
     }
 
     // trace:TASK-3874 | ai:claude
@@ -273,7 +278,7 @@ fn risk_git_output(repo: &LocalRepo, args: &[&str]) -> Option<Vec<u8>> {
 pub(crate) fn assess(
     repo: &Path,
     local: Option<&LocalRepo>,
-    base: Option<&str>,
+    base: Option<&(String, Option<String>)>,
     head: Option<&str>,
 ) -> RiskAssessment {
     let mut result = RiskAssessment {
@@ -284,7 +289,7 @@ pub(crate) fn assess(
             .unwrap_or_else(|_| repo.to_path_buf())
             .display()
             .to_string(),
-        base: base.map(str::to_owned),
+        base: base.map(|(tip, _)| tip.clone()),
         head: head.map(str::to_owned),
         tier: Tier::Strict,
         reasons: vec![],
@@ -292,7 +297,8 @@ pub(crate) fn assess(
     let evidence = || -> Option<(Vec<u8>, Vec<u8>, Vec<u8>)> {
         let local = local?;
         let head = head?;
-        let mb = local.merge_base(base?, head)?;
+        let (tip, merge_base) = base?;
+        let mb = merge_base.clone().or_else(|| local.merge_base(tip, head))?;
         let diff = |format| {
             risk_git_output(
                 local,

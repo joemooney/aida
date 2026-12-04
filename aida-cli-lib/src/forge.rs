@@ -7412,11 +7412,24 @@ pub(crate) fn pr_state_batch(
 }
 /// Pin the advisory risk comparison to origin's PR at the reviewed head.
 // trace:BUG-2737 | ai:codex
-// `url` is origin read through the admitted checkout (TASK-3874), not ambient Git.
-pub(crate) fn review_risk_pr_base(root: &Path, url: &str, pr: u64, head: &str) -> Option<String> {
+// trace:TASK-3874 | ai:codex
+pub(crate) fn review_risk_pr_base(
+    root: &Path,
+    local: &crate::review_risk::LocalRepo,
+    url: &str,
+    pr: u64,
+    head: &str,
+) -> Option<(String, Option<String>)> {
+    // The verdict's deadline covers executable discovery and both forge reads.
+    crate::forge_lookup::forge_lookup_deadline()?;
     let (host, project) = pr_state_remote(url).ok()?;
-    let mut cmd = forge_read_command(&crate::resolve_gh_binary_for_probe()?);
-    pr_state_pin(&mut cmd, root, &host);
+    let gh = std::path::absolute(crate::resolve_gh_binary_for_probe()?).ok()?;
+    let command = || {
+        let mut cmd = forge_read_command(&gh);
+        pr_state_pin(&mut cmd, root, &host);
+        cmd
+    };
+    let mut cmd = command();
     cmd.args([
         "pr",
         "view",
@@ -7426,15 +7439,47 @@ pub(crate) fn review_risk_pr_base(root: &Path, url: &str, pr: u64, head: &str) -
         "--json",
         "headRefOid,baseRefOid",
     ]);
-    let out = crate::command_output_with_timeout(cmd, std::time::Duration::from_secs(15))?;
+    let out = crate::forge_lookup_output(cmd).ok()??;
     if !out.status.success() {
         return None;
     }
     let row: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
-    if !row["headRefOid"].as_str()?.eq_ignore_ascii_case(head) {
+    if !is_full_commit_sha(head) || !row["headRefOid"].as_str()?.eq_ignore_ascii_case(head) {
         return None;
     }
-    Some(row["baseRefOid"].as_str()?.to_owned())
+    let base = row["baseRefOid"]
+        .as_str()
+        .filter(|sha| is_full_commit_sha(sha))?;
+    let merge_base = (|| {
+        // A present base still needs a unique local merge base. If the target
+        // advanced beyond this checkout, ask the pinned forge without fetching.
+        if local.contains_object(base) {
+            return None;
+        }
+        let slug = regex::Regex::new(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$").ok()?;
+        if !slug.is_match(&project) || project.split('/').any(|part| matches!(part, "." | "..")) {
+            return None;
+        }
+        let mut cmd = command();
+        cmd.args([
+            "api",
+            "--hostname",
+            &host,
+            &format!("repos/{project}/compare/{base}...{head}?per_page=1"),
+            "--jq",
+            ".merge_base_commit.sha",
+        ]);
+        let out = crate::forge_lookup_output(cmd).ok()??;
+        let sha = std::str::from_utf8(&out.stdout).ok()?.trim();
+        if !out.status.success() || !is_full_commit_sha(sha) {
+            return None;
+        }
+        // Require the returned object to be an ancestor of the local review head.
+        local
+            .merge_base(sha, head)
+            .filter(|oid| oid.eq_ignore_ascii_case(sha))
+    })();
+    Some((base.to_owned(), merge_base))
 }
 
 // trace:STORY-2688 | ai:codex

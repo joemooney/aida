@@ -3132,6 +3132,67 @@ fn bug_2517_local_review_survives_open_record_and_collect_without_binding() {
 mod bug_2543_shared_discovery;
 
 // trace:TASK-3874 | ai:codex
+#[test]
+fn task_3874_review_risk_uses_merge_base_of_advanced_target() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root) = root();
+    let remote = root.join("remote");
+    let checkout = root.join("checkout");
+    std::fs::create_dir(&remote).unwrap();
+    let fork = crate::test_git::commit_fixture(&remote);
+    git(&root, &["clone", "-q", "remote", "checkout"]);
+    std::fs::write(checkout.join("guide.md"), "updated\n").unwrap();
+    git(&checkout, &["add", "guide.md"]);
+    let head = crate::test_git::commit_fixture(&checkout);
+    let base = crate::test_git::commit_fixture(&remote);
+    assert!(crate::gate::review_carryover::resolve_commit(&checkout, &base).is_none());
+    let url = "https://github.com/test/project";
+    git(&checkout, &["remote", "set-url", "origin", url]);
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(&gh, format!(
+        "#!/bin/sh\ncase \"$*\" in\n'pr view 7 --repo github.com/test/project --json headRefOid,baseRefOid') echo '{{\"headRefOid\":\"{head}\",\"baseRefOid\":\"{base}\"}}';;\n'api --hostname github.com repos/test/project/compare/{base}...{head}?per_page=1 --jq .merge_base_commit.sha') echo {fork};;\n*) exit 1;;\nesac\n"
+    ));
+    let _gh = crate::test_env::EnvVarGuard::set("AIDA_TEST_GH_BINARY", &gh);
+    let mut rec = record("approved", &ts(0), None);
+    rec.insert("reviewed_sha".into(), head.into());
+    let risk = event::verdict_event(&checkout, ChangeKey::pr(7), &rec, None)
+        .risk
+        .unwrap();
+    assert_eq!(risk["base"], base);
+    assert_eq!(risk["tier"], "FASTTRACK", "{risk}");
+}
+
+// trace:TASK-3874 | ai:codex
+#[test]
+fn task_3874_review_risk_stalled_resolver_yields_strict() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root) = root();
+    let head = crate::test_git::commit_fixture(&root);
+    let url = "https://github.com/test/project";
+    git(&root, &["remote", "add", "origin", url]);
+    crate::test_exec::write_executable(
+        &root.join("gh"),
+        format!(
+            "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\ntouch '{}'\nexec /bin/sleep 25\n",
+            root.join("version-called").display()
+        ),
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(&root);
+    let mut rec = record("approved", &ts(0), None);
+    rec.insert("reviewed_sha".into(), head.into());
+    let start = std::time::Instant::now();
+    let verdict = event::verdict_event(&root, ChangeKey::pr(7), &rec, None);
+    assert!(start.elapsed() < std::time::Duration::from_secs(17));
+    assert!(root.join("version-called").exists());
+    assert_eq!(verdict.verdict_record(), Some(&rec));
+    assert_eq!(verdict.risk.unwrap()["tier"], "STRICT");
+}
+
+// trace:TASK-3874 | ai:codex
 #[cfg(unix)]
 #[test]
 fn review_risk_refuses_blobless_linked_checkout_before_transport() {
