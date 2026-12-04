@@ -8,11 +8,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T10:35:15.027604438Z
+modified_at: 2026-12-04T10:57:24.240379417Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:23955bf3
+- deferred-comment:finding-hash:24395c93
+- deferred-comment:finding-hash:7ae933ad
 - deferred-comment:finding-hash:b253dba7
 - deferred-comment:finding-hash:d5f298b6
+- deferred-comment:finding-hash:e385c751
 - deferred-comment:finding-hash:edf249d1
 relationships:
 - rel_type:
@@ -216,6 +220,58 @@ comments:
   created_at: 2026-12-04T10:35:15.027600277Z
   modified_at: 2026-12-04T10:35:15.027600277Z
   session_id: 01a24064b47e
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240b2-847f-76a0-819d-dec274ecc943
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e385c751
+
+    from-review:BUG-2821
+    Reviewed sha: 0bcd9474557c214ef594c084d81fed4803b8bf04
+
+    Previously deferred on BUG-2821 as d5f298b6 and still present. lane_job.rs:1887–1894 records an unparseable inbox request as a test and replaces the latest real test receipt with a refusal. At :979–984 even a refusal or stopped job is rendered as a test failure. After a real rc=101 test, an unrelated malformed request can replace the correct job ID and cause ship_from_seat.rs:621–630 to put a false test outcome in the commit and PR comment. Pinned main reports the refusal as a refusal. Preserve the real result and distinguish incomplete execution from a Cargo exit.
+  created_at: 2026-12-04T10:56:10.879511014Z
+  modified_at: 2026-12-04T10:56:10.879511014Z
+  session_id: 01a240ad2c32
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240b2-e3df-7560-b3a5-1a7f50f167e8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:23955bf3
+
+    from-review:BUG-2821
+    Reviewed sha: 0bcd9474557c214ef594c084d81fed4803b8bf04
+
+    Previously deferred on BUG-2821 as b253dba7 and still present. lane_job.rs:972–978 resolves the confirmed pushed tip only in the host object database. A self-publishing seat can pass on the exact pushed tree and exit nonzero after its push. mark_done_after_self_published_round returns before importing the tip on a failed exit, so standalone_implementer.rs:2161–2162 reports untested=true if the host has never fetched the object. Pinned main credited the completed test without a host import. Resolve tree identity through a pinned authorized read independently of Done promotion.
+  created_at: 2026-12-04T10:56:35.295898660Z
+  modified_at: 2026-12-04T10:56:35.295898660Z
+  session_id: 01a240ad2c32
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240b3-4368-7b23-9f2b-4922ceb2a4f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:24395c93
+
+    from-review:BUG-2821
+    Reviewed sha: 0bcd9474557c214ef594c084d81fed4803b8bf04
+
+    The production snapshot drops workspace services ordinary lane tests previously had. lane_job.rs:913–916 materializes only tracked files, and :1967–1975 mounts them read-only. The non-skipping AIDA test contained_ci_fix_on_codex_is_refused_before_launch creates a temp directory in CARGO_MANIFEST_DIR at bug_2133_contained_drain_children_tests.rs:370–374 and :472–474. In a production targeted job it fails during fixture setup on the read-only source. The build script at aida-cli-lib/build_git_stamp.rs:8–19 also loses Git HEAD because the private Git repository is never mounted for the test. Pinned main runs targeted jobs in the writable seat checkout with its Git metadata. Give the affected fixtures a permitted scratch directory and provide pinned, read-only Git metadata where test behavior depends on Git, without reopening the live source.
+  created_at: 2026-12-04T10:56:59.752897851Z
+  modified_at: 2026-12-04T10:56:59.752897851Z
+  session_id: 01a240ad2c32
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a240b3-a310-7d61-aad8-20de276d2994
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ae933ad
+
+    from-review:BUG-2821
+    Reviewed sha: 0bcd9474557c214ef594c084d81fed4803b8bf04
+
+    Native headless drain emits an incorrect result before the host push. session/headless.rs:2282–2290 compares against seat.pushed_head and prints the same untested warning used for final publication. But host publication runs later at :2199–2219. With a passing targeted test on the tree the host is about to publish, the output first claims the push reaches CI untested and then reports untested=false for the identical published tree. Pinned main did not emit the early untested warning after a completed local test. Emit a single authoritative result after choosing the actual publication tip, and keep pre-publication evidence clearly labeled if displayed.
+  created_at: 2026-12-04T10:57:24.240376171Z
+  modified_at: 2026-12-04T10:57:24.240376171Z
+  session_id: 01a240ad2c32
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
