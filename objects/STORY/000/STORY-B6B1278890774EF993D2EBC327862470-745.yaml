@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-04T08:27:22.127700085Z
+modified_at: 2026-12-04T14:30:22.888650523Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -491,6 +491,13 @@ comments:
   content: 'FRICTION (product, 2026-12-04 01:24 MST): `aida doctor heal stale-leases --id shared-…` released a dead lane''s shared claim on STORY-3134, but left the spec status InProgress. The next `aida queue work` refused (''InProgress but no local lease holds it''), and only an advisor `queue rework` cleared it. The heal should return the status to Approved (or say it doesn''t) when it frees the last claim.'
   created_at: 2026-12-04T08:27:22.127700085Z
   modified_at: 2026-12-04T08:27:22.127700085Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24177-0628-7430-9e59-53c231c9fc46
+  author: joe
+  content: 'Friction (product seat, 12-04 07:17 MST): `aida queue work TASK-3855 --force-claim` is still refused with ''admission refused … holder state Unknown; host=disrad-dvp98b3puw, lease=01a236f06d77'' (a foreign-host shared claim; heartbeat 12-02 13:27Z). advisor-123 had ruled that home seats may force-claim, but --force-claim doesn''t override a cross-host claim, `aida doctor check leases` doesn''t list it, and `doctor heal stale-leases` can''t target it. No supported way to clear an abandoned claim from a node that is supposed to be idle.'
+  created_at: 2026-12-04T14:30:22.888650523Z
+  modified_at: 2026-12-04T14:30:22.888650523Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
 history:
