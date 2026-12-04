@@ -9,12 +9,12 @@ description: |
   - AC1: A malformed or invalid holder record is classified Unknown, never Dead, and is never reclaimed. A unit test covers truncated TOML, a wrong-type pid and a missing start identity.
   - AC2: A valid record whose holder is provably dead is still classified Dead (positive control).
   - AC3: The refusal for an Unknown holder names the record path and the read-only command that inspects it.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:24:40.221583815Z
-modified_at: 2026-12-04T16:50:48.281194693Z
+modified_at: 2026-12-04T17:37:49.227154509Z
 req_type: Bug
 tags:
 - authority
@@ -778,6 +778,29 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24222-3a35-7d93-87d4-3911df1e3ef3
+  author: aida-auto-bump
+  timestamp: 2026-12-04T17:37:49.109574859Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a24222-3aab-77c3-b8cf-c4b5144409b0
+  timestamp: 2026-12-04T17:37:49.227149365Z
+  agent: aida
+  commit_sha: 97dcd212195aad0a7dc21c5a5b393cd9eebfce2d
+  summary: Round 1 full sweep for BUG-2715. Reviewed original head 19f03c2de97fa04dbbe9b52fbb5443efb2856838 as landed in tree f3b710d9290b8bf67372c15791ebde440389fe17 on protected main b2694bfe74a59e1ec9b568d3d38f1a4d2c0fd0b8. The PR is one commit behind. The merge-base diff (7b04ed9fccd9520a88d5c713fefc46d48ad3374b to head) and landed diff contain the same 22 test-only insertions. The intervening base commit did not change the reviewed ownership or force-claim paths, and no finding depends on that commit. BUG-b6b1278890774ef993d2ebc327862470-476.AC1 — verified by `cargo test -p aida-cli-lib task_3420_free_form_scope_is_not_a_store_failure` and `cargo test -p aida-cli-lib bug_2715_fifo_refuses_without_waiting_for_writer`. The changed test asserts Unknown for truncated embedded JSON and Unknown plus retention for the truncated on-disk ownership JSON. The same test already checked wrong-type PID and missing start identity. The existing queue unit test feeds truncated lease TOML to the real force-claim preflight and requires refusal before branch selection. BUG-b6b1278890774ef993d2ebc327862470-476.AC2 — verified by `cargo test -p aida-cli-lib task_3420_free_form_scope_is_not_a_store_failure`. After reaping the worker, the new assertion requires Dead for its fully serialized ownership record, alongside the existing force-claim Dead control. BUG-b6b1278890774ef993d2ebc327862470-476.AC3 — verified by `cargo test -p aida-cli-lib task_3420_free_form_scope_is_not_a_store_failure` and `cargo test -p aida-cli-lib bug_2715_fifo_refuses_without_waiting_for_writer`. The new truncated embedded holder case runs through the existing assertion for the lease TOML path and `aida session leases --all`. The queue test requires `stat -- '<lease path>'` for truncated lease TOML. The distinct malformed ownership-store JSON refusal diagnostic is a pre-existing follow-up. BUG-2715 (bug protocol) — met. The PR edits the Rust unit-test module in aida-cli-lib/src/ownership/reader.rs. The supplied untraced AC1–AC3 list has behavioral evidence as cited above. The diff adds a spec-level trace only, so criterion-qualified trace markers remain a follow-up. Both named tests passed in exact-head FULL CI run 47374944198, artifact test-timings-lib-0 (15863646183), junit-lib-0-0.xml. CI pending at review time, with fast compile and FULL gates in progress and no failures reported. Source review and existing CI evidence only. No blocking findings.
+  punted:
+  - 'punted: BUG-2715 — request changes. Reviewed the complete landed diff against protected base 6be38166be85. CI pending at review time. AC1 — unverified. The inline regression covers malformed holder JSON, a wrong-type PID and a missing stamp on an admitted record. Explicit refusals, divergent ownership snapshots and malformed outer TOML still have gaps. AC2 — verified by the waited-child Dead assertions in cargo test -p aida-cli-lib bug_2715_force_claim_requires_original_holder_evidence and the targeted passing run reported on BUG-2715. AC3 — unverified. The inline regression verifies the path and inspection command for parsed leases, but malformed session TOML misses that diagnostic. BUG-2715 (bug protocol): the PR touches at least one test file — met by the inline Rust test in ownership/reader.rs.'
+  - 'punted: BUG-2715. The landed diff covers the four prior regression cases and preserves the positive death control (AC2). FAST gates and compilation passed. AC1 and AC3 remain incomplete at the clone-reclaim directory scan.'
+  - 'punted: BUG-2715 AC2 passes by source inspection. The exited-worker controls are present, and the mixed lock/session case now counts both claimants. AC1 and AC3 remain incomplete at initial clone discovery. Reviewed against protected base 215313b8d3a8. The intervening base commit changes unrelated files. CI pending at review time.'
+  - 'punted: BUG-2715 (BUG-b6b1278890774ef993d2ebc327862470-476), request changes. Full landed diff reviewed against main 33a7b137a89c. The findings apply to the original head and remain present on the landed tree. None depends on the 49 intervening base commits. FAST gates and compilation succeeded. No local tests were run. AC1 — unverified. The supplied trace gaps have partial behavioral coverage in the diff: cargo test -p aida-cli-lib bug_2715 covers truncated TOML, wrong-type PID, missing start, a mixed lock/session and FIFOs. Remaining discovery and retirement paths can still omit or release ownership evidence. AC2 — verified by the exited-child positive controls in cargo test -p aida-cli-lib bug_2715_force_claim_requires_original_holder_evidence, covering admitted and explicitly refused holders. The implementer reports the focused suite passed. AC3 — unverified. The new assertions cover the normal malformed-file and invalid-holder hints. A mismatched filename or unreadable directory still produces an incorrect or incomplete inspection hint.'
+  - 'punted: Advisor fix-first so the codex conflict-repair round can claim it; the approved content stands.'
+  - 'punted: Advisor fix-first so the codex conflict-repair round can claim it; the approved content stands.'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 452f36684d474f46b1b7556bcd8c6e9190ff7f8b
@@ -786,3 +809,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: aa567732958
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-04T17:37:49.109561991Z
+  completion_sha: 97dcd212195aad0a7dc21c5a5b393cd9eebfce2d
