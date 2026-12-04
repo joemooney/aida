@@ -30,3 +30,11 @@
   added_at: 2026-12-04T04:04:46.467755607Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: claude-product-19
+  requirement_id: 01a231d4-298e-7bd3-b8f0-f88ac275cb7e
+  position: 5000
+  added_by: claude-product-19
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-04T04:13:43.959637354Z
+  for_role: reviewer
+  added_by_machine: imac
