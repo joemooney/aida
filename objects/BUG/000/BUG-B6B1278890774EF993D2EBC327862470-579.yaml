@@ -8,8 +8,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T04:37:38.141225725Z
+modified_at: 2026-12-04T04:37:41.684721515Z
 req_type: Bug
+comments:
+- id: 01a23f58-77ea-7483-a4a4-be30d64a25b2
+  author: joe
+  content: 'ADVISOR DISPOSITION (12-04 04:37Z): APPROVED, priority high (lane-integrity: a false untested=false let a non-compiling test file reach review on #5039). Product''s ACs bind: untested=false only when a test job passes at the exact published tree; a later rc!=0 or any edit after the pass means untested=true, naming the job; host-committed pending work after a failed job is flagged in the lane summary and the PR body; plus a regression test. Small slice (≤300 lines). Until it lands, product checks each lane''s last test-job rc before relaying ''pushed''.'
+  created_at: 2026-12-04T04:37:41.684721515Z
+  modified_at: 2026-12-04T04:37:41.684721515Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
