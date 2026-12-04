@@ -1125,6 +1125,7 @@ mod task3964_stacked_tests {
         drop(_home);
 
         // Stall Git during E2 and leave evidence that we reached the chosen command.
+        // trace:TASK-3724 | ai:codex
         use std::os::unix::fs::PermissionsExt;
         let bin = tempfile::tempdir().unwrap();
         let wrapper = bin.path().join("git");
@@ -1135,8 +1136,15 @@ if [ "$3" = merge-tree ] && [ "$9" = "$(/usr/bin/git -C "$2" rev-parse c)" ]; th
     touch "$2/e2-armed"
 fi
 if [ -f "$2/stall-command" ]; then
-    if [ -f "$2/e2-armed" ] && [ "$3" = "$(cat "$2/stall-command")" ]; then
-        touch "$2/entered-$3"
+    command=$3
+    for arg in "$@"; do
+        if [ "$arg" = diff ]; then
+            command=diff
+            break
+        fi
+    done
+    if [ -f "$2/e2-armed" ] && [ "$command" = "$(cat "$2/stall-command")" ]; then
+        touch "$2/entered-$command"
         sleep 15
     fi
 elif [ "$3" = cat-file ] && [ "$4" = blob ]; then

@@ -884,8 +884,12 @@ pub(crate) fn patch_id_with(
     args.extend(exclude.iter().map(String::as_str));
     let mut cmd = git_command();
     cmd.args(args);
-    let diff = super::kernel_deps::local_output(cmd).map_err(|e| CarryOverRefusal::Git {
-        detail: format!("could not run git: {e}"),
+    // trace:TASK-3724 | ai:codex
+    let diff = super::kernel_deps::local_output(cmd).map_err(|e| match e.kind() {
+        std::io::ErrorKind::TimedOut => CarryOverRefusal::GitTimedOut,
+        _ => CarryOverRefusal::Git {
+            detail: format!("could not run git: {e}"),
+        },
     })?;
     if !diff.status.success() {
         return Err(CarryOverRefusal::Git {
