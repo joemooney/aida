@@ -36,6 +36,7 @@ pub(crate) const UNVERIFIED_MAIN_SENTINEL: &str = "/dev/null/aida-unverified-sea
 /// main's `gc` never prunes objects a clone borrows through alternates.
 // trace:BUG-2169 | ai:claude
 pub(crate) const PIN_PREFIX: &str = "refs/aida/seats/";
+const REWORK_PIN_PREFIX: &str = "refs/aida/seat-rework-bases/";
 
 /// Set on every git command this module spawns. It only tags the invocation
 /// so the condition-1 test can tell the accessor's own git from anyone
@@ -461,6 +462,11 @@ pub(crate) fn create(
     std::fs::create_dir(dest)
         .with_context(|| format!("create {}", dest.display()))
         .map_err(|e| refusal(dest, e))?;
+    // A reused directory must never inherit the previous seat's rework pin.
+    if let Err(error) = release_rework_pin(main, &pin) {
+        let _ = std::fs::remove_dir(dest);
+        return Err(refusal(dest, error));
+    }
     let mut pin_cmd = git(main);
     // An empty old value makes `update-ref` refuse when the pin already exists.
     pin_cmd.args(["update-ref", &pin, &base_sha, ""]);
@@ -821,14 +827,26 @@ pub(crate) mod failpoint {
     }
 }
 
-/// Delete a base pin in `main`. Only `refs/aida/seats/*` is ever touched.
+/// Delete the host's launch and rework pins for this seat.
 // trace:BUG-2169 | ai:claude
 pub(crate) fn release_pin(main: &Path, pin: &str) -> Result<()> {
     if !pin.starts_with(PIN_PREFIX) || pin.len() == PIN_PREFIX.len() {
         anyhow::bail!("`{pin}` is not a seat-clone pin");
     }
+    release_rework_pin(main, pin)?;
     let mut cmd = git(main);
     cmd.args(["update-ref", "-d", pin]);
+    run(cmd, &format!("release {pin}")).map(|_| ())
+}
+
+// trace:BUG-2804 | ai:codex
+fn release_rework_pin(main: &Path, launch_pin: &str) -> Result<()> {
+    let name = launch_pin
+        .strip_prefix(PIN_PREFIX)
+        .context("invalid seat pin")?;
+    let pin = format!("{REWORK_PIN_PREFIX}{name}");
+    let mut cmd = git(main);
+    cmd.args(["update-ref", "--no-deref", "-d", &pin]);
     run(cmd, &format!("release {pin}")).map(|_| ())
 }
 
@@ -2036,6 +2054,24 @@ fn pinned_base_until(
     deadline: Option<std::time::Instant>,
 ) -> Option<String> {
     let pin = pin_ref(clone)?;
+    read_commit_pin(main, &pin, deadline)
+}
+
+// trace:BUG-2804 | ai:codex
+pub(crate) fn pinned_rework_base(seat: &HostRecordedClone) -> Option<String> {
+    let pin = rework_pin_ref(&seat.root)?;
+    read_commit_pin(&seat.main, &pin, None)
+}
+
+fn rework_pin_ref(clone: &Path) -> Option<String> {
+    let launch = pin_ref(clone)?;
+    Some(format!(
+        "{REWORK_PIN_PREFIX}{}",
+        launch.strip_prefix(PIN_PREFIX)?
+    ))
+}
+
+fn read_commit_pin(main: &Path, pin: &str, deadline: Option<std::time::Instant>) -> Option<String> {
     let mut cmd = git(main);
     cmd.args([
         "rev-parse",
@@ -3631,6 +3667,18 @@ pub(crate) fn prepare_rework_merge_with_base(
         },
         attempt,
     )
+    .and_then(|(paths, base)| {
+        // Pin the SHA used by successful host preparation, while it is still
+        // reachable in the host object store. Dirty previews supply no pin.
+        // trace:BUG-2804 | ai:codex
+        if let (Some(seat), Some(base)) = (&clone, base) {
+            let pin = rework_pin_ref(&seat.root).context("invalid rework seat pin")?;
+            let mut cmd = git(&seat.main);
+            cmd.args(["update-ref", "--no-deref", &pin, &base]);
+            run(cmd, "record host-prepared rework base")?;
+        }
+        Ok(paths)
+    })
     .map_err(|error| {
         if let Some(key) = repair_key.into_inner() {
             report_repair_refusal(main, &key, &error);
@@ -4186,6 +4234,7 @@ fn prepare_host_repair_with(
         fetch_heads,
         None,
     )
+    .map(|(paths, _)| paths)
 }
 
 // Host-staged conflict preparation. The shared reservation precedes the merge;
@@ -4203,7 +4252,7 @@ fn prepare_host_repair_routed(
     regenerate: impl FnOnce(&str, bool) -> Result<()>,
     fetch_heads: impl FnOnce() -> Result<(String, String)>,
     attempt: Option<&RepairAttempt<'_>>,
-) -> Result<Vec<String>> {
+) -> Result<(Vec<String>, Option<String>)> {
     use crate::repair_journal::{RepairEntry, RepairGuard, RepairKey, SpawnOutcome};
     anyhow::ensure!(
         execute(&["symbolic-ref", "--short", "HEAD"])? == branch,
@@ -4239,7 +4288,7 @@ fn prepare_host_repair_routed(
         RepairGuard::lock(main)?
             .for_tree(tree, branch, &head, &merge)?
             .require_prepared()?;
-        return Ok(paths);
+        return Ok((paths, Some(base)));
     }
     let dirty = !execute(&["status", "--porcelain", "--untracked-files=all"])?.is_empty();
     anyhow::ensure!(
@@ -4254,7 +4303,7 @@ fn prepare_host_repair_routed(
     if dirty {
         execute(&["merge-tree", "--write-tree", "HEAD", &base])
             .context("could not prove clean merge for dirty resume; edits preserved")?;
-        return Ok(vec![]);
+        return Ok((vec![], None));
     }
     let before = execute(&["rev-parse", "HEAD"])?;
     let key = RepairKey {
@@ -4338,17 +4387,20 @@ fn prepare_host_repair_routed(
                 RepairGuard::lock(main)?.record_preparation(&key, true)?;
                 // Return the persisted list, including generated files already staged.
                 let journal = RepairGuard::lock(main)?;
-                Ok(journal
+                let paths = journal
                     .for_tree(tree, branch, &before, &base)?
                     .original_conflict_paths
-                    .clone())
+                    .clone();
+                Ok((paths, Some(base)))
             }
         }
     } else {
         // Keep the prepared merge local until ship publishes the fix.
         // trace:BUG-2726 | ai:codex
         execute(&["merge", "--no-edit", "--no-verify", &base])?;
-        Ok(vec![])
+        // An already-contained base supplied no history to this rework.
+        let inherited_base = (execute(&["rev-parse", "HEAD"])? != before).then_some(base);
+        Ok((vec![], inherited_base))
     }
 }
 
@@ -4885,8 +4937,9 @@ mod rework_merge_tests {
         assert_eq!(g(&["ls-files", "--stage"]), index);
         assert_eq!(g(&["rev-parse", "HEAD"]), head);
         // The headless retry is not blocked by a stranded reservation.
-        let paths = run(false, &slot).unwrap();
+        let (paths, prepared_base) = run(false, &slot).unwrap();
         assert_eq!(paths, ["shared"]);
+        assert_eq!(prepared_base.as_deref(), Some(base.as_str()));
         assert!(slot.borrow().is_some());
         let journal = crate::repair_journal::RepairGuard::lock(&fx.main).unwrap();
         assert_eq!(
@@ -6814,7 +6867,11 @@ fn leased_clone_names(main: &Path) -> Vec<std::ffi::OsString> {
 /// never drops a live clone's pin. `Ok(false)`: the state changed; kept.
 // trace:TASK-2053 | ai:claude
 pub(crate) fn release_orphan_pin(main: &Path, orphan: &OrphanPin) -> Result<bool> {
-    let name = orphan.pin.strip_prefix(PIN_PREFIX).unwrap_or_default();
+    let name = orphan
+        .pin
+        .strip_prefix(PIN_PREFIX)
+        .or_else(|| orphan.pin.strip_prefix(REWORK_PIN_PREFIX))
+        .unwrap_or_default();
     if name.is_empty()
         || std::fs::symlink_metadata(&orphan.clone).is_ok()
         || leased_clone_names(main)
@@ -6837,6 +6894,7 @@ pub(crate) fn orphan_pins(main: &Path) -> Vec<OrphanPin> {
         "for-each-ref",
         "--format=%(objectname) %(refname)",
         PIN_PREFIX,
+        REWORK_PIN_PREFIX,
     ]);
     let Ok(listing) = run(cmd, "list seat-clone pins") else {
         return Vec::new();
@@ -6847,7 +6905,9 @@ pub(crate) fn orphan_pins(main: &Path) -> Vec<OrphanPin> {
         .lines()
         .filter_map(|line| {
             let (oid, pin) = line.split_once(' ')?;
-            let name = pin.strip_prefix(PIN_PREFIX)?;
+            let name = pin
+                .strip_prefix(PIN_PREFIX)
+                .or_else(|| pin.strip_prefix(REWORK_PIN_PREFIX))?;
             if name.is_empty() || leased.iter().any(|l| l.as_os_str() == name) {
                 return None;
             }

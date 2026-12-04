@@ -2143,11 +2143,11 @@ pub(crate) fn pin_remote_branch(main: &Path, branch: &str) -> Result<Option<Remo
     Ok(Some(pin))
 }
 
-/// [`run`] from `cwd`.
+/// Exercise the publication handler with the default track in fixtures.
 // trace:BUG-HOME-038 | ai:claude
+#[cfg(test)]
 pub(crate) fn run_from(cwd: &Path, opts: FromSeatOptions, deps: &Deps<'_>) -> Result<()> {
-    let track = crate::queue_cmd::launcher_track();
-    run_from_with_reconciliation(cwd, opts, deps, false, false, &track)
+    run_from_with_reconciliation(cwd, opts, deps, false, false, "")
 }
 
 // Reconciliation belongs after admission of the original bundle. Passing the
@@ -2239,7 +2239,6 @@ pub(crate) fn run_from_with_reconciliation(
     }
     let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
-    // trace:BUG-2804 | ai:codex — guard before the trailer walk can query the forge.
     if !opts.dry_run {
         drop_quarantine_on_refusal(
             &staged,
@@ -2247,33 +2246,8 @@ pub(crate) fn run_from_with_reconciliation(
             crate::pr_head_guard::check_branch(&main, &branch),
         )?;
     }
-    let lookup_pr_base = |forge: &dyn crate::forge::Forge| match forge.change_for_branch(&branch) {
-        Ok(crate::forge::ChangeLookup::Found(change)) if change.id != 0 => forge
-            .change_metadata(change.id, &mut crate::network_retry::NoopSink)
-            .ok()
-            .filter(|m| {
-                m.state == crate::forge::ChangeState::Open
-                    && require_publication_change(&branch, &m.head_ref, m.is_cross_repository)
-                        .is_ok()
-            })
-            .map(|m| m.base_ref)
-            .filter(|base| !base.is_empty()),
-        _ => None,
-    };
-    let pr_base = std::cell::LazyCell::new(|| {
-        // Previews use local refs only. The trailer walk falls back to the launch pin.
-        if opts.dry_run {
-            return match track {
-                "integration" => track.to_owned(),
-                _ => crate::detect_default_branch_ref(&main)
-                    .map(|name| name.strip_prefix("origin/").unwrap_or(&name).to_owned())
-                    .unwrap_or_else(|| "main".to_owned()),
-            };
-        }
-        let forge = (deps.forge)(&main);
-        lookup_pr_base(forge.as_ref()).unwrap_or_else(|| seat_pr_base(&main, track))
-    });
-    let checked = check_staged(&main, &staged, &opts, &base, &pr_base);
+    let rework_base = crate::seat_clone::pinned_rework_base(&seat);
+    let checked = check_staged(&main, &staged, &opts, &base, rework_base.as_deref());
     drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
     // A plain publish never writes the seat unless the pinned remote head is
     // missing from its committed history. Live/dirty seats remain publishable
@@ -2311,7 +2285,7 @@ pub(crate) fn run_from_with_reconciliation(
                 merged = true;
                 let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
                 staged = stage_bundle(&main, &branch, &bytes, false)?;
-                check_staged(&main, &staged, &opts, &base, &pr_base)?;
+                check_staged(&main, &staged, &opts, &base, rework_base.as_deref())?;
             }
             Ok(())
         })();
@@ -2594,7 +2568,7 @@ pub(crate) fn publication_subject_since(
         .map(str::to_string)
 }
 
-/// Everything [`run_from`] checks on a staged import before it pushes: the
+/// Everything publication checks on a staged import before it pushes: the
 /// diff stat against the launch base, the STORY-469 trailer check and an
 /// explicit spec's match. A refusal here deletes the quarantine ref.
 // trace:BUG-HOME-038 trace:TASK-B6B1278890774EF993D2EBC327862470-138 | ai:claude
@@ -2603,7 +2577,7 @@ fn check_staged(
     staged: &Staged,
     opts: &FromSeatOptions,
     base: &str,
-    pr_base: &std::cell::LazyCell<String, impl FnOnce() -> String>,
+    rework_base: Option<&str>,
 ) -> Result<()> {
     let tip = &staged.tip;
     eprintln!(
@@ -2631,22 +2605,15 @@ fn check_staged(
             "warning:".yellow().bold()
         );
     }
-    // trace:BUG-2804 | ai:codex — a narrow fetch can leave only the verified launch pin.
-    let pr_base = pr_base.as_str();
-    let base_oid = git_text(
-        main,
-        &[
-            "show-ref",
-            "--verify",
-            "--hash",
-            &format!("refs/remotes/origin/{pr_base}"),
-        ],
-    )
-    .unwrap_or_else(|_| base.to_owned());
+    // Both modes exclude only host-recorded history. If the rework pin is
+    // unavailable, the entire range above the launch pin is checked.
+    // trace:BUG-2804 | ai:codex
+    let exclude_rework = rework_base.map(|sha| format!("^{sha}"));
+    let exclusions: Vec<&str> = exclude_rework.as_deref().into_iter().collect();
     let commits = crate::trace::read_commits_in_range_unadjusted(
         &staged.repo,
         &format!("{base}..{tip}"),
-        &[&format!("^{base_oid}")],
+        &exclusions,
     )?;
     let trailer_ids =
         trailer_ids_checked(&commits, |id| resolve_seat_trailer_spec(store.as_ref(), id))?;
