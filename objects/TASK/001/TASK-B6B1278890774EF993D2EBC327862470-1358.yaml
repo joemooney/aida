@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, event.rs:283) When the target branch advanced after the review checkout was prepared, review_risk_pr_base must still resolve the merge base correctly: fetch the advanced base OID, or fall back to a bounded remote merge-base, instead of a local-only `git merge-base` that misses it. Test with a base that advanced after preparation.
   - AC2: (F2, forge.rs:6971) The 15-second risk-evidence timeout must cover resolve_gh_binary_for_probe (`gh --version`) too, so a stalled resolver cannot block appending the verdict; the advisory evidence degrades to STRICT on timeout. Test with a stalled resolver.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T22:51:13.159065453Z
+modified_at: 2026-12-04T23:31:06.255917885Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -866,6 +866,19 @@ comments:
   modified_at: 2026-12-04T22:08:27.582576587Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24365-7bab-7fd1-a1b3-243ed8e87ae1
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 9af0a53761daca3dedb17b68eb311d1d67a4750d plus the 80-line native working diff. Reviewed origin/main...HEAD, git diff HEAD, and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] review_risk.rs:109 uses the host credential builder and configured origin to fetch the pinned OID into scratch. forge.rs:7468 gets a unique offline Git merge base before the REST cross-check. The configured-SSH fixture and the HTTP 429 fixture are at gate/ledger/tests.rs:3136 and :3144. Both retain the ambiguous-base refusal. The initial task_3874 run exited 101 because the new fixture acquired two environment guards. The working diff fixes that fixture with one guard. A local SSH fixture independently fetched a pinned commit with the production Git flags and left no FETCH_HEAD. Corrected automated test results are pending.
+    AC2: [evidence: behavioral-test] The stalled resolver regression passed during j20261204T225523191-2-0. It records the verdict with advisory STRICT under the 15-second deadline. The job overall exited 101 for the fixture issue above.
+
+    Probes covered full OID and case-insensitive matching, the named fetch target, single-OID/no-tag flags, zero/multiple ancestry results, a successful compare that disagrees with local ancestry, and the admitted-checkout and credential refusal paths. The advisory result grants no authority. The advisor deferred shallow-checkout diff evidence and scratch pack size. Final cargo fmt and diff checks exited 0. Corrected jobs are review_risk j20261204T225704058-2-0, task_3874 j20261204T232612557-2-0, and check-ci-fast j20261204T232619767-2-0.
+  created_at: 2026-12-04T23:30:25.595758412Z
+  modified_at: 2026-12-04T23:30:25.595758412Z
+  session_id: 01a2434094bf
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
@@ -1175,6 +1188,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24366-200f-7520-8181-6ed35e6d1016
+  author: joe
+  timestamp: 2026-12-04T23:31:36.079969578Z
+  session_id: 01a2434094bf
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
@@ -1186,3 +1207,8 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 52f38dc581ff9d426e78b26b457538c65bd97377
+attention_reason:
+  category: blocked-dependency
+  detail: F1 and F2 are implemented in the native working tree. Required validation is incomplete within the 2400-second round budget. The first task_3874 run exited 101 from nested environment guards in the new fixtures. The fixture is corrected, and both corrected test filters and the final FAST gate are queued behind the active FAST job. Retain the working diff and veto host publication pending green validation.
+  raised_by: implementer
+  raised_at: 2026-12-04T23:31:06.255917885Z
