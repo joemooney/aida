@@ -1,0 +1,34 @@
+id: 01a2428e-93c1-73d2-9f9e-38dd07eb188c
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-884
+title: 'Review PR-5145: [AI:codex] fix(review): resolve advanced risk bases within the verdict deadline (TASK-3874)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2422f`) for branch `task-b6b1278890774ef993d2ebc327862470-1358-2026-12-04`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5145>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-1358-2026-12-04` → `main`
+
+  ## Covers
+
+  - TASK-3874
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5145` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-04T19:36:09.921350151Z
+modified_at: 2026-12-04T19:36:09.921350151Z
+req_type: Story
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5c9fc0ed162
+  vendor: claude
+  session: 01a2422fd68a
+  harness_version: 2.1.335 (Claude Code)
