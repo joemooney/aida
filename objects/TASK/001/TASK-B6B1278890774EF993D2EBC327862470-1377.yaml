@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F3) approval-time drain classification also resolves the <id>-work branch (brief.rs:413-417), not only refs/remotes/origin/<id>. Test.
   - AC2: (F4) open_change_by_number does not miss PRs beyond gh pr list's 30-item default (paginate or query by number). Test.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T21:58:37.107100548Z
+modified_at: 2026-12-04T22:17:27.523157144Z
 req_type: Task
 tags:
 - gate
@@ -396,6 +396,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24323-25db-78a2-bf49-b80eab457e79
+  author: joe
+  timestamp: 2026-12-04T22:18:26.651304578Z
+  session_id: 01a243106693
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -404,3 +412,8 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+attention_reason:
+  category: blocked-dependency
+  detail: 'Round 4 publication veto for PR #5142. The initial TASK-3886 lane job j20261204T220214387-2-0 timed out during compilation (exit 124) after I omitted AIDA_CARGO_TIMEOUT=2400 on that submission. The advisor''s fork-head data-loss finding is accepted and addressed in the uncommitted patch. Publication is blocked by the round''s timeout rule.'
+  raised_by: implementer
+  raised_at: 2026-12-04T22:17:27.523157144Z
