@@ -2709,6 +2709,16 @@ struct NativeShip {
 
 fn native_ship(pr: u64, held: bool) -> NativeShip {
     let mut f = native_fixture(true);
+    if !held {
+        // trace:TASK-3886 | ai:codex
+        // The by-number lookup resolves TASK-100's branch. Let the unheld
+        // ship reach the dispatch checkpoints without a supervised hold.
+        let mut task = plain_req("TASK-100");
+        task.execution_mode = Some(aida_core::ExecutionMode::Drain);
+        write_spec(&f.store, "TASK-100", &task);
+        git(&f.store, &["add", "-A"]);
+        git(&f.store, &["commit", "-qm", "drain-mode TASK-100"]);
+    }
     std::fs::write(
         f.root.join(".aida/config.toml"),
         "store_path = \".aida-store\"\n\n[forge]\nprovider = \"github\"\n",
