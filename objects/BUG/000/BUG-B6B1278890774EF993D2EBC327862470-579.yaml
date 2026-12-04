@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-579
 agreed_id: BUG-2821
 title: Lane reports untested=false although its last targeted cargo test at the published tree failed (rc=101); host then commits and publishes the pending work
 description: 'Evidence: #5039 BUG-2804 final round, lane log .aida/tmp/lanes/BUG-2804-final2.log, attempt 3f5935af. Lane jobs: seat_publish_tests rc=0 at 02:57 and 03:17 (BEFORE the new test file existed); then ''cargo test -p aida-cli-lib --lib -- bug_2804_ship_from_seat_tracking_base_cannot_exempt_post_launch_trailers'' exited rc=101 after 717s (log :479). The agent session then ended. The host committed the pending work as fa7c911d187 (''committed the work lane ... left pending''), ran the fast gate (make check-ci-fast, rc=0, which does not build lib tests), and reported ''pushed ... untested=false''. The independent review found that the new tests do not compile (bug_2804_ship_from_seat_tests.rs:97/:166 call private seat_clone::rework_pin_ref). So the untested flag appears to count ANY earlier successful test job in the attempt, not a passing test run at the final published tree. Acceptance: (AC1) untested=false only when a test job that exited 0 ran against the exact tree being published (same HEAD / no later source edits); a later failing job (rc!=0) or source edits after the last pass yield untested=true and name the failing job. (AC2) when the host commits work a lane left pending after a failed test job, the publication summary and PR body say the last targeted test failed (job id + rc). (AC3) a regression test covers: pass, then edit, then fail, then publish → untested=true. Filed by product at the advisor''s request (12-03 21:35 MST).'
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-04T09:21:09.763131467Z
+modified_at: 2026-12-04T09:23:28.701947213Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b253dba7
@@ -151,6 +151,13 @@ comments:
   modified_at: 2026-12-04T09:21:09.763131467Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2405d-a53d-7372-bdda-359a5cc3bee2
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep review of completing BUG-2821 (origin BUG-b6b1278890774ef993d2ebc327862470-579). The generated worksheet has no dedicated Acceptance section and directs review against the title and description, which contains three explicit criteria. The complete supplied diff matches git diff from pinned main c615344efc3e872f0ddff56292232284316b1b55 to landed tree 3146bde82c64348ec5ba6156ae7ae4f89a171ea3. The PR head is 63ae1d2f3181eaa80e857b8836625d23380e5f06.. No triage reason was given.'
+  created_at: 2026-12-04T09:23:28.701945771Z
+  modified_at: 2026-12-04T09:23:28.701945771Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
@@ -219,6 +226,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a2405d-a53d-7372-bdda-358c8d03b0a8
+  author: joe
+  timestamp: 2026-12-04T09:23:28.701930760Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: e818825acefad35f04e906f040fe0a4afcf2fa36
   branch: main
@@ -228,18 +244,3 @@ filed_at:
   vendor: claude
   session: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full-sweep review of completing BUG-2821 (origin BUG-b6b1278890774ef993d2ebc327862470-579). The generated worksheet has no dedicated Acceptance section and directs review against the title and description, which contains three explicit criteria. The complete supplied diff matches git diff from pinned main c615344efc3e872f0ddff56292232284316b1b55 to landed tree 3146bde82c64348ec5ba6156ae7ae4f89a171ea3. The PR head is 63ae1d2f3181eaa80e857b8836625d23380e5f06.
-
-    - AC1 — unverified. Static analysis shows a false pass when Cargo compiles an intermediate edit between two matching working-tree reads. Source inspection confirms that the normal final comparison invalidates a mismatched published tree or a later nonzero targeted test, and emits the job ID when recorded.
-    - AC2 — unverified. The normal post-exit path copies the last failure into the commit body and publication log. Explicit host commits bypass note creation, and existing-PR annotation can be dropped if the forge head lags the confirmed push.
-    - AC3 — unverified. The fixture has a positive published-tree control and separate tree-change and later-failure assertions. The final assertion reads the old tip, and the fixture does not publish the edited tree after the failure.
-
-    The baseline counted any executed targeted test without checking the published tree. This patch improves the ordinary path, but the findings identify remaining claimed acceptance failures and regressions attributable to changed code. Exact-head FAST compile and gates passed. FULL shards were running at review time. No local tests or builds were run under the reviewer policy. The optional review claim could not be written because the claim filesystem is read-only; the verdict is handed off through the launch draft.
-  recovery_hint: address the review findings, move BUG-2821 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T08:16:45.877640105Z
