@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-04T04:25:49.940555703Z
+modified_at: 2026-12-04T04:26:41.110371909Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -304,6 +304,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3717 AC1 fails on the cleanup deadline paths. AC2 passes source review: the stubborn SIGINT fixture verifies pre-signal adoption and requires immediate group ESRCH after driver exit, and the graceful case verifies TERM delivery. The latest round improves on main by adopting orphaned helpers before spawn, retaining the group across leader exit, and reaping ready children without per-child sleeps. Return to Joe for triage under the final-round ruling. Reviewed the pinned landing diff. FAST source gates passed and FAST compilation was pending at review time. Source findings do not depend on CI.. No triage reason was given.'
   created_at: 2026-12-04T04:25:49.940550262Z
   modified_at: 2026-12-04T04:25:49.940550262Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f4d-eaa1-7f50-bc2f-db5c73e43b76
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3717):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 85804e12eb28
+    Recorded: 2026-12-02T06:14:49.957266413+00:00
+    Findings:
+    1. TASK-3717 AC1, aida-cli-lib/src/pr_train_journal.rs:186–205. stop_pull only dispatches SIGKILL after waitpid returns 0. If waitpid keeps returning exited members until the two-second deadline, every successful reap takes the continue branch and SIGKILL is never sent. A TERM-resistant member can therefore still be running when interrupt_train exits. The many-member fixture contains only exiting workers and cannot catch this. Dispatch escalation while ownership is established before spending the bounded wait on reaping.
+    2. TASK-3717 AC1, aida-cli-lib/src/pr_train_journal.rs:154–160, 189–205 and 242–252. If cleanup reaps the last group member and the deadline passes before the next iteration, it returns false without probing for ESRCH. The error return leaves PULL populated with a reaped Child. A later or already queued SIGINT/SIGTERM then sends SIGTERM using that bare PGID, which can have been recycled for an unrelated group. Holding the mutex preserves the slot but cannot pin the kernel group identity. Keep owned cleanup state separate from an unverified numeric PGID, and require ownership evidence before any later signal.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T04:26:40.673488498Z
+  modified_at: 2026-12-04T04:26:40.673488498Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
