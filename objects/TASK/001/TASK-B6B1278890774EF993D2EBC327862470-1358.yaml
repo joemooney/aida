@@ -13,9 +13,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T21:43:20.796947080Z
+modified_at: 2026-12-04T22:03:35.300549244Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:882beb34
+- deferred-comment:finding-hash:96946804
 - integration
 - review
 - small
@@ -795,6 +797,32 @@ comments:
   created_at: 2026-12-04T21:43:20.796942823Z
   modified_at: 2026-12-04T21:43:20.796942823Z
   session_id: 01a242b0041e
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24315-0435-78b3-a4be-7cde21155491
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:96946804
+
+    from-review:TASK-3874
+    Reviewed sha: 9af0a53761daca3dedb17b68eb311d1d67a4750d
+
+    F3 — review_risk.rs:109–133 and 325–350. A self-contained shallow checkout is admitted by LocalRepo::probe. With a depth-one reviewed head whose parent is in the target history, scratch can find the unique merge base using fetched history and the local head object. The scratch directory is then dropped and all three risk diffs run in the original checkout, where that merge-base object can still be absent. The resulting risk remains STRICT even after successful resolution. Keep the scratch object view for the bounded diff or explicitly refuse and document this checkout shape, and cover it with a shallow fixture.
+  created_at: 2026-12-04T22:03:00.533579586Z
+  modified_at: 2026-12-04T22:03:00.533579586Z
+  session_id: 01a24310c14e
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24315-8c04-76e2-8e06-312a0ca557f5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:882beb34
+
+    from-review:TASK-3874
+    Reviewed sha: 9af0a53761daca3dedb17b68eb311d1d67a4750d
+
+    F4 — review_risk.rs:109–126. The new fetch starts in an empty scratch repository and exposes checkout objects only after transfer. Each verdict with a locally missing target can download the complete reachable history and blobs again. The shared deadline bounds elapsed subprocess time but imposes no limit on scratch bytes, so a large repository on a fast link can exhaust shared temporary space during verdict recording. Bound the transferred or stored objects while retaining an isolated offline ancestry check.
+  created_at: 2026-12-04T22:03:35.300540181Z
+  modified_at: 2026-12-04T22:03:35.300540181Z
+  session_id: 01a24310c14e
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
