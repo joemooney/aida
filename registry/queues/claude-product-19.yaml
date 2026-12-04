@@ -54,3 +54,11 @@
   added_at: 2026-12-04T07:06:36.425092854Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: claude-product-19
+  requirement_id: 01a24008-a702-7c42-8f98-844ec31ef6b8
+  position: 13000
+  added_by: claude-product-19
+  note: auto-queued by `aida pr` (01a23fd3); covers 1 spec
+  added_at: 2026-12-04T07:53:28.135360198Z
+  for_role: reviewer
+  added_by_machine: imac
