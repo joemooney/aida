@@ -14,10 +14,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:24:40.221583815Z
-modified_at: 2026-12-04T16:34:44.925389949Z
+modified_at: 2026-12-04T16:50:48.281194693Z
 req_type: Bug
 tags:
 - authority
+- deferred-comment:finding-hash:76cc6881
+- deferred-comment:finding-hash:df3ffbf1
+- deferred-comment:finding-hash:f0f07c07
 - from-work-ci
 - leases
 - ownership
@@ -480,6 +483,45 @@ comments:
   created_at: 2026-12-04T16:34:44.925384157Z
   modified_at: 2026-12-04T16:34:44.925384157Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a241f6-5bbc-7fc3-900b-2e4975140afa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f0f07c07
+
+    from-review:BUG-2715
+    Reviewed sha: 19f03c2de97fa04dbbe9b52fbb5443efb2856838
+
+    Deferred follow-up — aida-cli-lib/src/ownership/reader.rs:793 and :806 slice serialized JSON strings at byte midpoints. The admitted record includes the node ID, which local_node_id reads as a nonempty UTF-8 string and HolderRecord::validate accepts without an ASCII restriction. If a multibyte node ID crosses either midpoint, the newly added fixture panics before it checks Unknown. Slice byte buffers for the on-disk fixture and convert deliberately truncated bytes to a string safely for the embedded fixture, or truncate both at a known UTF-8 boundary.
+  created_at: 2026-12-04T16:49:54.108964577Z
+  modified_at: 2026-12-04T16:49:54.108964577Z
+  session_id: 01a241f27b74
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a241f6-c637-7973-8159-f732fed92953
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df3ffbf1
+
+    from-review:BUG-2715
+    Reviewed sha: 19f03c2de97fa04dbbe9b52fbb5443efb2856838
+
+    Deferred follow-up — aida-cli-lib/src/pr_lease_takeover.rs:164 and aida-cli-lib/src/ownership/reader.rs:467. With a readable lease and truncated ownership-store JSON, force-claim safely retains the clone and its diagnostic includes the JSON path, but it gives no explicit read-only command for inspecting that file. Include a read-only inspection command in the refusal and assert it for this store-error scenario.
+  created_at: 2026-12-04T16:50:21.367361098Z
+  modified_at: 2026-12-04T16:50:21.367361098Z
+  session_id: 01a241f27b74
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a241f7-2f59-7470-8203-2e98dac6c2ea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:76cc6881
+
+    from-review:BUG-2715
+    Reviewed sha: 19f03c2de97fa04dbbe9b52fbb5443efb2856838
+
+    Deferred follow-up — aida-cli-lib/src/ownership/reader.rs:782 adds only trace:BUG-2715. The supplied untraced AC1–AC3 list therefore still lacks criterion-qualified links even though the tests exercise the assertions. Add trace:BUG-2715.AC1, .AC2 and .AC3 at their corresponding assertions, using the complete spec ID in each token, and link the existing truncated lease TOML test to AC1 and AC3.
+  created_at: 2026-12-04T16:50:48.281190647Z
+  modified_at: 2026-12-04T16:50:48.281190647Z
+  session_id: 01a241f27b74
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2052b-e0ab-7ea0-a55b-c9fa67d0683a
