@@ -1924,15 +1924,14 @@ mod tests {
         let dir = directory(&root);
         let watcher = acquire(&root, "legacy review-watch", true).unwrap();
         let bound = Duration::from_secs(18);
-        let started = std::time::Instant::now();
-        let (go, wait_go) = std::sync::mpsc::channel::<()>();
+        let (go, wait_go) = std::sync::mpsc::channel::<std::time::Instant>();
         let (held, wait_held) = std::sync::mpsc::channel();
         let holder_root = root.clone();
         let stall = std::thread::spawn(move || {
             // From the waiter's first busy refusal the serializer is held
             // until 1.8 seconds before the deadline. The claim holder yields
             // one second past the deadline, inside a two-second extension.
-            wait_go.recv().unwrap();
+            let started = wait_go.recv().unwrap();
             let serial = open(&dir.join("receipts.lock")).unwrap();
             serial.lock_exclusive().unwrap();
             held.send(()).unwrap();
@@ -1950,9 +1949,10 @@ mod tests {
             drop(watcher);
             (registered, releasing)
         });
+        let started = std::time::Instant::now();
         BEFORE_INTENT.with(|cell| {
             *cell.borrow_mut() = Some(Box::new(move || {
-                go.send(()).unwrap();
+                go.send(started).unwrap();
                 wait_held.recv().unwrap();
             }));
         });
@@ -1981,6 +1981,11 @@ mod tests {
             "no published intent observed before the deadline"
         );
         assert!(returned >= bound, "returned early at {returned:?}");
+        let latest_return = bound + Duration::from_millis(250);
+        assert!(
+            returned < latest_return,
+            "busy result returned at {returned:?}, expected before {latest_return:?} from the call"
+        );
         assert!(
             returned < releasing,
             "returned at {returned:?}, holder began releasing at {releasing:?}"
