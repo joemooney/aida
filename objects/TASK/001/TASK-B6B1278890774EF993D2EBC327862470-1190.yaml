@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T15:34:47.749543703Z
+modified_at: 2026-12-04T15:35:16.001024327Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -271,6 +271,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3211 — PARTIAL. Round 1 request changes. Reviewed the complete landed diff from protected main 7b04ed9fccd9520a88d5c713fefc46d48ad3374b to tree e235b790d524ac552c1edfe95d7a19aec5143951 and attributed all hunks against merge base 55f63f3800861fee8b80ae3046c104290baf7fbf. The head is 277 commits behind. Main changed other code in admission_owner.rs, including manual train admission. Both test coverage regressions reproduce by source comparison on the pinned landed tree and do not depend on differences in those intervening changes. The production ship route and retry logic match pinned main.. It was punted on: blocked-dependency: The brief requires a fresh branch from main. This native seat has read-only Git metadata and its host publication lane is bound to the previously pushed task-b6b1278890774ef993d2ebc327862470-1190 branch at d7b559f9c47a. The test-only edits are ready and left uncommitted. Formatting passed, each of the three named tests passed 5/5, all 51 CI guard tests passed, and make check-ci-fast exited 0. Host publication requires a new branch from main. The patch against pinned origin/main is /tmp/task-3211.1QYYUN/main.patch and the draft PR body is /tmp/task-3211.1QYYUN/pr-body.md. The new PR head requires independent strict review.. No triage reason was given.'
   created_at: 2026-12-04T15:34:47.749539761Z
   modified_at: 2026-12-04T15:34:47.749539761Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a241b2-0662-7581-a8b7-63c221c9fcca
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3211):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9d5e4dbca4b7
+    Recorded: 2026-12-04T15:30:58.841497182+00:00
+    Findings:
+    1. TASK-3211 / BUG-2703 ac336622, admission_owner.rs:1362–1453. Preserve the behavioral test at the minimum positive ship wait. Pinned main 7b04ed9fccd9520a88d5c713fefc46d48ad3374b drives ship_admission with wait_secs=1, a holder release 150 ms after intent publication, and a separate holder replacement. This PR uses wait_secs=10 in both tests. For example, if the acquisition loop were to sleep out the remaining time and return the first busy result immediately after registering intent only at wait_secs=1, main's handoff would fail and its refusal test would detect the stale holder. The revised fixtures would both pass, including the direct poll_step(1s) assertion. The other one-second tests cover a stalled serializer, a running review or a manual train, and do not exercise this transition. Keep a behavioral one-second handoff and holder-refresh check with controlled timing or synchronization.
+    2. TASK-3211 / BUG-2703 ac336622, admission_owner.rs:1922–1972. Keep the deadline test sensitive to acquisition after the original deadline. Pinned main 7b04ed9fccd9520a88d5c713fefc46d48ad3374b drops the shared holder 500 ms after the deadline. The PR moves that release to 3 s after the deadline, and its assertions only require a busy result and the configured bound text. A post-registration retry window wrongly extended by 2 s, with the original bound retained in the diagnostic, would acquire after the holder drops in the main fixture and fail the test. In the revised fixture it would give up while the holder is still present and pass. Verify the result at the original deadline independently of the holder-thread join, using a controlled clock or an explicit ordering assertion with scheduling headroom.
+    3. TASK-3211, PR #5139 body and admission_owner.rs:1362–1453,1922–1972. The binding brief says, “In the PR body, list each old margin and its new value, test by test.” At the reviewed head the published body contains only the seat publication note and fast-gate marker. It omits the required comparison for all three changed fixtures. Publish the prepared per-test timing table and the five-run pass counts in the PR body, updating the table for the final patch.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-04T15:35:15.810344773Z
+  modified_at: 2026-12-04T15:35:15.810344773Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
