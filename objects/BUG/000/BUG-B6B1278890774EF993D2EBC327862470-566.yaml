@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:06.528021238Z
-modified_at: 2026-12-04T04:23:07.256988156Z
+modified_at: 2026-12-04T04:49:00.138016428Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -296,6 +296,13 @@ comments:
   created_at: 2026-12-04T04:23:07.256982528Z
   modified_at: 2026-12-04T04:23:07.256982528Z
   session_id: 01a23f20b015
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a23f62-d24d-7392-a838-d1b2ff9639c8
+  author: joe
+  content: 'ADVISOR RULING (12-04 04:50Z): #5041 r3 at 85245ad1d5 is REQUEST-CHANGES. r4 is granted as the LAST round (cap 4). Binding scope is the 4 blocking items only: (1) AC1: [review] max_rounds must stop new CONTENT rework rounds, not just the fast textual-conflict route (review_launch.rs:440); (2) AC2: the stall clock starts at the push time of the current head (or the first observation of that head), not PR updatedAt (stalled_reviews.rs:150-161); (3) AC3: live_review_lease must recognize a manual reviewer''s exact-head lease under any equivalent scope form (review_watch.rs:2337-2357); (4) AC4: a regression through the real Running+spawning reservation path, not helper calls. The 3 p2 items and 1 p3 (docs/cli/06-roles-sessions.md:1661) are deferred as comments; the p3 doc line MAY be fixed in r4 since it''s one line. Lane code, so iMac codex is OK. Evidence: #5041''s in-lane cargo timed out at 900s, so the r4 brief must target the cheapest test binary and rely on full CI. A new blocking class goes to Joe.'
+  created_at: 2026-12-04T04:49:00.138016428Z
+  modified_at: 2026-12-04T04:49:00.138016428Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319b-e127-7f20-bd7f-d586578671f7
