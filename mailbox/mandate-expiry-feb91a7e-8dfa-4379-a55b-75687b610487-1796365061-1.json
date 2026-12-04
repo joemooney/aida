@@ -1,0 +1,18 @@
+{
+  "id": "mandate-expiry-feb91a7e-8dfa-4379-a55b-75687b610487-1796365061-1",
+  "thread_id": "mandate-expiry-feb91a7e-8dfa-4379-a55b-75687b610487-1796365061-1",
+  "from": "aida-mandate",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796362612377,
+  "body": "MANDATE expires in 41m, run: aida mandate renew",
+  "subject": "Mandate renewal due",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
