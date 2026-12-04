@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T21:45:42.508551462Z
+modified_at: 2026-12-04T21:46:51.402455679Z
 req_type: Task
 tags:
 - gate
@@ -235,6 +235,13 @@ comments:
   created_at: 2026-12-04T21:45:42.797218005Z
   modified_at: 2026-12-04T21:45:42.797218005Z
   session_id: 01a243012955
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24306-d512-7d62-9c05-c5612bace4cb
+  author: joe
+  content: 'ADVISOR RULING r3→r4 FINAL (12-04 21:48Z, #5142 @64d4fe4): 1 blocking data-loss finding. The by-number lookup (forge.rs:3777) returns a fork PR''s unqualified headRefName, so ship can mistake a same-named origin branch for it and retarget or delete unrelated branches. r4 (LAST), ≤60 lines: request isCrossRepository (or headRepositoryOwner) in the gh pr view query. For a cross-repository (fork) PR, never map headRefName to an origin branch: skip stack cleanup and branch deletion for it, exactly as main effectively did by missing it. Add one test with a fork PR whose head name matches an origin branch, asserting no retarget or delete. Codex; 2400s (a timeout = FAIL); check-ci-fast rc=0. A CR after r4 goes to Joe.'
+  created_at: 2026-12-04T21:46:51.402455679Z
+  modified_at: 2026-12-04T21:46:51.402455679Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
