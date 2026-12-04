@@ -210,9 +210,6 @@ impl Repository {
         (self.kind == ForgeKind::GitHub).then(|| format!("{}/{}", self.host, self.project))
     }
     pub fn pin_command(&self, command: &mut Command) {
-        if self.kind == ForgeKind::GitHub {
-            crate::forge_calls::record(); // trace:BUG-2735 | ai:claude
-        }
         clear_routing(command);
         command
             .env("GH_HOST", &self.host)
