@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-01T02:13:36.445654794Z
+modified_at: 2026-12-04T13:41:40.632949839Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -207,6 +207,13 @@ comments:
   modified_at: 2026-12-01T02:13:36.445654794Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a2414a-6dea-7812-a679-c4021b69f480
+  author: joe
+  content: 'ADVISOR WIP OVERRIDE (12-04 13:42Z): --over-wip AUTHORIZED for this spec only (tonight''s WIP count is Joe-parked work; an iMac slot is idle). Test-only margin widening in admission_owner.rs:1377/1427/1922: no assertion or production change. advisor-123''s binding brief stands (strict path, independent review), plus AIDA_CARGO_TIMEOUT=2400 (a timeout = FAIL) and check-ci-fast rc=0.'
+  created_at: 2026-12-04T13:41:40.632949839Z
+  modified_at: 2026-12-04T13:41:40.632949839Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
   author: joe
