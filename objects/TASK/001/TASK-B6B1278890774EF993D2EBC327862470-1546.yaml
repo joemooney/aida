@@ -10,12 +10,12 @@ description: |
   - AC2: `aida pr train --check` (and train-status) names a fix-first ruling as the reason a PR is not admitted, with the reason text and who ruled.
   - AC3: a later push (a new head) clears the hold, so the normal review applies to the new head; the ruling never carries over.
   - AC4: tests: a fix-first ruling on an approved head → excluded from the next train; a new head → eligible for review again; --check prints the cause.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T10:58:11.655342057Z
+modified_at: 2026-12-04T11:00:28.114302417Z
 req_type: Task
 tags:
 - advisor
@@ -269,6 +269,13 @@ comments:
   modified_at: 2026-12-04T10:58:11.655342057Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a240b6-7152-7d33-9ed3-67cbf9a9f81a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: PR #4769 round 2. Reviewed head 893333183e318ab307f074bd0b7f138914af64f2 as landed tree c9585b08fc757bc726ad5937e4d66d8ae1da42ad against protected base c615344efc3e872f0ddff56292232284316b1b55.. No triage reason was given.'
+  created_at: 2026-12-04T11:00:28.114296509Z
+  modified_at: 2026-12-04T11:00:28.114296509Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
@@ -356,6 +363,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a240b6-7152-7d33-9ed3-67b36fa36494
+  author: joe
+  timestamp: 2026-12-04T11:00:28.114277301Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 7461b694e0109a4a1ca68401e9bda5e773f03f87
   branch: main
@@ -363,18 +379,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 7461b694e01
   vendor: claude
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    PR #4769 round 2. Reviewed head 893333183e318ab307f074bd0b7f138914af64f2 as landed tree c9585b08fc757bc726ad5937e4d66d8ae1da42ad against protected base c615344efc3e872f0ddff56292232284316b1b55.
-    FAIL AC1. The handler can treat a newly rejected grant as operator authority, the live train ignores rulings written after admission, and a failed spec comment is reported as success with no same-head recovery.
-    PASS AC2 for the claimed --check and new-admission paths on an otherwise eligible head. The gate reports who ruled, the reason, and the new-head remedy. Naming the PR preserves the hold. The train-status and unreadable-record diagnostics were previously deferred.
-    PASS AC3. The case-insensitive head comparison excludes only the ruled head. A different head goes through normal admission and review.
-    PASS AC4 for the named cases. The three added focused tests cover the helper, a later train's admission, and --check with a moved head. The helper passes a seat directly and the admission tests write the ruling before admission, so they do not cover the authority transition or a ruling during train CI.
-    The authority concern also exists at previous head e1925d9799108e70f0638a69d6968f57be7eb3bf, whose review_rule.rs and pr_train_culprit.rs match the current head. The prior CI audit failure is resolved. Exact-head GitHub FULL CI run 47297781748 succeeded. merge-hold-gate was pending at review time. Findings are based on source review. No local test or build commands were run.
-    Previously signed-off follow-ups remain visible on TASK-3923 (TASK-3569, TASK-3571, TASK-3570).
-  recovery_hint: address the review findings, move TASK-3923 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T10:54:48.805639022Z
