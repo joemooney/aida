@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-04T13:21:06.085640089Z
+modified_at: 2026-12-04T13:21:47.754266546Z
 req_type: Task
 tags:
 - advisor
@@ -366,6 +366,13 @@ comments:
   created_at: 2026-12-04T13:21:06.085635372Z
   modified_at: 2026-12-04T13:21:06.085635372Z
   session_id: 01a241207e4b
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24138-3c98-7f12-a9b1-bc271a72a184
+  author: joe
+  content: 'ADVISOR NOTE for the #4769 FINAL r4 reviewer: judge whether r4 delivered the 12:50Z SIMPLIFICATION ruling: (a) authority via review record''s path, with RulingAuthority deleted; (b) request-changes verdict plus the existing merge-hold marker, with the sidecar deleted; (c) review record''s spec resolver, nonzero on comment failure, idempotent retry; (d) e2e tests with and without a grant. Regressions only, no new scope. ci:full has been added; approval requires that full run to be green. A CR here goes to Joe.'
+  created_at: 2026-12-04T13:21:47.754266546Z
+  modified_at: 2026-12-04T13:21:47.754266546Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
