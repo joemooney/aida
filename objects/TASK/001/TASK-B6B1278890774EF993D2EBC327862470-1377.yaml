@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-04T23:10:55.319895872Z
+modified_at: 2026-12-04T23:24:55.482800938Z
 req_type: Task
 tags:
 - gate
@@ -440,6 +440,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24360-953b-74a2-890b-443172a133b1
+  author: joe
+  timestamp: 2026-12-04T23:25:32.859669695Z
+  session_id: 01a2435bad56
+  harness_version: 2.1.335 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
@@ -453,3 +459,17 @@ attention_reason:
   detail: 'Round 4 publication veto for PR #5142. The initial TASK-3886 lane job j20261204T220214387-2-0 timed out during compilation (exit 124) after I omitted AIDA_CARGO_TIMEOUT=2400 on that submission. The advisor''s fork-head data-loss finding is accepted and addressed in the uncommitted patch. Publication is blocked by the round''s timeout rule.'
   raised_by: implementer
   raised_at: 2026-12-04T22:17:27.523157144Z
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1, completing TASK-3886. Reviewed all 11 files in the landed diff against pinned main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 and attested original head 672fd27a6f53ac2a7f5842bdd52103a8dabcd7c8.
+
+    - TASK-b6b1278890774ef993d2ebc327862470-1377.AC1 — verified by source inspection of the shared approval/show classifier and the new traced fixture `cargo test -p aida-cli-lib task_3886_approval_preview_resolves_remote_work_branch`. Approval calls show_label with the updated spec, and the fixture covers a lone origin/task-42-work ref plus conflicting local evidence.
+    - TASK-b6b1278890774ef993d2ebc327862470-1377.AC2 — verified by source inspection of the direct numbered GitHub read and the new traced fixture `cargo test -p aida-cli-lib task_3886_open_change_by_number_finds_pr_past_first_page`. The fixture makes PR 31 absent from the default list and present in the numbered read, and checks closed and absent PRs.
+
+    Request changes for two issues. A failed or malformed numbered read can regress branch protections for an open PR that the base implementation could resolve through the list. The newly added fork-refusal contract also fails because it checks stderr for a diagnostic sent to stdout in captured mode. The launcher’s untraced-criteria list was checked against both new test traces. The focused Rust fixtures were inspected in source. Contracts CI at this head reached and failed the new fork case after passing all eleven existing preflight cases. [Contracts CI log](https://github.com/joemooney/aida/actions/runs/47443998382/job/145428738404)
+  recovery_hint: address the review findings, move TASK-3886 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-04T23:24:55.482800938Z
