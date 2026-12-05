@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T04:31:20.159152225Z
-modified_at: 2026-12-05T16:12:50.297594589Z
+modified_at: 2026-12-05T16:45:21.620471205Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:804471fe
@@ -151,6 +151,24 @@ comments:
   modified_at: 2026-12-05T15:54:25.866621587Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24718-8faa-7723-a210-9694b0d1e92b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8e7e2bc805141b4011bf62e8d6c7aac2f39ee025 plus the native working-tree diff. Reviewed the merge-base diff against origin/main and checked the untracked file listing. The round changes 100 lines across two files. The gate diff against e12f1891e6d is empty.
+
+    AC1: [evidence: behavioral-test] PASS. bug_2646_rework_refuses_bound_wait_without_index first returned Ok(Unavailable) with the derived hint gone and the write-ahead binding still present. It now returns Waiting. See aida-cli-lib/src/tests/bug_2629_rework_scan_tests.rs:243 and aida-cli-lib/src/queue_cmd/work.rs:3317.
+
+    AC2: [evidence: behavioral-test] PASS. bug_2646_rework_does_not_revive_wait_closed_on_degraded_duplicate first returned Waiting after the PR's current verdict showed the terminal closure. Recovery now honors the exact-source annotation on the proved duplicate. The spec-label fallback also checks the ledger file, sequence and body so it does not reintroduce that event. See aida-cli-lib/src/tests/bug_2629_rework_scan_tests.rs:290 and aida-cli-lib/src/queue_cmd/work.rs:3359.
+
+    Deep pass. PR/MR nominations use canonical change keys and deduplicate before reading. The existing checked parser and shared read budget still govern the ledger payloads. The binding path only nominates changes for refusal recovery. The fallback requires an exact same-event match to suppress a duplicate. Independent ledger rounds, signed receipts and legacy files keep their own source identities. The rework mutation guard and the prior closed-wait and scan regressions still run. The phase-3 RequestChanges precedence finding remains in deferred comment 804471fe for follow-up after #5181.
+
+    Validation. The pre-fix run exited 101 with both new regressions failing for their expected reasons. Final targeted Cargo exited 0 with 376 passed, 0 failed and 1 ignored. Formatting and whitespace checks exited 0. The ratchet manifest matched 342 tests. The final FAST gate exited 0 with all 48 checks passing. The host will assign the publication commit SHA after native-seat exit.
+  created_at: 2026-12-05T16:45:21.620471205Z
+  modified_at: 2026-12-05T16:45:21.620471205Z
+  session_id: 01a246fa830c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e7c6-40ba-7180-99c5-2c906894848b
   author: joe
