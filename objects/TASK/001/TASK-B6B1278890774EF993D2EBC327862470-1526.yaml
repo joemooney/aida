@@ -21,11 +21,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-05T11:07:27.468530206Z
+modified_at: 2026-12-05T12:50:22.039367791Z
 req_type: Task
 tags:
 - admission
 - auto-train
+- deferred-comment:finding-hash:3270affb
+- deferred-comment:finding-hash:41db7750
 - strict
 - throughput
 relationships:
@@ -572,6 +574,32 @@ comments:
   created_at: 2026-12-05T11:07:27.468526430Z
   modified_at: 2026-12-05T11:07:27.468526430Z
   session_id: 01a245c731d2
+- id: 01a24640-d1a9-7ec2-9e7c-d85edbf87a94
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3270affb
+
+    from-review:TASK-3920
+    Reviewed sha: 8e47320e7690d9a8c1049573c416459cf6b783a4
+
+    pr_train_journal.rs park(Some(record), _) overwrites any existing recovery.parked unconditionally, including another owner's live record; it does not check the slot is empty or carries the same token. No production caller exists yet (the park point is slice 2), so main is unaffected, but slice 2 should refuse to replace a live foreign record, or document that the admission serializer makes this impossible, and test it.
+  created_at: 2026-12-05T12:49:42.825277755Z
+  modified_at: 2026-12-05T12:49:42.825277755Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24641-6ad7-7462-b4ce-8ab65d4fcde7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:41db7750
+
+    from-review:TASK-3920
+    Reviewed sha: 8e47320e7690d9a8c1049573c416459cf6b783a4
+
+    pr_train_journal.rs parked(): a malformed record is pruned only when its mtime is 30 s or more in the past. If the mtime is in the future (clock step, copied file), SystemTime::elapsed() errors, so the record is never treated as stale. Once slice 2 wires the reader into admission, that would withhold train admission until someone removes the file by hand. Treat an elapsed() error as stale, or bound the age by the cap. Dead code today, so this is a follow-up.
+  created_at: 2026-12-05T12:50:22.039363706Z
+  modified_at: 2026-12-05T12:50:22.039363706Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
