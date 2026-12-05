@@ -28,6 +28,10 @@ feature: Uncategorized
 created_at: 2026-12-05T18:00:12.825768391Z
 modified_at: 2026-12-05T19:33:17.597932978Z
 req_type: Story
+relationships:
+- rel_type: Parent
+  target_id: 01a247bb-ed5a-7c52-95f3-9347c894bdd7
+  created_at: 2026-12-05T19:47:15.421496443Z
 comments:
 - id: 01a247b0-db9c-7633-903a-0108de6e0369
   author: joe
@@ -87,6 +91,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a247c2-d018-7a62-b1dd-c37ab4129053
+  author: joe
+  timestamp: 2026-12-05T19:51:19.320772160Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
