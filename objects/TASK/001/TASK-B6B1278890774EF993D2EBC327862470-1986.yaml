@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f3a40eea0529b65e555d91f8c6c32cca84dbe61d
 
   BUG-2807 implementation brief — the authoritative brief caps the change at 120 changed lines. The pinned landing diff changes 174 lines (162 additions and 12 deletions), as the implementer's self-review also notes. Bring the change within the brief or obtain an explicit revision of that limit.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T17:09:19.791564995Z
-modified_at: 2026-12-05T06:45:32.296082486Z
+modified_at: 2026-12-05T06:49:00.811075456Z
 req_type: Task
 tags:
 - carried-from:BUG-2807
@@ -37,6 +37,15 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a244f6-968b-7ee2-bb9e-aa093f6a8a3c
+  author: joe
+  timestamp: 2026-12-05T06:49:00.811066809Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: f3a40eea0529b65e555d91f8c6c32cca84dbe61d
   branch: pr-5047
