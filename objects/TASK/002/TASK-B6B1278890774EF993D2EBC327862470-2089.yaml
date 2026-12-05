@@ -1,0 +1,31 @@
+id: 01a24460-0786-7fe1-a839-304eed8fe48c
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2089
+title: 'BUG-2806 S1: enforce the review round cap at the single DispatchRework transition in land.rs (conflict and request-changes paths)'
+description: |
+  Slice S1 of BUG-2806 (operator decision 2026-12-04 16:58 MST, advisor re-slice of the #5136 r4 request-changes). #5136 stays open as reference only; do not port it wholesale.
+
+  Problem: the review round cap is checked in review-watch (review_watch.rs `max_rounds`, round_cap_reason) instead of at the transition that starts a rework round. A conflict rework (land.rs `evidence.conflict` path) reaches DispatchRework before any cap check, so the cap stops reviews of existing heads (the BUG-2806 symptom) while rework rounds can still run past it.
+
+  Fix: enforce the cap once, inside the `rework` closure in land.rs (the single place that yields Action::DispatchRework). When the PR's blocking-round count is at or above the resolved max rounds, return State::Blocked + Action::AdvisorRuling with a reason naming the count and the cap, for BOTH the conflict path and the request-changes path. Review dispatch of an already-pushed head is not touched here.
+
+  ## Acceptance
+  - AC1: `aida land` derivation never yields DispatchRework for a PR whose blocking-round count >= the resolved cap; it yields AdvisorRuling with a reason containing "round cap" and both numbers. Covered for the conflict path and the request-changes path, with table tests in story_2768_land_tests.rs.
+  - AC2: below the cap the derivation is unchanged (existing land tests pass unmodified).
+
+  Size: <=150 changed lines. Vendor: codex. Edge cases to cover up front: a promotion branch (promotion arm still wins), a live lane on the branch (Wait still wins), an unreadable round history (Unknown, not DispatchRework).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T04:04:33.798546705Z
+modified_at: 2026-12-05T04:04:33.798546705Z
+req_type: Task
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
