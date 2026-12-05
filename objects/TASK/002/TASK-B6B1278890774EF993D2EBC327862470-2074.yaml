@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:58:11.898694601Z
-modified_at: 2026-12-05T08:16:31.144116657Z
+modified_at: 2026-12-05T08:35:52.191120644Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -30,6 +30,18 @@ comments:
   modified_at: 2026-12-05T06:00:03.555555025Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24559-3472-7b00-8359-642054627d1a
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2f3b2f06058843e23af9cbf900b901434e91b1af. The merge-base diff is empty at this native seat's HEAD. Reviewed the four-file pending diff and checked for untracked additions.
+
+    PASS on scope inspection. The prompt uses the same exact TOML mode comparison as the writer (review_blocking.rs:70 and gate/kernel_deps.rs:1062). The missing-source refusal selects the destination from the mode already resolved by the writer (findings_gate.rs:2332). The rationale has no delivery mode in scope and describes both supported destinations (gate/kernel_deps.rs:1346). The carry-forward tests assert the prompt and refusal in both modes and the neutral rationale in the comment-mode path (story_1421_carry_forward_findings_tests.rs:536 and :714). Execution evidence is pending in lane job j20261205T081921458-2-0.
+
+    Deep-pass: Both readers use the same committed-config lookup and exact parsed TOML value, so inline comments and working-tree edits cannot introduce a parser mismatch. The rationale stays on one line. Empty, mixed and multiple findings retain the existing filing and deduplication paths. No authority grant, bypass or mutation path changed. Missing source still fails closed and the tests assert both refusal messages. Existing tests were retained. No actionable fixes found. The protected gate path requires human merge after host publication.
+  created_at: 2026-12-05T08:35:52.191120644Z
+  modified_at: 2026-12-05T08:35:52.191120644Z
+  session_id: 01a245455e33
 history:
 - id: 01a23f30-7177-7502-b9ba-ade365c8afdb
   author: joe
