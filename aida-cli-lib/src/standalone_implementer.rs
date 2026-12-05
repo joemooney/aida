@@ -1275,13 +1275,15 @@ pub(crate) fn finish_attempt(
     terminal_quote: &std::cell::RefCell<Option<String>>,
 ) -> Result<crate::lane_result::Kind> {
     use crate::lane_result::Kind;
-    let kind = attempt.finish_outcome(outcome, success, unshipped, untested)?;
-    if matches!(outcome, Outcome::NoChange) && kind == Kind::NoChangeWithReason {
+    let alert_candidate = matches!(outcome, Outcome::NoChange) && attempt.result().is_none();
+    let result = attempt.finish_outcome(outcome, success, unshipped, untested);
+    // Finalization sets the in-memory result even if the receipt write fails.
+    if alert_candidate && attempt.result() == Some(Kind::NoChangeWithReason) {
         if let Err(error) = attempt.alert_no_work(main, terminal_quote.borrow().as_deref()) {
             eprintln!("could not deliver no-work alert: {error:#}");
         }
     }
-    Ok(kind)
+    result
 }
 
 #[cfg(test)]

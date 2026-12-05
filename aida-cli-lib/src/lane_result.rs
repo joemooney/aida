@@ -157,6 +157,10 @@ impl Attempt {
         .context(recovery)
     }
 
+    pub(crate) fn result(&self) -> Option<Kind> {
+        self.receipt.borrow().result
+    }
+
     fn persist(&self) -> Result<()> {
         std::fs::create_dir_all(self.path.parent().unwrap())?;
         let pending = self.path.with_extension("pending");
@@ -745,6 +749,8 @@ mod tests {
 
     #[test]
     fn task_3978_unseated_enrolled_operator_sees_unread_alert() {
+        use crate::standalone_implementer::{finish_attempt, Outcome};
+
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let store = root.join(".aida-store");
@@ -764,14 +770,23 @@ mod tests {
             attempt.receipt.borrow().dispatcher.as_deref(),
             Some("person:advisor"),
         );
+        attempt.started(123);
         std::fs::create_dir(attempt.path.with_extension("pending")).unwrap();
-        attempt
-            .alert_no_work(root, Some(r#""stopped here""#))
-            .unwrap();
-        let messages = crate::mailbox_store::read_local_messages(root).unwrap();
+        let quote = RefCell::new(Some(r#""stopped here""#.into()));
+        let outcome = &Outcome::NoChange;
+        let settle = || finish_attempt(&attempt, root, outcome, true, false, false, &quote);
+        let error = settle().unwrap_err().downcast::<std::io::Error>().unwrap();
+        assert_eq!(error.raw_os_error(), Some(libc::EISDIR));
+        let inbox = || crate::mailbox_store::read_local_messages(root).unwrap();
+        let messages = inbox();
         let [message] = messages.as_slice() else {
             panic!("expected one alert, got {}", messages.len());
         };
+        assert!(message
+            .body
+            .ends_with(r#"Last agent message: "stopped here""#));
+        assert!(settle().is_err());
+        assert_eq!(inbox().len(), 1);
         assert_eq!(
             message.to,
             aida_core::mailbox::Recipient::Agent("person:advisor".into())
