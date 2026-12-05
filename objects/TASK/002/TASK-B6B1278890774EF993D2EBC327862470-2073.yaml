@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
 
   findings_gate.rs:2140-2151 reads the trusted branch twice for one routing decision. If the second read becomes unavailable after the first confirmed active tiers, the Boolean silently selects spec mode even though the trusted config selected comment, creating lasting follow-up drafts. Resolve tiers and delivery mode from the same pinned config body and use that decision for delivery.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-05T09:52:05.953174595Z
+modified_at: 2026-12-05T09:52:21.165031322Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -96,6 +96,12 @@ comments:
   created_at: 2026-12-05T09:52:05.953171279Z
   modified_at: 2026-12-05T09:52:05.953171279Z
   session_id: 01a24598cdbd
+- id: 01a2459e-71c8-7d92-8660-e4c39fdf1989
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-05T09:52:21.448199449Z
+  modified_at: 2026-12-05T09:52:21.448199449Z
+  session_id: 01a24598cdbd
 history:
 - id: 01a23f30-7181-7d23-bc8d-f7c55958c0ae
   author: joe
@@ -117,6 +123,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2459e-71c8-7d92-8660-e4b71c510f91
+  author: aida-orchestrator
+  timestamp: 2026-12-05T09:52:21.448197029Z
+  session_id: 01a24598cdbd
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
@@ -126,3 +140,17 @@ filed_at:
   aida_build_sha: a1c7bf67586
   vendor: claude
   session: 01a23550eccd
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR #5165 at 415335eb72851272b9712e7d5803948daa592c72. TASK-4201 is completing. Its generated worksheet has no formal Acceptance or Verify section. The two rows below cover its description and the checks identified in the implementer self-review.
+
+    1. Resolve tiers and delivery mode from one pinned config body and use the decision for delivery — verified by source inspection of gate/kernel_deps.rs:1052–1074, gate/ledger/mod.rs:227–299 and :439–524, and findings_gate.rs:2120–2125. Both settings come from the same parsed body and the writer forwards the result to each sink. The new resolver test checks both settings and a single injected call. The writer-boundary mutation gap blocks under ADR-76.
+    2. If the configured comment sink cannot be established from readable trusted evidence, refuse delivery without creating a draft — verified by source inspection of the read-error branches and the missing-blob regression at story_1421_carry_forward_findings_tests.rs:742–749. A tracked config that cannot be read errors before filing. The local approval and collector persist pending evidence before returning the error. The regression source was inspected and not run in this seat.
+
+    Compared all four changed files with merge base 2f3b2f06058843e23af9cbf900b901434e91b1af and pinned local origin/main 651f54f98f23047691da8dac70ec635e5aa3c206. The relevant pre-change code is identical at those two commits. Independently resolving the local ref supplied the baseline SHA after the worksheet generator reported staleness unknown. CI status and logs were unavailable. No local tests or builds were run. Request changes for the ADR-76 writer-boundary test gap. Retain both compatibility and recovery findings as deferred follow-ups.
+  recovery_hint: address the review findings, move TASK-4201 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T09:52:21.165031322Z
