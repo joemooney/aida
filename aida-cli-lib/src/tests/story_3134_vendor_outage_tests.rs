@@ -120,6 +120,33 @@ fn ac2_an_active_outage_refuses_launches_until_its_reset() {
     vendor_outage::refuse_launch(main, "claude").expect("an unreadable record never blocks");
 }
 
+// trace:STORY-3134 | ai:codex
+#[test]
+fn ac2_ac4_lane_preflight_checks_same_record_on_both_sides_of_reset() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_CONTAINED", "1")]);
+    let tmp = tempfile::tempdir().unwrap();
+    let reset = local(2026, 12, 5, 12, 0);
+    let vendor = Codex.as_str();
+    vendor_outage::record(
+        tmp.path(),
+        &Outage::new(vendor, Some(reset), "limit".into()),
+    )
+    .unwrap();
+    let preflight = |vendor, now| crate::lane_host::preflight_at(tmp.path(), vendor, false, now);
+    let before = reset - Duration::seconds(1);
+    let after = reset + Duration::seconds(1);
+    let refusal = preflight(vendor, before).unwrap_err().to_string();
+    let until = reset.with_timezone(&Local).format("%Y-%m-%d %H:%M");
+    assert!(refusal.contains(&format!("`{vendor}` is unavailable until {until}")));
+    preflight(vendor, after).unwrap();
+    for now in [before, after] {
+        preflight(Claude.as_str(), now).unwrap();
+    }
+}
+
 #[test]
 fn ac2_a_lane_that_fails_on_a_usage_limit_records_it_and_says_so() {
     let tmp = tempfile::tempdir().unwrap();

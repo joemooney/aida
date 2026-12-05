@@ -95,10 +95,15 @@ pub(crate) fn record(main: &Path, outage: &Outage) -> Result<()> {
 /// Refuse a launch on `vendor` while it has an unexpired outage recorded on
 /// the main checkout of `root`. An unreadable record never refuses.
 pub(crate) fn refuse_launch(root: &Path, vendor: &str) -> Result<()> {
+    refuse_launch_at(root, vendor, Utc::now())
+}
+
+// trace:STORY-3134 | ai:codex
+pub(crate) fn refuse_launch_at(root: &Path, vendor: &str, now: DateTime<Utc>) -> Result<()> {
     let path = path(&crate::main_worktree_root_from(root), vendor);
     let read = std::fs::read(&path).ok();
     let outage = read.and_then(|raw| serde_json::from_slice::<Outage>(&raw).ok());
-    match outage.filter(|o| o.until > Utc::now()) {
+    match outage.filter(|o| o.until > now) {
         Some(o) => anyhow::bail!(
             "{}. Launches and reviews on `{vendor}` are refused until then and resume on their \
              own after the reset. To retry earlier, remove {}.",
