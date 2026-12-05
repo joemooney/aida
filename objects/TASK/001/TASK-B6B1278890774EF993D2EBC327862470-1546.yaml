@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T15:38:37.814991414Z
+modified_at: 2026-12-05T15:39:52.101623752Z
 req_type: Task
 tags:
 - advisor
@@ -601,6 +601,12 @@ comments:
   content: Implementer push 35cf0ba22c6d declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-05T15:38:37.814990940Z
   modified_at: 2026-12-05T15:38:37.814990940Z
+  session_id: 01a246b2fa46
+- id: 01a246dc-99a5-7783-ac85-17bbf22811a7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3923-rule-fix-first` at head `35cf0ba22c6d1076792e5eb9758a8db2959da595`.'
+  created_at: 2026-12-05T15:39:52.101620440Z
+  modified_at: 2026-12-05T15:39:52.101620440Z
   session_id: 01a246b2fa46
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
