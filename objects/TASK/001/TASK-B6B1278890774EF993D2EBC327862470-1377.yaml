@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F3) approval-time drain classification also resolves the <id>-work branch (brief.rs:413-417), not only refs/remotes/origin/<id>. Test.
   - AC2: (F4) open_change_by_number does not miss PRs beyond gh pr list's 30-item default (paginate or query by number). Test.
-status: Approved
+status: InProgress
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-05T04:20:11.900750889Z
+modified_at: 2026-12-05T04:27:08.796269246Z
 req_type: Task
 tags:
 - gate
@@ -531,6 +531,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a24474-b47c-7131-9803-4cb9047fbb3f
+  author: aida-session-start
+  timestamp: 2026-12-05T04:27:08.796266376Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 95eaccf328557402d176c0b41983afe1b677965f
