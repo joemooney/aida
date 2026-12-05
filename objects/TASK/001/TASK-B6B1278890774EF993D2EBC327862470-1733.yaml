@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T06:19:17.528752190Z
+modified_at: 2026-12-05T10:28:00.221532118Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -287,6 +287,13 @@ comments:
   created_at: 2026-12-05T06:19:17.528752190Z
   modified_at: 2026-12-05T06:19:17.528752190Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245be-c4a5-7ee0-a65a-2d61e0e2260d
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 10:15Z), #5026 next round (CLAUDE lane). Keep the branch; merge origin/integration in (no rebase). (a) The GC-skip event writer must log to the SYNC''s resolved project root, passed down from the sync dispatch; never discover the nearest .git. (b) DROP the git-diagnostics fallback ENTIRELY: if the primary event stream write fails, eprintln the skip and continue. No write through worktree_gitdir_path or any unpinned .git gitdir indirection. Tests: a workspace inside an enclosing checkout logs to its own root''s stream, and a failed primary write produces only stderr (no file outside the root). ≤60 lines beyond the merge. The 3 p2 deferrals go as a comment on TASK-3701. Gates: targeted store/sync tests, cargo fmt check, make check-ci-fast. Untested = FAIL. Independent review after publish.'
+  created_at: 2026-12-05T10:27:39.813617397Z
+  modified_at: 2026-12-05T10:27:39.813617397Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
