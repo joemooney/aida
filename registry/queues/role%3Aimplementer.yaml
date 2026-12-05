@@ -84,7 +84,7 @@
   requirement_id: 01a21d95-3a89-73c0-99fd-ea51efd1fe57
   position: -1860000
   added_by: role:implementer
-  note: PR-4752 at 82c7b768ec1587e9e9176e4daa0a505c12eb5217 conflicts with the protected base; resolve the conflict before review
+  note: 'deferred: disk below floor at 2026-12-05T22:14:20Z · PR-4752 at 82c7b768ec1587e9e9176e4daa0a505c12eb5217 conflicts with the protected base; resolve the conflict before review'
   added_at: 2026-12-05T13:24:05.129165659Z
   for_role: implementer
 - user_id: role:implementer
