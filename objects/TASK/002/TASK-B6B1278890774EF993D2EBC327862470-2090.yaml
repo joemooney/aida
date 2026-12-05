@@ -13,12 +13,12 @@ description: |
   - AC2: a head with a live reviewer, or with a verdict at that SHA, is not reported.
 
   Size: <=200 changed lines. Vendor: codex. Read-only: doctor must not dispatch or mutate anything.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T08:03:59.698707361Z
+modified_at: 2026-12-05T08:07:24.919729188Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -185,6 +185,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2453e-5df7-79f3-93b5-7bf7c4346244
+  author: aida-session-start
+  timestamp: 2026-12-05T08:07:24.919726494Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
