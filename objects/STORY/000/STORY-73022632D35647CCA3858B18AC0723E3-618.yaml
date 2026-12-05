@@ -1,0 +1,32 @@
+id: 01a246e4-39f4-7d21-9d39-aac6dc9d61e7
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-618
+title: 'Review PR-5182: [AI:codex] fix(doctor): allow mandate-attested dead repair sweeps (TASK-3895)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a246bb`) for branch `task-3895-mandate-dead-sweep`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5182>
+  - Branch: `task-3895-mandate-dead-sweep` → `integration`
+
+  ## Covers
+
+  - TASK-3895
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5182` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T15:48:11.892856501Z
+modified_at: 2026-12-05T15:48:11.892856501Z
+req_type: Story
+filed_at:
+  code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c3f6283106
+  session: 01a246bb8c21
