@@ -764,10 +764,20 @@ mod tests {
             attempt.receipt.borrow().dispatcher.as_deref(),
             Some("person:advisor"),
         );
+        attempt.started(123);
         std::fs::create_dir(attempt.path.with_extension("pending")).unwrap();
-        attempt
-            .alert_no_work(root, Some(r#""stopped here""#))
-            .unwrap();
+        let error = crate::standalone_implementer::finish_attempt(
+            &attempt,
+            root,
+            &crate::standalone_implementer::Outcome::NoChange,
+            true,
+            false,
+            false,
+            &RefCell::new(Some(r#""stopped here""#.into())),
+        )
+        .unwrap_err();
+        let error = error.downcast::<std::io::Error>().unwrap();
+        assert_eq!(error.raw_os_error(), Some(libc::EISDIR));
         let messages = crate::mailbox_store::read_local_messages(root).unwrap();
         let [message] = messages.as_slice() else {
             panic!("expected one alert, got {}", messages.len());
