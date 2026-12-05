@@ -16,6 +16,10 @@ feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
 modified_at: 2026-12-05T08:35:59.769291818Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:5b6ee406
+- deferred-comment:finding-hash:a8d40002
+- deferred-comment:finding-hash:cbeb55ae
 relationships:
 - rel_type: Child
   target_id: 01a22737-248e-7180-95be-01a434fc5b3c
@@ -89,6 +93,45 @@ comments:
   created_at: 2026-12-05T07:37:38.130275551Z
   modified_at: 2026-12-05T07:37:38.130275551Z
   session_id: 01a245098388
+- id: 01a24552-3b99-7ae2-9278-471d2d25df0a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cbeb55ae
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2095
+    Reviewed sha: 36bdcbf2b1b2a100200704162aa0ba85624db3bc
+
+    AC1 test task_3976_retarget_refuses_every_caller (story_2903_merge_boundary_tests.rs:289) iterates the Caller enum through land() with a hand-built Attempt. It does not exercise any production caller's admitted-base sourcing (Ship retarget_base, Drain/Burndown pr_ship_target_branch, Release change_ref.base from its earlier metadata read, Train change.base). A caller that passed a freshly read live base as admitted_base would make the guard vacuous, and no test would fail. Follow-up: one wiring assertion per caller (source-scan or recording-forge) that admitted_base comes from the admission-time read.
+  created_at: 2026-12-05T08:29:06.841770619Z
+  modified_at: 2026-12-05T08:29:06.841770619Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24552-f10f-74d2-940d-28b3175f331c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a8d40002
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2095
+    Reviewed sha: 36bdcbf2b1b2a100200704162aa0ba85624db3bc
+
+    landing_merge.rs guard: a transient change_metadata failure (the new live read via `?`) now fails the merge attempt as MergeError::Forge rather than a typed retryable refusal. Before this change the merge would have proceeded with no metadata read. The behavior is fail-closed and AC2 (Unavailable taxonomy, no-hold, bounded retry, doctor surfacing) is explicitly deferred, so this is a follow-up to land with the AC2 slice.
+  created_at: 2026-12-05T08:29:53.295775729Z
+  modified_at: 2026-12-05T08:29:53.295775729Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24553-e36b-7051-9582-28ca842d1994
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b6ee406
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2095
+    Reviewed sha: 36bdcbf2b1b2a100200704162aa0ba85624db3bc
+
+    landing_merge.rs guard: when the live base is empty, the refusal reads "retargeted from main to  since admission", which misdescribes an unreadable or empty base as a retarget. Use a distinct message for an empty live base.
+  created_at: 2026-12-05T08:30:55.339227116Z
+  modified_at: 2026-12-05T08:30:55.339227116Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
