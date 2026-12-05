@@ -624,9 +624,8 @@ fn a_final_slice_rebase_completes_only_the_covered_spec() {
     assert!(trailer.notes.iter().any(|n| n.contains("TASK-1-114")));
 }
 
-/// BUG-2826 AC1/AC2: the branch names NODE_138 (the parent), the PR title's
-/// completing trailer NODE_140 (the slice). The title wins: NODE_140 records
-/// with the mismatch reported; NODE_138 is refused naming both.
+/// BUG-2826 AC1/AC2: branch NODE_138 (parent), title trailer NODE_140 (slice):
+/// NODE_140 records with the mismatch noted; NODE_138 is refused naming both.
 // trace:BUG-2826 | ai:claude
 #[test]
 fn bug_2826_the_title_trailer_wins_over_the_branch_name() {
@@ -646,8 +645,7 @@ fn bug_2826_the_title_trailer_wins_over_the_branch_name() {
     assert_eq!(ok, Ok(None));
 }
 
-/// BUG-2826: with no completing title trailer (none, or `(Refs …)`) the
-/// branch claim decides as before, and nothing is reported.
+/// BUG-2826: without a completing title trailer the branch decides as before.
 // trace:BUG-2826 | ai:claude
 #[test]
 fn bug_2826_the_branch_decides_without_a_title_trailer() {

@@ -301,11 +301,10 @@ pub(crate) fn review_record_check(
     pr: u64,
     spec: &str,
 ) -> Result<Option<String>, String> {
-    let title_ids: Vec<String> =
-        crate::pr_ship::extract_trailing_spec_ids_from_subject(title.unwrap_or_default())
-            .into_iter()
-            .filter(|id| matches!(store.get_requirement_unambiguous(id), Ok(Some(_))))
-            .collect();
+    let title_ids: Vec<String> = parse::title_completion_ids(title.unwrap_or_default())
+        .into_iter()
+        .filter(|id| matches!(store.get_requirement_unambiguous(id), Ok(Some(_))))
+        .collect();
     let branch_cov = TrailerCoverage::for_pr(store, branch, lease_scopes, Some(pr));
     let title_cov = TrailerCoverage::for_pr(store, "", &title_ids, Some(pr));
     let Some(cov) = title_cov.as_ref().or(branch_cov.as_ref()) else {
