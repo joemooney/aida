@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:04:33.798546705Z
-modified_at: 2026-12-05T04:38:41.067523445Z
+modified_at: 2026-12-05T05:03:53.684677121Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -32,6 +32,24 @@ comments:
   modified_at: 2026-12-05T04:16:41.974301838Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24496-59b3-7a00-bc7f-b49a79c9277e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. Reviewed the merge-base diff, the full native working diff, and the untracked inventory.
+
+    - AC1: [evidence: behavioral-test] PASS. The shared transition in aida-cli-lib/src/land.rs:465 blocks at and above the cap with an advisor ruling that reports both counts. The table in aida-cli-lib/src/tests/story_2768_land_tests.rs:330 covers conflicts, requested changes and failed CI.
+    - AC2: [evidence: behavioral-test] PASS. The same table checks below-cap dispatch for each caller. Lines 365 and 383 cover promotion and live-lane precedence and an unreadable round history. Existing fixture bodies were preserved.
+    - Validation: the binding story_2768_land test command returned exit 0 with 35 passed and 0 failed. The formatting check returned exit 0. The first fast gate passed and the fast gate for the final diff is running.
+
+    Adversarial pass, in rubric order. Both files use the same typed count and cap; conflict and CI share the request-changes refusal. The reasons are display strings, and the strict ledger reader continues to reject malformed input. The table covers below, at and above the cap, with existing fixtures covering empty history. Unreadable history yields Unknown and Wait, a live lane waits, and a promotion receives its own ruling. The only dispatch row still requires a known vacant lane, a readable below-cap count and no rework stop. Acting on it still requires the land runner's admission and child-delegation checks, followed by its normal queue launcher. No existing test was weakened or ignored.
+
+    Fixes from validation and review: borrowed the expected fixture values to resolve an ownership error, made round-read diagnostics consistent, and aligned the test module name with the required filter after a zero-match run. The review-dispatch gate for older verdicts retains its existing decision and reason. Exact-head PR CI remains pending host publication.
+  created_at: 2026-12-05T05:03:53.684677121Z
+  modified_at: 2026-12-05T05:03:53.684677121Z
+  session_id: 01a2447ef2d8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24461-5ee2-78f0-9563-4b6ce06729e9
   author: joe
