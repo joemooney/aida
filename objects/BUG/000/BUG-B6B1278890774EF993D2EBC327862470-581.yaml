@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-05T22:51:20.360025509Z
+modified_at: 2026-12-05T23:15:34.466537782Z
 req_type: Bug
 comments:
 - id: 01a24867-9fa8-7f73-b670-6ca0c0c0acac
@@ -34,6 +34,13 @@ comments:
     - The launcher process exits once its post-verdict steps return; no code after the banner takes the lock, so bounding lock-held network calls is what bounds the post-banner hold. Is a process-level exit watchdog also wanted? (Not implemented: outside 250-line budget.)
   created_at: 2026-12-05T22:51:20.360025509Z
   modified_at: 2026-12-05T22:51:20.360025509Z
+  session_id: 01a2485e8f6b
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2487d-cfc2-76a3-b217-f9c5fcf5ecde
+  author: dirtlab
+  content: Commit 816de1df61 references this requirement
+  created_at: 2026-12-05T23:15:34.466537782Z
+  modified_at: 2026-12-05T23:15:34.466537782Z
   session_id: 01a2485e8f6b
   harness_version: 2.1.337 (Claude Code)
 history:
