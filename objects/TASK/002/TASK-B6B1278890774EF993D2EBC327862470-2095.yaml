@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-05T06:17:35.065726248Z
+modified_at: 2026-12-05T06:54:46.810072460Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -51,6 +51,16 @@ comments:
   created_at: 2026-12-05T06:17:35.065723247Z
   modified_at: 2026-12-05T06:17:35.065723247Z
   session_id: 01a244adea1b
+- id: 01a244fb-dc9a-7fe1-a86f-77511abc3052
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-05 06:58Z): ONE mechanical fixup on #5149 (TASK-3976 S1). This is not a new round; keep the PR branch. The FAST tier is red on exactly one test: gate::mandate_gates::story_1888_gate_paths_tests::gate_orchestrators_reach_outside_only_through_their_frozen_inventory (story_1888_gate_paths_tests.rs:3705). gate/landing_merge.rs gained 3 outside paths that are missing from gate/orchestrator_leaves.rs: crate::forge::ForgeKind::None, crate::forge::MergeHoldRefusal::new and crate::network_retry::NoopSink.
+    For EACH path: (1) if an existing gate module already re-exports or wraps it, route through that and add no inventory line; (2) otherwise add it to orchestrator_leaves.rs with a one-line comment justifying why the landing boundary needs it. The inventory change rides the D4 operator merge #5149 already requires. Do NOT add new gate wrapper modules just to dodge the inventory, and do NOT weaken the test. The guard boundary (LandingGuard construction only inside landing_merge) must be unchanged.
+    Gates: the story_1888 test plus the targeted landing_merge / TASK-HOME-2095 tests; cargo test -p aida-ci-guards --lib; cargo fmt check; make check-ci-fast (run the ratchets for real). Budget ≤25 lines. Untested = FAIL.
+  created_at: 2026-12-05T06:54:46.426464131Z
+  modified_at: 2026-12-05T06:54:46.426464131Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
