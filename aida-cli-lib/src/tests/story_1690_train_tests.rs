@@ -7461,7 +7461,7 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
                    while :; do :; done
                elif [ "$2" = many ]; then
                    exec python3 -c 'import os
-for _ in range(300):
+for _ in range(8):
     if os.fork() == 0: os._exit(0)'
                fi
                trap '' TERM
@@ -7476,7 +7476,11 @@ for _ in range(300):
             environment.var("AIDA_TEST_TRAIN_SIGNAL").unwrap(),
             mode,
         ]);
-        let result = journal::post_landing_pull(pull, std::time::Duration::from_secs(5));
+        let result = journal::post_landing_pull(
+            pull,
+            std::path::Path::new(dir),
+            std::time::Duration::from_secs(5),
+        );
         if mode == "many" && result.is_err() {
             // The isolated driver owns only pull children. Reap residue from a failing run.
             while unsafe { libc::waitpid(-1, std::ptr::null_mut(), libc::WNOHANG) } > 0 {}

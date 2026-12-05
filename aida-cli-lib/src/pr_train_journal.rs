@@ -151,13 +151,14 @@ fn install_signal_checkpoint() -> Result<()> {
 fn interrupt_train(sig: i32) -> ! {
     // Hold this through exit so no pull can spawn after the cleanup.
     let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
-    if let Some(child) = pull.as_mut() {
-        // Hold group ownership through escalation, even if the leader was reaped.
-        // trace:TASK-3717 | ai:codex
-        // SAFETY: the owned child was spawned as its own process group leader.
-        unsafe { libc::killpg(child.id() as libc::pid_t, libc::SIGTERM) };
-        std::thread::sleep(std::time::Duration::from_millis(250));
-        stop_pull(child);
+    if let Some(pull) = pull.as_mut() {
+        let result = pull.signal(libc::SIGTERM).and_then(|()| {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            pull.stop()
+        });
+        if let Err(err) = result {
+            eprintln!("aida pull cleanup: {err:#}");
+        }
     }
     let name = if sig == libc::SIGINT {
         "SIGINT"
@@ -181,65 +182,109 @@ fn interrupt_train(sig: i32) -> ! {
 
 // The train owns one post-landing child. The checkpoint thread must reap it
 // before process::exit, even if interrupted during spawn. trace:BUG-2796 | ai:codex
-static PULL: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
+static PULL: std::sync::Mutex<Option<Pull>> = std::sync::Mutex::new(None);
 
 // trace:TASK-3717 | ai:codex
-fn stop_pull(child: &mut std::process::Child) -> bool {
-    let pgid = child.id() as libc::pid_t;
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    let reap = || {
-        (std::time::Instant::now() < deadline).then(|| {
-            // SAFETY: waitpid only reaps our children in this group.
-            unsafe { libc::waitpid(-pgid, std::ptr::null_mut(), libc::WNOHANG) }
-        })
+struct Pull {
+    child: std::process::Child,
+    leader: Option<aida_core::proc_identity::ProcIdentity>,
+    journal_dir: PathBuf,
+}
+
+impl Pull {
+    // The leader remains waitable until signalling finishes under PULL.
+    // WNOWAIT leaves its PID reserved even when it exits during cleanup.
+    fn exited(&self) -> std::io::Result<bool> {
+        let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+        // SAFETY: waitid writes into info and observes only this child.
+        let flags = libc::WEXITED | libc::WNOHANG | libc::WNOWAIT;
+        if unsafe { libc::waitid(libc::P_PID, self.child.id(), &mut info, flags) } != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(unsafe { info.si_pid() } != 0)
+    }
+
+    fn signal(&self, signal: libc::c_int) -> Result<()> {
+        use aida_core::proc_identity::ProcIdentity;
+        let pgid = self.child.id() as libc::pid_t;
+        if self.leader.is_none() || ProcIdentity::capture_child(&self.child).ok() != self.leader {
+            let message = format!("aida pull group {pgid}: stale journal entry, not signalled");
+            let recorded = (|| -> std::io::Result<()> {
+                let mut note = tempfile::NamedTempFile::new_in(&self.journal_dir)?;
+                writeln!(note, "{message}")?;
+                note.as_file().sync_all()?;
+                note.persist(self.journal_dir.join("pull-cleanup.log"))?;
+                Ok(())
+            })();
+            if let Err(err) = recorded {
+                eprintln!("could not record pull cleanup: {err}");
+            }
+            anyhow::bail!(message);
+        }
+        // SAFETY: the matching, unreaped child pins this process group number.
+        if unsafe { libc::killpg(pgid, signal) } == -1 {
+            let err = std::io::Error::last_os_error();
+            if err.raw_os_error() != Some(libc::ESRCH) {
+                return Err(err.into());
+            }
+        }
+        Ok(())
+    }
+
+    fn stop(&mut self) -> Result<std::process::ExitStatus> {
+        self.signal(libc::SIGKILL)?;
+        let pgid = self.child.id() as libc::pid_t;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while std::time::Instant::now() < deadline {
+            if let Some(status) = self.child.try_wait()? {
+                // SAFETY: waitpid only reaps our children in this group.
+                let reaped = unsafe { libc::waitpid(-pgid, std::ptr::null_mut(), libc::WNOHANG) };
+                if reaped > 0 {
+                    continue;
+                }
+                if reaped == -1
+                    && std::io::Error::last_os_error().raw_os_error() == Some(libc::ECHILD)
+                {
+                    return Ok(status);
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        anyhow::bail!("aida pull group {pgid} still present at cleanup deadline");
+    }
+}
+
+#[test]
+fn pr_train_journal_refuses_reused_pull_group() {
+    use std::os::unix::process::{CommandExt, ExitStatusExt};
+
+    let dir = tempfile::tempdir().unwrap();
+    let child = std::process::Command::new("/bin/sleep")
+        .arg("20")
+        .process_group(0)
+        .spawn()
+        .unwrap();
+    let leader = aida_core::proc_identity::ProcIdentity::capture_child(&child).unwrap();
+    let mut pull = Pull {
+        leader: Some(leader.clone()),
+        child,
+        journal_dir: dir.path().to_path_buf(),
     };
-    let stopped = stop_pull_group(reap, |sig| {
-        // SAFETY: the pull was spawned in its own group. Signal 0 only probes.
-        (unsafe { libc::killpg(pgid, sig) }) == -1
-            && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
-    });
-    if !stopped {
-        eprintln!("aida pull group {pgid} still present at cleanup deadline");
-    }
-    stopped
-}
-
-fn stop_pull_group(
-    mut reap: impl FnMut() -> Option<libc::pid_t>,
-    mut signal: impl FnMut(libc::c_int) -> bool,
-) -> bool {
-    while let Some(reaped) = reap() {
-        if reaped > 0 {
-            continue;
-        }
-        if reaped == 0 {
-            signal(libc::SIGKILL);
-        }
-        if signal(0) {
-            return true;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    // The last reap may have emptied the group just as the deadline elapsed.
-    signal(0) || signal(libc::SIGKILL)
-}
-
-#[test]
-fn pr_train_journal_deadline_kills_even_without_a_zero_wait_result() {
-    for status in [42, -1] {
-        let mut waits = [status].into_iter();
-        assert!(stop_pull_group(|| waits.next(), |sig| sig == libc::SIGKILL));
-    }
-}
-
-#[test]
-fn pr_train_journal_deadline_probes_after_the_last_reap() {
-    let mut waits = [42].into_iter();
-    assert!(stop_pull_group(|| waits.next(), |sig| sig == 0));
+    // Model a former leader with the same numeric PID, on the same boot.
+    pull.leader.as_mut().unwrap().starttime ^= 1;
+    let stale = pull.signal(libc::SIGKILL);
+    let note = std::fs::read_to_string(dir.path().join("pull-cleanup.log"));
+    pull.leader = Some(leader);
+    pull.signal(libc::SIGTERM).unwrap();
+    assert_eq!(pull.child.wait().unwrap().signal(), Some(libc::SIGTERM));
+    let reason = "stale journal entry, not signalled";
+    assert!(stale.unwrap_err().to_string().contains(reason));
+    assert!(note.unwrap().contains(reason));
 }
 
 pub(super) fn post_landing_pull(
     mut cmd: std::process::Command,
+    journal_dir: &Path,
     timeout: std::time::Duration,
 ) -> Result<()> {
     use crate::RetryEtxtbsy;
@@ -262,30 +307,27 @@ pub(super) fn post_landing_pull(
         let set = unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) };
         anyhow::ensure!(set == 0, "cannot enable pull subreaper");
         _subreaper = PullSubreaper;
-        *pull = Some(
-            cmd.process_group(0)
-                .stdin(std::process::Stdio::null())
-                .spawn_retrying_etxtbsy()?,
-        );
+        let child = cmd
+            .process_group(0)
+            .stdin(std::process::Stdio::null())
+            .spawn_retrying_etxtbsy()?;
+        *pull = Some(Pull {
+            leader: aida_core::proc_identity::ProcIdentity::capture_child(&child).ok(),
+            child,
+            journal_dir: journal_dir.to_path_buf(),
+        });
     }
     loop {
         {
             let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
-            let child = pull.as_mut().expect("pull owned until exit");
-            match child.try_wait() {
-                Ok(Some(status)) => {
-                    anyhow::ensure!(stop_pull(child), "aida pull group did not stop");
-                    pull.take();
+            let exited = pull.as_ref().expect("pull owned until exit").exited();
+            if !matches!(exited, Ok(false)) || start.elapsed() >= timeout {
+                let status = pull.take().unwrap().stop()?;
+                if exited? {
                     anyhow::ensure!(status.success(), "aida pull exited with {status}");
                     return Ok(());
                 }
-                Ok(None) if start.elapsed() < timeout => {}
-                result => {
-                    anyhow::ensure!(stop_pull(child), "aida pull group did not stop");
-                    pull.take();
-                    result?;
-                    anyhow::bail!("aida pull timed out after {timeout:?}");
-                }
+                anyhow::bail!("aida pull timed out after {timeout:?}");
             }
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
