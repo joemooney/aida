@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T13:34:31.073868149Z
+modified_at: 2026-12-05T14:05:29.634671185Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -338,6 +338,21 @@ comments:
     - Bound event-stream growth outside drains. The removed Git-diagnostics fallback no longer creates a separate retention obligation.
   created_at: 2026-12-05T13:34:31.073868149Z
   modified_at: 2026-12-05T13:34:31.073868149Z
+  session_id: 01a2466327b9
+- id: 01a24686-b636-7293-bcbe-a56c59441652
+  author: joe
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: cfd57f62c95ef9a2780469f37dde72fb41ad2410, plus native diff 73af726d5100a88e7247cc606463798a006540ac. Inspected the origin/main merge-base diff, the working diff, and the untracked list (empty). The working patch is 41 insertions and 19 deletions.
+
+    AC3: [evidence: behavioral-test] Passed. aida-cli/tests/support/task_3701_store_gc.rs:5 runs db sync from a workspace inside an enclosing checkout with its store below a separate directory. It finds exactly one event in the workspace stream, checks stderr on a refused symlink append, and checks the enclosing checkout and store Git directory for stray output. The original quiet and bounded GC tests also passed. The initial fixture used a sibling store whose reconciliation bookkeeping legitimately created an enclosing .aida directory. Moving the fixture store below the workspace kept that housekeeping within the workspace and still tested a store parent distinct from the selected root.
+
+    Cross-reference and format probes matched the serialized event name, its watch classification, and the corrected monitor fixture. The multiplicity probe confirmed the existing resolver still picks the first usable candidate and carries the root of the config that won, including the main-worktree store fallback. Destination probes checked the enclosing Git checkout, a store parent distinct from the workspace, the symlink refusal, and the single-link regular-file check. The diagnostic is scoped to the selected store, preserves the existing maintenance eligibility checks, and has no Git-metadata write route. Explicit-store diagnostics, JSON read regression coverage, and log retention are documented in the deferral comment.
+
+    Validation passed with 20 store_locate tests, 6 bug_2686 CLI tests, cargo fmt --all -- --check, 48 make check-ci-fast gates on the final patch, and the monitor contract verifier (12 surfaces). Simulated host reconciliation against PR head eb139d8629f6 using the trusted JSON merge driver. Its merged tree differs from that head only by the same 60-line patch. Hosted CI and independent review follow host publication.
+  created_at: 2026-12-05T14:05:29.634671185Z
+  modified_at: 2026-12-05T14:05:29.634671185Z
   session_id: 01a2466327b9
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
