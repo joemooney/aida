@@ -7031,6 +7031,19 @@ pub(crate) fn annotate_fast_gate(
     head: &str,
     marker: &str,
 ) -> Result<()> {
+    update_publication_body(main, pr, branch, head, |body| {
+        Some(fast_gate_body(body, head, marker))
+    })
+}
+
+// trace:BUG-2821 | ai:codex
+pub(crate) fn update_publication_body(
+    main: &Path,
+    pr: u64,
+    branch: &str,
+    head: &str,
+    update: impl FnOnce(&str) -> Option<String>,
+) -> Result<()> {
     let gitlab = resolve_open_change_forge_kind(main) == ForgeKind::GitLab;
     let endpoint = format!("projects/:id/merge_requests/{pr}");
     // Keep the closed forge selection explicit to the launch-site ratchet.
@@ -7081,7 +7094,9 @@ pub(crate) fn annotate_fast_gate(
     let body = value[if gitlab { "description" } else { "body" }]
         .as_str()
         .context("change body unavailable")?;
-    let text = fast_gate_body(body, head, marker);
+    let Some(text) = update(body) else {
+        return Ok(());
+    };
     let file = tempfile::NamedTempFile::new()?;
     std::fs::write(file.path(), &text)?;
     let mut edit = forge_command();
@@ -7375,11 +7390,19 @@ pub(crate) fn pr_state_batch(
     root: &Path,
     timeout: std::time::Duration,
 ) -> Result<Vec<serde_json::Value>> {
+    read_pr_batch(root, timeout, "")
+}
+
+pub(crate) fn read_pr_batch(
+    root: &Path,
+    timeout: std::time::Duration,
+    extra: &str,
+) -> Result<Vec<serde_json::Value>> {
     let (host, project) = pr_state_repository(root)?;
     let mut cmd = Command::new("gh");
     pr_state_pin(&mut cmd, root, &host);
     cmd.args(["pr", "list", "--repo", &format!("{host}/{project}"), "--state", "open", "--limit", "1000", "--json",
-        "number,url,title,state,headRefOid,headRefName,baseRefOid,baseRefName,mergeable,mergeStateStatus,isDraft,labels,statusCheckRollup"]);
+        &format!("number,url,title,state,headRefOid,headRefName,baseRefOid,baseRefName,mergeable,mergeStateStatus,isDraft,labels,statusCheckRollup{extra}")]);
     let out = crate::command_output_with_timeout(cmd, timeout)
         .context("PR state probe failed or timed out")?;
     anyhow::ensure!(
@@ -7397,14 +7420,15 @@ pub(crate) fn pr_state_batch(
 }
 /// Pin the advisory risk comparison to origin's PR at the reviewed head.
 // trace:BUG-2737 | ai:codex
-pub(crate) fn review_risk_pr_base(root: &Path, number: u64, head: &str) -> Option<String> {
-    let (host, project) = pr_state_repository(root).ok()?;
+// `url` is origin read through the admitted checkout (TASK-3874), not ambient Git.
+pub(crate) fn review_risk_pr_base(root: &Path, url: &str, pr: u64, head: &str) -> Option<String> {
+    let (host, project) = pr_state_remote(url).ok()?;
     let mut cmd = forge_read_command(&crate::resolve_gh_binary_for_probe()?);
     pr_state_pin(&mut cmd, root, &host);
     cmd.args([
         "pr",
         "view",
-        &number.to_string(),
+        &pr.to_string(),
         "--repo",
         &format!("{host}/{project}"),
         "--json",
@@ -7428,12 +7452,14 @@ fn pr_state_repository(root: &Path) -> Result<(String, String)> {
     let out = crate::command_output_with_timeout(git, std::time::Duration::from_millis(500))
         .context("repository probe failed or timed out")?;
     anyhow::ensure!(out.status.success(), "cannot resolve PR state repository");
-    let remote = String::from_utf8(out.stdout)?;
-    anyhow::ensure!(detect_forge_kind(remote.trim()) == ForgeKind::GitHub,
+    pr_state_remote(String::from_utf8(out.stdout)?.trim())
+}
+fn pr_state_remote(remote: &str) -> Result<(String, String)> {
+    anyhow::ensure!(detect_forge_kind(remote) == ForgeKind::GitHub,
         "PR state batch collection currently supports GitHub; unsupported forge requires advisor routing");
     Ok((
-        forge_host_of(remote.trim()).context("missing forge host")?,
-        project_path_of(remote.trim()).context("missing forge project")?,
+        forge_host_of(remote).context("missing forge host")?,
+        project_path_of(remote).context("missing forge project")?,
     ))
 }
 fn pr_state_pin(cmd: &mut Command, root: &Path, host: &str) {

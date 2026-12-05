@@ -678,6 +678,8 @@ mode = "policy"
 suggest_threshold = "policy"
 
 [keys.worktree."store.gc"]
+# Both keys are bounded by fixed host ceilings before environment overrides.
+# trace:TASK-3698 | ai:codex
 window_memory_mib = "policy"
 threads = "policy"
 
@@ -988,6 +990,7 @@ kind = "policy"
 smoke_check = "command"
 
 [keys.trusted.landing]
+pr_display_ttl_secs = "policy" # trace:STORY-HOME-889 trace:STORY-2901 | ai:codex
 watch_host = "policy" # trace:TASK-3903 | ai:codex
 
 [keys.trusted.notify]
@@ -1001,6 +1004,8 @@ confirm_bypass = "policy" # can only tighten; malformed means "on"
 "*" = "policy" # review_tuning: [agents.<vendor>.seats.reviewer] model / effort, allowlisted
 
 [keys.trusted.review]
+# trace:TASK-4014 | ai:codex — reviewer prompt guidance from the blocking-class snapshot.
+calibrate_findings = "policy"
 # trace:TASK-3815 | ai:codex — shared trusted reader; optional prompt/report policy.
 implementer_self_review = "policy"
 # trace:STORY-2763 | ai:codex — shared trusted_config reader owns the path site.
@@ -1009,6 +1014,7 @@ freshness_strict_paths = "policy"
 # trace:STORY-2913 | ai:claude — blocking classes and their audit stamp come
 # only from the default branch, so a branch cannot relax its own review.
 blocking_tiers = "policy"
+deferred_findings = "policy" # trace:TASK-4029 | ai:codex
 blocking_tiers_set_by = "policy"
 blocking_tiers_set_at = "policy"
 blocking_tiers_authority = "policy"
