@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-05T04:32:24.101782620Z
+modified_at: 2026-12-05T06:22:49.202183671Z
 req_type: Task
 tags:
 - operator-held
@@ -522,6 +522,15 @@ comments:
   created_at: 2026-12-05T04:32:24.101782620Z
   modified_at: 2026-12-05T04:32:24.101782620Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244df-2645-7670-8753-88f2e3fb786f
+  author: joe
+  content: |
+    FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 1 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.
+    - TASK-3734 (finding-hash:92506441, reviewed 10f00ce): Update the comments at aida-cli-lib/src/gate/unset_mode.rs:216–219 and :572–573. Loading protected paths and withdrawing drain now also apply to explicit modes, including when the project drain default is off.
+  created_at: 2026-12-05T06:22:49.202183671Z
+  modified_at: 2026-12-05T06:22:49.202183671Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
