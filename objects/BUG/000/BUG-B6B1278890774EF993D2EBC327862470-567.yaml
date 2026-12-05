@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-05T01:47:53.381370564Z
+modified_at: 2026-12-05T01:49:00.749088113Z
 req_type: Bug
 tags:
 - strict
@@ -475,6 +475,20 @@ comments:
   modified_at: 2026-12-02T16:11:48.815919573Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a243e4-5df2-7a22-b46f-0a2f6abde50c
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6cd6dbc86e7ea2751729fa7360b3419dd1c1ff62. Reviewed the origin/main merge-base diff from 4bd4ad780c1a8; working diff and untracked inventory are empty. Both diff whitespace checks pass.
+
+    AC1: [evidence: behavioral-test] Open. Existing fixture bug2807_final_step exercises merge and Actions faults. Static inspection confirms untyped required-check and commit API errors (forge.rs:2183, :6202), final metadata and pinned label errors (forge.rs:3405, pr_train_verified.rs:334), and blanket Actions/local JSON retry (pr_train.rs:1244, :4658). Round 6 finding 2 is a design fork: installed gh 2.105.0 can emit generic exit 1, no HTTP code, and no response body for an internal decode failure; gh pr merge also uses generic failure for definitive refusal. I dispute the premise that a classifier can distinguish both with the retained CLI output and the no-prose rule. Pinned reconciliation can settle landing, but cannot determine the failure class.
+
+    AC2: [evidence: behavioral-test] Open. The prior fixture exercises Actions exhaustion and resume. Proof rebuilds still append on retry (pr_train_verified.rs:234), so a near-cap ledger can refuse before the deadline. AC3: [evidence: behavioral-test] Existing truncated Actions recovery case identified in bug2406_train_tests.rs:148; no new test run.
+
+    Deep pass covered HTTP output casing and missing status, truncation versus local ledger corruption, changing Actions head or owner, one versus repeated proof appends, and ambiguity after an issued merge call. Current merge checks retain the lease and head pin, hold and authority rechecks, and post-error reconciliation. A complete fix must preserve those checks and encompass nested member reads. The round is punted to Joe under the binding r4 ruling. No edits or completion claim.
+  created_at: 2026-12-05T01:49:00.749088113Z
+  modified_at: 2026-12-05T01:49:00.749088113Z
+  session_id: 01a243df9cda
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
   author: joe
