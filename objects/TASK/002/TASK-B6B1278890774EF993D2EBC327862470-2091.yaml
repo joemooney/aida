@@ -13,12 +13,12 @@ description: |
   - AC2: a stale marker (dead holder) does not block dispatch.
 
   Size: <=200 changed lines. Vendor: codex (Claude if the codex cyber filter refuses).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:10:34.626033126Z
-modified_at: 2026-12-05T08:25:39.255331327Z
+modified_at: 2026-12-05T09:00:20.647180250Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -213,6 +213,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2456e-d327-7092-a436-ef3d0c91fc40
+  author: aida-session-start
+  timestamp: 2026-12-05T09:00:20.647177078Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main
