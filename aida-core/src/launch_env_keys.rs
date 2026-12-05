@@ -325,6 +325,8 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     // Pull diagnostics are local to the invocation, not forwarded to children.
     // trace:BUG-2589 | ai:codex
     "AIDA_PULL_TIMING",
+    // Invocation-local train check diagnostics. trace:BUG-2813 | ai:codex
+    "AIDA_TRAIN_CHECK_TIMINGS",
     "AIDA_PUNT_REQUEST_FILE",
     "AIDA_PUNT_RESPONSE_FILE",
     "AIDA_PUNT_SIGNAL_FILE",
