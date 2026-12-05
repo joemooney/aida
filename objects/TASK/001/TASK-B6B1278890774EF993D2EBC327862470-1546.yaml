@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T12:03:42.113418279Z
+modified_at: 2026-12-05T13:06:00.248873120Z
 req_type: Task
 tags:
 - advisor
@@ -431,6 +431,13 @@ comments:
   created_at: 2026-12-05T12:03:42.113411387Z
   modified_at: 2026-12-05T12:03:42.113411387Z
   session_id: 01a245ee4a57
+- id: 01a2464f-bb28-7240-8dd0-0f2513ff5924
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 13:05Z), #4769 next round. Keep the branch; merge main in. WAIVED: the AC3 finding (''a new head still carries the FIX-FIRST hold''). Joe''s 12-05 00:00 decision SUPERSEDES AC3''s auto-release with an explicit Rework-marker clearance, so the hold persisting across heads until cleared is the INTENDED behaviour. The reviewer judged against the stale AC3 text, so don''t change that. FIX: (AC1) move the per-head idempotency check INSIDE the place_hold lock, so two concurrent rulings on one head yield exactly one hold, one event and one spec comment, and test it with two racing invocations. (AC2) aida pr train --check must render the fix-first gate, with the ''push the rework as a new head and clear the marker'' remedy, from the PRODUCTION merge-hold ledger record the command writes, not from the cfg(test) sidecar, and must not fall through to the generic merge-hold row. (AC4) delete the cfg(test) train-fix-first.json writer path from the regression tests and drive them through the production ''aida review rule --fix-first'' command. ≤150 lines. Gates: story_1690, story_2824 and review_rule tests, cargo fmt check, make check-ci-fast. Untested = FAIL. Independent review after publish; tell the reviewer AC3 reads per Joe''s decision.'
+  created_at: 2026-12-05T13:06:00.104376815Z
+  modified_at: 2026-12-05T13:06:00.104376815Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
