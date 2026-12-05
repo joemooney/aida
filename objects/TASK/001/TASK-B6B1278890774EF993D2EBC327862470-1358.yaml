@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-05T12:28:18.431563273Z
+modified_at: 2026-12-05T12:39:55.294753116Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -1019,6 +1019,21 @@ comments:
   created_at: 2026-12-05T05:50:31.165670231Z
   modified_at: 2026-12-05T05:50:31.165670231Z
   session_id: 01a244a6cb35
+- id: 01a24638-669b-71d0-9da3-fe47910e5534
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD c2b3d112146d5df8bebe36bde7417fd0126882cf and the pending two-line diff on the existing PR #5145 branch. The launcher checkout already included a merge from main after a6b748219937.
+
+    The advisor's mechanical CI fix adds AIDA_GIT_CREDENTIAL_TOKEN to DROPPED_AIDA_KEYS at aida-core/src/launch_env_keys.rs:271. EnvPolicy admits AIDA keys for forwarding only through the owned or ambient lists and accepts explicit decisions only for owned or fixed build keys. The exact token name appears in neither admission list. Empty or repeated values cannot change that lookup, and the classification adds no authority or transport changes.
+
+    The lane runner executed cargo test --profile agent -p aida-ci-guards --lib with 53 passed, zero failures, and zero filtered out. The failing story_2326_ambient_aida_inputs_have_a_disposition test passed. Make check-ci-fast passed 48 gates. Git diff --check passed.
+
+    The existing advanced-base and resolver logic awaits the independent review specified in the ruling. The shallow-checkout and scratch-disk findings remain deferred.
+  created_at: 2026-12-05T12:39:55.294753116Z
+  modified_at: 2026-12-05T12:39:55.294753116Z
+  session_id: 01a2462ca829
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
