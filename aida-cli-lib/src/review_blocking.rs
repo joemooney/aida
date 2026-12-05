@@ -45,6 +45,8 @@ pub(crate) fn prompt(root: &Path) -> Result<String> {
 // trace:TASK-4014 | ai:codex
 pub(crate) fn launch_prompt(root: &Path, context: impl FnOnce() -> String) -> Result<String> {
     let (effective, config) = policy::effective_with_config(root);
+    let config = config.and_then(|body| toml::from_str::<toml::Value>(&body).ok());
+    let review = config.as_ref().and_then(|config| config.get("review"));
     let mut out = format!(
         "\n## Project review blocking policy\n\nActive blocking classes: {}.\n",
         describe(&effective)
@@ -65,21 +67,26 @@ disposition set to deferred, and a nonempty one-line rationale. No blocking_tier
             .into_iter()
             .filter(|c| !set.contains(c))
             .collect();
+        // trace:TASK-4197 | ai:codex
+        let delivery = if policy::deferred_findings_as_comments(review) {
+            "records each as a comment on the source spec (see `aida show <SPEC> --comments`)"
+        } else {
+            "durably files each as a linked follow-up spec"
+        };
         out.push_str(&format!(
             "\nFindings in a listed class block. Findings only in {} become APPROVE with follow-ups. \
 Record every finding as structured --finding JSON with text, severity and blocking_tier, one of: {}; add a `class` member when a second class applies (a finding blocks when its tier or its class is listed). \
 Use security-authority-bypass for security and authority-bypass findings regardless of priority: it blocks whatever the list says. \
 In gate, sandbox, authority, seat and containment code, test-gap findings still block under ADR-76: use the blocking_tier mutation-kill or untested-path, or give the finding a test-gap class plus a `file` member naming that code. The same class elsewhere (for example reporting or documentation) follows the list. \
 Do not classify an unmet acceptance criterion the change claims as anything but unmet-claimed-ac. Unknown/unclassified findings block. \
-The canonical writer defers eligible findings and durably files each as a linked follow-up before approval; retain every finding, including mixed reviews. Do not manually omit findings or bypass failed follow-up delivery.\n",
+The canonical writer defers eligible findings and {delivery} before approval; retain every finding, including mixed reviews. Do not manually omit findings or bypass failed follow-up delivery.\n",
             if defer.is_empty() { "no class".to_string() } else { defer.join(", ") },
             policy::registry_names().join(", "),
         ));
     }
     // trace:TASK-4014 | ai:codex
-    let calibrate = config
-        .and_then(|body| toml::from_str::<toml::Value>(&body).ok())
-        .and_then(|config| config.get("review")?.get("calibrate_findings")?.as_bool())
+    let calibrate = review
+        .and_then(|review| review.get("calibrate_findings")?.as_bool())
         .unwrap_or(false);
     if calibrate && !effective.fails_closed() {
         let skill = include_str!("../../aida-core/templates/skills/aida-review.md");
