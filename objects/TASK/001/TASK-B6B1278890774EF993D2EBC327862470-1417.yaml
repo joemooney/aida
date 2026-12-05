@@ -11,12 +11,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-05T11:01:52.144671430Z
+modified_at: 2026-12-05T11:24:29.323604838Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -409,6 +409,22 @@ comments:
   modified_at: 2026-12-05T10:18:20.924145351Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a245f1-c931-77d0-b9a3-37ca5993a75f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ee449ab8d5e908bf0b54393bd7dfbdbfad74c3ab and the two uncommitted help files in the native lane. Reviewed the merge-base diff against origin/main and separately checked the round-four working diff and untracked files.
+
+    AC1: [evidence: behavioral-test] TASK-3382 evidence came from the clone lifecycle fixture and the dry-run detection marker fixture, both of which passed in the targeted command. For TASK-3383, the reap summary and CLI help golden tests passed. The help distinguishes an exited attested reviewer with a closed-unmerged change, a private clone with an open PR and a historical merge, and a closed-unmerged PR at the clone's exact tip. See aida-cli-lib/src/agent_launch_args.rs:783 and :834 and aida-cli-lib/src/tests/golden/cli_help_snapshot.txt:16227 and :16279.
+
+    Cross-reference and edge-case probes checked reviewer coverage, mixed open and merged PR history, the exact-tip veto, and the help snapshot's parent command, subcommand and catalog renderings. The edit affects only help text. No authority check, parser, cleanup path or test assertion changed in this round. The review's deferred follow-ups stay outside the round-four scope.
+
+    Formatting and manifest checks exited 0, and make check-ci-fast exited 0 with 48 gates passed. The requested broad cargo command exited 101 with 212 passed and eight failures. Seven regeneration fixtures could not write /var/tmp in the lane. The dead-reviewer reap fixture retained the worktree because mail-writer admission could not read a process executable. The help snapshot and the task-specific fixtures passed within that run. The broad command still requires an environment where those fixtures can execute. Publication is gated on it.
+  created_at: 2026-12-05T11:23:22.921503657Z
+  modified_at: 2026-12-05T11:23:22.921503657Z
+  session_id: 01a245e127fe
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
@@ -540,6 +556,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a245f2-cc2f-75f3-8acd-4e7ef97bd2c1
+  author: dirtlab
+  timestamp: 2026-12-05T11:24:29.615263410Z
+  session_id: 01a245e127fe
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
   branch: main
@@ -547,3 +572,8 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 2d346c27496
   vendor: claude
+attention_reason:
+  category: blocked-dependency
+  detail: 'PR #5094 round 4, finding 1 (session reap and hygiene help) is fixed in the native worktree. The mandatory broad test command exited 101: seven regen fixtures cannot write /var/tmp, and the dead-reviewer reap fixture cannot verify an unreadable mail-writer process. The focused run passed 33 tests, the fast gate passed 48 checks, and formatting and ratchets passed. Host-side validation of the broad command is required before publication. Preserve the uncommitted help and snapshot edits on merge ee449ab8d5.'
+  raised_by: implementer
+  raised_at: 2026-12-05T11:24:29.323604838Z
