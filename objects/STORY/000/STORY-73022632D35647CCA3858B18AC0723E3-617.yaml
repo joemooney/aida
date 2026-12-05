@@ -1,0 +1,32 @@
+id: 01a246c6-d920-7c70-99b3-c64f9c4dc2f4
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-617
+title: 'Review PR-5181: [AI:codex] fix(queue): retain waits on ownership failure (BUG-2646)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a246a3`) for branch `bug-2646-rework-recovery`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5181>
+  - Branch: `bug-2646-rework-recovery` → `integration`
+
+  ## Covers
+
+  - BUG-2646
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5181` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T15:16:06.560528331Z
+modified_at: 2026-12-05T15:16:06.560528331Z
+req_type: Story
+filed_at:
+  code_sha: 094a41507f831c9167998adf88f73565f6e5fd6c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 094a41507f
+  session: 01a246a34a11
