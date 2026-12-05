@@ -783,8 +783,9 @@ pub enum SessionCommand {
     /// The session process must have exited. Implementer worktrees also need
     /// a Done or Completed spec and evidence the branch landed. Private seat
     /// clones need a Done or Completed spec, a merged PR on their branch, and
-    /// commit coverage. A closed-unmerged PR at the clone's exact tip or
-    /// unverified PR history keeps the clone.
+    /// commit coverage. An open PR can coexist with qualifying evidence
+    /// from a historical merge. A closed-unmerged PR at the clone's exact
+    /// tip or unverified PR history keeps the clone.
     ///
     /// An attested reviewer worktree can qualify on a merged or closed PR,
     /// including one closed without merging, if the recorded review head or
@@ -830,7 +831,7 @@ pub enum SessionCommand {
         release_unknown_owner: bool,
     },
 
-    /// One unattended cleanup pass. Reap eligible sessions using the rules in
+    /// One unattended cleanup pass. Reap eligible worktrees and clones per
     /// `session reap --help`, keep protected-checkout leases, prune dead agent
     /// registry rows, and reclaim worktree build caches idle for at least
     /// `--idle-hours`.
