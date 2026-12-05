@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2793.
   Branch: bug-2793-review-prepare-oversize  ·  Commit: b3923d00d7  ·  PR #4864
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-05T22:22:48.724073029Z
+modified_at: 2026-12-05T22:25:52.566450881Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5a772fdf
@@ -90,6 +90,12 @@ comments:
   created_at: 2026-12-05T22:22:48.724068955Z
   modified_at: 2026-12-05T22:22:48.724068955Z
   session_id: 01a248466105
+- id: 01a24850-54b5-7e82-8bcf-271846814e1d
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-05T22:25:53.845412578Z
+  modified_at: 2026-12-05T22:25:53.845412578Z
+  session_id: 01a248466105
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
@@ -136,6 +142,14 @@ history:
   timestamp: 2026-12-05T21:23:36.134098719Z
   session_id: 01a247ec0ebf
   changes: []
+- id: 01a24850-54b5-7e82-8bcf-2702df175e23
+  author: aida-orchestrator
+  timestamp: 2026-12-05T22:25:53.845405854Z
+  session_id: 01a248466105
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: b3923d00d78c15fee71d10f0ddc344ef7e7ba46b
@@ -146,3 +160,28 @@ filed_at:
   vendor: claude
   session: 01a22744075c
   harness_version: 2.1.319 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR #5200 at 24d55f463b2f00486b9bea0ccb3f9f0990c7b31c. TASK-3668 is completing. The generated worksheet had no acceptance section, so the acceptance rows use the three clauses of the advisor ruling on TASK-3668. The 64-addition, 15-deletion merge-base diff and affected call paths were reviewed. The merge base is 61556433ad199ba0eeaafcc64118e01ae8622ff7. Pinned default main is 2a866b9906d5207d2c3cc9a455565c6d79e8c2bb and the PR’s integration base is a2bfcb1d1bf1fbd1cbfcf0ce67e2c9dc02a82fd7 (749 commits ahead of the head). The two changed files at both pinned tips have identical blobs to the merge base. The findings do not depend on any intervening base changes.
+
+    AC1a — “SYMLINK changes count as REVIEWED” — unverified (a committed retarget can pass with zero reviewed files and zero files in the denominator).
+
+    AC1b — “retargeting a symlink must not fail coverage or exit 6” — verified by the link-only committed-range branch in review_prepare.rs:421–453 and 774–780 and the implementer’s recorded exit-0 run for a normal retarget.
+
+    AC1c — “Still surface the old→new target in the report” — unverified (terminal, Markdown and JSON show the pair; HTML and SARIF omit it).
+
+    AC2a — “GITLINK (submodule pointer) changes stay NOT REVIEWED (exit 6) by default” — verified by the gitlink coverage case in review_engine.rs:3596–3635, the CLI’s exit-6 branch, and the recorded gitlink-only run.
+
+    AC2b — “name the submodule and the old..new commit range, and say to review that range in the submodule” — verified by the committed gitlink endpoint lookup, the unreviewed row and message in review_prepare.rs:432–447, 987–989 and 2130–2161, and the implementer’s recorded full-range report.
+
+    AC3 — “‘non_regular: other’ stays NOT REVIEWED” — verified by the core coverage fixture for Other, the CLI type-change fixture at review_prepare.rs:6413–6423, and the implementer’s recorded exit 6 for a symlink-to-regular change.
+
+    TASK-3668 fails AC1a and AC1c. The workspace coverage regression and new untested verification path also block. Retain the classification and trace follow-ups alongside those blockers.
+
+    CI: FULL run 47571117936 succeeded at the exact head. Earlier FAST run 47570872624 failed on task3682_forge_call_tracks_launch_and_live_thread_scopes at task_3684_forge_caller_tests.rs:193 (expected 5, got 4). That test is unchanged by this PR. The FAST aggregate reflects the same failure. Source and existing evidence only.
+  recovery_hint: address the review findings, move TASK-3668 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T22:25:52.566450881Z
