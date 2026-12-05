@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4022",
+  "publishes": [
+    {
+      "at": "2026-12-05T22:13:40.351714559Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T19:03:04.058828870Z",
+      "spec": "TASK-4022",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "33 changes are open and the limit is 10; TASK-4022 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T22:13:36.965915723Z",
+      "spec": "TASK-4022",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2a866b9906d5207d2c3cc9a455565c6d79e8c2bb",
+        "pr": 5197,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
