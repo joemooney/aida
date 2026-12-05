@@ -197,10 +197,15 @@ fn an_unreadable_ref_range_is_unstable() {
 #[test]
 fn a_dirty_store_is_a_typed_error_whatever_the_status_config() {
     let (s, _) = store();
+    let file = std::fs::File::open(s.path().join("objects/TASK/000/TASK-1.yaml")).unwrap();
+    assert!(file.set_modified(std::time::SystemTime::UNIX_EPOCH).is_ok());
+    let index = s.path().join(".git/index");
+    let before = std::fs::read(&index).unwrap();
     s.git(&["config", "status.showUntrackedFiles", "no"]);
     s.git(&["config", "core.quotePath", "true"]);
     std::fs::write(s.path().join("objects/untracked é.yaml"), "x\n").unwrap();
     let err = store_snapshot(s.path()).unwrap_err();
+    assert_eq!(std::fs::read(&index).unwrap(), before);
     assert!(err.is::<StoreDirty>(), "{err:#}");
     assert!(format!("{err:#}").contains("uncommitted evidence"));
 }

@@ -194,3 +194,23 @@ fn bug_2629_lost_binding_still_names_the_change() {
         "{candidates:?}"
     );
 }
+
+// trace:TASK-3683 | ai:codex
+#[test]
+fn task_3683_rework_finds_pr_when_candidate_discovery_refuses() {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    let spec = GateSpec::with_key(TARGET, None);
+    let mut rec = record("request_changes", &ts(0));
+    rec.insert("mode".into(), project::PHASE3_MODE.into());
+    let event = event::verdict_event(&root, ChangeKey::pr(1), &rec, Some(&spec));
+    store::append_one(&root, event).unwrap();
+    assert_eq!(project::spec_change_keys(&root, TARGET).unwrap(), ["PR-1"]);
+    let bindings = ledger_dir(&root).join("bindings").join(TARGET);
+    std::fs::remove_dir_all(&bindings).unwrap();
+    std::fs::write(bindings, "invalid binding directory").unwrap();
+    std::fs::remove_file(ledger_dir(&root).join(format!("by-spec/{TARGET}.json"))).unwrap();
+    assert_eq!(project::spec_change_keys(&root, TARGET), None);
+    let review = crate::queue_cmd::resolve_rework_review(&root, TARGET, TARGET, None).unwrap();
+    assert!(review.findings().is_some_and(|s| s.contains("(PR #1)")));
+}

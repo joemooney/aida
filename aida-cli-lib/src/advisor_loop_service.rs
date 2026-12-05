@@ -3982,7 +3982,14 @@ fn skipped_summary(report: &PassReport) -> String {
     report
         .skipped
         .iter()
-        .map(|(category, keys)| format!("; {} {category} ({})", keys.len(), keys.join(", ")))
+        .map(|(category, keys)| {
+            let entries = keys
+                .iter()
+                .map(|key| key.split(['\r', '\n']).next().unwrap_or_default().trim_end()) // trace:TASK-3720 | ai:codex
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("; {} {category} ({entries})", keys.len())
+        })
         .collect()
 }
 

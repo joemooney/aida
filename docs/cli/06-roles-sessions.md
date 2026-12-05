@@ -984,6 +984,11 @@ Publication failures retain the seat for recovery.
 This host step replaces the advisor's manual auto-publish workaround.
 <!-- trace:STORY-2475 | ai:codex -->
 
+## Writing a review preparation report
+
+For `aida review prepare --write`, an explicit file extension takes precedence over `--format`. Use `.json` for JSON or another extension for Markdown. The dedicated `--json` flag forces JSON.
+`aida review prepare --commit HEAD --format json --write out.md` writes Markdown.
+
 ## Declaring acceptance scope for a Refs-only review
 <!-- trace:BUG-2683 | ai:codex -->
 
@@ -1930,7 +1935,15 @@ and the applicable carry-over proof event.
 <!-- trace:TASK-3814 | ai:codex -->
 <!-- trace:STORY-2913 | ai:claude -->
 `[review] blocking_tiers` names the finding classes that block a merge.
-Findings outside the list are approved and filed as linked follow-up specs.
+Findings outside the list are deferred for follow-up.
+
+<!-- trace:TASK-4029 | ai:codex -->
+`[review] deferred_findings` in the trusted default branch's `.aida/config.toml`
+sets where tier-policy deferrals go. `"spec"` (the default) creates a linked
+draft follow-up spec for each finding. `"comment"` adds one comment per finding
+to the source spec. Retries deduplicate by finding hash on the source, including
+previously filed linked follow-ups. Without blocking tiers, explicit deferrals
+use source comments in `"comment"` mode and the findings sweep in `"spec"` mode.
 
 ```toml
 [review]
@@ -2008,8 +2021,8 @@ and the merged class is the one that blocks this finding under the active list,
 its tier and `file` included, and is kept in the record. Neither channel can
 turn a blocking class into a deferral.
 
-The writer retains every finding, sets dispositions, and files each deferred
-finding as a Draft task with a References link to the source spec. The source
+The writer retains findings, sets dispositions, and either files linked Draft
+tasks (`spec` with tiers) or adds source comments (`comment`). The source
 spec resolves by identity, so a review recorded under its agreed ID, its native
 ID or its UUID files to the same spec, and repeated recording through any of
 those aliases deduplicates follow-ups under the store writer lock. A P2-only review
