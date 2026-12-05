@@ -891,6 +891,7 @@ fn task3923_a_fix_first_head_is_refused_even_when_named() {
 fn task3923_fix_first_after_train_admission_refuses_both_live_gates() {
     let mut checks = FakeChecks::new();
     let admitted = gate_member_with(&mut checks, "main", 4702).unwrap();
+    checks.mandate_active = true;
     let train = train_of("main", std::slice::from_ref(&admitted));
     let mut entry = journal::Entry::new(train, "train/testing".into());
     entry.change_id = Some(901);

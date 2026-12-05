@@ -1228,8 +1228,11 @@ fn task3923_fix_first_ruling_on_an_approved_head_is_reported_with_its_cause() {
     );
     c.meta.head_sha = "b".repeat(40);
     c.pin = Some(c.meta.head_sha.clone());
-    assert_eq!(checked(&mut c).gate, Some("fix-first"));
+    c.mandate_active = true;
     use crate::gate::merge_hold_core as hold;
+    let refusal = hold::refusal_hold(41, "PR-41", "changes-requested", c.pin.clone(), None);
+    hold::place_hold(c.root.path(), &refusal).unwrap();
+    assert_eq!(checked(&mut c).gate, Some("fix-first"));
     let record = hold::read_hold_record(c.root.path(), 41).unwrap();
     hold::release_hold_by(c.root.path(), &record, "operator:test", None).unwrap();
     assert!(checked(&mut c).eligible);

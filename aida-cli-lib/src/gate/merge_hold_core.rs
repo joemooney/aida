@@ -315,6 +315,14 @@ impl VerdictRef {
 }
 
 impl MergeHoldRecord {
+    // trace:TASK-3923 | ai:codex
+    pub(crate) fn fix_first_detail(&self) -> Option<&str> {
+        std::iter::once((self.reason_kind, &self.detail))
+            .chain(self.absorbed.iter().map(|a| (a.reason_kind, &a.detail)))
+            .find(|(kind, detail)| is_fix_first(*kind, detail))
+            .map(|(_, detail)| detail.as_str())
+    }
+
     /// BUG-1532 criterion 5: the hold kinds `aida pr ship` reads as a
     /// REVIEWER REFUSAL — typed rework, or an untyped legacy marker (unknown
     /// is not permission). A refusal is released only by a fresh verdict at
@@ -535,9 +543,20 @@ pub(crate) fn compose_with_existing(project_root: &Path, incoming: &MergeHoldRec
     compose_holds(&existing, incoming)
 }
 
+fn is_fix_first(kind: HoldReasonKind, detail: &str) -> bool {
+    kind == HoldReasonKind::Rework && detail.starts_with(crate::review_rule::FIX_FIRST_PREFIX)
+}
+
 /// Pure precedence policy for two hold records.
 // trace:BUG-1691 | ai:codex
 pub(crate) fn compose_holds(existing: &MergeHoldRecord, incoming: &MergeHoldRecord) -> Composed {
+    if incoming.reason_kind == HoldReasonKind::Rework
+        && incoming.verdict_ref.is_none()
+        && !is_fix_first(incoming.reason_kind, &incoming.detail)
+        && existing.fix_first_detail().is_some()
+    {
+        return Composed::Preserved(existing.clone());
+    }
     if existing.reason_kind == incoming.reason_kind {
         let mut out = incoming.clone();
         let mut carried = existing.absorbed.clone();
@@ -827,7 +846,7 @@ pub(crate) fn unrecorded_marker_removals(project_root: &Path) -> Vec<u64> {
 /// the exact fail-open class this whole marker exists to prevent.
 pub(crate) fn read_hold(project_root: &Path, pr: u64) -> Option<String> {
     read_hold_record(project_root, pr)
-        .map(|record| record.detail)
+        .map(|r| r.fix_first_detail().unwrap_or(&r.detail).to_owned())
         .or_else(|| {
             unrecorded_marker_removals(project_root)
                 .contains(&pr)
@@ -1819,6 +1838,12 @@ fn place_hold_context(
 fn place_hold_replacing(project_root: &Path, record: &MergeHoldRecord) -> std::io::Result<()> {
     // trace:TASK-1951 trace:TASK-1757 | ai:claude
     with_hold_lock(project_root, record.pr, || {
+        if read_hold_record(project_root, record.pr).is_some_and(|r| r.fix_first_detail().is_some())
+        {
+            return Err(std::io::Error::other(
+                "clear the FIX-FIRST hold before replacing it",
+            ));
+        }
         append_hold(project_root, record, true, false)
     })?
 }

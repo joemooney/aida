@@ -1535,6 +1535,7 @@ pub(crate) enum HoldFacts {
     /// cover treats the PR as held-and-released rather than never held.
     // trace:BUG-2214 | ai:claude
     ClearedByHuman,
+    FixFirst,
     Marker {
         kind: crate::gate::merge_hold_core::HoldReasonKind,
         legacy: bool,
@@ -1547,6 +1548,7 @@ impl HoldFacts {
         reason: Option<&str>,
     ) -> Self {
         match record {
+            Some(r) if r.fix_first_detail().is_some() => Self::FixFirst,
             Some(r) => Self::Marker {
                 kind: r.reason_kind,
                 legacy: r.legacy,
@@ -1839,7 +1841,8 @@ pub(crate) fn rework_release_decision(
         HoldFacts::Marker {
             kind: crate::gate::merge_hold_core::HoldReasonKind::Rework,
             legacy: false,
-        } => {}
+        }
+        | HoldFacts::FixFirst => {}
         HoldFacts::Marker { kind, legacy } => {
             return Err(MandateRefusal::HoldNotReleasable {
                 kind: format!(
@@ -1942,6 +1945,11 @@ fn hold_cover<'a>(c: &ShipCheck<'a>) -> std::result::Result<&'a Mandate, Mandate
         // rules — still runs below and in `ship_decision`.
         // trace:BUG-2214 | ai:claude
         HoldFacts::ClearedByHuman => {}
+        HoldFacts::FixFirst => {
+            return Err(MandateRefusal::HoldNotReleasable {
+                kind: "FIX-FIRST (requires explicit Rework-marker clearance)".into(),
+            })
+        }
         HoldFacts::Marker { legacy: true, .. } => {
             return Err(MandateRefusal::HoldNotReleasable {
                 kind: "untyped legacy".into(),
