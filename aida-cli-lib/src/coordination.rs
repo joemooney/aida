@@ -1744,6 +1744,141 @@ pub(crate) fn release_stale_foreign_claim(
     Ok(true)
 }
 
+// trace:BUG-2814 | ai:codex
+pub(crate) fn release_host(
+    store: &Path,
+    args: &[String],
+    yes: bool,
+    allowed: Option<&toml::Value>,
+) -> Result<()> {
+    use aida_core::git_ops as git;
+    let [host, reason] = args else {
+        anyhow::bail!("host and reason required")
+    };
+    let local = sysinfo::System::host_name().context("cannot identify current host")?;
+    let host = host.strip_suffix('.').unwrap_or(host);
+    let same_host = |a: &str, b: &str| {
+        a.trim_end_matches('.')
+            .eq_ignore_ascii_case(b.trim_end_matches('.'))
+    };
+    anyhow::ensure!(
+        host.len() <= 253
+            && host.split('.').all(|label| {
+                let bytes = label.as_bytes();
+                bytes.len() <= 63
+                    && bytes.first().is_some_and(u8::is_ascii_alphanumeric)
+                    && bytes.last().is_some_and(u8::is_ascii_alphanumeric)
+                    && bytes
+                        .iter()
+                        .all(|b| b.is_ascii_alphanumeric() || *b == b'-')
+            }),
+        "invalid hostname"
+    );
+    anyhow::ensure!(!reason.trim().is_empty(), "reason required");
+    anyhow::ensure!(!local.is_empty(), "unknown current host");
+    let is_local = same_host(&local, host) || same_host(&hostname(), host);
+    anyhow::ensure!(!is_local, "current host: use session end");
+    if let Some(value) = allowed {
+        let hosts: Vec<String> = value.clone().try_into()?;
+        anyhow::ensure!(
+            hosts.iter().any(|h| same_host(h, &local)),
+            "{local} is excluded by agents.pickup_hosts"
+        );
+        anyhow::ensure!(
+            !hosts.iter().any(|h| same_host(h, host)),
+            "{host} is protected by agents.pickup_hosts"
+        );
+    }
+    anyhow::ensure!(
+        store.join(".git").try_exists()? && git::has_remote(store, "origin"),
+        "shared Git store required"
+    );
+    let release = |branch: &str| -> Result<Option<String>> {
+        if yes {
+            let dirty = git::has_changes_checked(store)?;
+            anyhow::ensure!(!dirty, "store checkout must be clean");
+            git::pull_rebase(store, "origin", branch)?;
+            anyhow::ensure!(
+                git::remote_branch_head_sha_checked(store, "origin", branch)?
+                    == Some(git::head_sha(store)?),
+                "store differs from origin after refresh; reconcile unpublished store commits"
+            );
+        }
+        let now = Utc::now();
+        let mut claims = Vec::new();
+        let dir = leases_dir(store);
+        let expected = store.canonicalize()?.join(LEASES_SUBDIR);
+        anyhow::ensure!(dir.canonicalize()? == expected, "redirected leases");
+        for entry in std::fs::read_dir(dir)? {
+            let path = entry?.path();
+            if path.extension().is_none_or(|ext| ext != "toml") {
+                continue;
+            }
+            let raw = aida_core::seat_clone_detect::read_regular_file_result(&path)?;
+            let claim: Claim = toml::from_str(&raw)?;
+            if !same_host(&claim.host, host) {
+                continue;
+            }
+            let age = claim
+                .heartbeat_age_secs(now)
+                .context("unreadable lease heartbeat")?;
+            let stale = age > claim.ttl_secs;
+            anyhow::ensure!(stale, "fresh heartbeat on {host} for {:?}", claim.scope);
+            if !claim.review_verb && !claim.process_backed {
+                let rel = format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&claim.scope));
+                anyhow::ensure!(path == store.join(&rel), "claim scope mismatch at {path:?}");
+                claims.push((rel, claim.scope, raw));
+            }
+        }
+        if !yes || claims.is_empty() {
+            eprintln!("Would release {} lease(s) on {host}.", claims.len());
+            for (_, scope, _) in &claims {
+                eprintln!("  {scope:?}");
+            }
+            return Ok(None);
+        }
+        let paths: Vec<_> = claims.iter().map(|(rel, _, _)| rel.as_str()).collect();
+        let actor = crate::kernel::current_user_id(None);
+        let message = format!(
+            "Release leases on {host:?}\n\nActor: {actor:?}\nReason: {reason:?}\nClaims: {paths:?}"
+        );
+        let mut removed = 0;
+        let result = (|| {
+            for path in &paths {
+                std::fs::remove_file(store.join(path))?;
+                removed += 1;
+            }
+            aida_core::git_ops::commit_paths(store, &message, &paths)
+        })();
+        if let Err(error) = result {
+            for (rel, _, raw) in &claims[..removed] {
+                std::fs::write(store.join(rel), raw).context("restore after failed release")?;
+            }
+            return Err(error);
+        }
+        Ok(Some(git::head_sha(store)?))
+    };
+    if !yes {
+        return release("").map(drop);
+    }
+    let branch = git::current_branch(store)?;
+    if let Some(sha) = aida_core::db::with_store_write_lock(store, || release(&branch))? {
+        eprintln!("Release committed locally as {sha}; syncing store.");
+        let published = git::push_exact(store, "origin", &sha, &branch).and_then(|pushed| {
+            anyhow::ensure!(pushed, "store push rejected");
+            Ok(())
+        });
+        if let Err(error) = published {
+            let rollback = aida_core::db::with_store_write_lock(store, || {
+                anyhow::ensure!(!git::has_changes_checked(store)?, "store checkout changed");
+                git::rollback_commit_if_head_matches(store, &sha)
+            });
+            return Err(error.context(format!("release {sha} rollback: {rollback:?}")));
+        }
+    }
+    Ok(())
+}
+
 /// List the cross-clone lease claims currently recorded on the store. Returns
 /// an empty vec when the registry tree doesn't exist (no claims yet).
 /// Surfaced by `aida session leases`. trace:STORY-637 | ai:claude
@@ -3431,6 +3566,7 @@ mod tests {
 
     #[test]
     fn bug2586_old_remote_and_dead_creator_remain_unknown() {
+        use aida_core::git_ops as git;
         let dir = tempfile::tempdir().unwrap();
         let store = bug2586_store(dir.path());
         let mut holder = session_claim("foreign", "remote", u32::MAX, "2000-01-01T00:00:00Z");
@@ -3446,7 +3582,56 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(err.contains("host=remote"), "{err}");
-        assert_eq!(read_claim(&path), Some(holder));
+        assert_eq!(read_claim(&path), Some(holder.clone()));
+        // trace:BUG-2814 | ai:codex
+        let args = ["REMOTE.".into(), "retire work host".into()];
+        let before = git::head_sha(&store).unwrap();
+        release_host(&store, &args, false, None).unwrap();
+        assert_eq!(git::head_sha(&store).unwrap(), before);
+        assert_eq!(read_claim(&path), Some(holder.clone()));
+        let local = sysinfo::System::host_name().unwrap();
+        let local_args = [local.clone(), args[1].clone()];
+        let mut local_holder = holder.clone();
+        local_holder.host = local.clone();
+        local_holder.scope = "BUG-3".into();
+        let local_path = claim_path(&store, &local_holder.scope);
+        std::fs::write(&local_path, toml::to_string(&local_holder).unwrap()).unwrap();
+        git::add(&store, &[LEASES_SUBDIR]).unwrap();
+        git::commit(&store, "expired lease on current host").unwrap();
+        assert!(git::push(&store, "origin", &branch).unwrap());
+        let error = release_host(&store, &local_args, true, None).unwrap_err();
+        assert_eq!(error.to_string(), "current host: use session end");
+        assert_eq!(read_claim(&local_path), Some(local_holder));
+
+        let allowed = toml::Value::try_from([local, holder.host.clone()]).unwrap();
+        let error = release_host(&store, &args, true, Some(&allowed)).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "REMOTE is protected by agents.pickup_hosts"
+        );
+        assert_eq!(read_claim(&path), Some(holder.clone()));
+
+        let fresh = claim_path(&store, "BUG-2");
+        holder.scope = "BUG-2".into();
+        holder.heartbeat_at = Utc::now().to_rfc3339();
+        std::fs::write(&fresh, toml::to_string(&holder).unwrap()).unwrap();
+        git::add(&store, &[LEASES_SUBDIR]).unwrap();
+        git::commit(&store, "fresh heartbeat on same host").unwrap();
+        assert!(git::push(&store, "origin", &branch).unwrap());
+        let error = release_host(&store, &args, true, None).unwrap_err();
+        assert_eq!(error.to_string(), "fresh heartbeat on REMOTE for \"BUG-2\"");
+        assert_eq!(read_claim(&fresh), Some(holder.clone()));
+        assert!(path.exists());
+        holder.heartbeat_at = "2000-01-01T00:00:00Z".into();
+        std::fs::write(&fresh, toml::to_string(&holder).unwrap()).unwrap();
+        git::add(&store, &[LEASES_SUBDIR]).unwrap();
+        git::commit(&store, "heartbeat expired").unwrap();
+        assert!(git::push(&store, "origin", &branch).unwrap());
+        release_host(&store, &args, true, None).unwrap();
+        assert!(!path.exists() && !fresh.exists());
+        let remote = git::remote_branch_head_sha(&store, "origin", &branch);
+        assert_eq!(remote, Some(git::head_sha(&store).unwrap()));
+        acquire_claim(&store, "BUG-2586", dir.path(), "codex", false, false).unwrap();
     }
 
     // A bound claim records its exact lease. Without positive death evidence

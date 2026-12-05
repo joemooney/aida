@@ -419,6 +419,10 @@ pub enum SessionCommand {
         #[clap(value_parser = crate::spec_arg::spec_id)]
         id: Option<String>,
 
+        /// Preview stale foreign implementer lease releases. Apply with --yes at a terminal.
+        // trace:BUG-2814 | ai:codex
+        #[clap(long, num_args = 2, value_names = ["HOST", "REASON"], conflicts_with_all = ["id", "spec", "branch", "purge_cc", "wait_ci", "watch_ci", "skip_ci", "return_to_pool", "remove", "include_in_use", "discard_unpushed"])]
+        release_host: Option<Vec<String>>,
         /// Resolve the lease by spec ID. Errors when zero or multiple
         /// leases own the spec; in the multi-match case lists them so
         /// you can disambiguate with the lease id.
@@ -567,7 +571,7 @@ pub enum SessionCommand {
         /// or (for a process-backed claim on this host) holding a pid whose
         /// identity no longer matches. Prints scope + reason per release and
         /// never touches a claim it reports live, so there is no `--force`.
-        /// This is the only supported way to clear one: `aida session end
+        /// This is one supported way to clear one: `aida session end
         /// --spec` cannot reach a foreign claim (it has no local lease) and
         /// `aida session reap` requires the spec Done + the branch merged +
         /// the process exited, so the alternative is deleting
