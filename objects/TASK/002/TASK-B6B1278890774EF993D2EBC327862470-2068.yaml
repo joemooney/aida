@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T19:43:33.991061563Z
+modified_at: 2026-12-05T20:05:45.797075743Z
 req_type: Task
 tags:
 - strict
@@ -361,9 +361,9 @@ comments:
 
     Probe findings and fixes. The fixture uses matching numerical PR IDs at discovery and in the store, double-quoted forge configuration, and the exact UTC diagnostic. It checks mixed held and eligible candidates in one pass. The older staged-release assertion still checks committed evidence. The recorder is test-only and thread-local in an isolated child. The delta changes no production authority path.
 
-    Validation. Cargo formatting, git diff --check, and all 48 FAST gates passed. The targeted promotion module ran one test and passed (j20261205T192809093-2-0). Two earlier attempts timed out on the stale build overlay. A separate launcher snapshot forces the production handler to omit the hold store (j20261205T194205962-6-0). Its result is pending, and the worktree contains the restored production gate.
+    Validation. Cargo formatting, git diff --check, and all 48 FAST gates passed. The targeted promotion test passed on the original (j20261205T192809093-2-0) and restored (j20261205T194449205-2-0) source. A separate launcher snapshot forced the production handler to omit the hold store (j20261205T194205962-6-0). It failed at pr_train_promotion.rs:219 because PRs [41, 42] reached admission instead of [42]. The worktree has the restored production gate, and the launcher recorded its passing receipt last. Two earlier test attempts timed out during compilation on the stale build overlay.
   created_at: 2026-12-05T19:23:08.869648864Z
-  modified_at: 2026-12-05T19:43:33.991061383Z
+  modified_at: 2026-12-05T20:05:45.797075642Z
   session_id: 01a2478549a2
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
@@ -554,6 +554,11 @@ history:
 - id: 01a247bc-6ffe-7df0-b964-82c1a60bdd17
   author: joe
   timestamp: 2026-12-05T19:44:21.502217799Z
+  session_id: 01a2478549a2
+  changes: []
+- id: 01a247d1-24bb-7180-81a7-785c433d080f
+  author: joe
+  timestamp: 2026-12-05T20:06:58.491330741Z
   session_id: 01a2478549a2
   changes: []
 execution_mode: drive
