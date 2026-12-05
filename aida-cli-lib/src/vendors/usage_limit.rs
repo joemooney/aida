@@ -84,23 +84,30 @@ fn resolve_reset(rest: &str, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
     years.filter_map(at).find(|t| *t > now)
 }
 
-/// Record the usage-limit outage of a run that failed without a PR, so later
+/// Record the usage-limit outage of a run that failed without a new PR head, so later
 /// launches on its vendor are refused until the reset, and describe it for
 /// the lane's failure message. A success, punt or hold records none.
 pub(crate) fn note_failed_run(
     main: &std::path::Path,
     vendor: HeadlessVendor,
     log: &std::path::Path,
+    lane: &str,
     success: bool,
     outcome: &crate::standalone_implementer::Outcome,
+    stale_pr: bool,
 ) -> Option<String> {
-    if success || !matches!(outcome, crate::standalone_implementer::Outcome::NoPr) {
+    use crate::standalone_implementer::Outcome;
+    if success
+        || !(matches!(outcome, Outcome::NoPr)
+            || stale_pr && matches!(outcome, Outcome::PrOpened { .. }))
+    {
         return None;
     }
-    let outage = detect_log(vendor, log)?;
+    let mut outage = detect_log(vendor, log)?;
+    outage.lane = Some(lane.to_owned());
     let failed = match crate::vendor_outage::record(main, &outage) {
         Ok(()) => String::new(),
         Err(e) => format!("; could not record it: {e:#}"),
     };
-    Some(format!("agent usage limit: {}{failed}", outage.describe()))
+    Some(format!("{}{failed}", outage.exit_note()))
 }
