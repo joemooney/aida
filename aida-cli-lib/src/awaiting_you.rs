@@ -2010,13 +2010,16 @@ impl AwaitingReport {
         // trace:BUG-695 | ai:claude
         let _ = writeln!(out, "view: awaiting");
         let _ = writeln!(out, "awaiting: {}", self.total());
-        if !self.completion_withheld.is_empty() {
-            let _ = writeln!(
-                out,
-                "completion_withheld: {}",
-                self.completion_withheld.join(", ")
-            );
-        }
+        // trace:TASK-HOME-2092 | ai:codex
+        let _ = writeln!(
+            out,
+            "{}",
+            crate::toon::table(
+                "completion_withheld",
+                &[crate::toon::FieldDef::new("spec", String::clone)],
+                &self.completion_withheld
+            )
+        );
         let _ = writeln!(out, "findings: {}", self.findings_total);
         let _ = writeln!(out, "mail_unread: {}", self.mail.unread);
         let _ = writeln!(out, "mail_urgent: {}", self.mail.urgent);
