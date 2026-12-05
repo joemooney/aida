@@ -18,8 +18,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T09:59:20.465489157Z
+modified_at: 2026-12-05T10:58:44.263116534Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:028c00aa
+- deferred-comment:finding-hash:a873b8f4
+- deferred-comment:finding-hash:f180b15c
 relationships:
 - rel_type: Child
   target_id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
@@ -193,6 +197,45 @@ comments:
   created_at: 2026-12-05T09:59:20.465485938Z
   modified_at: 2026-12-05T09:59:20.465485938Z
   session_id: 01a2457cfb02
+- id: 01a245da-2131-74b0-86ac-8f0d0eb63790
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f180b15c
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2090
+    Reviewed sha: 9be9e343c457be81d36f913511eb4d0248fb8f75
+
+    Heads with no AIDA publication receipt report 'age unknown' on every doctor run, whatever the threshold. Examples are update-branch or integration-merge heads, and pushes made when the spec was not Approved/Planned/In Progress, because done_after_push_flip writes the receipt only on that status flip (publication_completion.rs:172-189). A head pushed one minute ago therefore warns immediately. This PR's own head 9be9e343c45 (an 'Merge origin/integration' commit with no receipt) is such a case. This follows the advisor ruling (prefer 'age unknown' over silence), but a follow-up could use the GitHub head-ref/committed timeline event as a second push-time source so these heads get a real age.
+  created_at: 2026-12-05T10:57:32.977527018Z
+  modified_at: 2026-12-05T10:57:32.977527018Z
+  session_id: 01a245d5810d
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245da-a784-7202-bbd3-47d986983a80
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a873b8f4
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2090
+    Reviewed sha: 9be9e343c457be81d36f913511eb4d0248fb8f75
+
+    reviewer_ends (stalled_reviews.rs:111-141) uses a non-blocking try_lock_shared. If a host writer holds the ownership lock exclusively at that moment, or a .pending.json batch is retained, the error is cached in the OnceCell and every no-verdict PR in that run is reported 'age unknown: ...'. The result is loud and transient, not silent. A short bounded retry, like OwnershipStore::read_lock's LOCK_TIMEOUT loop, would reduce the noise. The shared lock is also held for the rest of the scan loop.
+  created_at: 2026-12-05T10:58:07.364410910Z
+  modified_at: 2026-12-05T10:58:07.364410910Z
+  session_id: 01a245d5810d
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245db-37a7-73f0-928a-fafa7e1bb0e4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:028c00aa
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2090
+    Reviewed sha: 9be9e343c457be81d36f913511eb4d0248fb8f75
+
+    Test gap (doctor reporting code, not gate): AC2 suppression by a live review marker that covers the head (the marker branch in uncovered_age, stalled_reviews.rs:175-186) is untested. So are the two cases on either side of it: a verdict at an older SHA still reports the head, and a rework lane covers the spec on the no-verdict path. The fixture exercises suppression only by a PR-N lease and by a verdict at the head.
+  created_at: 2026-12-05T10:58:44.263112873Z
+  modified_at: 2026-12-05T10:58:44.263112873Z
+  session_id: 01a245d5810d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24464-73f9-7f60-9a92-b3bc867f5886
   author: joe
