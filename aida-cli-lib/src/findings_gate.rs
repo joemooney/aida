@@ -2081,13 +2081,24 @@ pub(crate) fn try_emit_nonblocking_findings_on_completion(
     emit_verdict_findings(project_root, store_path, spec_id, sha, pr_hint, &verdict)
 }
 
+// trace:TASK-4029 | ai:codex
+pub(crate) enum FindingsDelivery<'a> {
+    Resolve(&'a str),
+    Collected((bool, bool)),
+}
+impl<'a> From<&'a str> for FindingsDelivery<'a> {
+    fn from(sha: &'a str) -> Self {
+        Self::Resolve(sha)
+    }
+}
+
 // trace:STORY-2698 | ai:codex
 /// Explicit verdict input also supports approval-time delivery before publication.
-pub(crate) fn emit_verdict_findings(
+pub(crate) fn emit_verdict_findings<'a>(
     project_root: &std::path::Path,
     store_path: &std::path::Path,
     spec_id: &str,
-    sha: &str,
+    delivery: impl Into<FindingsDelivery<'a>>,
     pr_hint: Option<u64>,
     verdict: &crate::gate::review_verdict::RecordedVerdict,
 ) -> anyhow::Result<usize> {
@@ -2106,6 +2117,13 @@ pub(crate) fn emit_verdict_findings(
 
     let spec_upper = spec_id.trim().to_ascii_uppercase();
     let carried_from_tag = format!("carried-from:{spec_upper}");
+    let (sha, (tier_policy, comment)) = match delivery.into() {
+        FindingsDelivery::Resolve(sha) => (
+            sha,
+            crate::gate::kernel_deps::review_blocking::findings_delivery(project_root),
+        ),
+        FindingsDelivery::Collected(policy) => ("", policy),
+    };
 
     // Resolve the PR the review happened against, when not already known —
     // same lookup `emit_spec_completed` uses (commit-subject trailer off the
@@ -2136,8 +2154,8 @@ pub(crate) fn emit_verdict_findings(
     };
     let reviewed_sha = verdict.reviewed_sha.clone().unwrap_or_default();
 
-    // trace:TASK-3814 | ai:codex
-    let individual = crate::gate::kernel_deps::review_blocking::enabled(project_root)?;
+    const COMMENT_PREFIX: &str = "## Deferred review finding — ";
+    const COMMENT_HASH_PREFIX: &str = "deferred-comment:";
     let mut missing_parent = false;
     let mut filed = 0usize;
     let mut sweep_id = None;
@@ -2146,9 +2164,9 @@ pub(crate) fn emit_verdict_findings(
         // (UUID, native spec_id or agreed id, via the store's unambiguous
         // resolver), never by a label search, so an agreed-ID review files its
         // follow-ups and a retry through any alias deduplicates against them.
-        let parent = if individual {
+        let parent = if tier_policy || comment {
             match store.resolve_unambiguous_index(spec_id.trim()) {
-                Ok(Some(index)) => Some(store.requirements[index].id),
+                Ok(Some(index)) => Some(index),
                 // The early return above guarantees something would be filed.
                 Ok(None) | Err(_) => {
                     missing_parent = true;
@@ -2156,7 +2174,7 @@ pub(crate) fn emit_verdict_findings(
                 }
             }
         } else {
-            None
+            store.resolve_unambiguous_index(spec_id.trim()).ok().flatten()
         };
         // Retain legacy per-source hashes, but use paired keys on sweeps so
         // hashes from different source specs cannot form false matches.
@@ -2181,7 +2199,13 @@ pub(crate) fn emit_verdict_findings(
             .collect();
         // trace:TASK-3814 | ai:claude — follow-ups already linked to this
         // source's UUID deduplicate whichever alias filed them.
-        if let Some(parent) = parent {
+        if let Some(index) = parent {
+            let source = &store.requirements[index];
+            let parent_id = source.id;
+            // Keep the dedup key independently of editable comment text.
+            already_filed.extend(source.tags.iter().filter_map(|tag| {
+                tag.strip_prefix(COMMENT_HASH_PREFIX).map(str::to_owned)
+            }));
             already_filed.extend(
                 store
                     .requirements
@@ -2189,7 +2213,7 @@ pub(crate) fn emit_verdict_findings(
                     .filter(|r| {
                         !r.tags.contains("kind:finding-sweep")
                             && r.relationships.iter().any(|rel| {
-                                rel.target_id == parent
+                                rel.target_id == parent_id
                                     && rel.rel_type == aida_core::RelationshipType::References
                             })
                     })
@@ -2205,10 +2229,25 @@ pub(crate) fn emit_verdict_findings(
         if to_file.is_empty() {
             return;
         }
-        // Tier-policy follow-ups are separate specs, each linked to its source.
+        // Tier-policy follow-ups are recorded on or linked to their source.
         // Selection and hash deduplication remain under the same writer lock.
         // trace:TASK-3814 | ai:codex
-        if let Some(parent) = parent {
+        if let Some(index) = parent.filter(|_| tier_policy || comment) {
+            let source = &mut store.requirements[index];
+            if comment {
+                for (text, hash_tag) in to_file {
+                    source.add_comment(aida_core::Comment::new(
+                        get_default_author(),
+                        format!(
+                            "{COMMENT_PREFIX}{hash_tag}\n\n{review_tag}\nReviewed sha: {reviewed_sha}\n\n{text}"
+                        ),
+                    ));
+                    source.tags.insert(format!("{COMMENT_HASH_PREFIX}{hash_tag}"));
+                    filed += 1;
+                }
+                return;
+            }
+            let parent = source.id;
             for (text, hash_tag) in to_file {
                 let title = format!(
                     "Review follow-up: {}",

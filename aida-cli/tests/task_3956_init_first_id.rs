@@ -231,6 +231,37 @@ fn non_tty_init_scaffold_reminder_clears_after_commit() {
 }
 
 #[test]
+// trace:TASK-3979 | ai:codex
+fn init_scaffold_check_explains_escaped_display_paths() {
+    let (_tmp, repo, home) = fresh_project(false);
+    let dir = repo.join(".claude/hooks");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("aida-ordinary.sh"), "").unwrap();
+    let action = || {
+        let out = aida(&repo, &home)
+            .args(["doctor", "check", "uncommitted-scaffold", "--format=human"])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .find_map(|line| line.trim_start().strip_prefix("→ "))
+            .expect("doctor action line")
+            .to_owned()
+    };
+    let guide = "Review these paths in the primary checkout. See docs/getting-started.md for setup guidance.";
+    let ordinary = ".claude/hooks/aida-ordinary.sh (pending scaffolding)";
+    assert_eq!(action(), format!("{guide} {ordinary}"));
+    std::fs::write(dir.join("aida-odd\x1b\n`.sh"), "").unwrap();
+    assert_eq!(
+        action(),
+        format!(
+            r"{guide} Some paths are escaped for display, so no copyable command is provided. .claude/hooks/aida-odd\u{{1b}}\n\x60.sh (pending scaffolding), {ordinary}"
+        )
+    );
+}
+
+#[test]
 fn init_scaffold_check_ignores_git_overrides_from_a_linked_worktree() {
     let (_tmp, repo, home) = fresh_project(false);
     let (_other, alternate, _) = fresh_project(false);
