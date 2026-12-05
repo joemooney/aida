@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2447b-bfce-7e80-8cdf-99af57f06703
+  position: -1841000
+  added_by: role:implementer
+  note: '#5149 r2 CR: pure-git retarget guard refuses non-main default branches; untested'
+  added_at: 2026-12-05T08:37:05.369190920Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24473-7df6-7c40-bb4a-e1d8abf484e8
   position: -1840000
   added_by: role:implementer
@@ -18,13 +25,6 @@
   added_by: role:implementer
   note: '#5153 round-1 changes requested: AC1 age source, red Ratchet set, revert of the shared LeaseReader read-only switch'
   added_at: 2026-12-05T08:04:03.688746077Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2447b-bfce-7e80-8cdf-99af57f06703
-  position: -1836000
-  added_by: role:implementer
-  note: '#5149 FAST red: frozen orchestrator inventory (3 new outside paths)'
-  added_at: 2026-12-05T06:58:22.217578010Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20f8d-b0b7-7760-be7e-1e451d7a6430
