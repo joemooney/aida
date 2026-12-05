@@ -39,11 +39,15 @@ if args[:2] == ['pr', 'checks']:
     else: print('Build pending')
     sys.exit(0)
 if args[:2] == ['pr', 'list']:
+    if case == 'bad_metadata':
+        print('7\thttps://github.com/test/repo/pull/7\ttopic\tmain'); sys.exit(0)
     if case == 'fork':
         print('43\tfixture\tchild\trelease-prep' if '--base' in args else '\n'.join(f'{n}\tfixture\tbranch-{n}\tmain' for n in range(1, 31))); sys.exit(0)
     print('[]' if '--base' in args else json.dumps([{'number':7, 'url':'https://github.com/test/repo/pull/7', 'headRefName':'topic', 'baseRefName':'main', 'title':'Fixture'}]))
 elif args[:2] == ['pr', 'view']:
     fields = args[args.index('--json')+1] if '--json' in args else ''
+    if case == 'bad_metadata' and fields.startswith('number,state,url,'):
+        sys.exit('numbered lookup failed')
     if case == 'fork' and fields.startswith('number,state,url,'):
         print(json.dumps(dict(number=42, url='https://github.com/test/repo/pull/42', state='OPEN', headRefName='release-prep', baseRefName='main', isCrossRepository=True))); sys.exit(0)
     if fields == 'state,mergeable,reviewDecision,headRefOid':
@@ -60,7 +64,7 @@ else: print('{}')
 def check(binary):
     cases = {'conflict':22, 'approval':23, 'corpus':23, 'definition':24,
              'hold':25, 'marker':25, 'definition_override':24, 'timeout':21, 'registration':21, 'red':20, 'postflight':23}
-    for case, expected in {**cases, 'fork': 1}.items():
+    for case, expected in {**cases, 'fork': 1, 'bad_metadata': 1}.items():
         with temp_project('ship-preflight-') as temp:
             root = Path(temp)
             home = root / 'home'
@@ -133,14 +137,19 @@ def check(binary):
             started = time.monotonic()
             flags = ['--override-stale-check'] if case == 'definition_override' else []
             result = subprocess.run([str(binary), 'pr', 'ship', '42' if case == 'fork' else '7', '--no-trailer-check', '--no-pull',
-                                     '--no-cleanup', '--wait', '1', *flags], cwd=root, env=env,
+                                     *([] if case == 'bad_metadata' else ['--no-cleanup']), '--wait', '1', *flags], cwd=root, env=env,
                                     text=True, capture_output=True, timeout=12)
             elapsed = time.monotonic() - started
             calls = [json.loads(line) for line in (root/'calls').read_text().splitlines()]
             assert result.returncode == expected, (case, result.returncode, result.stdout, result.stderr, calls)
             if case == 'fork':
-                assert 'PR-42 is from a fork' in result.stderr and not any(c[:2] == ['pr','edit'] for c in calls), calls
+                assert 'PR-42 is from a fork' in result.stdout and not any(c[:2] == ['pr','edit'] for c in calls), (result.stdout, result.stderr, calls)
                 assert git('--git-dir', str(remote), 'rev-parse', 'refs/heads/release-prep') == env['SHIP_HEAD']
+            if case == 'bad_metadata':
+                assert 'PR-7 metadata unavailable or invalid' in result.stdout, (result.stdout, result.stderr)
+                assert [c[:3] for c in calls] == [['--version'], ['pr', 'view', '7']], calls
+                assert 'step 5:' not in result.stderr, result.stderr
+                assert git('--git-dir', str(remote), 'rev-parse', 'refs/heads/topic') == env['SHIP_HEAD']
             if case == 'corpus':
                 assert 'retained round has no recorded_by provenance' in result.stdout + result.stderr, result.stdout
             assert not any(c[:2] == ['pr','merge'] for c in calls), calls

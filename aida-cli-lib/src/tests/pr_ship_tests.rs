@@ -108,8 +108,9 @@ esac
     assert_eq!(change.branch, "task-42-work");
     assert_eq!(change.base, "main");
     assert_eq!(change.url, "https://example.test/pull/31");
-    assert!(open_change_by_number(root, 32).is_none());
-    assert!(open_change_by_number(root, 33).is_none());
+    let closed = open_change_by_number(root, 32).unwrap().unwrap();
+    assert_eq!(closed.branch, "closed");
+    assert!(open_change_by_number(root, 33).unwrap().is_err());
 }
 
 // BUG-1953: step 5 looks the lease up on `ship_branch`, so it must fall

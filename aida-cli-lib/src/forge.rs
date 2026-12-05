@@ -1266,7 +1266,7 @@ pub trait Forge {
     /// `gh pr list` / `glab mr list` / local branches.
     fn list_changes(&self, filter: ChangeFilter) -> Result<Vec<ChangeRef>>;
 
-    /// Best-effort lookup of an open change by its forge-native number.
+    /// Look up an open change by number. GitHub also returns verified non-open metadata.
     // trace:TASK-3886.AC2 | ai:codex
     fn open_change_by_number(&self, number: u64) -> Option<Result<ChangeRef>> {
         self.list_changes(ChangeFilter {
@@ -3789,7 +3789,8 @@ impl Forge for GitHubForge {
             return None;
         }
         let pr: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
-        if pr["number"].as_u64()? != number || pr["state"].as_str()? != "OPEN" {
+        let id = pr["number"].as_u64()?;
+        if id != number || !matches!(pr["state"].as_str()?, "OPEN" | "CLOSED" | "MERGED") {
             return None;
         }
         if pr["isCrossRepository"].as_bool() != Some(false) {
@@ -3799,7 +3800,8 @@ impl Forge for GitHubForge {
         }
         let branch = pr["headRefName"].as_str()?;
         let base = pr["baseRefName"].as_str()?;
-        if branch.is_empty() || base.is_empty() {
+        let valid = |s: &str| !s.is_empty() && s.bytes().all(|b| b > b' ' && b != 127);
+        if ![branch, base, pr["url"].as_str()?].into_iter().all(valid) {
             return None;
         }
         Some(Ok(ChangeRef {
