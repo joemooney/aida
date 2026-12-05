@@ -1,0 +1,22 @@
+id: 01a24835-e1a7-7d90-8acb-fa4eeed064a0
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2110
+title: '#4870 extras E7: asymmetric challenger disproof, cross-batch evidence, ≤8 challenger chunking'
+description: 'Source commit de92bfae631 (~745 lines; split as needed). AC1: the challenger must DISPROVE a finding to drop it, using cross-batch evidence. AC2: challenger requests are chunked at ≤8 findings each. Tests for both. Salvage: origin salvage/task-3972-4870-de92bfae. Port the commit onto a FRESH branch from main, adapting to current main; ≤250 changed lines (split further and note the split if the port exceeds 250). Tests with fake vendor runners only (no network). Keep changes inside the review modules. User-facing help/docs updated if behaviour is visible.'
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T21:57:00.455400623Z
+modified_at: 2026-12-05T21:57:00.455400623Z
+req_type: Task
+tags:
+- review-adoption
+filed_at:
+  code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2ce8f42c1b9
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
