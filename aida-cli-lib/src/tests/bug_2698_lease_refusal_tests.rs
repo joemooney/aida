@@ -77,8 +77,13 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         .iter()
         .filter(|(_, lease, _)| lease.branch == "bug-2698")
         .collect();
-    let message =
-        crate::queue_cmd::canonical_branch_lease_refusal(tmp.path(), "bug-2698", &blockers);
+    let message = crate::queue_cmd::canonical_branch_lease_refusal(
+        tmp.path(),
+        "bug-2698",
+        &blockers,
+        None,
+        None,
+    );
 
     assert!(
         message.starts_with("canonical branch `bug-2698` still has 7 leases"),
@@ -114,6 +119,14 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
     assert!(!message.contains("cccccccccccc"), "{message}");
     assert_eq!(message.matches("aida session end").count(), 0, "{message}");
     assert_eq!(message.matches("release_task").count(), 2, "{message}");
+    let mut mismatch = message
+        .lines()
+        .skip_while(|line| !line.starts_with("  - session lease eeeeeeeeeeee (BUG-2698), file "));
+    assert!(mismatch.next().unwrap().ends_with("/mcp-claim.x.toml"));
+    assert_eq!(
+        mismatch.nth(1),
+        Some("    next: inspect the session lease file")
+    );
 }
 
 #[test]
@@ -124,8 +137,13 @@ fn bug_2698_refusal_uses_singular_for_one_lease() {
         .iter()
         .filter(|(_, lease, _)| lease.id == "aaaaaaaaaaaa")
         .collect();
-    let message =
-        crate::queue_cmd::canonical_branch_lease_refusal(tmp.path(), "bug-2698", &blockers);
+    let message = crate::queue_cmd::canonical_branch_lease_refusal(
+        tmp.path(),
+        "bug-2698",
+        &blockers,
+        None,
+        None,
+    );
     assert!(
         message.starts_with("canonical branch `bug-2698` still has a lease;"),
         "{message}"
@@ -149,7 +167,8 @@ fn bug_2698_session_end_suggestion_requires_verified_own_lease() {
         "worktree_path = \"nonexistent-bug-2698\"",
         &format!("worktree_path = {:?}", root.canonicalize().unwrap()),
     );
-    std::fs::write(&path, &raw).unwrap();
+    let session = format!("{raw}mcp_claim = false # explicit session\n");
+    std::fs::write(&path, &session).unwrap();
     let scan = |file: &std::path::Path| {
         list_leases_strict_all_with_paths(root, "bug-2698")
             .unwrap()
@@ -161,9 +180,22 @@ fn bug_2698_session_end_suggestion_requires_verified_own_lease() {
     let suggest = |evidence: &crate::leases::LeaseRefusalEvidence| {
         own_session_end_suggestion(root, evidence, Some(id), Some(&nested))
     };
+    let refusal = |evidence: &crate::leases::LeaseRefusalEvidence| {
+        crate::queue_cmd::canonical_branch_lease_refusal(
+            root,
+            "bug-2698",
+            &[evidence],
+            Some(id),
+            Some(&nested),
+        )
+    };
     assert_eq!(
         suggest(&evidence).as_deref(),
         Some("aida session end aaaaaaaaaaaa")
+    );
+    assert_eq!(
+        refusal(&evidence).lines().last(),
+        Some("    next: aida session end aaaaaaaaaaaa")
     );
     assert!(own_session_end_suggestion(root, &evidence, None, Some(&nested)).is_none());
     assert!(own_session_end_suggestion(root, &evidence, Some(id), root.parent()).is_none());
@@ -174,20 +206,33 @@ fn bug_2698_session_end_suggestion_requires_verified_own_lease() {
     );
     std::fs::remove_dir(nested.join(".git")).unwrap();
 
-    let renamed = path.with_file_name("eeeeeeeeeeee.toml");
+    let renamed = path.with_file_name("mcp-claim.x.toml");
     std::fs::write(&renamed, raw.replace("bug-2698", "other-branch")).unwrap();
     assert!(
         suggest(&evidence).is_none(),
         "duplicate id on another branch"
     );
     std::fs::rename(&path, &renamed).unwrap();
-    assert!(suggest(&scan(&renamed)).is_none(), "filename/id mismatch");
+    let mismatch = scan(&renamed);
+    assert!(suggest(&mismatch).is_none(), "filename/id mismatch");
+    let message = refusal(&mismatch);
+    assert!(
+        message.contains("session lease aaaaaaaaaaaa (BUG-2698)"),
+        "{message}"
+    );
+    assert_eq!(
+        message.lines().last(),
+        Some("    next: inspect the session lease file")
+    );
 
     let target = root.join("lease-target");
     std::fs::rename(&renamed, &target).unwrap();
     std::os::unix::fs::symlink(&target, &path).unwrap();
     assert!(suggest(&scan(&path)).is_none(), "symlinked lease");
     std::fs::remove_file(&path).unwrap();
+    let oversized = format!("{session}# {}\n", "x".repeat(1024 * 1024));
+    std::fs::write(&path, oversized).unwrap();
+    assert!(suggest(&evidence).is_none(), "oversized replacement lease");
     std::fs::write(&path, raw + "mcp_claim = true\n").unwrap();
     assert!(
         suggest(&evidence).is_none(),
@@ -204,9 +249,17 @@ fn task_3678_claim_refusal_suggests_only_mcp_release() {
         .iter()
         .filter(|(path, _, _)| *path == claim)
         .collect();
-    let message =
-        crate::queue_cmd::canonical_branch_lease_refusal(tmp.path(), "bug-2698", &blockers);
-    assert!(message.contains(r#"next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#));
+    let message = crate::queue_cmd::canonical_branch_lease_refusal(
+        tmp.path(),
+        "bug-2698",
+        &blockers,
+        None,
+        None,
+    );
+    assert_eq!(
+        message.lines().last(),
+        Some(r#"    next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#)
+    );
     assert!(!message.contains("aida session end"), "{message}");
 }
 
@@ -231,8 +284,13 @@ fn bug_2698_refusal_keeps_scanned_kind_without_opening_replacement() {
     let watch = unsafe { libc::inotify_add_watch(fd, name.as_ptr(), libc::IN_OPEN) };
     assert!(watch >= 0, "{}", std::io::Error::last_os_error());
 
-    let message =
-        crate::queue_cmd::canonical_branch_lease_refusal(tmp.path(), "bug-2698", &[blocker]);
+    let message = crate::queue_cmd::canonical_branch_lease_refusal(
+        tmp.path(),
+        "bug-2698",
+        &[blocker],
+        None,
+        None,
+    );
     assert!(
         message.contains("MCP claim lease aaaaaaaaaaaa"),
         "{message}"

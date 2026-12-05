@@ -429,22 +429,21 @@ pub(crate) fn own_session_end_suggestion(
         return None;
     }
     let end_root = crate::session_end::resolve_session_end_root(&invocation_root);
-    if end_root != root.canonicalize().ok()?
-        || crate::session_end::find_lease_by_id_prefix(&lease.id, &list_leases(&end_root))
-            .ok()
-            .as_ref()
-            != Some(lease)
-    {
+    if end_root != root.canonicalize().ok()? {
         return None;
     }
-    // Recheck the one possible own-session file without following symlinks.
-    let raw = read_lease_text(path, LEASE_REFUSAL_KIND_LIMIT, libc::O_NOFOLLOW).ok()?;
-    let name = path.file_name()?.to_str()?;
-    if lease_refusal_kind(name, &raw) != LeaseRefusalKind::Session
-        || toml::from_str::<SessionLease>(&raw).ok().as_ref() != Some(lease)
-    {
+    // Check for competing selectors using session end's inventory rules. Read
+    // the candidate separately so a replacement never gets an unbounded read.
+    let end_path = lease_path(&end_root, &lease.id);
+    let mut leases = list_leases_except(&end_root, Some(&end_path));
+    let raw = read_lease_text(&end_path, LEASE_REFUSAL_KIND_LIMIT, libc::O_NOFOLLOW).ok()?;
+    let name = end_path.file_name()?.to_str()?;
+    let current: SessionLease = toml::from_str(&raw).ok()?;
+    if lease_refusal_kind(name, &raw) != LeaseRefusalKind::Session || &current != lease {
         return None;
     }
+    leases.push(current);
+    crate::session_end::find_lease_by_id_prefix(&lease.id, &leases).ok()?;
     Some(format!("aida session end {}", lease.id))
 }
 
@@ -889,6 +888,14 @@ pub(crate) fn worktree_occupant<'a>(
 }
 
 pub(crate) fn list_leases(project_root: &std::path::Path) -> Vec<SessionLease> {
+    list_leases_except(project_root, None)
+}
+
+// trace:TASK-3680 | ai:codex
+fn list_leases_except(
+    project_root: &std::path::Path,
+    excluded: Option<&std::path::Path>,
+) -> Vec<SessionLease> {
     let dir = leases_dir(project_root);
     if !dir.exists() {
         return Vec::new();
@@ -899,7 +906,8 @@ pub(crate) fn list_leases(project_root: &std::path::Path) -> Vec<SessionLease> {
             let p = entry.path();
             let file_name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             // trace:BUG-1814 | ai:antigravity
-            if !file_name.ends_with(".toml")
+            if excluded == Some(p.as_path())
+                || !file_name.ends_with(".toml")
                 || file_name.ends_with(".manifest.toml")
                 || file_name.ends_with(".activity.toml")
             {

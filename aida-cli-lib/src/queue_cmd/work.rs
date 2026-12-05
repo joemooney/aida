@@ -1002,11 +1002,20 @@ pub(crate) fn canonical_resume_branch(
         .iter()
         .filter(|(_, lease, _)| lease.branch == branch)
         .collect();
-    anyhow::ensure!(
-        blockers.is_empty(),
-        "{}",
-        canonical_branch_lease_refusal(root, &branch, &blockers)
-    );
+    if !blockers.is_empty() {
+        let environment = aida_core::exec_context::Environment::capture();
+        let cwd = std::env::current_dir().ok();
+        anyhow::bail!(
+            "{}",
+            canonical_branch_lease_refusal(
+                root,
+                &branch,
+                &blockers,
+                environment.var("AIDA_SESSION_ID").ok(),
+                cwd.as_deref(),
+            )
+        );
+    }
     Ok(Some(branch))
 }
 
@@ -1017,6 +1026,8 @@ pub(crate) fn canonical_branch_lease_refusal(
     root: &std::path::Path,
     branch: &str,
     blockers: &[&crate::leases::LeaseRefusalEvidence],
+    caller_id: Option<&str>,
+    cwd: Option<&std::path::Path>,
 ) -> String {
     use crate::leases::LeaseRefusalKind;
 
@@ -1027,9 +1038,6 @@ pub(crate) fn canonical_branch_lease_refusal(
     let mut out = format!(
         "canonical branch `{branch}` still has {count}; see the lease details and next steps below:"
     );
-    let environment = aida_core::exec_context::Environment::capture();
-    let caller_id = environment.var("AIDA_SESSION_ID").ok();
-    let cwd = std::env::current_dir().ok();
     for evidence in blockers {
         let (path, lease, kind) = evidence;
         let pid = lease
@@ -1059,13 +1067,8 @@ pub(crate) fn canonical_branch_lease_refusal(
             ),
             LeaseRefusalKind::Session => (
                 "session",
-                crate::leases::own_session_end_suggestion(
-                    root,
-                    evidence,
-                    caller_id,
-                    cwd.as_deref(),
-                )
-                .unwrap_or_else(|| "inspect the session lease file".to_string()),
+                crate::leases::own_session_end_suggestion(root, evidence, caller_id, cwd)
+                    .unwrap_or_else(|| "inspect the session lease file".to_string()),
             ),
             LeaseRefusalKind::Unknown => (
                 "unknown kind of",
