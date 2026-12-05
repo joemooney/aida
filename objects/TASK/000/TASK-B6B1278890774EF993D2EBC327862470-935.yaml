@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-07T10:46:16.888539142Z
-modified_at: 2026-12-03T23:38:15.720846960Z
+modified_at: 2026-12-05T10:32:03.989895441Z
 req_type: Task
 tags:
 - operator-held
@@ -524,6 +524,13 @@ comments:
   modified_at: 2026-12-03T23:37:48.187122214Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a245c3-5ec2-7f81-9ce1-02f06f6e4b9c
+  author: joe
+  content: 'PR #4988 CLOSED 2026-12-05 per the advisor ruling: superseded by Joe''s 12-03 one-state-change redesign. The branch is retained as a reference.'
+  created_at: 2026-12-05T10:32:03.989895441Z
+  modified_at: 2026-12-05T10:32:03.989895441Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1b59d-e453-77c2-9141-8b9b3f4b1fba
   author: joe
