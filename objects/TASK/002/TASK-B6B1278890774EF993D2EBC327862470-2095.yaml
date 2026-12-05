@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-05T06:57:47.728738018Z
+modified_at: 2026-12-05T07:24:14.662550970Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -68,6 +68,21 @@ comments:
   modified_at: 2026-12-05T06:57:42.711826993Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24516-d82a-74a0-8c1c-d6b1af70e43f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 69b095e0830e8b595fae29f18e1c3c140c6ee6cc, the origin/main merge-base diff, and the pending native worktree diff. No untracked additions were present.
+
+    Inventory fixup: [evidence: behavioral-test] aida-cli-lib/src/gate/orchestrator_leaves.rs:25 and :37 lists the three exact outside paths already named at aida-cli-lib/src/gate/landing_merge.rs:178, :213 and :219. Neither gate/mod.rs nor gate/dispatch_deps.rs re-exports them. The frozen-inventory test passed, including the exact path comparison and duplicate/stale detection. Each entry names one symbol, with no glob or new alias. The array is test-only and adds no runtime authority grant or bypass. The companion every_gate_module_class_refuses_new_outside_reach test passed. The six-line fixup changes no land/guard code or test assertions.
+
+    AC1: [evidence: behavioral-test] The existing branch routes all five caller variants to the shared guard, with the recording-forge boundary regression at aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:289. That regression was outside this round's required filter. AC2: deferred. The retryable Unavailable handling, Positive hold taxonomy and persistent diagnostics fall outside the advisor's mechanical-only brief. The publication is a partial slice. Independent review and D4 operator merge still apply.
+
+    Validation in order: targeted cargo test exited 0 with 189 passed, 0 failed, including gate_orchestrators_reach_outside_only_through_their_frozen_inventory. cargo fmt --all -- --check exited 0 with no output. make check-ci-fast exited 0 with 48 fast-tier gates passed. Both diff whitespace checks passed.
+  created_at: 2026-12-05T07:24:14.662550970Z
+  modified_at: 2026-12-05T07:24:14.662550970Z
+  session_id: 01a245098388
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
