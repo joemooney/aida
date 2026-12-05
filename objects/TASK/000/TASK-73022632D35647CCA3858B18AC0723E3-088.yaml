@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-05T20:36:49.531009215Z
+modified_at: 2026-12-05T21:08:04.853362114Z
 req_type: Task
 tags:
 - from-implementer:BUG-2793
@@ -28,6 +28,24 @@ comments:
   modified_at: 2026-12-05T19:28:56.212533820Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24809-16e7-7573-9829-609cb98ae3a9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 61556433ad199ba0eeaafcc64118e01ae8622ff7. Reviewed origin/main...HEAD, the uncommitted HEAD diff, and the untracked inventory. The lane started at origin/main. Both touched files match the local origin/integration ref at the patch base.
+
+    - AC1: [evidence: behavioral-test] A modified symlink stays out of the uncovered set in aida-core/src/review_engine.rs:218 and :3597. The preparation path reads old and new targets from the committed trees and allows a symlink-only scope to pass coverage in aida-cli-lib/src/review_prepare.rs:421. The installed binary reproduced the original exit 6 with the same symlink retarget fixture.
+    - AC2: [evidence: behavioral-test] A gitlink remains uncovered in the BUG-2793 regression. The CLI prepares the full old..new pointer range at aida-cli-lib/src/review_prepare.rs:421. A Git plumbing fixture resolved both pointer SHAs successfully with neither submodule commit present in the parent repo.
+    - AC3: [evidence: behavioral-test] The BUG-2793 coverage test includes a non_regular:other entry and checks coverage failure. The t3869 non-regular entry test exercises a symlink-to-regular type change classified as Other.
+
+    Cross-reference and format probes checked exact reason labels, raw Git path arguments, and escaped multiline link targets. The coverage fixture covers a mixed inventory, and the existing CLI tests exercise all-unreviewed scopes. Full-file scans keep the existing refusal for symlinks because the scan has no comparison endpoints. The preparation code bounds link-blob reads and propagates Git read failures, so unreadable targets cannot turn a range into a pass. No independent reviewer verdict was recorded.
+
+    Validation so far: the targeted BUG-2793 run executed five tests with zero failures. The t3869 run executed one test with zero failures. Formatting, git diff --check, the 343-test ratchet manifest check, and all 48 fast gates passed. The rebuilt-CLI smoke test and the repeat of the core filter after the scan adjustment are still in the lane runner.
+  created_at: 2026-12-05T21:08:04.853362114Z
+  modified_at: 2026-12-05T21:08:04.853362114Z
+  session_id: 01a247ec0ebf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
