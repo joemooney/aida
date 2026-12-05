@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T15:43:25.507608602Z
+modified_at: 2026-12-05T16:21:16.707994132Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -456,6 +456,22 @@ comments:
   modified_at: 2026-12-05T15:12:16.311157093Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24702-83cb-7db0-bc89-7692d4c6d83f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 89f85e1556cba686611272e09c8c4251ca7c3afc, with the 60-line native working-tree patch. Reviewed the origin/main merge-base diff and the pending edits. The pinned origin/integration tip is already merged.
+
+    AC3: [evidence: behavioral-test] The passing task_3701_store_gc::bug_2686_gc_low_memory_sync_records_debug_event fixture verifies one JSONL skip record for both a nested store and store_path = "", exactly one stderr diagnostic for a refused symlink, and successful db sync when that diagnostic targets /dev/full. Evidence is in aida-cli/tests/support/task_3701_store_gc.rs:21 and :51.
+
+    The adversarial pass checked the configured-store and explicit selections, empty TOML value, event name and record count, and the two failing output paths. The option in aida-cli-lib/src/store_sync.rs:113 keeps the configured root as selection provenance. The writer still refuses symlinks and the fallback at aida-cli-lib/src/events.rs:1271 discards the stderr I/O result. Explicit-selection diagnostics, machine-readable fixture coverage, and retention remain the advisor's deferrals.
+
+    Writer-lock integration 53 passed. BUG-2686 filter 6 passed. Formatting passed. Ratchet selection matched 343 tests. FAST source gate exited 0 with 48 gates passed. The library run had 691 passes and 4 failures. The same filters run serially had 692 passes, 3 failures, and 1 pre-existing ignored test. The file-descriptor test passed in isolation and on the full serial retry. The three remaining failures are lane effects in unchanged paths: the test snapshot is read-only for scratch_store_guard_accepts_only_temp_and_target, the lane leaves SIGINT ignored for a_successful_init_restores_the_callers_traps, and the frozen source omits .git for bug_2381_unpinned_store_discovery_never_starts_in_the_workspace_checkout. Hosted CI and independently dispatched review remain pending publication.
+  created_at: 2026-12-05T16:21:16.707994132Z
+  modified_at: 2026-12-05T16:21:16.707994132Z
+  session_id: 01a246e5a243
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
