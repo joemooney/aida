@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-05T18:08:28.512592189Z
+modified_at: 2026-12-05T18:16:12.536690840Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -458,6 +458,12 @@ comments:
   modified_at: 2026-12-05T18:08:28.512592189Z
   session_id: 01a2472e8908
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2476b-bbf8-7be1-95a8-ff75529596cf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3895-mandate-dead-sweep` at head `706f62927016abc8500f4f33b7a2fc46b5b61296`.'
+  created_at: 2026-12-05T18:16:12.536684264Z
+  modified_at: 2026-12-05T18:16:12.536684264Z
+  session_id: 01a2472e8908
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
