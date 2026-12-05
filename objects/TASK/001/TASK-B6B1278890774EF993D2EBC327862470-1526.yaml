@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-03T16:07:48.301431911Z
+modified_at: 2026-12-05T10:27:17.775977117Z
 req_type: Task
 tags:
 - admission
@@ -511,6 +511,13 @@ comments:
   modified_at: 2026-12-03T16:07:48.301431911Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a245be-6df4-7ba2-8a1d-fbee76386e90
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 10:30Z), restating the 12-03 FINAL-round ruling for #4768. Keep the branch; merge main in. v1_record_valid fails CLOSED on every field: any missing, unparseable or out-of-range field makes the record invalid, and admission is withheld. Add one table test row per field. ≤100 lines beyond the merge. Independent review happens AFTER publish, by the advisor; never inside the seat. Gates: targeted tests for the touched module, cargo fmt check, make check-ci-fast. Untested = FAIL.'
+  created_at: 2026-12-05T10:27:17.620568448Z
+  modified_at: 2026-12-05T10:27:17.620568448Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
