@@ -275,7 +275,7 @@ fn node_alias_set_resolve_display_and_rename() {
     ]);
     let task = f.show_json(&["TASK-DESK-001"]);
     assert_eq!(task["display_id"], "TASK-DESK-001");
-    let task_id = task["spec_id"].as_str().unwrap();
+    let task_id = task["spec_id"].as_str().unwrap().to_ascii_uppercase();
     let confirmation = format!("Added: {task_id} - Aliased task");
     assert!(added.lines().any(|line| line == confirmation), "{added}");
     for status in ["approved", "rejected"] {
