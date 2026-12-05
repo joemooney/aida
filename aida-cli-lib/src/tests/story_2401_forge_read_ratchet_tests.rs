@@ -63,7 +63,6 @@ const RAW_GH_ALLOWLIST: &[(&str, usize)] = &[
     ("aida-cli-lib/src/pr_cmd/mod.rs", 1),
     ("aida-cli-lib/src/pr_cmd/shipping.rs", 1),
     ("aida-cli-lib/src/pr_service.rs", 1),
-    ("aida-cli-lib/src/pr_list.rs", 1),
     ("aida-cli-lib/src/pr_lookup.rs", 3),
     ("aida-cli-lib/src/pr_ship_batch.rs", 1),
     ("aida-cli-lib/src/project_capabilities.rs", 1),
@@ -288,7 +287,7 @@ fn task3682_forge_command_allowlist() {
         aida-cli-lib/disk_emergency.rs:1 aida-cli-lib/docs_sweep.rs:2 aida-cli-lib/forge.rs:6
         aida-cli-lib/gate/ledger/migrate.rs:1 aida-cli-lib/harvest.rs:2 aida-cli-lib/history_timeline.rs:1
         aida-cli-lib/orchestrator_leases.rs:2 aida-cli-lib/ownership/migrate.rs:1 aida-cli-lib/phase_driver_trait.rs:1
-        aida-cli-lib/pr_cmd/mod.rs:2 aida-cli-lib/pr_cmd/shipping.rs:1 aida-cli-lib/pr_list.rs:1 aida-cli-lib/pr_service.rs:2 aida-cli-lib/remote_create.rs:1
+        aida-cli-lib/pr_cmd/mod.rs:2 aida-cli-lib/pr_cmd/shipping.rs:1 aida-cli-lib/pr_service.rs:2 aida-cli-lib/remote_create.rs:1
         aida-cli-lib/status_awaiting.rs:1 aida-cli-lib/worktree_reclaim.rs:1 aida-tui/board.rs:1 aida-tui/welcome.rs:1";
     assert_eq!(measured, allowed.split_whitespace().collect::<Vec<_>>());
 }

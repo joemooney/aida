@@ -985,6 +985,7 @@ pub(crate) struct Probes {
 // trace:BUG-2667 | ai:codex
 pub(crate) const PHASE_TRACE_ENV: &str = "AIDA_SHIFT_PHASE_TRACE";
 const PHASE_MARKER: &str = "aida-shift-phase-v1 ";
+const REAP_PHASE_MARKER: &str = "aida-shift-reap-v1 ";
 
 #[derive(Clone, Copy)]
 enum TickPhase {
@@ -1053,9 +1054,22 @@ pub(crate) fn take_phase_summary(stderr: &mut String, command_ms: u128) -> Strin
         "persist",
         "finished",
     ];
+    // trace:BUG-2667 | ai:codex
+    let mut reap = None;
     let mut phases: Vec<(usize, u128)> = Vec::new();
     let mut diagnostics = String::new();
     for line in stderr.split_inclusive('\n') {
+        if let Some(marker) = line.strip_prefix(REAP_PHASE_MARKER) {
+            if let Some(timings) = marker.strip_suffix('\n').filter(|s| {
+                !s.is_empty()
+                    && s.len() <= 160
+                    && s.bytes()
+                        .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b',' | b'-' | b'='))
+            }) {
+                reap = Some(timings);
+            }
+            continue;
+        }
         let Some(marker) = line.strip_prefix(PHASE_MARKER) else {
             diagnostics.push_str(line);
             continue;
@@ -1077,7 +1091,6 @@ pub(crate) fn take_phase_summary(stderr: &mut String, command_ms: u128) -> Strin
             phases.push((id, offset));
         }
     }
-    *stderr = diagnostics;
     let completed = phases
         .windows(2)
         .map(|pair| {
@@ -1090,7 +1103,12 @@ pub(crate) fn take_phase_summary(stderr: &mut String, command_ms: u128) -> Strin
         || "startup-or-markers-unavailable".to_string(),
         |&(id, offset)| format!("{}@{offset}ms", NAMES[id]),
     );
-    format!("elapsed={command_ms}ms phases=[{completed}] last-phase={last}")
+    let mut summary = format!("elapsed={command_ms}ms phases=[{completed}] last-phase={last}");
+    if let Some(timings) = reap {
+        summary.push_str(&format!(" reap[{timings}]"));
+    }
+    *stderr = diagnostics;
+    summary
 }
 
 /// Per-tick context the shell supplies.
@@ -1780,8 +1798,10 @@ impl ShiftExec for RealExec<'_> {
         resume: Option<&str>,
         deadline: Option<Instant>,
     ) -> crate::session_reap::ReapProgress {
-        crate::session_reap::reap_quiet(&self.project_root, resume, || {
-            deadline.is_some_and(|end| Instant::now() >= end)
+        crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
+            crate::session_reap::reap_quiet(&self.project_root, resume, || {
+                deadline.is_some_and(|end| Instant::now() >= end)
+            })
         })
     }
     fn tag_batch(&mut self, batch: &str, specs: &[String]) -> Result<()> {
@@ -2545,6 +2565,15 @@ pub(crate) fn tick_core(
         // trace:BUG-2710 | ai:codex
         let deadline = ctx.clock.map(|(start, budget)| start + budget);
         let progress = exec.reap(state.reap_next_session.as_deref(), deadline);
+        if ctx.phase_trace && !progress.sub_phases.is_empty() {
+            let timings = progress
+                .sub_phases
+                .iter()
+                .map(|(name, elapsed)| format!("{name}={}ms", elapsed.as_millis()))
+                .collect::<Vec<_>>()
+                .join(",");
+            eprint!("\n{REAP_PHASE_MARKER}{timings}\n");
+        }
         report.reaped = progress.reaped;
         report.reap_visited = progress.visited;
         state.reap_next_session.clone_from(&progress.next_session);
