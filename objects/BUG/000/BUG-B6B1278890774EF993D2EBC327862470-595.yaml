@@ -11,12 +11,12 @@ description: |-
   AC1: `aida agent new <vendor>` accepts aliases (agy -> antigravity; also gemini if it maps to the same launcher), shown in --help.
   AC2: ONE shared flag set for every vendor (--role, --rotate, --resume/--no-resume, --permission-mode, --description, --model …), defined once and flattened into each vendor. A flag a vendor can't honour gives a clear message naming the vendor and flag (e.g. 'antigravity has no permission modes; ignoring --permission-mode' or a refusal with a reason), never a clap 'unexpected argument'. Tests: the same argv parses for claude, codex and agy; an unsupported flag gives the named message.
   Off machinery (CLI parsing only), so FAST lane per Joe's 2026-12-05 ruling. The launch POSTURE refusal is a separate slow-lane spec.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-05T23:38:39.095661846Z
+modified_at: 2026-12-05T23:45:14.211361633Z
 req_type: Bug
 tags:
 - fast-lane
@@ -47,6 +47,13 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24898-f7e3-7681-9dca-93f0b5510505
+  author: aida-session-start
+  timestamp: 2026-12-05T23:45:14.211359878Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
