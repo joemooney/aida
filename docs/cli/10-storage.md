@@ -33,9 +33,11 @@ window_memory_mib = 512
 threads = 2
 ```
 
-Both settings take positive integers. Lower positive Git settings for
-`pack.windowMemory` and `pack.threads` take precedence. Host jobs can further
-reduce either limit or change the memory floor using the
+Both settings take positive integers. AIDA clamps project settings to fixed
+host ceilings of 512 MiB of delta-search window memory per thread and two
+packing threads. Lower positive Git settings for `pack.windowMemory` and
+`pack.threads` take precedence. Host jobs can further reduce either clamped
+limit or change the memory floor using the
 [store GC environment variables](../environment-variables.md).
 
 ## The storage model: where your specs actually live

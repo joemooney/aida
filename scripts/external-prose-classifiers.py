@@ -16,8 +16,10 @@ trace:TASK-1300 | ai:codex
 from __future__ import annotations
 
 import argparse
+import os
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -126,7 +128,23 @@ def marker_anchors(source: str) -> dict[int, str]:
 
 def enumerate_sites(root: pathlib.Path) -> list[tuple[str, str, int]]:
     found: list[tuple[str, str, int]] = []
-    for path in sorted(root.glob("aida-*/src/**/*.rs")):
+    pattern = "aida-*/src/**/*.rs"
+    # trace:BUG-2815 | ai:codex
+    tracked_only = root == ROOT or (root / ".git").exists()
+    if tracked_only:
+        try:
+            tracked = subprocess.check_output(
+                ["git", "ls-files", "-z", "--deduplicate", "--", f":(glob){pattern}"],
+                cwd=root,
+            )
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise ValueError(f"cannot list tracked classifier files in {root}: {error}") from error
+        paths = [root / os.fsdecode(name) for name in tracked.split(b"\0") if name]
+    else:
+        paths = root.glob(pattern)
+    for path in sorted(paths):
+        if tracked_only and (not path.is_file() or path.resolve() != path.absolute()):
+            continue
         source = path.read_text(encoding="utf-8")
         lines = source.splitlines()
         anchors = marker_anchors(source)

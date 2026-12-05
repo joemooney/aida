@@ -777,11 +777,33 @@ hostname = "test"
         child.kill().unwrap();
         child.wait().unwrap();
         assert!(matches!(check(&clone), OwnerVerdict::Dead { .. }));
+        // A complete stored record of the dead holder proves death; the same
+        // record truncated on disk is unreadable evidence: Unknown, retained.
+        // trace:BUG-2715 | ai:claude
+        let stored = super::super::store::OwnershipStore::for_project(root.path())
+            .unwrap()
+            .unwrap()
+            .path_for(&ownership.key);
+        std::fs::create_dir_all(stored.parent().unwrap()).unwrap();
+        let body = serde_json::to_string(&ownership).unwrap();
+        std::fs::write(&stored, &body).unwrap();
+        assert!(matches!(
+            lease_owner(root.path(), &clone),
+            OwnerVerdict::Dead { .. }
+        ));
+        std::fs::write(&stored, &body[..body.len() / 2]).unwrap();
+        let OwnerVerdict::Unknown { why } = lease_owner(root.path(), &clone) else {
+            panic!("truncated ownership record proved death")
+        };
+        assert!(why.contains("malformed ownership record"), "{why}");
+        assert!(reader.retained(&clone));
+        std::fs::remove_file(&stored).unwrap();
         let valid = clone.holder_record.take().unwrap();
         let mut wrong_pid = serde_json::to_value(&admission).unwrap();
         wrong_pid["identity"]["pid"] = "invalid".into();
         let start = clone.active_pid_start_time.clone();
         for (raw, stamp) in [
+            (valid[..valid.len() / 2].to_string(), start.clone()),
             (wrong_pid.to_string(), start.clone()),
             (format!("{valid}{}", " ".repeat(65536)), start),
             (valid, None),
