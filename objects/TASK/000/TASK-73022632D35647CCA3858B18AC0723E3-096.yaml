@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T06:57:12.936301150Z
-modified_at: 2026-12-05T09:48:23.850209485Z
+modified_at: 2026-12-05T14:57:23.988766835Z
 req_type: Task
 tags:
 - from-advisor:TASK-3694
@@ -65,6 +65,21 @@ comments:
   created_at: 2026-12-05T09:48:23.850203099Z
   modified_at: 2026-12-05T09:48:23.850203099Z
   session_id: 01a245859eed
+- id: 01a246b5-b88f-7db3-9f4c-3f1330b1fc12
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 0cd7a33f0cc97113acb2ff922060d3071dbe8124. Reviewed the merge-base diff against origin/main and the final pending change against HEAD. No untracked additions.
+
+    AC1: [evidence: behavioral-test] The common renderer at aida-cli-lib/src/requirements_cli.rs:2741 supplies the TOON Added ID and both add/show next-command operands. The no-remote WORK and HOME fixtures at aida-cli/tests/task_3694_first_run_next_ids.rs:60 compare both commands byte-for-byte and execute the copied rejection command. All six tests across this target and story_078_node_aliases passed in lane job j20261205T144545887-2-0.
+
+    AC2: [evidence: behavioral-test] The distributed contract at tests/test_bug2017_bootstrap.py:59 now checks exact uppercase CLI confirmation text and the distinct exact stored ID before and after CLI/MCP use. The legacy migration check at tests/test_bug2017_bootstrap.py:233 also checks the exact rendered ID. This fixes the StopIteration on PR #5166 at d2c0e4829dfd. The bootstrap contract and full tests/test_distributed.sh passed against the lane-built binary with umask 022. The lane's default umask 0002 made the synthetic HOME enrollment file group-writable, which the existing permission check refused. make check-ci-fast passed in lane job j20261205T144625263-2-0.
+
+    Deep pass: Add, show, and emitted commands use the same canonical operand. The fixture parses the confirmation line and checks storage spelling separately, including trailing sequence zeros. The Rust test covers both draft rows and the copied command. Alias tests cover configured width and literal-ID collisions. The distributed test sends displayed IDs through MCP and verifies the original stored IDs and relationship afterward. The authority transition and its refusal assertions remain in the existing contract. Hosted CI for the updated tree remains pending host publication.
+  created_at: 2026-12-05T14:57:23.988766835Z
+  modified_at: 2026-12-05T14:57:23.988766835Z
+  session_id: 01a246a946c1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a230ab-4497-7342-bc0c-2b0d32c32ea5
   author: joe
