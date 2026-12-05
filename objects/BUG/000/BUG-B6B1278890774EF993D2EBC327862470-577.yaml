@@ -4,11 +4,11 @@ agreed_id: BUG-2817
 title: Primary checkout lost every non-dot root file at 2026-12-02 23:27:28 MST (Cargo.toml, AGENTS.md, Makefile, requirements.db...)
 description: 'Product seat (claude-product-19) found at 23:33 MST that every regular non-dot file at /home/joe/ai/aida root was gone: 19 tracked (AGENTS.md CHANGELOG.md CLAUDE.md CONTRIBUTING.md Cargo.lock Cargo.toml Dockerfile LICENSE Makefile OVERVIEW.md README.md REVIEW.md aida_distributed_architecture_spec.docx default_requirements.yaml patch_events.sh pnpm-lock.yaml pnpm-workspace.yaml requirements.yaml.backup sample_project.yaml) plus untracked package.json, requirements.db, requirements.yaml.lock. Dotfiles and all directories survived, so the pattern looks like an rm of a non-recursive glob (rm *) with cwd at the primary root. Root dir mtime 23:27:28, during the seat rotation (integration agent new 23:25:51, advisor 23:25:55, product 23:30:31). Restored by product: tracked files via git checkout from HEAD e8033d65725; the 3 untracked from ~/ai.hdd-backup/aida (12-02 copy). Acceptance: identify the deleting command (transcripts / launcher scripts / rotate cleanup), and add a guard so no seat or launcher cleanup can remove files from the primary root.'
 status: Approved
-priority: Medium
+priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T06:34:22.279262216Z
-modified_at: 2026-12-05T06:17:23.569200467Z
+modified_at: 2026-12-05T06:18:53.301897515Z
 req_type: Bug
 comments:
 - id: 01a244d6-e595-74c0-8ff9-3c910e9b9a8d
@@ -66,6 +66,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a244db-01f5-77e2-ade5-849b9de68e47
+  author: joe
+  timestamp: 2026-12-05T06:18:53.301896884Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: priority
+    old_value: Medium
+    new_value: High
 filed_at:
   code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
   branch: main
