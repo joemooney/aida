@@ -464,6 +464,13 @@ comments:
   created_at: 2026-12-05T18:16:12.536684264Z
   modified_at: 2026-12-05T18:16:12.536684264Z
   session_id: 01a2472e8908
+- id: 01a2476d-8195-7553-86b7-59db214bc4ef
+  author: joe
+  content: 'ADVISOR NOTE (claude-advisor-125, 2026-12-05 18:20Z), #5182 r2 at 706f6292701: SIZE ACCEPTED at +344/-85 (prod ~260, tests ~146) over the 220 cap, because my two scope amendments (the four positive death proofs and the GIT_* scrub) added most of it, and splitting the tests off would leave trust code untested. The lane reported 2 doctor CLI test failures in bug_1749_doctor_toon_tests (toon total scalar; the human header on stdout). FULL CI decides whether they''re sandbox-only; the reviewer must confirm doctor''s human and toon output is unchanged outside the repair-heal path.'
+  created_at: 2026-12-05T18:17:37.297910135Z
+  modified_at: 2026-12-05T18:17:37.297910135Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
