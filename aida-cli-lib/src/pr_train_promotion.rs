@@ -85,24 +85,58 @@ pub(crate) fn change(pr: u64, hold: bool) -> Result<()> {
             dir.symlink_metadata()?.is_dir(),
             "promotion-holds must be a directory"
         );
-        let record = hold.then(|| (subject, Utc::now()));
-        fs_atomic::write_atomic(&store.join(&rel), serde_json::to_vec(&record)?)?;
-        git_ops::add(&store, &[&rel])?;
-        let diff = git_ops::host_git_command(&store)
-            .args(["diff", "--cached", "--quiet", "--", &rel])
-            .status();
-        let result = match diff.map(|status| status.code()) {
-            Ok(Some(0)) => Ok(()),
-            Ok(Some(1)) => git_ops::commit_paths(&store, "train: update promotion hold", &[&rel]),
-            _ => Err(anyhow::anyhow!("cannot compare staged {rel}")),
-        };
-        if result.is_err() {
-            let _ = git_ops::host_git_command(&store)
-                .args(["restore", "-SW", "--", &rel])
-                .status();
-        }
-        result
+        update_record(&store, &rel, hold.then(|| (subject, Utc::now())))
     })
+}
+
+// trace:TASK-4027 | ai:codex
+fn update_record(store: &Path, rel: &str, record: Option<(String, DateTime<Utc>)>) -> Result<()> {
+    use crate::gate::review_freshness::git;
+    use std::os::unix::fs::PermissionsExt;
+    let path = store.join(rel);
+    let worktree = || match path.symlink_metadata() {
+        Ok(meta) if meta.is_file() => Ok(Some((std::fs::read(&path)?, meta.permissions().mode()))),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        _ => anyhow::bail!("cannot snapshot regular promotion hold {rel}"),
+    };
+    let index = || git(store, &["ls-files", "--stage", "--", rel]);
+    let prior_file = worktree()?;
+    let prior_index = index()?;
+    let head = git(store, &["rev-parse", "HEAD"])?;
+    let source = format!("--source={}", git(store, &["write-tree"])?.trim());
+
+    fs_atomic::write_atomic(&path, serde_json::to_vec(&record)?)?;
+    let result = (|| {
+        git_ops::add(store, &[rel])?;
+        match git_ops::host_git_command(store)
+            .args(["diff", "--cached", "--quiet", "--", rel])
+            .status()?
+            .code()
+        {
+            Some(0) => Ok(()),
+            Some(1) => git_ops::commit_paths(store, "train: update promotion hold", &[rel]),
+            _ => anyhow::bail!("cannot compare staged {rel}"),
+        }
+    })();
+    if let Err(error) = result {
+        let rollback = (|| -> Result<()> {
+            let current_head = git(store, &["rev-parse", "HEAD"])?;
+            anyhow::ensure!(current_head == head, "store HEAD moved");
+            match &prior_file {
+                Some((bytes, mode)) => fs_atomic::write_atomic_mode(&path, bytes, *mode)?,
+                None => std::fs::remove_file(&path)?,
+            }
+            if index()? != prior_index {
+                git(store, &["restore", "--staged", &source, "--", rel])?;
+            }
+            let restored = worktree()? == prior_file && index()? == prior_index;
+            anyhow::ensure!(restored, "state differs");
+            Ok(())
+        })();
+        rollback.with_context(|| format!("{error:#}; could not verify rollback of {rel}"))?;
+        return Err(error).with_context(|| format!("restored and verified {rel}"));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -145,6 +179,20 @@ mod tests {
         assert!(String::from_utf8(log).unwrap().contains(
             "PR #41 deferred: promotion held by advisor-123 since 2026-12-01T19:03:00+00:00"
         ));
+        let rel = record_path(41);
+        std::fs::write(&path, b"staged").unwrap();
+        assert!(git(&["add", &rel]));
+        std::fs::write(&path, b"unstaged").unwrap();
+        assert!(git(&["config", "commit.gpgSign", "true"]));
+        assert!(git(&["config", "gpg.program", "/bin/false"]));
+        let error = update_record(store, &rel, Some(("test".into(), Utc::now()))).unwrap_err();
+        assert!(format!("{error:#}").contains("restored and verified"));
+        assert_eq!(std::fs::read(&path).unwrap(), b"unstaged");
+        use crate::gate::review_freshness::git as git_read;
+        assert_eq!(
+            git_read(store, &["show", &format!(":{rel}")]).unwrap(),
+            "staged"
+        );
         assert!(writer_subject("reviewer", "reviewer-123".into()).is_none());
     }
 }
