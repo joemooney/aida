@@ -1697,6 +1697,10 @@ pub(crate) enum DeferredStatus {
     Restore,
 }
 
+fn complete_explicitly(req: &mut Requirement, root: Option<&std::path::Path>) -> bool {
+    completion::mark_completed(req, root, completion::caller_authority(root)).is_ok()
+}
+
 pub(crate) fn edit_requirement_cli_with(
     storage: &Storage,
     id_str: &str,
@@ -1798,9 +1802,16 @@ pub(crate) fn edit_requirement_cli_with(
             let prior = req.status.clone();
             into_completed = !matches!(prior, RequirementStatus::Completed)
                 && matches!(new_status, RequirementStatus::Completed);
-            req.status = new_status;
-            // trace:TASK-1600 | ai:codex
-            completion::record_reopen(req, &prior, Some(&queue_cmd::requeue_project_root(storage)));
+            let root = queue_cmd::requeue_project_root(storage);
+            if into_completed {
+                if !complete_explicitly(req, Some(&root)) {
+                    return Ok(());
+                }
+            } else {
+                req.status = new_status;
+                // trace:TASK-1600 | ai:codex
+                completion::record_reopen(req, &prior, Some(&root));
+            }
         }
     }
 
@@ -1951,6 +1962,15 @@ pub(crate) fn edit_requirement_cli_with(
 
     // Save changes
     storage.save(&store)?;
+    if into_completed {
+        completion::emit_spec_completed(
+            &queue_cmd::requeue_project_root(storage),
+            &spec_id,
+            "",
+            None,
+            "edit",
+        );
+    }
     println!(
         "{} Updated {} ({} field(s) changed)",
         crate::glyph(crate::glyphs::Glyph::Check).green(),
@@ -8937,7 +8957,9 @@ fn run_edit(
                         // the ship record is emitted below once the write lands.
                         // trace:STORY-1418 | ai:claude
                         if canonical == "Completed" {
-                            crate::completion::mark_completed(&mut req);
+                            if !complete_explicitly(&mut req, store_path.parent()) {
+                                return Ok(crate::cmdkit::Flow::Return);
+                            }
                         } else {
                             req.set_status_from_str(canonical);
                             // TASK-1477: reopening a Completed spec must clear the
