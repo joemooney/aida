@@ -14,13 +14,32 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T19:27:06.492027027Z
-modified_at: 2026-12-05T19:41:17.651053928Z
+modified_at: 2026-12-05T20:12:14.453187671Z
 req_type: Task
 relationships:
 - rel_type: References
   target_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
   created_at: 2026-12-01T19:27:52.442337643Z
   created_by: joe
+comments:
+- id: 01a247d5-f760-7310-9ceb-240cb0c338d5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
+    Reviewed the empty origin/main...HEAD diff, the native worktree patch in git diff HEAD, and the untracked file list. The three touched files are identical at the seat base and origin/integration before the patch.
+
+    AC1: [evidence: behavioral-test] PASS. review_launch.rs:83 and :112 compose one calibration context for direct queue work, watch and phase 3 queue work, and PR-backed review spec launches. task_4014_review_launch_tests.rs:29 exercises the direct queue prompt with a pinned forge response for H3 and observes round 3 and H2. The existing phase 3 and default-off tests also ran.
+    AC2: [evidence: behavioral-test] PASS. review_launch.rs:191 orders prior heads by parsed ledger event time. The same test puts H1 later in the file and gives it a later body time and a misleading timezone offset. The prompt selects H2.
+
+    Probes covered shared SHA comparison, RFC 3339 offsets and misleading body timestamps, empty and multi-record selection, duplicate refusal keys, and ambiguous or unreadable history. Calibration reports unknown when the available evidence cannot identify the prior head. Its head and evidence are a launch-time snapshot. No new authority path was introduced.
+    Earlier validation caught an uncertified test ledger, a ratchet selector scope mismatch, and a raw Git commit fixture that the maintenance ratchet refused. The fixture now initializes with the ledger writer and uses the guarded commit helper. The manifest uses a qualified module selector.
+
+    Final checks all exited 0. Cargo job j20261205T200237939-2-0 executed 13 tests with 13 passes. cargo fmt --all -- --check passed. check-ratchets.py --only-set matched 344 tests. make check-ci-fast job j20261205T200253653-2-0 passed 48 gates. No exact PR-head CI is available in the native seat before host publication.
+  created_at: 2026-12-05T20:12:14.453187671Z
+  modified_at: 2026-12-05T20:12:14.453187671Z
+  session_id: 01a247b8da80
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23314-ad09-7331-a4af-1eb65f265140
   author: joe
