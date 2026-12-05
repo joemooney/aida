@@ -12,14 +12,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T16:39:30.101807224Z
+modified_at: 2026-12-05T17:21:18.798630045Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
 - deferred-comment:finding-hash:0ac61bcb
 - deferred-comment:finding-hash:17e27117
 - deferred-comment:finding-hash:27f1508b
+- deferred-comment:finding-hash:4f50ade3
+- deferred-comment:finding-hash:771032bc
 - deferred-comment:finding-hash:8e584878
+- deferred-comment:finding-hash:a114cf3f
+- deferred-comment:finding-hash:ad37256b
 - finding-hash:125ebcbd
 - from-review:BUG-2686
 relationships:
@@ -478,6 +482,58 @@ comments:
   created_at: 2026-12-05T16:39:30.101803551Z
   modified_at: 2026-12-05T16:39:30.101803551Z
   session_id: 01a246e5a243
+- id: 01a24738-25c3-7ef3-9026-f8f8193292c9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4f50ade3
+
+    from-review:TASK-3701
+    Reviewed sha: bab8fecab1b8949ef79bf0397fc4bc7576d301ec
+
+    TASK-3701: Keep the same-root GC diagnostic out of store commits. With store_path = "" and a store whose ignore rules do not cover .aida/events.jsonl, the append at aida-cli-lib/src/events.rs:1253 makes the debug stream stageable. On a later db sync the whole-tree staging at aida-cli-lib/src/git_backend_cmd.rs:1452-1458 commits it, and --push can publish it. The per-file runtime guard at aida-cli-lib/src/doctor/store_repair.rs:944 does not include events.jsonl. Pinned main c3f6283106220014ce46c47e55e0b0f982057c36 produces no GC-skip file in the same scenario. Keep the event local on stores using per-file or legacy ignore rules and cover a second sync that leaves the log outside the index and the commit.
+  created_at: 2026-12-05T17:19:51.747523656Z
+  modified_at: 2026-12-05T17:19:51.747523656Z
+  session_id: 01a24732d841
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24738-946a-7eb0-8fe2-2324a9cd4788
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a114cf3f
+
+    from-review:TASK-3701
+    Reviewed sha: bab8fecab1b8949ef79bf0397fc4bc7576d301ec
+
+    TASK-3701: Define durable low-memory skip diagnostics for explicit --file <store-dir> and AIDA_STORE selections. The explicit CLI branch and environment override leave SYNC_EVENT_ROOT unset, so those syncs skip maintenance without recording this diagnostic.
+  created_at: 2026-12-05T17:20:20.074753481Z
+  modified_at: 2026-12-05T17:20:20.074753481Z
+  session_id: 01a24732d841
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24739-0321-70a2-bbd8-3882c7e10fdd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ad37256b
+
+    from-review:TASK-3701
+    Reviewed sha: bab8fecab1b8949ef79bf0397fc4bc7576d301ec
+
+    TASK-3701: Add machine-readable list and search regression coverage for refused event appends during explicit or implicit sync. The current fixture exercises db sync only.
+  created_at: 2026-12-05T17:20:48.417718732Z
+  modified_at: 2026-12-05T17:20:48.417718732Z
+  session_id: 01a24732d841
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24739-79ce-7e70-b88d-69bcab9d797b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:771032bc
+
+    from-review:TASK-3701
+    Reviewed sha: bab8fecab1b8949ef79bf0397fc4bc7576d301ec
+
+    TASK-3701: Bound growth from repeated skips on checkouts that never run a drain. The new append shares events.jsonl and production rotation is called at drain startup in aida-cli-lib/src/drain_state.rs:754. Add retention or aggregate the diagnostic without relying on a drain.
+  created_at: 2026-12-05T17:21:18.798626514Z
+  modified_at: 2026-12-05T17:21:18.798626514Z
+  session_id: 01a24732d841
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
