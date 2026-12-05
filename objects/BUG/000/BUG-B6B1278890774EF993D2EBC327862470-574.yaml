@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-05T13:00:09.376356698Z
+modified_at: 2026-12-05T13:24:27.376108430Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -283,6 +283,21 @@ comments:
   modified_at: 2026-12-05T12:36:31.682392983Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24660-a0bd-7512-a768-5033d8df7b0b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 86033c76e76b2620dc51ea4ce1de246f8ea2f6bd. Reviewed the merge-base diff, the pending native worktree diff and the untracked-file inventory. This branch already includes the pinned origin/main.
+
+    AC3: [evidence: behavioral-test] Under the December 5 S1 ruling, coordination::tests::bug2814_named_host_leases_require_idle_evidence_and_backup exercises refusal for a live claimant and for a live session after the claimant has gone, an exact dry-run listing with unchanged claim bytes and local/remote tips, then scoped release with byte-for-byte backup and a peer claim intact (coordination.rs:3592). AC1, AC2 and the pickup-policy tests are deferred.
+
+    Deep pass: the CLI admits apply only for a direct human terminal and rejects combining lease release with force or teardown flags (agent_launch.rs:274, agent_launch_args.rs:531). The host must match the observed hostname, and stale timestamps alone do not authorize release. Unknown process/lease evidence retains claims. The prospective commit uses a private Git index populated from the inspected store tip, after all backups are written. Refused or ambiguous pushes do not trigger an in-place claim deletion or rollback. A later local refresh error reports that publication succeeded and gives the release SHA. The named host must remain idle during the operation.
+
+    Validation on the pending worktree: targeted agent-profile test j20261205T130854671-2-0 exited 0 (one test executed and passed), cargo fmt --all -- --check exited 0, and make check-ci-fast j20261205T131829420-2-0 exited 0. The regenerated help golden also passed its comparison against the final test binary. Rework is +69 net lines relative to the incoming merged PR head.
+  created_at: 2026-12-05T13:24:27.376108430Z
+  modified_at: 2026-12-05T13:24:27.376108430Z
+  session_id: 01a2464e094b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
   author: joe
