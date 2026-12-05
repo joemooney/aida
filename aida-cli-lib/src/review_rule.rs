@@ -66,18 +66,18 @@ impl RulingAuthority {
     }
 }
 
-/// Hold the head and deliver the canonical comments, including on retry.
-#[allow(clippy::too_many_arguments)]
-fn rule_fix_first_at(
+// trace:TASK-3923 | ai:codex
+pub(crate) const FIX_FIRST_PREFIX: &str = "FIX-FIRST ruling at ";
+
+// The caller holds the PR hold lock across lookup and placement.
+fn record_ruling(
     train_root: &Path,
     pr: u64,
     head: &str,
     by: &str,
     reason: &str,
-    specs: &[String],
     verify: impl Fn() -> Result<()>,
-    mut note: impl FnMut(&str, &str, &str) -> Result<()>,
-) -> Result<bool> {
+) -> Result<(String, bool)> {
     let reason = reason.split_whitespace().collect::<Vec<_>>().join(" ");
     ensure!(
         !reason.is_empty(),
@@ -85,7 +85,7 @@ fn rule_fix_first_at(
     );
     // A FIX-FIRST ruling has no arming verdict that could auto-release it.
     // trace:TASK-3923 | ai:codex
-    let prefix = format!("FIX-FIRST ruling at {} by ", crate::pr_train::short(head));
+    let prefix = format!("{FIX_FIRST_PREFIX}{} by ", crate::pr_train::short(head));
     let existing = hold::read_hold_record(train_root, pr).and_then(|r| {
         let matches =
             |sha: Option<&str>, detail: &str| sha == Some(head) && detail.starts_with(&prefix);
@@ -107,6 +107,24 @@ fn rule_fix_first_at(
         verify()?;
         hold::place_hold(train_root, &record)?;
     }
+    Ok((detail, recorded))
+}
+
+/// Hold the head and deliver the canonical comments, including on retry.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn rule_fix_first_at(
+    train_root: &Path,
+    pr: u64,
+    head: &str,
+    by: &str,
+    reason: &str,
+    specs: &[String],
+    verify: impl Fn() -> Result<()>,
+    mut note: impl FnMut(&str, &str, &str) -> Result<()>,
+) -> Result<bool> {
+    let (detail, recorded) = hold::with_hold_lock(train_root, pr, || {
+        record_ruling(train_root, pr, head, by, reason, &verify)
+    })??;
     let body = format!(
         "## FIX-FIRST ruling\n\nPR #{pr}: {detail}\n\nThe merge hold requires recorded clearance."
     );
@@ -245,7 +263,12 @@ mod tests {
                 by,
                 reason,
                 &specs,
-                || Ok(()),
+                || {
+                    if by == "racing" {
+                        std::thread::sleep(std::time::Duration::from_millis(100));
+                    }
+                    Ok(())
+                },
                 |spec, legacy, body| {
                     ensure!(!fail || spec != specs[1], "temporary comment save failure");
                     note_once(&storage, spec, legacy, body)
@@ -272,5 +295,23 @@ mod tests {
         hold::release_hold_by(root, &original, "operator:test", None).unwrap();
         assert!(hold::recorded_clearance(root, 4702).is_some());
         assert!(hold::read_hold(root, 4702).is_none());
+        let ledger = hold::hold_ledger_file(root, 4702);
+        let events = || std::fs::read_to_string(&ledger).unwrap().lines().count();
+        let before = events();
+        let start = std::sync::Barrier::new(2);
+        let race = |reason| {
+            start.wait();
+            rule("racing", reason, false).unwrap()
+        };
+        std::thread::scope(|scope| {
+            let first = scope.spawn(|| race("first reason"));
+            assert_ne!(race("second reason"), first.join().unwrap());
+        });
+        assert_eq!(events(), before + 1);
+        let detail = hold::read_hold_record(root, 4702).unwrap().detail;
+        for req in storage.load().unwrap().requirements {
+            assert_eq!(req.comments.len(), 2);
+            assert!(req.comments.last().unwrap().content.contains(&detail));
+        }
     }
 }

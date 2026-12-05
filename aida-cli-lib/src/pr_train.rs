@@ -2074,6 +2074,7 @@ pub(crate) enum Gate {
     Riding,
     Drive,
     Hold,
+    FixFirst,
     HoldLabels,
     ReviewClaim,
     Head,
@@ -2387,6 +2388,11 @@ fn typed_gate_member_with(
     at_gate(Gate::Hold);
     let held = checks.hold_marker(pr);
     if let Some(reason) = &held {
+        // trace:TASK-3923 | ai:codex
+        if reason.starts_with(crate::review_rule::FIX_FIRST_PREFIX) {
+            at_gate(Gate::FixFirst);
+            return Err(MemberGateError::Refused(format!("held: {reason}")));
+        }
         if !checks.mandate_active() {
             return Err(MemberGateError::Refused(format!(
                 "it is under a merge hold ({}); the train never releases a hold",
@@ -6190,7 +6196,7 @@ pub(crate) fn complete_landed_specs(main_worktree: &Path, landed: &[(u64, String
 // trace:BUG-2767 | ai:claude
 fn culprit_admission(root: &Path, opts: &TrainOptions, m: &Member) -> Result<Option<String>> {
     // Naming a drifted head does not clear it: print the route. trace:BUG-2777 | ai:claude
-    // Nor a fix-first ruling: only a new head clears it. trace:TASK-3923 | ai:claude
+    // A matching legacy FIX-FIRST sidecar also refuses. trace:TASK-3923 | ai:codex
     if let Some(why) = culprit::drift_hold(root, m.pr, &m.head)
         .or_else(|| culprit::fix_first_hold(root, m.pr, &m.head))
     {

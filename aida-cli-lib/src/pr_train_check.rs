@@ -77,6 +77,7 @@ pub(crate) fn gate_token(gate: Gate) -> &'static str {
         Gate::Riding => "riding-train",
         Gate::Drive => "live-drive",
         Gate::Hold => "merge-hold",
+        Gate::FixFirst => "fix-first",
         Gate::HoldLabels => "hold-labels",
         Gate::ReviewClaim => "review-in-progress",
         Gate::Head => "head",
@@ -100,6 +101,9 @@ pub(crate) fn remedy(gate: Gate, pr: u64) -> String {
         Gate::Drive => "let the drive finish; its reviewer gates the merge".into(),
         Gate::Hold => format!(
             "resolve the hold's reason, then a human clears it with `aida merge-hold clear {pr}`"
+        ),
+        Gate::FixFirst => format!(
+            "push the rework as a new head and clear the Rework marker with `aida merge-hold clear {pr}`"
         ),
         Gate::HoldLabels => format!(
             "`aida merge-hold list` shows the label state; `aida merge-hold clear {pr}` \

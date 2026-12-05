@@ -1201,7 +1201,7 @@ exec /usr/bin/git "$@"
 }
 
 /// TASK-3923 AC2/AC4: a fix-first ruling on an approved head stops it at the
-/// `fix-first` gate with the reason and who ruled; a new head is eligible.
+/// `fix-first` gate until explicit clearance, even after a push.
 // trace:TASK-3923 | ai:claude
 #[test]
 fn task3923_fix_first_ruling_on_an_approved_head_is_reported_with_its_cause() {
@@ -1223,12 +1223,14 @@ fn task3923_fix_first_ruling_on_an_approved_head_is_reported_with_its_cause() {
     assert!(
         text.contains("fix-first: held: FIX-FIRST ruling at aaaaaaa")
             && text.contains("by advisor-122 (advisor seat): restart_step echoes the raw argv")
-            && text.contains("push the rework as a new head"),
+            && text.contains("push the rework as a new head and clear the Rework marker"),
         "{text}"
     );
-    // A new head: the ruling does not carry over.
-    let mut moved = FakeChecks::new();
-    crate::pr_train::culprit::record_fix_first(moved.root.path(), 41, &"b".repeat(40), "a", "r")
-        .unwrap();
-    assert!(checked(&mut moved).eligible, "a new head is eligible again");
+    c.meta.head_sha = "b".repeat(40);
+    c.pin = Some(c.meta.head_sha.clone());
+    assert_eq!(checked(&mut c).gate, Some("fix-first"));
+    use crate::gate::merge_hold_core as hold;
+    let record = hold::read_hold_record(c.root.path(), 41).unwrap();
+    hold::release_hold_by(c.root.path(), &record, "operator:test", None).unwrap();
+    assert!(checked(&mut c).eligible);
 }

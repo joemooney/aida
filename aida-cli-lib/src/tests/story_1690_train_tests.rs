@@ -854,13 +854,19 @@ fn bug2767_a_culprit_is_not_readmitted_at_the_same_head() {
 }
 
 /// TASK-3923 AC1/AC3: the train refuses a fix-first head whether swept in or
-/// named, and admits a new head.
+/// named, including after a push.
 // trace:TASK-3923 | ai:claude
 #[test]
 fn task3923_a_fix_first_head_is_refused_even_when_named() {
-    let dir = tempfile::tempdir().unwrap();
-    let root = dir.path();
-    culprit::record_fix_first(root, 4702, "aaaa1111", "advisor-122", "argv leak").unwrap();
+    let mut checks = FakeChecks::new();
+    culprit::record_fix_first(
+        checks.root.path(),
+        4702,
+        &checks.meta.head_sha,
+        "advisor-122",
+        "argv leak",
+    )
+    .unwrap();
     for (prs, all_ready) in [(&[4702u64][..], false), (&[][..], true)] {
         let opts = TrainOptions {
             prs,
@@ -870,12 +876,14 @@ fn task3923_a_fix_first_head_is_refused_even_when_named() {
             max: 10,
             no_pull: true,
         };
-        let why = culprit_admission(root, &opts, &member(4702, "aaaa1111", "s"))
-            .unwrap()
-            .expect("the ruled head is refused");
+        let why = gate_member_with(&mut checks, "main", 4702)
+            .and_then(|m| {
+                culprit_admission(checks.root.path(), &opts, &m).map_err(|e| e.to_string())
+            })
+            .unwrap_err();
         assert!(why.ends_with("by advisor-122: argv leak"), "{why}");
-        let moved = culprit_admission(root, &opts, &member(4702, "bbbb2222", "s")).unwrap();
-        assert_eq!(moved, None, "a new head is admitted");
+        checks.meta.head_sha = "b".repeat(40);
+        checks.pin = Some(checks.meta.head_sha.clone());
     }
 }
 
@@ -1613,9 +1621,11 @@ impl MemberChecks for FakeChecks {
     fn covered_ids(&mut self, _pr: u64, _head_ref: &str, ids: Vec<String>) -> Vec<String> {
         ids
     }
-    fn hold_marker(&mut self, _pr: u64) -> Option<String> {
+    fn hold_marker(&mut self, pr: u64) -> Option<String> {
         self.calls.push("hold");
-        self.hold.clone()
+        self.hold
+            .clone()
+            .or_else(|| crate::gate::merge_hold_core::read_hold(self.root.path(), pr))
     }
     fn labels(
         &mut self,

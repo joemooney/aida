@@ -165,36 +165,6 @@ fn fix_first_path(root: &Path) -> PathBuf {
 /// How a fix-first refusal starts, so `--check` can name its gate.
 pub(crate) const FIX_FIRST: &str = "held: FIX-FIRST ruling";
 
-/// Record a fix-first ruling on `pr` at `head`. Only a new head clears it;
-/// naming the PR on `aida pr train` does not. Return the persisted ruling and
-/// whether it was newly recorded.
-// trace:TASK-3923 | ai:claude
-#[cfg(test)]
-pub(crate) fn record_verified_fix_first(
-    root: &Path,
-    pr: u64,
-    head: &str,
-    by: &str,
-    reason: &str,
-    verify: impl FnOnce() -> Result<()>,
-) -> Result<(FixFirst, bool)> {
-    let file = fix_first_path(root);
-    let mut rows: BTreeMap<u64, FixFirst> = load_at(&file)?;
-    if let Some(row) = rows.get(&pr).filter(|r| r.head.eq_ignore_ascii_case(head)) {
-        return Ok((row.clone(), false));
-    }
-    let row = FixFirst {
-        head: head.to_string(),
-        at: chrono::Utc::now(),
-        ruled_by: by.to_string(),
-        reason: reason.to_string(),
-    };
-    rows.insert(pr, row.clone());
-    verify()?;
-    save_at(root, &file, &rows)?;
-    Ok((row, true))
-}
-
 #[cfg(test)]
 pub(crate) fn record_fix_first(
     root: &Path,
@@ -203,7 +173,8 @@ pub(crate) fn record_fix_first(
     by: &str,
     reason: &str,
 ) -> Result<()> {
-    record_verified_fix_first(root, pr, head, by, reason, || Ok(())).map(|_| ())
+    use crate::review_rule::rule_fix_first_at;
+    rule_fix_first_at(root, pr, head, by, reason, &[], || Ok(()), |_, _, _| Ok(())).map(|_| ())
 }
 
 /// The fix-first ruling holding `pr` at `head`, worded for a refusal. An
