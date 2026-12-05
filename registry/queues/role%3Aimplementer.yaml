@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a20f51-08dd-7550-a206-81ef30a8225f
+  position: -1832000
+  added_by: role:implementer
+  note: 'Joe-delegated product decision 12-04 16:58: one narrow r5 on #5142'
+  added_at: 2026-12-05T04:20:13.029965088Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20e45-914e-7902-911a-f8554a9a6a04
   position: -1831000
   added_by: role:implementer
