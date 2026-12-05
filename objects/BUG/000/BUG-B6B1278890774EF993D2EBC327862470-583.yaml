@@ -7,12 +7,12 @@ description: |
 
   AC1: given a PR whose branch name names spec A and whose title trailer names spec B, `review record --spec B` is accepted and `review record --spec A` is refused (the trailer wins).
   AC2: the refusal message names both the branch-derived and the trailer-derived spec.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-05T21:50:30.180213429Z
+modified_at: 2026-12-05T21:51:01.082625937Z
 req_type: Bug
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
@@ -37,6 +37,15 @@ history:
   session_id: 01a2482f2712
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24830-67be-7dd1-9d22-1a64477ac9d6
+  author: dirtlab
+  timestamp: 2026-12-05T21:51:01.566970098Z
+  session_id: 01a2482f2712
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
   branch: integration
@@ -46,3 +55,8 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: AC1 and AC2 require changing the review-record coverage policy owned by aida-cli-lib/src/gate/trailer_coverage.rs (review_record_refusal and TrailerCoverage::for_pr). The existing gate accepts the branch claim and refuses a different, uncovered spec. The PR title is also dropped by review_pr_subject_from_forge_transport in review_commands.rs. Making the title trailer win requires carrying that evidence into the recorder and changing the coverage decision without bypassing the existing foreign-spec refusal. The pickup brief forbids gate and transport changes. Both constraints are present on origin/integration.
+  raised_by: implementer
+  raised_at: 2026-12-05T21:51:01.082625937Z
