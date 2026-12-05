@@ -1042,19 +1042,36 @@ pub(crate) mod review_blocking {
 
     /// Whether a blocking-tier list is in force (findings may defer to
     /// linked follow-ups). `Result` is kept for callers; it never fails.
+    #[cfg(test)]
     pub(crate) fn enabled(root: &Path) -> Result<bool> {
         Ok(matches!(effective(root).policy, Policy::Tiers(_)))
     }
 
     // trace:TASK-4029 | ai:codex
-    pub(crate) fn findings_delivery(root: &Path) -> (bool, bool) {
-        let config = crate::trusted_config::read_trusted_config_toml_local(root)
-            .and_then(|text| toml::from_str::<toml::Value>(&text).ok());
-        let get = |key| config.as_ref()?.get("review")?.get(key);
-        (
+    // trace:TASK-4201 | ai:codex
+    pub(crate) fn findings_delivery(root: &Path) -> Result<(bool, bool)> {
+        findings_delivery_with(root, crate::trusted_config::read_config_at_sha)
+    }
+
+    pub(crate) fn findings_delivery_with(
+        root: &Path,
+        read: impl FnOnce(&Path, &str) -> Option<String>,
+    ) -> Result<(bool, bool)> {
+        use crate::trusted_config::{config_present_at_sha, local_trusted_default_branch_sha};
+        let sha = local_trusted_default_branch_sha(root)
+            .context("could not pin the trusted default branch for deferred findings")?;
+        let Some(text) = read(root, &sha) else {
+            if config_present_at_sha(root, &sha) == Some(false) {
+                return Ok((false, false));
+            }
+            bail!("could not read trusted .aida/config.toml for deferred findings at {sha}");
+        };
+        let config: toml::Value = toml::from_str(&text).context("invalid trusted config")?;
+        let get = |key| config.get("review")?.get(key);
+        Ok((
             get("blocking_tiers").is_some_and(|value| parse_value(value).is_ok()),
             get("deferred_findings").and_then(toml::Value::as_str) == Some("comment"),
-        )
+        ))
     }
 
     /// Use the existing structured finding format, retaining the finding evidence.
