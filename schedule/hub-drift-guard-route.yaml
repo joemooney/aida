@@ -9,6 +9,6 @@ note: 'advisor-123 04:58: gitlab mirror of aida-store reported diverged on push;
 due_since: 2026-12-01T12:16:56.456326527Z
 due_reason: on CronJobFailed:hub-drift-guard
 due_failure:
-  trip_id: hub-drift-guard@2026-12-05T00:15:32.886365248Z
+  trip_id: hub-drift-guard@2026-12-05T06:36:20.638060878Z
   job: hub-drift-guard
-  error: 'exit 124: timed out: doctor check remote-drift --fail-on-findings did not complete within 120s (killed)'
+  error: 'exit 1: '
