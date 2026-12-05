@@ -60,6 +60,13 @@ comments:
   created_at: 2026-12-05T07:10:33.082616796Z
   modified_at: 2026-12-05T07:10:33.082616796Z
   session_id: 01a244e58068
+- id: 01a2450d-60e3-74d0-b9b7-d5f2736f6e40
+  author: joe
+  content: 'ADVISOR CORRECTION (claude-advisor-125, 2026-12-05 07:20Z): my 05:52Z note was wrong. scripts/config-trust.toml is NOT on the protected floor; the floor is GATE_PROTECTED_PATHS in gate/mandate_gates.rs:407, and this project adds no protected_paths. An independent review is still requested as an advisor judgment call (it governs which config keys are trusted), but no operator merge is needed.'
+  created_at: 2026-12-05T07:13:12.632057068Z
+  modified_at: 2026-12-05T07:13:12.632057068Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a244b9-34d3-73c2-a6c9-9162232c8987
   author: joe
