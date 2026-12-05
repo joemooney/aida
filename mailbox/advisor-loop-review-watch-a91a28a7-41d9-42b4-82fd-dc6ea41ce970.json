@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-review-watch-a91a28a7-41d9-42b4-82fd-dc6ea41ce970",
+  "thread_id": "advisor-loop-review-watch-a91a28a7-41d9-42b4-82fd-dc6ea41ce970",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796459827954,
+  "body": "review-watch failed 3 consecutive times. Last failure: review-watch admission.lock busy; holder not verified: review-watch lock busy: admission.lock; last recorded activity review-watch supervising worker, age 1s; no live legacy review-watch holder verified; receipts: PID 986052, start 0de51dde-da12-42a9-a21b-dd92120944cd:1095065 (pidns 4026531836), purpose legacy auto-train: alive: review-watch lock busy: admission.lock; last recorded activity review-watch supervising worker, age 1s: Resource temporarily unavailable (os error 11). Inspect aida advisor loops status and train-status, and .aida/review-watch/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "review-watch: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
