@@ -13,12 +13,12 @@ description: |
 
   AC1: a lane whose spec is TASK-HOME-N publishes successfully with the short `(TASK-HOME-N)` trailer; OR the refusal prints the exact trailer form that publication, review record and merge-time completion will all accept.
   AC2: a regression test covers a TASK-HOME-N spec publishing with the short trailer.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-05T21:08:39.678918284Z
+modified_at: 2026-12-05T21:09:14.734819569Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -62,6 +62,12 @@ comments:
   created_at: 2026-12-05T21:08:39.678914613Z
   modified_at: 2026-12-05T21:08:39.678914613Z
   session_id: 01a248003e96
+- id: 01a2480a-e623-74e0-9d14-8699499a6117
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-05T21:10:03.555805512Z
+  modified_at: 2026-12-05T21:10:03.555805512Z
+  session_id: 01a248003e96
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
@@ -85,6 +91,14 @@ history:
   session_id: 01a247a84b3c
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2480a-e623-74e0-9d14-868300adf13c
+  author: aida-orchestrator
+  timestamp: 2026-12-05T21:10:03.555801687Z
+  session_id: 01a248003e96
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
@@ -95,3 +109,21 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR-5195 at 2daf612b7a04cc354afdefa11c4e8e05e7452025. Request changes for the host-store alias mismatch and missing production-path coverage. The ambiguity diagnostic is a nonblocking follow-up.
+
+    BUG-2827 acceptance (completing trailer). The generated worksheet identified the spec but omitted its inline AC1 and AC2, which were recovered with aida show BUG-2827 --full --comments.
+    AC1 — unverified. Source proves the wrong-store case still refuses a live short trailer without giving the exact usable trailer. The happy path with the expected alias map is supported by source and the implementer’s reported lane test.
+    AC2 — verified by the fixture for cargo test -p aida-cli-lib bug_2827_from_seat_publishes_short_home_trailers. It asserts that the short TASK-HOME trailer publishes to a local bare origin and that unknown and rejected aliases preserve the published ref. The implementer reported a pass in j20261205T192656401-2-0. Production alias-map initialization is a separate blocking coverage gap.
+    BUG-2827 (bug protocol), the PR touches at least one test file — met. The diff adds the regression to aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs.
+
+    Reviewed both changed files from merge base ed8020d27fa7fe5f72f96073b4f95e77ee5029e8, including pending commits, staged imports, the merged parent, explicit spec matching and both refusal assertions. Compared against trusted default origin/main at 2ce8f42c1b9103bb9162779588355fde89789514. Origin integration at 3bd04a671b12a64e4e3e03ee7c0585d88ad29050 is 748 commits ahead of the reviewed head by the behind count. The launcher flagged the test file as changed on base. Its blob at the observed integration tip matches the merge-base blob, and no finding depends on a base-side change.
+
+    CI pending at review time. FAST compile and FAST gates passed at the reviewed head. FULL was still running with no reported failures in the checked results. No local tests or build commands were run.
+  recovery_hint: address the review findings, move BUG-2827 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T21:09:14.734819569Z
