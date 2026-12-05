@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T18:30:03.141816327Z
+modified_at: 2026-12-05T18:30:38.424441027Z
 req_type: Task
 tags:
 - strict
@@ -334,6 +334,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Manual host publication gate for PR #5081 Round A. F5 verified rollback and F6 automatic-pass coverage are implemented and tested at base 25585e0e467, with no dispute on either finding. The native seat has read-only Git metadata and its automatic publisher creates one pending commit, while the binding ruling requires two separate non-merge commits. Retain the tested working tree and apply .aida/task-4027-round-a/01-f5.patch and 02-f6.patch in order as separate Refs TASK-4027 commits on the existing PR branch. Targeted test, cargo fmt check, and all 48 fast gates exited 0. No merge needed.. Triage reason: #5081 Round A CR: F6 fixture doesn''t prove the gate is exercised'
   created_at: 2026-12-05T18:30:03.141813525Z
   modified_at: 2026-12-05T18:30:03.141813525Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24778-f18f-7a70-bfac-a589e78e831e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5081):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b27ac38130a3
+    Recorded: 2026-12-05T18:10:05.656471990+00:00
+    Findings:
+    1. TASK-4027 AC2 / Round A F6. The advisor requires “a behavioural test through the AUTOMATIC train pass (hold set → the auto-train skips the promotion and logs why; release → admitted; knob off → unchanged), which must fail if the gate is removed.” The fixture at aida-cli-lib/src/pr_train_promotion.rs:177 calls automatic_candidates on singleton lists and supplies Some(store) or None directly. It separately reads the missing-key default, then discards that result. For an enabled project with held PR 41 and eligible PR 42, the required test must observe a single automatic pass omit 41 with the holder and timestamp and admit 42, then admit 41 after release and with policy disabled. As written, the test still passes if the new production loop at aida-cli-lib/src/pr_train.rs:5946–5955 is switched back to iterating raw candidates or receives None unconditionally. The implementer reports mutating the iterator itself, which does not verify that the production pass calls it with the resolved policy. Drive a fixture through the automatic admission path with trusted policy and both candidates, and show it fails when the production gate is bypassed. Existing focused fixture command is cargo test -p aida-cli-lib --lib task_4027_admission_uses_committed_holds. Pinned main c3f6283106220014ce46c47e55e0b0f982057c36 has no promotion-hold gate or claimed test. Previous reviewed head 25585e0e467208cf1c03645f8d58254c8b4d5d3d: yes, the same coverage gap existed. Its fixture called deferred directly at pr_train_promotion.rs:128 while the automatic pass called it separately.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T18:30:38.223110695Z
+  modified_at: 2026-12-05T18:30:38.223110695Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
