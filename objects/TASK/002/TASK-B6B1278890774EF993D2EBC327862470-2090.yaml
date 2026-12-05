@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T08:55:04.943071045Z
+modified_at: 2026-12-05T09:50:34.116034986Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -171,6 +171,22 @@ comments:
   modified_at: 2026-12-05T08:55:33.044050322Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2459c-ceee-7783-afd8-149588903e0c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 8d1ecca2a1f2b0aa51086072c3f4b3f60c90afe3 and the pending native-seat patch against integration 5b52576a0e8a12368d48da29a6930a63e6f7083f. The patch changes 160 lines. Gate, lease, shared ownership, and publication-completion paths have an empty diff against that baseline and against the observed newer integration tip.
+
+    - AC1 PARTIAL. The scan selects the later publication receipt or exact-head reviewer end in aida-cli-lib/src/stalled_reviews.rs. The fixture in aida-cli-lib/src/tests/stalled_reviews_tests.rs:22 verifies a 61-minute reviewer-end age and the unknown-age diagnostic. The fixed-clock two-scan test ten minutes apart remains missing.
+    - AC2 PASS for exercised paths. The same fixture verifies suppression by a live PR-scoped lease and distinguishes current-head verdicts from missing coverage. The retained marker path still uses a separate path check and read, so a concurrent replacement between those calls is unresolved.
+    - Deep-pass sweep covered case normalization, exact-head matching, the maximum of multiple journal entries and receipts, pending-batch refusal, and authority. The liveness ratchet caught two new legacy probe calls. The final scan reuses the strict lease snapshot and the final fast gate passed. The original GitHub ratchet failures named two gate-path tests. The reverted gate code matches integration and those tests are rerunning separately.
+    - Validation: 549 targeted Rust tests passed, cargo fmt passed, the 330-test ratchet selection matched, 3,993 store-writer sites reconciled, and make check-ci-fast passed 48 gates. The earlier aida-ci-guards run passed 53 tests.
+    - Finding 5 is deferred by the binding ruling and recorded on BUG-2806. The task is punted pending an authenticated Claude floor review and the remaining AC1 fixture. The native lane retains the uncommitted patch.
+  created_at: 2026-12-05T09:50:34.116034986Z
+  modified_at: 2026-12-05T09:50:34.116034986Z
+  session_id: 01a2457cfb02
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24464-73f9-7f60-9a92-b3bc867f5886
   author: joe
@@ -254,6 +270,12 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2459b-4595-7da1-bea2-d3fc4b45bb77
+  author: dirtlab
+  timestamp: 2026-12-05T09:48:53.525144234Z
+  session_id: 01a2457cfb02
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -265,7 +287,7 @@ filed_at:
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 attention_reason:
-  category: other
-  detail: The validated Round 2 candidate is 233 changed lines beyond the launcher merge, exceeding the binding 80-line cap. This includes the fail-loud observation path in finding 4 and recorded approval carry-over in finding 5. Finding 5 describes a legacy stale-SHA approved report, but integration requires the latest verdict to match the head. The candidate handles recorded carry-over separately. All binding local gates passed. The native-seat edits remain uncommitted and publication was not declared.
+  category: blocked-dependency
+  detail: 'Round 3 publication is blocked by the required independent Claude floor review: this native seat has no authenticated Claude session. AC1 also retains the fixed-clock two-scan fixture gap from round-2 finding 6. Finding 5 is deferred to BUG-2806 by the binding ruling. Leave the candidate uncommitted for host review.'
   raised_by: implementer
-  raised_at: 2026-12-05T08:45:17.814599178Z
+  raised_at: 2026-12-05T09:48:52.121341715Z
