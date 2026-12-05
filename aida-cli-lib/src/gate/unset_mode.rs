@@ -385,6 +385,7 @@ pub(crate) fn show_label(
         let mut mode = policy.classify(None, req);
         if policy.default == UnsetDefault::ApprovedSmall && mode.is_project_default() {
             // Local and origin evidence must identify one branch at one commit.
+            // This includes the brief's <id>-work branch. trace:TASK-3886.AC1 | ai:codex
             let paths = req.spec_id.as_ref().and_then(|id| {
                 if !aida_core::object_store::valid_spec_id_format(id) {
                     return None;

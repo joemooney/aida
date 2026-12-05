@@ -79,6 +79,9 @@ elif [ "$1 $2" = "pr list" ] && printf '%s' "$*" | grep -q -- '--base'; then
   :
 elif [ "$1 $2" = "pr list" ]; then
   printf '42\thttps://github.test/pull/42\ttask-123-work\tmain\n'
+# trace:TASK-3886 | ai:codex
+elif [ "$*" = "pr view 42 --json number,state,url,headRefName,baseRefName,isCrossRepository" ]; then
+  printf '{"number":42,"state":"OPEN","url":"https://github.test/pull/42",%s}\n' "$head"
 elif [ "$1 $2" = "pr view" ] && printf '%s' "$*" | grep -q 'state,title.*mergedAt'; then
   if [ -f "$state/merged" ]; then
     printf '{"state":"MERGED","title":"fixture","mergedAt":"2026-10-13T00:00:00Z",%s}\n' "$head"
