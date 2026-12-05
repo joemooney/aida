@@ -1540,6 +1540,7 @@ fn add_human_ship_gate(root: &Path) {
 }
 
 type Hook = std::cell::RefCell<Option<Box<dyn FnMut()>>>;
+const NATIVE_TRAIN_BASE: &str = "main";
 
 /// The network only: CI is registered and its one required row (`Build`,
 /// see [`put_fake_gh_on_path`]) passes, hold-gate rows are absent, merges are
@@ -1554,7 +1555,7 @@ struct NetForge {
     closed: std::cell::Cell<usize>,
     /// The opened train's (tip, head branch, base) once the test knows it, so
     /// retirement can read terminal metadata: Open until `close_change`, then
-    /// Closed. Unset, metadata reads stay unimplemented.
+    /// Closed. Unset, metadata describes an open change on the fixture base.
     // trace:BUG-2537 | ai:claude
     train: std::cell::RefCell<Option<(String, String, String)>>,
 }
@@ -1588,17 +1589,17 @@ impl crate::forge::Forge for NetForge {
         _: u64,
         _: &mut dyn crate::network_retry::RetrySink,
     ) -> anyhow::Result<crate::forge::ChangeMetadata> {
-        let Some((tip, head, base)) = self.train.borrow().clone() else {
-            unimplemented!()
+        let train = self.train.borrow();
+        let state = match train.as_ref() {
+            Some(_) if self.merges.get() > 0 => crate::forge::ChangeState::Merged,
+            Some(_) if self.closed.get() > 0 => crate::forge::ChangeState::Closed,
+            _ => crate::forge::ChangeState::Open,
         };
+        let (tip, head, base) = train
+            .clone()
+            .unwrap_or_else(|| (String::new(), String::new(), NATIVE_TRAIN_BASE.into()));
         Ok(crate::forge::ChangeMetadata {
-            state: if self.merges.get() > 0 {
-                crate::forge::ChangeState::Merged
-            } else if self.closed.get() > 0 {
-                crate::forge::ChangeState::Closed
-            } else {
-                crate::forge::ChangeState::Open
-            },
+            state,
             title: "train".into(),
             author: None,
             merged_at: None,
@@ -1793,7 +1794,7 @@ impl crate::pr_train::TrainForge for NativePorts<'_> {
             id: 9700,
             url: String::new(),
             branch: branch.to_string(),
-            base: "main".into(),
+            base: NATIVE_TRAIN_BASE.into(),
             title: None,
         })
     }
@@ -2298,9 +2299,9 @@ fn story_1917_pr_ship_checkpoints_are_wired_in_order_around_every_wait() {
     assert!(body.find("ShipCheckpoint::UnderMergeLease)").unwrap() > lease);
     let pre_merge = body.find("ShipCheckpoint::PreMerge)").unwrap();
     assert!(pre_merge > body.find("wait_hold_gate_green(").unwrap());
-    assert!(pre_merge < body.find("landing_merge::merge(").unwrap());
+    assert!(pre_merge < body.find("landing_merge::land(").unwrap());
     // Unheld PRs are never told to re-place a hold they never had.
-    let window = &body[pre_merge..body.find("landing_merge::merge(").unwrap()];
+    let window = &body[pre_merge..body.find("landing_merge::land(").unwrap()];
     assert!(window.contains("if mandate_release.is_some() {"));
     assert!(window.contains("NO_HOLD_RELEASED_NOTE"));
     assert!(window.contains("Some(err) => err.context(refusal)"));
