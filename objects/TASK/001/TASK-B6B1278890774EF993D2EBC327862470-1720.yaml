@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-05T06:17:19.201523129Z
+modified_at: 2026-12-05T16:58:32.951407270Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -530,6 +530,25 @@ comments:
   modified_at: 2026-12-05T06:17:19.201523129Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24725-7baf-7cb3-b3fa-e96dfa7d34f0
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3eb2c9d9cb53ff4ea5a6b122548e1a401674c87b. I reviewed the merge-base diff against origin/main (c3f628310622), the pending native worktree diff, and the untracked-file listing.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:119 ties the exact inspection line to the explicit-false blocker whose file is mcp-claim.x.toml and whose embedded ID is eeeeeeeeeeee. The multi-blocker fixture also checks absent and malformed values, a renamed explicit claim, and unrelated branches. The explicit MCP claim's exact release hint is asserted at line 259.
+
+    AC2: [evidence: behavioral-test] The test at aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:157 renders the same explicit-false record before and after renaming it, holding the caller ID and cwd fixed. Its canonical path yields the exact session-end command. The mismatched path retains the session label and yields inspection guidance. The gate in aida-cli-lib/src/leases.rs:412 checks the exact caller ID, invocation checkout, canonical file, current evidence and session end's case-insensitive selector. The candidate is excluded from the ordinary inventory pass, then checked once with a bounded, no-follow read. A competing selector, symlink, oversized or changed candidate, missing caller ID or different checkout suppresses the command.
+
+    Both production routes (queue pickup and WIP admission) run through canonical_resume_branch. The scan-derived kind is consumed only by its refusal formatter and suggestion gate. Neither grants authority or controls session teardown, reclaim, reap, GC or MCP release. The default lease inventory still uses its original file-selection rules.
+
+    Probes checked selector case and prefix consistency, TOML boolean precedence and inline comments, zero, one and multiple blockers, duplicate IDs across branches, and changes to evidence between selection and rendering. Comparing the ratchet manifests by group showed the BUG-2698 module as the sole content change against the merge base. Existing tests remain enabled. The hint describes the evidence observed during pickup. A later session-end invocation resolves its current target and runs its own guards.
+
+    At self-review, rustfmt for all changed Rust files, git diff --check and the 344-test source ratchet inventory passed. The first launcher build timed out before executing tests. The focused retry and launcher FAST gate are tracked as j20261205T164018040-215425-0 and j20261205T164058895-2-0. Exact PR-head CI depends on host publication.
+  created_at: 2026-12-05T16:58:32.951407270Z
+  modified_at: 2026-12-05T16:58:32.951407270Z
+  session_id: 01a2470f799b
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
