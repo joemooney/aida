@@ -13,8 +13,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:57:16.206391757Z
-modified_at: 2026-12-05T19:51:17.536984229Z
+modified_at: 2026-12-05T20:39:39.275189990Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:43f73569
+- deferred-comment:finding-hash:49dcf59b
+- deferred-comment:finding-hash:4a7abb28
+- deferred-comment:finding-hash:af0a38af
 relationships:
 - rel_type: References
   target_id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
@@ -47,6 +52,58 @@ comments:
   created_at: 2026-12-05T19:51:17.536980946Z
   modified_at: 2026-12-05T19:51:17.536980946Z
   session_id: 01a24796f708
+- id: 01a247ea-7bf3-7312-8990-8c23f135e871
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:49dcf59b
+
+    from-review:TASK-4022
+    Reviewed sha: 0ca21291314f424b610f2b35d1ac596db65911e4
+
+    Wake timing shift (review_watch_notice.rs:41-46): the cap wake now fires as soon as the cap-th blocking verdict lands on the current head (!blocking.is_empty()), and the cap receipt is once per change. A later reworked head that the cap parks (probe_unneeded '…review cap reached…') therefore gets no wake naming it; the advisor learns of it only via `aida awaiting`. Follow-up: consider a per-head (or new-head) wake or naming the parked head.
+  created_at: 2026-12-05T20:34:39.219888169Z
+  modified_at: 2026-12-05T20:34:39.219888169Z
+  session_id: 01a247e06edf
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a247ec-5ae9-7ea0-a009-13698ebd4871
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af0a38af
+
+    from-review:TASK-4022
+    Reviewed sha: 0ca21291314f424b610f2b35d1ac596db65911e4
+
+    Untested path: the new `blocked` argument (report() at review_watch.rs:5245-5249, derived from entry.skipped.head == change.head) is never exercised true; every test passes blocked=false and drives the wake via change.conflict. Add a test where a parked (skipped) head with a WAITING/no-blocking verdict at the cap wakes the advisor, plus a negative control for a non-parking skip reason. Review-watch notices are report-only (no gate/authority), so this follows the list.
+  created_at: 2026-12-05T20:36:41.833117667Z
+  modified_at: 2026-12-05T20:36:41.833117667Z
+  session_id: 01a247e06edf
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a247ed-bcab-7053-b4ef-64ca5c281963
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:43f73569
+
+    from-review:TASK-4022
+    Reviewed sha: 0ca21291314f424b610f2b35d1ac596db65911e4
+
+    Legacy migration (review_watch_notice.rs:87-92) drops a pending legacy receipt and records a new ID; the legacy ID's manual-review-requested ledger event (if already appended) stays, so one wake can leave two ledger requests. The doc edit also removed the sentences 'Retries retain one ledger request and one mailbox request; this advisory event grants no review or merge authority.' Restore the no-authority statement and document the one-time double request after upgrade.
+  created_at: 2026-12-05T20:38:12.395447561Z
+  modified_at: 2026-12-05T20:38:12.395447561Z
+  session_id: 01a247e06edf
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a247ef-100b-7250-b167-facd9b955bce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4a7abb28
+
+    from-review:TASK-4022
+    Reviewed sha: 0ca21291314f424b610f2b35d1ac596db65911e4
+
+    Scope: the PR title completes TASK-4022 but the commit says Refs and the implementer's self-review calls this a partial slice: AC2's parenthetical premise (otherwise eligible heads dispatched past the legacy cap rather than parked, review_watch.rs ~:785/:1233) is not implemented. The ACs as written are met (the guide now accurately describes current code, which still parks at the cap on integration 5def2b189db and main 61556433ad1), so file that dispatch-past-cap remainder as its own spec before or at completion.
+  created_at: 2026-12-05T20:39:39.275185753Z
+  modified_at: 2026-12-05T20:39:39.275185753Z
+  session_id: 01a247e06edf
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a233d5-b390-7340-ba66-ba71e362fc08
   author: joe
