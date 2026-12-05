@@ -119,14 +119,16 @@ impl Attempt {
         let recipient = receipt.dispatcher.clone();
         receipt.detail = Some(body.clone());
         drop(receipt);
-        self.persist()?;
+        let recovery = format!("no-work alert receipt: {}", self.path.display());
+        if let Err(error) = self.persist() {
+            eprintln!("could not update {recovery}: {error:#}");
+        }
 
         // The attempt receipt is the host recovery record if no personal inbox
         // could be verified or the mailbox storage itself cannot be written.
-        let recovery = || format!("alert retained in {}", self.path.display());
         let to = recipient
             .context("no verified dispatch inbox")
-            .with_context(recovery)?;
+            .with_context(|| recovery.clone())?;
         let queue_for_role = to.starts_with("seat:");
         // Keep the explicit person address through recipient resolution and
         // give personal alerts a sender distinct from the launching operator.
@@ -152,7 +154,7 @@ impl Attempt {
             },
             crate::mailbox_cmd::MailboxTarget(&main.join(".aida-store"), true),
         )
-        .with_context(recovery)
+        .context(recovery)
     }
 
     fn persist(&self) -> Result<()> {
@@ -599,9 +601,6 @@ mod tests {
         let brief = root.join("brief with spaces");
         attempt.set_briefs(vec![brief.clone()]);
         attempt.started(123);
-        attempt
-            .finish_outcome(&Outcome::NoChange, true, false, false)
-            .unwrap();
         use aida_core::mailbox_identity::{
             IdentityEnv, MailIdentityFacts, SessionBinding, SessionBindingFacts,
         };
@@ -646,7 +645,23 @@ mod tests {
             chrono::Utc::now(),
         )
         .unwrap();
-        attempt.alert_no_work(root, Some(&quote)).unwrap();
+        let terminal_quote = RefCell::new(Some(quote));
+        let settle = || {
+            crate::standalone_implementer::finish_attempt(
+                &attempt,
+                root,
+                &Outcome::NoChange,
+                true,
+                false,
+                false,
+                &terminal_quote,
+            )
+        };
+        assert_eq!(settle().unwrap(), Kind::NoChangeWithReason);
+        assert!(
+            settle().is_err(),
+            "a finalized exit cannot send another alert"
+        );
         let messages = crate::mailbox_store::read_local_messages(root).unwrap();
         assert_eq!(messages.len(), 1);
         assert_eq!(
@@ -683,6 +698,51 @@ mod tests {
             .is_empty());
     }
 
+    // trace:TASK-3978 | ai:codex
+    #[test]
+    fn task_3978_mailbox_write_failure_preserves_no_work_exit() {
+        use crate::standalone_implementer::{finish_attempt, Outcome};
+
+        let home = tempfile::tempdir().unwrap();
+        let root = home.path();
+        let store = root.join(".aida-store");
+        std::fs::create_dir_all(store.join("registry")).unwrap();
+        std::fs::write(
+            store.join("registry/team.toml"),
+            "[members]\nAdvisor = []\n",
+        )
+        .unwrap();
+        let attempt = Attempt::begin(root, "TASK-3978", None).unwrap();
+        attempt.receipt.borrow_mut().dispatcher = Some("person:advisor".into());
+        attempt.started(123);
+        let mailbox = crate::mailbox_store::mailbox_dir(root);
+        std::fs::write(&mailbox, "not a directory").unwrap();
+
+        let quote = RefCell::new(None);
+        assert_eq!(
+            finish_attempt(
+                &attempt,
+                root,
+                &Outcome::NoChange,
+                true,
+                false,
+                false,
+                &quote
+            )
+            .unwrap(),
+            Kind::NoChangeWithReason,
+        );
+        assert!(attempt.line().unwrap().contains("reason=no-work-produced"));
+        let receipt: Receipt =
+            serde_json::from_slice(&std::fs::read(attempt.path).unwrap()).unwrap();
+        assert_eq!(receipt.result, Some(Kind::NoChangeWithReason));
+        assert!(receipt
+            .detail
+            .unwrap()
+            .ends_with("Last agent message: unavailable"));
+        assert_eq!(std::fs::read_to_string(mailbox).unwrap(), "not a directory");
+    }
+
     #[test]
     fn task_3978_unseated_enrolled_operator_sees_unread_alert() {
         let tmp = tempfile::tempdir().unwrap();
@@ -704,9 +764,23 @@ mod tests {
             attempt.receipt.borrow().dispatcher.as_deref(),
             Some("person:advisor"),
         );
-        attempt
-            .alert_no_work(root, Some(r#""stopped here""#))
-            .unwrap();
+        attempt.started(123);
+        std::fs::create_dir(attempt.path.with_extension("pending")).unwrap();
+        let quote = RefCell::new(Some(r#""stopped here""#.into()));
+        let settle = || {
+            crate::standalone_implementer::finish_attempt(
+                &attempt,
+                root,
+                &crate::standalone_implementer::Outcome::NoChange,
+                true,
+                false,
+                false,
+                &quote,
+            )
+        };
+        let error = settle().unwrap_err();
+        let error = error.downcast::<std::io::Error>().unwrap();
+        assert_eq!(error.raw_os_error(), Some(libc::EISDIR));
         let messages = crate::mailbox_store::read_local_messages(root).unwrap();
         let [message] = messages.as_slice() else {
             panic!("expected one alert, got {}", messages.len());
@@ -714,6 +788,19 @@ mod tests {
         assert_eq!(
             message.to,
             aida_core::mailbox::Recipient::Agent("person:advisor".into())
+        );
+        assert!(message
+            .body
+            .ends_with(r#"Last agent message: "stopped here""#));
+        assert_eq!(
+            settle().unwrap_err().to_string(),
+            "lane attempt already finalized"
+        );
+        assert_eq!(
+            crate::mailbox_store::read_local_messages(root)
+                .unwrap()
+                .len(),
+            1
         );
         let receipts = || crate::mailbox_store::read_receipts(root, "person:advisor");
         assert!(!receipts().contains_key(&message.id));
