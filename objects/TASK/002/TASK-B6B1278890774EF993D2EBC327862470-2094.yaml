@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:31:51.797399923Z
-modified_at: 2026-12-05T05:25:15.277821204Z
+modified_at: 2026-12-05T05:40:17.590541332Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -30,6 +30,27 @@ comments:
   modified_at: 2026-12-05T05:01:43.573956909Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a244b7-ac99-7d21-be68-33fe8b32542c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. The origin/main merge-base diff was empty. I reviewed the native working-tree diff, including the only modified file aida-cli-lib/src/criteria.rs (blob e4e36801891911619be278fb33e31ec8567caccc), and checked the untracked inventory. The diff has 134 changed lines.
+
+    - AC1: [evidence: behavioral-test] PASS. The table at aida-cli-lib/src/criteria.rs:1526 checks tilde, backtick and indented code, plus a real checkbox after a fence, in both section forms.
+    - AC2: [evidence: behavioral-test] PASS. The test at aida-cli-lib/src/criteria.rs:1555 checks the AC1 label and exact joined text in both forms. The legacy test at line 1510 retains continuation and prose-boundary coverage. Its old stop-at-fence assertion changed to require the real criterion after the close, as the pickup specifies.
+
+    1. Cross-reference consistency. Both section forms call the same range filter and collector. The collector still applies the established bullet, numbering, explicit-label, and continuation rules to the original source bytes.
+    2. Format edges. The table covers CRLF, Unicode, a longer closing fence, an unterminated longer opening fence, and a tabbed closer. The pinned Markdown parser rejects tabs after the closer, so the fix at line 316 substitutes spaces at equal byte length before asking it for offsets.
+    3. Multiplicity. The new table covers zero and one result and multiple code blocks. The legacy case at line 1510 checks both real rows around a fence.
+    4. Adversarial framing. The table checks a fake acceptance section inside a fence, a fake heading inside code, and a real heading that prevents collection of an outside checkbox. The final unterminated-fence case has no trailing newline.
+    5. Authority. This diff changes the parser input shared by its existing callers. It introduces no grant, bypass, completion transition, or publication transport.
+
+    The final lane criteria run executed 97 passing tests, the CI guard crate executed 53 passing tests, formatting passed, and the ratchet manifest matched 330 tests. The FAST gate is running as j20261205T053713518-2-0. PR-head CI will follow host publication.
+  created_at: 2026-12-05T05:40:17.590541332Z
+  modified_at: 2026-12-05T05:40:17.590541332Z
+  session_id: 01a244a9a9aa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447b-939f-7760-a1f9-cf3e3add319d
   author: joe
