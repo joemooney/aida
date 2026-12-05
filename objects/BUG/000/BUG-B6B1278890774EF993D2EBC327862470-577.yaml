@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T06:34:22.279262216Z
-modified_at: 2026-12-05T06:13:52.686258141Z
+modified_at: 2026-12-05T06:16:34.536165452Z
 req_type: Bug
 comments:
 - id: 01a244d6-e595-74c0-8ff9-3c910e9b9a8d
@@ -33,6 +33,21 @@ comments:
   created_at: 2026-12-05T06:13:52.686258141Z
   modified_at: 2026-12-05T06:13:52.686258141Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244d8-e2dc-77f2-aa38-cf60d0597de5
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-05 06:25Z): TOP PRIORITY lane, main track, standard review (destructive path; no self-approve). Fresh branch from main.
+    Incident: it RECURRED on 2026-12-04 at 21:54:07 MST (04:54:07Z). See the integration seat's comment on this spec for full evidence. The primary checkout lost exactly its non-dot, top-level REGULAR files (19 tracked files). Directories and dot-files were untouched, and .git/index was untouched. Both incidents fall within seconds of an over-budget cron kill (session-hygiene at its 300s timeout, or night-shift at 120s).
+    Signature analysis (advisor): "only top-level non-dot regular files" is exactly what a shell `rm -f *` (or `rm -f -- *`, `find . -maxdepth 1 -type f -delete`, or a Rust read_dir loop that remove_file()s only is_file entries) does when its working directory or target path resolves to the project root. The glob skips dot-files, and rm without -r refuses directories. The recursive removers in seat_target_overlay.rs (remove_any) delete directories too, so they do NOT match.
+    AC1 (root cause): identify the code path that deleted the files. Search every shell snippet built in Rust (sh -c / bash -c strings), every script under scripts/, the templates' hooks, and every Rust loop that removes only regular files from a directory, especially in session hygiene, reap, worktree gc, lane-job cleanup, seat/overlay teardown, and any SIGTERM/timeout cleanup handler (a killed job's Drop or trap running in the wrong cwd). Prove it with a test that reproduces the deletion on a fixture project root (failing before the fix).
+    AC2 (fail-closed guard at ONE choke point): every bulk file removal in those subsystems goes through one helper that refuses (and emits an event naming the caller) when the target directory canonicalizes to the project root, the main worktree root, $HOME, or an ancestor of any of them, or when the path is empty or relative. Add a source-scan ratchet so new bulk-removal loops in those modules must use the helper.
+    If AC1 cannot be found within the budget, ship AC2 alone plus a comment listing every candidate you ruled out and why. Do NOT guess-fix.
+    Budget ≤250 changed lines. Gates: targeted cargo tests for your new tests plus the touched modules; cargo fmt check; make check-ci-fast (run the ratchet gate for real). Untested = FAIL.
+    Note: the advisor is running a 1s forensic watcher on the iMac primary. On the next occurrence it snapshots the process table and cwds into .aida/forensics-bug2817/ and restores the files. Check there for fresh evidence.
+  created_at: 2026-12-05T06:16:34.268906974Z
+  modified_at: 2026-12-05T06:16:34.268906974Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23ab3-88c7-7a80-bdc2-2bd5aa4d11ec
