@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T13:24:59.833994607Z
-modified_at: 2026-12-05T05:12:50.098700567Z
+modified_at: 2026-12-05T05:12:52.345162663Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -22,6 +22,14 @@ relationships:
 - rel_type: References
   target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
   created_at: 2026-11-30T13:25:20.362400901Z
+comments:
+- id: 01a2449f-0383-7cc0-826d-8cdb876910c9
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-05 05:10Z): SUPERSEDED by TASK-HOME-2094 (TASK-3743 S3: Markdown-structural parser). Product carries any unique edge case to TASK-HOME-2094 (TASK-3743 S3: Markdown-structural parser) as a comment.'
+  created_at: 2026-12-05T05:12:52.345162663Z
+  modified_at: 2026-12-05T05:12:52.345162663Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a230ac-a397-7080-858b-ec4b344cf7e2
   author: joe
