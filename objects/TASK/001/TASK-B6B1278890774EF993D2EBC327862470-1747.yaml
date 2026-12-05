@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
 
   pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-05T11:14:18.602460695Z
+modified_at: 2026-12-05T11:15:59.017320872Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -419,6 +419,13 @@ comments:
   modified_at: 2026-12-05T11:14:18.481865104Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a245eb-01a9-7af1-b08a-cde89d5991e9
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3717 (TASK-b6b1278890774ef993d2ebc327862470-1747), completing scope — FAIL. The generated worksheet points to the task description. The authoritative brief and advisor rulings supply the acceptance rows below. Reviewed the complete pinned landed diff against main e818825acefad35f04e906f040fe0a4afcf2fa36 and verified that the PR head has the same tree as the pinned landing.. Triage reason: #5080 r7: PGID reuse can SIGKILL an unrelated group (P1)'
+  created_at: 2026-12-05T11:15:59.017302600Z
+  modified_at: 2026-12-05T11:15:59.017302600Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
@@ -613,6 +620,15 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a245eb-01a9-7af1-b08a-cdd1b1765f40
+  author: joe
+  timestamp: 2026-12-05T11:15:59.017293300Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
@@ -622,19 +638,3 @@ filed_at:
   aida_build_sha: 7d375ce2d70
   vendor: claude
   session: 01a2293ad2d4
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3717 (TASK-b6b1278890774ef993d2ebc327862470-1747), completing scope — FAIL. The generated worksheet points to the task description. The authoritative brief and advisor rulings supply the acceptance rows below. Reviewed the complete pinned landed diff against main e818825acefad35f04e906f040fe0a4afcf2fa36 and verified that the PR head has the same tree as the pinned landing.
-
-    AC1 — “on SIGINT/SIGTERM, before the handler exits, terminate the pull's process group (SIGTERM, a short grace, then SIGKILL) and reap it.” Status: unverified. The interrupt path sends TERM for both signals, allows 250 ms, and subreaps same-group orphans. Findings 1 and 2 show failure at the ownership and escalation boundaries.
-    AC2 — “a train whose pull is a long-running child, interrupted with SIGINT → the pull's process group is gone when the train exits.” Status: verified by source inspection of cargo test -p aida-cli-lib train_interrupt_reaps_the_pull_and_stops_its_group. The stubborn SIGINT fixture checks pre-signal orphan adoption, waits for exit 130 and immediately requires group ESRCH, including zombies. The graceful case checks TERM delivery and the SIGTERM case requires exit 143.
-    Final ruling 1, dispatch SIGKILL on the deadline regardless of waitpid status when group absence is unconfirmed — verified by the final escalation at pr_train_journal.rs:224 and the scripted positive/error results in cargo test -p aida-cli-lib pr_train_journal_deadline_kills_even_without_a_zero_wait_result. The implementer reports passing this extracted test and killing the mutation that removes the deadline signal.
-    Final ruling 2, probe ESRCH after the last reap before returning failure — verified by the probe at pr_train_journal.rs:224 and cargo test -p aida-cli-lib pr_train_journal_deadline_probes_after_the_last_reap. The implementer reports passing this extracted test and killing the mutation that removes the final probe. The probe observes whether that number currently names a group. Finding 1 concerns the separate question of whether that group still belongs to the pull.
-
-    CI was pending at review time for FULL run 47275168681 at the reviewed head. FULL gates and lib-1 had passed, lib-0 was still pending at the last check, and I did not confirm the named tests from hosted logs. No local tests or builds ran. The blockers follow from the source. Route the remaining blockers to Joe under the final-round ruling. The findings array also carries two deferred follow-ups.
-  recovery_hint: address the review findings, move TASK-3717 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T05:58:45.866761479Z
