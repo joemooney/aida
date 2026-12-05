@@ -70,6 +70,15 @@ history:
   session_id: 01a24852e4c6
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2485d-6c33-7b62-acbe-cf5651b0dc6d
+  author: joe
+  timestamp: 2026-12-05T22:40:11.827297762Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
