@@ -989,6 +989,25 @@ This host step replaces the advisor's manual auto-publish workaround.
 For `aida review prepare --write`, an explicit file extension takes precedence over `--format`. Use `.json` for JSON or another extension for Markdown. The dedicated `--json` flag forces JSON.
 `aida review prepare --commit HEAD --format json --write out.md` writes Markdown.
 
+## Advisory review before opening a PR
+
+Commit `.aida/review-rules.toml` on the trusted target branch to configure
+the review that `aida ship` and host-side `aida ship --from-seat` can run before
+opening a PR. AIDA reads the policy at the merge base with the target branch.
+
+```toml
+[pre_pr_review]
+mode = "warn" # off by default; block currently behaves like warn
+fail_on = "high" # default; accepts critical, high, medium, low
+paths = ["**/auth/**", "**/migrations/**"] # any matching path triggers
+min_changed_lines = 20 # additions plus deletions across the diff; default 0
+```
+
+An empty path list disables the trigger. AIDA prints findings at or above
+`fail_on` and saves the full SARIF report under `.aida/reviews/`. Findings
+and review errors are advisory. Independent approval and merge gates still apply.
+If Git ignores `.aida/`, allowlist the policy file and keep the archive ignored.
+
 ## Declaring acceptance scope for a Refs-only review
 <!-- trace:BUG-2683 | ai:codex -->
 
