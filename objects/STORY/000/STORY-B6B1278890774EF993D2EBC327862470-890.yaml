@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T05:44:42.350816678Z
-modified_at: 2026-12-05T19:17:26.867724675Z
+modified_at: 2026-12-05T19:32:47.222668786Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -47,6 +47,12 @@ comments:
   modified_at: 2026-12-05T19:17:26.867724675Z
   session_id: 01a2478f3f6e
   harness_version: codex-cli 0.167.0
+- id: 01a247b1-d7f6-7e11-b459-31d33257965b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3499-s1` at head `unavailable`.'
+  created_at: 2026-12-05T19:32:47.222663257Z
+  modified_at: 2026-12-05T19:32:47.222663257Z
+  session_id: 01a2478f3f6e
 history:
 - id: 01a244bd-389c-7502-a112-a51ba85fecc3
   author: joe
