@@ -1,0 +1,21 @@
+id: 01a24857-198d-70d0-9071-32eca50d3a45
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-594
+agreed_id: BUG-2837
+title: aida worktree gc refuses on an unreadable /proc cwd of a same-user non-aida process, blocking overlay cleanup
+description: 'Reported by integration 2026-12-05: on dell1, `aida worktree gc` refuses because it can''t read /proc/<pid>/cwd for a same-user PID that isn''t an aida process (systemd --user, pid 1707). That blocks ~20 lane overlays (~140 GB) from being freed and contributed to the lane host dropping below its disk floor (lanes deferred ''disk below floor''). AC1: when the holder check can''t read the cwd of a process that is not an aida/lane process (by exe/cmdline identity), it''s treated as not-a-holder and gc proceeds; an unreadable cwd for an aida/lane process still refuses (fail closed). AC2: tests with a fake /proc: an unreadable non-aida process doesn''t block; an unreadable aida process does; the refusal names the PID and process. Related: BUG-2828.'
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T22:33:17.453764596Z
+modified_at: 2026-12-05T22:33:17.453764596Z
+req_type: Bug
+filed_at:
+  code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2ce8f42c1b9
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
