@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-05T01:44:35.167621388Z
+modified_at: 2026-12-05T02:00:31.258223552Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -143,9 +143,9 @@ comments:
 
     Merge repair retained both module declarations and the shadow result writer rows alongside the current main inventory. Neither host-recorded path contains conflict markers.
 
-    Validation passed for `make check-ci-fast`, the writer inventory, and diff whitespace. Targeted Rust job `j20261205T012111671-90343-0` is still compiling the frozen working tree. Job `j20261205T014337092-2-0` is queued to rerun the story and signal fixture together on the final tree.
+    Validation passed for `make check-ci-fast` before the test-only signal-lock correction, and for final formatting, the writer inventory, and diff whitespace. Targeted Rust jobs `j20261205T012111671-90343-0` and `j20261205T014337092-2-0` timed out during compilation at 900 seconds each. Neither reached test execution. The final Rust test type-check is job `j20261205T020017622-311279-0`.
   created_at: 2026-12-05T01:40:15.943551659Z
-  modified_at: 2026-12-05T01:44:35.167621316Z
+  modified_at: 2026-12-05T02:00:31.258223480Z
   session_id: 01a243bda1ad
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
@@ -187,6 +187,11 @@ history:
 - id: 01a243e0-cf1d-75a0-a73f-cfd47be08e43
   author: joe
   timestamp: 2026-12-05T01:45:36.285295831Z
+  session_id: 01a243bda1ad
+  changes: []
+- id: 01a243ef-10cc-7d91-99ef-da414e396eb2
+  author: joe
+  timestamp: 2026-12-05T02:01:10.604188756Z
   session_id: 01a243bda1ad
   changes: []
 execution_mode: drain
