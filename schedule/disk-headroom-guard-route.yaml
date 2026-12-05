@@ -1,14 +1,8 @@
 job: disk-headroom-guard-route
-last_run: 2026-11-19T15:44:45.837746488Z
+last_run: 2026-12-05T22:53:26.653158654Z
 last_by:
   seat: advisor
-  session: 01a1f473-15f0-78f3-a8fd-19ec8b23ecc9
+  session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: stale trip (11-16); guard ok 15:23Z, 172G free
-due_since: 2026-12-04T05:59:01.621845837Z
-due_reason: on CronJobFailed:disk-headroom-guard
-due_failure:
-  trip_id: disk-headroom-guard@2026-12-05T04:19:12.790031384Z
-  job: disk-headroom-guard
-  error: 'exit 1: 1 finding(s) in disk-headroom — failing because --fail-on-findings was requested'
+note: Stale (04:19Z). iMac /home/joe/ai has 671G free; dell1 freed to 87 GiB by integration at 15:20 MST.
