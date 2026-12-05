@@ -13,13 +13,28 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:57:16.206391757Z
-modified_at: 2026-12-05T19:04:16.163988520Z
+modified_at: 2026-12-05T19:32:02.884889623Z
 req_type: Task
 relationships:
 - rel_type: References
   target_id: 01a23196-5920-7c43-a0ce-30cbf21eb42c
   created_at: 2026-12-01T22:58:43.270554570Z
   created_by: joe
+comments:
+- id: 01a247b1-2ba3-7241-815e-31757e39daff
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8. The origin/main merge-base diff is empty at this native seat's uncommitted HEAD. Reviewed git diff HEAD and checked for untracked additions. The 148-line patch applies to origin/integration at 8a54474ca2ca1dbd28eb9e2f7b09eb4ba0b2314c.
+
+    - AC1: [evidence: behavioral-test] The review_watch_notice.rs:87 migration gives changed text a new ID. round_cap_wakes_the_advisor_once (task_1945_review_watch_notice_tests.rs:283) verifies the old mailbox message survives and retries deliver one new wake. conflicted_head_with_waiting_verdict_wakes_with_real_sources (:489) exercises a conflict with no current blocking verdict, with a WAITING-only negative control. request_changes_mails_the_author_once_per_verdict (:101) covers a current-head refusal and the advisor receipt.
+    - AC2: [evidence: behavioral-test] The same conflict test verifies gate-ledger and synced-publication citations and the absence of a fabricated local path. [evidence: documentation-inspection] docs/cli/06-roles-sessions.md:1663 documents the dispatch and advisory paths that exist on integration. Partial slice. The remaining behavior is to permit otherwise eligible heads past the legacy review cap in review_watch.rs:1232, :2176 and :2293, and retire manual-review-requested parking for those heads. Update the guide and the cap-admission tests with that change.
+    - Deep pass: Checked the legacy body marker against the shipped wording, source-path prefixes against the history producer, empty and multiple source mappings, mailbox replay after write-before-ack, and approval suppression. Reporting an error could have interrupted fast-conflict routing. Both production conflict call sites now log the report failure and continue the existing route. There are no changes to authority or dispatch decisions in this slice.
+    - Final validation: targeted agent-profile lib tests exit 0, "test result: ok. 14 passed; 0 failed"; cargo fmt --all -- --check exit 0; scripts/check-ratchets.py --only-set matches 343 tests; make check-ci-fast exit 0, "48 gate(s) passed (fast tier)." git diff --check passed. Host publication and CI at the published integration head are pending.
+  created_at: 2026-12-05T19:32:02.884889623Z
+  modified_at: 2026-12-05T19:32:02.884889623Z
+  session_id: 01a24796f708
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a233d5-b390-7340-ba66-ba71e362fc08
   author: joe
