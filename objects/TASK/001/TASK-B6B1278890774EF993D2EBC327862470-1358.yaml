@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-05T04:09:35.319203865Z
+modified_at: 2026-12-05T04:12:43.785079948Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -900,6 +900,18 @@ comments:
   modified_at: 2026-12-05T00:00:36.183937130Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24466-b7fd-7403-9890-0fe2336743a6
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-05 04:15Z): r4 FINAL on #5145 (keep the existing PR branch; head 37f61e8cc92). This round was pre-ruled by advisor-124: an r3 CR → r4 FINAL. ci:full at 37f61e8 is fully green. The independent r3 review is REQUEST-CHANGES with exactly two blocking findings; fix ONLY these:
+    F1 (forge.rs:7468-7484, gate/ledger/event.rs:310-320): the optional gh api Compare cross-check can consume the entire shared 15s deadline after the exact-OID fetch and git merge-base have already proven a unique base, so the diff/fingerprint run on an expired deadline and the verdict records STRICT. Fix: give Compare its own sub-deadline (or drop the redundant cross-check) and reserve time for diffing and checkout validation, so a proven base stays usable. Add a verdict-event regression with a STALLED Compare subprocess (a real hanging child, not a mock return).
+    F2 (review_risk.rs:120-141): when the fetch switches GIT_DIR to scratch, a credential helper configured via the operator's global includeIf "gitdir:" for the source checkout is lost, so a private plain-HTTPS origin falls back to STRICT. Fix: carry the effective credential selection from the source checkout into the bounded exact-OID fetch WITHOUT modifying checkout state (for example, resolve credential.* from the source gitdir and pass it via -c / GIT_CONFIG_*). Add a fixture with a checkout-scoped (includeIf gitdir) helper alongside the existing SSH fixture.
+    OUT OF SCOPE (p2, stay deferred): shallow-checkout scratch object view (finding-hash:96946804); scratch byte bound (finding-hash:882beb34).
+    This is the FINAL round: no r5. Budget ≤120 changed lines. Gates: the targeted cargo test -p aida-cli-lib --lib -- task_3874 must pass; cargo fmt check; make check-ci-fast. Untested = FAIL: if any targeted run times out, do NOT publish; comment the evidence on TASK-3874 instead.
+  created_at: 2026-12-05T04:11:52.189971721Z
+  modified_at: 2026-12-05T04:11:52.189971721Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
