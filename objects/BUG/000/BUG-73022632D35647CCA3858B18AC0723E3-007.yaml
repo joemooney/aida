@@ -8,12 +8,12 @@ description: |
   bug_2604_seat_publication_selects_track_base in the same module temporarily sets process-wide AIDA_TRACK=integration. seat_pr_base now reads that variable during trailer validation for any fixture whose forge reports no open change. EnvVarsGuard serializes writers, but BUG-2459 has no corresponding guard around its reads. This is consistent with cross-test environment leakage.
 
   Acceptance: isolate the track override from unrelated fixtures and verify the seat_publish_tests filter passes with parallel libtest workers while retaining coverage of the unset, main, and integration track cases.
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T22:52:54.111630969Z
-modified_at: 2026-12-05T05:18:26.023872219Z
+modified_at: 2026-12-05T06:08:19.385349152Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -74,6 +74,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a244d1-55b9-7d60-b0d0-0e66aa803079
+  author: joe
+  timestamp: 2026-12-05T06:08:19.385340379Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   aida_version: 0.17.0
