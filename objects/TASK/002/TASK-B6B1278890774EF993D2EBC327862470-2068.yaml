@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), a PROMOTION HOLD recorded in the store (`aida pr train hold <PR>` / `aida pr train release <PR>`, role-gated to advisor/integration) makes the auto-train skip that PR while the hold is set.
   - AC2: `aida pr train --check <PR>` and the auto-train log say WHY a held PR was deferred (held, by whom, since when). Tests: hold set → the auto-train skips it and admits another eligible PR; released → it trains; knob off → unchanged.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T14:43:25.035859041Z
+modified_at: 2026-12-05T14:45:20.847935553Z
 req_type: Task
 tags:
 - strict
@@ -200,6 +200,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: other: Round 2 exceeded the hard 120-line cap (112 insertions, 45 deletions). F6 is still open: automatic-pass hold/release/disabled coverage and the gate-removal run are missing. F3, F5, F9 and F11 have draft edits with no executed validation. Retain the uncommitted diff; do not publish it.. Triage reason: PR-5081 at 44ecc92ed74ce7ebd04bb52fdb95a629acf37ea0 conflicts with the protected base; resolve the conflict before review'
   created_at: 2026-12-05T13:38:01.269544723Z
   modified_at: 2026-12-05T13:38:01.269544723Z
+- id: 01a246aa-9205-7f82-bc29-37d05560d4d3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 7aeb151e3cbaab2c7dc33ed95140739a174c4d32. Inspected the merge-base diff against origin/main and confirmed the worktree is clean. The host's merge includes origin/main at 094a41507f831c9167998adf88f73565f6e5fd6c.
+
+    - AC1: [evidence: behavioral-test] Open. advisor_loop_train.rs:161 and pr_train.rs:5928 use local hold evidence. A record error can stop the pass, and the prescan reads before checking the base. pr_train_promotion.rs:89 stages after mutating the live file and leaves the mutation behind if staging fails. The prior predicate fixture does not exercise the actual writer or automatic pass.
+    - AC2: [evidence: behavioral-test] Open. pr_train_promotion.rs:137 tests the formatter through the predicate. The required automatic-pass test must show the logged holder and timestamp, independent eligibility, published release, and zero hold reads with the trusted knob off.
+    - Strict-tier probes: both admission sites share the local-HEAD reader, JSON errors abort unrelated work, a release is encoded as JSON null, and the writer's HEAD restore can discard prior edits. Hold/release authority is checked by the grant path, while the committed namespace authority and cutoff limitations are already deferred to S3 by the advisor. No existing test was modified.
+    - F3/F9 and disabled-path wiring, F5 rollback with failure coverage, F6 production-pass coverage, and F11 parser and help checks are estimated at 190–230 changed lines together. The previous 157-line draft lacked the required automatic-pass test and verified rollback. Hard stop at the 150-line pickup cap. Formatting, targeted cargo and fast CI were not run. No publication declaration.
+  created_at: 2026-12-05T14:45:13.280512459Z
+  modified_at: 2026-12-05T14:45:13.280512459Z
+  session_id: 01a246a8a688
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
@@ -311,6 +326,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a246aa-af94-7951-a067-8babae63ad51
+  author: dirtlab
+  timestamp: 2026-12-05T14:45:20.916671493Z
+  session_id: 01a246a8a688
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
@@ -321,3 +345,8 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'The 150-changed-line re-queue cap cannot accommodate F5 and F6 together with F3, F9, F11 and the knob-off read-isolation regression. Estimated complete fix: 190–230 changed lines. The previous 157-line draft lacked the required automatic-pass test and verified rollback. This is a size blocker, not a dispute with the findings. HEAD 7aeb151e3c already includes origin/main 094a41507f; no new source changes or publication declaration. Route back to Joe under the advisor ruling.'
+  raised_by: implementer
+  raised_at: 2026-12-05T14:45:20.847935553Z
