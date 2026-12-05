@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23837-6c92-77d1-aced-ac355c8b5f21
+  position: -1855000
+  added_by: role:implementer
+  note: '#5113 re-scope per Joe 12-05 05:28 (option b)'
+  added_at: 2026-12-05T12:38:17.973777039Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24462-2750-7d02-853f-2674af2496c3
   position: -1854000
   added_by: role:implementer
@@ -152,13 +159,6 @@
   position: -1788000
   added_by: role:implementer
   added_at: 2026-12-03T00:28:26.061474641Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a23837-6c92-77d1-aced-ac355c8b5f21
-  position: -1787000
-  added_by: role:implementer
-  note: r2 delivered untested; finish before review
-  added_at: 2026-12-02T21:51:33.183412128Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23168-41c3-7163-ba48-82022e7db65f
