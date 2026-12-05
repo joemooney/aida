@@ -1,6 +1,7 @@
 //! `aida session start` and its preflight, pool and dirty-tree gates (STORY-1488 slice 1)
 // trace:STORY-1488 | ai:claude
 
+use crate::forge::OpenChangesUnreachable;
 use crate::process_retry::RetryEtxtbsy;
 #[cfg(test)]
 use crate::{distributed_mode_declared_from, validate_session_start_args, Requirement};
@@ -467,11 +468,43 @@ pub(crate) fn pickup_pr_branch(
     spec: &str,
     explicit: Option<&str>,
 ) -> Result<Option<(u64, String)>> {
+    pickup_pr_branch_with_retry(forge, spec, explicit, |notice| {
+        eprintln!("{notice}");
+        let mut jitter = [0; 2];
+        let millis = getrandom::getrandom(&mut jitter)
+            .map_or(5_000, |_| u64::from(u16::from_ne_bytes(jitter)) % 10_001);
+        std::thread::sleep(std::time::Duration::from_millis(5_000 + millis));
+    })
+}
+
+// trace:BUG-2825 | ai:codex
+pub(crate) fn pickup_pr_branch_with_retry(
+    forge: &dyn crate::forge::Forge,
+    spec: &str,
+    explicit: Option<&str>,
+    wait_for_retry: impl FnOnce(&str),
+) -> Result<Option<(u64, String)>> {
     // Cluster, feature and path ownership have no single PR head.
     if !single_spec_pickup_scope(spec) {
         return Ok(None);
     }
-    let mut changes = forge.open_changes_for_spec(spec)?;
+    let lookup = || forge.open_changes_for_spec(spec);
+    let mut changes = match lookup() {
+        Err(error) if error.is::<OpenChangesUnreachable>() => {
+            wait_for_retry(&format!("{error}; retrying once"));
+            lookup().map_err(|error| {
+                let message = match error.downcast_ref::<OpenChangesUnreachable>() {
+                    Some(failure) => format!(
+                        "cannot establish open changes for {spec}: {}",
+                        failure.reason.escape_debug()
+                    ),
+                    None => format!("{error:#}"),
+                };
+                anyhow::anyhow!("{message} (retried once)")
+            })?
+        }
+        result => result?,
+    };
     // trace:BUG-2656 | ai:codex
     if changes.len() > 1 {
         if let Some(branch) = explicit {
