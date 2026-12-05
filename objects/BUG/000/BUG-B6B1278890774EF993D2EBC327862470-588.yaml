@@ -8,10 +8,27 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-05T19:28:27.080452100Z
+modified_at: 2026-12-05T19:54:14.502843613Z
 req_type: Bug
 tags:
 - memory-to-substrate
+comments:
+- id: 01a247c5-7cd1-7502-be81-ab965843d1a2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8. The origin/main merge-base diff was empty in this read-only Git lane. Reviewed the full working-tree diff (SHA-256 b21ca30cea4bdf4fd99c7756eec1ee8e9debb2eb9e059e5c38c8b43d0e882fa4) and confirmed there were no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. The next same-branch admission discovers the host-pinned orphan, verifies the exact live origin tip and ended lease, bundles HEAD before guarded teardown, logs removal, and proceeds. The fixture verifies read-only preflight, the recovered bundle's HEAD, removal, and repeat admission. See aida-cli-lib/src/queue_cmd/work.rs:4426, aida-cli-lib/src/worktree_lifecycle_gc.rs:1232, and aida-cli-lib/src/seat_clone.rs:3199.
+    - AC2: [evidence: behavioral-test] PASS. bug_2831_pickup_only_reaps_an_ended_redundant_clone covers retained lease, missing remote match, dirty tracked and untracked files, unpublished commits, and a live cwd holder. The refusal includes the implicated check and a recovery command. See aida-cli-lib/src/worktree_lifecycle_gc.rs:2928.
+
+    Deep pass: case-sensitive branch names agree across discovery, the sandboxed probe, and the exact full origin ref comparison. Recovery arguments are shell-quoted, and bundle output must advertise the pinned HEAD before it is written. Zero candidates and repeat admission proceed; each matching candidate is independently checked. Dirty and unpublished state, absent remote evidence, and live holders were exercised. Destructive admission requires a host pin, matching marker and alternates, strict lease/lock inventory, and mailbox-retained teardown; the watcher's eligibility path remains read-only. No test was weakened or skipped.
+
+    Fixed two findings from validation. The cache-only process scan refused unrelated unreadable PIDs in the test sandbox, so the new worktree scan applies existing visibility rules and includes the caller chain. The writer ratchet required four host-only inventory rows for local salvage and teardown. Targeted cargo passed with one executed test (rc=0), formatting passed (rc=0), and the writer inventory passed (rc=0). The final fast gate is running. Residual limits follow the existing host process visibility and clone identification checks. This slice runs at admission and leaves lane-exit policy in place.
+  created_at: 2026-12-05T19:54:14.502843613Z
+  modified_at: 2026-12-05T19:54:14.502843613Z
+  session_id: 01a247ad2dda
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
   author: joe
