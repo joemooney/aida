@@ -1,0 +1,32 @@
+id: 01a24885-441e-75e3-b854-a5ee5fadcd8c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-595
+agreed_id: BUG-2838
+title: 'aida agent new: one common CLI across vendors, with ''agy'' as an alias for antigravity'
+description: |-
+  Joe 2026-12-05, trying to start his agy agent (verbatim session):
+    aida agent new agy --role advisor --rotate --no-resume --permission-mode bypassPermissions -> error: unrecognized subcommand 'agy'
+    aida agent new antigravity ... --rotate -> error: unexpected argument '--rotate'
+    aida agent new antigravity ... --permission-mode bypassPermissions -> error: unexpected argument '--permission-mode'
+  Joe: 'I need agy to be an alias, and a common cli for different agents would be nice.' Today each vendor subcommand (aida-cli-lib/src/agent_launch_args.rs) has its own flag set, so a command that works for claude fails at parse time for antigravity.
+  AC1: `aida agent new <vendor>` accepts aliases (agy -> antigravity; also gemini if it maps to the same launcher), shown in --help.
+  AC2: ONE shared flag set for every vendor (--role, --rotate, --resume/--no-resume, --permission-mode, --description, --model …), defined once and flattened into each vendor. A flag a vendor can't honour gives a clear message naming the vendor and flag (e.g. 'antigravity has no permission modes; ignoring --permission-mode' or a refusal with a reason), never a clap 'unexpected argument'. Tests: the same argv parses for claude, codex and agy; an unsupported flag gives the named message.
+  Off machinery (CLI parsing only), so FAST lane per Joe's 2026-12-05 ruling. The launch POSTURE refusal is a separate slow-lane spec.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T23:23:43.006996972Z
+modified_at: 2026-12-05T23:23:43.006996972Z
+req_type: Bug
+tags:
+- fast-lane
+- usability
+filed_at:
+  code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2a866b9906d
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
