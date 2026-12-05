@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-01T17:10:12.685114751Z
+modified_at: 2026-12-05T06:15:51.795973009Z
 req_type: Story
 relationships:
 - rel_type:
@@ -126,6 +126,16 @@ comments:
   modified_at: 2026-12-01T17:10:12.685114751Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a244d8-d927-7be1-aa9b-73686a6634d0
+  author: joe
+  content: |
+    FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 2 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.
+    - TASK-4144 (finding-hash:55a5e061, reviewed 4d4df78): The authoritative rework brief sets a 150-changed-line bound. The final rework commit changes 342 lines relative to its first parent, and the pinned landing diff changes 288 lines. Bring the rework within the authorized bound or have the owner revise the limit
+    - TASK-4185 (finding-hash:5876e33b, reviewed 4d4df78): Lines 1431 and 1524–1557. A failure to send any route mail or to save its marker withholds every job's event cursor, including unrelated substrate jobs that already executed. The next tick prefers their stale last_seen_event_ts over last_run_at and can execute
+  created_at: 2026-12-05T06:15:51.795973009Z
+  modified_at: 2026-12-05T06:15:51.795973009Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2319b-264c-7780-a156-5e574a885790
   author: joe
