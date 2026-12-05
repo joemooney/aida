@@ -990,6 +990,7 @@ kind = "policy"
 smoke_check = "command"
 
 [keys.trusted.landing]
+pr_display_ttl_secs = "policy" # trace:STORY-HOME-889 trace:STORY-2901 | ai:codex
 watch_host = "policy" # trace:TASK-3903 | ai:codex
 
 [keys.trusted.notify]

@@ -1,7 +1,9 @@
+use crate::pr_state::{cached_batch, print_batch};
 use crate::{find_main_worktree_root, forge, list_leases};
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct PrListEntry {
@@ -27,26 +29,25 @@ pub struct PrListEntry {
 // trace:BUG-1927 | ai:claude
 pub(crate) fn pr_list_handler(json: bool, mapped_only: bool) -> Result<()> {
     let project_root = find_main_worktree_root()?;
-    let forge = crate::forge::resolve_forge_kind(&project_root);
+    let forge = forge::peek_forge_kind(&project_root);
     let lease_scopes: Vec<(String, String)> = list_leases(&project_root)
         .into_iter()
         .map(|l| (l.branch, l.scope))
         .collect();
 
-    let entries = match forge {
-        crate::forge::ForgeKind::GitHub => pr_list_github(&project_root, &lease_scopes)?,
-        crate::forge::ForgeKind::GitLab => pr_list_gitlab(&project_root, &lease_scopes)?,
-        crate::forge::ForgeKind::None => {
+    let (entries, source) = match forge {
+        forge::ForgeKind::GitHub => pr_list_github(&project_root, &lease_scopes)?,
+        forge::ForgeKind::GitLab => pr_list_gitlab(&project_root, &lease_scopes)?,
+        forge::ForgeKind::None => {
             anyhow::bail!("pure-git has no PR concept — `aida list pr` requires GitHub or GitLab")
         }
     };
     let entries = filter_mapped(entries, mapped_only);
 
-    if json {
-        println!("{}", serde_json::to_string_pretty(&entries)?);
+    print_batch(&source, &entries, json)?;
+    if json || source["kind"] == "unavailable" {
         return Ok(());
     }
-
     if entries.is_empty() {
         if mapped_only {
             println!("No open PRs with mapped specs found.");
@@ -161,25 +162,11 @@ struct GhPr {
 fn pr_list_github(
     project_root: &std::path::Path,
     lease_scopes: &[(String, String)],
-) -> Result<Vec<PrListEntry>> {
-    let out = std::process::Command::new("gh")
-        .current_dir(project_root)
-        .args([
-            "pr",
-            "list",
-            "--state",
-            "open",
-            "--json",
-            "number,url,headRefName,title,body,mergeable,reviewDecision,updatedAt,statusCheckRollup,labels",
-        ])
-        .output()
-        .context("running gh pr list")?;
-
-    anyhow::ensure!(out.status.success(), "gh pr list failed");
-
-    let prs: Vec<GhPr> = serde_json::from_slice(&out.stdout)?;
+) -> Result<(Vec<PrListEntry>, Value)> {
+    let (rows, source) = crate::pr_state::github_batch(project_root);
+    let prs = serde_json::from_value(rows.into())?;
     let ci_cfg = crate::ci_gate::read_ci_gate_config(project_root); // trace:BUG-1935 | ai:claude
-    Ok(github_entries(prs, lease_scopes, &ci_cfg))
+    Ok((github_entries(prs, lease_scopes, &ci_cfg), source))
 }
 
 /// Build exactly one row per PR: every mapped spec ID comma-joined, or a
@@ -236,19 +223,20 @@ fn github_entries(
 fn pr_list_gitlab(
     project_root: &std::path::Path,
     lease_scopes: &[(String, String)],
-) -> Result<Vec<PrListEntry>> {
-    let out = std::process::Command::new("glab")
-        .current_dir(project_root)
-        .args([
-            "api",
-            "-X",
-            "GET",
-            "projects/:id/merge_requests?state=opened",
-        ])
-        .output()
-        .context("running glab api")?;
-
-    anyhow::ensure!(out.status.success(), "glab api failed");
+) -> Result<(Vec<PrListEntry>, Value)> {
+    let mut cmd = std::process::Command::new("glab");
+    cmd.current_dir(project_root).args([
+        "api",
+        "-X",
+        "GET",
+        "projects/:id/merge_requests?state=opened",
+    ]);
+    let (rows, source) = cached_batch(project_root, "gitlab", |timeout| {
+        let out = crate::command_output_with_timeout(cmd, timeout)
+            .context("glab api failed or timed out")?;
+        anyhow::ensure!(out.status.success(), "glab api failed");
+        Ok(serde_json::from_slice(&out.stdout)?)
+    });
 
     #[derive(Deserialize)]
     struct GlabMr {
@@ -263,7 +251,7 @@ fn pr_list_gitlab(
         head_pipeline: Option<serde_json::Value>,
     }
 
-    let mrs: Vec<GlabMr> = serde_json::from_slice(&out.stdout)?;
+    let mrs: Vec<GlabMr> = serde_json::from_value(rows.into())?;
     let mut entries = Vec::new();
 
     for mr in mrs {
@@ -304,7 +292,7 @@ fn pr_list_gitlab(
         }
     }
 
-    Ok(collapse_by_pr(entries)) // trace:BUG-1935 | ai:claude
+    Ok((collapse_by_pr(entries), source)) // trace:BUG-1935 | ai:claude
 }
 
 /// BUG-1935: classify a GitHub `statusCheckRollup` through the same
