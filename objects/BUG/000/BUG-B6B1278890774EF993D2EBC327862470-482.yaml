@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-05T07:38:23.096392887Z
+modified_at: 2026-12-05T07:39:36.698797046Z
 req_type: Bug
 tags:
 - recovery
@@ -310,6 +310,12 @@ comments:
   modified_at: 2026-12-05T07:27:06.905736724Z
   session_id: 01a24501b2ec
   harness_version: codex-cli 0.167.0
+- id: 01a24524-e97a-7cc1-81c6-af593b089545
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2721-launch-liveness` at head `ed087b05750c5e0575d2b56826e1f1268cce1005`.'
+  created_at: 2026-12-05T07:39:36.698793608Z
+  modified_at: 2026-12-05T07:39:36.698793608Z
+  session_id: 01a24501b2ec
 history:
 - id: 01a2063b-fe70-76a3-b92f-fa82ee901b7f
   author: aida-session-start
