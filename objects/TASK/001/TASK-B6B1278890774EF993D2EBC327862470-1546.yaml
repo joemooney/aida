@@ -10,12 +10,12 @@ description: |
   - AC2: `aida pr train --check` (and train-status) names a fix-first ruling as the reason a PR is not admitted, with the reason text and who ruled.
   - AC3: a later push (a new head) clears the hold, so the normal review applies to the new head; the ruling never carries over.
   - AC4: tests: a fix-first ruling on an approved head → excluded from the next train; a new head → eligible for review again; --check prints the cause.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T14:36:20.464265493Z
+modified_at: 2026-12-05T14:37:44.090195434Z
 req_type: Task
 tags:
 - advisor
@@ -543,6 +543,13 @@ comments:
   modified_at: 2026-12-05T14:36:20.464261233Z
   session_id: 01a24699461c
   harness_version: 2.1.337 (Claude Code)
+- id: 01a246a3-baa9-7111-b16f-75ed23505a72
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-05T14:37:45.001249107Z
+  modified_at: 2026-12-05T14:37:45.001249107Z
+  session_id: 01a24699461c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
@@ -741,6 +748,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a246a3-baa9-7111-b16f-75d314f64fa4
+  author: aida-orchestrator
+  timestamp: 2026-12-05T14:37:45.001242011Z
+  session_id: 01a24699461c
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 7461b694e0109a4a1ca68401e9bda5e773f03f87
   branch: main
@@ -748,3 +764,11 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 7461b694e01
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'PR #4769 @ d6e3bbb (round 1 of this launch; base b13e3ed, 3 commits behind, but base drift does not touch the findings). Review is against AC3 as amended by Joe''s 12-05 decision. AC1: verified by review_rule::tests::task3923_ruling_authority_rechecks_the_pinned_grant (reviewer/implementer/revoked/grantless refused, pinned grant re-verified) and task3923_ruling_retry_recovers_missing_canonical_comment. That test covers empty-reason refusal, comment failure naming the spec, an idempotent retry with no duplicate, and two racing rulings yielding one hold event and one comment, now under with_hold_lock, which is re-entrant per thread and flock-serialised across threads. AC2 (--check): verified by story_2824 task3923_fix_first_ruling_on_an_approved_head_is_reported_with_its_cause, through the production writer and ledger (Gate::FixFirst, reason, ruler, clearance remedy). Train-status reporting stays deferred (TASK-3570). AC3 (amended): new-head persistence and explicit-clearance release are verified by the same tests, but it is UNMET for a ruling absorbed under a later verdict-armed Rework hold, or a ship under the active ship-held mandate. ship_decision releases any Rework marker, so the ruling can be cleared by a mandate without an explicit clearance (finding 1, blocking unmet-claimed-ac). AC4: verified by story_1690 task3923_a_fix_first_head_is_refused_even_when_named and task3923_fix_first_after_train_admission_refuses_both_live_gates (production writer via record_fix_first -> rule_fix_first_at). The merge boundary is verified by task3923_train_refuses_late_or_unreadable_source_holds (late hold and unreadable marker, zero merge calls). Three non-blocking follow-ups: advisor attribution falls back to ''aida review record (operator)'', the dead sidecar reader is still in place, and label sync is skipped on a retry after partial comment failure. CI was pending at review time (fast compile/gates and cli-1 green; lib/cli-0/contracts/gates/rest running).'
+  recovery_hint: address the review findings, move TASK-3923 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T14:37:44.090195434Z
