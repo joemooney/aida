@@ -114,7 +114,14 @@ pub(crate) fn maybe_run_store_maintenance(store_path: &std::path::Path) {
     {
         match store_memory_available(false) {
             Ok(true) => aida_core::git_ops::opportunistic_store_gc(store_path),
-            Ok(false) => crate::events::emit_store_gc_low_memory(project_root), // trace:TASK-3701 | ai:claude
+            Ok(false) => crate::store_sync::SYNC_EVENT_ROOT.with_borrow(|selected| {
+                let Some((store, root)) = selected else {
+                    return;
+                };
+                if store == store_path && root.canonicalize().ok() != store.canonicalize().ok() {
+                    crate::events::emit_store_gc_low_memory(root);
+                }
+            }), // trace:TASK-3701 | ai:codex
             Err(_) => {}
         }
     }

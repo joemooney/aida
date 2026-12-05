@@ -282,7 +282,8 @@ fn detect_distributed_store_from_with_roots(
     start: &Path,
     temp_roots: &[PathBuf],
 ) -> Option<PathBuf> {
-    locate_distributed_store_from_with_roots(start, temp_roots).ok()
+    let (store, _) = locate_distributed_store_from_with_roots(start, temp_roots).ok()?;
+    Some(store)
 }
 
 /// Why [`locate_distributed_store_from`] found no store, from the same walk
@@ -329,14 +330,14 @@ impl MissedStore {
 /// both, so the diagnosis can never disagree with the resolver.
 // trace:TASK-2072, TASK-2055 | ai:claude
 pub fn locate_distributed_store_from(start: &Path) -> Result<PathBuf, StoreMiss> {
-    locate_distributed_store_from_with_roots(start, &real_temp_roots())
+    locate_distributed_store_from_with_roots(start, &real_temp_roots()).map(|(store, _)| store)
 }
 
 // trace:BUG-1598 trace:TASK-2072 | ai:claude
-fn locate_distributed_store_from_with_roots(
+pub fn locate_distributed_store_from_with_roots(
     start: &Path,
     temp_roots: &[PathBuf],
-) -> Result<PathBuf, StoreMiss> {
+) -> Result<(PathBuf, PathBuf), StoreMiss> {
     // Canonicalize the root set ONCE, before the loop — not on every
     // ancestor level (`is_in_canonical_roots` below only canonicalizes the
     // per-level `current`, which can't be hoisted out of the loop).
@@ -366,10 +367,10 @@ fn locate_distributed_store_from_with_roots(
             for val in &candidates {
                 let store_path = current.join(val);
                 if store_path.exists() && store_path.is_dir() {
-                    return Ok(store_path);
+                    return Ok((store_path, current.to_path_buf()));
                 }
                 if let Some(main_store) = main_worktree_store(current, val) {
-                    return Ok(main_store);
+                    return Ok((main_store, current.to_path_buf()));
                 }
             }
             if candidates.is_empty() {
@@ -985,7 +986,7 @@ mod tests {
         std::fs::create_dir_all(outer.join("two")).unwrap();
         assert_eq!(
             locate_distributed_store_from_with_roots(&inner, &[]),
-            Ok(outer.join("two"))
+            Ok((outer.join("two"), outer))
         );
     }
 

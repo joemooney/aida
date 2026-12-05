@@ -6,10 +6,10 @@ fn bug_2686_gc_low_memory_sync_records_debug_event() {
     let fx = super::fixture();
     super::git(&fx.base, &["init", "-q"]);
     let ws = fx.base.join("ws");
-    let args = ["clone", "-qb", "aida-store", "origin.git", "ws/.aida-store"];
+    let args = ["clone", "-qb", "aida-store", "origin.git", "ws/db/store"];
     super::git(&fx.base, &args);
     std::fs::create_dir_all(ws.join(".aida")).unwrap();
-    let config = "[deployment]\nmode = 'distributed'\nstore_path = '.aida-store'\n";
+    let config = "[deployment]\nmode = 'distributed'\nstore_path = 'db/store'\n";
     std::fs::write(ws.join(".aida/config.toml"), config).unwrap();
     let log = ws.join(".aida/events.jsonl");
     let (stdout, _) = sync(&fx, &ws);
@@ -34,7 +34,7 @@ fn bug_2686_gc_low_memory_sync_records_debug_event() {
         std::fs::read_to_string(ws.join(".aida/config.toml")).unwrap(),
         config
     );
-    assert!(!ws.join(".aida-store/.git/aida-store-gc.jsonl").exists());
+    assert!(!ws.join("db/store/.git/aida-store-gc.jsonl").exists());
     assert!(!fx.base.join(".aida").exists());
 }
 
