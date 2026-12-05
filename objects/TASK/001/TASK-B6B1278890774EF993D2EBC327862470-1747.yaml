@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-05T11:15:59.017320872Z
+modified_at: 2026-12-05T11:16:30.887919594Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -424,6 +424,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3717 (TASK-b6b1278890774ef993d2ebc327862470-1747), completing scope — FAIL. The generated worksheet points to the task description. The authoritative brief and advisor rulings supply the acceptance rows below. Reviewed the complete pinned landed diff against main e818825acefad35f04e906f040fe0a4afcf2fa36 and verified that the PR head has the same tree as the pinned landing.. Triage reason: #5080 r7: PGID reuse can SIGKILL an unrelated group (P1)'
   created_at: 2026-12-05T11:15:59.017302600Z
   modified_at: 2026-12-05T11:15:59.017302600Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245eb-7d76-7f12-974c-75244ae85c9f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3717):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: bc9cda41ce17
+    Recorded: 2026-12-04T05:56:35.100527562+00:00
+    Findings:
+    1. aida-cli-lib/src/pr_train_journal.rs:193–224, 275–285 and 154–160. A normal pull exit can lead the train to SIGKILL an unrelated process group. After try_wait reaps a leader with no members left, or waitpid reaps the last adopted member, the kernel can reuse the numeric PGID before the next probe. If a different same-user group takes that number, waitpid returns ECHILD, killpg(0) sees a group, and the final deadline branch sends SIGKILL to it. A failed cleanup also leaves a reaped Child in PULL, allowing a later interrupt to send SIGTERM to the same unpinned number. Main e818825acefa clears PULL at a normal leader exit and sends its cancellation signal before reaping the owned leader. Keep a verifiable group identity through the last signal and prevent later cleanup from signaling an unowned group. Cover group-number reuse after the last reap, including the later interrupt path.
+    2. TASK-3717 AC1 requires terminating and reaping the pull group before train exit, and the advisor's F1 specifies a bounded wait for group ESRCH after SIGKILL. In aida-cli-lib/src/pr_train_journal.rs:187–224 and :154–179, give the driver a stream of ready adopted children with one same-group TERM-resistant child still alive when the reap deadline expires. A successful final SIGKILL returns false from the signal closure, and the handler then exits without another waitpid or ESRCH check. Signal delivery alone cannot establish that the killed member exited or was reaped. Main e818825acefa sends SIGKILL before waiting and at least waits for the direct child. Reserve a bounded interval for reaping and checking group disappearance after escalation, and exercise a real successful deadline signal followed by a reap. The existing deadline escalation unit test models SIGKILL returning ESRCH and only establishes that the signal callback is reached.
+    3. aida-cli-lib/src/pr_train_journal.rs:275–280 now sends SIGKILL to any live same-group helper after an otherwise successful, uninterrupted pull. For example, a configured host post-merge hook can return after starting asynchronous follow-up work that inherits the process group. The code merge invokes host Git at aida-cli-lib/src/store_push_pull.rs:2881–2884, and main e818825acefa leaves such work running after a successful pull. Define the lifecycle for intentionally asynchronous hook work on normal return and cover that behavior.
+    4. aida-cli-lib/src/tests/story_1690_train_tests.rs:7462–7465 creates 300 children without reaping them in the Python leader. On a runner with fewer than 300 available PID slots, zombies still count toward the limit, so os.fork raises EAGAIN and the regression fails before it can distinguish correct cleanup. The pinned base's fixture uses only a few processes. Move the large ready-reap sequence to deterministic test inputs or make the integration case resource-aware while preserving coverage.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T11:16:30.710660774Z
+  modified_at: 2026-12-05T11:16:30.710660774Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
