@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T15:28:22.097234826Z
-modified_at: 2026-12-01T15:28:22.097234826Z
+modified_at: 2026-12-05T06:33:12.274732809Z
 req_type: Task
 tags:
 - carried-from:BUG-2804
@@ -22,6 +22,14 @@ relationships:
 - rel_type: References
   target_id: 01a23195-7995-7420-aa0b-6a955ac827db
   created_at: 2026-12-01T15:28:52.185584718Z
+comments:
+- id: 01a244e8-cd3b-77b3-b4a4-0503b6d585aa
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-05 06:50Z): REJECTED as folded into parent BUG-2804 (findings are not requirements). The finding hash is listed in product''s carry-over comment on BUG-2804, so the parent''s next round carries it.'
+  created_at: 2026-12-05T06:33:12.274732809Z
+  modified_at: 2026-12-05T06:33:12.274732809Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23ea6-a0d8-72e0-8658-a91d5f8cd457
   author: joe
