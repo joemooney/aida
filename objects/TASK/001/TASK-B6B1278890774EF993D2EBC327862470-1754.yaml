@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-05T10:25:12.210103056Z
+modified_at: 2026-12-05T10:26:06.462125818Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -529,6 +529,20 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 10:15Z), #5109 next round. Keep the branch; merge origin/integration in (no rebase). ONE blocker: in finish_attempt (standalone_implementer.rs ~1278), a failed first receipt write (finish_outcome(...)?) must NOT suppress alert_no_work. A newly finalized no-work outcome sends its alert exactly once, even when persisting fails, and the persist error is still surfaced. Move the failure fixture onto the production finish path and assert both the alert delivered and no duplicate on retry. ≤50 lines beyond the merge. Gates: targeted standalone_implementer tests, cargo fmt check, make check-ci-fast. Untested = FAIL. Independent review after publish.'
   created_at: 2026-12-05T10:25:12.030820429Z
   modified_at: 2026-12-05T10:25:12.030820429Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245bd-28fc-7142-a63a-0e1d3831dd14
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5109):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 161a2079c04b
+    Recorded: 2026-12-02T17:06:35.003215002+00:00
+    Findings:
+    1. TASK-3978 AC1: The first terminal receipt write can still prevent the dispatcher's no-work alert. In aida-cli-lib/src/standalone_implementer.rs:1278, finish_attempt propagates finish_outcome's result before it can call alert_no_work. Attempt::finish sets the in-memory result to NoChangeWithReason and then calls persist at aida-cli-lib/src/lane_result.rs:311. If the lane-results directory becomes unwritable or the .pending path is blocked after spawn, this returns early, before any mail attempt. The failure fixture at lane_result.rs:767-770 calls alert_no_work directly, so it only exercises the second write and misses the production failure. Keep receipt errors visible while allowing a newly finalized no-work outcome to send through the normal terminal path exactly once. Move the failure fixture to that path and assert the quoted alert is delivered with the receipt write blocked and a repeat finalization sends no duplicate.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T10:25:54.428480486Z
+  modified_at: 2026-12-05T10:25:54.428480486Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
