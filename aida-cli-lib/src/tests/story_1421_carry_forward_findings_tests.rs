@@ -713,6 +713,42 @@ fn deferred_findings_comment_mode_records_each_hash_once_on_source() {
     assert_eq!(rows[0].comments.len(), findings.len() + 1);
 }
 
+// trace:TASK-4201 | ai:codex
+#[test]
+fn task_4201_deferred_findings_use_one_trusted_config_read_and_refuse_read_failure() {
+    use crate::gate::kernel_deps::review_blocking::findings_delivery_with;
+    use aida_core::db::DatabaseBackend;
+    let (_tmp, root, store) = init_git_canonical_test_store();
+    let _guard =
+        crate::test_env::AmbientGuard::hermetic_and(&root, None, &[("AIDA_CONTAINED", None)]);
+    let config = root.join(".aida/config.toml");
+    let mut text = std::fs::read_to_string(&config).unwrap();
+    text.push_str("\n[review]\nblocking_tiers = [\"p1\"]\ndeferred_findings = \"comment\"\n");
+    std::fs::write(&config, text).unwrap();
+    crate::review_blocking::commit_config_for_test(&root);
+
+    let mut reads = 0;
+    let decision = findings_delivery_with(&root, |root, sha| {
+        reads += 1;
+        if reads == 1 {
+            crate::trusted_config::read_config_at_sha(root, sha)
+        } else {
+            None
+        }
+    });
+    assert_eq!(reads, 1);
+    assert_eq!(decision.unwrap(), (true, true));
+
+    // Keep the trusted commit and config tree entry, but make the blob unreadable.
+    let blob = run_git(&root, &["rev-parse", "origin/main:.aida/config.toml"]);
+    std::fs::remove_file(root.join(".git/objects").join(&blob[..2]).join(&blob[2..])).unwrap();
+    let verdict = approved_verdict(&["deferred finding"]);
+    let err = emit_verdict_findings(&root, &store, "TASK-9821", "", None, &verdict).unwrap_err();
+    assert!(err.to_string().contains("could not read trusted"));
+    let backend = crate::test_env::home_fixture_backend(&store).unwrap();
+    assert!(backend.list_requirements(true).unwrap().is_empty());
+}
+
 // trace:TASK-3814 | ai:claude — a review recorded against the agreed ID (which
 // differs from the native spec_id, as TASK-3814 does) files linked follow-ups,
 // and retries through every alias deduplicate by the source's identity.
