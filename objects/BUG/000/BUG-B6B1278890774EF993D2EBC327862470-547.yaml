@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T15:17:28.841464752Z
-modified_at: 2026-12-02T19:04:19.191157715Z
+modified_at: 2026-12-05T01:20:50.933192026Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -171,6 +171,23 @@ comments:
   modified_at: 2026-12-02T19:04:19.191157715Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a243ca-876b-7db2-88ec-104ed3c150d2
+  author: joe
+  content: |
+    ## Re-slice of parked PR #4752
+
+    The merge-base diff at 82c7b768ec1 adds 680 lines and removes three. Build each replacement from current main, stacking only on landed prerequisites. Cap each merge-base diff at 300 changed lines including tests, and require targeted executed tests plus FAST. Each replacement has one behavioral criterion attributable to parent AC1. AC2 checkout cleanup and AC3 stuck-sweep inventory remain later work.
+
+    1. **Interpret abandonment (findings 1, 7, 8).** AC1 [evidence: behavioral-test] An abandoned ledger record asks for fresh review in reconciliation, review-watch and doctor. Fresh same-head and later-head approvals through the real recorder clear lifecycle metadata in the current act and in empty-findings classification, while history retains the abandoned round. Use recognized test-only fixture scopes or the existing fixture seam.
+    2. **Check the selected ledger evidence (findings 2, 5).** AC1 [evidence: behavioral-test] A recovery write accepts only current, exactly selected events in the requested change, using bounded checked discovery and an under-lock re-read. Match event identity and slot, including binding and copy ownership. Corrupt, misbound, oversized, or displaced input leaves the ledger and findings untouched. Land this as a primitive with no watcher caller.
+    3. **Retain the original delivery intent (findings 3, 4).** AC1 [evidence: behavioral-test] A pending write preserves whether it was direct or collected, its original verdict and delivery mode, and the ordered source and slot membership of the collected batch, including approval siblings with no findings. Persist that intent through the ordinary writers and test a collected tier/comment fixture. Unknown or ambiguous intent cannot authorize approval.
+    4. **Resume and publish a complete batch (findings 2–4).** AC1 [evidence: behavioral-test] Recovery checks the original batch under lock before binding or filing, reuses the retained delivery sources and mode, and appends and publishes only after all deliveries succeed. Reuse normal delivery deduplication for partial retries. Test fresh-verdict displacement, actual delivery failure after comparison, and distinct multi-spec findings with publication enabled. Define the lock order and preserve the selected batch on delivery failure so the expiry path can still compare it. Keep the recovery entry point inactive until slice 5.
+    5. **Run expiry under current watcher authority (findings 5, 6).** AC1 [evidence: behavioral-test] With the held policy and verified session-registry evidence, the watcher recovers complete eligible batches and marks incomplete eligible barriers for review after the bound. Run behind per-change controller and delegation checks and revalidate at the mutation boundary. Test withdrawal after discovery, live/stale/mixed sessions, and policy refusal. Reuse slice 2 for abandonment as well as approval. Only this slice enables automatic writes.
+
+    Finding 4 is the design fork for the parked branch. The existing per-slot finalizer cannot be retained as a publication boundary. It can publish an approval for the entire bound spec set while another slot still has undelivered findings. Do not send the existing branch back through review while these prerequisites are unresolved.
+  created_at: 2026-12-05T01:20:50.933192026Z
+  modified_at: 2026-12-05T01:20:50.933192026Z
+  session_id: 01a243c429cb
 history:
 - id: 01a21d95-9bce-7210-a003-d78cbc07dd29
   author: joe
