@@ -3298,6 +3298,67 @@ pub(crate) fn resolve_rework_review(
     resolve_rework_review_inner(project_root, display_id, spec_id, open_change, false)
 }
 
+// Unverified rounds can preserve a refusal but cannot supply clearance or
+// import findings. Read only changes already nominated for this rework.
+// trace:BUG-2646 | ai:codex
+fn refuse_unverified_rework_wait<'a>(
+    project_root: &Path,
+    shown: &str,
+    labels: &[String],
+    keys: impl Iterator<Item = &'a String>,
+    open_change: Option<ChangeKey>,
+) -> Result<(), ReworkReviewError> {
+    use crate::gate::ledger::{checked, project, store_root};
+    use crate::gate::review_verdict as rv;
+    let Ok(root) = store_root(project_root) else {
+        return Ok(());
+    };
+    let mut discovery = checked::discover(&root).ok().flatten();
+    let mut budget = checked::Budget::default();
+    for change in keys.filter_map(|key| ChangeKey::parse(key)) {
+        let Ok(mut events) = checked::read_change_for_wait_recovery(&root, change, &mut budget)
+        else {
+            continue;
+        };
+        if !project::needs_witnesses(&events)
+            || discovery
+                .as_mut()
+                .is_some_and(|d| d.filter_events(&mut events).is_ok())
+        {
+            continue;
+        }
+        let last_wait = events.iter().rposition(|e| {
+            let relevant = open_change == Some(change)
+                || e.spec.as_deref().is_some_and(|spec| {
+                    labels.iter().any(|label| label.eq_ignore_ascii_case(spec))
+                });
+            relevant
+                && e.verdict_record().is_some_and(|r| {
+                    !r.contains_key("terminal_wait_source")
+                        && rv::parse_ledger_record(r)
+                            .is_some_and(|v| v.kind == rv::VerdictKind::Waiting)
+                })
+        });
+        let Some(body) = last_wait
+            .and_then(|last| project::newest_review_of(events[..=last].to_vec()))
+            .and_then(|event| serde_json::to_string(event.verdict_record()?).ok())
+        else {
+            continue;
+        };
+        let key = change.as_key();
+        let overlay = events
+            .iter()
+            .rev()
+            .filter_map(|e| e.verdict_record())
+            .filter(|r| r.contains_key("terminal_wait_source"))
+            .find_map(|r| rv::terminal_wait_overlay_body(&key, &body, r));
+        if let Some(v) = rv::parse_recorded_verdict(overlay.as_deref().unwrap_or(&body)) {
+            waiting_rework_error(shown, &v)?;
+        }
+    }
+    Ok(())
+}
+
 fn resolve_rework_review_inner(
     project_root: &Path,
     display_id: &str,
@@ -3369,8 +3430,19 @@ fn resolve_rework_review_inner(
                 })
         })
         .collect();
+    let selection = select_verdict(project_root, &active_ids);
+    let checked_aliases = candidates.is_some() && labels.len() > 1 && active_ids.len() > 1;
+    if !matches!(&selection, AliasSelection::Selected(_) if checked_aliases) {
+        refuse_unverified_rework_wait(
+            project_root,
+            &shown,
+            &labels,
+            bound_keys.iter().chain(&open_keys),
+            open_change.and_then(ChangeKey::parse),
+        )?;
+    }
     let spec_keyed: Option<(RecordedVerdict, Option<chrono::DateTime<chrono::Utc>>)> =
-        match select_verdict(project_root, &active_ids) {
+        match selection {
             AliasSelection::Selected(s) => {
                 let at = verdict_recorded_time(
                     &s.verdict,
