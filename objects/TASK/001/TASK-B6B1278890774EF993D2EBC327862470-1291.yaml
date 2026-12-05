@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-05T06:40:33.066191824Z
+modified_at: 2026-12-05T06:48:38.592146496Z
 req_type: Task
 tags:
 - diagnostics
@@ -93,6 +93,20 @@ comments:
   modified_at: 2026-12-05T05:49:46.319532427Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a244f6-40b2-7da2-b1aa-63bbd485a020
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. The origin/main merge-base diff was empty. Reviewed the pending native worktree diff against HEAD and confirmed there were no untracked additions.
+
+    AC1: [evidence: behavioral-test] The exact test reports_holder_across_pid_namespaces passed. aida-core/src/db/store_lock.rs:1064 exercises a host-visible lane writer, a host PID hidden from the lane with the same number assigned to a lane process, and a mismatched-boot record.
+    AC2: [evidence: behavioral-test] The exact test falls_back_when_holder_cmdline_is_unreadable passed. aida-core/src/db/store_lock.rs:1121 exercises an unreadable cmdline, then comm, exe, and the PID-bearing unavailable message. The existing exact test bug_2740_reused_pid_and_holder_change also passed, preserving sidecar symlink refusal, start-time mismatch handling, and the changed-holder check.
+
+    The deep pass checked PID coordinates and boot matching, argv0 NUL delimiting and escaped display, zero and changing lock rows, and symlink and PID reuse handling. The diff changes diagnostic text and uses the existing lock acquisition and deadline paths. These tests use procfs fixtures for namespace directions. When the only evidence is the same-boot sidecar, the foreign namespace remains an unconfirmed report.
+  created_at: 2026-12-05T06:48:38.592146496Z
+  modified_at: 2026-12-05T06:48:38.592146496Z
+  session_id: 01a244ee8f86
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
   author: joe
