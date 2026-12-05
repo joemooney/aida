@@ -8,7 +8,7 @@ use crate::launch::review_challenger::{self as challenger, AdversarialSummary, R
 use crate::launch::review_runner::{RunnerCall, STDERR_CAP, STDOUT_CAP};
 use crate::launch::review_tuning::{
     committed_review_rules, resolve_for_run, trusted_default_vendor, trusted_review_base,
-    TrustedBase,
+    trusted_review_base_for, TrustedBase,
 };
 use crate::review_report::{
     render_bundle_html, render_bundle_human_cards, resolve_review_prepare_stdout_mode,
@@ -46,6 +46,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+#[path = "review_pre_pr.rs"]
+mod pre_pr;
+pub(crate) use pre_pr::pre_pr_review;
 
 /// Long help for `aida review prepare`: what it does in one line, then the
 /// three invocations a new user needs. trace:TASK-3959 | ai:claude
@@ -286,7 +290,7 @@ impl ReviewPreparationBundle {
 /// and its message already holds the cause.
 // trace:BUG-2779 STORY-3120 | ai:claude
 pub(crate) fn handle_review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
-    review_prepare(args, storage).map_err(|e| {
+    review_prepare(args, storage, find_project_root()?, None).map_err(|e| {
         if e.is::<PartialReviewExit>()
             || e.is::<NothingToReviewExit>()
             || e.is::<UnreviewedFilesExit>()
@@ -299,7 +303,12 @@ pub(crate) fn handle_review_prepare(args: &ReviewPrepareArgs, storage: &Storage)
 }
 
 // trace:STORY-3076 | ai:antigravity
-fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
+fn review_prepare(
+    args: &ReviewPrepareArgs,
+    storage: &Storage,
+    project_root: PathBuf,
+    advisory: Option<(u8, &mut dyn std::io::Write)>,
+) -> Result<()> {
     // clap's `requires` alone lets `--from` through. trace:STORY-3120 | ai:claude
     anyhow::ensure!(
         !args.post_comment || args.pr.is_some(),
@@ -307,7 +316,6 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     );
     let total_start = std::time::Instant::now();
     let prepare_start = std::time::Instant::now();
-    let project_root = find_project_root()?;
     if args.telemetry_report {
         return handle_telemetry_report(&project_root, args);
     }
@@ -317,7 +325,11 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     let trusted = if args.run_review {
         let base = run_review_base(&mode, merge_base.as_deref())?;
         let head = head_ref.as_deref();
-        Some(trusted_review_base(&project_root, base, head)?)
+        Some(if advisory.is_some() {
+            trusted_review_base_for(&project_root, base, head, true)?
+        } else {
+            trusted_review_base(&project_root, base, head)?
+        })
     } else {
         None
     };
@@ -854,7 +866,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             render_bundle_markdown(&bundle)
         };
         write_output(&project_root, write_path, &rendered)?;
-    } else {
+    } else if advisory.is_none() {
         let rendered = match resolve_review_prepare_stdout_mode(
             args.json,
             crate::output_format_override(),
@@ -921,6 +933,18 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         }
         write_output(&project_root, path, &serde_json::to_string_pretty(&report)?)
             .with_context(|| format!("write SARIF {}", path.display()))?;
+    }
+    if let Some((rank, output)) = advisory {
+        for finding in &reported {
+            if effective_severity_rank(finding) >= rank {
+                let (path, message) = (&finding.path, &finding.message);
+                let severity = finding.severity.escape_debug();
+                writeln!(output, "  pre-PR review [{severity}] {path:?}: {message:?}")?;
+            }
+        }
+        if let Some(path) = &args.sarif {
+            writeln!(output, "  pre-PR review SARIF: {}", path.display())?;
+        }
     }
     if let Some(html_path) = &args.html {
         let html_report = render_bundle_html(&bundle, args.sarif.is_some());
