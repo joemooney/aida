@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T07:46:47.316465322Z
+modified_at: 2026-12-05T08:01:11.581845307Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -76,6 +76,30 @@ comments:
   created_at: 2026-12-05T07:46:47.607093793Z
   modified_at: 2026-12-05T07:46:47.607093793Z
   session_id: 01a24524793f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24538-62b2-70f3-bcbf-b9099b108cab
+  author: joe
+  content: |-
+    Advisor ruling: # TASK-HOME-2090 (BUG-2806 S2) REWORK round 2 on PR #5153. EXISTING branch task-b6b1278890774ef993d2ebc327862470-2090, base integration. CODEX lane. Keep the branch: MERGE origin/integration into it first (a merge commit; never rebase, never force-push). The branch is 723 commits behind; resolve conflicts in reader.rs, review_marker.rs, leases.rs, stalled_reviews.rs and store-writers.toml in favour of base behaviour plus this spec's additions. Regenerate store-writers.toml with `python3 scripts/check-store-writers.py --regenerate`; do not hand-merge it. At most 80 changed lines beyond the merge. Commit trailer: (TASK-HOME-2090).
+
+    Read the verdict first: `aida review verdict PR-5153`. Fix the BLOCKING items ONLY:
+
+    1. AC1 age source. The stall age must come from the HEAD-PUSH time, not the commit's committer date, and not the PR updatedAt fallback. Find how the repo already obtains a head-push / head-ref-updated timestamp (rg "pushed_at|head_pushed|headRefOid.*time|committed_at" aida-cli-lib/src; check forge.rs and the timeline/events reads). Reuse an existing source. If none exists at reasonable cost, use the latest of (head-push evidence, last reviewer end). When no trustworthy timing evidence exists, report the PR as "age unknown"; never suppress it silently. Label the field truthfully.
+    2. Add a test for the last-reviewer-end path (age measured from the end of the most recent reviewer session when that is later than the push), next to stalled_reviews_tests.rs:161.
+    3. REVERT the switch of the shared `LeaseReader::record` and the gate's `review_ownership_ended` to read-only ownership handles. Host readers must keep recovering a pending ownership batch exactly as on base. If S2 genuinely needs a read-only read, add a NEW narrowly-named read-only helper used only by stalled_reviews.rs, and leave the existing shared paths and gate/ unchanged. Touch gate/ ONLY if the merge requires it.
+    4. CI "Ratchet set" was red at 986152f4. After the merge, run `python3 scripts/check-ratchets.py --only-set` and fix the manifest count for any module whose #[test] count you changed.
+
+    DO NOT address the non-blocking follow-ups.
+
+    GATES (binding; a TIMEOUT IS A FAIL, do NOT publish on rc=124):
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- stalled_reviews ownership::reader leases` must exit rc=0 with "test result: ok".
+    - Then `cargo fmt --all -- --check`, `python3 scripts/check-ratchets.py --only-set`, and `make check-ci-fast`, which must exit rc=0.
+    - Paste all outputs.
+
+    COMMIT and PUSH NEW commits only. Stop condition: PR #5153 is OPEN at your new pushed head.
+  created_at: 2026-12-05T08:00:52.914858631Z
+  modified_at: 2026-12-05T08:00:52.914858631Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24464-73f9-7f60-9a92-b3bc867f5886
