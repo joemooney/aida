@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a20f8d-b0b7-7760-be7e-1e451d7a6430
+  position: -1835000
+  added_by: role:implementer
+  note: '#5146 r2 CR: 2 fail-closed unmet-AC findings (archive-only arming; stale signed publication masks live spec approval)'
+  added_at: 2026-12-05T06:28:48.438066380Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23a9c-76c7-74e2-a38f-ca29b0c5d2c9
   position: -1834000
   added_by: role:implementer
@@ -18,13 +25,6 @@
   added_by: role:implementer
   note: 'Joe-delegated product decision 12-04 16:58: one narrow r5 on #5142'
   added_at: 2026-12-05T04:20:13.029965088Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20f8d-b0b7-7760-be7e-1e451d7a6430
-  position: -1830000
-  added_by: role:implementer
-  note: 'ci:full red on #5146 @d0d890dd877: existing gate test bug_2186 regressed'
-  added_at: 2026-12-05T04:10:32.062709741Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22f69-f79b-7993-8809-093dbd70fcab
