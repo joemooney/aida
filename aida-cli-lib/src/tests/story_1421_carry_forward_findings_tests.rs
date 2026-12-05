@@ -502,6 +502,8 @@ fn story_2698_delivery_cannot_overwrite_a_newer_review() {
 }
 
 // trace:TASK-3814 | ai:codex
+// AC2: the "spec" setting keeps today's behaviour (a draft per deferred
+// finding). trace:TASK-4029.AC2 | ai:claude
 #[test]
 fn task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking() {
     use crate::gate::{ledger, review_verdict as rv};
@@ -622,6 +624,9 @@ fn task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking() {
 }
 
 // trace:TASK-4029 | ai:codex
+// AC1: "comment" records each deferred finding as a source-spec comment keyed
+// by its hash, with no new spec. AC2: the comment-mode test, hash dedup, and
+// this project's own `[review]` setting. trace:TASK-4029.AC1 trace:TASK-4029.AC2 | ai:claude
 #[test]
 fn deferred_findings_comment_mode_records_each_hash_once_on_source() {
     use crate::gate::{ledger, review_verdict as rv}; // trace:TASK-4029 AC1/AC2 | ai:codex
