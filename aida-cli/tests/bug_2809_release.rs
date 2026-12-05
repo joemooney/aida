@@ -1,5 +1,6 @@
 // trace:BUG-2809 | ai:codex
 
+#[cfg(unix)]
 #[test]
 fn bug_2809_long_release_pr_flow() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
