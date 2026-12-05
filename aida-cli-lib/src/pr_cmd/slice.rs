@@ -827,6 +827,7 @@ pub(crate) fn complete_rebase_final_slice_specs(
                     pr_number
                 );
             }
+            Ok(crate::completion::AtomicCompletion::Withheld) => {}
             Ok(crate::completion::AtomicCompletion::AlreadyCompleted) => {
                 eprintln!(
                     "  {} {} is already Completed (PR-{})",

@@ -26,6 +26,7 @@ pub(crate) const DEFAULT_CAP: usize = 5;
 /// signal, so a quiet `aida status` stays quiet.
 #[derive(Debug, Default, Clone)]
 pub(crate) struct AwaitingReport {
+    pub completion_withheld: Vec<String>,
     // trace:TASK-3452 | ai:codex
     pub ci_relay_skipped: Vec<crate::ci_relay::SkippedAttempt>,
     // trace:STORY-2336 | ai:codex
@@ -1905,6 +1906,7 @@ impl AwaitingReport {
     // trace:BUG-1739 | ai:claude
     pub(crate) fn contributions(&self) -> Vec<(&'static str, usize)> {
         vec![
+            ("completion_withheld", self.completion_withheld.len()),
             // trace:TASK-3452 | ai:codex
             ("ci_relay_skipped", self.ci_relay_skipped.len()),
             ("prs", self.mergeable_prs.len()),
@@ -2008,6 +2010,13 @@ impl AwaitingReport {
         // trace:BUG-695 | ai:claude
         let _ = writeln!(out, "view: awaiting");
         let _ = writeln!(out, "awaiting: {}", self.total());
+        if !self.completion_withheld.is_empty() {
+            let _ = writeln!(
+                out,
+                "completion_withheld: {}",
+                self.completion_withheld.join(", ")
+            );
+        }
         let _ = writeln!(out, "findings: {}", self.findings_total);
         let _ = writeln!(out, "mail_unread: {}", self.mail.unread);
         let _ = writeln!(out, "mail_urgent: {}", self.mail.urgent);
@@ -2433,6 +2442,13 @@ impl AwaitingReport {
                 .yellow()
         )?;
 
+        for id in &self.completion_withheld {
+            writeln!(
+                w,
+                "  {}: completion withheld (unchecked acceptance criteria)",
+                shown_spec(id)
+            )?;
+        }
         let mut budget = cap;
         let mut overflow = 0usize;
         // BUG-1530: scope the seat-owned channels (findings/shelved/reviewer)
@@ -3214,6 +3230,7 @@ impl AwaitingReport {
     pub fn to_json(&self) -> serde_json::Value {
         serde_json::json!({
             "total": self.total(),
+            "completion_withheld": self.completion_withheld,
             "idle_eligible": self.idle_eligible,
             // trace:TASK-3452 | ai:codex
             "ci_relay_skipped": self.ci_relay_skipped,

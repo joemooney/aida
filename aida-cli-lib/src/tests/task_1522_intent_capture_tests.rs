@@ -479,6 +479,7 @@ fn test_completion_ignores_intent_capture_floor() {
         "TASK-9999",
         "",
         "test",
+        crate::completion::Authority::Evidence,
         |r, prior| {
             assert!(matches!(r.status, RequirementStatus::Completed));
             assert!(matches!(prior, RequirementStatus::Done));

@@ -586,12 +586,13 @@ pub(crate) fn handle_done_command(
     // durable ship record. STORY-1418: the stamp, the persist and the emission
     // go through the one seam so the rule and the call live in one place.
     // trace:BUG-1286 trace:STORY-1418 | ai:claude
-    completion::transition_to_completed(
+    if !completion::transition_to_completed(
         &mut req,
         store_path.parent(),
         &display_id,
         "",
         "done",
+        completion::caller_authority(store_path.parent()),
         |req, prior| {
             // BUG-1637: caller-authored (same identity as before), through the
             // one shared history helper. trace:BUG-1637 | ai:claude
@@ -599,7 +600,9 @@ pub(crate) fn handle_done_command(
             backend.update_requirement(req)?;
             Ok(())
         },
-    )?;
+    )? {
+        return Ok(());
+    }
     record_role_activity(&display_id, "done");
     // STORY-738: `aida done` is always an into-Completed transition (the
     // already-Completed case returned early above), so the human path gets
