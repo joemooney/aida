@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 24f6b9b5e612bb5d8a5541a2e15a078c89dd8071
 
   maintenance_schedule_tests.rs:4058–4086. The diff adds a useful fixture for a retained UTF-8 report, non-empty mail and one escalation over four accumulated trips. It resets the cursor on every call, inspects raw mailbox files, accepts any matching body across the whole mailbox, and invokes the finding helper directly. It misses per-recipient delivery, job and trip identity in each message, the rendered due report, real cursor/acknowledgement behavior, and the Doctor entry point. Extend the regression through those surfaces and add criterion-level traces from the supplied untraced list.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T14:30:18.640978505Z
-modified_at: 2026-12-01T14:30:18.640978505Z
+modified_at: 2026-12-05T05:19:35.099249340Z
 req_type: Task
 tags:
 - carried-from:STORY-3321
@@ -29,6 +29,16 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a244a4-b6bb-79d0-b510-96573a8b58bf
+  author: joe
+  timestamp: 2026-12-05T05:19:35.099241454Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 24f6b9b5e612bb5d8a5541a2e15a078c89dd8071
   branch: pr-5042
