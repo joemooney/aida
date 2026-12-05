@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T16:17:26.901766576Z
+modified_at: 2026-12-05T16:35:29.881446385Z
 req_type: Task
 tags:
 - advisor
@@ -624,6 +624,12 @@ comments:
   modified_at: 2026-12-05T16:17:26.901766576Z
   session_id: 01a246ed2984
   harness_version: codex-cli 0.167.0
+- id: 01a2470f-87d9-73f0-b837-84ee169cecac
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3923-rule-fix-first` at head `b52e7e1e809ea3f97c37287c8c388c62e83fbfbc`.'
+  created_at: 2026-12-05T16:35:29.881442683Z
+  modified_at: 2026-12-05T16:35:29.881442683Z
+  session_id: 01a246ed2984
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
