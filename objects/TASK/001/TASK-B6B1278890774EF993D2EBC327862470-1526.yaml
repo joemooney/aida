@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-05T10:37:08.581689942Z
+modified_at: 2026-12-05T10:50:51.377894844Z
 req_type: Task
 tags:
 - admission
@@ -542,6 +542,30 @@ comments:
   modified_at: 2026-12-05T10:29:21.800046515Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a245d4-00db-7d13-ad6f-c89487178bdd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9fe21260484d543d70ea48ff4cd942b0ad7a5b3c plus the native working-tree patch for PR #4768. The merge-base diff, working-tree diff, and untracked-file inventory were checked. This is the Refs-only S1a rework. The patch changes 98 lines beyond the main merge.
+
+    - AC1: [evidence: documentation-inspection] Checked the signed sketch, split, and the December 5 ruling in TASK-3920. The ruling changes the reader outcome for malformed records to an admission refusal.
+    - AC2 (S1a): [evidence: behavioral-test] aida-cli-lib/src/pr_train_journal.rs:592 validates park, read, and explicit unpark. The cases at lines 1272 and 1297 exercise missing, unparseable, zero, out-of-range, and duplicate field values. A refused park preserves the previous slot and a matching token cannot remove malformed data.
+    - AC3 (S1a): [evidence: behavioral-test] The journal tests cover live, dead, foreign, and expired owners or reservations, exact member matching, and the malformed cleanup grace. Consumer integration, parked waits, and forge revalidation belong to later slices.
+
+    Adversarial probes in order
+
+    1. Cross-reference. Read and unpark validate deadlines at the original park time to keep valid reacquisition grace. New park uses current time. Boot UUID format agrees with the process observer, with nil additionally refused.
+    2. Format. Missing and null fields are checked on raw JSON for all checkpoint fields and all nested owner fields. The reader refuses unsupported versions and keeps malformed-record cleanup under the existing grace.
+    3. Multiplicity. Empty member sets remain invalid. Two heads for the same PR are invalid even when their hashes differ. Multi-member positive fixtures still exercise valid reservations.
+    4. Adversarial inputs. Nil UUIDs, maximum u32 PID, and a valid token attached to an invalid record all exercise refusal. Existing byte-limit and timestamp fixtures still apply.
+    5. Authority. The reader returns an error for malformed data before owner observation. Park publication validates before mutation, and explicit unpark requires shared validation and an exact token. Caller-owned serialization still governs writes and reader cleanup. Existing malformed fixtures were strengthened to require errors, with their mutation and grace assertions retained.
+
+    Validation passed. `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- pr_train::journal::` executed 15 tests with zero failures and exit 0 (j20261205T103933500-2-0). `cargo fmt --all -- --check` exited 0. `make check-ci-fast` passed 48 gates and exited 0 (j20261205T103942718-2-0).
+  created_at: 2026-12-05T10:50:51.377894844Z
+  modified_at: 2026-12-05T10:50:51.377894844Z
+  session_id: 01a245c731d2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
