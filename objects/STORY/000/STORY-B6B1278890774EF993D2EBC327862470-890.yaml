@@ -1,0 +1,27 @@
+id: 01a244bb-b66e-72a3-93c1-99e6ebf0cc96
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-890
+title: 'STORY-2901 S2b: pr state/list show approval head, train pin, holds and a protection flag together'
+description: |
+  Child of STORY-2901 (BUG-2618 S2). Slice S2b, per the advisor ruling 2026-12-05 05:30Z (read-only display, drain-eligible). It depends on S2a, the cache. Read `aida show STORY-2901 --full` for the background (#4137 finding 1: pr_list.rs PrListEntry/render_table lack the approved-at-head and train-pin fields; pr_state.rs exposes the verdict head only in JSON).
+
+  ## Acceptance
+  - AC1: for every open PR, both `aida pr state` and `aida pr list` (human and JSON) show together: the current head; the independent-approval head and whether it equals the current head; the reserving train (id/owner), if any; and the active holds.
+  - AC2: a protected PR (approved at its head, or train-pinned) is visibly marked as protected even when its classification is Held, BehindBase or InFlight. A fixture covers each of those three classifications.
+
+  Size ≤200 changed lines. Read-only display: no gate, hold or lease mutation.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T05:44:42.350816678Z
+modified_at: 2026-12-05T05:44:42.350816678Z
+req_type: Story
+filed_at:
+  code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
