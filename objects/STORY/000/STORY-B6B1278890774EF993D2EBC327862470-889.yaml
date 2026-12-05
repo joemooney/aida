@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T05:38:00.772788777Z
-modified_at: 2026-12-05T06:47:00.837441690Z
+modified_at: 2026-12-05T06:58:47.903197232Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -30,6 +30,24 @@ comments:
   modified_at: 2026-12-05T05:51:00.197051691Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a244ff-8c40-78c2-9dd8-307beb59719b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653; the merge-base diff is empty in the native seat. Reviewed the entire uncommitted worktree diff (SHA-256 d4c0dfc20b912330f3b1d09f167f29ffdda269ea216fa58f59f19e0104ed88c9) and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. pr_state_tests.rs:373 verifies a four-second cache hit with the batch closure forbidden and refresh at the TTL boundary. Both commands use the shared report at pr_state.rs:266. The JSON envelope carries source.kind and source.age_secs.
+    - AC2: [evidence: behavioral-test] PASS. The same test verifies the two-second batch budget, stale age and reason, and the cold unavailable reason. The bounded GitHub command is at forge.rs:7396 and the bounded GitLab list command is at pr_list.rs:223. Existing PR-state tests remain intact.
+    - Configuration: landing_policy.rs:283 reads the optional nonnegative integer TTL from the local trusted default branch and defaults to ten seconds. scripts/config-trust.toml:993 adds the single registered key. Independent review is required for that file.
+    - Deep pass: confirmed the provider file names, source tags and TTL key are consistent. Missing, future-dated and nonregular cache files are misses, as are files with invalid JSON. A snapshot can represent an empty open set. Temporary-file replacement keeps concurrent readers on a complete snapshot. Added full commit-ID checking before local Git lookups and flattened control characters in displayed forge errors.
+    - Authority: cache contents feed only the display. Cache hits skip live next-actor and workflow probes. Train checks continue to use the live batch with its original field list. The configuration guard and forge-call ratchets passed.
+    - Scope: publication is blocked. The native diff has 204 insertions and 53 deletions, over the 200-line cap. AIDA recorded a punt and the edits remain uncommitted.
+    - Local checks: the exact targeted run passed 50 tests. The final-tree targeted rerun also passed 50 tests, the CI guard library passed 53, cargo fmt and git diff --check passed, and the ratchet manifest matched 330 tests.
+    - Fast gate: the first run refused three uninventoried cache sites. Added only the corresponding source-review rows in scripts/store-writers.toml. The direct inventory check passed with 3,990 reconciled sites. The full repeat is lane job j20261205T065610686-2-0.
+  created_at: 2026-12-05T06:58:47.903197232Z
+  modified_at: 2026-12-05T06:58:47.903197232Z
+  session_id: 01a244e58068
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a244b9-34d3-73c2-a6c9-9162232c8987
   author: joe
