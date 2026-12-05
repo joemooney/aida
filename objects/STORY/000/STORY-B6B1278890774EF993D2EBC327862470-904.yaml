@@ -2,12 +2,12 @@ id: 01a24888-3c1c-7de0-a538-226f7a6473c2
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-904
 title: 'Let Joe run agy as an AIDA agent: explicit native (uncontained) opt-in for antigravity, like codex = native'
 description: 'Joe 2026-12-05: `aida agent new antigravity --role advisor --no-resume` refuses: ''agy shared AIDA boundary is pending fresh all-tool conformance for its outer-only posture; raw Git/store writes are denied and require mediated host operations; auth/refresh host inventory is incomplete; refusing to launch. Supported [contained.vendors] settings: claude = "aida", codex = "native" (explicit opt-in in the trusted default-branch config) …''. So Joe runs agy by hand, outside AIDA: no handle, no addressable mailbox, no lease or grant tracking. That''s strictly worse for safety and coordination than a registered native session. SLOW LANE (containment and trust boundary; launch/agy.rs, the contained.vendors policy); needs a sketch and advisor signoff, and Joe''s decision on posture. Proposal: AC1: `[contained.vendors] antigravity = "native"` in the TRUSTED default-branch config (the same opt-in rule as codex) lets `aida agent new agy` launch a registered, native-sandbox (not AIDA-contained) session, with a visible posture marker in `aida agent list` and its receipt. Without the opt-in, the refusal stays. AC2: the refusal message names the exact opt-in line and where it goes, instead of steering to --vendor claude. AC3: native agy sessions get a handle, mailbox identity, lease and grant like codex native.'
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:26:57.564877606Z
-modified_at: 2026-12-05T23:38:02.072126875Z
+modified_at: 2026-12-05T23:38:35.733005520Z
 req_type: Story
 tags:
 - usability
@@ -22,6 +22,15 @@ history:
   - field_name: tags
     old_value: usability
     new_value: usability, user-facing
+- id: 01a24892-e354-7731-8dca-057c43fb60bc
+  author: joe
+  timestamp: 2026-12-05T23:38:35.733001564Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
