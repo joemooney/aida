@@ -13,9 +13,11 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-05T05:09:16.129688311Z
+modified_at: 2026-12-05T06:42:02.271165088Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:28814d91
+- deferred-comment:finding-hash:532165af
 - gate
 relationships:
 - rel_type:
@@ -392,6 +394,32 @@ comments:
   created_at: 2026-12-05T05:09:16.129684274Z
   modified_at: 2026-12-05T05:09:16.129684274Z
   session_id: 01a24474730c
+- id: 01a244ef-8897-7fe2-8ea7-3840e02dbd76
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:28814d91
+
+    from-review:TASK-3886
+    Reviewed sha: 6196c93d546f1ddb3360986ed383f69cd893bb98
+
+    An already-merged PR can end a newer lease that reused its branch name. The new numbered reader accepts MERGED and discards the state and head identity (aida-cli-lib/src/forge.rs:3791–3813). On an explicit rerun of a same-repository PR from main, that historical head becomes ship_branch even after the merged probe succeeds (aida-cli-lib/src/pr_cmd/mod.rs:522,661–667). Step 5 matches a lease by branch string alone (:2424–2426) and launches session end --yes --skip-ci on the match (aida-cli-lib/src/pr_cmd/cleanup.rs:43–54). If topic was reused for newer work and holds an idle, clean, fully pushed lease, the old PR can end that lease and remove or return its worktree. Pinned main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 excludes merged PRs from this list lookup, so the same invocation from main never selects that topic lease. Keep the terminal PR metadata available for sync and bookkeeping but require verified ownership of the merged head before ending a lease, or skip lease teardown for terminal reruns. Add an end-to-end regression with the historical branch name reused at another head.
+  created_at: 2026-12-05T06:41:18.487939750Z
+  modified_at: 2026-12-05T06:41:18.487939750Z
+  session_id: 01a244e86f0e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244f0-339f-7023-ae15-2b7fda832269
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:532165af
+
+    from-review:TASK-3886
+    Reviewed sha: 6196c93d546f1ddb3360986ed383f69cd893bb98
+
+    The new fork refusal blocks the documented already-merged recovery path. For an already-merged fork PR outside the old open listing, `aida pr ship N --no-cleanup` from main reached the existing BUG-574 state probe and could run sync and rebase-slice recovery on pinned main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. At this head the numbered read rejects isCrossRepository=true before that probe (aida-cli-lib/src/forge.rs:3793–3799 and aida-cli-lib/src/pr_cmd/mod.rs:522–531). Preserve the merged sync/bookkeeping path with all branch mutations and lease teardown disabled for fork heads. Add an already-merged fork fixture that asserts a successful sync-only path and no cleanup dispatch. This is a behavior regression outside the two acceptance criteria.
+  created_at: 2026-12-05T06:42:02.271161069Z
+  modified_at: 2026-12-05T06:42:02.271161069Z
+  session_id: 01a244e86f0e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
