@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-02T07:38:47.994422233Z
+modified_at: 2026-12-05T01:28:02.049397995Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -491,6 +491,30 @@ comments:
   modified_at: 2026-12-02T07:38:47.994422233Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a243d0-b943-7503-962e-6af1192eceda
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: fa3e17dcff707c73009ba6a2f168682d56b3e013 and the pending native-seat patch. Reviewed the merge-base diff, all five modified files against HEAD, and the untracked-file listing.
+
+    AC1: [evidence: behavioral-test] The refusal fixtures in aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs cover explicit boolean true on canonical and renamed claim filenames, false with the claim prefix, malformed field type, and absent-field legacy fallback. Both explicit claims get the MCP release command. The legacy claim keeps the MCP label and gets inspection guidance.
+
+    Advisor re-slice: [evidence: behavioral-test] The canonical pickup and phase-1 WIP refusal route session-end suggestions through aida-cli-lib/src/leases.rs:412. The suggestion requires an exact caller ID in its worktree, matching project and canonical lease file, unambiguous command resolution, and matching session evidence from a bounded no-follow read. The regression at aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:139 exercises a verified caller, missing caller ID, foreign and nested checkout, duplicate ID, filename mismatch, symlink and replacement by a claim. The production-path foreign lease regression in aida-cli-lib/src/tests/bug_2451_pickup_entry_tests.rs:950 checks inspection guidance and continued refusal.
+
+    AC2: [evidence: manual-inspection] The scan-derived kind feeds only the canonical-branch diagnostic and its suggestion gate. Followed both production routes through canonical_resume_branch in queue pickup and WIP admission. Session-end, MCP deletion, reap, reclaim and GC predicates have no dependency on this diagnostic.
+
+    Strict probes checked consistency with MCP's boolean parser and session-end's case-insensitive prefix lookup, TOML missing and malformed fields, zero/one/many blockers, duplicate selectors across branches, oversized and replaced evidence, and symlinked files. The helper grants no authority and returns inspection guidance through its caller when verification fails. Existing tests remain active, and the ratchet manifest adds the new regression. The suggestion reflects evidence available at refusal time. A later command resolves current state and applies its existing guards independently.
+
+    The first build exposed a test closure lifetime error, which the explicit evidence-reference parameter fixed. The FAST ratchet also caught a direct environment read. The formatter now reads the exact AIDA lease selector from the shared Environment snapshot. The focused ratchet test passed after that correction.
+
+    The broad lease filter executed 1,248 tests. All six BUG-2698 module tests and the foreign-lease integration regression passed. Six outside fixtures failed in the lane, including missing CLI/tool files and incomplete process visibility for mail-writer admission. The separate oversized-nonblocker regression and all 53 CI guard library tests passed.
+
+    Final validation passed on the pending worktree. The focused run executed all eight TASK-3680 and pickup regressions. make check-ci-fast passed all 48 gates. Workspace formatting, diff whitespace checks and the 332-test source ratchet inventory passed. The lease-bound publication declaration records completion. The native host still owns the new commit and publication, so exact PR-head CI is pending.
+  created_at: 2026-12-05T01:28:02.049397995Z
+  modified_at: 2026-12-05T01:28:02.049397995Z
+  session_id: 01a243b60fa0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
