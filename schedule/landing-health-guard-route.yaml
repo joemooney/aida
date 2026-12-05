@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-05T22:18:07.573130598Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2026-12-05T22:01:34.025087797Z
+  trip_id: landing-health-guard@2026-12-05T22:26:30.898649067Z
   job: landing-health-guard
   error: 'exit 124: timed out: doctor check landing-health --fail-on-findings did not complete within 120s (killed)'

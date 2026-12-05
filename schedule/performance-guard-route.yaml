@@ -9,13 +9,13 @@ note: aida show p95 breach (worst 6.7s) coincides with iMac disk saturation (IO 
 due_since: 2026-12-05T22:18:07.573130598Z
 due_reason: on CronJobFailed:performance-guard
 due_failure:
-  trip_id: performance-guard@2026-12-05T22:01:34.025087797Z
+  trip_id: performance-guard@2026-12-05T22:26:30.898649067Z
   performance:
   - command: show
     budget_ms: 2000
     over_budget: 50
-    denominator: 1026
-    proportion_millipercent: 4873
+    denominator: 1031
+    proportion_millipercent: 4850
     tolerated_millipercent: 10000
     window_hours: 24
     worst_ms: 6737

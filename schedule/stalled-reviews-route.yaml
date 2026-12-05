@@ -9,6 +9,6 @@ note: 'Stalled-review findings are the conveyor PRs (#5186 #5194 #5199 #5200 #51
 due_since: 2026-12-05T22:18:07.573130598Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-05T22:01:34.025087797Z
+  trip_id: stalled-reviews@2026-12-05T22:26:30.898649067Z
   job: stalled-reviews
   error: 'exit 1: '
