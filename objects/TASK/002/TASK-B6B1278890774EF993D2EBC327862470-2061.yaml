@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-05T12:13:58.964026751Z
+modified_at: 2026-12-05T12:43:54.627947788Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -186,6 +186,24 @@ comments:
   modified_at: 2026-12-05T10:36:34.041498184Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2463b-81e4-7072-9bdb-669faebd7f82
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a80c76a99dbd57489592d8f2d2ea513ef58a4147. Reviewed the merge-base diff and the native working diff. The round-three patch changes 120 lines across three tracked files.
+
+    AC1: [evidence: behavioral-test] In aida-cli-lib/src/seat_clone.rs:2598, origin-aware session-end reads take the normal per-command budget despite the post-ship worker's 10-second handoff. The in-process sweep still supplies a bounded deadline. The shared runner at :1534 reserves retry time in explicit deadlines. The coverage scan at :1897 shares 30 seconds across host reads, sandbox reads and any origin lookup, for ordinary clone and origin-only GC alike. The fixture at aida-cli-lib/src/tests/task_4023_seat_probe_retry_tests.rs:3 uses the production handoff value, lets the first read time out and allows a successful retry to run long enough to distinguish the old cap. It checks a named refusal after two timeouts and verifies clone and base-pin removal after recovery.
+
+    AC2: [evidence: behavioral-test] The real Bubblewrap fixture checks two dispatch attempts, two merge-parent verification attempts, and the committed-work path reaching the publication callback after the unpushed count retries. Its ordered attempts cover both remote-coverage guards and both origin-aware and checkpoint reads in teardown. It also checks dispatch exhaustion names the operation and seat. The routing inventory is in the pending host commit body.
+
+    Deep pass: Checked command and argument identity across timeout retries, operation labels in caller errors, exact merge-parent verification, and zero or exhausted time budgets. Empty and malformed evidence still fail at the existing parsing or teardown guards. Ordinary clone and origin-only GC coverage share the same count entry point and retain their distinct trusted remote evidence. Lease, branch, origin evidence, pin checks and sandbox policy still gate deletion and publication. The hung-sandbox regression now expects two attempts per refusal and still proves explicit discard retains the clone and pin. The live fixture uses a local Git remote and stops at the publication callback.
+
+    Validation: the final lane target job j20261205T122213401-2-0 ran four selected tests with zero failures or skips. The first run overcounted merge commands and the corrected fixture counts only verification. Cargo formatting and git diff whitespace checks passed. The final fast gate j20261205T122225718-2-0 exited 0.
+  created_at: 2026-12-05T12:43:54.627947788Z
+  modified_at: 2026-12-05T12:43:54.627947788Z
+  session_id: 01a2461fae46
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
