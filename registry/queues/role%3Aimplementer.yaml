@@ -5,13 +5,6 @@
   added_at: 2026-12-04T22:08:28.934000269Z
   for_role: implementer
 - user_id: role:implementer
-  requirement_id: 01a20f8d-b0b7-7760-be7e-1e451d7a6430
-  position: -1827000
-  added_by: role:implementer
-  note: 'deferred: disk below floor at 2026-12-04T21:24:48Z'
-  added_at: 2026-12-04T20:33:57.306854402Z
-  for_role: implementer
-- user_id: role:implementer
   requirement_id: 01a22f69-f79b-7993-8809-093dbd70fcab
   position: -1821000
   added_by: role:implementer
@@ -1317,6 +1310,16 @@
     mergeable=CONFLICTING: resolve the merge conflicts
     Address these blockers, commit and push. If disputing a finding, use `aida punt` and name that finding.
   added_at: 2026-11-13T23:15:49.538504509Z
+  for_role: implementer
+- user_id: role:implementer
+  requirement_id: 01a20f8d-b0b7-7760-be7e-1e451d7a6430
+  position: 0
+  added_by: empty-rework
+  note: |-
+    Empty rework of PR-5146 at d0d890dd877a13ba195cbb34095de681fc33b80c: no new pushed commit.
+    required check failed: Build (ubuntu-latest)
+    Address these blockers, commit and push. If disputing a finding, use `aida punt` and name that finding.
+  added_at: 2026-12-05T01:22:23.446497818Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1965c-3483-70e3-af35-1caaf7df3f96
