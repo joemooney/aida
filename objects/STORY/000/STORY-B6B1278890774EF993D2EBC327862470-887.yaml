@@ -1,0 +1,34 @@
+id: 01a243da-0ac6-7f11-a981-03d912c4b09a
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-887
+title: 'Review PR-4752: [AI:claude] fix(review): a sweep-pending verdict whose reviewer exited is finalized or marked sweep_abandoned [slice 1] (Refs BUG-2786)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a243c4`) for branch `bug-2786-s1-abandoned-sweep`.
+
+  - PR: <https://github.com/joemooney/aida/pull/4752>
+  - Branch: `bug-2786-s1-abandoned-sweep` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2786
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 4752` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T01:38:12.806977513Z
+modified_at: 2026-12-05T01:38:12.806977513Z
+req_type: Story
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  session: 01a243c429cb
