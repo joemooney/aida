@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24479-05f5-7a21-9541-7aef9c4d1286
+  position: -1842000
+  added_by: role:implementer
+  note: '#5151 round-1 changes requested (4 blockers)'
+  added_at: 2026-12-05T08:45:27.329427549Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2447b-bfce-7e80-8cdf-99af57f06703
   position: -1841000
   added_by: role:implementer
