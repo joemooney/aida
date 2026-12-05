@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-3499",
+  "publishes": [
+    {
+      "at": "2026-12-05T22:13:36.428728093Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T18:54:06.466852125Z",
+      "spec": "STORY-3499",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "33 changes are open and the limit is 10; STORY-3499 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T22:13:18.994203891Z",
+      "spec": "STORY-3499",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2a866b9906d5207d2c3cc9a455565c6d79e8c2bb",
+        "pr": 5197,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
