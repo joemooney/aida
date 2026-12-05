@@ -1429,6 +1429,7 @@ mod tests {
                 ..Default::default()
             }),
             nothing_to_review: None,
+            resolved_runner_program: None,
             telemetry: None,
         }
     }

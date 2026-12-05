@@ -38,6 +38,13 @@ impl ReviewTuning {
             self.effort = effort;
         }
     }
+    // trace:STORY-3120 | ai:antigravity
+    pub(crate) fn with_effort(&self, effort: Option<&'static str>) -> Self {
+        Self {
+            model: self.model.clone(),
+            effort,
+        }
+    }
 }
 
 /// Step up reasoning effort by one tier (`low` -> `medium` -> `high` -> `xhigh`, capped at `xhigh`)
