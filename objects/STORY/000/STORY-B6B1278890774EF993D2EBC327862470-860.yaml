@@ -36,6 +36,11 @@ comments:
   content: 'Auto-completed: PR #5094 is merged on the forge (its merge commit was outside the local scan window).'
   created_at: 2026-12-05T12:26:39.684736465Z
   modified_at: 2026-12-05T12:26:39.684736465Z
+- id: 01a2462b-e905-7990-b19e-312e1e9cad64
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5094 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-05T12:26:52.549471267Z
+  modified_at: 2026-12-05T12:26:52.549471267Z
 history:
 - id: 01a2360f-0a68-7850-8062-aab87d4c4e9b
   author: joe
@@ -46,6 +51,13 @@ history:
 - id: 01a2462b-b6c4-7d60-81dc-00db52282be4
   author: aida-auto-bump
   timestamp: 2026-12-05T12:26:39.684744065Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a2462b-e905-7990-b19e-31375e3f8497
+  author: aida-auto-bump
+  timestamp: 2026-12-05T12:26:52.549477783Z
   changes:
   - field_name: status
     old_value: Draft
