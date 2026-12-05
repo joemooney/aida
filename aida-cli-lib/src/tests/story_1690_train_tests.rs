@@ -1934,6 +1934,7 @@ struct FakeForge {
     /// What main received, as (commit, parent), oldest first.
     on_main: Vec<(String, String)>,
     opened: u64,
+    merged_rider: Option<u64>,
     retired: Vec<(u64, String)>,
     merged: Vec<(u64, String)>,
     landed_members: Vec<u64>,
@@ -1973,6 +1974,13 @@ impl FakeForge {
 }
 
 impl TrainForge for FakeForge {
+    fn member_state(&self, pr: u64) -> Result<ChangeState> {
+        Ok(if self.merged_rider == Some(pr) {
+            ChangeState::Merged
+        } else {
+            ChangeState::Open
+        })
+    }
     fn recover_change(
         &mut self,
         entry: &journal::Entry,
@@ -2016,6 +2024,9 @@ impl TrainForge for FakeForge {
             .unwrap_or_else(|| Ok(member(pr, &format!("head{pr}"), "s")))
     }
     fn open(&mut self, _train: &Built, branch: &str) -> Result<crate::forge::ChangeRef> {
+        if self.merged_rider.is_some() {
+            return Err(anyhow::Error::msg(ObsoleteTrain));
+        }
         if self.open_fails_at == Some(self.opened + 1) {
             anyhow::bail!("git push: connection reset");
         }
@@ -7537,4 +7548,26 @@ fn train_sigterm_after_open_checkpoints_and_releases_lock() {
     assert_eq!((entry.step.label(), entry.change_id), ("Open", Some(901)));
     assert!(tmp.path().join("run.lock").is_file());
     assert!(!journal::lock_held(tmp.path()).unwrap());
+}
+
+// trace:BUG-2832 | ai:codex
+#[test]
+fn bug_2834_train_rebuilds_then_retires_after_riders_merge() {
+    let dir = tempfile::tempdir().unwrap();
+    let train = train_of("base", &[member(1, "one", "first")]);
+    let mut forge = FakeForge::mains(&["base"]);
+    forge.merged_rider = Some(1);
+    let mut rails = ForgeRails::new(&mut forge, "test".into()).with_journal(dir.path());
+    assert_eq!(
+        rails.test(std::slice::from_ref(&train)).unwrap(),
+        [CiVerdict::Rebuild]
+    );
+    assert!(rails.opened.is_empty());
+    let mut entry = journal::Entry::new(train, "train/older".into());
+    entry.change_id = Some(901);
+    journal::activate(dir.path(), entry).unwrap();
+    rails.resume_for(Some(&[])).unwrap();
+    assert!(journal::entries(dir.path()).unwrap().is_empty());
+    assert_eq!(forge.retired[0].0, 901);
+    assert!(forge.retired[0].1.contains("already merged"));
 }

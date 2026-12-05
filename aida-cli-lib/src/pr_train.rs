@@ -63,6 +63,7 @@ pub(crate) use verified::VerifiedTrainMerge;
 #[cfg(test)]
 pub(crate) use verified::verify_structure;
 
+use crate::forge::ChangeState;
 use anyhow::{Context, Result};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -735,6 +736,7 @@ impl DriftRouter for LiveDriftRouter<'_, '_> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CiVerdict {
     Green,
+    Rebuild,
     /// Red on a test or gate failure, with where to look. Never rerun.
     Red(String),
     /// Red with cancellation or pre-test infrastructure evidence only.
@@ -962,10 +964,10 @@ fn drive_into(rails: &mut dyn Rails, members: &[Member], out: &mut Outcome) -> R
             verdicts.len(),
             trains.len()
         );
-        out.ci_runs += trains.len();
         // Requeued groups go back to the FRONT, in their wave order.
         let mut requeue: Vec<(Vec<Member>, bool)> = Vec::new();
         for ((train, infra_rerun_spent), verdict) in built.into_iter().zip(verdicts) {
+            out.ci_runs += usize::from(verdict != CiVerdict::Rebuild);
             let members = train.members();
             // A red with no test result is rerun once with the same
             // composition; a second one is handled like a test red, so the
@@ -981,6 +983,7 @@ fn drive_into(rails: &mut dyn Rails, members: &[Member], out: &mut Outcome) -> R
                 other => other,
             };
             match verdict {
+                CiVerdict::Rebuild => requeue.push((members, false)),
                 CiVerdict::Green => match rails.land(&train)? {
                     Landing::Landed(_) => out
                         .landed
@@ -3742,10 +3745,22 @@ pub(crate) fn judge_merge_error(
     }
 }
 
+// trace:BUG-2832 | ai:codex
+#[derive(Debug)]
+struct ObsoleteTrain;
+impl std::fmt::Display for ObsoleteTrain {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("train composition changed before opening")
+    }
+}
+
 /// The side effects the live train needs, so [`ForgeRails`]' test and land
 /// logic is testable against a fake forge.
 // trace:STORY-1690 | ai:claude
 pub(crate) trait TrainForge {
+    fn member_state(&self, _pr: u64) -> Result<ChangeState> {
+        anyhow::bail!("member state unavailable")
+    }
     /// Fetch the base and return its tip.
     fn fetch_main(&mut self) -> Result<String>;
     /// Take the base's merge lease for train PR `train_pr`; it is held until
@@ -4138,9 +4153,43 @@ impl LiveTrainForge<'_> {
             title: None,
         }
     }
+
+    fn obsolete_member(&self, base: &str, member: &Member) -> Result<Option<Ejected>> {
+        use crate::forge::ChangeState::*;
+        let reason = match self.member_state(member.pr)? {
+            Merged => "already merged",
+            Closed => "already closed",
+            Open => {
+                let repo = &self.main_worktree;
+                let args = [
+                    "merge-tree",
+                    "--write-tree",
+                    "--no-messages",
+                    base,
+                    &member.head,
+                ];
+                let tree = git(repo, &["rev-parse", &format!("{base}^{{tree}}")])?;
+                if !git(repo, &args).is_ok_and(|merged| merged == tree) {
+                    return Ok(None);
+                }
+                "approved diff already on the base"
+            }
+        };
+        println!("  #{}: {reason}; omitting from train", member.pr);
+        Ok(Some(Ejected {
+            pr: member.pr,
+            reason: reason.into(),
+        }))
+    }
 }
 
 impl TrainForge for LiveTrainForge<'_> {
+    fn member_state(&self, pr: u64) -> Result<ChangeState> {
+        self.forge
+            .change_metadata(pr, &mut crate::network_retry::NoopSink)
+            .map(|m| m.state)
+    }
+
     fn fetch_main(&mut self) -> Result<String> {
         self.dispatch_check()?;
         fetch_base(&self.main_worktree, &self.base)
@@ -4165,6 +4214,10 @@ impl TrainForge for LiveTrainForge<'_> {
         let mut accepted = Vec::new();
         let mut dropped = Vec::new();
         for member in members {
+            if let Some(obsolete) = self.obsolete_member(base, member)? {
+                dropped.push(obsolete);
+                continue;
+            }
             accepted.push(member.clone());
             let candidate = build_with(&self.main_worktree, base, &accepted, ledger)?;
             if let Err(error) = verified::preflight(self, &candidate, "train/preflight") {
@@ -4256,6 +4309,14 @@ impl TrainForge for LiveTrainForge<'_> {
         self.dispatch_check()?;
         // trace:BUG-2538 | ai:codex — refresh the budget before any publication.
         verified::preflight(self, train, branch)?;
+        let base = self.fetch_main()?;
+        let mut obsolete = false;
+        for car in &train.cars {
+            obsolete |= self.obsolete_member(&base, &car.member)?.is_some();
+        }
+        if obsolete {
+            return Err(anyhow::Error::msg(ObsoleteTrain));
+        }
         origin_git(
             &self.main_worktree,
             &[
@@ -5143,7 +5204,7 @@ impl Rails for ForgeRails<'_> {
         for t in trains {
             if let Ok(change) = self.change_for(&t.tip) {
                 if self.live.iter().any(|live| live.id == change.id) {
-                    changes.push(change);
+                    changes.push(Some(change));
                     continue;
                 }
             }
@@ -5153,9 +5214,17 @@ impl Rails for ForgeRails<'_> {
                 journal::activate(dir, journal::Entry::new(t.clone(), branch.clone()))?;
             }
             journal::before("open train")?;
-            let change = self.ports.open(t, &branch).map_err(|e| TrainCiUnavailable(format!(
-                "train opening result is unconfirmed for `{branch}`: {e:#}; journal retained for retry"
-            )))?;
+            let change = match self.ports.open(t, &branch) {
+                Ok(change) => change,
+                Err(error) if error.is::<ObsoleteTrain>() => {
+                    journal::skip_open()?;
+                    changes.push(None);
+                    continue;
+                }
+                Err(error) => return Err(TrainCiUnavailable(format!(
+                    "train opening result is unconfirmed for `{branch}`: {error:#}; journal retained for retry"
+                )).into()),
+            };
             self.intent(&change, t, Some(journal::Step::Ci))?;
             self.live.push(change.clone());
             self.built.insert(change.id, t.clone());
@@ -5168,11 +5237,15 @@ impl Rails for ForgeRails<'_> {
                     short(&t.tip)
                 ))
             );
-            changes.push(change);
+            changes.push(Some(change));
         }
         // Every train's CI runs at once; wait for each in turn.
         let mut verdicts = Vec::new();
         for (change, train) in changes.iter().zip(trains) {
+            let Some(change) = change else {
+                verdicts.push(CiVerdict::Rebuild);
+                continue;
+            };
             self.intent(change, train, Some(journal::Step::Ci))?;
             journal::before("wait for CI")?;
             // trace:STORY-2401 | ai:codex — a failed read never proves a
