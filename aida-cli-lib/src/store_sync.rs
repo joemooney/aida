@@ -109,11 +109,16 @@ pub(crate) fn detect_distributed_store() -> Option<std::path::PathBuf> {
     detect_store_and_root().map(|(store, _)| store)
 }
 
-pub(crate) fn detect_store_and_root() -> Option<(PathBuf, PathBuf)> {
+// trace:TASK-3701 | ai:codex
+pub(crate) fn detect_store_and_root() -> Option<(PathBuf, Option<PathBuf>)> {
     use aida_core::store_locate::{self, locate_distributed_store_from_with_roots as locate};
     aida_store_override()
-        .map(|store| (store.clone(), store))
-        .or_else(|| locate(&store_discovery_start()?, &store_locate::real_temp_roots()).ok())
+        .map(|store| (store, None))
+        .or_else(|| {
+            let (store, root) =
+                locate(&store_discovery_start()?, &store_locate::real_temp_roots()).ok()?;
+            Some((store, Some(root)))
+        })
 }
 
 thread_local! {

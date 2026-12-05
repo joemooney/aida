@@ -658,7 +658,7 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         let detected_store = detect_store_and_root();
         drop(discovery_phase);
         if let Some((store_path, project_root)) = detected_store {
-            SYNC_EVENT_ROOT.replace(Some((store_path.clone(), project_root)));
+            SYNC_EVENT_ROOT.replace(project_root.map(|root| (store_path.clone(), root)));
             return run_on_distributed_store(&cli.command, &store_path, None);
         }
         // Distributed mode is declared in `.aida/config.toml` but the store

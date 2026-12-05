@@ -1268,7 +1268,10 @@ pub(crate) fn emit_store_gc_low_memory(project_root: &Path) {
         Ok(())
     };
     if let Err(err) = append() {
-        eprintln!("Could not record low-memory store GC skip: {err:#}");
+        let _ = writeln!(
+            std::io::stderr(),
+            "Could not record low-memory store GC skip: {err:#}"
+        );
     }
 }
 

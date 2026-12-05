@@ -118,7 +118,7 @@ pub(crate) fn maybe_run_store_maintenance(store_path: &std::path::Path) {
                 let Some((store, root)) = selected else {
                     return;
                 };
-                if store == store_path && root.canonicalize().ok() != store.canonicalize().ok() {
+                if store == store_path {
                     crate::events::emit_store_gc_low_memory(root);
                 }
             }), // trace:TASK-3701 | ai:codex

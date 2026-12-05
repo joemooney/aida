@@ -13,11 +13,7 @@ fn bug_2686_gc_low_memory_sync_records_debug_event() {
     std::fs::write(ws.join(".aida/config.toml"), config).unwrap();
     let log = ws.join(".aida/events.jsonl");
     let (stdout, _) = sync(&fx, &ws);
-    let log_text = std::fs::read_to_string(&log).expect(&stdout);
-    let events = serde_json::Deserializer::from_str(&log_text).into_iter::<serde_json::Value>();
-    let skips =
-        events.filter(|ev| ev.as_ref().unwrap()["kind"]["event"] == "StoreGcSkippedLowMemory");
-    assert_eq!(skips.count(), 1, "{log_text}");
+    assert_one_skip(&log, &stdout);
     assert!(
         !fx.base.join(".aida").exists(),
         "enclosing checkout got the event"
@@ -25,17 +21,47 @@ fn bug_2686_gc_low_memory_sync_records_debug_event() {
     std::fs::remove_file(&log).unwrap();
     std::os::unix::fs::symlink("config.toml", &log).unwrap();
     let (stdout, stderr) = sync(&fx, &ws);
-    assert!(
-        stderr.contains("Could not record low-memory store GC skip"),
+    assert_eq!(
+        stderr
+            .lines()
+            .filter(|line| line.starts_with("Could not record low-memory store GC skip:"))
+            .count(),
+        1,
         "{stderr}"
     );
     assert!(!stdout.contains("GC skip"), "{stdout}");
+    let full = std::fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/full")
+        .unwrap();
+    let output = fx
+        .cmd(&ws, &["db", "sync", "--pull"], false)
+        .env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1000000000")
+        .stderr(full)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
     assert_eq!(
         std::fs::read_to_string(ws.join(".aida/config.toml")).unwrap(),
         config
     );
     assert!(!ws.join("db/store/.git/aida-store-gc.jsonl").exists());
     assert!(!fx.base.join(".aida").exists());
+
+    let runtime = fx.store.join(".aida");
+    std::fs::create_dir_all(&runtime).unwrap();
+    let config = "[deployment]\nstore_path = \"\"\n";
+    std::fs::write(runtime.join("config.toml"), config).unwrap();
+    let (stdout, _) = sync(&fx, &fx.store);
+    assert_one_skip(&runtime.join("events.jsonl"), &stdout);
+}
+
+fn assert_one_skip(log: &std::path::Path, stdout: &str) {
+    let log_text = std::fs::read_to_string(log).expect(stdout);
+    let events = serde_json::Deserializer::from_str(&log_text).into_iter::<serde_json::Value>();
+    let skips =
+        events.filter(|ev| ev.as_ref().unwrap()["kind"]["event"] == "StoreGcSkippedLowMemory");
+    assert_eq!(skips.count(), 1, "{log_text}");
 }
 
 fn sync(fx: &super::Fx, cwd: &std::path::Path) -> (String, String) {
