@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:10:34.626033126Z
-modified_at: 2026-12-05T05:37:49.194104724Z
+modified_at: 2026-12-05T06:13:06.012451758Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -32,6 +32,26 @@ comments:
   modified_at: 2026-12-05T04:17:45.207236877Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a244d5-b5d5-7a60-9436-f93465cad07c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. Reviewed `git diff origin/main...HEAD`, the native pending diff in `git diff HEAD`, and the untracked-file inventory. The native patch is 200 changed lines.
+
+    - AC1: [evidence: behavioral-test] `foreign_live_holder_blocks_only_its_head` uses a real marker owned by the test process. A separate dispatch process gets a skip reason with “live reviewer”, PR and full SHA. A different head is dispatched. `drain_phase_three_marker_owned_by_caller_allows_dispatch` writes through the drain phase’s marker guard and verifies admission by that caller. See aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:163 and :203.
+    - AC2: [evidence: behavioral-test] `reaped_holder_allows_dispatch` records a real child PID, reaps the child, and verifies dispatch. See aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:218.
+    - Refusal evidence: `unreadable_marker_and_missing_holder_identity_block_dispatch` exercises missing process identity and invalid UTF-8 through both admission checks. See aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:231.
+
+    Probe findings and fixes. Both admission checks use the existing SHA normalization and marker path. The admission reader rejects duplicate relevant fields and bounds file reads without following the final-component symlink. Marker absence and a proven other head let admission continue. The watch reservation lock still serializes competing watch attempts. The caller exemption requires observable local PID and start identity. Self-review tightened admission so empty host evidence cannot match the caller. The first fast gate caught a raw environment read in the subprocess fixture. The fixture now uses the shared Environment snapshot API, and the focused ratchet passed. The second fast gate flagged the new marker-read wrappers for inventory coverage. The inventory records the bounded file read as read-only and leaves the wrapper that can reach existing ownership recovery blocked for service routing. The focused inventory check passed. Existing tests were preserved. See aida-cli-lib/src/review_watch.rs:2028 and :2262 and aida-cli-lib/src/gate/review_marker.rs:394 and scripts/store-writers.toml:896 and :2034.
+
+    Residual scope. The fixtures exercise the real marker writer and watch admission. Manual and deputy marker writers can still publish a marker after the watcher’s reservation check. PR-head CI follows native host publication.
+
+    Validation at review time. The final targeted lane job `j20261205T061022777-2-0` ran 4 tests and exited 0. `cargo fmt --all -- --check` exited 0. The required fast-gate rerun `j20261205T061041928-2-0` is active.
+  created_at: 2026-12-05T06:13:06.012451758Z
+  modified_at: 2026-12-05T06:13:06.012451758Z
+  session_id: 01a244b4cf02
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24467-067f-71c3-814e-852a2666969a
   author: joe
