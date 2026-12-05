@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T06:57:12.936301150Z
-modified_at: 2026-12-05T07:30:23.336471633Z
+modified_at: 2026-12-05T08:21:36.231079847Z
 req_type: Task
 tags:
 - from-advisor:TASK-3694
@@ -24,6 +24,21 @@ comments:
   modified_at: 2026-12-05T05:24:23.135226137Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2454c-549a-7f90-b2ac-210cf2b0fcf2
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. The merge-base diff is empty in the native seat. I reviewed the complete pending diff against HEAD and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] The shared machine operand in aida-cli-lib/src/requirements_cli.rs:2741 is used for the primary TOON Added ID and both lifecycle command lists. Main reproduced lowercase TOON Added/add commands and uppercase TOON show commands, so aligning with the uppercase human spelling required changing the case of the TOON Added ID. The line layout and the human renderer are preserved.
+    AC2: [evidence: behavioral-test] The TASK-3694 test in aida-cli/tests/task_3694_first_run_next_ids.rs:60 passed on both no-remote fixtures, requiring byte equality for both draft commands and executing the copied rejection command. All five story_078_node_aliases tests passed, including configured width and literal alias collision coverage. JSON stored-ID checks remain exact.
+
+    Deep pass: Cross-references use the same canonical renderer, with case kept distinct from identity and aliasing. Configured widths use the existing formatter, and TOON rows still encode the same command and status fields. The draft test requires two rows and checks both; no status or lifecycle multiplicity logic changed. Alias and literal collision coverage confirms that a canonical command cannot be redirected by a friendly label. Reviewed the absent-ID fallback and the agreed-plus-local confirmation shape; the secondary local ID still uses its stored spelling. No authority, gate, or storage changes.
+
+    I fixed formatter findings and repeated affected checks on the final pending tree. The required filtered library run passed 60 tests, the black-box run passed 6, cargo fmt passed, and the source ratchet manifest matched 330 tests. The final-tree guard check and fast gate are tracked by the host launcher before publication. Commands reflect the current configured width and current primary ID if either changes between invocations.
+  created_at: 2026-12-05T08:21:36.231079847Z
+  modified_at: 2026-12-05T08:21:36.231079847Z
+  session_id: 01a2451c07ce
 history:
 - id: 01a230ab-4497-7342-bc0c-2b0d32c32ea5
   author: joe
