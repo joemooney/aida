@@ -283,17 +283,38 @@ fn inline_acceptance_criteria(description: &str) -> Vec<String> {
     acceptance_criteria_after(description, is_inline_acceptance_marker)
 }
 
+// trace:TASK-HOME-2094 | ai:codex
 fn acceptance_criteria_after(description: &str, is_marker: impl Fn(&str) -> bool) -> Vec<String> {
-    lines_outside_code(description)
-        .find(|(_, line)| is_marker(line))
-        .map_or_else(Vec::new, |(end, _)| {
-            collect_bulleted_criteria(&description[end..])
-        })
+    let mut lines = lines_outside_code(description, None);
+    let Some((end, marker)) = lines.find(|(_, line)| is_marker(line)) else {
+        return Vec::new();
+    };
+    if is_inline_acceptance_marker(marker) {
+        // Treat the legacy marker as a heading so it cannot absorb an
+        // immediately following indented code block as paragraph text.
+        let start = end - marker.trim_start().len();
+        let marker_range = start..start + marker.trim().len();
+        let section = lines_outside_code(description, Some(marker_range))
+            .skip_while(|(line_end, _)| *line_end <= end);
+        collect_bulleted_criteria(section)
+    } else {
+        collect_bulleted_criteria(lines)
+    }
 }
 
 // trace:TASK-HOME-2094 trace:TASK-3743 | ai:codex
-fn lines_outside_code(text: &str) -> impl Iterator<Item = (usize, &str)> {
-    let normalized = normalize_fence_suffixes(text);
+fn lines_outside_code(
+    text: &str,
+    inline_marker: Option<std::ops::Range<usize>>,
+) -> impl Iterator<Item = (usize, &str)> {
+    let mut normalized = normalize_fence_suffixes(text);
+    if let Some(marker) = inline_marker {
+        // Preserve byte offsets even if emphasis surrounds Unicode whitespace.
+        let heading = format!("#{:width$}", "", width = marker.len() - 1);
+        normalized
+            .get_or_insert_with(|| text.to_owned())
+            .replace_range(marker, &heading);
+    }
     let blocks: Vec<_> = Parser::new_ext(normalized.as_deref().unwrap_or(text), Options::empty())
         .into_offset_iter()
         .filter_map(|(event, range)| {
@@ -345,10 +366,10 @@ fn is_inline_acceptance_marker(line: &str) -> bool {
         || marker.eq_ignore_ascii_case("Acceptance criteria:")
 }
 
-fn collect_bulleted_criteria(section_text: &str) -> Vec<String> {
+fn collect_bulleted_criteria<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> Vec<String> {
     let mut criteria: Vec<String> = Vec::new();
     let mut saw_blank = false;
-    for (_, line) in lines_outside_code(section_text) {
+    for (_, line) in lines {
         let trimmed = line.trim();
         if trimmed.starts_with('#') {
             break;
@@ -381,6 +402,7 @@ fn bullet_text(t: &str) -> Option<&str> {
     }
     let rest = t
         .strip_prefix("- [ ] ")
+        .or_else(|| t.strip_prefix("- [\t] "))
         .or_else(|| t.strip_prefix("- [x] "))
         .or_else(|| t.strip_prefix("- [X] "))
         .or_else(|| t.strip_prefix("- "))
@@ -1524,6 +1546,15 @@ mod tests {
     // trace:TASK-HOME-2094.AC1 | ai:codex
     #[test]
     fn acceptance_criteria_skip_markdown_code_blocks() {
+        // trace:TASK-HOME-2094 | ai:codex
+        let check = |description: &str, expected: &[&str]| {
+            let criteria = parse_acceptance_criteria("TASK-HOME-2094", description);
+            let texts: Vec<_> = criteria
+                .iter()
+                .map(|criterion| criterion.text.as_str())
+                .collect();
+            assert_eq!(texts, expected, "{description:?}");
+        };
         let cases: &[(&str, &[&str])] = &[
             ("~~~\n- [ ] example\n~~~\n", &[]),
             ("```text\n- [ ] example\n```", &[]),
@@ -1540,13 +1571,27 @@ mod tests {
             for (section, expected) in cases {
                 let description =
                     format!("~~~\n{marker}\n- [ ] fake section\n~~~\n{marker}\n{section}");
-                let criteria = parse_acceptance_criteria("TASK-HOME-2094", &description);
-                let texts: Vec<_> = criteria
-                    .iter()
-                    .map(|criterion| criterion.text.as_str())
-                    .collect();
-                assert_eq!(&texts, expected, "{description:?}");
+                check(&description, expected);
             }
+        }
+        let cases: &[(&str, &[&str])] = &[
+            (
+                "## Acceptance Criteria (required)\n- [ ] Validate the result",
+                &["Validate the result"],
+            ),
+            ("## Acceptance\n\n    - [ ] example", &[]),
+            ("## Acceptance\n- [\t] Validate the result", &["Validate the result"]),
+            ("## Acceptance\n    ```text\n    - [ ] example\n    ```", &[]),
+            ("Acceptance:\n2) Second outcome", &["Second outcome"]),
+            ("Acceptance:\nAC1. First line\n    additional constraint", &["First line additional constraint"]),
+            ("*\u{a0}Acceptance:*\n- [ ] Unicode spacing", &["Unicode spacing"]),
+            (
+                "- Context\n  ## Acceptance\n    - [ ] Parent\n      - [ ] Nested\n        continued",
+                &["Parent", "Nested continued"],
+            ),
+        ];
+        for (description, expected) in cases {
+            check(description, expected);
         }
     }
 
