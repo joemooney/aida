@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-05T15:48:28.646520699Z
+modified_at: 2026-12-05T15:49:41.559611758Z
 req_type: Task
 relationships:
 - rel_type:
@@ -324,6 +324,12 @@ comments:
   content: Implementer push 30e038ea7918 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-05T15:47:41.467996644Z
   modified_at: 2026-12-05T15:47:41.467996644Z
+  session_id: 01a246bb8c21
+- id: 01a246e5-9837-7f13-913c-9669a0cba134
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3895-mandate-dead-sweep` at head `30e038ea7918fb45de3483f63a1f28e371102577`.'
+  created_at: 2026-12-05T15:49:41.559608284Z
+  modified_at: 2026-12-05T15:49:41.559608284Z
   session_id: 01a246bb8c21
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
