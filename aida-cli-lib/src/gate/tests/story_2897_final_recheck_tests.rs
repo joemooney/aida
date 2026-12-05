@@ -67,12 +67,14 @@ fn a_floor_authority_that_lapsed_while_waiting_refuses_the_merge() {
     let (_temp, repo, _origin) = repo_with_origin();
     let entry = crate::landing_policy::load(&repo);
     let change = change_into_integration();
-    let (kind, why) = final_landing_recheck(&repo, &change, &entry, &[], true, || false)
-        .expect_err("a lapsed floor must not merge");
+    let base = change.base.clone();
+    let (kind, why) =
+        final_landing_recheck(&repo, &change, base.clone(), &entry, &[], true, || false)
+            .expect_err("a lapsed floor must not merge");
     assert_eq!(kind, ShipRefusal::Review, "{why}");
     assert!(why.contains("lapsed"), "{why}");
     assert_eq!(
-        final_landing_recheck(&repo, &change, &entry, &[], true, || true),
+        final_landing_recheck(&repo, &change, base, &entry, &[], true, || true),
         Ok(()),
         "a floor still held merges"
     );
@@ -109,6 +111,7 @@ fn a_policy_change_on_the_remote_default_branch_refuses_a_non_default_base_ship(
     let (kind, why) = final_landing_recheck(
         &repo,
         &change_into_integration(),
+        "integration".into(),
         &entry,
         &[],
         false,
