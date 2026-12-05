@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:32:38.147592564Z
-modified_at: 2026-12-03T23:39:11.422212414Z
+modified_at: 2026-12-05T10:30:38.700499697Z
 req_type: Bug
 tags:
 - operator-held
@@ -316,6 +316,13 @@ comments:
   modified_at: 2026-12-03T23:38:43.437599205Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a245c2-5437-7fb0-97d1-93f3ba44cf93
+  author: joe
+  content: 'PR #4907 CLOSED 2026-12-05 per the advisor ruling: superseded by Joe''s 12-03 one-state-change redesign. The branch is retained as a reference.'
+  created_at: 2026-12-05T10:30:38.700499697Z
+  modified_at: 2026-12-05T10:30:38.700499697Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a228d2-3624-7e80-aa93-e9100ca2c2d7
   author: joe
