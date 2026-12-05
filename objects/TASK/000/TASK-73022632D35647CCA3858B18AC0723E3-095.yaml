@@ -4,12 +4,12 @@ agreed_id: TASK-3707
 title: AGY review CLI warns that plan mode is inactive with slash commands disabled
 description: |
   During TASK-3686's agy 1.5.18 live print-mode probe, an invocation with the AGY review argv, including --mode=plan, --sandbox, the inline deny settings and --disable-slash-commands, printed: "warning: --mode plan has no effect while slash command expansion is disabled." A harmless piped prompt still returned PONG with exit 0. This observation only establishes the warning and print-mode behavior, so verify the effective plan setting and existing tool denials before relying on plan mode for review confinement. TASK-3686 only changes how print mode is selected.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-30T18:48:32.931849103Z
-modified_at: 2026-11-30T18:48:32.931849103Z
+modified_at: 2026-12-05T05:30:34.693026504Z
 req_type: Task
 tags:
 - from-implementer:TASK-3686
@@ -22,6 +22,16 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a244ae-c745-7191-807c-93536afce10e
+  author: joe
+  timestamp: 2026-12-05T05:30:34.693023236Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   aida_version: 0.16.0
   aida_build_sha: dfea02c5a4
