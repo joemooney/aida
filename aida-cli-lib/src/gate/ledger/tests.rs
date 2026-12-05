@@ -3132,6 +3132,157 @@ fn bug_2517_local_review_survives_open_record_and_collect_without_binding() {
 mod bug_2543_shared_discovery;
 
 // trace:TASK-3874 | ai:codex
+#[test]
+fn task_3874_review_risk_fetches_configured_origin() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    check_advanced_review_target(false, false);
+}
+
+#[test]
+fn task_3874_review_risk_recovers_when_compare_stalls() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    check_advanced_review_target(true, false);
+}
+
+#[test]
+fn task_3874_review_risk_uses_gitdir_scoped_https_helper() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    check_advanced_review_target(false, true);
+}
+
+fn check_advanced_review_target(stall_compare: bool, https: bool) {
+    let (_tmp, root) = root();
+    let remote = root.join("remote");
+    let checkout = root.join("checkout");
+    std::fs::create_dir(&remote).unwrap();
+    let stale = crate::test_git::commit_fixture(&remote);
+    git(&root, &["clone", "-q", "remote", "checkout"]);
+    std::fs::write(remote.join("Cargo.toml"), "[workspace]\n").unwrap();
+    git(&remote, &["add", "Cargo.toml"]);
+    let fork = crate::test_git::commit_fixture(&remote);
+    git(&checkout, &["fetch", "../remote", &fork]);
+    git(&checkout, &["reset", "--hard", &fork]);
+    std::fs::write(checkout.join("guide.md"), "updated\n").unwrap();
+    git(&checkout, &["add", "guide.md"]);
+    let head = crate::test_git::commit_fixture(&checkout);
+    let base = crate::test_git::commit_fixture(&remote);
+    assert!(crate::gate::review_carryover::resolve_commit(&checkout, &base).is_none());
+    let url = if https {
+        "https://github.com/test/project"
+    } else {
+        "git@github.com:test/project"
+    };
+    git(&checkout, &["remote", "set-url", "origin", url]);
+    let ssh = root.join("fixture-ssh");
+    let global = root.join("gitconfig");
+    crate::test_exec::write_executable(&ssh, format!(
+        "#!/bin/sh\ncase \"$*\" in\n*'git@github.com git-upload-pack '\\'test/project\\') exec /usr/bin/git-upload-pack '{}' ;;\n*) exit 1;;\nesac\n",
+        remote.display()
+    ));
+    std::fs::write(&global, format!("[core]\nsshCommand = {}\n", ssh.display())).unwrap();
+    let gh = root.join("gh");
+    let compare_marker = root.join("compare-called");
+    let mut env = crate::test_env::EnvVarsGuard::apply(&[]);
+    env.set_key("GIT_CONFIG_GLOBAL", &global);
+    env.set_key("AIDA_TEST_GH_BINARY", &gh);
+    if https {
+        std::fs::write(
+            &global,
+            format!(
+                "[includeIf \"gitdir:{}/.git\"]\npath = scoped.gitconfig\n",
+                checkout.canonicalize().unwrap().display()
+            ),
+        )
+        .unwrap();
+        std::fs::write(root.join("scoped.gitconfig"),
+            "[credential \"https://github.com/test/project\"]\nuseHttpPath = true\nhelper = \"!f() { test \\\"$1\\\" = get && printf 'username=fixture\\\\npassword=secret\\\\n'; }; f\"\n"
+        ).unwrap();
+        crate::test_exec::write_executable(&root.join("git-remote-https"), format!(
+            "#!/bin/sh\nset -e\n[ \"$2\" = '{url}' ]\nprintf 'url=%s\\n\\n' \"$2\" | git credential fill | /bin/grep -qx password=secret\nexec git remote-ext \"$1\" '/usr/bin/env -u GIT_DIR -u GIT_COMMON_DIR /usr/bin/git-upload-pack {}'\n",
+            remote.display()
+        ));
+        env.set_key("GIT_EXEC_PATH", &root);
+    }
+    let check = |head: &str, base: &str, candidate: &str, tier: &str| {
+        let compare = if stall_compare {
+            "exec /bin/sleep 25"
+        } else {
+            "echo $candidate"
+        };
+        crate::test_exec::write_executable(&gh, format!(
+            "#!/bin/sh\ncase \"$*\" in\n'pr view 7 --repo github.com/test/project --json headRefOid,baseRefOid') echo '{{\"headRefOid\":\"{head}\",\"baseRefOid\":\"{base}\"}}';;\n'api --hostname github.com repos/test/project/compare/{base}...{head}?per_page=1 --jq .merge_base_commit.sha') touch '{}'; candidate='{candidate}'; {compare};;\n*) exit 1;;\nesac\n",
+            compare_marker.display()
+        ));
+        let mut rec = record("approved", &ts(0), None);
+        rec.insert("reviewed_sha".into(), head.into());
+        let verdict = event::verdict_event(&checkout, ChangeKey::pr(7), &rec, None);
+        let risk = verdict.risk.unwrap();
+        assert_eq!(risk["base"], base);
+        assert_eq!(risk["tier"], tier, "{risk}");
+        if tier == "FASTTRACK" {
+            assert!(verdict.patch_id.is_some());
+        }
+    };
+    check(&head, &stale, &fork, "STRICT");
+    check(&head, &base, &fork, "FASTTRACK");
+    assert!(compare_marker.exists());
+    if !stall_compare {
+        check(&head, &base, &base, "STRICT");
+        check(&head, &base, &head, "STRICT");
+    }
+
+    // Independent merges of the same incomparable parents make both best bases.
+    git(&checkout, &["fetch", "../remote", &base]);
+    git(&remote, &["fetch", "../checkout", &head]);
+    let merge = |repo: &Path, other: &str| {
+        git(repo, &["config", "user.name", "fixture"]);
+        git(repo, &["config", "user.email", "fixture@localhost"]);
+        git(repo, &["merge", "--no-ff", "--no-edit", other]);
+        crate::test_git::commit_fixture(repo)
+    };
+    let merged_head = merge(&checkout, &base);
+    let merged_base = merge(&remote, &head);
+    assert!(crate::gate::review_carryover::resolve_commit(&checkout, &merged_base).is_none());
+    check(&merged_head, &merged_base, &base, "STRICT");
+    git(&checkout, &["fetch", "../remote", &merged_base]);
+    check(&merged_head, &merged_base, &base, "STRICT");
+}
+
+// trace:TASK-3874 | ai:codex
+#[test]
+fn task_3874_review_risk_stalled_resolver_yields_strict() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let (_tmp, root) = root();
+    let head = crate::test_git::commit_fixture(&root);
+    let url = "https://github.com/test/project";
+    git(&root, &["remote", "add", "origin", url]);
+    crate::test_exec::write_executable(
+        &root.join("gh"),
+        format!(
+            "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\ntouch '{}'\nexec /bin/sleep 25\n",
+            root.join("version-called").display()
+        ),
+    );
+    let _path = crate::test_env::EnvVarGuard::prepend_path(&root);
+    let mut rec = record("approved", &ts(0), None);
+    rec.insert("reviewed_sha".into(), head.into());
+    let start = std::time::Instant::now();
+    let verdict = event::verdict_event(&root, ChangeKey::pr(7), &rec, None);
+    assert!(start.elapsed() < std::time::Duration::from_secs(17));
+    assert!(root.join("version-called").exists());
+    assert_eq!(verdict.verdict_record(), Some(&rec));
+    assert_eq!(verdict.risk.unwrap()["tier"], "STRICT");
+}
+
+// trace:TASK-3874 | ai:codex
 #[cfg(unix)]
 #[test]
 fn review_risk_refuses_blobless_linked_checkout_before_transport() {

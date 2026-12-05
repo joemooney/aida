@@ -92,12 +92,102 @@ impl LocalRepo {
         self.read_line(&["remote", "get-url", "origin"])
     }
 
-    fn merge_base(&self, base: &str, head: &str) -> Option<String> {
+    pub(crate) fn merge_base(&self, base: &str, head: &str) -> Option<String> {
         [base, head]
             .iter()
             .all(|oid| matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit()))
             .then(|| self.read_line(&["merge-base", "--all", base, head]))
             .flatten()
+    }
+
+    // trace:TASK-3874 | ai:codex
+    pub(crate) fn contains_object(&self, oid: &str) -> bool {
+        crate::forge::is_full_commit_sha(oid) && self.read_line(&["cat-file", "-t", oid]).is_some()
+    }
+
+    // trace:TASK-3874 | ai:codex
+    pub(crate) fn fetched_merge_base(&self, url: &str, base: &str, head: &str) -> Option<String> {
+        let scratch = tempfile::tempdir().ok()?;
+        let run = |cmd| {
+            let out = crate::forge_lookup_output(cmd).ok()??;
+            out.status.success().then_some(out)
+        };
+        let format = if base.len() == 64 { "sha256" } else { "sha1" };
+        let mut init = local_git(scratch.path());
+        init.args(["init", "--template=", "--object-format", format]);
+        run(init)?;
+        // Expose checkout objects only to the offline ancestry check.
+        let mut fetch = aida_core::git_ops::host_remote_git_command(&self.0, "origin");
+        // An explicit transport setting from the credential gate is a refusal.
+        if !fetch.get_envs().any(|(key, _)| key == "GIT_ALLOW_PROTOCOL") {
+            fetch.env("GIT_ALLOW_PROTOCOL", "https:ssh");
+        }
+        let git_dir = self.0.join(".git");
+        let config = git_dir.join("config");
+        fetch.args(["-c", &format!("include.path={}", config.to_str()?)]);
+        if url.starts_with("https://")
+            && !fetch
+                .get_envs()
+                .any(|(key, _)| key == "AIDA_GIT_CREDENTIAL_TOKEN")
+        {
+            // Evaluate gitdir-scoped includes in the source, before redirecting Git to scratch.
+            let mut read = aida_core::git_ops::host_fetch_git_command(&self.0);
+            read.env("GIT_DIR", &git_dir)
+                .env("GIT_COMMON_DIR", &git_dir)
+                .env("GIT_WORK_TREE", &self.0)
+                .args([
+                    "config",
+                    "--includes",
+                    "--null",
+                    "--get-regexp",
+                    r"^credential\.",
+                ]);
+            let out = crate::forge_lookup_output(read).ok()??;
+            match out.status.code() {
+                Some(0 | 1) => (),
+                _ => return None,
+            }
+            // Reset helpers already loaded in scratch and replay the source order, including
+            // URL scopes and empty resets. Keep helper values out of argv.
+            fetch.args(["-c", "credential.helper="]);
+            for (i, entry) in std::str::from_utf8(&out.stdout)
+                .ok()?
+                .split_terminator('\0')
+                .enumerate()
+            {
+                if let Some((key, value)) = entry.split_once('\n') {
+                    let var = format!("AIDA_REVIEW_CREDENTIAL_{i}");
+                    fetch
+                        .arg(format!("--config-env={key}={var}"))
+                        .env(var, value);
+                } else {
+                    fetch.args(["-c", entry]);
+                }
+            }
+        }
+        fetch
+            .env("GIT_DIR", scratch.path().join(".git"))
+            .env("GIT_COMMON_DIR", scratch.path().join(".git"))
+            .env("GIT_WORK_TREE", scratch.path())
+            .env_remove("GIT_OBJECT_DIRECTORY")
+            .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+            .env_remove("GIT_SHALLOW_FILE")
+            .env("GIT_NO_LAZY_FETCH", "1")
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .args(["-c", "core.hooksPath=/dev/null"])
+            .args(["-c", "http.followRedirects=false"])
+            .args(["-c", "fetch.bundleURI=", "-c", "transfer.bundleURI=false"])
+            .args(["fetch", "--no-auto-maintenance", "--no-tags"])
+            .arg("--no-recurse-submodules")
+            .args(["--no-write-fetch-head", "--refmap=", "--", "origin", base]);
+        run(fetch)?;
+        let mut compare = local_git(scratch.path());
+        let objects = std::env::join_paths([self.0.join(".git/objects")]).ok()?;
+        compare.env("GIT_ALTERNATE_OBJECT_DIRECTORIES", objects);
+        compare.args(["merge-base", "--all", base, head]);
+        let out = run(compare)?;
+        let bases = std::str::from_utf8(&out.stdout).ok()?.strip_suffix('\n')?;
+        crate::forge::is_full_commit_sha(bases).then(|| bases.to_owned())
     }
 
     // trace:TASK-3874 | ai:claude
@@ -273,7 +363,7 @@ fn risk_git_output(repo: &LocalRepo, args: &[&str]) -> Option<Vec<u8>> {
 pub(crate) fn assess(
     repo: &Path,
     local: Option<&LocalRepo>,
-    base: Option<&str>,
+    base: Option<&(String, Option<String>)>,
     head: Option<&str>,
 ) -> RiskAssessment {
     let mut result = RiskAssessment {
@@ -284,7 +374,7 @@ pub(crate) fn assess(
             .unwrap_or_else(|_| repo.to_path_buf())
             .display()
             .to_string(),
-        base: base.map(str::to_owned),
+        base: base.map(|(tip, _)| tip.clone()),
         head: head.map(str::to_owned),
         tier: Tier::Strict,
         reasons: vec![],
@@ -292,7 +382,8 @@ pub(crate) fn assess(
     let evidence = || -> Option<(Vec<u8>, Vec<u8>, Vec<u8>)> {
         let local = local?;
         let head = head?;
-        let mb = local.merge_base(base?, head)?;
+        let (tip, merge_base) = base?;
+        let mb = merge_base.clone().or_else(|| local.merge_base(tip, head))?;
         let diff = |format| {
             risk_git_output(
                 local,
