@@ -260,6 +260,10 @@ pub struct ProjectReviewRulesConfig {
     /// Optional default A/B arm label from `.aida/review-rules.toml`.
     #[serde(default)]
     pub ab_arm: Option<String>,
+    // Interpret this table only at the author handoff.
+    // trace:TASK-HOME-2100 | ai:codex
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pre_pr_review: Option<toml::Value>,
 }
 
 /// A single path-scoped rule entry in `.aida/review-rules.toml`.
@@ -725,7 +729,7 @@ impl CompiledGlob {
         Ok(Self(Regex::new(&alternatives.join("|"))?))
     }
 
-    fn matches(&self, candidate: &str) -> bool {
+    pub fn matches(&self, candidate: &str) -> bool {
         self.0
             .is_match(&candidate.replace('\\', "/").to_ascii_lowercase())
     }
