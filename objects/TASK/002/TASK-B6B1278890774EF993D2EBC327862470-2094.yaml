@@ -11,12 +11,12 @@ description: |
   - AC2: `Acceptance:` / `AC1. First line` / `  additional constraint` yields one criterion with the joined text; all existing criteria tests pass unmodified.
 
   Size <=200 changed lines. Vendor: codex.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:31:51.797399923Z
-modified_at: 2026-12-05T09:24:33.817944629Z
+modified_at: 2026-12-05T10:51:28.746012554Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:374af251
@@ -274,6 +274,19 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a245d4-9246-74c0-85c8-698e3edd2975
+  author: aida-auto-bump
+  timestamp: 2026-12-05T10:51:28.710980403Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a245d4-926a-72b2-bb80-ef45238b0f20
+  timestamp: 2026-12-05T10:51:28.746011008Z
+  agent: aida
+  commit_sha: d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da
+  summary: Completed via merge d0f141de
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -284,44 +297,7 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of PR 5151 at b399abaa0ee1ed37b08a37f478ebc323e26ed3ca. Request changes. Reviewed the sole 134-line changed file against the generated worksheet for completing TASK-b6b1278890774ef993d2ebc327862470-2094 and the product carry-over in the spec.
-
-    TASK-b6b1278890774ef993d2ebc327862470-2094.AC1 — verified by source inspection of `cargo test -p aida-cli-lib acceptance_criteria_skip_markdown_code_blocks` and the implementer's focused-run report for the required top-level table cases. The matrix asserts zero rows for tilde, backtick and indented code and one real row after a fence. Coverage of the separate carry-over cases is below.
-
-    TASK-b6b1278890774ef993d2ebc327862470-2094.AC2 — unverified. `cargo test -p aida-cli-lib acceptance_criteria_preserve_legacy_paragraph_continuations` asserts one row and the exact joined text, and the source supports it. The separate requirement for existing tests to pass unmodified fails because the PR changes the existing fence assertion.
-
-    Product carry-over from TASK-4006 — unverified. The heading variant is accepted by the source, and the required dedicated table row is absent.
-
-    Product carry-over from TASK-4163, blank plus indented code — unverified. The source filters the code range, and the required exact table row is absent.
-
-    Product carry-over from TASK-4163, tabbed unchecked marker — unverified. The collector retains the marker as literal criterion text and the table row is absent.
-
-    Product carry-over from TASK-4168, four-space fenced example — unverified. The source filters this as indented code, and the required exact table row is absent.
-
-    Product carry-over from TASK-4168, genuine indented list — unverified. The new suffix parse discards a valid nested criterion and the table row is absent.
-
-    Product carry-over from TASK-4186, `2) Second outcome` directly after bare `Acceptance:` — unverified. The legacy number parser accepts it, and the required exact table row is absent.
-
-    Product carry-over from TASK-4186, `AC1. First line` plus its continuation — verified by source inspection of `cargo test -p aida-cli-lib acceptance_criteria_preserve_legacy_paragraph_continuations` and the implementer's focused-run report.
-
-    Exact-head FAST compile and source gates, aggregate Ubuntu Build and merge-hold-gate passed. The implementer reports 97 focused criteria tests passed. No local tests or builds were run. Compared merge base 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653, integration base 3b293c09d2d78b13cc307f01b8a103b202887561 and trusted origin/main 2f3b2f06058843e23af9cbf900b901434e91b1af. The launch flags a stale base. The parser blob is identical at all three comparison points, so no finding depends on parser code changed since the split.
-
-    - Blocking finding (unmet-claimed-ac) AC2 requires “all existing criteria tests pass unmodified.” At lines 1509–1521 the patch renames the existing acceptance_sections_join_continuations_and_stop_at_fences_or_prose test and changes its expected count from one to two for `## Acceptance\n- before fence\n```text\n- inside fence\n```\n- after fence`. The pinned base version expects only `before fence`; the PR returns both real rows. The reported focused run exercised the rewritten assertion. Resolve the tension between the old fence-boundary assertion and AC1's post-fence behavior with an explicit scope decision.
-
-    - Blocking finding (unmet-claimed-ac) The S3 carry-over requires “genuine indented list criteria stay criteria.” For `- Parent\n  Acceptance:\n    - [ ] Validate the result`, the pinned base returns `Validate the result` and CommonMark sees a nested list item under Parent. At lines 286–301 the changed parser finds the inline marker in the full document, then reparses the suffix without its enclosing list. The four-space line becomes standalone indented code and the PR returns zero criteria. Keep the original Markdown context when collecting rows and cover this case.
-
-    - Blocking finding (unmet-claimed-ac) The product carry-over requires `- [<TAB>] Validate the result` to be an unchecked criterion. For `## Acceptance\n- [\t] Validate the result`, the changed collector feeds the raw line to `bullet_text` (lines 348–388). Its generic `- ` arm retains `[\t]` in the criterion text because the unchecked arm matches only `[ ]`. The expected criterion body is `Validate the result` with an unchecked marker, the source path returns `[\t] Validate the result`. The pinned base does the same, and the explicit S3 carry-over requires the correction. Add the tabbed-marker row.
-
-    - Blocking finding (unmet-claimed-ac) The product carry-over says “Each is a required table-test row for S3.” At lines 1526–1550 the new table omits `## Acceptance Criteria (required)` with one unchecked row, a blank line before the four-space code example, the four-space fenced example, and the exact inline paragraph `Acceptance:\n2) Second outcome`. Those forms are consistent with the source walk, but the committed tests do not assert them. The tabbed marker and the genuine indented list also need rows, as noted separately. The base lacks these mandated observations too.
-
-    - Deferred follow-up (test-gap) The launch's untraced list names canonical TASK-b6b1278890774ef993d2ebc327862470-2094.AC1 and .AC2. Both now have behavioral tests, but the new anchors at lines 1524 and 1553 use TASK-HOME-2094. The scanner compares the prefix at lines 1161–1165, so HOME and the canonical node prefix differ and these tests still do not attach to the reported ACs. Use the canonical ID in both trace comments.
-
-    - Deferred follow-up (p2) The code range filter can absorb a following prose-led list into Acceptance. For `## Acceptance\n- [ ] Real\n```text\nsample\n```\nExamples for operators:\n- [ ] Outside`, the pinned base's backtick stop returns only Real. At lines 348–366 the PR skips the fence without a separator, leaves saw_blank false, ignores unindented prose and returns Real plus Outside. Preserve the prose boundary after a skipped block while allowing a real criterion directly after the fence.
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2094 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-05T08:14:59.967568788Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-05T10:51:28.710974105Z
+  completion_sha: d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da
