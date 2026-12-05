@@ -166,6 +166,25 @@ comments:
   modified_at: 2026-12-05T08:44:43.501275233Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24561-21fb-70a0-861c-b8617b5f4188
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-B6B1278890774EF993D2EBC327862470-2094):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b399abaa0ee1
+    Recorded: 2026-12-05T08:08:55.291158024+00:00
+    Findings:
+    1. AC2 requires “all existing criteria tests pass unmodified.” At lines 1509–1521 the patch renames the existing acceptance_sections_join_continuations_and_stop_at_fences_or_prose test and changes its expected count from one to two for `## Acceptance\n- before fence\n```text\n- inside fence\n```\n- after fence`. The pinned base version expects only `before fence`; the PR returns both real rows. The reported focused run exercised the rewritten assertion. Resolve the tension between the old fence-boundary assertion and AC1's post-fence behavior with an explicit scope decision.
+    2. The S3 carry-over requires “genuine indented list criteria stay criteria.” For `- Parent\n  Acceptance:\n    - [ ] Validate the result`, the pinned base returns `Validate the result` and CommonMark sees a nested list item under Parent. At lines 286–301 the changed parser finds the inline marker in the full document, then reparses the suffix without its enclosing list. The four-space line becomes standalone indented code and the PR returns zero criteria. Keep the original Markdown context when collecting rows and cover this case.
+    3. The product carry-over requires `- [<TAB>] Validate the result` to be an unchecked criterion. For `## Acceptance\n- [\t] Validate the result`, the changed collector feeds the raw line to `bullet_text` (lines 348–388). Its generic `- ` arm retains `[\t]` in the criterion text because the unchecked arm matches only `[ ]`. The expected criterion body is `Validate the result` with an unchecked marker, the source path returns `[\t] Validate the result`. The pinned base does the same, and the explicit S3 carry-over requires the correction. Add the tabbed-marker row.
+    4. The product carry-over says “Each is a required table-test row for S3.” At lines 1526–1550 the new table omits `## Acceptance Criteria (required)` with one unchecked row, a blank line before the four-space code example, the four-space fenced example, and the exact inline paragraph `Acceptance:\n2) Second outcome`. Those forms are consistent with the source walk, but the committed tests do not assert them. The tabbed marker and the genuine indented list also need rows, as noted separately. The base lacks these mandated observations too.
+    5. The launch's untraced list names canonical TASK-b6b1278890774ef993d2ebc327862470-2094.AC1 and .AC2. Both now have behavioral tests, but the new anchors at lines 1524 and 1553 use TASK-HOME-2094. The scanner compares the prefix at lines 1161–1165, so HOME and the canonical node prefix differ and these tests still do not attach to the reported ACs. Use the canonical ID in both trace comments.
+    6. The code range filter can absorb a following prose-led list into Acceptance. For `## Acceptance\n- [ ] Real\n```text\nsample\n```\nExamples for operators:\n- [ ] Outside`, the pinned base's backtick stop returns only Real. At lines 348–366 the PR skips the fence without a separator, leaves saw_blank false, ignores unindented prose and returns Real plus Outside. Preserve the prose boundary after a skipped block while allowing a real criterion directly after the fence.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T08:45:23.323128851Z
+  modified_at: 2026-12-05T08:45:23.323128851Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447b-939f-7760-a1f9-cf3e3add319d
   author: joe
