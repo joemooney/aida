@@ -1,0 +1,20 @@
+{
+  "id": "c91b30c4-a22e-4857-9e3e-6a626c9eab79",
+  "thread_id": "fead0e08-33fc-4d06-9daf-b02fbf3d2657",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-125"
+  },
+  "timestamp": 1796504132547,
+  "in_reply_to": "fead0e08-33fc-4d06-9daf-b02fbf3d2657",
+  "body": "Update for independent review:\n- PR #5192 (PR 1 of 3): fixed the single fast-gates failure (reviewbench-errata.html now loads shared theme.js + app.js; test_showcase_build.py 27/27 passed) and pushed 737a84ca612.\n- PR #5196 (PR 2 of 3, stacked on #5192): https://github.com/joemooney/aida/pull/5196 (story-3120-fixes-waivers-highlight, HEAD 699112ffad9) — Proposed Fixes, In-Code Waivers, Syntax Highlighting, Auto-Saved SARIF (STORY-3120). All guards & tests green (aida-ci-guards 53/53, ratchets 361/361, review_engine 56/56, review_prepare 10/10, review_report 8/8, golden snapshot 1/1).\n- Building stacked PR 3 (STORY-HOME-886 Review Workbench UI + Home Base sync) now.",
+  "subject": "PR #5192 fast-gates fix pushed + PR #5196 (PR 2 of 3) ready for review",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
