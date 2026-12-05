@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2793.
   Branch: bug-2793-review-prepare-oversize  ·  Commit: b3923d00d7  ·  PR #4864
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-05T21:10:38.827556673Z
+modified_at: 2026-12-05T21:22:51.070317059Z
 req_type: Task
 tags:
 - from-implementer:BUG-2793
@@ -46,6 +46,12 @@ comments:
   modified_at: 2026-12-05T21:10:38.827556560Z
   session_id: 01a247ec0ebf
   harness_version: codex-cli 0.167.0
+- id: 01a24816-9c3e-7d50-9fe4-e1043a3b8e12
+  author: aida-publication-done
+  content: Implementer push 24d55f463b2f declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-05T21:22:51.070316484Z
+  modified_at: 2026-12-05T21:22:51.070316484Z
+  session_id: 01a247ec0ebf
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
@@ -79,6 +85,14 @@ history:
   session_id: 01a247ec0ebf
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24816-9c3e-7d50-9fe4-e0f7e6a8c022
+  author: aida-publication-done
+  timestamp: 2026-12-05T21:22:51.070315089Z
+  session_id: 01a247ec0ebf
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: b3923d00d78c15fee71d10f0ddc344ef7e7ba46b
