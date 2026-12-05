@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-05T05:29:53.341265832Z
+modified_at: 2026-12-05T06:04:26.530759273Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -28,6 +28,23 @@ comments:
   modified_at: 2026-12-05T04:52:07.389820871Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a244cd-c88c-7b83-8f15-bab124dd78f3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 and the native worktree diff. The origin/main merge-base diff was empty. The 300 changed lines include the source guards and test wiring. There were no untracked additions.
+
+    AC1: [evidence: behavioral-test] The common guard in aida-cli-lib/src/gate/landing_merge.rs:164 compares the admitted target to the live ref for every transport attempt. The dedicated retarget regression in aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:289 checks all five callers and asserts zero recorded merges. The existing changed-policy cases retain their assertions.
+
+    AC2: deferred under D3. The explicit head guard, retryable Unavailable handling, positive floor-hold write seam, and D2 diagnostics require a follow-up. Existing provider head pins still apply.
+
+    Deep pass: checked exact branch-ref comparisons and the missing-base refusal, all five caller routes, and repeated guard evaluation. Ship and Drain use the same admitted base for freshness and the lease. A local Git merge has no forge PR to retarget, and its default destination is pinned into the transport input. Claim ownership, hold refusal, and the policy and authority checks still run. Retarget and metadata errors send no merge call. A remote retarget after the final observation remains possible because the forge transport has no atomic base precondition. No reviewer verdict was recorded. The D3 ordering restriction, independent review, and operator merge remain in force.
+
+    Validation: required landing filter 30 passed, supplemental merge and wiring tests 7 passed, CI guards 53 passed, format check exited 0, and make check-ci-fast reported 48 gates passed. The ratchet manifest matched 330 tests and the store-writer inventory reconciled 3987 sites.
+  created_at: 2026-12-05T06:04:26.530759273Z
+  modified_at: 2026-12-05T06:04:26.530759273Z
+  session_id: 01a244adea1b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
