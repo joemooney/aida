@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-05T19:30:23.538589147Z
+modified_at: 2026-12-05T19:31:10.303364581Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -661,6 +661,11 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a247b0-fb43-7a60-8e62-8afb41ea3b15
+  author: joe
+  timestamp: 2026-12-05T19:31:50.723504417Z
+  session_id: 01a247a96bc8
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 45206d90a1df483c1caff91dee5abf345df4a8d2
@@ -680,45 +685,7 @@ failure_reason:
   phase: reviewer
   phase_index: 3
   kind: verdict:request-changes
-  detail: |-
-    Round 1 full-sweep verdict for TASK-3895 (TASK-b6b1278890774ef993d2ebc327862470-1401). The worksheet lists a completing spec, and the publication note declares it complete. No scope deferrals are recorded. Reviewed all five changed files and traced doctor authorization, protected config, mandate/grant checks, lease and journal publication, the production reservation writer, and the test fixtures.
-
-    Reviewed head 30e038ea7918fb45de3483f63a1f28e371102577. Diff attribution uses merge base 094a41507f831c9167998adf88f73565f6e5fd6c. Net-safety reference is pinned origin/main c3f6283106220014ce46c47e55e0b0f982057c36. The PR is 740 commits behind pinned origin/integration 7a6f2e49d07c2ff6fdfdc8b199fc629f4c5ea0a1. The four files called out in the launch warning have base history but no net merge-base-to-integration diff at the pinned tip. Both pinned baselines retain operator_only before releasing via the bare sweep. None of the findings relies on a subsequent base change. SPIKE-716 and the task's advisor signoff already identify the missing descendant-complete liveness boundary.
-
-    CI evidence: the exact-head FULL CLI shard failed bug_2722_real_cli_terminal_attestation because 'interactive TTY' was replaced by 'attested release requires a human operator'. See https://github.com/joemooney/aida/actions/runs/47538959613/job/145732675301 . Other shards were in progress at review time. No local Cargo/build/test commands were run.
-
-    Acceptance criteria (using the launcher's untraced IDs)
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.AC1 — Project config knob defaulting to false — verified by the strict boolean check in doctor_cmd.rs:38–45 and the missing-tracking-ref assertion in the new mandate sweep test. The trust-source defect is tracked separately.
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ac0d80e8 — Knob off preserves behavior and terminal attestation — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ace156a2 — Knob on plus live release-scoped mandate releases exactly X via --id X --attest-by-mandate — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ac9c3ee6 — Record mandate ID, grant and liveness evidence — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ac5d7b3f — Keep the tree in place and delete nothing — verified by the source path through ForgeProbe::salvage, seat_clone::salvage_complete and RepairGuard::save, which copies salvage and updates the journal without removing the tree. The existing TASK-3891 fixture checks a retained tree on the human path.
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.aca14917 — Fail-closed refusal conditions — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ace69b1f — Refuse any live process matched by lease ID or tree path — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ac40d09e — Refuse errors or incomplete liveness probes — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ac91c186 — Refuse a live or unverified lease owner — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ac54e72a — Refuse absent mandate or one without release scope — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.AC2 — Behavioral tests for all five cases — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.acddd315 — Test knob off still requires a terminal — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ac3e2d3a — Test knob on with a live lane refuses — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.acbc886e — Test knob on with a liveness probe error refuses — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ac966102 — Test knob on with no mandate refuses — verified by inspection of the new mandate sweep test at repair_journal.rs:1426–1430, which makes authorization and publication fail once there is no active mandate. An empty mandate store is not separately exercised.
-    - TASK-b6b1278890774ef993d2ebc327862470-1401.ac01301a — Test knob on with a dead lane and mandate releases with audit — unverified
-
-    Evidence limits and failing cases
-    - ac0d80e8: The command refuses non-TTY use but the pinned CLI regression fails because it loses the established diagnostic.
-    - ace156a2: Clap has no such flag and production reservations are skipped by the replacement bulk path.
-    - ac9c3ee6: The saved record has the mandate ID and a registry classification, but no grant ID or affirmative lane-death evidence.
-    - aca14917: The release branch admits incomplete and stale liveness evidence and accepts dispatch authority.
-    - ace69b1f: A surviving lane process is invisible to the exact recorded-owner lookup.
-    - ac40d09e: Malformed/read-error lease evidence is refused, but a missing lease or directory is accepted and there is no complete lane probe.
-    - ac91c186: The present-lease owner check refuses non-Dead verdicts but missing owner evidence is accepted on the new mandate path.
-    - ac54e72a: Inactive mandates are refused, but an active dispatch-only mandate qualifies.
-    - AC2: The production CLI and lease lifecycle are not exercised by the added synthetic success test.
-    - acddd315: The helper test asserts a missing-ref refusal from an agent context, and the genuine non-TTY CLI test is red.
-    - ac3e2d3a: The legacy live recorded-owner test passes None for mandate authority and the new fixture tests an OPEN PR.
-    - acbc886e: The added test injects no liveness failure, incomplete observation, or owner-lock contention.
-    - ac01301a: The test fabricates a Started row, supplies no lease, uses a bulk helper and checks only the mandate ID suffix.
+  detail: Round 2 CHANGES REQUESTED for TASK-3895 at 706f62927016. The advisor's 16:45Z and 17:02Z amendments govern this bare-sweep slice, including conditional eligibility of Unknown reservations. The advisor accepted the size overage. AC1 FAIL. The default-off and per-ID operator checks, protected tracking-ref config with inherited Git overrides scrubbed, Dispatch-scoped bound advisor check, present dead lease requirement and audited release all have supporting source or CI evidence. An incomplete proc scan or a process entering after the final scan can still allow release. A CLOSED observation can be stale after a reopen. Salvage can write after stop and a mandate or grant can expire after the final authority check and before journal publication. AC2 FAIL. Exact-head FULL JUnit shows both TASK-3895 module tests, the existing terminal attestation test, and all four doctor TOON tests passed. The new tests bypass the production doctor entry and stub salvage, leaving the amended CLI/lifecycle coverage incomplete. Non-heal doctor dispatch and human/TOON rendering are unchanged in the source diff. Exact-head FAST and FULL job logs identify the new raw executable lookup at repair_journal.rs:1596 as the CI failure. No local builds or tests ran. Merge base 7a6f2e49d07c2ff6fdfdc8b199fc629f4c5ea0a1, pinned integration tip 8a54474ca2ca1dbd28eb9e2f7b09eb4ba0b2314c, and trusted main ed8020d27fa7fe5f72f96073b4f95e77ee5029e8. The PR is four commits behind integration. None of the findings depends on the intervening base changes.
   recovery_hint: address the review findings, move TASK-3895 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-05T16:10:38.317775736Z
+  shelved_at: 2026-12-05T19:31:10.303364581Z
