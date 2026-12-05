@@ -95,7 +95,8 @@ pub(super) fn output_with_deadline(
     })
 }
 
-#[cfg(test)]
+// The fixtures run `sh` and `sleep`. trace:BUG-2824 | ai:claude
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
