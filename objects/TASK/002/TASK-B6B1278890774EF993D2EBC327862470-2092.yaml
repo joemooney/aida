@@ -15,12 +15,12 @@ description: |
   - AC2: an Operator (interactive human) completion of the same spec succeeds and records the override with the unchecked criteria in history.
 
   Size <=300 changed lines. Vendor: codex.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:25:49.302505684Z
-modified_at: 2026-12-05T06:20:04.294803953Z
+modified_at: 2026-12-05T06:34:01.510172405Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -77,6 +77,13 @@ comments:
   created_at: 2026-12-05T06:20:04.294799777Z
   modified_at: 2026-12-05T06:20:04.294799777Z
   session_id: 01a244b59e05
+- id: 01a244e8-dda6-72d2-8605-03818c6236aa
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: other: Manual publication gate for the binding S1 size cap. The uncommitted completion-seam patch is 403 changed lines including tests, above the 300-line limit. Retain the worktree for reduction before publication. Final validation is in launcher jobs j20261205T055123711-2-0 and j20261205T055132334-2-0.. No triage reason was given.'
+  created_at: 2026-12-05T06:34:01.510164185Z
+  modified_at: 2026-12-05T06:34:01.510164185Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24474-fbc3-76f3-8333-23aa3dff4206
   author: joe
@@ -115,6 +122,15 @@ history:
   session_id: 01a244b59e05
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a244e8-dda6-72d2-8605-037b722afc29
+  author: joe
+  timestamp: 2026-12-05T06:34:01.510156510Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -125,8 +141,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: other
-  detail: Manual publication gate for the binding S1 size cap. The uncommitted completion-seam patch is 403 changed lines including tests, above the 300-line limit. Retain the worktree for reduction before publication. Final validation is in launcher jobs j20261205T055123711-2-0 and j20261205T055132334-2-0.
-  raised_by: implementer
-  raised_at: 2026-12-05T06:00:18.982195278Z
