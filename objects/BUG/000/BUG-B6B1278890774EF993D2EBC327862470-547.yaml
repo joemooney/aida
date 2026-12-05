@@ -10,21 +10,18 @@ description: |
   2. `review watch --release PR-N` (or the watcher itself) also ends the exited reviewer session and removes its clean checkout, preserving any unrecorded draft by moving it aside under .aida/, so the next pass can dispatch.
   3. `aida doctor` lists stuck sweeps and retained checkouts with the one command that clears them.
   4. Tests for each.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T15:17:28.841464752Z
-modified_at: 2026-12-05T01:20:50.933192026Z
+modified_at: 2026-12-05T01:21:25.823515376Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
   target_id: 01a21e9a-98a9-7f30-b3de-00ac2b561cf3
   created_at: 2026-11-29T12:17:08.769832293Z
   created_by: joe
-- rel_type: Parent
-  target_id: 01a243ca-eaaa-7a50-915e-3eaea33fead8
-  created_at: 2026-12-05T01:21:41.559205452Z
 comments:
 - id: 01a21e68-91e5-7d92-8eb8-cc5493ef9ccc
   author: dirtlab
@@ -238,6 +235,14 @@ history:
   author: joe
   timestamp: 2026-11-29T12:17:10.558995140Z
   changes: []
+- id: 01a243cb-1054-79c1-8c04-b6c2373f5474
+  author: joe
+  timestamp: 2026-12-05T01:21:51.188743413Z
+  session_id: 01a243c429cb
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 - id: 01a243cb-0034-7b33-9f40-95e477af91d6
   author: joe
   timestamp: 2026-12-05T01:21:47.060582577Z
@@ -251,3 +256,9 @@ filed_at:
   vendor: claude
   session: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'PR #4752 finding 4 is the blocking design fork. I agree with the finding and dispute retaining per-slot finalization as a publication boundary. An approval can attest all bound specs before sibling findings are durable. Findings 2 and 3 require exact-event comparison and original delivery intent in the same recovery design. The advisor parked the 680-line branch and requires changes of at most 300 lines. Five replacement slices covering all eight findings are recorded on BUG-2786. The native lane could not allocate a child task ID on the read-only store metadata.'
+  lean: Land checked ledger evidence and persisted delivery intent first. Recover and publish the original batch as one unit, then enable the authorized watcher caller.
+  raised_by: implementer
+  raised_at: 2026-12-05T01:21:25.823515376Z
