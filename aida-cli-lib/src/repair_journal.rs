@@ -329,8 +329,10 @@ fn path_absent(path: &Path) -> Result<bool> {
     Ok(false)
 }
 
-fn reservation_lease(entry: &RepairEntry) -> Result<&'static str> {
-    Ok(match dead_lease(entry)? {
+/// The lease summary the attested path and the human sweep print.
+// trace:TASK-3895 | ai:claude
+fn lease_state(entry: &RepairEntry) -> Result<&'static str> {
+    Ok(match reservation_lease(entry)? {
         Some(_) => "present without a live recorded owner",
         None => "absent",
     })
@@ -339,7 +341,7 @@ fn reservation_lease(entry: &RepairEntry) -> Result<&'static str> {
 /// The reservation's lease, read only if its recorded owner is dead; `None`
 /// when the lease (or the lease directory) is absent.
 // trace:TASK-3895 | ai:claude
-fn dead_lease(entry: &RepairEntry) -> Result<Option<crate::SessionLease>> {
+fn reservation_lease(entry: &RepairEntry) -> Result<Option<crate::SessionLease>> {
     let id = &entry.lane_id;
     anyhow::ensure!(
         !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'),
@@ -377,7 +379,8 @@ fn mandate_death_evidence(
     entry: &RepairEntry,
     probe: &mut dyn DeadReservationProbe,
 ) -> Result<(String, String)> {
-    let lease = dead_lease(entry)?.context("lease is absent, so the owner is not proven dead")?;
+    let lease =
+        reservation_lease(entry)?.context("lease is absent, so the owner is not proven dead")?;
     let start = lease
         .active_pid_start_time
         .as_deref()
@@ -480,7 +483,7 @@ impl RepairGuard {
                 // A dead lane is the local half of the unattested sweep's
                 // proof; the forge half (CLOSED or MERGED) is read at heal.
                 // trace:TASK-3891 | ai:claude
-                let action = if reservation_lease(e).is_ok() {
+                let action = if lease_state(e).is_ok() {
                     summary.push_str(&format!(
                         "; lane dead: `aida doctor heal repair-reservations` releases it \
                          if PR #{} is CLOSED or MERGED, otherwise run `{attested}`",
@@ -517,7 +520,7 @@ impl RepairGuard {
             entry.spawn != SpawnOutcome::ProvenDead,
             "reservation already released"
         );
-        let lease = reservation_lease(entry)?;
+        let lease = lease_state(entry)?;
         let absent = path_absent(&entry.tree_path)?;
         let count = if absent {
             None
@@ -539,7 +542,7 @@ impl RepairGuard {
             "reservation changed during confirmation"
         );
         anyhow::ensure!(
-            reservation_lease(entry)? == lease && path_absent(&entry.tree_path)? == absent,
+            lease_state(entry)? == lease && path_absent(&entry.tree_path)? == absent,
             "lease or tree changed during confirmation"
         );
         let merge = ReleasedMerge::from(entry);
@@ -598,7 +601,7 @@ impl RepairGuard {
             // trace:TASK-3895 | ai:claude
             let death = |probe: &mut dyn DeadReservationProbe| match mandate {
                 Some(_) => mandate_death_evidence(entry, probe),
-                None => reservation_lease(entry).map(|lease| (format!("lease {lease}"), "".into())),
+                None => lease_state(entry).map(|lease| (format!("lease {lease}"), "".into())),
             };
             let (lease, scan) = match death(&mut *probe) {
                 Ok(evidence) => evidence,
