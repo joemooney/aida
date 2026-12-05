@@ -158,8 +158,15 @@ fn update_record(store: &Path, rel: &str, record: Option<(String, DateTime<Utc>)
 mod tests {
     use super::*;
 
+    // trace:TASK-4027 | ai:codex
     #[test]
     fn task_4027_admission_uses_committed_holds() {
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            assert!(String::from_utf8_lossy(&out.stderr).contains(
+                "PR #41 deferred: promotion held by advisor-123 since 2026-12-01T19:03:00+00:00"
+            ));
+            return;
+        }
         let repo = tempfile::tempdir_in(crate::test_home::test_home()).unwrap();
         let store = repo.path();
         crate::test_git::commit_fixture(store);
@@ -192,8 +199,26 @@ mod tests {
         assert!(!crate::landing_policy::LandingPolicy::default().promotion_holds);
         assert!(enabled_store(store).unwrap().is_none());
         assert!(admits(None, 41));
+        std::fs::create_dir(store.join(".aida")).unwrap();
+        let config =
+            "store_path = \".\"\n[forge]\nprovider = \"github\"\n[landing]\npromotion_holds = true\n";
+        std::fs::write(store.join(".aida/config.toml"), config).unwrap();
+        assert!(git(&["add", ".aida/config.toml"]));
+        assert!(git(&["commit", "-qm", "enable promotion holds"]));
+        assert!(git(&["remote", "add", "origin", "."]));
+        let bin = store.join(".git");
+        crate::test_exec::write_executable(&bin.join("gh"), "#!/bin/sh\ncase \"$1 $2 $3\" in\n'pr list --base') printf '41\\tu\\tpr41\\tmain\\n42\\tu\\tpr42\\tmain\\n';;\n'pr list --state') echo '[]';;\n'--version  ') echo 'gh version 2.60.0';;\n*) exit 1;;\nesac\n");
+        let search = format!("{}:/usr/bin:/bin", bin.display());
+        let env =
+            crate::test_env::AmbientGuard::hermetic_and(store, None, &[("PATH", Some(&search))]);
+        let pass = || {
+            TEST_PROMOTION_ADMISSION.replace(Some(Vec::new()));
+            advisor_train_handler().unwrap();
+            TEST_PROMOTION_ADMISSION.take().unwrap()
+        };
+        assert_eq!(pass(), [42]);
         std::fs::write(&path, b"null").unwrap();
-        assert!(git(&["add", "."]));
+        assert!(git(&["add", &record_path(41)]));
         assert!(!git(&fail));
         assert!(!admits(Some(store), 41));
         assert!(git(&["commit", "-qm", "release"]));
@@ -201,6 +226,8 @@ mod tests {
         assert!(String::from_utf8(log).unwrap().contains(
             "PR #41 deferred: promotion held by advisor-123 since 2026-12-01T19:03:00+00:00"
         ));
+        assert_eq!(pass(), [41, 42]);
+        drop(env);
         let rel = record_path(41);
         std::fs::write(&path, b"staged").unwrap();
         assert!(git(&["add", &rel]));

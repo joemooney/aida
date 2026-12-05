@@ -5953,6 +5953,14 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     for pr in promotion::automatic_candidates(holds.as_deref(), candidates, std::io::stderr()) {
         let pr = pr?;
         crate::gate::dispatch_auth::checkpoint(dispatch_ctx, "pr train")?;
+        // The fixture records which candidates reach the member checks.
+        #[cfg(test)]
+        if TEST_PROMOTION_ADMISSION
+            .with_borrow_mut(|prs| prs.as_mut().map(|prs| prs.push(pr)))
+            .is_some()
+        {
+            continue;
+        }
         let mut checks = LiveChecks {
             project_root: &project_root,
             main_worktree: &main_worktree,
@@ -6257,6 +6265,8 @@ mod story_3006_complete_at_merge_tests;
 // The guard is scoped to this thread and cleared even on error/unwind.
 // trace:STORY-2691 | ai:codex
 thread_local! { static ADVISOR_LOOP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+#[cfg(test)]
+thread_local! { static TEST_PROMOTION_ADMISSION: std::cell::RefCell<Option<Vec<u64>>> = const { std::cell::RefCell::new(None) }; }
 pub(crate) fn advisor_train_handler() -> Result<()> {
     struct Reset;
     impl Drop for Reset {
