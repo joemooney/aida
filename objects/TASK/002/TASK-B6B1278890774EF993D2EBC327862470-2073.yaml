@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-05T07:48:34.869222594Z
+modified_at: 2026-12-05T08:16:07.372432605Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -30,6 +30,22 @@ comments:
   modified_at: 2026-12-05T06:05:06.889840088Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24546-5774-7aa3-b8d4-71ea2d7e12d4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2f3b2f06058843e23af9cbf900b901434e91b1af. HEAD matches origin/main. Reviewed the full native worktree diff and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] The TASK-4201 regression at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:718 injects a reader that succeeds once and would fail on a second call. It verifies one read with active tiers and comment delivery. Ledger recording reuses the same decision for classification and delivery at aida-cli-lib/src/gate/ledger/mod.rs:227, and collected verdicts share a single decision across sources at line 439.
+    AC2: [evidence: behavioral-test] The same regression makes the trusted config blob unreadable while leaving its tree entry intact. Delivery refuses and the store remains empty. The reader only allows legacy routing when absence is confirmed at the pinned commit (aida-cli-lib/src/gate/kernel_deps.rs:1052).
+
+    Deep pass checked parser agreement on the tier values and exact comment setting, TOML inline-comment coverage, empty and multiple findings, and duplicate hashes across repeated source delivery. The missing-blob probe exercises the refusal before draft creation. The existing pending verdict and source/hash protections still apply. Only pinned trusted branch config controls delivery. The patch adds no grant or bypass, and it weakens no tests. The first FAST run found a qualified writer path hidden by an import. Restored the qualified call and reran the inventory and full gate.
+
+    Validation at the reviewed worktree includes the carry-forward suite with 19 passing tests, cargo fmt --all -- --check with exit 0, and make check-ci-fast with 48 passing gates. Independent review and exact PR-head CI remain pending host publication.
+  created_at: 2026-12-05T08:16:07.372432605Z
+  modified_at: 2026-12-05T08:16:07.372432605Z
+  session_id: 01a2452ce20e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-7181-7d23-bc8d-f7c55958c0ae
   author: joe
