@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-05T09:19:33.046463239Z
+modified_at: 2026-12-05T09:35:26.269154248Z
 req_type: Story
 tags:
 - agents
@@ -426,6 +426,22 @@ comments:
   modified_at: 2026-12-04T12:40:16.174524740Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2458e-f4f8-76f1-8222-05812813b823
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 651f54f98f23047691da8dac70ec635e5aa3c206 at origin/main, plus the uncommitted S2 diff. The native seat has read-only Git metadata.
+
+    AC2: [evidence: behavioral-test] PASS. The actual interactive queue command refuses Codex before creating a lease or admission claim (queue_work_tests.rs:3135). The watch admission fixture refuses both explicit and resolved-default Codex while the outage is active, leaves no attempt or dispatch claim, and permits an unaffected vendor to reach the existing stale-head path (task_1993_review_watch_tests.rs:6532).
+    AC4: [evidence: behavioral-test] PASS. Lane preflight and review-watch exercise one recorded outage at reset minus and plus one second. The lane accepts the unaffected vendor at both times, and the watcher dispatches the expired vendor without deleting the record (story_3134_vendor_outage_tests.rs:125 and task_1993_review_watch_tests.rs:6532).
+
+    Probe findings and fixes. Queue work checks the resolved vendor, and the watcher pins the checked vendor in the receipt passed to its child. UTC comparisons use the persisted timestamp, with the existing local-time display. Vendor records are read independently. The refusal adds no launch authority and takes no review reservation. If the outage appears after reservation, the dispatcher checks again before queue work and uses the existing cancellation path. The fixtures replace external launch processes and preserve the existing approval and authorization tests. The deferred outage-reader hardening and AC3 fallback are outside this slice.
+
+    Validation so far. The STORY-3134 lane test ran 15 tests and exited 0. Formatting check exited 0.
+  created_at: 2026-12-05T09:35:26.269154248Z
+  modified_at: 2026-12-05T09:35:26.269154248Z
+  session_id: 01a24580244d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
