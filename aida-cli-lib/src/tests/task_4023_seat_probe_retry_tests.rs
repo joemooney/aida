@@ -40,15 +40,22 @@ os.execv({:?}, [{:?}, *args])
         crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
     let attempts = fx.root.join("attempts");
     let take_attempts = || std::fs::read_to_string(&attempts).unwrap();
+    let count_attempts = |operation| {
+        take_attempts()
+            .lines()
+            .filter(|op| *op == operation)
+            .count()
+    };
     SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(2)));
     assert!(!head_has_unpushed_commits(&fx.main, &clone).unwrap());
+    assert_eq!(count_attempts("rev-list"), 2);
     dispatch_snapshot(&fx.main, &clone).unwrap();
-    assert_eq!(take_attempts().matches("dispatch\n").count(), 2);
+    assert_eq!(count_attempts("dispatch"), 2);
     let merge_head = clone.join(".git/MERGE_HEAD");
     std::fs::write(&merge_head, git_ok(&clone, &["rev-parse", "HEAD"])).unwrap();
     let error = commit_pending(&fx.main, &clone, "feat", "test").unwrap_err();
     assert!(format!("{error:#}").contains("no matching host repair journal"));
-    assert_eq!(take_attempts().matches("--verify\n").count(), 2);
+    assert_eq!(count_attempts("--verify"), 2);
     std::fs::remove_file(merge_head).unwrap();
     let commit = || {
         let pending = commit_pending(&fx.main, &clone, "feat", "test").unwrap();
@@ -66,16 +73,19 @@ os.execv({:?}, [{:?}, *args])
     )
     .unwrap();
     assert_eq!(outcome, crate::ship_from_seat::QueueExitOutcome::Continue);
-    assert!(
-        fx.root.join("published").exists()
-            && take_attempts().matches("aida-seat-unpushed\n").count() == 2
-    );
+    assert!(fx.root.join("published").exists());
+    assert_eq!(count_attempts("aida-seat-unpushed"), 2);
     git_ok(&clone, &["reset", "--hard", "HEAD^"]);
     assert!(!has_pending_merge(&fx.main, &clone).unwrap());
     assert!(!has_commits_beyond_base(&fx.main, &clone).unwrap());
+    assert_eq!(count_attempts("rev-list"), 4);
+    assert_eq!(origin_missing_commits(&fx.main, &clone, "feat").unwrap(), 0);
+    assert_eq!(count_attempts("aida-remote-missing"), 2);
     let mut gate = crate::lane_fast_gate::reserve(&fx.main, "feat").unwrap();
     assert_eq!(gate.reconcile_branch(&clone).unwrap(), "feat");
+    assert_eq!(count_attempts("aida-seat-unpushed"), 4);
     assert!(crate::lane_fast_gate::snapshot(&fx.main, &clone, "feat").is_ok());
+    assert_eq!(count_attempts("aida-seat-unpushed"), 6);
     std::fs::write(fx.root.join("always"), "").unwrap();
     let error = gate.reconcile_branch(&clone).unwrap_err().to_string();
     assert!(error.contains("unpushed commit count"), "{error}");

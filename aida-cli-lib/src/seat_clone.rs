@@ -2128,8 +2128,8 @@ pub(crate) fn probe_with_shipped(main: &Path, clone: &Path, shipped: &[String]) 
     probe_until(main, clone, shipped, ship_cleanup_deadline(None, clone))
 }
 
-/// Environment variable through which `aida pr ship`'s cleanup worker hands
-/// its per-clone scan budget (whole seconds) to the `aida session end` it runs.
+/// Cleanup worker handoff of the per-clone scan budget in whole seconds.
+/// Origin-aware session-end reads use the ordinary per-attempt budget.
 // trace:BUG-2384 | ai:claude
 pub(crate) const SHIP_CLEANUP_PROBE_ENV: &str = "AIDA_SHIP_CLEANUP_PROBE_SECS";
 
@@ -2186,8 +2186,8 @@ fn ship_cleanup_deadline(
     ship_cleanup_cap(deadline)
 }
 
-// One deadline covers all four sandbox calls and the host git that checks the
-// clone's ref tips against main, rather than a fresh budget per call.
+// An explicit deadline covers the sandbox calls and the host Git checks of the
+// clone's ref tips against main. Without one, each call has its own budget.
 // trace:TASK-2053 | ai:codex
 // trace:BUG-2224 | ai:claude
 // trace:BUG-2454 | ai:codex
