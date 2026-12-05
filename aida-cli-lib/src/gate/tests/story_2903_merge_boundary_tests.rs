@@ -1,5 +1,5 @@
 //! STORY-2903 S1c: one production merge boundary. No production code calls
-//! `Forge::merge_change` except `landing_merge::merge`, so a new merge path
+//! `Forge::merge_change` except `landing_merge::land`, so a new merge path
 //! cannot skip the landing checks.
 // trace:STORY-2903 | ai:claude
 
@@ -152,7 +152,7 @@ fn only_the_landing_boundary_calls_merge_change() {
     assert_eq!(callers.len(), 1, "{callers:?}");
     assert!(
         callers[0].starts_with("aida-cli-lib/src/gate/landing_merge.rs:"),
-        "every merge path goes through landing_merge::merge: {callers:?}"
+        "every merge path goes through landing_merge::land: {callers:?}"
     );
 }
 
@@ -282,6 +282,60 @@ fn opts() -> crate::forge::MergeOptions {
         delete_branch: false,
         match_head: None,
     }
+}
+
+// trace:TASK-HOME-2095.AC1 trace:TASK-3976 | ai:codex
+#[test]
+fn task_home_2095_landing_bases() {
+    use super::{land, Attempt, Caller::*, Entry, MergeError};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    forge.metadata_base = "release".into();
+    let merges = forge.merges.insert(Default::default()).clone();
+    let mut attempt = Attempt {
+        caller: Ship,
+        entry: &Entry::capture(root),
+        change: &change(),
+        admitted_base: "trunk".into(),
+        spec_ids: &[],
+        opts: &opts(),
+        train_pins: &no_pins,
+    };
+    for caller in [Ship, Drain, Burndown, Release, Train] {
+        attempt.caller = caller;
+        let result = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink);
+        let Err(MergeError::Refused(crate::gate::ship::ShipRefusal::Review, why)) = result else {
+            panic!("{caller:?}: {result:?}");
+        };
+        assert!(why.contains("retargeted from trunk to release"), "{why}");
+        assert!(merges.lock().unwrap().is_empty(), "{caller:?}");
+    }
+
+    forge.metadata_base.clear();
+    let error = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink).unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("live base is unreadable/empty; refusing"));
+    assert!(merges.lock().unwrap().is_empty());
+
+    let (_temp, repo, _) = repo_and_policy_pusher();
+    git(&repo, &["branch", "-m", "trunk"]);
+    git(&repo, &["switch", "feat"]);
+    std::fs::write(repo.join("a.txt"), "landed").unwrap();
+    git(&repo, &["commit", "-am", "feature"]);
+    git(&repo, &["push", "origin", "trunk", "feat"]);
+    git(&repo, &["remote", "set-head", "origin", "trunk"]);
+    let local = crate::forge::PureGitForge::new(&repo);
+    let mut local_change = change();
+    local_change.base.clear();
+    attempt.caller = Drain;
+    attempt.change = &local_change;
+    attempt.admitted_base = super::admit_base(&repo, &local, local_change.id);
+    assert_eq!(attempt.admitted_base, "trunk");
+    let landed = land(&local, &repo, &attempt, &mut crate::network_retry::NoopSink).unwrap();
+    assert!(landed.merged);
+    git(&repo, &["diff", "--exit-code", "feat", "trunk"]);
 }
 
 /// Every non-train caller is refused at the boundary when the policy

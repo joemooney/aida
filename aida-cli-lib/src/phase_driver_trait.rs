@@ -2799,6 +2799,11 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 "internal: PR number not resolved before the merge phase",
             )
         })?;
+        let lease_target = crate::gate::landing_merge::admit_base(
+            &self.project_root,
+            self.lifecycle_forge().as_ref(),
+            pr as u64,
+        );
         // STORY-1690: the drain's merge honours the same behind-base refusal
         // as `aida pr ship` (BUG-1468 only warned here): a head missing any
         // commit on its base was never tested with them, so it lands through
@@ -2811,6 +2816,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 &self.project_root,
                 &branch,
                 pr as u64,
+                &lease_target,
                 false,
             )
             .map_err(|(_, refusal)| {
@@ -2878,7 +2884,6 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
         // `lease-conflict` (a stuck merger is a triage item, not a transient).
         // trace:TASK-1244 | ai:claude
         let lease_root = main_worktree_root_from(&self.project_root);
-        let lease_target = crate::pr_cmd::pr_ship_target_branch(pr as u64);
         let _merge_lease = crate::merge_lock::acquire(
             &lease_root,
             &lease_target,
@@ -2952,16 +2957,21 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             );
         }
         // trace:STORY-2903 | ai:claude
-        match crate::gate::landing_merge::merge(
-            self.lifecycle_forge().as_ref(),
-            &self.project_root,
+
+        let attempt = crate::gate::landing_merge::Attempt::new(
             crate::gate::landing_merge::Caller::Drain,
             &landing_entry,
             &change_ref,
+            lease_target,
             std::slice::from_ref(&self.spec),
             &opts,
-            &mut sink,
             &crate::pr_train::pr_head_pin_journals,
+        );
+        match crate::gate::landing_merge::land(
+            self.lifecycle_forge().as_ref(),
+            &self.project_root,
+            &attempt,
+            &mut sink,
         ) {
             Ok(_) => {}
             Err(crate::gate::landing_merge::MergeError::Refused(kind, why)) => {

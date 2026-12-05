@@ -425,7 +425,7 @@ mod task_1244_drain_merge_lease_tests {
         let wave_body = &src[wave_start..wave_start + 6800];
         let acquire = concat!("merge_lock::", "acquire(");
         // The merge goes through the one merge boundary (STORY-2903).
-        let merge_call = concat!("landing_merge::", "merge(");
+        let merge_call = concat!("landing_merge::", "land(");
         let a = wave_body
             .find(acquire)
             .expect("wave merge acquires the lease");
@@ -1580,6 +1580,7 @@ pub(crate) fn handle_release(
                 .unwrap_or_default(),
             title: metadata.as_ref().map(|m| m.title.clone()),
         };
+        let admitted_base = crate::gate::ci_freshness::target_branch(&merge_root, &change_ref.base);
         let change_noun = crate::forge::resolve_forge_kind(&merge_root).change_noun();
 
         println!(
@@ -1645,17 +1646,16 @@ pub(crate) fn handle_release(
         };
         let mut sink = crate::network_retry::StderrSink;
         // trace:STORY-2903 | ai:claude
-        match crate::gate::landing_merge::merge(
-            crate::forge::forge_for(&merge_root).as_ref(),
-            &merge_root,
+        let attempt = crate::gate::landing_merge::Attempt::new(
             crate::gate::landing_merge::Caller::Release,
             &release_landing_entry,
             &change_ref,
+            admitted_base,
             &after_pr_ids,
             &merge_opts,
-            &mut sink,
             &crate::pr_train::pr_head_pin_journals,
-        ) {
+        );
+        match crate::gate::landing_merge::land(forge.as_ref(), &merge_root, &attempt, &mut sink) {
             Ok(_) => {}
             Err(crate::gate::landing_merge::MergeError::Refused(kind, why)) => {
                 return Err(kind.error(format!("{why} Not merging or releasing.")))
