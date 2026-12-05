@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-05T01:49:00.749088113Z
+modified_at: 2026-12-05T02:09:04.319980228Z
 req_type: Bug
 tags:
 - strict
@@ -488,6 +488,12 @@ comments:
     Deep pass covered HTTP output casing and missing status, truncation versus local ledger corruption, changing Actions head or owner, one versus repeated proof appends, and ambiguity after an issued merge call. Current merge checks retain the lease and head pin, hold and authority rechecks, and post-error reconciliation. A complete fix must preserve those checks and encompass nested member reads. The round is punted to Joe under the binding r4 ruling. No edits or completion claim.
   created_at: 2026-12-05T01:49:00.749088113Z
   modified_at: 2026-12-05T01:49:00.749088113Z
+  session_id: 01a243df9cda
+- id: 01a243f6-4b3f-78d0-9dc1-c89c2377aaca
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-b6b1278890774ef993d2ebc327862470-567` at head `6cd6dbc86e7ea2751729fa7360b3419dd1c1ff62`.'
+  created_at: 2026-12-05T02:09:04.319975659Z
+  modified_at: 2026-12-05T02:09:04.319975659Z
   session_id: 01a243df9cda
 history:
 - id: 01a23225-294c-70f0-abb4-48eee17298e3
