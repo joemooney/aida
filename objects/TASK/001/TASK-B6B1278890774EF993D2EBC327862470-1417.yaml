@@ -16,12 +16,13 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-05T11:31:07.493683490Z
+modified_at: 2026-12-05T12:01:23.765430996Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
 - deferred-comment:finding-hash:47eb5136
 - deferred-comment:finding-hash:55839ac2
+- deferred-comment:finding-hash:6c2ebc1f
 - deferred-comment:finding-hash:d00c97ba
 - deferred-comment:finding-hash:f67a4661
 - review-debt
@@ -431,6 +432,19 @@ comments:
   created_at: 2026-12-05T11:31:07.493678502Z
   modified_at: 2026-12-05T11:31:07.493678502Z
   session_id: 01a245e127fe
+- id: 01a24614-9535-7170-b5ec-137e1108e7c7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6c2ebc1f
+
+    from-review:TASK-3902
+    Reviewed sha: 309e141877d563736040e6df7399da638d93c55e
+
+    Test gap (deferred follow-up): the new deadline-truncation branches in collect_unshipped_work_items_bounded's final classification loop (aida-cli-lib/src/status_prs.rs:2992-2996, :3046-3048, :3065-3069) have no test. The TASK-3902 fixture only exercises an already-elapsed deadline, which skips detection entirely in session_hygiene::apply_with_detection. Removing these checks would not fail any test. Add a fixture whose deadline expires mid-classification and assert that the scan reports incomplete, decrements scanned correctly, and emits no event for the truncated survivor.
+  created_at: 2026-12-05T12:01:23.765427265Z
+  modified_at: 2026-12-05T12:01:23.765427265Z
+  session_id: 01a2460d94de
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
