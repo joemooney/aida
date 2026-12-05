@@ -48,6 +48,7 @@ use crate::doctor_cmd::{
     branch_content_fully_landed, branch_paths_match_default, classify_agent_worktree,
     AgentWorktreeFacts, AgentWorktreeVerdict,
 };
+use crate::status_prs::collect_unshipped_work_items_bounded;
 use crate::{
     active_worktree_paths, agent_registry, aggregate_session_activity_into_roles, awaiting_you,
     collect_unshipped_work_items, confirm, current_user_id, detect_distributed_store_from,
@@ -913,9 +914,17 @@ fn scan_reapable_with_events(
     report
 }
 
-pub(crate) fn detect_unshipped_work(project_root: &std::path::Path) {
+pub(crate) fn detect_unshipped_work(project_root: &std::path::Path, deadline: std::time::Instant) {
     let summaries = requirement_summaries(project_root);
-    collect_unshipped_work_items(project_root, &summaries, false, true);
+    let (_, scan) = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+        collect_unshipped_work_items_bounded(project_root, &summaries, false, true, Some(deadline))
+    });
+    if !scan.complete {
+        println!(
+            "Unshipped-work detection incomplete ({}/{} candidates scanned); continuing cleanup.",
+            scan.scanned, scan.candidates
+        );
+    }
 }
 
 // trace:BUG-2626 | ai:codex

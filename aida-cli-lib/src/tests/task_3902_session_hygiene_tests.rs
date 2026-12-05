@@ -36,6 +36,16 @@ fn task_3902_session_hygiene_dry_run_preserves_unshipped_markers() {
     assert_eq!(std::fs::read_dir(&markers).unwrap().count(), 0);
     assert_eq!(directory.metadata().unwrap().modified().unwrap(), before);
     let events = || crate::events::read_all(&root);
+    let (pid, identity) = dead_pid_with_identity();
+    let gone = lease_json(
+        "adad1e083903",
+        &root.join("missing-worktree"),
+        serde_json::json!({"active_pid": pid, "active_pid_start_time": identity}),
+    );
+    write_lease(&root, &gone);
+    crate::session_hygiene::apply_with_detection(&root, std::time::Instant::now());
+    assert!(!lease_path(&root, &gone.id).exists(), "reap did not run");
+    assert_eq!(std::fs::read_dir(&markers).unwrap().count(), 0);
     hygiene(false);
     assert_eq!(std::fs::read_dir(&markers).unwrap().count(), 1);
     assert_eq!(events()[0].kind.name(), "UnshippedWorkDetected");
