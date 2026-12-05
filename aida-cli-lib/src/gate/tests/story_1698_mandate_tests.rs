@@ -2702,18 +2702,24 @@ fn task3923_mandate_requires_explicit_fix_first_clearance() {
     let refusal = hold::refusal_hold(41, "TASK-1", "changes-requested", Some(OLD.into()), None);
     let detail = "FIX-FIRST ruling at aaaaaaa by advisor: fix";
     let ruling = hold::typed_hold(41, refusal.reason_kind, detail, Some(HEAD.into()));
-    for incoming in [&ruling, &refusal] {
+    let unarmed = hold::typed_hold(41, refusal.reason_kind, "ordinary rework", None);
+    for incoming in [&ruling, &refusal, &unarmed, &refusal] {
         hold::place_hold(root, incoming).unwrap();
-        c.hold = HoldFacts::of(hold::read_hold_record(root, 41).as_ref(), None);
+        let record = hold::read_hold_record(root, 41).unwrap();
+        assert_eq!(record.fix_first_detail(), Some(detail));
+        c.hold = HoldFacts::of(Some(&record), None);
         assert!(matches!(
             c.decide(),
-            Err(MandateRefusal::HoldNotReleasable { .. })
+            Err(MandateRefusal::HoldNotReleasable { kind }) if kind.starts_with("FIX-FIRST")
         ));
+        assert!(hold::release_hold_under_mandate(root, &record, "advisor", "M-1", None).is_err());
+        assert_eq!(hold::read_hold_record(root, 41), Some(record));
     }
     let record = hold::read_hold_record(root, 41).unwrap();
     assert_eq!(record.verdict_ref, refusal.verdict_ref);
     hold::release_hold_by(root, &record, "operator:test", None).unwrap();
     assert!(hold::read_hold_record(root, 41).is_none());
+    assert!(hold::human_recorded_clearance(root, 41).is_some());
     c.hold = HoldFacts::ClearedByHuman;
     assert_eq!(c.decide(), Ok(active(true).id));
 }
