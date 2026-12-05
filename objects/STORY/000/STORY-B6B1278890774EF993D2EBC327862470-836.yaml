@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-11-29T12:16:50.265373870Z
+modified_at: 2026-12-05T01:40:15.943551659Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -124,6 +124,27 @@ comments:
   created_at: 2026-11-27T07:30:56.118658956Z
   modified_at: 2026-11-27T07:30:56.118658956Z
   session_id: 01a21b7cc357
+- id: 01a243dc-efd5-7160-a89d-26d5979fed20
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f71adb9d331f. Reviewed `git diff origin/main...HEAD`, the pending merge against `4bd4ad780c1a8`, and the unstaged and untracked worktree inventory.
+
+    AC1: [evidence: behavioral-test] `review_shadow.rs:505` exercises the committed default-branch knob with the opposite worktree setting and checks the exact review-prepare arguments, the single local result and refusal of redirected result files. `task_1993_review_watch_tests.rs:6547` drives `admit_change` through its program seam and checks that the real dispatcher succeeds and the shadow's exit 9 is recorded. The real `review_prepare.rs:933` posting path requires `--post-comment`, which the exact argv omits. The same fixtures exercise pause and shutdown with a separate runner session. The shadow wall-deadline test covers the timeout row.
+
+    AC2: Outside this Refs-only round. The comparison report and trial results are outside the publication declaration.
+
+    The concurrency documentation matches the admission policy. Each watcher checks spare capacity at shadow launch, caps its shadows at two, and admits ordinary reviews independently afterward.
+
+    Probe sweep covered matching between trusted TOML, the registry and the CLI argv, strict boolean and line-delimited JSON handling, capacity at zero, one and two shadows, and symlink and hardlink targets for the result file. Results now use pinned directories and refuse nonregular, multiply linked or wrongly owned files. Only a successfully dispatched review can reach the production shadow launch, which also checks the trusted knob and pause. It reuses the existing review-prepare runner path. Cancellation targets the owned child process group and visible descendants, including runner sessions. Orderly shutdown can write a cancellation row. A forcibly killed watcher has no cleanup callback.
+
+    Merge repair retained both module declarations and the shadow result writer rows alongside the current main inventory. Neither host-recorded path contains conflict markers.
+
+    Validation passed for `make check-ci-fast`, the writer inventory, and diff whitespace. Targeted Rust job `j20261205T012111671-90343-0` is still compiling the frozen working tree.
+  created_at: 2026-12-05T01:40:15.943551659Z
+  modified_at: 2026-12-05T01:40:15.943551659Z
+  session_id: 01a243bda1ad
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
   author: joe
