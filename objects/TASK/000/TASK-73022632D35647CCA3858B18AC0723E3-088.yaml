@@ -14,12 +14,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-11-29T12:52:54.809973965Z
+modified_at: 2026-12-05T19:28:56.212533820Z
 req_type: Task
 tags:
 - from-implementer:BUG-2793
 - kind:design-choice
 - severity:minor
+comments:
+- id: 01a247ae-cc71-7710-9af2-11f9865778bc
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 19:32Z): split by kind. (1) SYMLINK changes count as REVIEWED. The whole change is the link target string, which the diff shows in full, so retargeting a symlink must not fail coverage or exit 6. Still surface the old→new target in the report. (2) GITLINK (submodule pointer) changes stay NOT REVIEWED (exit 6) by default, because the code a bump pulls in is not in the diff. Improve the message to name the submodule and the old..new commit range, and say to review that range in the submodule. (3) ''non_regular: other'' stays NOT REVIEWED. Change ExcludedFile::is_unreviewed and the bug2793 test accordingly. ≤80 lines. Drain.'
+  created_at: 2026-12-05T19:28:56.212533820Z
+  modified_at: 2026-12-05T19:28:56.212533820Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
