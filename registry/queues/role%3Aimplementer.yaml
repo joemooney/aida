@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
+  position: -1862000
+  added_by: role:implementer
+  note: PR-5072 at c70665e616333109afa860fe5e0d710591243cf1 conflicts with the protected base; resolve the conflict before review
+  added_at: 2026-12-05T13:40:55.926564709Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23455-e141-73d2-8bbc-e57f9a750f7f
   position: -1861000
   added_by: role:implementer
@@ -60,13 +67,6 @@
   added_by: role:implementer
   note: '#5149 full CI red: story_1917 fake forge unimplemented change_metadata'
   added_at: 2026-12-05T10:46:14.696994958Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
-  position: -1848000
-  added_by: role:implementer
-  note: '#5072 r3: cleanup probe budget'
-  added_at: 2026-12-05T10:36:40.417752515Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
