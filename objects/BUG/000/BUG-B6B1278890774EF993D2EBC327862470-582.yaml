@@ -1,0 +1,28 @@
+id: 01a24524-0312-7d23-ac9e-c091922dec95
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-582
+agreed_id: BUG-2825
+title: Lane admission refuses on a single transient 'forge lookup timed out'; retry once with backoff before refusing
+description: |
+  Observed 2026-12-04 21:05-22:50 MST: lane admission for BUG-2721 was refused 3 times, and once for TASK-3855, with `cannot establish open changes for <spec>: Unreachable("forge lookup timed out")`. In that window gh calls from the iMac failed intermittently ("error connecting to api.github.com", about 10s each), while IPv4 curl and later calls were fine. Each refusal cost a manual relaunch (about 10-30 min of lane time), and the refusal is indistinguishable from a real admission block unless someone reads the log.
+
+  Fix: when the open-changes forge lookup at admission fails with a TIMEOUT or connection error (not an auth or not-found error), retry it once after a short backoff (5-15s, jittered) before refusing. Keep fail-closed: if the retry also fails, refuse exactly as today, and say in the refusal that it was retried.
+
+  ## Acceptance
+  - AC1: with an injected forge reader that times out once and then succeeds, admission proceeds, and the log notes one retry. With one that times out twice, admission refuses with "forge lookup timed out (retried once)".
+  - AC2: a non-transient forge error (auth failure / not found) is not retried. Tests use the existing forge test seam, with no network.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T07:38:37.714343511Z
+modified_at: 2026-12-05T07:38:37.714343511Z
+req_type: Bug
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
