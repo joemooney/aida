@@ -1,10 +1,10 @@
 //! The one production merge boundary (STORY-2897 S1c). Every AIDA merge
 //! path (`aida pr ship`, the drain's merge phase, the burndown wave, `aida
-//! release --after-pr`) calls [`merge`] instead of `Forge::merge_change`, so
+//! release --after-pr`) calls [`land`] instead of `Forge::merge_change`, so
 //! a new caller cannot skip the landing checks: a source-scan test fails on
 //! any other production `merge_change` / `merge_change_guarded` call.
 //!
-//! Immediately before the forge merge, [`merge`] re-reads the landing policy
+//! Immediately before the forge merge, [`land`] re-reads the landing policy
 //! from the freshly fetched default branch and refuses if it changed since
 //! the caller started, re-reads the operator's floor authority, and applies
 //! the merger and author rules the policy implies, before every forge
@@ -62,7 +62,7 @@ impl Entry {
     }
 }
 
-/// Why [`merge`] did not merge.
+/// Why [`land`] did not merge.
 // trace:STORY-2903 | ai:claude
 #[derive(Debug)]
 pub(crate) enum MergeError {
@@ -101,8 +101,9 @@ impl MergeError {
 /// rechecked like any caller, and holds no claim here because its cars
 /// were claimed when they boarded.
 // trace:STORY-2903 trace:STORY-2905 | ai:claude
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn merge(
+pub(crate) fn land_fixture(
     forge: &dyn Forge,
     root: &std::path::Path,
     caller: Caller,
@@ -113,6 +114,82 @@ pub(crate) fn merge(
     sink: &mut dyn crate::network_retry::RetrySink,
     train_pins: crate::gate::merge_claim::TrainPins<'_>,
 ) -> Result<MergeResult, MergeError> {
+    let attempt = Attempt::new(
+        caller,
+        entry,
+        change,
+        change.base.clone(),
+        spec_ids,
+        opts,
+        train_pins,
+    );
+    land(forge, root, &attempt, sink)
+}
+#[cfg(test)]
+pub(crate) use land_fixture as merge;
+
+// trace:TASK-HOME-2095 trace:TASK-3976 | ai:codex
+pub(crate) struct Attempt<'a> {
+    pub(crate) caller: Caller,
+    pub(crate) entry: &'a Entry,
+    pub(crate) change: &'a ChangeRef,
+    pub(crate) admitted_base: String,
+    pub(crate) spec_ids: &'a [String],
+    pub(crate) opts: &'a MergeOptions,
+    pub(crate) train_pins: crate::gate::merge_claim::TrainPins<'a>,
+}
+
+impl<'a> Attempt<'a> {
+    pub(crate) fn new(
+        caller: Caller,
+        entry: &'a Entry,
+        change: &'a ChangeRef,
+        admitted_base: String,
+        spec_ids: &'a [String],
+        opts: &'a MergeOptions,
+        train_pins: crate::gate::merge_claim::TrainPins<'a>,
+    ) -> Self {
+        Self {
+            caller,
+            entry,
+            change,
+            admitted_base,
+            spec_ids,
+            opts,
+            train_pins,
+        }
+    }
+}
+
+// trace:TASK-HOME-2095 | ai:codex
+pub(crate) fn admit_base(root: &std::path::Path, forge: &dyn Forge, id: u64) -> String {
+    let metadata = forge
+        .change_metadata(id, &mut crate::network_retry::NoopSink)
+        .ok();
+    super::ci_freshness::target_branch(root, metadata.as_ref().map_or("", |m| m.base_ref.as_str()))
+}
+
+pub(crate) fn land(
+    forge: &dyn Forge,
+    root: &std::path::Path,
+    attempt: &Attempt<'_>,
+    sink: &mut dyn crate::network_retry::RetrySink,
+) -> Result<MergeResult, MergeError> {
+    let Attempt {
+        caller,
+        entry,
+        change,
+        ref admitted_base,
+        spec_ids,
+        opts,
+        train_pins,
+    } = *attempt;
+    let local = forge.kind() == crate::forge::ForgeKind::None;
+    let normalized = (local && change.base.is_empty()).then(|| ChangeRef {
+        base: super::ci_freshness::target_branch(root, &change.base),
+        ..change.clone()
+    });
+    let change = normalized.as_ref().unwrap_or(change);
     // One merge hand per PR on this host (STORY-2905): the claim is held
     // through every recheck and forge attempt. trace:STORY-2905 | ai:claude
     let _claim = match caller {
@@ -141,9 +218,29 @@ pub(crate) fn merge(
     let mut refusal: Option<(ShipRefusal, String)> = None;
     let merged = {
         let mut guard = || -> anyhow::Result<()> {
+            if let Some(reason) = crate::gate::merge_hold_core::read_hold(root, change.id) {
+                return Err(crate::forge::MergeHoldRefusal::new(change.id, &reason).into());
+            }
+            let live_base = if local {
+                change.base.clone()
+            } else {
+                forge
+                    .change_metadata(change.id, &mut crate::network_retry::NoopSink)?
+                    .base_ref
+            };
+            if live_base.is_empty() || live_base != *admitted_base {
+                let why = if live_base.is_empty() {
+                    format!("PR-{} live base is unreadable/empty; refusing", change.id)
+                } else {
+                    format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id)
+                };
+                refusal = Some((ShipRefusal::Review, why.clone()));
+                anyhow::bail!("{why}");
+            }
             recheck(
                 root,
                 &subject,
+                live_base,
                 &entry.policy,
                 spec_ids,
                 entry.floor,
@@ -221,23 +318,20 @@ pub(crate) fn behind_base_gate(
     project_root: &std::path::Path,
     ship_branch: &str,
     pr_number: u64,
+    base: &str,
     override_stale_check: bool,
 ) -> Result<(), (ShipRefusal, String)> {
     let policy = crate::landing_policy::load(project_root);
     if policy.mode != crate::landing_policy::LandingMode::ReviewGated {
-        return crate::gate::ci_freshness::ship_behind_base_gate(
+        return crate::gate::ci_freshness::behind_base_gate_on(
             project_root,
             ship_branch,
             pr_number,
+            base,
             override_stale_check,
         );
     }
-    review_gated_behind_base(
-        project_root,
-        ship_branch,
-        pr_number,
-        &crate::gate::ci_freshness::target_branch(pr_number),
-    )
+    review_gated_behind_base(project_root, ship_branch, pr_number, base)
 }
 
 /// The review-gated half of [`behind_base_gate`], against a known base.
@@ -406,6 +500,7 @@ pub(crate) fn train_recheck(
     recheck(
         root,
         train,
+        base_ref.to_owned(),
         &entry.policy,
         &[],
         entry.floor,
@@ -551,6 +646,7 @@ fn has_origin(root: &std::path::Path) -> bool {
 pub(crate) fn recheck(
     project_root: &std::path::Path,
     change: &crate::forge::ChangeRef,
+    base: String,
     entry: &crate::landing_policy::LandingPolicy,
     spec_ids: &[String],
     floor_at_entry: bool,
@@ -558,11 +654,6 @@ pub(crate) fn recheck(
 ) -> std::result::Result<(), (crate::gate::ship::ShipRefusal, String)> {
     use crate::gate::ship::ShipRefusal;
     let subject = format!("PR-{}", change.id);
-    let base = if change.base.trim().is_empty() {
-        crate::gate::ci_freshness::target_branch(change.id)
-    } else {
-        change.base.clone()
-    };
     // Refresh the refs first: the trusted policy is read from the default
     // branch as it is now.
     // A repository with no `origin` has no remote to be stale against: its
