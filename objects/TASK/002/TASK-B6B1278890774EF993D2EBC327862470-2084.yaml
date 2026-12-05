@@ -1,0 +1,18 @@
+id: 01a243ca-eaaa-7a50-915e-3eaea33fead8
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2084
+title: 'BUG-2786 AC1 slice 1: interpret abandoned review records'
+description: 'Implement from current main, using parked PR #4752 as reference. Limit the merge-base diff including tests to 300 lines. AC1: [evidence: behavioral-test] A valid ledger-backed abandonment means fresh review in reconciliation, review-watch and doctor. A fresh same-head or later-head approval through the normal recorder clears lifecycle metadata on the new act and its empty-findings classification, while retaining the audit round. Exercise the real recorder, reconciliation and ledger-backed doctor. Use a recognized test-only fixture scope and run FAST. This slice does not add automatic watcher writes. Addresses findings 1, 7, and 8.'
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T01:21:41.546523700Z
+modified_at: 2026-12-05T01:21:41.546523700Z
+req_type: Task
+relationships:
+- rel_type: Child
+  target_id: 01a21d95-3a89-73c0-99fd-ea51efd1fe57
+  created_at: 2026-12-05T01:21:41.559205452Z
+filed_at:
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
