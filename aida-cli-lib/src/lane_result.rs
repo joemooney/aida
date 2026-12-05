@@ -713,9 +713,9 @@ mod tests {
         };
         assert_eq!(
             message.to,
-            aida_core::mailbox::Recipient::Agent("person:advisor".into())
+            aida_core::mailbox::Recipient::Agent("Advisor".into())
         );
-        let receipts = || crate::mailbox_store::read_receipts(root, "person:advisor");
+        let receipts = || crate::mailbox_store::read_receipts(root, "Advisor");
         assert!(!receipts().contains_key(&message.id));
         crate::mailbox_cmd::handle_mailbox_command(
             &crate::cli::MailboxCommand::Inbox {
@@ -1022,7 +1022,7 @@ fn dispatch_inbox(
     }
     // Check the catalog through the explicit person namespace. A session's
     // role, vendor and launch aliases do not identify its dispatch inbox.
-    let user = facts.user();
+    let user = facts.observed_user()?;
     let person = format!("person:{}", user.trim().to_lowercase());
     (classified_identities(facts)
         .iter()

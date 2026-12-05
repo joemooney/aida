@@ -359,8 +359,7 @@ pub(crate) use aida_core::mailbox_identity::MailIdentityFacts;
 /// CLI's session lookup selects the persisted registry row; core reads and
 /// verifies it against this process's own evidence, so no caller-supplied
 /// string becomes recipient authority. The people catalog is read only when
-/// the bound handle differs from the user (or the binding failed), the
-/// only cases the policy consults it.
+/// the user lacks a matching verified handle.
 // trace:TASK-2345 trace:STORY-1843 | ai:claude
 pub(crate) fn collect_mail_identity_facts() -> MailIdentityFacts {
     let root = std::env::current_dir()
@@ -385,7 +384,7 @@ pub(crate) fn collect_mail_identity_facts_in(
         &env,
     );
     let needs_catalog = match &binding {
-        SessionBinding::Unbound => false,
+        SessionBinding::Unbound => true,
         SessionBinding::Unverified(_) => true,
         SessionBinding::Bound(b) => !b.handle().eq_ignore_ascii_case(env.user()),
     };
@@ -455,7 +454,6 @@ pub(crate) fn known_mailbox_recipients(
     let project_root = store_root.parent().unwrap_or(store_root);
     let mut map = known_identity_spellings(project_root);
     for (key, spelling) in known_mailbox_people(store_root) {
-        map.insert(format!("person:{key}"), format!("person:{key}"));
         map.entry(key).or_insert(spelling);
     }
     map

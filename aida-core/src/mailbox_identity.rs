@@ -788,12 +788,13 @@ impl MailIdentityFacts {
                 .as_deref()
                 .is_some_and(|h| !h.eq_ignore_ascii_case(&env.user)))
             && catalog.contains(&env.user);
+        let user = catalog.by_key.get(&env.user.trim().to_lowercase());
         Self {
             own_handle,
             own_recipient,
             own_vendor,
             watched: false,
-            user: env.user,
+            user: user.cloned().unwrap_or(env.user),
             user_is_known_person,
             aliases: if unverified { Vec::new() } else { env.aliases },
             role: env.role,
@@ -885,7 +886,7 @@ impl MailIdentityFacts {
         &self.user
     }
 
-    pub(crate) fn observed_user(&self) -> Option<&str> {
+    pub fn observed_user(&self) -> Option<&str> {
         (!self.watched).then_some(&self.user)
     }
 
