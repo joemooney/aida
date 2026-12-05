@@ -12,9 +12,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T13:52:55.785602Z
-modified_at: 2026-12-05T22:50:10.795609012Z
+modified_at: 2026-12-05T23:49:25.756998426Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:af77d4ca
+- deferred-comment:finding-hash:debf1adf
 - from-implementer:TASK-3616
 - kind:design-choice
 - severity:cosmetic
@@ -53,6 +55,32 @@ comments:
   created_at: 2026-12-05T22:11:30.417349860Z
   modified_at: 2026-12-05T22:11:30.417349860Z
   session_id: 01a24833bec3
+- id: 01a2489c-5759-7791-98be-1f1132dcd75d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:debf1adf
+
+    from-review:TASK-3672
+    Reviewed sha: 5fe3b708fd4bd14bf74621d5f12fe463fa677c9c
+
+    Spurious trace: aida-core/src/review_engine.rs:2684 adds `// trace:BUG-2832 | ai:codex`, but BUG-2832 is 'Lane launcher: each lane gets its own process group/session' and is unrelated to A/B arm resolution. Drop it so trace/linkage tooling does not credit this code to the wrong spec.
+  created_at: 2026-12-05T23:48:55.257080616Z
+  modified_at: 2026-12-05T23:48:55.257080616Z
+  session_id: 01a2489a170f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2489c-ce7c-7133-b6bc-7c08f620257c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af77d4ca
+
+    from-review:TASK-3672
+    Reviewed sha: 5fe3b708fd4bd14bf74621d5f12fe463fa677c9c
+
+    Design follow-up: the prefix rule makes `adversarial-off` (and any `adversarial-*` label, e.g. `adversarial-disabled`) ENABLE Pass 2; the test at aida-core/src/review_engine.rs:3311 enshrines this. This is what TASK-3672 requested and the advisor accepted, but the label reads as the opposite of its effect. Consider documenting it in the --ab-arm help or rejecting negating suffixes.
+  created_at: 2026-12-05T23:49:25.756988341Z
+  modified_at: 2026-12-05T23:49:25.756988341Z
+  session_id: 01a2489a170f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22872-ec88-79f2-bbbc-74a9fc408b8a
   author: joe
