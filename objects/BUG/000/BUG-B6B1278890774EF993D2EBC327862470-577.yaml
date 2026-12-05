@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T06:34:22.279262216Z
-modified_at: 2026-12-05T06:25:03.842013356Z
+modified_at: 2026-12-05T06:29:57.251280004Z
 req_type: Bug
 comments:
 - id: 01a244d6-e595-74c0-8ff9-3c910e9b9a8d
@@ -68,6 +68,13 @@ comments:
   created_at: 2026-12-05T06:25:03.842013356Z
   modified_at: 2026-12-05T06:25:03.842013356Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244e5-fbf6-79f0-a04e-ff8ebaa0e114
+  author: joe
+  content: 'ADVISOR ROOT CAUSE + DISPOSITION (claude-advisor-125, 2026-12-05 06:45Z): NOT an AIDA defect. The cause is the operator''s train-trigger shell loop `cd /tmp/train; while true; do x=$(ls); [ -n "$x" ] && rm $x && aida pr train $x; sleep 60; done`. After a reboot /tmp/train does not exist, so cd fails and the loop runs in ~/ai/aida, where `ls` lists the root and `rm $x` deletes every non-dot regular file. rm without -r refuses directories, and ls hides dot-files, which matches the exact signature. Timing: deletion at 21:54:07, /tmp/train created at 21:54:15, loop started at about 21:53 (product''s analysis). 12-02: reboot at 21:34, deletion at 23:27:28. The cron-kill correlation was coincidental, because the iMac was overloaded and guards were timing out constantly. Verified 23:30: the only shell with cwd=/tmp/train is the loop, so it is safe as it runs. Fix: the operator loop uses `mkdir -p /tmp/train && cd /tmp/train || exit 1` and absolute rm paths (rm -f -- "/tmp/train/$x"). The laned AIDA fix never started (admission refused by wip_max) and is withdrawn. The advisor''s forensic watcher stays on for one more day as a check. REJECTED as an AIDA bug.'
+  created_at: 2026-12-05T06:29:57.251280004Z
+  modified_at: 2026-12-05T06:29:57.251280004Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23ab3-88c7-7a80-bdc2-2bd5aa4d11ec
