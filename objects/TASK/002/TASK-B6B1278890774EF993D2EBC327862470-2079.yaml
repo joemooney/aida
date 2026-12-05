@@ -74,6 +74,11 @@ comments:
   content: 'Auto-completion warning: TASK-4223 was In Progress when merge 642a57c8c6ee73eca5bd79b54cdce918b9cd1290 completed it; verify that no active round remains.'
   created_at: 2026-12-05T12:27:49.652745721Z
   modified_at: 2026-12-05T12:27:49.652745721Z
+- id: 01a2462f-5144-71b1-a4fb-33b02be7ffd3
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-4223 was In Progress when merge 642a57c8c6ee73eca5bd79b54cdce918b9cd1290 completed it; verify that no active round remains.'
+  created_at: 2026-12-05T12:30:35.844955860Z
+  modified_at: 2026-12-05T12:30:35.844955860Z
 history:
 - id: 01a23f30-71b1-7553-895b-5c4f3dfd6c4c
   author: joe
@@ -102,12 +107,25 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Completed
+- id: 01a2462f-5144-71b1-a4fb-33c202df8d9e
+  author: aida-auto-bump
+  timestamp: 2026-12-05T12:30:35.844964734Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
 processing_record:
 - id: 01a2462c-c958-7d02-8672-bad85acdb7f6
   timestamp: 2026-12-05T12:27:49.976954813Z
   agent: aida
   commit_sha: 642a57c8c6ee73eca5bd79b54cdce918b9cd1290
   summary: Completed via merge 642a57c8
+- id: 01a2462f-51e3-7f80-a89c-710f686855a3
+  timestamp: 2026-12-05T12:30:36.003315331Z
+  agent: aida
+  commit_sha: 642a57c8c6ee73eca5bd79b54cdce918b9cd1290
+  summary: PASS — TASK-4223 (TASK-b6b1278890774ef993d2ebc327862470-2079). The generated worksheet has no formal acceptance section. Status lines cover the behaviors in the spec description and PR claims. Preserve ordinary stacking with unreadable human-gate config — verified by the ordinary-car success branch in pr_train_check.rs:574–592 and the first-row assertion in the unreadable-config fixture (cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows). Report evidence=unknown when unreadable policy prevents an otherwise applicable keyed ledger fallback — verified by the second-row JSON assertions in cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows and the floor-probe branch in pr_train_check.rs:575–597. Keep fallback-dependent rows ineligible and advance the simulated tip only on a successful car under the loaded policy — verified by the ineligible-row assertion in cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows and source inspection of the separate probe and tip assignment in pr_train_check.rs:574–597. Preserve ordinary conflict and patch-drift refusals where no ledger fallback applies — verified by the row equality, evidence, and refusal assertions in cargo test -p aida-cli-lib task3964_stacked_dry_run_reports_a_would_eject_for_two_prs_that_conflict_only_when_stacked. Sweep — inspected the full 5,895-byte landed diff. Pinned base 2f3b2f06058843e23af9cbf900b901434e91b1af marked every eligible row Unknown after a failed config read. The landed tree 365f6f203edd554ac747c5dcb110e9cabbcb8f93 matches the original PR head tree. The revised report runs the ordinary build and uses a deadline-bound dry probe only after an ordinary refusal with unreadable policy. The probe does not advance the stack. No actionable defects found. Evidence — GitHub Actions run 47499385943 passed fast gates, fast compilation, and Build (ubuntu-latest) at b85e143c2ec34347abbe9d21dad7f1af02c36a37. FAST skipped the full test shard. Focused fixture results were reported in the implementer self-review (lane job j20261205T075916998-2-0). I inspected the fixture assertions and ran no local build or tests.
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: eb8113b2e394ca4d2f46673105c3e95d584be6a3
