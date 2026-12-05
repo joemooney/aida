@@ -1276,6 +1276,7 @@ pub(crate) fn finish_attempt(
 ) -> Result<crate::lane_result::Kind> {
     use crate::lane_result::Kind;
     let new_no_change = matches!(outcome, Outcome::NoChange) && attempt.kind().is_none();
+    // Finalization updates the in-memory kind before writing the receipt.
     let result = attempt.finish_outcome(outcome, success, unshipped, untested);
     if new_no_change && attempt.kind() == Some(Kind::NoChangeWithReason) {
         if let Err(error) = attempt.alert_no_work(main, terminal_quote.borrow().as_deref()) {

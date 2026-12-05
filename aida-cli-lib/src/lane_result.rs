@@ -766,16 +766,19 @@ mod tests {
         );
         attempt.started(123);
         std::fs::create_dir(attempt.path.with_extension("pending")).unwrap();
-        let error = crate::standalone_implementer::finish_attempt(
-            &attempt,
-            root,
-            &crate::standalone_implementer::Outcome::NoChange,
-            true,
-            false,
-            false,
-            &RefCell::new(Some(r#""stopped here""#.into())),
-        )
-        .unwrap_err();
+        let quote = RefCell::new(Some(r#""stopped here""#.into()));
+        let settle = || {
+            crate::standalone_implementer::finish_attempt(
+                &attempt,
+                root,
+                &crate::standalone_implementer::Outcome::NoChange,
+                true,
+                false,
+                false,
+                &quote,
+            )
+        };
+        let error = settle().unwrap_err();
         let error = error.downcast::<std::io::Error>().unwrap();
         assert_eq!(error.raw_os_error(), Some(libc::EISDIR));
         let messages = crate::mailbox_store::read_local_messages(root).unwrap();
@@ -785,6 +788,19 @@ mod tests {
         assert_eq!(
             message.to,
             aida_core::mailbox::Recipient::Agent("person:advisor".into())
+        );
+        assert!(message
+            .body
+            .ends_with(r#"Last agent message: "stopped here""#));
+        assert_eq!(
+            settle().unwrap_err().to_string(),
+            "lane attempt already finalized"
+        );
+        assert_eq!(
+            crate::mailbox_store::read_local_messages(root)
+                .unwrap()
+                .len(),
+            1
         );
         let receipts = || crate::mailbox_store::read_receipts(root, "person:advisor");
         assert!(!receipts().contains_key(&message.id));
