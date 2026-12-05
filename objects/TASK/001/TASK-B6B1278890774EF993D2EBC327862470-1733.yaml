@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   AC3 says skip and log the repack on low memory. Scheduled and on-demand compaction log the skip (stderr, then .aida/schedule.log), but the sync-path bounded gc --auto skip in maybe_run_store_maintenance (aida-cli-lib/src/store_cmd.rs) is silent by design; a test asserts it is quiet. There is no durable trace of how often sync maintenance is skipped. Follow-up: emit a debug event or doctor counter.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T14:54:40.566494681Z
+modified_at: 2026-12-05T14:54:55.597831084Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -416,6 +416,13 @@ comments:
   modified_at: 2026-12-05T14:54:40.566490972Z
   session_id: 01a246ad9e7a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a246b3-75f3-7893-9eb3-1920321da0e4
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-05T14:54:55.987275280Z
+  modified_at: 2026-12-05T14:54:55.987275280Z
+  session_id: 01a246ad9e7a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
@@ -538,6 +545,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a246b3-75f3-7893-9eb3-19179d3abc18
+  author: aida-orchestrator
+  timestamp: 2026-12-05T14:54:55.987273136Z
+  session_id: 01a246ad9e7a
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
@@ -547,3 +563,28 @@ filed_at:
   aida_build_sha: 00d914b819c
   vendor: claude
   session: 01a228d50bd6
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep for PR-5026 at 896b02dea0044e45e41d2614f3df4c3cd462b560. TASK-3701 (worksheet origin ID TASK-b6b1278890774ef993d2ebc327862470-1733) is the sole completing spec. The generated worksheet has no numbered Acceptance or Verify section, so the rows below use the task description, the latest advisor ruling in comment 27, and the scope deferrals in comment 32.
+
+    TASK-3701 / BUG-2686 AC3, skip sync GC below the configured memory floor: verified by the Ok(false) branch in store_cmd.rs and the existing bug_2686_gc_low_memory_sync_is_quiet_and_post_squash_skips_repack case in the passing exact-head CLI suite.
+    TASK-3701 / BUG-2686 AC3, log the skip durably in the sync's resolved project or workspace stream: unverified. The nested-workspace case with a separate store is covered by cargo test -p aida-cli --test task_1717_store_writer_lock bug_2686_gc_low_memory_sync_records_debug_event. A supported config that resolves its own directory as the store drops the observation entirely (finding 1).
+    TASK-3701 advisor ruling, nested workspace owns the event and the enclosing checkout receives no event: verified by the fixture above and the selecting-config root returned from store_locate.rs. It uses a workspace with a store parent distinct from both the workspace and the enclosing checkout.
+    TASK-3701 advisor ruling, failed primary append reports only on stderr and sync continues: unverified. The fixture covers a refused symlink with writable stderr, successful sync and no stdout diagnostic. A failed stderr write panics (finding 2). The regression checks presence of the stderr text and leaves diagnostic multiplicity uncovered.
+    TASK-3701 advisor ruling, remove the Git-metadata fallback and leave no stray event file outside the selected root: verified by the dir-relative openat path, the absence of a secondary writer, and the fixture assertions for the enclosing checkout and store Git directory.
+    TASK-3701, normal successful recording is quiet and the event is non-waking: verified by the successful-append source path, EventKind wake classification, local-only lifecycle classification, and the passing exact-head contracts shard.
+    TASK-3701, explicit-store durable diagnostics: not-applicable-because the advisor deferred explicit store selection and its durable routing.
+    TASK-3701, list/search machine-output regression coverage: not-applicable-because the advisor deferred the dedicated explicit and implicit read coverage.
+    TASK-3701, event retention outside a drain: not-applicable-because the advisor deferred growth and rotation.
+    BUG-2686 AC1, AC2 and AC4: not-applicable-because BUG-2686 is a previously completed reference and TASK-3701 claims the sync logging portion of AC3. The reviewed maintenance change preserves the existing bounded-GC call and capacity checks.
+    BUG-2686 AC5, low-memory regression portion relevant to this slice: verified by the existing skip test and the new workspace and refused-append fixture in the passing exact-head CLI suite. Full coverage of the claimed behavior remains incomplete as described above.
+
+    Reviewed all 12 files in the merge-base diff from f896a0c0d2d92942d6ee9ef5d142808448d53716. The advertised integration tip 229f33b555272094f07b97a0cd6f87e0a61a526e is two commits ahead and has the same tree as that merge base. The launch flagged scripts/ratchet-set.json and scripts/store-writers.toml for overlap with base-side history. The ratchet group comparison identified only the new GC test registration as a semantic change. The writer inventory adds the emitter and its DB route. Neither blocking scenario depends on the newer base history or those inventories. Net-safety comparison uses pinned origin/main 094a41507f831c9167998adf88f73565f6e5fd6c.
+
+    Exact-head FULL run 47531667227 had passing CLI-0, CLI-1, contracts and rest shards. Gates and both lib shards were still running at review time. No failed CI jobs were reported. No Cargo, local tests or builds were run during review. The two source-proven defects are sufficient for request-changes independently of CI.
+  recovery_hint: address the review findings, move TASK-3701 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T14:54:55.597831084Z
