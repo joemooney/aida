@@ -1,0 +1,32 @@
+id: 01a24817-0162-70c1-8929-4dc36b705ff8
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-625
+title: 'Review PR-5200: [AI:codex] fix(review): distinguish symlink retargets from submodule bumps (TASK-3668)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a247ec`) for branch `task-3668-s1`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5200>
+  - Branch: `task-3668-s1` → `integration`
+
+  ## Covers
+
+  - TASK-3668
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5200` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T21:23:16.962661288Z
+modified_at: 2026-12-05T21:23:16.962661288Z
+req_type: Story
+filed_at:
+  code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2ce8f42c1b
+  session: 01a247ec0ebf
