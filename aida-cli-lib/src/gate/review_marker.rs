@@ -93,7 +93,6 @@ pub(crate) struct Marker {
     /// (and on pid-0 claims); liveness then degrades to a bare pid probe.
     // trace:TASK-1750 | ai:claude
     pub pid_start: Option<String>,
-    pub pid_namespace: Option<u64>,
     pub started_at: u64,
     /// Subsecond ordering; absent on legacy markers, which remain conservative.
     pub started_at_nanos: Option<u32>,
@@ -119,7 +118,6 @@ impl Marker {
             host: crate::coordination::hostname(),
             pid: std::process::id(),
             pid_start: aida_core::liveness::process_start_identity(std::process::id()),
-            pid_namespace: aida_core::pid_observer::current_pid_namespace(),
             started_at: now.as_secs(),
             started_at_nanos: Some(now.subsec_nanos()),
             ttl_secs: PID_BACKED_TTL_SECS,
@@ -151,7 +149,7 @@ impl Marker {
 
 fn serialize(m: &Marker) -> String {
     format!(
-        "pr={}\nhead_sha={}\nspec={}\nby={}\nhost={}\npid={}\npid_start={}\npid_namespace={}\nstarted_at={}\nstarted_at_nanos={}\nttl_secs={}\n",
+        "pr={}\nhead_sha={}\nspec={}\nby={}\nhost={}\npid={}\npid_start={}\nstarted_at={}\nstarted_at_nanos={}\nttl_secs={}\n",
         m.pr,
         m.head_sha,
         m.spec.as_deref().unwrap_or(""),
@@ -159,7 +157,6 @@ fn serialize(m: &Marker) -> String {
         m.host,
         m.pid,
         m.pid_start.as_deref().unwrap_or_default(),
-        m.pid_namespace.map(|ns| ns.to_string()).unwrap_or_default(),
         m.started_at,
         m.started_at_nanos.map(|n| n.to_string()).unwrap_or_default(),
         m.ttl_secs,
@@ -177,7 +174,6 @@ fn parse(pr: u64, body: &str) -> Marker {
         host: String::new(),
         pid: 0,
         pid_start: None,
-        pid_namespace: None,
         started_at: 0,
         started_at_nanos: None,
         ttl_secs: CLAIM_TTL_SECS,
@@ -192,7 +188,6 @@ fn parse(pr: u64, body: &str) -> Marker {
                 "host" => m.host = v.to_string(),
                 "pid" => m.pid = v.parse().unwrap_or(0),
                 "pid_start" if !v.is_empty() => m.pid_start = Some(v.to_string()),
-                "pid_namespace" => m.pid_namespace = v.parse().ok(),
                 "started_at" => m.started_at = v.parse().unwrap_or(0),
                 "started_at_nanos" => {
                     m.started_at_nanos = v.parse::<u32>().ok().filter(|n| *n < 1_000_000_000)
@@ -387,73 +382,6 @@ pub(crate) fn read(root: &Path, pr: u64) -> Option<Marker> {
     std::fs::read_to_string(marker_path(root, pr))
         .ok()
         .map(|b| parse(pr, &b))
-}
-
-/// Watch admission requires evidence that a matching marker ended or belongs to the caller.
-// trace:TASK-HOME-2091 trace:BUG-2806 | ai:codex
-pub(crate) fn blocks_review_dispatch(root: &Path, pr: u64, head: &str) -> anyhow::Result<bool> {
-    use aida_core::proc_identity::{observe_legacy_registry, Verdict};
-    use anyhow::{bail, ensure};
-
-    let path = marker_path(root, pr);
-    match std::fs::symlink_metadata(&path) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        result => result?,
-    };
-    let body = String::from_utf8(super::dispatch_io::read_bounded_regular_file(
-        &path,
-        16 * 1024,
-        false,
-    )?)?;
-    let m = parse(pr, &body);
-    let field = |name: &str| {
-        let mut values = body.lines().filter_map(|line| {
-            let (key, value) = line.split_once('=')?;
-            (key.trim() == name).then(|| value.trim())
-        });
-        let first = values.next();
-        ensure!(values.next().is_none(), "duplicate {name} in review marker");
-        Ok(first)
-    };
-    if !covers_head(field("head_sha")?.unwrap_or_default(), Some(head)) {
-        return Ok(false);
-    }
-    ensure!(
-        field("pid")?.and_then(|pid| pid.parse().ok()) == Some(m.pid) && m.pid <= i32::MAX as u32,
-        "invalid holder PID in review marker"
-    );
-    if m.pid == 0 {
-        ensure!(
-            m.started_at != 0
-                && field("ttl_secs")?.and_then(|ttl| ttl.parse().ok()) == Some(m.ttl_secs)
-                && field("started_at")?.is_some(),
-            "invalid claim expiry in review marker"
-        );
-        return Ok(expired_reason(&m, "", now_secs()).is_none());
-    }
-    ensure!(
-        !m.host.is_empty() && field("host")? == Some(crate::coordination::hostname().as_str()),
-        "holder host is unavailable or foreign"
-    );
-    ensure!(
-        field("pid_namespace")?.is_none_or(str::is_empty)
-            || m.pid_namespace.is_some_and(|ns| ns != 0),
-        "invalid holder PID namespace in review marker"
-    );
-    let start = field("pid_start")?.filter(|s| !s.is_empty());
-    match observe_legacy_registry(m.pid, start, m.pid_namespace) {
-        Verdict::Alive => Ok(m.pid != std::process::id()),
-        Verdict::Dead(_) => {
-            ensure!(
-                super::kernel_deps::review_ownership_ended(root, &m) != Some(None),
-                "review ownership is active or unreadable"
-            );
-            Ok(false)
-        }
-        Verdict::ForeignUnknown(reason) => {
-            bail!("holder liveness could not be verified ({reason:?})")
-        }
-    }
 }
 
 /// Remove the marker for `pr`. Returns whether one was there.

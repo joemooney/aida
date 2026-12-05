@@ -9,7 +9,6 @@ fn claim(pr: u64, head: &str, started_at: u64, ttl: u64) -> Marker {
         host: "some-host".into(),
         pid: 0,
         pid_start: None,
-        pid_namespace: None,
         started_at,
         started_at_nanos: None,
         ttl_secs: ttl,
