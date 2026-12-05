@@ -1,0 +1,31 @@
+id: 01a24462-2750-7d02-853f-2674af2496c3
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2090
+title: 'BUG-2806 S2: doctor reports open PR heads with no verdict and no live reviewer for 60+ min, aged from coverage end'
+description: |
+  Slice S2 of BUG-2806 (operator decision 2026-12-04 16:58 MST, advisor re-slice of the #5136 r4 request-changes). #5136 is reference only.
+
+  Problem: a reworked head can sit with no verdict and no live reviewer for hours (#4951 sat ~7 h) and nothing reports it. #5136's attempt measured stall age from the invocation time, so it re-armed every run.
+
+  Fix: `aida doctor` reports each open PR whose CURRENT head has no recorded verdict and no live reviewer, with the age measured from when review coverage ended for that head (the later of the head's push time and the end of its last reviewer), not from the time doctor runs.
+
+  ## Acceptance
+  - AC1: doctor emits one warning per open PR whose current head has had no verdict and no live reviewer for >= 60 min, naming the PR, the head SHA and the age; the age comes from the head-push / last-reviewer-end timestamp, and a fixture proves two doctor runs 10 min apart report ages 10 min apart (not both "0 min").
+  - AC2: a head with a live reviewer, or with a verdict at that SHA, is not reported.
+
+  Size: <=200 changed lines. Vendor: codex. Read-only: doctor must not dispatch or mutate anything.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T04:06:53.008544954Z
+modified_at: 2026-12-05T04:06:53.008544954Z
+req_type: Task
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
