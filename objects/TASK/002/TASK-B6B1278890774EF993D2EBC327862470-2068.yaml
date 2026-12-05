@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T14:52:59.702843969Z
+modified_at: 2026-12-05T14:57:48.651756783Z
 req_type: Task
 tags:
 - strict
@@ -221,6 +221,13 @@ comments:
   created_at: 2026-12-05T14:52:59.702838749Z
   modified_at: 2026-12-05T14:52:59.702838749Z
   session_id: 01a246a8a688
+- id: 01a246b5-9a80-7722-8790-25ec6ba9b6aa
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 14:57Z), #5081, option (b), SPLIT. Honest size punt accepted; the 120-line cap stands. ROUND A (this lane, ≤120): F5 plus F6 only, i.e. the automatic-pass test and the verified rollback, with their tests. ROUND B (the next lane, ≤120, queued after Round A is reviewed): F3, F9, F11 plus the knob-off read-isolation regression. REVIEWERS of Round A: F3, F9, F11 and the knob-off regression are EXPLICITLY DEFERRED to Round B by this ruling. Do not request changes for them; judge F5 and F6 and no regressions. The PR does not complete TASK-4027 until Round B lands. Gates: targeted tests for the touched modules, cargo fmt check, make check-ci-fast. Untested = FAIL.'
+  created_at: 2026-12-05T14:57:16.416849532Z
+  modified_at: 2026-12-05T14:57:16.416849532Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
