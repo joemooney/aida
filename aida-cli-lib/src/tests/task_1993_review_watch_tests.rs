@@ -183,7 +183,7 @@ mod reviewer_marker_admission {
         let marker = Marker::for_this_process(c.id, Some(&c.head), None, "manual reviewer");
         review_marker::write(temp.path(), &marker).unwrap();
         let module = module_path!().split_once("::").unwrap().1;
-        let output = Command::new(std::env::current_exe().unwrap())
+        let output = Command::new(crate::aida_bin::current_executable_path().unwrap())
             .args([
                 "--exact",
                 &format!("{module}::foreign_live_holder_blocks_only_its_head"),
