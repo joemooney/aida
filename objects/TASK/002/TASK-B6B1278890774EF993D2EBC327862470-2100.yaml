@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:43:48.058183317Z
-modified_at: 2026-12-05T20:32:10.430931118Z
+modified_at: 2026-12-05T21:01:23.876894237Z
 req_type: Task
 tags:
 - review-adoption
@@ -16,6 +16,25 @@ relationships:
 - rel_type: Child
   target_id: 01a2475d-1719-7b51-b831-ab233345247f
   created_at: 2026-12-05T19:47:15.421496443Z
+comments:
+- id: 01a24802-f894-7f10-9873-d3b170bace20
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 61556433ad199ba0eeaafcc64118e01ae8622ff7, with the uncommitted native handoff diff and new review_pre_pr.rs. The merge-base diff against origin/main is empty. The final edits total 248 changed lines.
+
+    AC1: [evidence: behavioral-test] pre_pr_review_uses_base_policy_and_warns_after_archiving and pre_pr_review_skips_below_threshold_and_when_off passed. A committed head policy cannot switch off a base-triggered run or switch on a default-off run. review_pre_pr.rs:21 resolves the origin target merge base and reads committed_review_rules there.
+
+    AC2: [evidence: behavioral-test] The fake runner tests cover a matching path, the churn threshold, a nonmatching path, default off, SARIF creation, and inclusive severity filtering. review_prepare.rs:937 prints the findings at the configured severity. Docs and the ship help describe policy activation; help_surface_matches_golden_snapshot passed after fixing its line wrap.
+
+    Probes: Compared mode names, severity normalization, and glob matching against the docs and shared review helpers. Checked TOML inline comments and NUL-delimited Git numstat using a pure rename with tab/newline paths and a binary row. Exercised zero output for skips, one archived report, and multiple findings. The hooks at pr_cmd/shipping.rs:98 and ship_from_seat.rs:2896 reach only the advisory runner and confined report writer. Standard review still refuses a changed review-settings path, out-of-inventory findings, and missing coverage, as exercised by the three s3a2_run_review tests. The advisory path has no approval or claim authority, and errors return to the existing handoff. The six selected tests passed.
+
+    Residual validation limits: The vendor and forge were replaced with local fixtures or inspected at the call site. Independent review and PR-head CI follow host publication.
+  created_at: 2026-12-05T21:01:23.876894237Z
+  modified_at: 2026-12-05T21:01:23.876894237Z
+  session_id: 01a247e77128
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247c1-a13c-7592-92f7-eaa710e76e53
   author: joe
