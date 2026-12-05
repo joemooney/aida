@@ -136,7 +136,18 @@ mod tests {
         let result = {
             let _guard = crate::db::acquire_store_write_lock(&repo).unwrap();
             TEST_DEADLINE.with(|d| d.set(Some(Duration::from_secs(1))));
-            let r = super::super::remote_git(&repo, "origin", &["fetch", "origin"]);
+            let r = super::super::remote_git(
+                &repo,
+                "origin",
+                &[
+                    "-c",
+                    "maintenance.auto=false",
+                    "-c",
+                    "gc.auto=0",
+                    "fetch",
+                    "origin",
+                ],
+            );
             TEST_DEADLINE.with(|d| d.set(None));
             r
         };

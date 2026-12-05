@@ -115,7 +115,7 @@ fn run_git_result_with_deadline(
     cmd.env("AIDA_STORE_WRITE_GUARD", env!("CARGO_PKG_VERSION"))
         .envs(envs.iter().copied())
         .args(args);
-    let what = format!("git {}", args.first().copied().unwrap_or_default());
+    let what = format!("git {}", args.join(" "));
     let output = locked_remote::output_with_deadline(cmd, limit, &what)?;
     Ok(GitResult {
         success: output.status.success(),
