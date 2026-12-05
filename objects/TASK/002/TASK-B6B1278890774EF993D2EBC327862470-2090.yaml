@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T11:42:36.835851072Z
+modified_at: 2026-12-05T11:43:13.130832277Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:028c00aa
@@ -248,6 +248,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 at 9be9e343c457 (2 commits behind integration; the drift is TASK-HOME-2094''s criteria parser and touches none of these files). Full CI is green at this head; merge-hold-gate is pending clearance. AC1 PARTIAL: stalled_reviews.rs scan_open/uncovered_age emits one ''PR-N: no verdict at head <sha9>, no live reviewer, waiting Nm'' finding per uncovered PR. The age runs from the later of the AIDA publication receipt (the aida-publication-done ''Implementer push <sha12> ...'' comment) and the last same-head review release/review_finished journal entry. Unreadable evidence now reports ''age unknown'' instead of going silent. stalled_reviews_tests.rs covers the reviewer-end path (one 61m assertion) and the age-unknown path. AC1''s required fixture, two doctor runs 10 minutes apart reporting ages 10 minutes apart, is missing (the implementer''s own 09:50Z self-review says so), and the publication-receipt age source has no test. AC2 PASS: a live PR-N lease suppresses the report (tested), and a verdict at the head SHA routes to the legacy path (the 59m case reports nothing). A live marker that covers the head also suppresses it (code inspection; untested). Gate, lease and shared ownership readers are unchanged versus integration. Only landing_drought.rs''s ReworkLanes::load call changed shape, and its behaviour is preserved. reviewer_ends is read-only: a shared lock, a refusal on a pending batch, and a bounded read. Verdict: request-changes on the one unmet-claimed-ac finding. The remaining findings are non-blocking follow-ups.. It was punted on: blocked-dependency: Round 3 publication is blocked by the required independent Claude floor review: this native seat has no authenticated Claude session. AC1 also retains the fixed-clock two-scan fixture gap from round-2 finding 6. Finding 5 is deferred to BUG-2806 by the binding ruling. Leave the candidate uncommitted for host review.. Triage reason: #5153 r3 CR: AC1 two-run fixture missing'
   created_at: 2026-12-05T11:42:36.835849160Z
   modified_at: 2026-12-05T11:42:36.835849160Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24603-f01d-7f10-80be-0fc14b741803
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-B6B1278890774EF993D2EBC327862470-2090):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9be9e343c457
+    Recorded: 2026-12-05T10:56:37.452110030+00:00
+    Findings:
+    1. AC1 is unmet: 'a fixture proves two doctor runs 10 min apart report ages 10 min apart (not both "0 min")'. story_3095_read_only_scan (aida-cli-lib/src/tests/stalled_reviews_tests.rs) builds ExecContext with SystemClock and makes a single age assertion ('waiting 61m' from a review_finished journal entry). No test runs scan_open twice with a clock advanced 10 minutes and asserts the ages differ by 10. The implementer's 09:50Z self-review on the spec also records 'The fixed-clock two-scan test ten minutes apart remains missing'. The head-push age source (the aida-publication-done receipt matched in uncovered_age, stalled_reviews.rs:189-202) has no test at all: the fixture never writes a receipt comment, so the 'later of push and reviewer end' max() is not exercised either. Fix: pass a fixed/settable clock to ExecContext, seed a publication receipt for the head (and optionally a later reviewer end), and assert e.g. 'waiting 61m' and then 'waiting 71m' across two scans.
+    2. Heads with no AIDA publication receipt report 'age unknown' on every doctor run, whatever the threshold. Examples are update-branch or integration-merge heads, and pushes made when the spec was not Approved/Planned/In Progress, because done_after_push_flip writes the receipt only on that status flip (publication_completion.rs:172-189). A head pushed one minute ago therefore warns immediately. This PR's own head 9be9e343c45 (an 'Merge origin/integration' commit with no receipt) is such a case. This follows the advisor ruling (prefer 'age unknown' over silence), but a follow-up could use the GitHub head-ref/committed timeline event as a second push-time source so these heads get a real age.
+    3. reviewer_ends (stalled_reviews.rs:111-141) uses a non-blocking try_lock_shared. If a host writer holds the ownership lock exclusively at that moment, or a .pending.json batch is retained, the error is cached in the OnceCell and every no-verdict PR in that run is reported 'age unknown: ...'. The result is loud and transient, not silent. A short bounded retry, like OwnershipStore::read_lock's LOCK_TIMEOUT loop, would reduce the noise. The shared lock is also held for the rest of the scan loop.
+    4. Test gap (doctor reporting code, not gate): AC2 suppression by a live review marker that covers the head (the marker branch in uncovered_age, stalled_reviews.rs:175-186) is untested. So are the two cases on either side of it: a verdict at an older SHA still reports the head, and a rework lane covers the spec on the no-verdict path. The fixture exercises suppression only by a PR-N lease and by a verdict at the head.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T11:43:12.925763577Z
+  modified_at: 2026-12-05T11:43:12.925763577Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
