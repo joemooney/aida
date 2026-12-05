@@ -97,12 +97,48 @@ pub fn read_trusted_config_toml(project_root: &Path) -> Option<String> {
     read_config_at_sha(project_root, &sha)
 }
 
-/// Read authority-bearing config only from the pinned origin default ref.
-// trace:TASK-3895 | ai:codex
+/// Read authority-bearing config only from the pinned origin default ref of
+/// `project_root` itself. Inherited Git repository, object, namespace and
+/// config overrides are scrubbed from every read, so the caller's environment
+/// cannot select another repository. Fails closed (`None`).
+// trace:TASK-3895 | ai:claude
 pub(crate) fn read_origin_default_config(project_root: &Path) -> Option<String> {
-    let reference = origin_head_ref(project_root)?;
-    let sha = exact_commit(project_root, &reference)?;
-    read_config_at_sha(project_root, &sha)
+    let git = |args: &[&str]| -> Option<String> {
+        let mut cmd = Command::new("git");
+        for (key, _) in std::env::vars_os() {
+            if key.to_str().is_some_and(|k| k.starts_with("GIT_CONFIG")) {
+                cmd.env_remove(&key);
+            }
+        }
+        for key in [
+            "GIT_DIR",
+            "GIT_WORK_TREE",
+            "GIT_INDEX_FILE",
+            "GIT_OBJECT_DIRECTORY",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+            "GIT_NAMESPACE",
+            "GIT_COMMON_DIR",
+            "GIT_CEILING_DIRECTORIES",
+            "GIT_REPLACE_REF_BASE",
+        ] {
+            cmd.env_remove(key);
+        }
+        cmd.arg("--no-replace-objects").arg("-C").arg(project_root);
+        cmd.args(args);
+        let out = scoped_output(cmd)?;
+        out.status.success().then_some(())?;
+        String::from_utf8(out.stdout).ok()
+    };
+    let reference = git(&["symbolic-ref", "refs/remotes/origin/HEAD"])?;
+    let reference = reference.strip_suffix('\n')?;
+    reference
+        .starts_with("refs/remotes/origin/")
+        .then_some(())?;
+    let sha = git(&["show-ref", "--verify", "--hash", reference])?;
+    let peel = format!("{}^{{commit}}", sha.trim());
+    let end = crate::git_arg_guard::END_OF_OPTIONS;
+    let commit = git(&["rev-parse", "--verify", "--quiet", end, &peel])?;
+    git(&["show", &format!("{}:{CONFIG_RELPATH}", commit.trim())])
 }
 
 /// Read the default-branch config using only local git refs. This is for

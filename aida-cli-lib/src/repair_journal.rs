@@ -11,18 +11,87 @@ use std::{
     time::{Duration, Instant},
 };
 
-// trace:TASK-3895 | ai:codex
-pub(crate) fn dead_sweep_mandate(main: &Path) -> Result<crate::gate::mandate::Mandate> {
+/// The authority a mandate-path sweep acts under; recorded in each release.
+// trace:TASK-3895 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SweepAuthority {
+    pub mandate: String,
+    pub grant: String,
+}
+
+/// The active dispatch mandate and the matching advisor grant, or an error.
+// trace:TASK-3895 | ai:claude
+pub(crate) fn dead_sweep_mandate(main: &Path) -> Result<SweepAuthority> {
     use crate::gate::{dispatch_authority::check_serve_grant, mandate, mandate::Scope::Dispatch};
     let mandate::MandateState::Active(active) = mandate::current_state() else {
         anyhow::bail!("repair sweep requires an active mandate");
     };
-    let grant = check_serve_grant(main, chrono::Utc::now())?;
+    let now = chrono::Utc::now();
+    let grant = check_serve_grant(main, now)?;
     anyhow::ensure!(
-        active.principal.trim() == grant.principal.trim() && active.covers(Dispatch),
+        active.principal.trim() == grant.principal.trim()
+            && active.covers(Dispatch)
+            && active.is_active_at(now),
         "repair sweep requires a matching advisor grant and dispatch scope"
     );
-    Ok(active)
+    Ok(SweepAuthority {
+        mandate: active.id,
+        grant: grant.id,
+    })
+}
+
+/// Positive evidence, from `/proc`, that no process on this host has its
+/// cwd or an open fd under `tree`. Any read error is an error (keep), except
+/// a process that exited (skipped) and one the kernel refuses to let this
+/// user inspect (EACCES: another user's, or a non-dumpable or more
+/// privileged one, which no ordinary lane worker is); those are counted as
+/// unobservable in the evidence.
+// trace:TASK-3895 | ai:claude
+pub(crate) fn proc_scan_clear(proc: &Path, tree: &Path) -> Result<String> {
+    use std::io::ErrorKind::{NotFound, PermissionDenied};
+    let canonical = std::fs::canonicalize(tree).or_else(|_| {
+        let parent = std::fs::canonicalize(tree.parent().context("tree has no parent")?)?;
+        anyhow::Ok(parent.join(tree.file_name().context("tree has no name")?))
+    })?;
+    let uses = |dir: &Path| -> std::io::Result<Option<PathBuf>> {
+        let mut links = vec![dir.join("cwd")];
+        for fd in std::fs::read_dir(dir.join("fd"))? {
+            links.push(fd?.path());
+        }
+        for link in links {
+            let target = match std::fs::read_link(link) {
+                Err(e) if e.kind() == NotFound => continue,
+                other => other?,
+            };
+            let raw = target.to_string_lossy();
+            let target = PathBuf::from(raw.strip_suffix(" (deleted)").unwrap_or(&raw));
+            if target.starts_with(&canonical) || target.starts_with(tree) {
+                return Ok(Some(target));
+            }
+        }
+        Ok(None)
+    };
+    let (mut checked, mut unobservable) = (0, 0);
+    for process in std::fs::read_dir(proc)? {
+        let dir = process?.path();
+        let Some(pid) = dir
+            .file_name()
+            .and_then(|n| n.to_str()?.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        match uses(&dir) {
+            Ok(None) => checked += 1,
+            Ok(Some(target)) => anyhow::bail!("process {pid} uses {}", target.display()),
+            Err(e) if e.kind() == NotFound => {}
+            Err(e) if e.kind() == PermissionDenied => unobservable += 1,
+            Err(e) => return Err(e).with_context(|| format!("scan process {pid}")),
+        }
+    }
+    anyhow::ensure!(checked > 0, "process scan saw no processes");
+    Ok(format!(
+        "{checked} processes scanned, none in the tree, {unobservable} unobservable"
+    ))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -162,6 +231,11 @@ pub(crate) trait DeadReservationProbe {
     fn pr_state(&mut self, main: &Path, pr: u64) -> Option<ChangeState>;
     /// Save the tree's uncommitted work and unique commits; the saved path.
     fn salvage(&mut self, main: &Path, tree: &Path) -> Result<PathBuf>;
+    /// Evidence that no live process uses the tree (mandate path only).
+    // trace:TASK-3895 | ai:claude
+    fn tree_unused(&mut self, tree: &Path) -> Result<String> {
+        proc_scan_clear(Path::new("/proc"), tree)
+    }
 }
 
 /// The only forge reading that may release a reservation: a settled status.
@@ -256,6 +330,16 @@ fn path_absent(path: &Path) -> Result<bool> {
 }
 
 fn reservation_lease(entry: &RepairEntry) -> Result<&'static str> {
+    Ok(match dead_lease(entry)? {
+        Some(_) => "present without a live recorded owner",
+        None => "absent",
+    })
+}
+
+/// The reservation's lease, read only if its recorded owner is dead; `None`
+/// when the lease (or the lease directory) is absent.
+// trace:TASK-3895 | ai:claude
+fn dead_lease(entry: &RepairEntry) -> Result<Option<crate::SessionLease>> {
     let id = &entry.lane_id;
     anyhow::ensure!(
         !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'),
@@ -263,11 +347,11 @@ fn reservation_lease(entry: &RepairEntry) -> Result<&'static str> {
     );
     let root = &entry.key.repository;
     if path_absent(&crate::leases::leases_dir(root))? {
-        return Ok("absent");
+        return Ok(None);
     }
     let path = crate::leases::lease_path(root, id);
     match std::fs::symlink_metadata(&path) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok("absent"),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         result => {
             result?;
         }
@@ -283,7 +367,28 @@ fn reservation_lease(entry: &RepairEntry) -> Result<&'static str> {
             == aida_core::liveness::RecordedLeaseOwner::Dead,
         "lease {id} has a live or unverified owner"
     );
-    Ok("present without a live recorded owner")
+    Ok(Some(lease))
+}
+
+/// Mandate path: positive death evidence (never an absent lease) and a clean
+/// process scan of the tree; the stable lease evidence and the scan note.
+// trace:TASK-3895 | ai:claude
+fn mandate_death_evidence(
+    entry: &RepairEntry,
+    probe: &mut dyn DeadReservationProbe,
+) -> Result<(String, String)> {
+    let lease = dead_lease(entry)?.context("lease is absent, so the owner is not proven dead")?;
+    let start = lease
+        .active_pid_start_time
+        .as_deref()
+        .unwrap_or("unrecorded");
+    let pid = lease.active_pid.context("lease records no owner pid")?;
+    let scan = probe.tree_unused(&entry.tree_path)?;
+    let owner = format!(
+        "lease {} owner pid {pid} (start {start}) proven dead",
+        lease.id
+    );
+    Ok((owner, format!("; {scan}")))
 }
 
 impl Journal {
@@ -460,7 +565,7 @@ impl RepairGuard {
     pub(crate) fn release_dead_reservations(
         main: &Path,
         probe: &mut dyn DeadReservationProbe,
-        mandate_id: Option<&str>,
+        mandate: Option<&SweepAuthority>,
     ) -> Result<Vec<String>> {
         let snapshot = Self::read(main, &main.join(".aida/repair-journal.json"))?;
         let mut lines = Vec::new();
@@ -474,10 +579,6 @@ impl RepairGuard {
             let keep = |why: String| {
                 format!("kept {id}: {why}; release it with --id {id} --attest '<reason>'")
             };
-            if mandate_id.is_some() && entry.spawn == SpawnOutcome::Unknown {
-                lines.push(keep("spawn outcome is unknown".into()));
-                continue;
-            }
             let state = match probe.pr_state(main, pr) {
                 Some(state @ (ChangeState::Closed | ChangeState::Merged)) => state,
                 Some(ChangeState::Open) => {
@@ -494,13 +595,28 @@ impl RepairGuard {
             } else {
                 "CLOSED"
             };
-            let lease = match reservation_lease(entry) {
-                Ok(lease) => lease,
+            // trace:TASK-3895 | ai:claude
+            let death = |probe: &mut dyn DeadReservationProbe| match mandate {
+                Some(_) => mandate_death_evidence(entry, probe),
+                None => reservation_lease(entry).map(|lease| (format!("lease {lease}"), "".into())),
+            };
+            let (lease, scan) = match death(&mut *probe) {
+                Ok(evidence) => evidence,
                 Err(error) => {
                     lines.push(keep(format!("lane not proven dead: {error:#}")));
                     continue;
                 }
             };
+            let current = |main: &Path| match mandate {
+                Some(held) if dead_sweep_mandate(main).ok().as_ref() != Some(held) => {
+                    Err(anyhow::anyhow!("repair sweep mandate changed or expired"))
+                }
+                _ => Ok(()),
+            };
+            if let Err(error) = current(main) {
+                lines.push(format!("halted: {error:#}; remaining reservations kept"));
+                break;
+            }
             let absent = match path_absent(&entry.tree_path) {
                 Ok(absent) => absent,
                 Err(error) => {
@@ -520,13 +636,18 @@ impl RepairGuard {
                 }
             };
             use crate::gate::{mandate::mandate_dir, relay_parent::authority_lock};
-            let _authority = mandate_id
-                .map(|_| authority_lock(&mandate_dir()?))
-                .transpose()?;
-            // Forge reads and salvage ran unlocked; re-prove under the lock.
+            let authority = mandate.map(|_| authority_lock(&mandate_dir()?)).transpose();
+            let _authority = match authority.and_then(|lock| current(main).map(|()| lock)) {
+                Ok(lock) => lock,
+                Err(error) => {
+                    lines.push(format!("halted: {error:#}; remaining reservations kept"));
+                    break;
+                }
+            };
+            // Forge reads, the scan and salvage ran unlocked; re-prove under the lock.
             let mut guard = Self::lock(main)?;
             let unchanged = guard.journal.reservation(&id).ok() == Some(entry)
-                && reservation_lease(entry).ok() == Some(lease)
+                && death(&mut *probe).is_ok_and(|(again, _)| again == lease)
                 && path_absent(&entry.tree_path).ok() == Some(absent);
             if !unchanged {
                 lines.push(keep("reservation, lease or tree changed".into()));
@@ -536,14 +657,9 @@ impl RepairGuard {
             let held = guard.entry_mut(&entry.key)?;
             held.validation = None;
             held.spawn = SpawnOutcome::ProvenDead;
-            let mut audit = format!("PR #{pr} {state}, lane dead (lease {lease}), {salvage}");
-            if let Some(id) = mandate_id {
-                let mandate = dead_sweep_mandate(main)?;
-                anyhow::ensure!(
-                    mandate.id == id && mandate.is_active_at(chrono::Utc::now()),
-                    "repair sweep mandate changed or expired"
-                );
-                audit.push_str(&format!("; mandate {id}"));
+            let mut audit = format!("PR #{pr} {state}, lane dead ({lease}{scan}), {salvage}");
+            if let Some(held) = mandate {
+                audit.push_str(&format!("; mandate {}, grant {}", held.mandate, held.grant));
             }
             guard.journal.releases.push(ReservationRelease {
                 merge: Some(merge),
@@ -1361,17 +1477,66 @@ mod tests {
             .clone()
     }
 
-    // trace:TASK-3895 | ai:codex
+    // A lane whose recorded owner exited: a real pid and start identity.
+    // trace:TASK-3895 | ai:claude
+    fn reserve_dead_lane(main: &Path, pr: u64) -> RepairEntry {
+        let mut entry = reserve_pr(main, pr);
+        let mut guard = RepairGuard::lock(main).unwrap();
+        guard.entry_mut(&entry.key).unwrap().spawn = SpawnOutcome::Unknown;
+        guard.save().unwrap();
+        entry.spawn = SpawnOutcome::Unknown;
+        let mut owner = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let start = crate::process_probe::process_start_identity(owner.id()).unwrap();
+        owner.kill().unwrap();
+        owner.wait().unwrap();
+        std::fs::create_dir_all(crate::leases::leases_dir(main)).unwrap();
+        let lease = serde_json::json!({"id":entry.lane_id,"scope":"TASK-3895","slug":"t","owner":"implementer","worktree_path":entry.tree_path,"branch":entry.branch,"started_at":"2026-01-01T00:00:00Z","hostname":"host","pid_namespace":aida_core::pid_observer::PidObserver::current().namespace,"active_pid":owner.id(),"active_pid_start_time":start});
+        let path = crate::leases::lease_path(main, &entry.lane_id);
+        std::fs::write(path, toml::to_string(&lease).unwrap()).unwrap();
+        entry
+    }
+
+    // trace:TASK-3895 | ai:claude
+    struct MandateProbe {
+        states: std::collections::HashMap<u64, ChangeState>,
+        proc: PathBuf,
+        stop_at: Option<u64>,
+    }
+    impl DeadReservationProbe for MandateProbe {
+        fn pr_state(&mut self, _: &Path, pr: u64) -> Option<ChangeState> {
+            if self.stop_at == Some(pr) {
+                let dir = crate::gate::mandate::mandate_dir().unwrap();
+                let user = crate::test_env::HERMETIC_TEST_USER;
+                crate::gate::mandate::stop(&dir, &|| Ok(()), user, chrono::Utc::now()).unwrap();
+            }
+            self.states.get(&pr).copied()
+        }
+        fn salvage(&mut self, main: &Path, tree: &Path) -> Result<PathBuf> {
+            Ok(main.join("salvage").join(tree.file_name().unwrap()))
+        }
+        fn tree_unused(&mut self, tree: &Path) -> Result<String> {
+            proc_scan_clear(&self.proc, tree)
+        }
+    }
+
+    // Knob off keeps the operator refusal byte-identical; GIT_DIR cannot
+    // redirect the knob read; the mandate path releases only a CLOSED PR
+    // whose owner is proven dead and whose tree no process uses, records the
+    // mandate, grant and evidence, and halts when the mandate stops.
+    // trace:TASK-3895 | ai:claude
     #[test]
-    fn task_3895_mandate_sweep_uses_protected_config_and_audits_eligible_reservations() {
+    fn task_3895_mandate_sweep_requires_all_proofs_and_audits() {
         use crate::doctor_cmd::authorize_repair_heal as authorize;
         use crate::gate::{mandate, review_freshness, seat_authority as seat};
         use crate::test_env::{EnvVarsGuard, HERMETIC_TEST_USER};
         use ChangeState::{Closed, Open};
         let repo = tempfile::tempdir().unwrap();
         let main = repo.path();
-        let git = |args: &[&str]| review_freshness::git(main, args).unwrap();
-        git(&["init", "-qb", "main"]);
+        let git = |dir: &Path, args: &[&str]| review_freshness::git(dir, args).unwrap();
+        git(main, &["init", "-qb", "main"]);
         let mut env = EnvVarsGuard::set(&[
             ("AIDA_HOME", main.to_str().unwrap()),
             ("USER", HERMETIC_TEST_USER),
@@ -1380,54 +1545,99 @@ mod tests {
         ]);
         let grant = seat::test_support::mint_grant_for(main, HERMETIC_TEST_USER, "advisor", &[]);
         env.set_key(seat::GRANT_ENV, &grant);
-        let authorize = |bare| authorize(main, bare, seat::require_direct_human());
+        let refusal = || seat::require_direct_human();
         let config = "store_path = \".aida-store\"\n[repair]\nmandate_dead_sweep = true\n";
         std::fs::write(main.join(".aida/config.toml"), config).unwrap();
-        git(&["add", "-f", ".aida/config.toml"]);
+        git(main, &["add", "-f", ".aida/config.toml"]);
         crate::test_git::commit_fixture(main);
         let tracking = "refs/remotes/origin/main";
-        git(&["symbolic-ref", "refs/remotes/origin/HEAD", tracking]);
+        git(
+            main,
+            &["symbolic-ref", "refs/remotes/origin/HEAD", tracking],
+        );
         let dir = mandate::mandate_dir().unwrap();
+        let scopes = [mandate::Scope::Dispatch].into();
+        let (hour, now) = (chrono::Duration::hours(1), chrono::Utc::now());
         let active = mandate::start_with_scopes(
             &dir,
             &|| Ok(()),
             HERMETIC_TEST_USER,
-            chrono::Duration::hours(1),
+            hour,
             None,
             false,
             false,
-            [mandate::Scope::Dispatch].into(),
-            chrono::Utc::now(),
+            scopes,
+            now,
         )
         .unwrap();
-        assert!(authorize(true)
-            .unwrap_err()
-            .to_string()
-            .contains("requires a human operator"));
-        git(&["update-ref", tracking, "HEAD"]);
-        assert!(authorize(false).is_err());
+        // Knob unreadable on origin: the original refusal, byte-identical.
+        let off = format!("{:#}", authorize(main, refusal()).unwrap_err());
+        assert_eq!(off, format!("{:#}", refusal().unwrap_err()));
+        git(main, &["update-ref", tracking, "HEAD"]);
+        let foreign = tempfile::tempdir().unwrap();
+        git(foreign.path(), &["init", "-qb", "main"]);
+        env.set_key("GIT_DIR", foreign.path().join(".git"));
+        let knob = crate::trusted_config::read_origin_default_config(main);
+        env.unset_key("GIT_DIR");
+        assert!(knob.unwrap().contains("mandate_dead_sweep = true"));
+        let auth = authorize(main, refusal()).unwrap().unwrap();
+        assert_eq!(auth.mandate, active.id);
         env.set_key(seat::GRANT_ENV, "missing-grant");
-        assert!(authorize(true).is_err());
+        assert!(authorize(main, refusal()).is_err());
         env.set_key(seat::GRANT_ENV, &grant);
-        let id = authorize(true).unwrap().unwrap();
-        assert_eq!(id, active.id);
-        let gone = reserve_pr(main, 1);
-        let open = reserve_pr(main, 2);
-        let mut probe = FakeProbe {
-            states: [(1, Some(Closed)), (2, Some(Open))].into(),
-            failing_tree: None,
-            salvaged: vec![],
+        let gone = reserve_dead_lane(main, 1);
+        let open = reserve_dead_lane(main, 2);
+        let unleased = reserve_pr(main, 3);
+        let busy = reserve_dead_lane(main, 4);
+        std::fs::create_dir(&busy.tree_path).unwrap();
+        let mut user = std::process::Command::new("sleep");
+        let mut user = user.arg("30").current_dir(&busy.tree_path).spawn().unwrap();
+        let states = [
+            (1, Closed),
+            (2, Open),
+            (3, Closed),
+            (4, Closed),
+            (5, Closed),
+            (6, Closed),
+        ];
+        let mut probe = MandateProbe {
+            states: states.into(),
+            proc: main.join("no-proc"),
+            stop_at: None,
         };
-        RepairGuard::release_dead_reservations(main, &mut probe, Some(&id)).unwrap();
+        let scan_error = RepairGuard::release_dead_reservations(main, &mut probe, Some(&auth));
+        assert!(scan_error.unwrap().iter().all(|l| l.starts_with("kept ")));
+        probe.proc = "/proc".into();
+        let lines = RepairGuard::release_dead_reservations(main, &mut probe, Some(&auth)).unwrap();
+        user.kill().unwrap();
+        user.wait().unwrap();
+        assert!(lines[0].starts_with("released "), "{lines:?}");
+        assert!(lines[1].contains("PR #2 is OPEN"), "{lines:?}");
+        assert!(lines[2].contains("lease is absent"), "{lines:?}");
+        assert!(
+            lines[3].contains(&format!("process {} uses", user.id())),
+            "{lines:?}"
+        );
         assert_eq!(spawn_of(main, &gone), SpawnOutcome::ProvenDead);
-        assert_eq!(spawn_of(main, &open), SpawnOutcome::Started);
+        for kept in [&open, &busy] {
+            assert_eq!(spawn_of(main, kept), SpawnOutcome::Unknown);
+        }
+        assert_eq!(spawn_of(main, &unleased), SpawnOutcome::Started);
         let releases = RepairGuard::lock(main).unwrap().journal.releases;
-        assert!(releases[0].reason.ends_with(&format!("; mandate {id}")));
-        mandate::stop(&dir, &|| Ok(()), HERMETIC_TEST_USER, chrono::Utc::now()).unwrap();
-        assert!(authorize(true).is_err());
-        probe.states.insert(2, Some(Closed));
-        let stopped = RepairGuard::release_dead_reservations(main, &mut probe, Some(&id));
-        assert!(stopped.is_err() && spawn_of(main, &open) == SpawnOutcome::Started);
+        let reason = &releases[0].reason;
+        assert!(reason.contains(&format!("mandate {}, grant {}", active.id, auth.grant)));
+        assert!(reason.contains("proven dead") && reason.contains("none in the tree"));
+        // The mandate stops mid-sweep: nothing further is released.
+        let (first, second) = (reserve_dead_lane(main, 5), reserve_dead_lane(main, 6));
+        probe.stop_at = Some(5);
+        let lines = RepairGuard::release_dead_reservations(main, &mut probe, Some(&auth)).unwrap();
+        assert!(lines.last().unwrap().starts_with("halted: "), "{lines:?}");
+        for entry in [&first, &second] {
+            assert_eq!(spawn_of(main, entry), SpawnOutcome::Unknown);
+        }
+        // The quiesced lane 4 released (after salvage) before the halt.
+        assert_eq!(spawn_of(main, &busy), SpawnOutcome::ProvenDead);
+        assert_eq!(RepairGuard::lock(main).unwrap().journal.releases.len(), 2);
     }
 
     // AC1 + AC2: CLOSED and MERGED PRs with dead lanes release without an
