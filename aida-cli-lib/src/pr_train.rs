@@ -51,6 +51,8 @@ pub(crate) use status::{
     lock_driver, train_ci_live, train_status, LockEvidence, TrainStatusExit, NO_TRAIN_EXIT_CODE,
     ORPHANED_EXIT_CODE,
 };
+#[path = "pr_train_promotion.rs"]
+pub(crate) mod promotion;
 // trace:BUG-2750 | ai:codex
 #[path = "pr_train_store_refresh.rs"]
 mod store_refresh;
@@ -2067,6 +2069,7 @@ pub(crate) trait MemberChecks {
 // trace:STORY-2824 | ai:claude
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Gate {
+    PromotionHold,
     /// Open, not a draft, same repository, on the default branch.
     #[default]
     PrState,
@@ -5912,9 +5915,17 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     for (train, branch, owner) in &abandoned {
         close_abandoned_train(&main_worktree, *train, branch, owner, opts.dry_run)?;
     }
+    let holds = if ADVISOR_LOOP.with(std::cell::Cell::get) {
+        promotion::enabled_store(&main_worktree)?
+    } else {
+        None
+    };
     let mut members = Vec::new();
     let mut refused = Vec::new();
     for pr in candidates {
+        if promotion::deferred(holds.as_deref(), pr, std::io::stderr().lock())? {
+            continue;
+        }
         crate::gate::dispatch_auth::checkpoint(dispatch_ctx, "pr train")?;
         let mut checks = LiveChecks {
             project_root: &project_root,
