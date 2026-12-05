@@ -2,12 +2,12 @@ id: 01a2477c-6bcb-7581-9e99-4382617354d0
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-898
 title: One cross-host 'is a lane live for SPEC' query used by every launcher
 description: 'Observed 2026-12-05: four launchers (product seat, integration seat, the advisor loops worker and Joe''s ~/bin/aida-autoland.sh timer) each decide ''is someone already working SPEC'' differently: ps/pgrep on one or both hosts, by hand. Seats mis-attributed lanes (a ''duplicate'' TASK-3923 lane was autoland correctly fixing a red head), raced each other with --force-claim, and twice fooled themselves with pgrep -f matching its own ssh command line. AC1: `aida lane active SPEC [--format json]` reports every live lane for SPEC across configured lane hosts (host, PID, launcher identity such as seat/worker/autoland, start time, PR, round) from substrate evidence, not process-name grep. AC2: queue work admission and the autoland/worker launchers use it, and a refusal names the live lane''s launcher. Related: STORY-HOME-896 (worker lane-host knob).'
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:26.123780108Z
-modified_at: 2026-12-05T19:17:29.289202566Z
+modified_at: 2026-12-05T19:36:15.039013592Z
 req_type: Story
 tags:
 - memory-to-substrate
@@ -27,6 +27,13 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a247b5-03bf-7e01-a325-f7478077bab0
+  author: aida-session-start
+  timestamp: 2026-12-05T19:36:15.039011401Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
