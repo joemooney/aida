@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
+  position: -1856000
+  added_by: role:implementer
+  note: PR-5032 at 93eb2d0ca7157ce73f431688041198a89c9ebfb4 conflicts with the protected base; resolve the conflict before review
+  added_at: 2026-12-05T12:39:19.077945405Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23837-6c92-77d1-aced-ac355c8b5f21
   position: -1855000
   added_by: role:implementer
@@ -18,13 +25,6 @@
   added_by: role:implementer
   note: '#5080 r7: PGID reuse can SIGKILL an unrelated group (P1)'
   added_at: 2026-12-05T11:16:31.951768973Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
-  position: -1852000
-  added_by: role:implementer
-  note: 'deferred: disk below floor at 2026-12-05T11:11:39Z · #5032 test-only round'
-  added_at: 2026-12-05T11:01:51.664973334Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a236c2-fe13-73b1-8631-9de0e28308d9
