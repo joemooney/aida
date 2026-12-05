@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-05T11:06:00.715403993Z
+modified_at: 2026-12-05T11:11:42.951977071Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -403,6 +403,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 10:30Z), #5080 round 7: a narrow safety redesign at ONE site. Never signal a process group unless the journaled group leader''s identity still matches: same PID plus start time (and boot id where available) as recorded when it was journaled. Do this as one identity check at the single kill site in pr_train_journal.rs (~193-224, 275-285). On a mismatch or unreadable identity, do NOT signal; record and report ''stale journal entry, not signalled''. Test: a journal whose PGID has been reused by an unrelated process is NOT signalled, and the genuine leader still is. ≤120 lines. Independent review happens AFTER publish, by the advisor; never inside the seat. Gates: targeted tests for the touched module, cargo fmt check, make check-ci-fast. Untested = FAIL.'
   created_at: 2026-12-05T11:03:22.271236033Z
   modified_at: 2026-12-05T11:03:22.271236033Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245e5-f74d-7e32-8aaf-6e2a3841bd67
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 10:30Z), #5080 round 7: a narrow safety redesign at ONE site. Never signal a process group unless the journaled group leader''s identity still matches: same PID plus start time (and boot id where available) as recorded when it was journaled. Do this as one identity check at the single kill site in pr_train_journal.rs (~193-224, 275-285). On a mismatch or unreadable identity, do NOT signal; record and report ''stale journal entry, not signalled''. Test: a journal whose PGID has been reused by an unrelated process is NOT signalled, and the genuine leader still is. ≤120 lines. Independent review happens AFTER publish, by the advisor; never inside the seat. Gates: targeted tests for the touched module, cargo fmt check, make check-ci-fast. Untested = FAIL.'
+  created_at: 2026-12-05T11:10:28.685754727Z
+  modified_at: 2026-12-05T11:10:28.685754727Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
