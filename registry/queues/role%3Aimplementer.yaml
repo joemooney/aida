@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2447b-bfce-7e80-8cdf-99af57f06703
+  position: -1849000
+  added_by: role:implementer
+  note: '#5149 full CI red: story_1917 fake forge unimplemented change_metadata'
+  added_at: 2026-12-05T10:46:14.696994958Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
   position: -1848000
   added_by: role:implementer
@@ -53,13 +60,6 @@
   added_by: role:implementer
   note: '#5151 round-1 changes requested (4 blockers)'
   added_at: 2026-12-05T08:45:27.329427549Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2447b-bfce-7e80-8cdf-99af57f06703
-  position: -1841000
-  added_by: role:implementer
-  note: '#5149 r2 CR: pure-git retarget guard refuses non-main default branches; untested'
-  added_at: 2026-12-05T08:37:05.369190920Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24465-8902-77d0-8374-f0b4530ef3ca
