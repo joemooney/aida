@@ -94,7 +94,7 @@ impl Veto {
         std::fs::create_dir_all(&dir)?;
         let marker = self.marker(&dir, req);
         std::fs::File::create_new(&marker)?;
-        let id = req.display_id();
+        let id = req.display_id(); // canonical-id: event identity field
         let event = EventKind::CompletionWithheld {
             unchecked: self.unchecked.clone(),
         };
