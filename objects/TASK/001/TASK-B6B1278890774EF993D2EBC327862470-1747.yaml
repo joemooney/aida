@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-05T11:40:07.391084785Z
+modified_at: 2026-12-05T12:07:37.293554311Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -443,6 +443,22 @@ comments:
   modified_at: 2026-12-05T11:16:30.710660774Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2461a-492e-7461-985c-467b17f53ddd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a7590aa6eabca06824d6eaee99f9f286adbf447b plus the native working-tree patch. Checked the merge-base diff against origin/main, the working-tree changes against HEAD, and untracked additions.
+
+    AC1: [evidence: behavioral-test] The round-7 identity gate is in pr_train_journal.rs:196. The journal suite passed all 19 tests. Its new regression at pr_train_journal.rs:248 exercises a real process group with the recorded start time changed to simulate reuse, verifies the stale diagnostic, then verifies that the matching identity receives SIGTERM. The interrupt integration test also passed, exercising graceful, stubborn, and already-exited leaders.
+
+    Probe findings and fixes: one signal call compares captured PID, start ticks, boot ID and PID namespace. Missing evidence follows the stale path. Exit polling leaves the leader unreaped until both possible signals have been issued, and cleanup removes the in-memory record before reaping. A UUID-named diagnostic is created exclusively outside active .json journal discovery. FAST initially refused the uninventoried diagnostic writer. The new local-only inventory entry passed the focused writer check. Formatting passed. The FAST rerun and the separate normal-return/timeout integration run are in progress.
+
+    Residual limits: the reuse regression models a replaced leader through its identity stamp. It exercises real signal delivery without forcing allocator reuse. This is implementer self-review for the binding round-7 scope.
+  created_at: 2026-12-05T12:07:37.293554311Z
+  modified_at: 2026-12-05T12:07:37.293554311Z
+  session_id: 01a24600c13a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
