@@ -1,14 +1,8 @@
 job: hub-drift-guard-route
-last_run: 2026-12-01T11:55:37.638745926Z
+last_run: 2026-12-05T22:52:58.512940885Z
 last_by:
   seat: advisor
-  session: 01a22f3f-5553-7181-986c-0b79ae5516a3
+  session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: 'advisor-123 04:58: gitlab mirror of aida-store reported diverged on push; the hourly aida remote reconcile cron bridges hubs. No force-push. Re-check after the next reconcile.'
-due_since: 2026-12-01T12:16:56.456326527Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-05T22:26:30.898649067Z
-  job: hub-drift-guard
-  error: 'exit 1: '
+note: 'Release drift only: GitLab release object for v0.17.0 missing (tag 1003fedd5b15 matches on both hubs). Needs the mirrored tag pipeline rerun on GitLab; reported to Joe.'
