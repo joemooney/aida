@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The merge-hold gate resolves change approvals against the LIVE PR head (from the forge), not the local branch tip, so an approval at the live head releases the hold. Test.
   - AC2: Both approval key names are checked BEFORE the wrong-head fallback, so a valid approval recorded under either key releases the hold. Test.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-05T04:10:29.361804936Z
+modified_at: 2026-12-05T04:17:38.201701678Z
 req_type: Task
 tags:
 - merge-hold
@@ -267,6 +267,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2446b-ff99-78f2-a8c2-a25be0e83359
+  author: aida-pr-open
+  timestamp: 2026-12-05T04:17:38.201699705Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 841efeba1bc48f093c15d9ef5f362b0b5027f738
