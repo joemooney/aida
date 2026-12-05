@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-410
 agreed_id: BUG-2646
 title: 'Rework admission recovery: unverified approvals and closed terminal waits mis-handled when ownership discovery fails'
 description: 'Follow-up from PR-4158 round-4 review (BUG-2629). When binding discovery fails, the raw recovery in queue_cmd/work.rs (~3030-3039) (1) lets an ownership-unverified miskeyed approval suppress a real WAITING refusal, and (2) revives a terminally closed ledger-only wait because newest_review_of strips terminal_wait_source annotations. Both fall back to the pre-BUG-2629 behaviour (Unavailable, ignored), so neither is a regression vs main. Fix: ignore ownership-unverified non-waiting rounds as clearance; apply terminal_wait_overlay_body before is_closed. Regressions for both shapes are given in the PR-4158 review comment of 2026-11-16 21:26 on BUG-2629.'
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T04:31:20.159152225Z
-modified_at: 2026-11-28T00:41:54.091092103Z
+modified_at: 2026-12-05T14:37:33.423214916Z
 req_type: Bug
 relationships:
 - rel_type: BlockedBy
@@ -104,6 +104,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a246a3-8d6f-7682-a166-0fc39477f128
+  author: aida-session-start
+  timestamp: 2026-12-05T14:37:33.423213894Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 3b634489942a0804a1e98de5b791d44d9414dfb3
