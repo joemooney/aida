@@ -14,9 +14,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-05T07:39:36.698797046Z
+modified_at: 2026-12-05T08:48:52.232152031Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:b0232c82
 - recovery
 - review-watch
 relationships:
@@ -316,6 +317,18 @@ comments:
   created_at: 2026-12-05T07:39:36.698793608Z
   modified_at: 2026-12-05T07:39:36.698793608Z
   session_id: 01a24501b2ec
+- id: 01a24564-5208-78d2-b21a-f61bcec33157
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0232c82
+
+    from-review:BUG-2721
+    Reviewed sha: ed087b05750c5e0575d2b56826e1f1268cce1005
+
+    docs/cli/06-roles-sessions.md:477 — The operator guide says --retire-unknown rules out worktree occupancy. That accurately described pinned main 2f3b2f06058843e23af9cbf900b901434e91b1af, but the shared scanner disables cwd inspection for retirement in this PR. Update the recovery and retirement descriptions to explain the actual evidence they use, including the behavior when PID namespace evidence is missing or incompatible.
+  created_at: 2026-12-05T08:48:52.232147453Z
+  modified_at: 2026-12-05T08:48:52.232147453Z
+  session_id: 01a2455ec304
 history:
 - id: 01a2063b-fe70-76a3-b92f-fa82ee901b7f
   author: aida-session-start
