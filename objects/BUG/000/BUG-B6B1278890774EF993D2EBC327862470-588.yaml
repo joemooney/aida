@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-05T21:25:07.598361010Z
+modified_at: 2026-12-05T21:26:22.854565191Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -76,6 +76,12 @@ comments:
   content: Implementer push 619820514e44 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-05T21:25:07.598360437Z
   modified_at: 2026-12-05T21:25:07.598360437Z
+  session_id: 01a247f404e2
+- id: 01a24819-d786-7a23-abfd-2da03e04f23a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2831-reap-redundant-seats` at head `619820514e44ca7187a4487562e766ff7cf95f00`.'
+  created_at: 2026-12-05T21:26:22.854561695Z
+  modified_at: 2026-12-05T21:26:22.854561695Z
   session_id: 01a247f404e2
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
