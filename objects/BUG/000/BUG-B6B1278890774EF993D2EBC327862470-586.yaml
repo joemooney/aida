@@ -8,8 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-05T15:08:27.967291587Z
+modified_at: 2026-12-05T15:50:31.002177896Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:5ca1fec1
 relationships:
 - rel_type:
     custom: implemented-by
@@ -48,6 +50,18 @@ comments:
   created_at: 2026-12-05T15:08:27.967286165Z
   modified_at: 2026-12-05T15:08:27.967286165Z
   session_id: 01a2469f6a94
+- id: 01a246e6-595a-72f0-92c5-205c5b53a8e5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5ca1fec1
+
+    from-review:BUG-2829
+    Reviewed sha: 87115683c8a7d0730cc593733684e3dc9dc6875f
+
+    Deferred follow-up: keep finding delivery consistent across lookup changes at findings_gate.rs:2235–2262 and 2289–2299. In comment mode a first attempt can write the linked comment and then fail to finalize the review event. If the next attempt's metadata lookup fails, there is no parent and its comment hash is invisible; the retry writes a duplicate unlinked sweep entry. In the reverse order, the sweep hash suppresses linked delivery even after the target resolves. Use a durable review/finding delivery key shared by both destinations and cover a retry with changed lookup results. Pinned base c3f628310622 had no Refs approval destination switching, and the new regression repeats delivery only with unchanged lookup evidence.
+  created_at: 2026-12-05T15:50:31.002174331Z
+  modified_at: 2026-12-05T15:50:31.002174331Z
+  session_id: 01a246dfb1cf
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
