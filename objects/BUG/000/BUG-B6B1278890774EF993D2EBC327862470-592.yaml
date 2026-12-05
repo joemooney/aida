@@ -1,0 +1,29 @@
+id: 01a247de-6640-7592-8ef3-f0752028ecb1
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-592
+agreed_id: BUG-2835
+title: Seat clone omits tracked .claude/ and ship auto-commit records it as mass deletion
+description: |-
+  Observed 2026-12-05 in joework/herdr (MR !1, commit e12db63b). Headless implementer lane (aida queue work --no-human) for BUG-852d…-001: the seat clone /home/joe/ai/aida-seat-herdr-bug-… had no .claude/ although .claude/ is tracked on aida-main (AIDA scaffold commit c4d7e938). The ship path's host-pending-commit then committed 130 deletions (-17,796 lines) on top of the real fix commit, so the MR would wipe the project's AIDA scaffold. The lane itself noticed (git checkout -- . ':!.claude', git read-tree aida-main) but the auto-commit still included the deletions.
+
+  Also observed: with no [validation] configured, the lane ran 'cargo test --profile agent' and 'make check-ci-fast' (AIDA-repo defaults) in a non-AIDA Rust repo; both failed instantly (rc=101 / rc=2) and ship still published with untested=true. Possibly related: aida-cli-lib/src/tests/bug_2705_seat_clone_leftover_tests.rs.
+
+  ## Acceptance
+  - A seat clone of a repo that tracks .claude/ contains it (or the ship commit excludes paths the seat deliberately masks)
+  - aida ship refuses to publish a commit that deletes tracked scaffold paths the lane never touched
+  - Without [validation], lanes do not assume AIDA-repo-only commands (agent profile, check-ci-fast)
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T20:21:27.232062700Z
+modified_at: 2026-12-05T20:21:27.232062700Z
+req_type: Bug
+filed_at:
+  code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ed8020d27fa
+  vendor: claude
+  session: 01a247c3-a365-7321-907d-724e0050483b
+  harness_version: 2.1.337 (Claude Code)
