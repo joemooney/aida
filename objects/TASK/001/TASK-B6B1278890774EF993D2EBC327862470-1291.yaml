@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-05T04:19:54.476439712Z
+modified_at: 2026-12-05T04:55:40.951701154Z
 req_type: Task
 tags:
 - diagnostics
@@ -65,6 +65,13 @@ comments:
   created_at: 2026-12-05T04:19:54.476436531Z
   modified_at: 2026-12-05T04:19:54.476436531Z
   session_id: 01a2446cf4a6
+- id: 01a2448f-74c6-7272-8836-797094ee5cee
+  author: joe
+  content: 'PRODUCT (12-04 21:55 MST): status restored to approved. The 21:31 punt came from a product brief error: the brief still said ''Lane: CODEX on the iMac'' after dell1 came back, and the dell1 seat obeyed it. No code was involved. The brief is fixed; relaunching on dell1.'
+  created_at: 2026-12-05T04:55:40.951701154Z
+  modified_at: 2026-12-05T04:55:40.951701154Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
   author: joe
