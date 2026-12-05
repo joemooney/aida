@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-05T15:07:15.391316064Z
+modified_at: 2026-12-05T15:08:27.967291587Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -41,6 +41,12 @@ comments:
   content: Implementer push 87115683c8a7 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-05T15:06:36.425580899Z
   modified_at: 2026-12-05T15:06:36.425580899Z
+  session_id: 01a2469f6a94
+- id: 01a246bf-d9bf-7fb1-a853-a50f0aeee18e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2829-refs-only-handoff` at head `87115683c8a7d0730cc593733684e3dc9dc6875f`.'
+  created_at: 2026-12-05T15:08:27.967286165Z
+  modified_at: 2026-12-05T15:08:27.967286165Z
   session_id: 01a2469f6a94
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
