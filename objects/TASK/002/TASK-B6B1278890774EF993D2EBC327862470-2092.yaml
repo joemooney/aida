@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:25:49.302505684Z
-modified_at: 2026-12-05T08:14:13.067089515Z
+modified_at: 2026-12-05T08:14:53.628012090Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2fe20015
@@ -204,6 +204,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T07:18:09.952598791Z
   changes: []
+- id: 01a24545-e495-7bb0-a728-f1cb059a825d
+  author: joe
+  timestamp: 2026-12-05T08:15:38.133585171Z
+  session_id: 01a2453be166
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -214,3 +220,11 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'Round 1, head 00abea34655d (1 commit behind main; no finding depends on the newer base). TASK-HOME-2092 AC1 is verified by completion_seam_withholds_and_audits_override (agent-identity edit plus reconcile apply: spec stays Done, store HEAD unchanged, exactly one CompletionWithheld across two retries, completion::awaiting lists it, dry-run stdout shows ''withheld'' and not ''would flip''). auto_bump_holds_bug_1288 verifies the released-closure-hold flip veto. AC2 is verified by the same test''s Operator leg (completes; history has completion_override with the unchecked text under the grant principal). The atomic variant evaluates the predicate on the locked copy (completion.rs:255). C3 batch-continue and C4 add-only hold, and the advisory-criterion carry-over is tested. One blocking finding: under ADR-76 the refusal paths of the new caller_authority decision (non-TTY, headless env, child or non-operator grant) have no test, so the C1 guards can be mutated away undetected. Non-blocking follow-ups: silent exit-0 withheld on retry, checkbox grammar limited to ''- [ ]'', untested `aida awaiting` wiring, marker-before-event crash window. CI fast compile and gates are green at the head; the full suite is not run at the fast tier.'
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2092 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T08:14:53.628012090Z
