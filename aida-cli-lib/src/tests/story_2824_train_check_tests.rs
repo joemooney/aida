@@ -7,6 +7,7 @@ use super::*;
 use crate::pr_train::check::{
     check_all, check_one, gate_token, remedy, render_json, render_text, Evidence, Row,
 };
+use std::time::{Duration, Instant};
 
 fn checked(c: &mut FakeChecks) -> Row {
     c.read_only = true;
@@ -44,6 +45,38 @@ fn a_member_the_train_admits_is_eligible_at_its_head() {
         gate_member_with(&mut train, "main", 41).unwrap().head,
         row.head.unwrap()
     );
+}
+
+#[test]
+fn culprit_ledger_read_owns_the_deadline() {
+    let mut checks = FakeChecks::new();
+    std::fs::create_dir(checks.root.path().join(".aida")).unwrap();
+    let fifo = checks.root.path().join(".aida/train-culprits.json");
+    let name = std::ffi::CString::new(fifo.as_os_str().as_encoded_bytes()).unwrap();
+    // SAFETY: the path is in this test's private directory.
+    assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    let deadline = Instant::now() + Duration::from_millis(500);
+    let writer = std::thread::spawn(move || {
+        std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+        std::fs::write(fifo, b"{}").unwrap();
+    });
+    crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+        assert!(checked(&mut checks).eligible && Instant::now() >= deadline);
+        let step = finish_check_gate(Instant::now()).0.map(gate_token);
+        assert_eq!(step, Some("culprit-hold"));
+    });
+    writer.join().unwrap();
+}
+
+#[test]
+fn expiration_during_timing_collection_keeps_the_completed_gate_verdict() {
+    at_gate(Gate::CulpritHold);
+    let finished = Instant::now();
+    std::thread::sleep(Duration::from_millis(1));
+    crate::forge_lookup::with_forge_lookup_deadline_at(Some(Instant::now()), || {
+        let checked = |pr| (eligible(pr), finish_check_gate(finished).1);
+        assert_eq!(check_all(&[41], || false, checked), [eligible(41)]);
+    });
 }
 
 // Acceptance 1: a refused PR names the first gate that stopped it, with the
@@ -228,7 +261,7 @@ fn the_time_budget_stops_new_checks_and_reports_the_rest_unchecked() {
         |pr| {
             gated.push(pr);
             checks_started.set(checks_started.get() + 1);
-            eligible(pr)
+            (eligible(pr), checks_started.get() >= 3)
         },
     );
     assert_eq!(gated, vec![5, 3, 9]);
@@ -635,6 +668,13 @@ esac
         let (base, rows) = run(stall, false, timeout).unwrap();
         assert_eq!(base.as_deref(), expected_base, "{stall}");
         all_unchecked(stall, &rows);
+        // trace:BUG-2813 | ai:codex
+        if stall == "labels" {
+            let first = "not checked: the time budget ran out during hold-labels";
+            let second = "not checked: budget exhausted before this PR";
+            assert_eq!(rows[0].reason.as_deref(), Some(first));
+            assert_eq!(rows[1].reason.as_deref(), Some(second));
+        }
         if timeout.is_zero() {
             assert!(!r.join("child-base").exists());
             let json = render_json(base.as_deref(), &rows);
@@ -664,7 +704,7 @@ esac
     let err = run("all-open", true, Duration::from_secs(1)).unwrap_err();
     assert!(
         err.to_string()
-            .contains("before open PR discovery completed"),
+            .contains("timed out during open PR discovery"),
         "{err:#}"
     );
 
