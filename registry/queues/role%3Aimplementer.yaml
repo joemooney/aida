@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
+  position: -1852000
+  added_by: role:implementer
+  note: '#5032 test-only round'
+  added_at: 2026-12-05T11:01:51.664973334Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a236c2-fe13-73b1-8631-9de0e28308d9
   position: -1851000
   added_by: role:implementer
