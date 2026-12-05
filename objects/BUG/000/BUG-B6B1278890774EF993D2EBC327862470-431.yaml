@@ -19,9 +19,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T23:58:43.332449636Z
-modified_at: 2026-12-05T07:40:19.534986322Z
+modified_at: 2026-12-05T08:22:34.373232109Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:51e91160
+- deferred-comment:finding-hash:b038c97f
+- deferred-comment:finding-hash:daa73986
+- deferred-comment:finding-hash:ffc618a4
 - linked:BUG-2626
 - product-intake
 - scheduler
@@ -294,6 +298,58 @@ comments:
   created_at: 2026-12-05T07:40:19.534981248Z
   modified_at: 2026-12-05T07:40:19.534981248Z
   session_id: 01a244cc160e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2454a-029d-7ed2-8fce-f47e71b1d220
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:daa73986
+
+    from-review:BUG-2667
+    Reviewed sha: 1d01bc2683d57e9a57aa7c8cb200d09e88f59bc0
+
+    Test gap (reporting): the new reap sub-phase marker path has no test. shift.rs:2568-2576 emits `aida-shift-reap-v1 ...` and take_phase_summary (shift.rs:1062-1109) decodes it into ` reap[...]` in the terminal record, but no test asserts the reap timings reach the schedule-log or CronJobFailed record, or that malformed, oversized or torn reap markers are dropped. Follow-up: extend shift_phase_timings_* in maintenance_schedule_tests.rs with a reap marker case.
+  created_at: 2026-12-05T08:20:07.965630100Z
+  modified_at: 2026-12-05T08:20:07.965630100Z
+  session_id: 01a245442cf2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2454a-9fcf-78a2-a445-ccdf0faf41ce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ffc618a4
+
+    from-review:BUG-2667
+    Reviewed sha: 1d01bc2683d57e9a57aa7c8cb200d09e88f59bc0
+
+    AC2 (24h on the live binary: night-shift times out on fewer than 1 in 50 ticks) can only be measured after landing. Per the advisor's 2026-12-05 disposition it is verified post-landing, but the completing (BUG-2667) trailer will close the spec. Follow-up: measure the 24h window from the night-shift terminal records after deployment, and reopen if timeouts are 1 in 50 or more.
+  created_at: 2026-12-05T08:20:48.207586478Z
+  modified_at: 2026-12-05T08:20:48.207586478Z
+  session_id: 01a245442cf2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2454b-4de0-7613-86b7-e82759144505
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:51e91160
+
+    from-review:BUG-2667
+    Reviewed sha: 1d01bc2683d57e9a57aa7c8cb200d09e88f59bc0
+
+    The reap bound is cooperative. Forge lookups are cut at the tick deadline (90s TICK_DEADLINE), but gc_dead_agents, list_leases, the lease_scanner setup, the git subprocesses in classification (status, worktree and branch probes) and the orphan_pins scan run unbounded and are only checked between steps (session_reap.rs:2604-2704). One slow git call can still overrun into the 30s of slack before the 120s kill. Follow-up: once the reap[...] timings identify a sub-phase, bound it with the same deadline.
+  created_at: 2026-12-05T08:21:32.768974758Z
+  modified_at: 2026-12-05T08:21:32.768974758Z
+  session_id: 01a245442cf2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2454c-3e85-70f3-8550-ee8b140c9b29
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b038c97f
+
+    from-review:BUG-2667
+    Reviewed sha: 1d01bc2683d57e9a57aa7c8cb200d09e88f59bc0
+
+    lease_scanner (session_reap.rs:1075-1077) now returns early, leaving the lease out of every report bucket, whenever any ambient forge-lookup deadline has expired. Only the shift reap sets that deadline today, so scan_reapable/doctor/hygiene are unaffected. A future caller that wraps a scan in with_forge_lookup_deadline would silently under-report leases instead of listing them as skipped. Follow-up: pass the deadline explicitly, or record a 'deferred' skip row.
+  created_at: 2026-12-05T08:22:34.373228586Z
+  modified_at: 2026-12-05T08:22:34.373228586Z
+  session_id: 01a245442cf2
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ebf7-4f19-7dc0-beeb-d67d7e9a2239
