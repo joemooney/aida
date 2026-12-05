@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-05T02:20:16.811109250Z
+modified_at: 2026-12-05T02:29:19.899084909Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -143,9 +143,9 @@ comments:
 
     Merge repair retained both module declarations and the shadow result writer rows alongside the current main inventory. Neither host-recorded path contains conflict markers.
 
-    The final tree type-checked in job `j20261205T020017622-311279-0`. The focused job `j20261205T020128763-2-0` executed 12 tests on frozen tree `4085d1e9379c` with zero failures, covering the story, signal forwarding, and the affected existing admission fixtures. Earlier seeded 900-second builds stopped before running tests. The fast gate passed before the test-only signal-lock correction. Final formatting, writer inventory and whitespace checks passed after that correction. The final fast gate rerun is job `j20261205T022004088-446515-0`.
+    The final tree type-checked in job `j20261205T020017622-311279-0`. The focused job `j20261205T020128763-2-0` executed 12 tests on frozen tree `4085d1e9379c` with zero failures, covering the story, signal forwarding, and the affected existing admission fixtures. Earlier seeded 900-second builds stopped before running tests. Final `make check-ci-fast` passed in job `j20261205T022004088-446515-0`. Final formatting, writer inventory and whitespace checks also passed.
   created_at: 2026-12-05T01:40:15.943551659Z
-  modified_at: 2026-12-05T02:20:16.811109160Z
+  modified_at: 2026-12-05T02:29:19.899084817Z
   session_id: 01a243bda1ad
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
@@ -202,6 +202,11 @@ history:
 - id: 01a24401-5930-7ab0-9a61-85bfd827240d
   author: joe
   timestamp: 2026-12-05T02:21:08.784028746Z
+  session_id: 01a243bda1ad
+  changes: []
+- id: 01a24409-5ca3-77e1-9e72-005a9701c03d
+  author: joe
+  timestamp: 2026-12-05T02:29:53.955921499Z
   session_id: 01a243bda1ad
   changes: []
 execution_mode: drain
