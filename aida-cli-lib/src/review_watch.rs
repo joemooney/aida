@@ -2024,6 +2024,9 @@ fn select_with_probes(
         // End ownership even if a concurrent fork retains the descriptor.
         // trace:BUG-2650 | ai:codex
         let _member = RuntimeLock(member, false);
+        if let Some(reason) = reviewer_marker_block(store, change) {
+            return Ok(Action::Skip(reason));
+        }
         store.reconcile_lost_dispatchers(state);
         let total = state.entries.values().flat_map(|e| &e.attempts).filter(|a| active(a)).count();
         // Apply this watcher's limit under the admission lock. Existing reviews
@@ -2208,6 +2211,19 @@ fn probe_unneeded(store: &Store, change: &forge::Change) -> Result<Option<String
     probe_unneeded_with_coverage(store, change, || dispatch_carried_approval(store, change))
 }
 
+// trace:TASK-HOME-2091 trace:BUG-2806 | ai:codex
+fn reviewer_marker_block(store: &Store, change: &forge::Change) -> Option<String> {
+    let key = change.key();
+    let head = &change.head;
+    match crate::gate::review_marker::blocks_review_dispatch(&store.root, change.id, head) {
+        Ok(false) => None,
+        Ok(true) => Some(format!("live reviewer already holds {key} at {head}")),
+        Err(error) => Some(format!(
+            "cannot rule out a live reviewer for {key} at {head}: {error:#}"
+        )),
+    }
+}
+
 /// Fast freshness (synthetic-merge conflict probing, no branch update) applies
 /// only to a change based on the protected branch. Integration-track and
 /// stacked changes keep the ordinary stale-base handling, never a refusal.
@@ -2243,6 +2259,9 @@ fn probe_unneeded_with_coverage(
     let notice_settles = crate::review_helpers::read_stale_base_policy(&store.root)?
         == crate::pr_rebase::StaleBasePolicy::RefuseOnOverlap;
     let recorded = store.transaction(&key, |state| {
+        if let Some(reason) = reviewer_marker_block(store, change) {
+            return Ok(Some((reason, false)));
+        }
         let Some(entry) = state.entries.get(&key) else {
             return Ok(None);
         };
