@@ -1240,11 +1240,17 @@ pub(crate) fn reap_redundant_clone(
     let default = crate::resolve_default_branch_ref(main).context(
         "could not resolve the protected default branch; check `git remote show origin`",
     )?;
+    let quoted_path = crate::session_end::shell_single_quote(&path.to_string_lossy());
     let mut exact_head = |main: &Path, checked_branch: &str, head: &str| {
         if checked_branch != branch || !crate::seat_clone::origin_branch_at(main, branch, head) {
             return Observed::Transient(format!(
                 "could not confirm HEAD equals origin's branch tip; check `git ls-remote --refs origin {}`",
                 crate::session_end::shell_single_quote(&format!("refs/heads/{branch}"))
+            ));
+        }
+        if let Err(error) = crate::seat_clone::check_pickup_ignored_state(main, path) {
+            return Observed::Transient(format!(
+                "{error:#}; inspect with `git -C {quoted_path} status --short --ignored` and move any local work to a safe location before retrying"
             ));
         }
         // Unlike interactive session end, admission cannot exempt its own process chain.
@@ -1257,9 +1263,8 @@ pub(crate) fn reap_redundant_clone(
     };
     let recovery = || {
         format!(
-        "inspect and resolve the check before retrying; for manual salvage run `aida worktree dismiss {}`",
-        crate::session_end::shell_single_quote(&path.to_string_lossy())
-    )
+            "inspect and resolve the check before retrying; for manual teardown with salvage run `aida worktree dismiss -- {quoted_path}`"
+        )
     };
     let row = inspect_with(main, path, true, &default, &mut exact_head);
     anyhow::ensure!(row.eligible, "{}; {}", row.reason, recovery());
@@ -2960,6 +2965,11 @@ mod tests {
         };
         held("could not confirm HEAD equals origin");
         git_ok(&clone, &["push", "origin", "HEAD:refs/heads/feature"]);
+        let ignored = clone.join(".aida/merge-hold");
+        std::fs::write(&ignored, "retain").unwrap();
+        held("ignored local state at \".aida/merge-hold\"");
+        assert_eq!(std::fs::read_to_string(&ignored).unwrap(), "retain");
+        std::fs::remove_file(ignored).unwrap();
         let seed = clone.join("seed");
         std::fs::write(&seed, "dirty tracked file").unwrap();
         held("dirty");
@@ -2987,6 +2997,10 @@ mod tests {
             &clone,
             &["push", origin.to_str().unwrap(), "HEAD:refs/heads/feature"],
         );
+        let head = git_ok(&clone, &["rev-parse", "HEAD"]);
+        git_ok(&clone, &["reset", "--hard", "HEAD^"]);
+        held("could not confirm HEAD equals origin");
+        git_ok(&clone, &["reset", "--hard", &head]);
 
         let mut holder = std::process::Command::new("sleep")
             .arg("60")
@@ -2999,7 +3013,6 @@ mod tests {
         assert!(result.unwrap_err().to_string().contains("live process"));
         assert!(clone.is_dir());
 
-        let head = git_ok(&clone, &["rev-parse", "HEAD"]);
         crate::queue_cmd::preflight_queue_work_branch(&main, Some("feature")).unwrap();
         assert!(clone.is_dir(), "preflight is read-only");
         pickup().unwrap();

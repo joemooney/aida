@@ -3227,6 +3227,34 @@ pub(crate) fn salvage_head_bundle(main: &Path, clone: &Path, head: &str) -> Resu
     Ok(path)
 }
 
+// The ordinary seat probe omits ignored paths for publication. Automatic
+// pickup cleanup also needs to protect local notes, holds, and other state.
+// trace:BUG-2831 | ai:codex
+pub(crate) fn check_pickup_ignored_state(main: &Path, clone: &Path) -> Result<()> {
+    let args = [
+        "ls-files",
+        "--others",
+        "--ignored",
+        "--exclude-standard",
+        "-z",
+    ];
+    let args = args.map(std::ffi::OsStr::new);
+    let output = run_sandboxed(clone, main, "git", &args, PROBE_OUTPUT_CAP)
+        .map_err(|error| anyhow::anyhow!("could not inspect ignored files: {error}"))?;
+    let paths =
+        std::str::from_utf8(&output).context("ignored file list contains non-UTF-8 paths")?;
+    for path in paths.split_terminator('\0') {
+        let entry = format!("? {path}");
+        anyhow::ensure!(
+            path == MARKER_RELATIVE
+                || is_runtime_noise_entry(clone, &entry)
+                || is_mirrored_handshake_entry(main, clone, &entry),
+            "dirty seat clone (ignored local state at {path:?})"
+        );
+    }
+    Ok(())
+}
+
 /// Informational only. Keep Git from the seat inside the salvage read sandbox.
 // trace:BUG-2722 | ai:codex
 pub(crate) fn repair_unpushed_count(main: &Path, tree: &Path) -> Option<u64> {
