@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "spec": "SPIKE-716",
+  "publishes": [
+    {
+      "at": "2026-12-05T14:30:23.512877228Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-11-25T22:49:52.946490553Z",
+      "spec": "SPIKE-716",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "15 changes are open and the limit is 10; SPIKE-716 is started anyway (--over-wip)",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T10:13:57.568254661Z",
+      "spec": "SPIKE-716",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "46 changes are open and the limit is 10; SPIKE-716 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T10:26:37.382994039Z",
+      "spec": "SPIKE-716",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "45 changes are open and the limit is 10; SPIKE-716 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T10:30:17.808888682Z",
+      "spec": "SPIKE-716",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "45 changes are open and the limit is 10; SPIKE-716 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T10:33:28.389401244Z",
+      "spec": "SPIKE-716",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "42 changes are open and the limit is 10; SPIKE-716 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T11:59:40.060782485Z",
+      "spec": "SPIKE-716",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "37 changes are open and the limit is 10; SPIKE-716 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T14:30:19.469645308Z",
+      "spec": "SPIKE-716",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "094a41507f831c9167998adf88f73565f6e5fd6c",
+        "pr": 5177,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
