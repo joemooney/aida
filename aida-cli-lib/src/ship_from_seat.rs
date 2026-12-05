@@ -2244,6 +2244,30 @@ pub(crate) fn run_from_with_reconciliation(
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
     let checked = check_staged(&main, &staged, &opts);
     drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
+    // trace:TASK-HOME-2099 | ai:codex
+    let patch_series = (|| -> Result<bool> {
+        let message = git_text(&staged.repo, &["show", "-s", "--format=%B", &staged.tip])?;
+        let Some(files) = crate::seat_clone::patch_series(&message)? else {
+            return Ok(false);
+        };
+        let range = format!("{}~{}..{}", staged.tip, files.len(), staged.tip);
+        let merges = git_text(
+            &staged.repo,
+            &["rev-list", "--merges", "--max-count=1", &range],
+        )?;
+        anyhow::ensure!(
+            merges.is_empty(),
+            "patch series must contain only non-merge commits"
+        );
+        let (untested, note) =
+            crate::lane_job::test_result(&main, &seat_lease(&seat)?.id, Some(&staged.tip));
+        anyhow::ensure!(
+            !untested,
+            "patch series has no successful lane test for its final tree ({note})"
+        );
+        Ok(true)
+    })();
+    let patch_series = drop_quarantine_on_refusal(&staged, opts.dry_run, patch_series)?;
     // A plain publish never writes the seat unless the pinned remote head is
     // missing from its committed history. Live/dirty seats remain publishable
     // when their existing commits already contain that head (or it is absent).
@@ -2260,6 +2284,7 @@ pub(crate) fn run_from_with_reconciliation(
                     Some(1) => {}
                     _ => anyhow::bail!("could not check remote PR head ancestry; nothing pushed"),
                 }
+                anyhow::ensure!(!patch_series, "remote head diverges from the tested patch series; rebase and retest before publishing");
                 let message = format!("{HOST_RECONCILE_SUBJECT} (Refs {spec})");
                 let plan = seat_write_preflight(
                     &main,
@@ -2333,14 +2358,11 @@ pub(crate) fn run_from_with_reconciliation(
         false,
         require_publication_branch(&main, &seat.root, &branch),
     )?;
+    let source = if patch_series { tip } else { quarantine };
     eprintln!("  pushing {tip} to origin/{branch}");
     aida_core::git_ops::clear_sandbox_config_lock(&main);
     let push = aida_core::git_ops::host_git_command(&main)
-        .args([
-            "push",
-            "origin",
-            &format!("{quarantine}:refs/heads/{branch}"),
-        ])
+        .args(["push", "origin", &format!("{source}:refs/heads/{branch}")])
         .remote_credentials(&main, "origin")
         .status()
         .context("could not invoke `git push`")?;
@@ -2351,7 +2373,7 @@ pub(crate) fn run_from_with_reconciliation(
             ""
         };
         anyhow::bail!(
-            "`git push origin {quarantine}:refs/heads/{branch}` failed — investigate before \
+            "`git push origin {source}:refs/heads/{branch}` failed — investigate before \
              retrying{recovery}"
         );
     }

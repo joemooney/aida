@@ -658,7 +658,7 @@ fn task_2712_native_seat_ship_refuses_with_host_commit_recovery() {
 // trace:TASK-2712 | ai:claude
 #[cfg(target_os = "linux")]
 #[test]
-fn task_2712_native_codex_seat_commit_ships_from_seat_without_seat_hooks() {
+fn task_2712_native_codex_seat_commit_ships_from_seat_without_seat_hooks_task_home_2099() {
     if !bwrap_live_or_skip() {
         return;
     }
@@ -701,7 +701,7 @@ fn task_2712_native_codex_seat_commit_ships_from_seat_without_seat_hooks() {
     crate::ship_from_seat::run_from(&fx.main, run, &deps).unwrap();
 
     let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
-    assert_ne!(tip, base, "the host committed nothing");
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^"]), base);
     assert_eq!(
         git_ok(&fx.origin, &["rev-parse", "refs/heads/native-feat"]),
         tip,
@@ -751,6 +751,59 @@ pub(crate) fn seat_with_pending(fx: &Fixture, name: &str, id: &str, branch: &str
     let clone = super::s4_host_git_tests::leased_clone_on(fx, name, id, branch);
     std::fs::write(clone.join(format!("{name}.txt")), "pending\n").unwrap();
     clone
+}
+
+// trace:TASK-HOME-2099 | ai:codex
+#[test]
+fn task_home_2099_publishes_ordered_series_with_tested_tree() {
+    assert!(bwrap_live_or_skip());
+    let fx = fixture();
+    let id = "c0ffee209901";
+    let clone = super::s4_host_git_tests::leased_clone_on(&fx, "series", id, "feat");
+    let base = git_ok(&clone, &["rev-parse", "HEAD"]);
+    let patches = clone.join(".aida/patch-series");
+    std::fs::create_dir_all(&patches).unwrap();
+    std::fs::write(patches.join("z-first.patch"), "diff --git a/series.txt b/series.txt\nnew file mode 100644\n--- /dev/null\n+++ b/series.txt\n@@ -0,0 +1 @@\n+first\n").unwrap();
+    std::fs::write(patches.join("a-second.patch"), "diff --git a/series.txt b/series.txt\n--- a/series.txt\n+++ b/series.txt\n@@ -1 +1 @@\n-first\n+second\n").unwrap();
+    let file = clone.join("series.txt");
+    std::fs::write(&file, "second\n").unwrap();
+    git_ok(&clone, &["add", "series.txt"]);
+    let tested = git_ok(&clone, &["write-tree"]);
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &crate::seat_clone::commit_pending,
+        forge: &|_| Box::new(crate::forge::fake::RecordingForge::new()),
+        after_open: &|_, _| {},
+    };
+    let publish = || {
+        let mut run = opts(&clone, false, true);
+        run.commit_pending =
+            Some("fix: second (BUG-1)\n\nAIDA-Patch-Series:\nz-first.patch\na-second.patch".into());
+        crate::ship_from_seat::run_from(&fx.main, run, &deps)
+    };
+    std::fs::write(&file, "untested edit\n").unwrap();
+    assert!(format!("{:#}", publish().unwrap_err()).contains("does not reproduce"));
+    assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), base);
+    assert_eq!(git_ok(&clone, &["write-tree"]), tested);
+    std::fs::write(&file, "second\n").unwrap();
+    assert!(format!("{:#}", publish().unwrap_err()).contains("no successful lane test"));
+    assert!(!ref_exists(&fx.origin, "refs/heads/feat"));
+    let results = crate::lane_job::results_dir(&fx.main, id);
+    std::fs::create_dir_all(&results).unwrap();
+    std::fs::write(
+        results.join("last-test"),
+        format!("job 0 frozen:{tested}\n"),
+    )
+    .unwrap();
+    publish().unwrap();
+    assert_eq!(
+        git_ok(
+            &fx.origin,
+            &["log", "--reverse", "--format=%s", "main..feat"]
+        ),
+        "chore(seat): apply z-first\nfix: second (BUG-1)"
+    );
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", "feat^{tree}"]), tested);
 }
 
 // trace:TASK-2902 | ai:codex

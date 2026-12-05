@@ -109,6 +109,13 @@ never run as host git in the clone. The command prints the diff stat and the
 clone's git config and hooks, checks commit trailers, pushes, and opens the
 PR. It never merges the PR; `--dry-run` imports and pushes nothing.
 
+To publish a native lane as a series, leave the full change in the worktree.
+Put 2–32 Git diff patches (up to 16 MiB each) under `.aida/patch-series/`.
+Begin the `--commit-body-file` with `AIDA-Patch-Series:` followed by one
+`.patch` filename per line in application order. The last commit uses the
+declared subject. Rebase and retest if the remote branch diverges.
+<!-- trace:TASK-HOME-2099 | ai:codex -->
+
 After checking the original bundle's diff and trailers, publication pins the
 remote branch head. If that head is already an ancestor of the seat's committed
 branch (or no remote branch exists), publication leaves the seat untouched;
