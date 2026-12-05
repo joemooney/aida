@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-05T18:16:12.536690840Z
+modified_at: 2026-12-05T18:42:45.905075479Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -471,6 +471,22 @@ comments:
   modified_at: 2026-12-05T18:17:37.297910135Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24784-0c5f-7c52-8123-e7ae1e58700d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed PR head 706f62927016abc8500f4f33b7a2fc46b5b61296, lane HEAD 83ee666d50ddc692846249f45ce460062912ec97, and the native working diff. No untracked additions. The advisor accepted the round-two size.
+
+    Doctor output [evidence: behavioral-test]. The FULL CI lib-0 JUnit artifact on the reviewed PR head records all four bug_1749_doctor_toon_tests cases passing, including the two reported lane failures. The cli-1 shard also passed bug_2722_real_cli_terminal_attestation. In a temporary Git project with one performance finding, the installed baseline and lane binaries returned identical stdout, stderr and exit status in pinned human and default piped TOON modes. I traced the non-heal dispatch and report renderers and compared the read-only repair finding's lease classification and wording against the base.
+
+    CI fix [evidence: behavioral-test]. The published head's FAST and FULL failures name the direct current-executable lookup in the new foreign-GIT_DIR test. repair_journal.rs:1596 now uses the shared test runner while preserving the exact child filter and child-local environment. The focused mandate-sweep test passed (j20261205T183107331-2-0), the executable lookup guard passed (j20261205T183733972-2-0), and all 48 make check-ci-fast gates passed (j20261205T183437507-2-0). Diff checks passed.
+
+    Residual scope. The existing mandate scan counts permission-denied process entries as unobservable, which limits what a successful scan establishes. The native publication declaration covers the test-only CI fix as a Refs slice. The published CI result still corresponds to the previous head.
+  created_at: 2026-12-05T18:42:45.905075479Z
+  modified_at: 2026-12-05T18:42:45.905075479Z
+  session_id: 01a24777339c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
