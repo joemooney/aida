@@ -27,8 +27,8 @@ pub(crate) struct DiagnosticProcessIdentity {
 }
 
 impl DiagnosticProcessIdentity {
-    pub fn capture(proc_pid: Option<u32>) -> Self {
-        let procfs = Path::new("/proc");
+    // trace:TASK-3855 | ai:codex
+    pub fn capture(procfs: &Path, proc_pid: Option<u32>) -> Self {
         let pid_start_time = proc_pid.and_then(|pid| match read_stat(procfs, pid).ok()? {
             StatRead::Found {
                 state, start_ticks, ..
@@ -38,7 +38,7 @@ impl DiagnosticProcessIdentity {
         Self {
             pid_start_time,
             pid_namespace: proc_pid.and_then(|pid| {
-                crate::process_probe::ProbeSource::system()
+                crate::process_probe::ProbeSource::at(procfs)
                     .pid_namespace(pid)
                     .ok()
             }),

@@ -23,7 +23,8 @@ use anyhow::{Context, Result};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs::{File, Metadata, OpenOptions};
-use std::os::unix::fs::MetadataExt;
+use std::io::Read;
+use std::os::unix::{ffi::OsStrExt, fs::MetadataExt};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
@@ -142,9 +143,86 @@ fn proc_locks() -> Option<String> {
     std::fs::read_to_string("/proc/locks").ok()
 }
 
+// trace:TASK-3855 | ai:codex
+fn holder_command(procfs: &Path, pid: u32) -> Option<String> {
+    let process = procfs.join(pid.to_string());
+    let read = |name| {
+        let mut bytes = Vec::new();
+        File::open(process.join(name))?
+            .take(4096)
+            .read_to_end(&mut bytes)?;
+        Ok::<_, std::io::Error>(bytes)
+    };
+    let basename = |value: &std::ffi::OsStr| {
+        Path::new(value)
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .filter(|name| !name.trim().is_empty())
+    };
+    read("cmdline")
+        .ok()
+        .and_then(|bytes| {
+            let end = bytes.iter().position(|&byte| byte == 0)?;
+            basename(std::ffi::OsStr::from_bytes(&bytes[..end]))
+        })
+        .or_else(|| {
+            let bytes = read("comm").ok()?;
+            let name = String::from_utf8_lossy(bytes.strip_suffix(b"\n").unwrap_or(&bytes));
+            (!name.trim().is_empty()).then(|| name.into_owned())
+        })
+        .or_else(|| basename(std::fs::read_link(process.join("exe")).ok()?.as_os_str()))
+}
+
+// The PID in procfs can use ancestor coordinates when /proc is inherited.
+// trace:TASK-3855 | ai:codex
+fn proc_self_pid(procfs: &Path) -> Option<u32> {
+    std::fs::read_link(procfs.join("self"))
+        .ok()?
+        .to_str()?
+        .parse()
+        .ok()
+}
+
+// A filtered /proc/locks cannot confirm the sidecar. Compare the boot and
+// namespace before treating the recorded PID as a coordinate in this view.
+// trace:TASK-3855 | ai:codex
+fn describe_recorded_holder(procfs: &Path, record: HolderRecord) -> Option<String> {
+    let reader = DiagnosticProcessIdentity::capture(procfs, proc_self_pid(procfs));
+    let namespace = record.identity.pid_namespace.filter(|&ns| ns != 0)?;
+    let pid = record.pid;
+    if pid == 0
+        || record.identity.pid_start_time.is_none()
+        || reader.boot_id.as_ref()? != record.identity.boot_id.as_ref()?
+    {
+        return None;
+    }
+    if reader.pid_namespace? != namespace {
+        return Some(format!(
+            "unconfirmed holder in another PID namespace: {namespace}; operation unknown"
+        ));
+    }
+    let capture = || DiagnosticProcessIdentity::capture(procfs, Some(pid));
+    if !capture().matches(&record.identity) {
+        return None;
+    }
+    let detail = record.operation.map_or_else(
+        || {
+            holder_command(procfs, pid).map_or_else(
+                || "holder unavailable; operation unknown".into(),
+                |name| format!("command={name:?}; operation unknown"),
+            )
+        },
+        |operation| format!("operation={operation}"),
+    );
+    capture()
+        .matches(&record.identity)
+        .then(|| format!("unconfirmed holder: recorded writer pid={pid} {detail}"))
+}
+
 /// Match the open file's device and inode, skipping queued waiters.
-// trace:BUG-2740 TASK-3723 | ai:codex
+// trace:BUG-2740 TASK-3723 TASK-3855 | ai:codex
 fn describe_observed_holder(
+    procfs: &Path,
     meta: Option<&Metadata>,
     mut locks: impl FnMut() -> Option<String>,
     fallback: impl FnOnce() -> Option<HolderRecord>,
@@ -161,31 +239,38 @@ fn describe_observed_holder(
     };
     let pids = scan();
     if pids.is_empty() {
-        if let Some(record) = fallback()
-            .filter(|r| DiagnosticProcessIdentity::capture(Some(r.pid)).matches(&r.identity))
-        {
-            let operation = record.operation.as_deref().unwrap_or("unknown");
-            return format!(
-                "unconfirmed holder: recorded writer pid={} operation={operation}",
-                record.pid
-            );
-        }
-        return "holder unavailable; operation unknown".into();
+        return fallback()
+            .and_then(|record| describe_recorded_holder(procfs, record))
+            .unwrap_or_else(|| "holder unavailable; operation unknown".into());
     }
     let before: Vec<_> = pids
         .into_iter()
-        .map(|pid| (pid, DiagnosticProcessIdentity::capture(Some(pid))))
+        .map(|pid| {
+            let identity = DiagnosticProcessIdentity::capture(procfs, Some(pid));
+            let command = holder_command(procfs, pid);
+            (pid, identity, command)
+        })
         .collect();
     let current = scan();
     before
         .into_iter()
-        .map(|(pid, identity)| {
-            let Some(start) = identity.pid_start_time.filter(|_| {
-                current.contains(&pid) && identity == DiagnosticProcessIdentity::capture(Some(pid))
-            }) else {
+        .map(|(pid, identity, command)| {
+            if !current.contains(&pid)
+                || identity != DiagnosticProcessIdentity::capture(procfs, Some(pid))
+            {
                 return format!("holder pid={pid}: holder changed; operation unknown");
-            };
-            format!("holder pid={pid} starttime={start}; operation unknown")
+            }
+            if let (Some(start), Some(name)) = (identity.pid_start_time, command) {
+                return format!("holder pid={pid} starttime={start} command={name:?}; operation unknown");
+            }
+            if let Some(namespace) = identity.pid_namespace.filter(|&ns| {
+                DiagnosticProcessIdentity::capture(procfs, proc_self_pid(procfs))
+                    .pid_namespace
+                    .is_some_and(|reader| reader != ns)
+            }) {
+                return format!("holder pid={pid}: holder in another PID namespace: {namespace}; operation unknown");
+            }
+            format!("holder pid={pid}: holder unavailable; operation unknown")
         })
         .collect::<Vec<_>>()
         .join(", ")
@@ -216,15 +301,14 @@ fn holder_path(root: &Path) -> PathBuf {
 }
 
 fn record_holder(root: &Path) -> std::io::Result<()> {
-    let proc_pid = std::fs::read_link("/proc/self")
-        .ok()
-        .and_then(|path| path.to_str()?.parse::<u32>().ok());
+    let procfs = Path::new("/proc");
+    let proc_pid = proc_self_pid(procfs);
     persist_holder(
         root,
         &HolderRecord {
             pid: proc_pid.unwrap_or_else(std::process::id),
             operation: WRITER_OPERATION.get().cloned(),
-            identity: DiagnosticProcessIdentity::capture(proc_pid),
+            identity: DiagnosticProcessIdentity::capture(procfs, proc_pid),
         },
     )
 }
@@ -388,9 +472,12 @@ fn acquire_until(
                         .is_none()
                         .then(|| lock_metadata(&file).ok())
                         .flatten();
-                    let description = describe_observed_holder(meta.as_ref(), proc_locks, || {
-                        deadline.is_none().then(|| recorded_holder(root)).flatten()
-                    });
+                    let description = describe_observed_holder(
+                        Path::new("/proc"),
+                        meta.as_ref(),
+                        proc_locks,
+                        || deadline.is_none().then(|| recorded_holder(root)).flatten(),
+                    );
                     // On a saturated disk the holder is waiting on the device,
                     // not stuck: say so. trace:BUG-HOME-041 | ai:claude
                     if let Some(disk) = crate::io_pressure::observe_disk_saturation(None) {
@@ -907,6 +994,7 @@ fn bug_2740_reused_pid_and_holder_change() {
     record.operation = Some("aida add".into());
     let describe = |rows: String| {
         describe_observed_holder(
+            Path::new("/proc"),
             Some(&meta),
             || Some(rows.clone()),
             || Some(recorded_holder(root.path()).expect("unexpected read of refused sidecar")),
@@ -914,9 +1002,11 @@ fn bug_2740_reused_pid_and_holder_change() {
     };
     std::fs::remove_file(holder_path(root.path())).unwrap();
     std::os::unix::fs::symlink("missing", holder_path(root.path())).unwrap();
+    let argv0 = std::env::args_os().next().unwrap();
+    let name = Path::new(&argv0).file_name().unwrap().to_string_lossy();
     assert_eq!(
         describe(row.clone()),
-        format!("holder pid={pid} starttime={start}; operation unknown")
+        format!("holder pid={pid} starttime={start} command={name:?}; operation unknown")
     );
     persist_holder(root.path(), &record).unwrap();
     assert_eq!(
@@ -933,11 +1023,142 @@ fn bug_2740_reused_pid_and_holder_change() {
     let replacement = format!("1: FLOCK ADVISORY WRITE {} {device} 0 EOF", pid + 1);
     let mut scans = [String::new(), row, replacement].into_iter();
     assert_eq!(
-        describe_observed_holder(Some(&meta), || scans.next(), || None),
+        describe_observed_holder(Path::new("/proc"), Some(&meta), || scans.next(), || None),
         format!("holder pid={pid}: holder changed; operation unknown"),
     );
-    let description = describe_observed_holder(Some(&meta), || Some(String::new()), || None);
+    let description = describe_observed_holder(
+        Path::new("/proc"),
+        Some(&meta),
+        || Some(String::new()),
+        || None,
+    );
     assert_eq!(description, "holder unavailable; operation unknown");
     drop(guard);
     assert!(!holder_path(root.path()).exists());
+}
+
+#[cfg(test)]
+mod holder_diagnostics_tests {
+    use super::*;
+    use crate::process_probe::{fixture::FakeProc, INITIAL_PID_NAMESPACE_INODE};
+    use std::fs;
+    use std::os::unix::fs::symlink;
+
+    fn namespace(procfs: &Path, pid: u32, inode: u64) {
+        let ns = procfs.join(pid.to_string()).join("ns");
+        fs::create_dir_all(&ns).unwrap();
+        symlink(format!("pid:[{inode}]"), ns.join("pid")).unwrap();
+    }
+
+    fn lock_row(meta: &Metadata, pid: u32) -> String {
+        format!(
+            "1: FLOCK ADVISORY WRITE {pid} {:x}:{:x}:{} 0 EOF",
+            libc::major(meta.dev()),
+            libc::minor(meta.dev()),
+            meta.ino()
+        )
+    }
+
+    #[test]
+    // trace:TASK-3855 | ai:codex
+    fn reports_holder_across_pid_namespaces() {
+        let dir = tempfile::tempdir().unwrap();
+        let host = FakeProc::new(&dir.path().join("host"), "boot-a");
+        let lane = FakeProc::new(&dir.path().join("lane"), "boot-a");
+        let host_ns = INITIAL_PID_NAMESPACE_INODE;
+        let lane_ns = host_ns + 42;
+        host.add(10, 1, "host", 'S', 100, &["/usr/bin/host-writer"]);
+        host.add(
+            41,
+            10,
+            "lane",
+            'S',
+            200,
+            &["/usr/bin/lane-writer", "hidden-arg"],
+        );
+        lane.add(10, 1, "lane", 'S', 200, &["/usr/bin/lane-writer"]);
+        namespace(&host.root, 10, host_ns);
+        namespace(&host.root, 41, lane_ns);
+        namespace(&lane.root, 10, lane_ns);
+        symlink("10", host.root.join("self")).unwrap();
+        symlink("10", lane.root.join("self")).unwrap();
+
+        let meta = tempfile::tempfile().unwrap().metadata().unwrap();
+        assert_eq!(
+            describe_observed_holder(
+                &host.root,
+                Some(&meta),
+                || Some(lock_row(&meta, 41)),
+                || { panic!("visible row must not consult sidecar") }
+            ),
+            "holder pid=41 starttime=200 command=\"lane-writer\"; operation unknown"
+        );
+        // The host writer's PID is hidden in the lane. The same number names
+        // a different process there and must never supply a command label.
+        let host_writer = || HolderRecord {
+            pid: 10,
+            operation: Some("aida add".into()),
+            identity: DiagnosticProcessIdentity::capture(&host.root, Some(10)),
+        };
+        let describe = || {
+            describe_observed_holder(
+                &lane.root,
+                Some(&meta),
+                || Some(String::new()),
+                || Some(host_writer()),
+            )
+        };
+        assert_eq!(
+            describe(),
+            format!("unconfirmed holder in another PID namespace: {host_ns}; operation unknown")
+        );
+        lane.set_boot_id("boot-b");
+        assert_eq!(describe(), "holder unavailable; operation unknown");
+    }
+
+    #[test]
+    // trace:TASK-3855 | ai:codex
+    fn falls_back_when_holder_cmdline_is_unreadable() {
+        let dir = tempfile::tempdir().unwrap();
+        let procfs = FakeProc::new(dir.path(), "boot-a");
+        let pid = 42;
+        procfs.add(
+            pid,
+            1,
+            "worker",
+            'S',
+            100,
+            &["/usr/bin/worker", "hidden-arg"],
+        );
+        let process = procfs.root.join(pid.to_string());
+        fs::remove_file(process.join("cmdline")).unwrap();
+        // Reading a directory as cmdline fails even for a privileged test runner.
+        fs::create_dir(process.join("cmdline")).unwrap();
+        fs::write(process.join("comm"), "worker\nname\n").unwrap();
+        symlink("/usr/bin/worker-exe", process.join("exe")).unwrap();
+
+        let meta = tempfile::tempfile().unwrap().metadata().unwrap();
+        let describe = || {
+            describe_observed_holder(
+                &procfs.root,
+                Some(&meta),
+                || Some(lock_row(&meta, pid)),
+                || None,
+            )
+        };
+        assert_eq!(
+            describe(),
+            "holder pid=42 starttime=100 command=\"worker\\nname\"; operation unknown"
+        );
+        fs::remove_file(process.join("comm")).unwrap();
+        assert_eq!(
+            describe(),
+            "holder pid=42 starttime=100 command=\"worker-exe\"; operation unknown"
+        );
+        fs::remove_file(process.join("exe")).unwrap();
+        assert_eq!(
+            describe(),
+            "holder pid=42: holder unavailable; operation unknown"
+        );
+    }
 }
