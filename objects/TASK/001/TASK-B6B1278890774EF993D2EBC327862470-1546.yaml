@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T13:16:17.575981582Z
+modified_at: 2026-12-05T13:31:48.746709421Z
 req_type: Task
 tags:
 - advisor
@@ -470,6 +470,25 @@ comments:
   modified_at: 2026-12-05T13:08:20.745338135Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24667-5cd9-7dc0-a0e2-d00d43a9323f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 577d9206e934165f1edeba251aeefb6deae38238 and the native worktree patch (SHA-256 5c7225fb5e96c06fe8d21b5992b1fd56d804ca75e85c73e4b76c4975a74b8185). Reviewed the merge-base diff and all six pending files.
+
+    - AC1: [evidence: behavioral-test] The per-PR hold lock covers lookup and placement. The retry test races different reasons and checks one added gate event and one canonical comment per covered spec. The pinned-grant test covers wrong, revoked and replaced grants.
+    - AC2: [evidence: behavioral-test] The train check reports the active ledger ruling at the fix-first gate with the ruler, reason and explicit clearance remedy. The live gate refuses both initial admission and a hold appearing after admission.
+    - AC3: [evidence: behavioral-test] Apply Joe's December 5 decision. An approved new head still refuses at fix-first. The test reaches eligibility after explicit Rework-marker clearance.
+    - AC4: [evidence: behavioral-test] Train fixtures call the production ruling writer and read the production merge-hold ledger. Forge metadata and authority inputs are fixture-controlled.
+
+    The probes checked the shared reason prefix, normalized multiline reason, and ledger and spec writes under contention. The change grants no merge or release authority. Refusal coverage includes late or unreadable source holds. The earlier sidecar reader remains for compatibility. Recovery of forge labels after partial comment delivery is the deferred follow-up.
+
+    Targeted tests: 293 passed, exit 0. Formatting: exit 0. The final fast gate is running in the lane runner.
+  created_at: 2026-12-05T13:31:48.746709421Z
+  modified_at: 2026-12-05T13:31:48.746709421Z
+  session_id: 01a24658d989
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
