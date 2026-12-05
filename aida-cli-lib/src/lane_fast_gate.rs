@@ -190,7 +190,10 @@ impl Reservation {
                 crate::seat_clone::Probe::Known(facts) => {
                     facts.branch.context("fast gate seat is detached")?
                 }
-                _ => anyhow::bail!("cannot resolve fast gate seat branch"),
+                crate::seat_clone::Probe::Unknown(why)
+                | crate::seat_clone::Probe::HasSubmodules(why) => {
+                    anyhow::bail!("cannot resolve fast gate seat branch: {why}")
+                }
             }
         } else {
             aida_core::git_ops::attached_branch(tree)?
@@ -550,14 +553,17 @@ fn commit(main: &Path, tree: &Path, spec: &str, lease: &str, clean: bool) -> Res
 
 /// Probe clone Git only through its existing sandbox. Linked worktrees use
 /// the ordinary sanitized host reader, which refuses private clones.
-fn snapshot(main: &Path, tree: &Path, branch: &str) -> Result<String> {
+pub(crate) fn snapshot(main: &Path, tree: &Path, branch: &str) -> Result<String> {
     if crate::seat_clone::host_recorded_clone(main, tree).is_some() {
         match crate::seat_clone::probe(main, tree) {
             crate::seat_clone::Probe::Known(facts) => {
                 anyhow::ensure!(facts.dirty.is_empty(), "{}", dirty_seat(&facts.dirty));
                 facts.head.context("fast gate seat has no head")
             }
-            _ => anyhow::bail!("cannot bind fast gate to the seat head"),
+            crate::seat_clone::Probe::Unknown(why)
+            | crate::seat_clone::Probe::HasSubmodules(why) => {
+                anyhow::bail!("cannot bind fast gate to the seat head: {why}")
+            }
         }
     } else {
         let state = crate::headless_background::SeatState::read(tree, branch);
