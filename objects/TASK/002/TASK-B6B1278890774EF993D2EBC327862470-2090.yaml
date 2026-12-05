@@ -13,12 +13,12 @@ description: |
   - AC2: a head with a live reviewer, or with a verdict at that SHA, is not reported.
 
   Size: <=200 changed lines. Vendor: codex. Read-only: doctor must not dispatch or mutate anything.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T11:40:38.263780076Z
+modified_at: 2026-12-05T11:42:36.835851072Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:028c00aa
@@ -243,6 +243,13 @@ comments:
   modified_at: 2026-12-05T11:40:37.870573133Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24603-6323-7b62-8f34-27fb87eeb7a9
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 at 9be9e343c457 (2 commits behind integration; the drift is TASK-HOME-2094''s criteria parser and touches none of these files). Full CI is green at this head; merge-hold-gate is pending clearance. AC1 PARTIAL: stalled_reviews.rs scan_open/uncovered_age emits one ''PR-N: no verdict at head <sha9>, no live reviewer, waiting Nm'' finding per uncovered PR. The age runs from the later of the AIDA publication receipt (the aida-publication-done ''Implementer push <sha12> ...'' comment) and the last same-head review release/review_finished journal entry. Unreadable evidence now reports ''age unknown'' instead of going silent. stalled_reviews_tests.rs covers the reviewer-end path (one 61m assertion) and the age-unknown path. AC1''s required fixture, two doctor runs 10 minutes apart reporting ages 10 minutes apart, is missing (the implementer''s own 09:50Z self-review says so), and the publication-receipt age source has no test. AC2 PASS: a live PR-N lease suppresses the report (tested), and a verdict at the head SHA routes to the legacy path (the 59m case reports nothing). A live marker that covers the head also suppresses it (code inspection; untested). Gate, lease and shared ownership readers are unchanged versus integration. Only landing_drought.rs''s ReworkLanes::load call changed shape, and its behaviour is preserved. reviewer_ends is read-only: a shared lock, a refusal on a pending batch, and a bounded read. Verdict: request-changes on the one unmet-claimed-ac finding. The remaining findings are non-blocking follow-ups.. It was punted on: blocked-dependency: Round 3 publication is blocked by the required independent Claude floor review: this native seat has no authenticated Claude session. AC1 also retains the fixed-clock two-scan fixture gap from round-2 finding 6. Finding 5 is deferred to BUG-2806 by the binding ruling. Leave the candidate uncommitted for host review.. Triage reason: #5153 r3 CR: AC1 two-run fixture missing'
+  created_at: 2026-12-05T11:42:36.835849160Z
+  modified_at: 2026-12-05T11:42:36.835849160Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24464-73f9-7f60-9a92-b3bc867f5886
   author: joe
@@ -338,6 +345,15 @@ history:
   session_id: 01a245d5810d
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24603-6323-7b62-8f34-27e61d10536d
+  author: joe
+  timestamp: 2026-12-05T11:42:36.835826784Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -348,16 +364,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: 'Round 3 publication is blocked by the required independent Claude floor review: this native seat has no authenticated Claude session. AC1 also retains the fixed-clock two-scan fixture gap from round-2 finding 6. Finding 5 is deferred to BUG-2806 by the binding ruling. Leave the candidate uncommitted for host review.'
-  raised_by: implementer
-  raised_at: 2026-12-05T09:48:52.121341715Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Round 1 at 9be9e343c457 (2 commits behind integration; the drift is TASK-HOME-2094''s criteria parser and touches none of these files). Full CI is green at this head; merge-hold-gate is pending clearance. AC1 PARTIAL: stalled_reviews.rs scan_open/uncovered_age emits one ''PR-N: no verdict at head <sha9>, no live reviewer, waiting Nm'' finding per uncovered PR. The age runs from the later of the AIDA publication receipt (the aida-publication-done ''Implementer push <sha12> ...'' comment) and the last same-head review release/review_finished journal entry. Unreadable evidence now reports ''age unknown'' instead of going silent. stalled_reviews_tests.rs covers the reviewer-end path (one 61m assertion) and the age-unknown path. AC1''s required fixture, two doctor runs 10 minutes apart reporting ages 10 minutes apart, is missing (the implementer''s own 09:50Z self-review says so), and the publication-receipt age source has no test. AC2 PASS: a live PR-N lease suppresses the report (tested), and a verdict at the head SHA routes to the legacy path (the 59m case reports nothing). A live marker that covers the head also suppresses it (code inspection; untested). Gate, lease and shared ownership readers are unchanged versus integration. Only landing_drought.rs''s ReworkLanes::load call changed shape, and its behaviour is preserved. reviewer_ends is read-only: a shared lock, a refusal on a pending batch, and a bounded read. Verdict: request-changes on the one unmet-claimed-ac finding. The remaining findings are non-blocking follow-ups.'
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2090 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-05T10:59:17.808737971Z
