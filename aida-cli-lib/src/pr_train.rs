@@ -33,6 +33,8 @@ pub(crate) use check::{next_actors, pr_train_check_handler, CheckOptions, NextAc
 pub(crate) mod culprit;
 #[path = "pr_train_journal.rs"]
 mod journal;
+// trace:TASK-3920 | ai:claude
+pub(crate) use journal::Parked;
 // trace:TASK-3963 | ai:claude
 #[path = "pr_train_regen.rs"]
 pub(crate) mod regen;
@@ -2085,6 +2087,7 @@ pub(crate) enum Gate {
     SpecPolicy,
     /// An active mandate decides whether this PR is covered.
     Mandate,
+    CulpritHold,
 }
 
 thread_local! { static LAST_GATE: std::cell::Cell<Gate> = const { std::cell::Cell::new(Gate::PrState) }; }
@@ -2132,6 +2135,23 @@ pub(crate) fn gate_step_times() -> Vec<(Gate, std::time::Duration)> {
     });
     out.sort_by(|a, b| b.1.cmp(&a.1));
     out
+}
+
+// trace:BUG-2813 | ai:codex
+fn finish_check_gate(finished: std::time::Instant) -> (Option<Gate>, bool) {
+    let deadline = crate::forge_lookup::forge_lookup_deadline().filter(|end| *end <= finished);
+    let gate = GATE_STEPS.with(|steps| {
+        let mut steps = steps.borrow_mut();
+        let (gate, since) = steps.0.take()?;
+        steps.1.push((gate, finished - since));
+        let deadline = deadline?;
+        let mut start = finished;
+        steps.1.iter().rev().find_map(|(gate, elapsed)| {
+            start -= *elapsed;
+            (start <= deadline).then_some(*gate)
+        })
+    });
+    (gate, deadline.is_some())
 }
 
 /// The step the member gate on this thread last entered: after a refusal,
@@ -6327,6 +6347,32 @@ pub(crate) fn pr_head_pin_journals(root: &Path, pr: u64) -> Result<Vec<(String, 
 // trace:STORY-2857 | ai:codex
 pub(crate) fn admission_train_running(root: &Path) -> Result<bool> {
     journal::lock_held(&root.join(".aida/train"))
+}
+
+/// Park, or with `None` unpark the record carrying `token`, under the
+/// admission serializer held by the caller.
+#[cfg_attr(not(test), allow(dead_code))] // the park point (slice 2) calls it
+pub(crate) fn park_recovery(root: &Path, record: Option<&Parked>, token: &str) -> Result<bool> {
+    let dir = root.join(".aida/train");
+    journal::park(&dir, record, token)
+}
+
+/// A parked record owned by `owner`, parked `age` seconds ago, expiring in
+/// `ttl`, for train PR #900 with members #11 and #12.
+#[cfg(test)]
+pub(crate) fn test_parked(
+    owner: aida_core::proc_identity::ProcIdentity,
+    age: i64,
+    ttl: i64,
+) -> Parked {
+    let now = chrono::Utc::now();
+    let at = now - chrono::Duration::seconds(age);
+    let to = now + chrono::Duration::seconds(ttl);
+    serde_json::from_value(serde_json::json!({"version": 1, "token": uuid::Uuid::new_v4().to_string(),
+        "branch": "train/abc-1", "change_id": 900, "step": "Ci", "tip": "c".repeat(40), "expected_main": "b".repeat(40),
+        "member_heads": [[11, format!("{:040}", 11)], [12, format!("{:040}", 12)]], "owner": owner,
+        "position": at, "parked_at": at, "deadline": to, "expires_at": to}))
+    .unwrap()
 }
 
 /// Whether a journaled train awaits recovery: the auto-train's unclaimed
