@@ -8,9 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-05T20:59:02.353422404Z
+modified_at: 2026-12-05T21:25:28.994073307Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:cf9c6a1f
+- deferred-comment:finding-hash:d4de6689
+- deferred-comment:finding-hash:dab7e5e8
 - memory-to-substrate
 relationships:
 - rel_type:
@@ -76,6 +79,45 @@ comments:
   created_at: 2026-12-05T20:59:02.353418853Z
   modified_at: 2026-12-05T20:59:02.353418853Z
   session_id: 01a247dab910
+- id: 01a24817-28a2-7d81-9403-f4c99ee10f88
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dab7e5e8
+
+    from-review:BUG-2832
+    Reviewed sha: 5ec87f8f86261f00571b1255a64f1c9d891685ea
+
+    AC1 coverage gap at work.rs: isolate_headless_lane_process_group() is called only just before handle_queue_work (:10827). The --auto-complete branch (:10200-:10810) dispatches handle_auto_complete/handle_drain_resume/batch handlers and returns first, so a fully headless drain launched directly (for example `nohup aida queue work X --auto-complete --no-human=both &` repeated over one ssh call) still shares the parent's process group. lane-run.sh covers this through setsid; a direct queue-work drain does not. Call the helper on the headless auto-complete path too, after its kickoff checks.
+  created_at: 2026-12-05T21:23:27.010667934Z
+  modified_at: 2026-12-05T21:23:27.010667934Z
+  session_id: 01a2481138f7
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24818-5090-7f42-9ae5-6d7b2340a43c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d4de6689
+
+    from-review:BUG-2832
+    Reviewed sha: 5ec87f8f86261f00571b1255a64f1c9d891685ea
+
+    Foreground-terminal side effect: when aida is not a group leader (for example run from a non-job-control script in a terminal), setpgid(0,0) moves it into a background group, and lane-run.sh's setsid drops the controlling TTY. Terminal Ctrl-C then no longer reaches the lane, and a TTY read by aida or its vendor child stops it with SIGTTIN. This is acceptable for --no-human lanes, but it needs a doc comment, or the helper should skip isolation when it holds the terminal's foreground group (tcgetpgrp).
+  created_at: 2026-12-05T21:24:42.768418310Z
+  modified_at: 2026-12-05T21:24:42.768418310Z
+  session_id: 01a2481138f7
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24819-0522-7ee1-af48-7570f234fe83
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cf9c6a1f
+
+    from-review:BUG-2832
+    Reviewed sha: 5ec87f8f86261f00571b1255a64f1c9d891685ea
+
+    Test gap: the Rust regression exercises only the helper. No test proves that the queue-work headless route calls it, or that the no-human/dry-run/no-launch/list-sessions gating via launches_headless skips it. Add a call-site wiring test or an assertion on the launch path.
+  created_at: 2026-12-05T21:25:28.994069322Z
+  modified_at: 2026-12-05T21:25:28.994069322Z
+  session_id: 01a2481138f7
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
   author: joe
