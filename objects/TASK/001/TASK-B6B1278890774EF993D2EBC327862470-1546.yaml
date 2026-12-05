@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T11:19:55.725513873Z
+modified_at: 2026-12-05T11:35:47.907016178Z
 req_type: Task
 tags:
 - advisor
@@ -409,6 +409,22 @@ comments:
   modified_at: 2026-12-05T10:47:23.834187204Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a245fd-263e-73c1-bfe7-2da230510810
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2d3c070db7b3cac5115ce9fd00ef3d6df281346a and the pending native-seat diff. The patch changes 150 lines after the origin/main merge. No untracked additions.
+
+    - AC1 [evidence: behavioral-test] review_rule.rs:86 places a typed Rework hold with the reason and ruler. The retry fixture verifies canonical comment deduplication. The authority fixture verifies revoked-grant and grantless-session refusal.
+    - AC2 [evidence: behavioral-test] Train admission uses the existing merge-hold gate and surfaces the hold detail. Train-status reporting remains deferred under TASK-3570.
+    - AC3 as ruled [evidence: behavioral-test] review_rule.rs:228 verifies the recorded clearance closes the hold. The train boundary fixture places the late hold against an earlier SHA and verifies that the current car remains blocked.
+    - Merge boundary [evidence: behavioral-test] pr_train_verified.rs:146 checks every source car after the final refresh. bug2406_train_tests.rs:1335 covers late placement and an unreadable marker. Both cases assert zero merge calls.
+    - Probes exercised multiple cars, wrong-head hold metadata, grant revocation, and a directory at the marker path. Legacy sidecar reads retain compatibility. A label-sync failure leaves the ledger hold armed. Covered-spec resolution and train-status are outside this rework.
+    - Targeted launcher run executed 6 tests and exited 0. Formatting and the first fast gate exited 0. The exact-timeout rerun and final fast-gate run are queued.
+  created_at: 2026-12-05T11:35:47.907016178Z
+  modified_at: 2026-12-05T11:35:47.907016178Z
+  session_id: 01a245ee4a57
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
