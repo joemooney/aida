@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-05T20:20:15.391678042Z
+modified_at: 2026-12-05T20:41:04.925798028Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -50,6 +50,26 @@ comments:
   created_at: 2026-12-05T20:00:01.625918709Z
   modified_at: 2026-12-05T20:00:01.625918709Z
   session_id: 01a247a27e56
+- id: 01a247f0-5f8b-7182-991a-2eb18f09df64
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: a686ef06d9b8e816fdb4650ad0155d9ca62ab265
+    Reviewed the origin/main merge-base diff, the pending native diff and the untracked inventory (empty). The merge-base diff against origin/integration isolates the three BUG-2832 files; the ledger recovery hunks in the main comparison come from integration's BUG-2646.
+
+    AC1: [evidence: behavioral-test] scripts/lane-run.sh:23-29 creates a session for a wrapper that inherited a shared process group. Direct standalone headless queue work calls the Rust isolation helper at aida-cli-lib/src/queue_cmd/work.rs:10952. Fully headless drains call the same helper at :10415 after kickoff checks, including when the effective mode comes from presence or headless context. The helper accepts an existing private group or creates one and propagates errors. The shell test checks both the session and group, and the Rust regression exercises the grouping helper used at both queue entry points.
+
+    AC2: [evidence: behavioral-test] tests/test_lane_run.py:35 launches both wrappers from one Bash parent, verifies their group and session IDs, kills the first group, and checks the second remains alive. The old wrapper fails the group/session assertion. aida-cli-lib/src/queue_cmd/work.rs:11068 also runs the two-child group-kill regression on the Rust grouping helper.
+
+    Deep pass: Compared the wrapper's trimmed ps PGID to the Rust numeric PGID check and checked that the fixtures signal only their verified private group. Checked argument passthrough and exit outcomes in the wrapper tests, two sibling groups in both regressions, and an existing isolated process in a manual wrapper probe. The auto-complete route uses the effective fully headless mode and skips previews. Reviewed host admission, dispatch authority and kickoff checks around the calls. A grouping failure returns before lane launch. The session-preserving Rust path and wrapper's setsid path only isolate process groups; neither changes grant or sandbox checks. The Rust fixture exercises the helper with local test children, not a live vendor drain over SSH.
+
+    CI at published head 5ec87f8f86261f00571b1255a64f1c9d891685ea failed both FAST jobs on no_cli_source_outside_the_resolver_uses_raw_current_executable_lookup. Replaced the fixture's raw lookup with the running test image at /proc/self/exe in an explicitly Linux-only test module; the guard itself was left intact. Hosted checks on the pending revision follow host publication.
+
+    Validation: Five wrapper tests passed, including the sibling-isolation case. The targeted aida-cli-lib group-kill regression passed on rerun (1 passed, 0 failed). The targeted aida-ci-guards executable-lookup ratchet passed (1 passed, 0 failed). The first local fast gate identified the procfs fixture as Linux-only; added the explicit Linux test guard and reran. The standalone portability check, formatting, shell syntax and diff checks passed. The lane runner's final make check-ci-fast run exited 0 with 48 gates passed.
+  created_at: 2026-12-05T20:41:04.925798028Z
+  modified_at: 2026-12-05T20:41:04.925798028Z
+  session_id: 01a247dab910
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
   author: joe
