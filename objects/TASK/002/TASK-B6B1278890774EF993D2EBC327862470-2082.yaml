@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f2c9a584b143892e70b9f1fc8def73099ce90142
 
   The newly used reap advertisement path has a time limit but no output byte limit (seat_clone.rs:2604-2605 and :2676-2701, bounded_process.rs:42-46). origin_oids buffers both streams and sorts all parsed OIDs before it applies the 5,000 unique-OID limit. It is now used even for a seat the previous branch-specific refresh would have resolved. A large advertisement or verbose failing transport can consume substantial host memory during preview or a maintenance count. Use the existing capped subprocess reader, discard truncated results and retain the seat when proof exceeds the limit.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-02T09:34:01.265274140Z
-modified_at: 2026-12-02T09:34:01.265274140Z
+modified_at: 2026-12-05T23:04:53.912981341Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -27,6 +27,15 @@ history:
   author: joe
   timestamp: 2026-12-04T03:54:29.102303507Z
   changes: []
+- id: 01a24874-0998-7ce3-856f-40014b73bbf5
+  author: joe
+  timestamp: 2026-12-05T23:04:53.912978605Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: f2c9a584b143892e70b9f1fc8def73099ce90142
   branch: pr-5094
