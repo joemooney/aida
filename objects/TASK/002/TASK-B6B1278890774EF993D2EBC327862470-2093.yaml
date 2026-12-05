@@ -1,0 +1,30 @@
+id: 01a24476-0e05-7863-8bfb-3f8d89ba3ec7
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2093
+title: 'TASK-3743 S2: remove per-transport criteria checks; seam guard covers every crate; multi-anchor review-story cover under the lock'
+description: |
+  Slice S2 of TASK-3743 (signed-off sketch on TASK-3743; conditions C2, C4). Standard mode, independent review. Starts after S1 lands.
+
+  Remove the per-transport criteria checks (the TASK-3885 publication check in publication_completion.rs, and any squash-title / slice-rebase / pull-path veto on main) so the S1 seam is the only rule. Fix review-story cover with multiple anchors: under the lock, a vetoed anchor is skipped and the next eligible anchor is evaluated, and the completion SHA comes from the anchor that actually completed (finding e4d132bb).
+  - C2: the completion seam guard test covers every crate that can write Completed: aida-cli-lib, the MCP server, and the landing reconciler. A direct Completed assignment outside the seam in any of them fails the test.
+
+  ## Acceptance
+  - AC1: each of the five #5033 r-next scenarios (slice rebase, live pull with dependents, squash title transport, review-story coverage reintroduction, locked-cover anchors) ends with the spec NOT Completed, through the seam, with no transport-specific criteria code left (a grep-based ratchet proves it).
+  - AC2: the guard test fails on a planted direct Completed assignment in the MCP server crate and in the reconciler, and passes on main after the change. The multi-anchor review story completes from a valid second anchor.
+
+  Size <=300 changed lines. Vendor: codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T04:28:37.253521601Z
+modified_at: 2026-12-05T04:28:37.253521601Z
+req_type: Task
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
