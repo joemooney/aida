@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-03T15:46:36.323953190Z
+modified_at: 2026-12-05T04:30:57.489856991Z
 req_type: Task
 tags:
 - operator-held
@@ -397,6 +397,101 @@ comments:
   modified_at: 2026-12-03T15:46:08.878775642Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24478-c6a9-7322-8871-b8e2b406a4b2
+  author: joe
+  content: |
+    DESIGN SKETCH (integration seat claude-implementer-1087, 2026-12-04 21:45 MST; operator decision 12-03 15:45Z: REDESIGN). This needs advisor signoff before any lane. Surveyed on main 4bd4ad780c1.
+
+    ## Why the per-caller screens did not converge
+    #4906 put the explicit-drain floor screen at each caller: ship, unattended ship, mandate ship, and the verified train. Every round found another caller.
+    - r3: the verified train merges through `Forge::merge_train_change`, outside `landing_merge::merge`.
+    - r4: the emergency land client (`pr_emergency_land.rs:155` → `forge.rs` `EmergencyForge::merge`), and `scripts/release.sh:820`, which runs a raw `gh pr merge`.
+    - r5: (a) unattended ship is not rechecked per attempt; (b) mandate ship skips the screen at the retargeted base; (c) a transient read failure becomes a durable hold (`pr_service.rs:314`, `unset_mode.rs:575`).
+
+    The screen is applied per caller, so each new caller is a new hole. This is the same pattern as TASK-3743.
+
+    ## The single transition already half exists
+    `gate/landing_merge.rs::merge` is the declared "one production merge boundary". Its callers:
+    - `pr_cmd/mod.rs:2018` (Ship, which includes unattended and mandate ship)
+    - `phase_driver_trait.rs:2955` (Drain)
+    - `burndown_run.rs:1464` (Burndown)
+    - `upgrade_release.rs:1648` (Release)
+    - `pr_train.rs:4744` (Train, the non-verified path)
+
+    `landing_merge::merge` passes `recheck` as the per-attempt guard to `Forge::merge_change_guarded`, and `story_2903_merge_boundary_tests` source-scans for stray `merge_change`/`merge_change_guarded` calls.
+
+    Three holes remain:
+    - H1: `pr_train_verified.rs:189` calls `forge.merge_train_change` directly. That runs `VerifiedTrainMerge::enforce`, not `recheck`, and the scan does not cover it.
+    - H2: `recheck` judges the CAPTURED `change.base`, not the live target, and it never runs the explicit-drain floor screen. That screen lives only in pre-merge caller code: `pr_service::withdraw_unset_defaults`, `mandate_ship.rs:771/846`, and `unset_mode::withdraw_for_change`, which also only withdraws project-default drains ("a mode the spec sets is never touched").
+    - H3: some transports bypass the Forge trait entirely: `EmergencyForge::merge` (forge.rs ~7898) and `scripts/release.sh:820`.
+
+    ## Design
+    1. ONE transition: `gate::landing_merge::land(forge, root, Attempt) -> Result<MergeResult, MergeError>`, which replaces `merge`.
+       - `Attempt` carries the change, the admitted base and head (from admission or proof), the spec IDs, the caller, and the optional verified-train context.
+       - Its guard runs immediately before EVERY forge transport attempt, in this order:
+         a. the merge-hold marker
+         b. one LIVE metadata read of the change (base ref + head)
+         c. retarget: the live base differs from the admitted base → refuse
+         d. head moved from `match_head` → refuse
+         e. floor screen at the live base tip (item 2)
+         f. the existing `recheck` against the live base: policy change, behind-base, floor authority, author rule
+         g. for Caller::Train, `VerifiedTrainMerge::enforce` for the car gates
+       - Caller identity selects nothing in steps a–f. The verified context only ADDS g.
+    2. ONE floor rule: `unset_mode::effective_mode_at(root, base_tip, spec_ids, paths) -> EffectiveMode`. It loads the gate layer and protected paths AT the live base tip and applies `protected_path_reason` (the floor only: gate/, the trust/config files, and human_gates.protected_paths; NOT STRICT_PATHS) to EVERY drain, explicit or project default. Explicit Drain + floor hit → Supervised, with a reason naming the path. `withdraw_for_change`'s explicit-mode early return goes away. Pre-merge displays (`pr train --check`, the mandate preview, the ship pre-screen) call the same function, so preview and land cannot disagree, but those displays never persist anything.
+    3. ONE refusal taxonomy for the guard: `Refusal::Positive(kind, why)` versus `Refusal::Unavailable(why)`.
+       - Only `land` writes the durable supervision hold (`merge_hold_core::write_hold`), and only for a Positive floor match.
+       - Unavailable covers a metadata, fetch or policy read that failed. It refuses this attempt as retryable, writes no hold, and leaves no event that a later pass treats as supervision.
+       - Every per-caller hold write on the floor path (`pr_service.rs:314` area, `mandate_ship.rs`) is removed.
+    4. Transports stop judging. The Forge trait keeps ONE mutating merge method, `merge_attempts(c, opts, sink, guard: &mut LandingGuard)`.
+       - `LandingGuard` is a concrete type whose constructor is `pub(in crate::gate::landing_merge)`. Code outside the boundary cannot construct a guard, so it cannot merge. This is the compile-time half of the ratchet.
+       - `merge_change` (unguarded) and `merge_train_change` are deleted from the trait.
+       - Each forge (GitHub, GitLab, pure-git, and the test fakes) calls `guard.check()` inside its own retry loop, as `merge_checked` does today.
+       - The train's `VerifiedTrainMerge` becomes a field of `Attempt`, not a separate trait method.
+    5. Out-of-trait transports (H3). These need an advisor ruling (see the questions at the end).
+       - Emergency land: route through `land` with `Authority::OperatorBreakGlass`. That skips supervision and the author rule (the operator IS the supervision) but still enforces b–d: the live target and head pin. This fixes the r4 "head pin does not pin the target" finding without blocking break-glass.
+       - `scripts/release.sh:820`: replace the raw `gh pr merge` with `aida release --after-pr <N>`, which is already Caller::Release through the boundary. The script keeps its lease handling.
+
+    ## Callers that must route through `land`
+    - `pr_cmd/mod.rs:2018`: Ship, unattended ship, and mandate-covered ship. This is one call site; the r5 (a)/(b) gaps close because the guard no longer depends on Caller.
+    - `phase_driver_trait.rs:2955` (Drain), `burndown_run.rs:1464` (Burndown), `upgrade_release.rs:1648` (Release), `pr_train.rs:4744` (Train).
+    - `pr_train_verified.rs:189`: the verified train, via `Attempt { train: Some(ctx) }`.
+    - `pr_emergency_land.rs:155`: emergency land, via break-glass authority.
+    - `scripts/release.sh:820`: through `aida release --after-pr`.
+    - Out of scope: local `git merge` in `compete_cmd.rs:680`, which is a local branch merge and not a forge landing, and train branch pushes (`pr_train.rs:4242/4492`), which publish or delete a train branch and do not land on a protected target.
+
+    ## Ratchet
+    - R1 (compile time): there is no way to call a forge merge without a `LandingGuard`, and only `landing_merge` can make one.
+    - R2 (source scan): extend `story_2903_merge_boundary_tests` and register it in the ratchet set. It fails on any production occurrence, outside `forge.rs` transport bodies and `landing_merge.rs`, of:
+      - `.merge_attempts(` or `LandingGuard::`
+      - a `"pr", "merge"` / `"mr", "merge"` argv
+      - a `merge_requests/.../merge` or `pulls/.../merge` API path
+    - R3 (scripts): a scan of `scripts/**/*.sh` and `Makefile` fails on `gh pr merge` or `glab mr merge` outside echo/heredoc help text. The allowlist starts empty.
+
+    ## Must-cover tests (the r3–r5 findings carried forward)
+    - T1: verified train retargeted after its target observation → refused at the attempt; no merge call is sent.
+    - T2: for each caller (Ship, unattended, mandate ship, Drain, Burndown, Release, Train, verified Train), an explicit Drain with a path protected only at the RETARGETED/live base → Positive refusal + hold; no merge call.
+    - T3: a transient metadata or fetch failure in the guard → Unavailable, no hold file, and the retry succeeds once the read recovers.
+    - T4: an explicit Drain touching no floor path merges unchanged (AC2).
+    - T5: emergency land with a retargeted target → refused; with an unchanged target → merges, and supervision is not consulted.
+    - T6: R2 and R3 each fail on a planted unguarded call.
+    - T7: `pr train --check` shows the same fallback reason `land` would give (AC3).
+
+    ## Slices (each ≤300 lines; all standard mode, gate/ trust boundary, independent review, human merge per the original STRICT note)
+    - S1: the `Attempt`/`LandingGuard` type, steps b–d (live target, retarget, head), and the Positive/Unavailable taxonomy with holds written only in `land`. Route the five existing `landing_merge::merge` callers. T3, plus T1 for the plain train.
+    - S2: fold the verified train into `land` (delete `merge_train_change`) and the trait narrowing (delete `merge_change`) with R1 and R2. T1, T6.
+    - S3: the floor rule `effective_mode_at` covering explicit drains, at the live base, inside the guard; remove the per-caller screens and hold writes; `--check` uses the same rule. T2, T4, T7. This is the slice that satisfies TASK-3976 AC1–AC3.
+    - S4: emergency land through break-glass, release.sh through `aida release --after-pr`, and R3. T5. Joe's ruling on Q1/Q2 comes first.
+    - Order: S1 → S2 → S3; S4 after S1 and in parallel with S2/S3, since the files are disjoint apart from `landing_merge.rs`, which is small.
+    - #4906 closes before S1 launches. A fresh branch from main, codex on dell1.
+
+    ## Questions for the advisor
+    - Q1: Is emergency land in scope ("every merge transport")? I recommend yes, through break-glass authority, as in item 5.
+    - Q2: Should release.sh go through `aida release --after-pr` or be exempted as operator-run? I recommend routing it, so R3 can have an empty allowlist.
+    - Q3: Should the per-attempt live metadata read (one extra forge read per attempt) be accepted against the shared GitHub rate budget? It is one read per merge attempt; I think that is negligible.
+  created_at: 2026-12-05T04:30:57.489856991Z
+  modified_at: 2026-12-05T04:30:57.489856991Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
   author: joe
