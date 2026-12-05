@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2447b-bfce-7e80-8cdf-99af57f06703
+  position: -1836000
+  added_by: role:implementer
+  note: '#5149 FAST red: frozen orchestrator inventory (3 new outside paths)'
+  added_at: 2026-12-05T06:58:22.217578010Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20f8d-b0b7-7760-be7e-1e451d7a6430
   position: -1835000
   added_by: role:implementer
