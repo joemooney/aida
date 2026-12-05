@@ -37,14 +37,14 @@ pub(super) fn ref_exists(dir: &Path, name: &str) -> bool {
 
 /// A main checkout with one commit, a bare `origin` it pushed to, and
 /// `origin/main` fetched. Paths are canonical.
-pub(super) struct Fixture {
+pub(crate) struct Fixture {
     _tmp: tempfile::TempDir,
-    pub(super) root: PathBuf,
-    pub(super) main: PathBuf,
-    pub(super) origin: PathBuf,
+    pub(crate) root: PathBuf,
+    pub(crate) main: PathBuf,
+    pub(crate) origin: PathBuf,
 }
 
-pub(super) fn fixture() -> Fixture {
+pub(crate) fn fixture() -> Fixture {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().canonicalize().unwrap();
     let main = root.join("aida");

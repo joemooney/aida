@@ -4,10 +4,16 @@
 //! output is one row in a local results file. Any failure is logged and
 //! ignored.
 // trace:STORY-3183 | ai:claude
+use crate::process_retry::RetryEtxtbsy;
 use anyhow::{Context, Result};
+use std::io::{Read, Seek};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Instant;
+use std::sync::mpsc;
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 /// At most this many shadow runs at once.
 pub(crate) const MAX_SHADOW: usize = 2;
@@ -17,7 +23,13 @@ const TEXT_CAP: usize = 500;
 /// second vendor is available again: a labelled same-vendor run.
 const FINDER: &str = crate::vendors::review_runner::DEFAULT_REVIEW_VENDOR.program;
 const CHALLENGER: &str = FINDER;
-const RESULTS: &str = ".aida/review-shadow/runs.jsonl";
+// Allow a finder and challenger the normal 15-minute runner deadline each,
+// plus time for preparation and export, while bounding the whole shadow.
+const WALL_LIMIT: Duration = Duration::from_secs(35 * 60);
+const OUTPUT_LIMIT: u64 = 16 * 1024 * 1024;
+const POLL: Duration = Duration::from_millis(100);
+#[cfg(test)]
+pub(crate) const RESULTS: &str = ".aida/review-shadow/runs.jsonl";
 
 fn parse(body: Option<&str>) -> Result<bool> {
     #[derive(Default, serde::Deserialize)]
@@ -76,26 +88,85 @@ impl Budget {
 /// S3a runner path, with review env scrubbed) and its `aida` executable.
 pub(crate) struct Launch {
     pub root: PathBuf,
-    pub command: std::process::Command,
+    pub command: Command,
     pub pr: u64,
     pub head: String,
 }
 
-/// Start a shadow run beside a dispatched review when the knob is on and
-/// capacity is spare. Never fails: a refusal is logged.
-pub(crate) fn launch(
-    launch: Launch,
-    real_active: usize,
-    max: u8,
-) -> Option<std::thread::JoinHandle<()>> {
-    match parse(crate::trusted_config::read_trusted_config_toml_local(&launch.root).as_deref()) {
-        Ok(true) => start(&RUNNING, launch, real_active, usize::from(max)),
-        Ok(false) => None,
-        Err(error) => {
-            eprintln!("shadow review skipped: {error:#}");
-            None
+/// Owns the comparison runs for one watcher. Dropping it first cancels every
+/// run, then waits for the cancellation rows to be written.
+// trace:STORY-3183 | ai:codex
+#[derive(Default)]
+pub(crate) struct Runs {
+    active: Vec<Run>,
+    signals: Option<crate::forwarded_signals::Forwarding>,
+}
+
+impl Runs {
+    /// Start a shadow when trusted policy enables it and capacity is spare.
+    /// Any refusal stays local to the shadow.
+    pub(crate) fn launch(&mut self, launch: Launch, real_active: usize, max: u8) {
+        match parse(crate::trusted_config::read_trusted_config_toml_local(&launch.root).as_deref())
+        {
+            Ok(true) => {}
+            Ok(false) => return,
+            Err(error) => {
+                eprintln!("shadow review skipped: {error:#}");
+                return;
+            }
+        }
+        if self.signals.is_none() {
+            match crate::forwarded_signals::Forwarding::install() {
+                Ok(signals) => self.signals = Some(signals),
+                Err(error) => {
+                    eprintln!("shadow review skipped: cannot supervise terminal signals: {error}");
+                    return;
+                }
+            }
+        }
+        if let Some(run) = start(&RUNNING, launch, real_active, usize::from(max), WALL_LIMIT) {
+            self.active.push(run);
         }
     }
+
+    pub(crate) fn reap(&mut self) {
+        if let Some(signal) = self.signals.as_mut().and_then(|signals| signals.take()) {
+            self.cancel("cancelled: watcher received a shutdown signal");
+            self.signals.take();
+            crate::forwarded_signals::reraise(signal);
+        }
+        self.active.retain(|run| !run.worker.is_finished());
+    }
+
+    pub(crate) fn is_active(&self) -> bool {
+        !self.active.is_empty()
+    }
+
+    pub(crate) fn cancel(&mut self, reason: &'static str) {
+        for run in &self.active {
+            let _ = run.cancel.send(reason);
+        }
+        self.join();
+    }
+
+    pub(crate) fn join(&mut self) {
+        for run in self.active.drain(..) {
+            if run.worker.join().is_err() {
+                eprintln!("shadow review worker exited unexpectedly");
+            }
+        }
+    }
+}
+
+impl Drop for Runs {
+    fn drop(&mut self) {
+        self.cancel("cancelled: watcher stopped");
+    }
+}
+
+struct Run {
+    cancel: mpsc::Sender<&'static str>,
+    worker: JoinHandle<()>,
 }
 
 fn start(
@@ -103,7 +174,8 @@ fn start(
     mut launch: Launch,
     real_active: usize,
     max: usize,
-) -> Option<std::thread::JoinHandle<()>> {
+    wall_limit: Duration,
+) -> Option<Run> {
     let Some(slot) = budget.acquire(real_active, max) else {
         eprintln!(
             "PR #{}: shadow review skipped: no spare reviewer capacity",
@@ -126,11 +198,12 @@ fn start(
         CHALLENGER,
         "--json",
     ]);
-    std::thread::Builder::new()
+    let (cancel, cancellation) = mpsc::channel();
+    let worker = std::thread::Builder::new()
         .name(format!("shadow-review-{pr}"))
         .spawn(move || {
             let _slot = slot;
-            let row = run(&mut launch);
+            let row = run(&mut launch, &cancellation, wall_limit);
             if let Err(error) = append(&launch.root, &row) {
                 eprintln!(
                     "PR #{}: shadow review row not written: {error:#}",
@@ -139,17 +212,22 @@ fn start(
             }
         })
         .map_err(|error| eprintln!("shadow review thread refused: {error}"))
-        .ok()
+        .ok()?;
+    Some(Run { cancel, worker })
 }
 
 fn cap(text: &str) -> String {
     text.chars().take(TEXT_CAP).collect()
 }
 
-fn run(launch: &mut Launch) -> serde_json::Value {
+fn run(
+    launch: &mut Launch,
+    cancellation: &mpsc::Receiver<&'static str>,
+    wall_limit: Duration,
+) -> serde_json::Value {
     let started = Instant::now();
     let at = chrono::Utc::now().to_rfc3339();
-    let output = launch.command.stdin(std::process::Stdio::null()).output();
+    let output = collect_output(&mut launch.command, cancellation, started + wall_limit);
     let duration_ms = started.elapsed().as_millis() as u64;
     let (code, stdout, error) = match output {
         Ok(out) => {
@@ -158,7 +236,7 @@ fn run(launch: &mut Launch) -> serde_json::Value {
             let error = (!out.status.success()).then(|| cap(last.unwrap_or("no stderr")));
             (out.status.code(), out.stdout, error)
         }
-        Err(e) => (None, Vec::new(), Some(cap(&format!("spawn failed: {e}")))),
+        Err(e) => (None, Vec::new(), Some(cap(&format!("{e:#}")))),
     };
     let bundle: serde_json::Value = serde_json::from_slice(&stdout).unwrap_or_default();
     let adv = &bundle["adversarial"];
@@ -204,28 +282,147 @@ fn run(launch: &mut Launch) -> serde_json::Value {
     })
 }
 
+// Use anonymous files so an inherited stdout/stderr handle cannot stall a
+// shadow's cancellation or keep a reader thread alive after the run.
+fn collect_output(
+    command: &mut Command,
+    cancellation: &mpsc::Receiver<&'static str>,
+    deadline: Instant,
+) -> Result<Output> {
+    let mut stdout = tempfile::tempfile().context("open shadow stdout")?;
+    let mut stderr = tempfile::tempfile().context("open shadow stderr")?;
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(stdout.try_clone()?)
+        .stderr(stderr.try_clone()?)
+        .process_group(0)
+        .spawn_retrying_etxtbsy()
+        .context("spawn failed")?;
+    let pid = child.id();
+    let completed = (|| -> Result<()> {
+        loop {
+            // Keep the child unreaped until after group cleanup so its PID
+            // cannot be reassigned before we signal the group.
+            // SAFETY: waitid fills the local siginfo and WNOWAIT keeps the child.
+            let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+            let flags = libc::WEXITED | libc::WNOHANG | libc::WNOWAIT;
+            let rc = unsafe { libc::waitid(libc::P_PID, pid as libc::id_t, &mut info, flags) };
+            if rc != 0 {
+                let error = std::io::Error::last_os_error();
+                if error.kind() == std::io::ErrorKind::Interrupted {
+                    continue;
+                }
+                return Err(error).context("wait for shadow review");
+            }
+            if unsafe { info.si_pid() } != 0 {
+                return Ok(());
+            }
+            anyhow::ensure!(
+                stdout.metadata()?.len() <= OUTPUT_LIMIT
+                    && stderr.metadata()?.len() <= OUTPUT_LIMIT,
+                "shadow review exceeded its output limit"
+            );
+            let left = deadline.saturating_duration_since(Instant::now());
+            anyhow::ensure!(!left.is_zero(), "shadow review exceeded its wall deadline");
+            match cancellation.recv_timeout(left.min(POLL)) {
+                Ok(reason) => anyhow::bail!("{reason}"),
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    anyhow::bail!("cancelled: watcher stopped")
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+            }
+        }
+    })();
+    if completed.is_err() {
+        // The hardened review runner starts its own session. Signal that
+        // group and the prepare child's group while the tree is still visible.
+        let tree = crate::exit_signal::collect_process_tree(pid);
+        crate::forwarded_signals::signal_child_tree(pid, &tree, libc::SIGKILL);
+    } else {
+        crate::bounded_process::kill_process_group(pid);
+    }
+    let status = child.wait();
+    completed?;
+    let read = |file: &mut std::fs::File| -> Result<Vec<u8>> {
+        file.rewind()?;
+        let mut bytes = Vec::new();
+        file.take(OUTPUT_LIMIT + 1).read_to_end(&mut bytes)?;
+        anyhow::ensure!(
+            bytes.len() as u64 <= OUTPUT_LIMIT,
+            "shadow review exceeded its output limit"
+        );
+        Ok(bytes)
+    };
+    Ok(Output {
+        status: status?,
+        stdout: read(&mut stdout)?,
+        stderr: read(&mut stderr)?,
+    })
+}
+
 static APPEND: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn append(root: &Path, row: &serde_json::Value) -> Result<()> {
+    use crate::review_watch::Directory;
     use std::io::Write;
-    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
-    let path = root.join(RESULTS);
-    let dir = path.parent().context("results directory")?;
-    std::fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(dir)?;
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    let runtime = Directory::shared(&root.join(".aida"))?;
+    let dir = Directory::open(&runtime.path().join("review-shadow"))?;
     let _guard = APPEND.lock().unwrap_or_else(|p| p.into_inner());
     let mut file = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
         .mode(0o600)
-        .open(&path)?;
-    file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(dir.path().join("runs.jsonl"))?;
+    let metadata = file.metadata()?;
+    // SAFETY: geteuid reads the process identity.
+    let uid = unsafe { libc::geteuid() };
+    anyhow::ensure!(
+        metadata.is_file()
+            && metadata.nlink() == 1
+            && metadata.uid() == uid
+            && metadata.mode() & 0o777 == 0o600,
+        "unsafe shadow results file"
+    );
     let mut line = serde_json::to_string(row)?;
     line.push('\n');
     file.write_all(line.as_bytes())?;
     Ok(())
+}
+
+#[cfg(test)]
+pub(crate) fn enable_fixture(root: &Path) {
+    for args in [
+        &["init", "-q", "-b", "main"][..],
+        &["config", "user.name", "fixture"],
+        &["config", "user.email", "fixture@example.invalid"],
+    ] {
+        assert!(
+            crate::test_git::git_command()
+                .current_dir(root)
+                .args(args)
+                .status()
+                .unwrap()
+                .success(),
+            "git {args:?}"
+        );
+    }
+    crate::test_env::write_project_config_fixture(root, "[review]\nshadow_adversarial = true\n");
+    for args in [
+        &["add", ".aida/config.toml"][..],
+        &["commit", "-qm", "enable shadow fixture"],
+    ] {
+        assert!(
+            crate::test_git::git_command()
+                .current_dir(root)
+                .args(args)
+                .status()
+                .unwrap()
+                .success(),
+            "git {args:?}"
+        );
+    }
 }
 
 #[cfg(test)]
@@ -297,14 +494,21 @@ mod tests {
         let bin = tempfile::tempdir().unwrap();
         let program = stub(bin.path(), "{}", 0);
         // No trusted config enables it, so nothing is spawned or written.
-        assert!(super::launch(launch(project.path(), &program, 7), 0, 8).is_none());
+        let mut runs = Runs::default();
+        runs.launch(launch(project.path(), &program, 7), 0, 8);
+        assert!(!runs.is_active());
         assert!(!bin.path().join("args").exists());
         assert!(tree(project.path()).is_empty());
     }
 
     #[test]
-    fn story_3183_shadow_writes_only_its_results_row() {
+    fn story_3183_trusted_knob_launches_shadow_and_writes_only_its_results_row() {
         let project = tempfile::tempdir().unwrap();
+        enable_fixture(project.path());
+        crate::test_env::write_project_config_fixture(
+            project.path(),
+            "[review]\nshadow_adversarial = false\n",
+        );
         std::fs::create_dir_all(project.path().join(".aida/gate-ledger")).unwrap();
         let before = tree(project.path());
         let bin = tempfile::tempdir().unwrap();
@@ -319,10 +523,9 @@ mod tests {
                     "message": "nit", "start_line": 3}, "reason": "not reachable"}]}
         });
         let program = stub(bin.path(), &bundle.to_string(), 0);
-        start(budget(), launch(project.path(), &program, 42), 0, 4)
-            .unwrap()
-            .join()
-            .unwrap();
+        let mut runs = Runs::default();
+        runs.launch(launch(project.path(), &program, 42), 0, 4);
+        runs.join();
         let args = std::fs::read_to_string(bin.path().join("args")).unwrap();
         assert_eq!(
             args.trim(),
@@ -373,15 +576,31 @@ mod tests {
         let project = tempfile::tempdir().unwrap();
         let bin = tempfile::tempdir().unwrap();
         let program = stub(bin.path(), "not json", 4);
-        start(budget(), launch(project.path(), &program, 5), 0, 4)
-            .unwrap()
-            .join()
-            .unwrap();
+        let mut runs = Runs::default();
+        let budget = budget();
+        runs.active.push(
+            start(
+                budget,
+                launch(project.path(), &program, 5),
+                0,
+                4,
+                WALL_LIMIT,
+            )
+            .unwrap(),
+        );
+        runs.join();
         let missing = project.path().join("no-such-aida");
-        start(budget(), launch(project.path(), &missing, 6), 0, 4)
-            .unwrap()
-            .join()
-            .unwrap();
+        runs.active.push(
+            start(
+                budget,
+                launch(project.path(), &missing, 6),
+                0,
+                4,
+                WALL_LIMIT,
+            )
+            .unwrap(),
+        );
+        runs.join();
         let rows = rows(project.path());
         assert_eq!(rows[0]["exit_code"], 4);
         assert_eq!(rows[0]["partial"], true);
@@ -392,6 +611,48 @@ mod tests {
             .as_str()
             .unwrap()
             .starts_with("spawn failed"));
+    }
+
+    #[test]
+    fn story_3183_shadow_wall_deadline_cancels_and_records_failure() {
+        let project = tempfile::tempdir().unwrap();
+        let mut launch = launch(project.path(), Path::new("/bin/sh"), 9);
+        launch.command.args(["-c", "exec sleep 30"]);
+        let mut runs = Runs::default();
+        runs.active
+            .push(start(budget(), launch, 0, 4, Duration::from_millis(50)).unwrap());
+        runs.join();
+        assert_eq!(
+            rows(project.path())[0]["error"],
+            "shadow review exceeded its wall deadline"
+        );
+    }
+
+    #[test]
+    fn story_3183_shadow_results_refuse_redirects() {
+        let project = tempfile::tempdir().unwrap();
+        let results = project.path().join(RESULTS);
+        let ledger = project.path().join(".aida/gate-ledger");
+        std::fs::create_dir_all(&ledger).unwrap();
+        let target = ledger.join("event");
+        std::fs::write(&target, "existing ledger content").unwrap();
+        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let dir = results.parent().unwrap();
+        let row = serde_json::json!({"pr": 1});
+        std::os::unix::fs::symlink(&ledger, dir).unwrap();
+        assert!(append(project.path(), &row).is_err());
+        assert!(!ledger.join("runs.jsonl").exists());
+        std::fs::remove_file(dir).unwrap();
+        std::fs::create_dir(dir).unwrap();
+        std::os::unix::fs::symlink(&target, &results).unwrap();
+        assert!(append(project.path(), &row).is_err());
+        std::fs::remove_file(&results).unwrap();
+        std::fs::hard_link(&target, &results).unwrap();
+        assert!(append(project.path(), &row).is_err());
+        assert_eq!(
+            std::fs::read_to_string(target).unwrap(),
+            "existing ledger content"
+        );
     }
 
     #[test]

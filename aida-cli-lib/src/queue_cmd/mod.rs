@@ -17,7 +17,7 @@ use crate::{
     branch_commits_ahead_main, brief, build_integrate_rebase_args, build_queue_warn_subset,
     burndown, canonical_review_story, canonical_role_name, capture_interface_changes,
     capture_review_calibration_for_spec, capture_test_plan, change_lookup_for_branch, ci_failures,
-    classify_queue_move_target, cli, clone_seat_trees, collect_open_facts, collect_open_prs,
+    classify_queue_move_target, cli, collect_open_facts, collect_open_prs,
     commits_behind_origin_main, completion, complexity_calibration, config_path_for_project,
     confirm, current_role_instance_is_companion, current_user_id,
     default_queue_collision_fingerprint, derive_parent_epic_label, detect_default_branch_ref,
@@ -104,6 +104,8 @@ pub(crate) use done::{
 };
 #[path = "integrate.rs"]
 mod integrate_command;
+#[cfg(test)]
+pub(crate) use integrate_command::integrate_discovery_backoff;
 pub(crate) use integrate_command::{
     build_focus_display_subtree, ci_state_from_terminal_probe, handle_queue_integrate,
     probe_pr_integration_state, wait_for_integrate_ci,
@@ -148,6 +150,9 @@ mod work;
 // trace:TASK-3799 | ai:codex
 // trace:BUG-2549 | ai:codex
 pub(crate) use work::canonical_resume_branch;
+// trace:BUG-2698 | ai:claude
+#[cfg(test)]
+pub(crate) use work::canonical_branch_lease_refusal;
 // trace:TASK-3922 | ai:claude
 #[cfg(test)]
 pub(crate) use work::kept_for_transient_admission;
@@ -339,6 +344,11 @@ mod headless_hint_tests;
 #[cfg(test)]
 #[path = "../tests/bug_1808_delegation_preflight_tests.rs"]
 mod bug_1808_delegation_preflight_tests;
+
+// trace:BUG-2629 | ai:claude — a rework review reads its spec's ledgers only.
+#[cfg(test)]
+#[path = "../tests/bug_2629_rework_scan_tests.rs"]
+mod bug_2629_rework_scan_tests;
 
 /// Personal work queue commands
 #[derive(clap::Parser, Debug)]

@@ -600,3 +600,37 @@ fn ambiguous_or_running_full_rollups_cannot_trigger_a_retry_probe() {
         assert_eq!(calls, vec![VIEW]);
     }
 }
+
+// trace:TASK-3900 | ai:codex
+#[test]
+fn stalled_full_ci_label_edit_returns_a_timeout() {
+    use std::time::{Duration, Instant};
+
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = github_project();
+    let _path = crate::test_env::EnvVarGuard::prepend_path(dir.path());
+    for (labels, flag) in [
+        (vec![], "--add-label"),
+        (vec![FULL_LABEL], "--remove-label"),
+    ] {
+        let response = view(&labels, serde_json::json!([]));
+        crate::test_exec::write_executable(
+            &dir.path().join("gh"),
+            &format!(
+                r#"#!/bin/sh
+case "$*" in
+  'pr view 41 -R o/r --json labels,statusCheckRollup') echo '{response}' ;;
+  'pr edit 41 -R o/r {flag} ci:full') exec /bin/sleep 10 ;;
+  *) exit 1 ;;
+esac
+"#
+            ),
+        );
+        let started = Instant::now();
+        let error = request_full_ci(dir.path(), 41, Duration::from_secs(1)).unwrap_err();
+        assert!(error.contains("timed out"), "{flag}: {error}");
+        assert!(started.elapsed() < Duration::from_secs(8), "{flag}");
+    }
+}

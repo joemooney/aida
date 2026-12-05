@@ -95,10 +95,11 @@ pub enum ReviewCommand {
         output: Option<PathBuf>,
     },
 
-    /// Deterministically classify diff inventory, match path-scoped review playbooks,
-    /// bundle token-budgeted review batches, verify 100% file coverage ledgers, and
-    /// anchor quoted code snippets to exact 1-based line numbers.
+    /// Review a change with an AI agent and get line-anchored findings.
     // trace:STORY-3076 | ai:antigravity
+    // trace:TASK-3959 | ai:claude
+    // trace:TASK-3953 | ai:claude
+    #[command(long_about = crate::review_prepare::PREPARE_LONG_HELP)]
     Prepare(crate::review_prepare::ReviewPrepareArgs),
 
     /// Record a review verdict for a spec as first-class state.
@@ -138,6 +139,11 @@ pub enum ReviewCommand {
         // trace:BUG-1294 | ai:claude
         #[clap(long, value_name = "TEXT", allow_hyphen_values = true)]
         summary: Option<String>,
+
+        /// Dependency for this verdict. Repeat for multiple dependencies.
+        // trace:STORY-2897 | ai:codex
+        #[clap(long, value_name = "KIND:DETAIL")]
+        needs: Vec<crate::gate::review_verdict::ReviewNeed>,
 
         /// Concrete review finding to hand to the rework implementer. Repeat
         /// for multiple findings; omitted findings preserve any existing

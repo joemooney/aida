@@ -205,7 +205,7 @@ When writing or modifying code, add inline traceability comments:
 ```
 
 Where:
-- `<SPEC-ID>`: The requirement being implemented (e.g., FR-0100)
+- `<SPEC-ID>`: The requirement being implemented (e.g., TASK-100)
 - `<title>`: Brief requirement title (truncate if >40 chars)
 - `<tool>`: AI tool used (e.g., `claude`)
 - `<confidence>`: `high` (>80% AI), `med` (40-80%), `low` (<40%)

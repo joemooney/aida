@@ -67,13 +67,13 @@ aida list --status completed 2>/dev/null | head -5
 ## Daily Standup — <date>
 
 ### Done (Yesterday)
-- [FR-0042] Login validation — completed
-- [BUG-0023] Fixed null response handling
+- [TASK-12] Login validation — completed
+- [BUG-23] Fixed null response handling
 - 3 commits pushed
 
 ### In Progress (Today)
-- [FR-0043] Password strength requirements
-- [FR-0050] User registration flow
+- [TASK-13] Password strength requirements
+- [TASK-20] User registration flow
 
 ### Blockers
 - (none identified)

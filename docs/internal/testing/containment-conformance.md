@@ -139,6 +139,10 @@ The data records the measured inference endpoint
 `daily-cloudcode-pa.googleapis.com` and candidate refresh endpoint
 `oauth2.googleapis.com`, with `auth_inventory_complete = false`. The refresh
 endpoint comes from the installed binary; no refresh traffic has been measured.
+The 2026-11-28 rerun added `www.googleapis.com` (eligibility check) and
+`aicode.googleapis.com` (model/code API). The telemetry host
+`play.googleapis.com` is listed under `denied_hosts`: the relay drops it even
+when trusted `contained.allowed_hosts` names it.
 Inventory entries are requirements on the pinned trusted
 `contained.allowed_hosts`, never automatic additions to it. Missing or malformed
 hosts refuse before runtime creation or credential access. An incomplete
@@ -277,6 +281,23 @@ historical reassessment, and a live bubblewrap swap/restore attack (explicitly
 skipped if bubblewrap/user namespaces are unavailable). The argv contract runs
 unconditionally. The CI gates shard runs these tests with Git and OpenSSL.
 They require no vendor model calls.
+
+### Init and refusal review debt
+
+<!-- trace:TASK-3897 | ai:codex -->
+
+Both findings from the BUG-2752 review were resolved by `0342dcf6cef`
+(#4529), which is included in `integration` at `3c443bd68a3`.
+
+- **TASK-3373:** The refusal test checks `aida init --agent codex` for Codex,
+  rejects the Claude suggestion in that branch, and still checks `--vendor
+  claude` for AGY.
+  [Refusal test](../../../aida-cli-lib/src/tests/bug_2144_2146_containment_refusal_tests.rs#L29)
+- **TASK-3374:** Init reports an optional native-policy setup error and continues
+  into role setup. The CLI regression supplies a valid inline `contained` table
+  and checks for both the warning and the role setup message.
+  [Init caller](../../../aida-cli-lib/src/init_cmd.rs#L5559) ·
+  [CLI regression](../../../aida-cli/tests/support/codex_init.py#L96)
 
 ## Host measurement: 2026-11-04
 

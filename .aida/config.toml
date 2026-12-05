@@ -42,8 +42,7 @@ mirror_remotes = ["gitlab"]
 # would NOT reach them. Override per-run with the env var, or (once TASK-1116
 # lands) a `--vendor`/`--agent` flag on the drive command.
 [agents]
-# TEMPORARY: codex usage limit until 2026-11-29 10:41; revert to codex then
-vendor = "claude"
+vendor = "codex"
 
 [drain]
 # STORY-975: retry a transient phase failure before parking NeedsAttention.
@@ -586,6 +585,10 @@ block_primary_commits = true
 # trace:STORY-2913 | ai:claude — operator ruling 2026-11-18: only these block;
 # change with `aida review blocking-tiers set` (operator or mandate authority).
 blocking_tiers = ["p1", "data-loss", "security-authority-bypass", "unmet-claimed-ac"]
+# trace:TASK-4014 | ai:codex
+calibrate_findings = true
+# trace:TASK-4029 | ai:codex
+deferred_findings = "comment"
 # trace:TASK-3808 | ai:codex
 max_rounds = 4
 # trace:TASK-3815 | ai:codex
@@ -604,7 +607,7 @@ mass_change_expires_at = "2026-11-25T19:10:29Z"
 
 [review_watch]
 # trace:TASK-3472 BUG-2644 | ai:codex
-max_concurrent = 8
+max_concurrent = 4  # Joe 2026-11-26 23:32: moderate Claude token use; re-evaluate in the morning
 required_checks = ["Build (ubuntu-latest)"]
 
 # STORY-1917: execute pending `take` and `impl` dispatch requests outside any
@@ -644,6 +647,13 @@ mode = "report"
 max_files = 20
 # The glossary source is a template master; its .aida/ mirror is regenerated.
 regenerate = ["make sync-templates"]
+
+# trace:BUG-2686 | ai:codex
+[[schedule.jobs]]
+name = "store-compaction"
+command = "store compact"
+every = "1d"
+enabled = true
 
 # trace:TASK-1222 | ai:codex — weekly report; removal remains operator-only.
 [[schedule.jobs]]
@@ -686,6 +696,7 @@ max_prs_per_train = 3
 enabled = true
 drought_minutes = 60
 ready_dwell_minutes = 30
+lock_hold_minutes = 45
 action = "investigate"
 
 # trace:STORY-2849 | ai:codex

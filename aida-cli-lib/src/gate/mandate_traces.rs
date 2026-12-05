@@ -643,6 +643,8 @@ fn snapshot_command(store: &Path) -> std::process::Command {
         "-c",
         "core.excludesFile=/dev/null",
     ])
+    .args(["-c", "diff.autoRefreshIndex=false"]) // trace:TASK-3871 | ai:codex
+    .env("GIT_OPTIONAL_LOCKS", "0")
     .env("GIT_NO_REPLACE_OBJECTS", "1")
     .env("GIT_CONFIG_NOSYSTEM", "1")
     // BUG-056: the evidence scope's `:(glob,icase)` pathspecs must keep their

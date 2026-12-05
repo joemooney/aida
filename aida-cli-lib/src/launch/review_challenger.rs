@@ -6,16 +6,22 @@
 //! authored none of the change.
 
 use super::review_runner::RunnerCall;
-use super::review_tuning::{resolve_challenger, TrustedBase};
-use crate::vendors::review_runner::{ReviewVendor, REVIEW_VENDORS};
+use super::review_tuning::{resolve_challenger, step_up_challenger_effort, TrustedBase};
+use crate::vendors::review_runner::{
+    review_vendor, review_vendor_ext, ReviewVendor, REVIEW_VENDORS,
+};
 use aida_core::review_engine::RawReviewFinding;
 use anyhow::{bail, ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
+// trace:STORY-3120 | ai:antigravity
 const CHALLENGE_HEAD: &str = "You are the challenger in a two-pass code review. \
 For each numbered finding below, try to reproduce the defect from the change shown. \
-Refute it when the code does not have it. Reply with JSON only, one verdict per \
+Confirm (`reproduced`) ONLY if ALL THREE conditions hold: (1) Technically True in the actual code, \
+(2) Introduced or Materially Exacerbated by This Change (not an untouched pre-existing issue), \
+and (3) Non-Trivial & Actionable (not subjective style or compiler/linter redundancy). \
+Refute (`refuted`) it when any condition fails. Reply with JSON only, one verdict per \
 finding: {\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted\",\
 \"reason\":\"...\"}]}\n\n";
 
@@ -36,7 +42,7 @@ pub(crate) struct AdversarialSummary {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
     /// Why the challenger could not run; set, the report is partial.
-    /// trace:STORY-3120 | ai:claude
+    // trace:STORY-3120 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub challenger_unavailable: Option<String>,
     /// Finder findings the challenger never judged. They still gate.
@@ -54,8 +60,8 @@ pub(crate) fn detect_ai_authors(messages: &str) -> BTreeSet<&'static str> {
         let Some(end) = tag.find(']') else { continue };
         let tools = tag[..end].split(':').next().unwrap_or_default();
         for tool in tools.split('+').map(str::trim) {
-            let named = REVIEW_VENDORS.iter().filter(|v| v.program == tool);
-            found.extend(named.map(|v| v.program));
+            // Aliases (`antigravity`) resolve as `--agent` does. trace:STORY-3202 | ai:claude
+            found.extend(review_vendor_ext(tool).ok().map(|v| v.program));
         }
     }
     found
@@ -74,7 +80,11 @@ fn pick_challenger(
         });
         return (finder.agent, note);
     };
-    let mut order = REVIEW_VENDORS.to_vec();
+    // An unverified vendor (agy) is never picked; only `--challenger-agent`
+    // names it. trace:STORY-3202 | ai:claude
+    let mut order: Vec<_> = (REVIEW_VENDORS.into_iter())
+        .filter(|v| v.confinement_verified)
+        .collect();
     order.sort_by_key(|v| v.program == own.program);
     let pick = order
         .into_iter()
@@ -102,7 +112,8 @@ fn pick_challenger(
 /// deadline and caps, with its own vendor, pass name and validated tuning.
 /// `forced` is the operator's `--challenger-agent`: it wins over the pick,
 /// so no `[AI:<tool>]` tag in the change can steer it, and is refused when
-/// it is not installed. trace:STORY-3120 | ai:claude
+/// it is not installed.
+// trace:STORY-3120 | ai:claude
 pub(crate) fn challenger_call<'a>(
     finder: &RunnerCall<'a>,
     authors: &BTreeSet<&str>,
@@ -112,12 +123,21 @@ pub(crate) fn challenger_call<'a>(
 ) -> Result<(RunnerCall<'a>, AdversarialSummary)> {
     let (agent, note) = match forced {
         Some(v) if finder.vendor().is_some() => {
+            // Refused before batch 1, in the same plain words as a missing
+            // finder CLI. trace:TASK-3592 | ai:claude
             let found = finder.on_path(v).is_some();
-            ensure!(found, "--challenger-agent {}: not found on PATH", v.program);
-            (
-                Some(v),
-                Some(format!("--challenger-agent picked {}", v.program)),
-            )
+            ensure!(found, "{}", v.missing_message("--challenger-agent"));
+            // The finder's own vendor is weaker evidence: say so. trace:STORY-3120 | ai:claude
+            let same = finder.vendor().is_some_and(|own| own.program == v.program);
+            let note = if same {
+                format!(
+                    "same-vendor challenger ({}), forced by --challenger-agent",
+                    v.program
+                )
+            } else {
+                format!("--challenger-agent picked {}", v.program)
+            };
+            (Some(v), Some(note))
         }
         Some(_) => bail!("--challenger-agent does not apply to AIDA_REVIEW_RUNNER_CMD"),
         None => pick_challenger(finder, authors),
@@ -133,6 +153,18 @@ pub(crate) fn challenger_call<'a>(
         tuning: Default::default(),
     };
     call.tuning = resolve_challenger(call.vendor(), finder.parent_env, effort_flag, base)?;
+    // Single-vendor opposition fallback: when Finder and Challenger share the same vendor
+    // and no explicit challenger effort was configured, automatically step up Challenger
+    // reasoning effort by one tier (`low` -> `medium` -> `high` -> `xhigh`, capped at `xhigh`).
+    // trace:STORY-3120 | ai:antigravity
+    let same_vendor = match (finder.vendor(), call.vendor()) {
+        (Some(f), Some(c)) => f.program == c.program,
+        _ => false,
+    };
+    if same_vendor && call.tuning.effort().is_none() {
+        let stepped = step_up_challenger_effort(call.vendor(), finder.tuning.effort());
+        call.tuning.set_effort_if_none(stepped);
+    }
     let summary = AdversarialSummary {
         challenger_agent: agent.map(|v| v.program.to_owned()),
         challenger_effort: call.tuning.effort().map(str::to_owned),
@@ -169,7 +201,8 @@ struct Verdicts {
 
 /// The one verdict object in untrusted challenger output, found by running a
 /// JSON parser from each `{` (no slicing, so stray braces cannot panic).
-/// None, or a second one, is an error. trace:BUG-2779 | ai:claude
+/// None, or a second one, is an error.
+// trace:BUG-2779 | ai:claude
 fn find_verdicts(raw: &str) -> Result<Verdicts> {
     let parse_at = |at: usize| {
         let mut stream = serde_json::Deserializer::from_str(&raw[at..]).into_iter::<Verdicts>();
@@ -305,7 +338,8 @@ mod tests {
 
     /// Untrusted challenger output never panics: stray, reversed or missing
     /// braces refuse the challenge, and braces inside strings or prose around a
-    /// fenced block still parse. trace:BUG-2779 | ai:claude
+    /// fenced block still parse.
+    // trace:BUG-2779 | ai:claude
     #[test]
     fn bug2779_untrusted_challenger_output_fails_closed() {
         let one = || vec![finding("real")];
@@ -363,9 +397,12 @@ mod tests {
             "[AI:claude] feat(x): y (STORY-1)\n\n[ai:Codex+agy:med] fix\n[AI:gemini] z [AI:bogus";
         assert_eq!(
             detect_ai_authors(log).into_iter().collect::<Vec<_>>(),
-            ["claude", "codex"]
+            ["agy", "claude", "codex"]
         );
         assert!(detect_ai_authors("human commit\n").is_empty());
+        // trace:STORY-3202 | ai:claude
+        let only = detect_ai_authors("[AI:antigravity] x\n");
+        assert_eq!(only.into_iter().collect::<Vec<_>>(), ["agy"]);
     }
 
     /// The challenger spawns through the S3a contract (empty cwd, cleared env,
@@ -388,9 +425,11 @@ mod tests {
         };
         install("claude");
         install("codex");
+        crate::launch::review_runner::passthrough_bwrap(bin.path());
         let path = format!("{}:/usr/bin:/bin", bin.path().display());
         let env: Vec<(OsString, OsString)> = [
             ("PATH", path.as_str()),
+            ("HOME", "/nonexistent"),
             ("GH_TOKEN", "sentinel"),
             ("OPENAI_API_KEY", "k"),
             // The finder's claude tuning: never the codex challenger's.
@@ -454,7 +493,8 @@ mod tests {
 
     /// `--challenger-agent` beats the pick whatever the commit tags claim,
     /// and an override that is not installed, or under a custom runner, is
-    /// refused instead of silently replaced. trace:STORY-3120 | ai:claude
+    /// refused instead of silently replaced.
+    // trace:STORY-3120 | ai:claude
     #[test]
     fn s5c_challenger_agent_override_ignores_forged_tags_and_refuses_missing() {
         let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
@@ -475,7 +515,15 @@ mod tests {
         let (pass, summary) = challenger_call(&call, &forged, codex, None, &base).unwrap();
         assert_eq!(pass.vendor().map(|v| v.program), Some("codex"));
         assert_eq!(summary.challenger_agent.as_deref(), Some("codex"));
-        assert!(summary.note.unwrap().contains("--challenger-agent"));
+        let note = summary.note.unwrap();
+        assert!(note.contains("--challenger-agent"), "{note}");
+        assert!(!note.contains("same-vendor"), "{note}");
+        // Forcing the finder's own vendor is labelled same-vendor.
+        let claude = review_vendor("claude").ok();
+        let (_, same) = challenger_call(&call, &forged, claude, None, &base).unwrap();
+        assert_eq!(same.challenger_agent.as_deref(), Some("claude"));
+        let note = same.note.unwrap();
+        assert!(note.contains("same-vendor challenger (claude)"), "{note}");
         // Not installed: refused, never the finder's vendor in its place.
         let only_claude = tempfile::tempdir().unwrap();
         let claude = only_claude.path().join("claude");
@@ -485,9 +533,19 @@ mod tests {
         let Err(err) = challenger_call(&call, &forged, codex, None, &base) else {
             panic!("accepted")
         };
-        assert!(err
-            .to_string()
-            .contains("--challenger-agent codex: not found"));
+        // trace:TASK-3592 | ai:claude
+        let text = err.to_string();
+        assert!(
+            text.starts_with(
+                "reviewing with the Codex CLI needs the `codex` command, which is not on your PATH"
+            ),
+            "{text}"
+        );
+        assert!(
+            text.ends_with("or pick another agent with --challenger-agent claude"),
+            "{text}"
+        );
+        assert!(!text.contains("pass") && !text.contains("batch"), "{text}");
         let env = vec![(OsString::from("AIDA_REVIEW_RUNNER_CMD"), claude.into())];
         let call = finder("claude", checkout.path(), &env);
         let Err(err) = challenger_call(&call, &forged, codex, None, &base) else {
@@ -496,6 +554,78 @@ mod tests {
         assert!(err.to_string().contains("AIDA_REVIEW_RUNNER_CMD"), "{err}");
         // Outside the allowlist: refused before anything runs.
         assert!(review_vendor("gemini").is_err() && review_vendor("sh").is_err());
+    }
+
+    /// agy's confinement is not verified live, so the automatic pick never
+    /// chooses it, not even when it is the only other installed vendor; an
+    /// explicit `--challenger-agent agy` runs it through the S3a contract with
+    /// `--sandbox`, plan mode and the deny-all settings.
+    // trace:STORY-3202 | ai:claude
+    #[test]
+    fn story3202_auto_pick_never_chooses_agy_explicit_override_is_confined() {
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let dump = "#!/bin/sh\necho \"cwd=$(ls -A)\"; env | sed 's/^/env=/'\n\
+            for a in \"$@\"; do echo \"arg=$a\"; done; echo \"stdin=$(wc -c | tr -d ' ')\"\n";
+        for name in ["claude", "agy"] {
+            crate::test_exec::write_executable(&bin.path().join(name), dump);
+        }
+        crate::launch::review_runner::passthrough_bwrap(bin.path());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let pairs = [
+            ("PATH", path.as_str()),
+            ("HOME", "/nonexistent"),
+            ("GEMINI_API_KEY", "gem"),
+            ("ANTHROPIC_API_KEY", "sentinel"),
+        ];
+        let env: Vec<(OsString, OsString)> =
+            pairs.iter().map(|(k, v)| (k.into(), v.into())).collect();
+        let (base, call) = (
+            TrustedBase::default(),
+            finder("claude", checkout.path(), &env),
+        );
+        let pick = |tags: &str, forced, effort| {
+            challenger_call(&call, &detect_ai_authors(tags), forced, effort, &base).unwrap()
+        };
+        // Only claude and agy installed, and claude wrote it: still not agy.
+        for tags in ["[AI:claude] x", "human commit"] {
+            let (pass, summary) = pick(tags, None, None);
+            assert_eq!(pass.vendor().map(|v| v.program), Some("claude"), "{tags}");
+            assert_eq!(summary.challenger_agent.as_deref(), Some("claude"));
+            assert!(summary.note.is_some(), "{tags}");
+        }
+        assert!(REVIEW_VENDORS
+            .iter()
+            .any(|v| v.program == "agy" && !v.confinement_verified));
+        let agy = review_vendor("agy").ok();
+        let (pass, summary) = pick("[AI:claude] x", agy, Some("max"));
+        assert_eq!(summary.challenger_agent.as_deref(), Some("agy"));
+        let out = pass.run("the prompt").unwrap();
+        let want = [
+            "cwd=\n",
+            "env=GEMINI_API_KEY=gem",
+            "arg=--sandbox",
+            "arg=--mode=plan",
+            "arg=--settings={\"permissions\":{\"deny\":[\"read_file(*)\"",
+            "arg=max",
+            "arg=--print-timeout=15s",
+        ];
+        assert!(
+            want.iter().all(|w| out.contains(w)) && !out.contains("sentinel"),
+            "{out}"
+        );
+        // trace:TASK-3686 | ai:codex
+        assert!(out.lines().any(|line| line == "stdin=10"), "{out}");
+        assert!(
+            !out.lines().any(|line| {
+                line.strip_prefix("arg=").is_some_and(|arg| {
+                    matches!(
+                        arg.trim_start_matches('-').split('=').next(),
+                        Some("print" | "prompt" | "p")
+                    ) || arg.contains("the prompt")
+                })
+            }),
+            "agy selects print mode from stdin: {out}"
+        );
     }
 
     #[test]
@@ -561,5 +691,92 @@ mod tests {
             |agent| resolve_challenger(review_vendor(agent).ok(), &env, Some("max"), &rules("low"));
         assert!(tuning("codex").is_err());
         assert_eq!(tuning("claude").unwrap().effort(), Some("max"));
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn s9_opencode_pi_no_read_false_and_single_vendor_effort_step_up() {
+        for name in ["opencode", "pi"] {
+            let v = review_vendor_ext(name).unwrap();
+            assert!(!v.no_read, "{name} must have no_read=false");
+            assert!(
+                !v.confinement_verified,
+                "{name} must have confinement_verified=false"
+            );
+            assert!(!v.post_allowed, "{name} must have post_allowed=false");
+        }
+        let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        // Drain the prompt before reporting diagnostics. trace:TASK-3673 | ai:codex
+        let dump = "#!/bin/sh\ncat >/dev/null || exit 1\nenv | sed 's/^/env=/'\nfor a in \"$@\"; do echo \"arg=$a\"; done\n";
+        for name in ["claude", "codex", "opencode", "pi"] {
+            crate::test_exec::write_executable(&bin.path().join(name), dump);
+        }
+        crate::launch::review_runner::passthrough_bwrap(bin.path());
+        let path = format!("{}:/usr/bin:/bin", bin.path().display());
+        let env = vec![
+            (OsString::from("PATH"), OsString::from(path.as_str())),
+            (OsString::from("HOME"), OsString::from("/nonexistent")),
+            (
+                OsString::from("OPENCODE_CONFIG_CONTENT"),
+                OsString::from("{\"tools\":{\"bash\":true}}"),
+            ),
+            (
+                OsString::from("XDG_CONFIG_HOME"),
+                checkout.path().join("hostile-xdg").into_os_string(),
+            ),
+        ];
+        let ext_finder = |agent: &str| RunnerCall {
+            agent: review_vendor_ext(agent).ok(),
+            ..finder("claude", checkout.path(), &env)
+        };
+        let opencode_out = ext_finder("opencode").run("prompt").unwrap();
+        assert!(
+            opencode_out.contains("env=OPENCODE_CONFIG_CONTENT={\"tools\":{\"bash\":false")
+                && opencode_out.contains("\"permission\":{\"*\":\"deny\"")
+                && !opencode_out.contains("\"bash\":true")
+                && !opencode_out.contains("XDG_CONFIG_HOME"),
+            "{opencode_out}"
+        );
+        let pi_out = ext_finder("pi").run("prompt").unwrap();
+        for flag in [
+            "arg=--print",
+            "arg=--no-tools",
+            "arg=--no-session",
+            "arg=--no-extensions",
+            "arg=--no-skills",
+            "arg=--no-prompt-templates",
+        ] {
+            assert!(pi_out.contains(flag), "missing {flag} in:\n{pi_out}");
+        }
+        let claude_call = finder("claude", checkout.path(), &env);
+        let detected = BTreeSet::from(["claude", "codex", "opencode", "pi"]);
+        // Neither opencode nor pi has confinement_verified=true, so auto-pick never selects them;
+        // when claude and codex are both in `detected`, auto-pick falls back to same-vendor claude.
+        let (picked, note) = pick_challenger(&claude_call, &detected);
+        assert_eq!(picked.map(|v| v.program), Some("claude"));
+        assert!(note.is_some());
+
+        let base = TrustedBase::default();
+        let codex_vendor = review_vendor("codex").ok();
+        for (finder_effort, expected_challenger_effort) in [
+            (None, "high"),
+            (Some("low"), "medium"),
+            (Some("medium"), "high"),
+            (Some("high"), "xhigh"),
+            (Some("xhigh"), "xhigh"),
+        ] {
+            let mut f = finder("codex", checkout.path(), &env);
+            f.tuning.set_effort_if_none(finder_effort);
+            let (challenger, summary) =
+                challenger_call(&f, &BTreeSet::from(["codex"]), codex_vendor, None, &base).unwrap();
+            assert!(
+                summary
+                    .note
+                    .as_deref()
+                    .is_some_and(|n| n.contains("same-vendor challenger")),
+                "{summary:?}"
+            );
+            assert_eq!(challenger.tuning.effort(), Some(expected_challenger_effort));
+        }
     }
 }

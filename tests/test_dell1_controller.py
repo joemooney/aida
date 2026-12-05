@@ -696,7 +696,17 @@ class Selection(unittest.TestCase):
                 return dict(workflow_runs=runs)
             if 'status=in_progress' in route:
                 return dict(workflow_runs=[])
-            return dict(jobs=jobs)
+            kind = 'MAIN' if '/1/' in route else 'TRAIN'
+            return dict(jobs=[dict(job, labels=['aida-dell1', kind]) for job in jobs])
+        # trace:TASK-3896 | ai:codex
+        for labels in ([], ['ubuntu-latest'], ['MAIN'], ['TRAIN'], ['aida-dell1'],
+                       ['aida-dell1', 'OTHER'], 'aida-dell1 TRAIN'):
+            def mismatched(route):
+                if '/jobs?' in route:
+                    return dict(jobs=[dict(job, labels=labels) for job in jobs])
+                return read(route)
+            with self.subTest(labels=labels):
+                self.assertIsNone(selector.propose('s0', mismatched))
         first = selector.propose('s0', read)
         second = selector.propose('s1', read)
         self.assertEqual(first['run'], 2)
@@ -761,6 +771,7 @@ class Source(unittest.TestCase):
                     calls = [call.args[0] for call in runner.call_args_list]
                     self.assertEqual(len(calls), 3)
                     self.assertIn(SHA, calls[1])
+                    self.assertIn("--depth=2", calls[1])
                     self.assertNotIn('checkout', str(calls))
                     self.assertIn('core.hooksPath=/dev/null', calls[0])
                 else:

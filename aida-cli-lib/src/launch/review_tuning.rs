@@ -32,6 +32,32 @@ impl ReviewTuning {
     pub(crate) fn effort(&self) -> Option<&'static str> {
         self.effort
     }
+    // trace:STORY-3120 | ai:antigravity
+    pub(crate) fn set_effort_if_none(&mut self, effort: Option<&'static str>) {
+        if self.effort.is_none() {
+            self.effort = effort;
+        }
+    }
+}
+
+/// Step up reasoning effort by one tier (`low` -> `medium` -> `high` -> `xhigh`, capped at `xhigh`)
+/// when Finder and Challenger run on the same vendor and no explicit Challenger effort was set.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn step_up_challenger_effort(
+    agent: Option<&ReviewVendor>,
+    finder_effort: Option<&str>,
+) -> Option<&'static str> {
+    let target = match finder_effort
+        .map(|e| e.trim().to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("low") => "medium",
+        Some("medium") | None => "high",
+        Some("high" | "xhigh" | "max") => "xhigh",
+        _ => "high",
+    };
+    let allowed = agent.map_or(BASE_EFFORTS, |a| a.efforts);
+    allowed.iter().copied().find(|&e| e == target)
 }
 
 /// `(source name, raw value)` pairs, highest precedence first.
@@ -78,6 +104,8 @@ pub(crate) struct TrustedBase {
     pub(crate) rules: ProjectReviewRulesConfig,
     /// Base blobs of `SEAT_PATHS`, in order; `None` when absent at the base.
     seat_files: [Option<Vec<u8>>; 2],
+    /// Whether this repository is a standalone repo without an initialized AIDA store.
+    pub(crate) standalone_without_aida: bool,
 }
 
 /// The reviewer seat from the base blobs and the operator's global
@@ -86,24 +114,75 @@ fn base_seat_tuning(
     base: &TrustedBase,
     vendor: &str,
 ) -> Result<aida_core::agents_config::ResolvedAgentTuning> {
+    with_base_seat_files(base, |global, config, agents| {
+        resolve_agent_tuning_from(global, config, agents, vendor, AgentSeat::Reviewer)
+    })
+}
+
+/// Run `read` over the operator's global `~/.aida/agents.toml` and the base
+/// revision's `SEAT_PATHS` blobs (written to a private tempdir), in
+/// `(global, config.toml, agents.toml)` order.
+fn with_base_seat_files<T>(
+    base: &TrustedBase,
+    read: impl FnOnce(Option<&Path>, Option<&Path>, Option<&Path>) -> T,
+) -> Result<T> {
     let dir = tempfile::tempdir()?;
     let mut paths = [None, None];
-    for (i, body) in base.seat_files.iter().enumerate() {
-        if let Some(body) = body {
-            let path = dir.path().join(format!("{i}.toml"));
-            std::fs::write(&path, body)?;
-            paths[i] = Some(path);
+    if !base.standalone_without_aida {
+        for (i, body) in base.seat_files.iter().enumerate() {
+            if let Some(body) = body {
+                let path = dir.path().join(format!("{i}.toml"));
+                std::fs::write(&path, body)?;
+                paths[i] = Some(path);
+            }
         }
     }
     let global = aida_core::home::home_dir().map(|h| h.join(".aida/agents.toml"));
     let [config, agents] = paths;
-    Ok(resolve_agent_tuning_from(
+    Ok(read(
         global.as_deref(),
         config.as_deref(),
         agents.as_deref(),
-        vendor,
-        AgentSeat::Reviewer,
     ))
+}
+
+#[cfg(test)]
+impl TrustedBase {
+    /// A base whose `.aida/config.toml` / `.aida/agents.toml` blobs are given.
+    pub(crate) fn with_seat_files(config: Option<&str>, agents: Option<&str>) -> Self {
+        let blob = |b: Option<&str>| b.map(|s| s.as_bytes().to_vec());
+        Self {
+            seat_files: [blob(config), blob(agents)],
+            ..Default::default()
+        }
+    }
+}
+
+/// The finder's default `[agents] vendor` from trusted sources only: the base
+/// revision's `.aida/config.toml` / `.aida/agents.toml` and the operator's
+/// `~/.aida/agents.toml`. The checkout under review is never read, so a change
+/// cannot pick its own reviewer. Returns the resolved vendor (aida-core
+/// recognizes only claude and codex) and every raw `[agents] vendor` value
+/// those files name, so the caller can say why a named vendor was not used.
+// trace:STORY-3202 | ai:claude
+pub(crate) fn trusted_default_vendor(base: &TrustedBase) -> Result<(Option<String>, Vec<String>)> {
+    with_base_seat_files(base, |global, config, agents| {
+        let resolved =
+            aida_core::agents_config::resolve_default_vendor_from(global, config, agents);
+        let named = [agents, config, global]
+            .into_iter()
+            .flatten()
+            .filter_map(raw_vendor)
+            .collect();
+        (resolved, named)
+    })
+}
+
+/// The raw `[agents] vendor` string in `path`, trimmed and lowercased.
+fn raw_vendor(path: &Path) -> Option<String> {
+    let value: toml::Value = toml::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
+    let raw = value.get("agents")?.get("vendor")?.as_str()?;
+    Some(raw.trim().to_ascii_lowercase())
 }
 
 /// Resolve in the order flag > environment > review-rules.toml > the
@@ -164,7 +243,8 @@ fn seat_sources(
 /// challenger vendor's base reviewer seat; model only from that seat. The
 /// finder's `--effort`/`--model`, `AIDA_REVIEW_EFFORT`/`AIDA_REVIEW_MODEL` and
 /// `default_effort`/`default_model` belong to the finder's vendor and are never
-/// read, so one vendor's model never reaches another. trace:STORY-3120 | ai:claude
+/// read, so one vendor's model never reaches another.
+// trace:STORY-3120 | ai:claude
 pub(crate) fn resolve_challenger(
     agent: Option<&ReviewVendor>,
     parent_env: &[(OsString, OsString)],
@@ -220,6 +300,12 @@ fn base_blob(root: &Path, base_commit: &str, path: &str) -> Result<Option<Vec<u8
 /// merge-base of the forge's target branch and the reviewed head SHA, never
 /// the moving target tip (a later target-side edit would refuse a stale PR)
 /// and never a PR-supplied value.
+///
+/// In a repository without an initialized AIDA store (`.aida-store` or legacy
+/// `requirements.db`), `.aida/config.toml` and `.aida/agents.toml` inside the
+/// repository are never loaded into `seat_files`, so the default review vendor
+/// and reviewer seat tuning come only from the operator's `~/.aida/` config.
+// trace:STORY-3120 | ai:claude
 pub(crate) fn trusted_review_base(
     root: &Path,
     base: &str,
@@ -237,7 +323,15 @@ pub(crate) fn trusted_review_base(
         "refusing to review: this change modifies {}; review settings come from the base revision",
         String::from_utf8_lossy(&changed).trim().replace('\n', ", ")
     );
-    let base_commit = format!("{base}^{{commit}}");
+    let empty_tree =
+        String::from_utf8_lossy(&git(root, &["hash-object", "-t", "tree", "/dev/null"])?)
+            .trim()
+            .to_owned();
+    let base_commit = if base.eq_ignore_ascii_case(&empty_tree) {
+        empty_tree
+    } else {
+        format!("{base}^{{commit}}")
+    };
     let rules = match base_blob(root, &base_commit, RULES_PATH)? {
         None => ProjectReviewRulesConfig::default(),
         Some(raw) => toml::from_str(&String::from_utf8(raw)?)
@@ -245,7 +339,43 @@ pub(crate) fn trusted_review_base(
     };
     let [config, agents] = SEAT_PATHS.map(|p| base_blob(root, &base_commit, p));
     let seat_files = [config?, agents?];
-    Ok(TrustedBase { rules, seat_files })
+    let has_aida_store = std::fs::symlink_metadata(root.join(".aida-store")).is_ok()
+        || root.join("requirements.db").is_file()
+        || root.join("requirements.yaml").is_file();
+    Ok(TrustedBase {
+        rules,
+        seat_files,
+        standalone_without_aida: !has_aida_store,
+    })
+}
+
+/// Read `.aida/review-rules.toml` from a committed revision (`rev`), never from
+/// uncommitted working-tree files. Used when `aida review prepare` runs without
+/// `--run-review`.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn committed_review_rules(
+    root: &Path,
+    rev: Option<&str>,
+) -> Result<ProjectReviewRulesConfig> {
+    let Some(rev) = rev else {
+        return Ok(ProjectReviewRulesConfig::default());
+    };
+    ensure!(!rev.starts_with('-'), "invalid revision {rev:?}");
+    let empty_tree =
+        String::from_utf8_lossy(&git(root, &["hash-object", "-t", "tree", "/dev/null"])?)
+            .trim()
+            .to_owned();
+    let base_commit = if rev.eq_ignore_ascii_case(&empty_tree) {
+        empty_tree
+    } else {
+        format!("{rev}^{{commit}}")
+    };
+    match base_blob(root, &base_commit, RULES_PATH)? {
+        None => Ok(ProjectReviewRulesConfig::default()),
+        Some(raw) => toml::from_str(&String::from_utf8(raw)?)
+            .with_context(|| format!("parse {RULES_PATH}"))
+            .context("load .aida/review-rules.toml"),
+    }
 }
 
 #[cfg(test)]

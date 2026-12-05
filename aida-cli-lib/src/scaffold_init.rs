@@ -342,21 +342,10 @@ pub(crate) fn remove_empty_parent_dirs(
     Ok(())
 }
 
-/// Scaffold a starter `docs/competitive-analysis/ecosystem-watch.md` with
-/// today's local date stamped into the `Last updated` line. Idempotent:
-/// leaves an existing file alone unless `force` is set. Returns `true` if
-/// the file was written.
-///
-/// `scripts/release.sh` reads the `Last updated` line to verify the
-/// ecosystem review is recent enough for a major/minor release; without
-/// this scaffold, a fresh project's first `release.sh minor` would hit the
-/// missing-file warning path (TASK-126 origin).
-// trace:TASK-126 | ai:claude
 /// Scaffold `.aida/project.toml` — the checked-in statement of what this
 /// project IS — pre-filled from what is already knowable.
 ///
-/// Idempotent in the same way the discipline pack and ecosystem-watch
-/// scaffolds are: an existing file is left ALONE unless `force`. That is what
+/// An existing file is left alone unless `force` is set. That is what
 /// satisfies "`aida init --refresh` must not overwrite human edits" — the
 /// manifest has no canonical master to overlay (unlike skills or memories,
 /// whose refresh contract compares a checksum against an embedded template),
@@ -368,6 +357,7 @@ pub(crate) fn remove_empty_parent_dirs(
 /// moment it exists even if nobody ever edits it. An empty form is exactly how
 /// a metadata standard goes stale in a week.
 // trace:STORY-781 | ai:claude
+// trace:TASK-3703 | ai:codex
 pub(crate) fn ensure_project_manifest_scaffold(
     root: &std::path::Path,
     force: bool,
@@ -501,25 +491,6 @@ pub(crate) fn git_origin_url(root: &std::path::Path) -> Option<String> {
     } else {
         Some(s)
     }
-}
-
-pub(crate) fn ensure_ecosystem_watch_scaffold(root: &std::path::Path, force: bool) -> Result<bool> {
-    // trace:STORY-1651 | ai:codex
-    let dir = root.join("docs/competitive-analysis");
-    let dest = dir.join("ecosystem-watch.md");
-    if dest.exists() && !force {
-        return Ok(false);
-    }
-    let Some(template) = aida_core::templates::EMBEDDED_TEMPLATES
-        .get("docs/competitive-analysis/ecosystem-watch.md")
-    else {
-        return Ok(false);
-    };
-    std::fs::create_dir_all(&dir)?;
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let content = template.replace("{{LAST_UPDATED}}", &today);
-    std::fs::write(&dest, content)?;
-    Ok(true)
 }
 
 /// Detect whether the deny-by-default `.aida/*` line is present (ignoring

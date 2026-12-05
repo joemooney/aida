@@ -34,9 +34,12 @@ pub(crate) fn resolve_agent_mode(
 /// leaf advertises a dedicated JSON projection. `--format` is global, so clap
 /// otherwise accepts it for every command and lets unsupported handlers emit
 /// successful human/TOON text. A local `--json` argument is the executable
-/// declaration that the leaf owns a machine contract; the renderer must then
-/// make both spellings identical.
+/// declaration that the leaf owns a machine contract. Normally `--format json`
+/// sets the same local flag as `--json`. For a path-valued `--write` with an
+/// extension, the global spelling alone leaves the flag unset so the extension
+/// determines the file format.
 // trace:BUG-1502 | ai:codex
+// trace:TASK-HOME-1988 | ai:codex
 pub(crate) fn enforce_json_format_capability(argv: &mut Vec<String>) -> Result<()> {
     if !output_format_is_json() {
         return Ok(());
@@ -92,13 +95,16 @@ pub(crate) fn json_capability_gate(argv: &mut Vec<String>) -> Result<()> {
         );
     }
 
-    // Materialize the global spelling as the selected leaf's dedicated flag.
-    // This is the load-bearing dispatch guarantee: every existing handler sees
-    // exactly the same parsed boolean for `--format json` as for `--json`, so
-    // capability cannot drift from renderer wiring (for example, fasttrack
-    // status previously declared `--json` but only inspected that local bool).
+    // Materialize `--format json` as the leaf's `--json` flag unless a
+    // path-valued `--write` has an extension. In that case the global spelling
+    // alone leaves the local flag unset so the renderer uses the extension.
+    // An explicit `--json` remains set.
     // trace:BUG-1502 | ai:codex
-    if !selected.get_flag("json") {
+    // trace:BUG-2808 | ai:codex
+    let has_file_extension = selected
+        .try_get_one::<std::path::PathBuf>("write")
+        .is_ok_and(|path| path.is_some_and(|path| path.extension().is_some()));
+    if !has_file_extension && !selected.get_flag("json") {
         argv.push("--json".to_string());
     }
     Ok(())

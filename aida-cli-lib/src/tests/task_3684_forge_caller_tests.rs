@@ -1,0 +1,214 @@
+// trace:TASK-3684 | ai:codex
+use crate::test_env::{AmbientGuard, EnvVarsGuard};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+const REPO: &str = "github.com/fixture/project";
+
+fn init_repo(root: &Path) {
+    for args in [
+        &["init", "-q"][..],
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/fixture/project.git",
+        ],
+    ] {
+        let output = crate::test_git::git_command()
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "git {args:?}: {output:?}");
+    }
+}
+
+fn fake_gh(root: &Path, remaining: u64) -> String {
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(
+        &gh,
+        &format!(
+            r#"#!/bin/sh
+case "$*" in
+    launch-test*) for attempt in $(seq 1 100); do test -s "$2" && exit 7; sleep .02; done; exit 8 ;;
+    '') exec sleep 10 ;;
+    --version) echo 'gh version 2.60.0' ;;
+    'api rate_limit --cache 60s')
+        echo '{{"resources":{{"core":{{"limit":5000,"remaining":{remaining}}}}}}}' ;;
+    'run list --branch topic --limit 1 --json databaseId') echo '[{{"databaseId":42}}]' ;;
+    'run watch 42') echo watched > watch-result ;;
+    'pr list --head topic --state open --json number,headRefOid,statusCheckRollup,labels --limit 1')
+        echo '[{{"number":7,"statusCheckRollup":[{{"name":"build","status":"COMPLETED","conclusion":"SUCCESS"}}]}}]' ;;
+    *) echo "unexpected forge command: $*" >&2; exit 1 ;;
+esac
+"#
+        ),
+    );
+    gh.into_os_string().into_string().unwrap()
+}
+
+fn log_path() -> PathBuf {
+    crate::test_home::test_home().join(".aida/forge-calls.log")
+}
+
+fn callers() -> Vec<String> {
+    crate::forge_calls::flush_for_tests();
+    std::fs::read_to_string(log_path())
+        .unwrap()
+        .lines()
+        .map(|line| {
+            let (timestamp, caller) = line.split_once(' ').unwrap();
+            timestamp.parse::<i64>().unwrap();
+            caller.to_owned()
+        })
+        .collect()
+}
+
+#[test]
+fn task3684_standalone_review_watch_labels_forge_calls() {
+    // Caller state, PATH and the log all belong to this exact test child.
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    // Store discovery will not adopt a configuration at the temp root itself.
+    let root = std::env::current_dir().unwrap().join("checkout");
+    std::fs::create_dir(&root).unwrap();
+    std::env::set_current_dir(&root).unwrap();
+    init_repo(&root);
+    fake_gh(&root, 999);
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let _env = AmbientGuard::hermetic_with_seat_and(
+        &root,
+        "advisor",
+        &["reviewer"],
+        &[("PATH", Some(&path)), ("GIT_ALLOW_PROTOCOL", Some("file"))],
+    );
+
+    use clap::Parser;
+    #[derive(Parser)]
+    struct WatchCli {
+        #[command(flatten)]
+        args: crate::review_watch::ReviewWatchArgs,
+    }
+    let args = WatchCli::parse_from(["watch", "--once"]).args;
+    let error = crate::review_watch::run(&args).unwrap_err();
+    assert!(
+        error.is::<crate::review_watch::forge::WatchThrottle>(),
+        "{error:#}"
+    );
+    assert!(error.to_string().contains("999/5000"));
+    assert_eq!(callers(), ["review-watch"]);
+}
+
+#[test]
+fn task3684_main_watch_labels_forge_calls() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    init_repo(&root);
+    let gh = fake_gh(&root, 999);
+    let _env = EnvVarsGuard::set(&[("AIDA_TEST_GH_BINARY", &gh), ("GIT_ALLOW_PROTOCOL", "file")]);
+
+    let notes = crate::main_watch::live_pass(&root).unwrap();
+    assert!(
+        notes.iter().any(|note| note.contains("999/5000")),
+        "{notes:?}"
+    );
+    assert_eq!(callers(), ["main-watch"]);
+}
+
+#[test]
+fn task3684_seat_watcher_labels_forge_calls() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    init_repo(&root);
+    let gh = fake_gh(&root, 5000);
+    let _env = EnvVarsGuard::set(&[
+        ("AIDA_TEST_GH_BINARY", &gh),
+        ("GH_REPO", REPO),
+        ("GIT_ALLOW_PROTOCOL", "file"),
+    ]);
+
+    assert_eq!(
+        crate::ci_watch::watch_ci_terminal(Some(&root), "topic"),
+        crate::CiProbe::Green { pr_number: 7 }
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("watch-result")).unwrap(),
+        "watched\n"
+    );
+    let labels = callers();
+    assert!(!labels.is_empty());
+    assert!(
+        labels.iter().all(|caller| caller == "seat-watcher"),
+        "{labels:?}"
+    );
+}
+
+#[test]
+fn task3682_forge_call_tracks_launch_and_live_thread_scopes() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    fake_gh(&root, 5000);
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let _env = EnvVarsGuard::set(&[("PATH", &path), ("GH_REPO", REPO)]);
+
+    assert!(crate::resolve_gh_binary().is_some());
+    let command = crate::forge::watcher_command(&root).unwrap();
+    let _ = command();
+    assert!(!log_path().exists());
+
+    let ready = std::sync::Barrier::new(2);
+    let launch = std::sync::Mutex::new(());
+    std::thread::scope(|threads| {
+        for label in ["first", "second"] {
+            let (ready, command, launch) = (&ready, &command, &launch);
+            threads.spawn(move || {
+                let _scope = crate::forge_calls::scope(label);
+                ready.wait();
+                let mut cmd = command();
+                cmd.args(["api", "rate_limit", "--cache", "60s"]);
+                let _launch = launch.lock().unwrap();
+                let out = crate::command_output_with_timeout(cmd, Duration::from_secs(3));
+                assert!(out.unwrap().status.success());
+            });
+        }
+    });
+    let outer = crate::forge_calls::scope("outer");
+    let inner = crate::forge_calls::scope("inner");
+    drop(inner);
+    crate::forge_calls::record();
+    let inner = crate::forge_calls::scope("inner");
+    drop(outer);
+    crate::forge_calls::record();
+    drop(inner);
+    crate::forge_calls::record();
+    let mut labels = callers();
+    assert_eq!(labels.len(), 5);
+    labels[..2].sort_unstable();
+    assert_eq!(labels, ["first", "second", "outer", "inner", "cli"]);
+
+    std::fs::remove_file(log_path()).unwrap();
+    let mut probe = command();
+    probe.arg("launch-test").arg(log_path());
+    let out = crate::forge_lookup_output(probe).unwrap().unwrap();
+    assert_eq!(out.status.code(), Some(7));
+    assert_eq!(callers(), ["cli"]);
+    let lock = std::fs::File::open(log_path().with_extension("log.lock")).unwrap();
+    fs2::FileExt::try_lock_exclusive(&lock).unwrap();
+    let _scope = crate::forge_calls::scope("stalled-log");
+    let start = std::time::Instant::now();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(3));
+        drop(lock);
+    });
+    assert!(crate::command_output_with_timeout(command(), Duration::from_millis(20)).is_none());
+    assert!(start.elapsed() < Duration::from_secs(2));
+    assert_eq!(callers(), ["cli", "stalled-log"]);
+}

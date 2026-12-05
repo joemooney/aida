@@ -284,22 +284,31 @@ fn gh_pr(repo: &str, pr: u64, verb: &str, tail: &[&str]) -> Vec<String> {
     args
 }
 
-const VIEW_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+pub(crate) const FORGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 
 pub(crate) fn bounded(root: &Path, cli: &str, args: &[String]) -> Result<(bool, String), String> {
-    crate::merge_hold::run_forge_cli_stdout_bounded_with(root, cli, args, VIEW_TIMEOUT)
+    crate::merge_hold::run_forge_cli_stdout_bounded_with(root, cli, args, FORGE_TIMEOUT)
 }
 
 /// Start a full-tier CI run on PR `pr`'s current head through the `ci:full`
 /// label. `Ok(true)` when a label was edited; `Ok(false)` when the project has
 /// no GitHub forge to ask, or the head already has a run that an edit would
 /// cancel.
-pub(crate) fn request_full_ci(project_root: &Path, pr: u64) -> Result<bool, String> {
-    request_full_ci_with(project_root, pr, bounded, crate::merge_hold::run_forge_cli)
+// trace:TASK-3900 | ai:codex
+pub(crate) fn request_full_ci(
+    project_root: &Path,
+    pr: u64,
+    edit_timeout: std::time::Duration,
+) -> Result<bool, String> {
+    request_full_ci_with(project_root, pr, bounded, |root, cli, args| {
+        crate::pr_train::before_train_forge_call("write full CI label")
+            .map_err(|e| format!("{e:#}"))?;
+        crate::merge_hold::run_forge_cli_stdout_bounded_with(root, cli, args, edit_timeout)
+    })
 }
 
 /// [`request_full_ci`] with the forge CLI injected: `view` returns stdout on
-/// success, `edit` returns stderr; both return stderr on failure.
+/// success, successful `edit` output is ignored; both return stderr on failure.
 pub(crate) fn request_full_ci_with(
     project_root: &Path,
     pr: u64,

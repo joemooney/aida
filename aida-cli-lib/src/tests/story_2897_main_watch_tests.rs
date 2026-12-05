@@ -372,6 +372,23 @@ fn a_red_opens_one_episode_mails_the_advisor_once_with_evidence_without_initiati
     assert_eq!(count(dir.path(), "red_start"), 1);
 }
 
+// trace:TASK-3903 | ai:codex
+pub(crate) fn assert_scheduled_red_alert(root: &Path) {
+    let (_, forge) = red_on_green();
+    let fake = std::cell::RefCell::new(forge);
+    crate::maintenance_schedule::tick_project_registry_for_test(root, chrono::Utc::now(), &|cmd| {
+        assert_eq!(cmd, "land watch");
+        run(root, &mut fake.borrow_mut());
+        Ok(0)
+    })
+    .unwrap();
+    assert_eq!(count(root, "red_start"), 1);
+    assert_eq!(
+        fake.borrow().mail_keys(),
+        vec![format!("main-red-{}", sha(2))]
+    );
+}
+
 #[test]
 fn a_red_then_green_between_two_passes_is_still_an_episode() {
     let (dir, mut fake) = red_on_green();
@@ -1482,4 +1499,39 @@ fn task_3859_watch_propagates_gh_auth_errors_but_waits_on_transient_reads() {
         status.contains("pending") && status.contains("503"),
         "{status}"
     );
+}
+
+/// `open_episode` reports an episode only with a full red SHA, at least one
+/// failed check and no blank check name; anything else reads as none.
+// trace:STORY-2897 | ai:claude
+#[test]
+fn open_episode_refuses_a_short_sha_an_empty_failed_list_and_a_blank_name() {
+    let (dir, mut fake) = red_on_green();
+    run(dir.path(), &mut fake);
+    fake.at(5);
+    run(dir.path(), &mut fake);
+    let root = dir.path();
+    let (red, names) = open_episode_at(root).expect("open episode");
+    assert_eq!(red, sha(2));
+    assert!(names.iter().any(|n| n == BUILD), "{names:?}");
+    let good = state(root);
+    let rewrite = |edit: &dyn Fn(&mut Episode)| {
+        let mut changed = good.clone();
+        edit(changed.episode.as_mut().unwrap());
+        write_state(&root.join(".aida/land"), &changed).unwrap();
+        open_episode_at(root)
+    };
+    assert!(rewrite(&|e| e.red_sha = sha(2)[..12].to_string()).is_none());
+    assert!(rewrite(&|e| e.red_sha = "g".repeat(40)).is_none());
+    assert!(rewrite(&|e| e.failed.clear()).is_none());
+    assert!(rewrite(&|e| e.failed[0].name = "  ".into()).is_none());
+    assert!(rewrite(&|e| e.diagnostics.push(String::new())).is_none());
+    assert!(
+        rewrite(&|_| ()).is_some(),
+        "the unedited episode still reads"
+    );
+    let mut closed = good.clone();
+    closed.episode = None;
+    write_state(&root.join(".aida/land"), &closed).unwrap();
+    assert!(open_episode_at(root).is_none());
 }

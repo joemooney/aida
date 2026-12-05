@@ -1249,7 +1249,17 @@ pub(crate) fn commit_sandbox_args(
     repo_config: &Path,
     identity: &[(&'static str, std::ffi::OsString)],
 ) -> Result<Vec<std::ffi::OsString>> {
-    let args = sandbox_args(clone, main, read_allowlist, repo_config, identity);
+    let mut args = sandbox_args(clone, main, read_allowlist, repo_config, identity);
+    // The union merge driver runs from MAIN's checkout, which a read
+    // allowlist or the private /tmp would otherwise hide: bind just that
+    // trusted script read-only, after every other mount (before `--`).
+    // trace:BUG-2784 | ai:claude
+    let script = json_union_merge_script(main);
+    let at = args.len() - 1;
+    args.splice(
+        at..at,
+        ["--ro-bind-try".into(), script.clone().into(), script.into()],
+    );
     writable_clone_bind(args, clone)
 }
 
@@ -1309,6 +1319,40 @@ pub(crate) fn ensure_dir_identity(dir: &Path, pinned: (u64, u64)) -> Result<()> 
     Ok(())
 }
 
+/// Git config every sandboxed clone command forces: seat hooks and
+/// fsmonitor never run with host authority.
+// trace:TASK-2053 trace:BUG-2784 | ai:claude
+const SANDBOX_GIT_CONFIG: [(&str, &str); 2] =
+    [("core.hooksPath", "/dev/null"), ("core.fsmonitor", "false")];
+
+/// `GIT_CONFIG_COUNT` environment for [`SANDBOX_GIT_CONFIG`] plus `extra`.
+/// A later `GIT_CONFIG_COUNT` replaces an earlier one, so every caller that
+/// adds keys must come through here to keep the forced keys.
+// trace:BUG-2784 | ai:claude
+fn sandbox_git_config_env(extra: &[(&str, String)]) -> Vec<(&'static str, std::ffi::OsString)> {
+    const SLOTS: [(&str, &str); 4] = [
+        ("GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"),
+        ("GIT_CONFIG_KEY_1", "GIT_CONFIG_VALUE_1"),
+        ("GIT_CONFIG_KEY_2", "GIT_CONFIG_VALUE_2"),
+        ("GIT_CONFIG_KEY_3", "GIT_CONFIG_VALUE_3"),
+    ];
+    let pairs: Vec<(&str, String)> = SANDBOX_GIT_CONFIG
+        .iter()
+        .map(|(key, value)| (*key, value.to_string()))
+        .chain(extra.iter().cloned())
+        .collect();
+    assert!(
+        pairs.len() <= SLOTS.len(),
+        "sandbox git config slots exhausted"
+    );
+    let mut env = vec![("GIT_CONFIG_COUNT", pairs.len().to_string().into())];
+    for ((key, value), (key_name, value_name)) in pairs.into_iter().zip(SLOTS) {
+        env.push((key_name, key.into()));
+        env.push((value_name, value.into()));
+    }
+    env
+}
+
 // trace:TASK-2053 trace:TASK-2712 | ai:claude
 fn sandbox_args(
     clone: &Path,
@@ -1350,7 +1394,7 @@ fn sandbox_args(
         "--clearenv".into(),
     ]);
     let host_path = std::env::var_os("PATH").unwrap_or_else(|| "/usr/bin:/bin".into());
-    let env: [(&str, std::ffi::OsString); 16] = [
+    let env: [(&str, std::ffi::OsString); 11] = [
         ("PATH", host_path),
         ("HOME", "/nonexistent".into()),
         ("LC_ALL", "C".into()),
@@ -1361,14 +1405,15 @@ fn sandbox_args(
         ("GIT_CONFIG_GLOBAL", "/dev/null".into()),
         ("GIT_TERMINAL_PROMPT", "0".into()),
         ("GIT_OPTIONAL_LOCKS", "0".into()),
-        ("GIT_CONFIG_COUNT", "2".into()),
-        ("GIT_CONFIG_KEY_0", "core.hooksPath".into()),
-        ("GIT_CONFIG_VALUE_0", "/dev/null".into()),
-        ("GIT_CONFIG_KEY_1", "core.fsmonitor".into()),
-        ("GIT_CONFIG_VALUE_1", "false".into()),
         (ACCESSOR_ENV, "1".into()),
     ];
-    for (name, value) in env.into_iter().chain(extra_env.iter().cloned()) {
+    // trace:BUG-2784 | ai:claude
+    let forced = sandbox_git_config_env(&[]);
+    for (name, value) in env
+        .into_iter()
+        .chain(forced)
+        .chain(extra_env.iter().cloned())
+    {
         args.extend(["--setenv".into(), name.into(), value]);
     }
     args.push("--".into());
@@ -1601,6 +1646,15 @@ fn probe_run(
     run_sandboxed(clone, main, program, args, PROBE_OUTPUT_CAP)
         .map(|out| String::from_utf8_lossy(&out).into_owned())
         .map_err(|failure| failure.to_string())
+}
+
+// trace:BUG-2821 | ai:codex
+pub(crate) fn pending_commit_parent(main: &Path, seat: &Path) -> Result<String> {
+    let args = ["rev-parse".as_ref(), "--verify".as_ref(), "HEAD".as_ref()];
+    let parent = probe_run(seat, main, &args, "git").map_err(anyhow::Error::msg)?;
+    let parent = parent.trim();
+    anyhow::ensure!(is_full_oid(parent), "invalid pending commit parent");
+    Ok(parent.to_owned())
 }
 
 /// Dispatch inspection uses the same read-only sandbox even for old MCP
@@ -3397,6 +3451,49 @@ fn fetch_rework_heads(main: &Path, base: &str, branch: &str) -> Result<(String, 
     Ok((resolve(base)?, resolve(branch)?))
 }
 
+/// Environment config registering the `aida-json-union` merge driver (see
+/// `.gitattributes`) from MAIN's trusted checkout, keeping the sandbox's
+/// forced hook and fsmonitor keys. The driver writes conflict markers itself
+/// and exits 3; on any other failure (a missing or unreadable script, no
+/// python) the wrapper falls back to git's own text merge, which leaves
+/// markers on a conflict, so a failed driver never leaves a clean OURS file.
+// trace:BUG-2784 | ai:claude
+fn json_union_merge_config(main: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
+    const TEXT_MERGE: &str = "git merge-file -L ours -L base -L theirs %A %O %B";
+    let script = json_union_merge_script(main);
+    let script = script.to_string_lossy();
+    // A quote in the path would need shell escaping; text-merge instead.
+    let driver = if script.contains('\'') {
+        TEXT_MERGE.to_string()
+    } else {
+        format!(
+            "python3 -I '{script}' %O %A %B; rc=$?; \
+             case $rc in 0) exit 0;; 3) exit 1;; esac; {TEXT_MERGE}"
+        )
+    };
+    sandbox_git_config_env(&[("merge.aida-json-union.driver", driver)])
+}
+
+/// MAIN's trusted copy of the `aida-json-union` driver, never the seat's.
+// trace:BUG-2784 | ai:claude
+fn json_union_merge_script(main: &Path) -> std::path::PathBuf {
+    main.join("scripts/json-union-merge.py")
+}
+
+/// Host identity plus the union driver: the environment of every clone merge
+/// the host runs for a lane (rework preparation and publication).
+// trace:BUG-2784 | ai:claude
+fn lane_merge_env(
+    main: &Path,
+    identity: &[(&'static str, std::ffi::OsString)],
+) -> Vec<(&'static str, std::ffi::OsString)> {
+    identity
+        .iter()
+        .cloned()
+        .chain(json_union_merge_config(main))
+        .collect()
+}
+
 /// Host preparation of a rework. Clone Git runs only in AIDA's writable
 /// sandbox with the host identity; ordinary linked worktrees use host Git.
 /// Conflicts retain MERGE_HEAD and journaled paths; the lane edits files only.
@@ -3454,6 +3551,10 @@ fn prepare_rework_merge_with_base(
         ("GIT_COMMITTER_NAME", name.into()),
         ("GIT_COMMITTER_EMAIL", email.into()),
     ];
+    // Rework Git merges append-only JSON lists with the primary checkout's
+    // driver, never the seat's copy; a missing driver falls back to a text merge.
+    // trace:BUG-2784 | ai:claude
+    let merge_env = lane_merge_env(main, &identity);
     let decode = |args: &[&str], bytes: Vec<u8>| -> Result<String> {
         let text = String::from_utf8(bytes).context("rework Git returned non-UTF-8 evidence")?;
         Ok(if args.contains(&"-z") {
@@ -3466,7 +3567,7 @@ fn prepare_rework_merge_with_base(
         ensure_dir_identity(tree, pinned)?;
         if clone.is_some() {
             let os_args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
-            run_commit_sandboxed(tree, main, &os_args, &identity)
+            run_commit_sandboxed(tree, main, &os_args, &merge_env)
                 .map_err(|why| anyhow::anyhow!("rework Git failed: {why}"))
                 .and_then(|out| decode(args, out))
         } else {
@@ -3478,7 +3579,7 @@ fn prepare_rework_merge_with_base(
                 "core.fsmonitor=false",
             ])
             .args(args)
-            .envs(identity.iter().map(|(key, value)| (*key, value)))
+            .envs(merge_env.iter().map(|(key, value)| (*key, value)))
             .stdin(std::process::Stdio::null());
             match crate::command_output_with_timeout_detail(cmd, std::time::Duration::from_secs(30))
             {
@@ -3661,11 +3762,14 @@ pub(crate) fn merge_publication_head(
         ("GIT_COMMITTER_NAME", name),
         ("GIT_COMMITTER_EMAIL", email),
     ];
+    // Publication merges union append-only JSON lists like rework does.
+    // trace:BUG-2784 | ai:claude
+    let merge_env = lane_merge_env(main, &identity);
     merge_publication_head_with(
         &|args| {
             ensure_dir_identity(tree, pinned)?;
             let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
-            run_commit_sandboxed(tree, main, &args, &identity)
+            run_commit_sandboxed(tree, main, &args, &merge_env)
                 .map(|out| String::from_utf8_lossy(&out).trim().to_string())
                 .map_err(|e| anyhow::anyhow!("publication Git failed: {e}"))
         },
@@ -3728,6 +3832,8 @@ fn regenerate_repair_outputs(
         "--",
         "scripts/exec-context-legacy.json",
         "aida-cli-lib/src/tests/golden/cli_help_snapshot.txt", // trace:TASK-3803 | ai:codex
+        "scripts/store-writers.toml",                          // trace:TASK-3963 | ai:claude
+        "docs/showcase/search-data.js",                        // trace:TASK-3963 | ai:claude
         ".claude/skills",
         ".claude/commands",
         ".claude/hooks",
@@ -3856,6 +3962,8 @@ fn regenerate_repair_outputs(
         "Makefile",
         "scripts/check-exec-context.py",
         "scripts/check-template-hooks.py",
+        "scripts/check-store-writers.py", // trace:TASK-3963 | ai:claude
+        "docs/showcase/build.py",
     ]
     .iter()
     .enumerate()
@@ -4260,7 +4368,7 @@ fn prepare_rework_merge_with(
     execute: &dyn Fn(&[&str]) -> Result<String>,
     branch: &str,
     resume: bool,
-    publish: impl FnOnce(&str) -> Result<()>,
+    merge: impl FnOnce(&str) -> Result<Vec<String>>,
     fetch_heads: impl FnOnce() -> Result<(String, String)>,
 ) -> Result<Vec<String>> {
     anyhow::ensure!(
@@ -4293,23 +4401,7 @@ fn prepare_rework_merge_with(
         )?;
         return Ok(Vec::new());
     }
-    let before = execute(&["rev-parse", "HEAD"])?;
-    let files = finish_rework_merge(execute, &base)?;
-    // Only publish the host-created merge of the fetched PR head and base.
-    // Existing local lane commits retain the post-exit trailer and punt/hold
-    // gates, including when this merge reports "Already up to date".
-    // trace:BUG-2456 | ai:codex
-    if files.is_empty() && before == pr_head {
-        let tip = execute(&["rev-parse", "HEAD"])?;
-        if tip != before {
-            let parents = execute(&["show", "-s", "--format=%P", &tip])?;
-            let parents: Vec<_> = parents.split_whitespace().collect();
-            if parents == [pr_head.as_str(), base.as_str()] {
-                publish(&tip)?;
-            }
-        }
-    }
-    Ok(files)
+    merge(&base)
 }
 
 // trace:STORY-2475 | ai:codex
@@ -4422,6 +4514,13 @@ mod rework_merge_tests {
         .unwrap();
         assert!(execute(&["merge-base", "--is-ancestor", &integration, "HEAD"]).is_ok());
         assert!(execute(&["merge-base", "--is-ancestor", &main, "HEAD"]).is_err());
+        // Pickup prepares the local merge while the PR retains its fetched head.
+        // trace:TASK-3904 | ai:codex
+        assert_ne!(execute(&["rev-parse", "HEAD"]).unwrap(), before);
+        assert_eq!(
+            tests::git_ok(&fx.origin, &["rev-parse", "refs/heads/rework"]),
+            before
+        );
         assert!(fx.main.join("integration-only").exists());
         assert!(!fx.main.join("main-only").exists());
         assert!(fetch_rework_heads(&fx.main, "missing-base", "rework").is_err());
@@ -5079,90 +5178,7 @@ mod rework_merge_tests {
 
     // trace:BUG-2456 | ai:codex
     #[test]
-    fn bug_2456_publication_failure_refuses_launch_and_current_head_skips_push() {
-        for current in [false, true] {
-            let merged = std::cell::Cell::new(false);
-            let execute = |args: &[&str]| -> Result<String> {
-                match args {
-                    ["symbolic-ref", "--short", "HEAD"] => Ok("rework".into()),
-                    ["rev-parse", "-q", "--verify", "MERGE_HEAD"] => anyhow::bail!("absent"),
-                    ["rev-parse", "HEAD"] => Ok(if current || merged.get() {
-                        "prepared"
-                    } else {
-                        "old"
-                    }
-                    .into()),
-                    ["show", "-s", "--format=%P", "prepared"] => Ok("old base".into()),
-                    ["merge", "--no-edit", "--no-verify", "base"] => {
-                        merged.set(true);
-                        Ok(String::new())
-                    }
-                    _ => Ok(String::new()),
-                }
-            };
-            let result = prepare_rework_merge_with(
-                &execute,
-                "rework",
-                false,
-                |tip| {
-                    assert!(!current, "an already published head needs no push");
-                    assert_eq!(tip, "prepared");
-                    anyhow::bail!("push rejected")
-                },
-                || {
-                    Ok((
-                        "base".into(),
-                        if current { "prepared" } else { "old" }.into(),
-                    ))
-                },
-            );
-            if current {
-                assert!(result.unwrap().is_empty());
-            } else {
-                assert_eq!(result.unwrap_err().to_string(), "push rejected");
-            }
-        }
-    }
-
-    // trace:BUG-2456 | ai:codex
-    #[test]
-    fn bug_2456_only_exact_host_merge_parents_publish() {
-        for parents in ["old base", "base old", "old", "old other", "old base third"] {
-            let merged = std::cell::Cell::new(false);
-            let published = std::cell::Cell::new(false);
-            let execute = |args: &[&str]| -> Result<String> {
-                match args {
-                    ["symbolic-ref", "--short", "HEAD"] => Ok("rework".into()),
-                    ["rev-parse", "-q", "--verify", "MERGE_HEAD"] => anyhow::bail!("absent"),
-                    ["rev-parse", "HEAD"] => {
-                        Ok(if merged.get() { "prepared" } else { "old" }.into())
-                    }
-                    ["show", "-s", "--format=%P", "prepared"] => Ok(parents.into()),
-                    ["merge", "--no-edit", "--no-verify", "base"] => {
-                        merged.set(true);
-                        Ok(String::new())
-                    }
-                    _ => Ok(String::new()),
-                }
-            };
-            prepare_rework_merge_with(
-                &execute,
-                "rework",
-                false,
-                |_| {
-                    published.set(true);
-                    Ok(())
-                },
-                || Ok(("base".into(), "old".into())),
-            )
-            .unwrap();
-            assert_eq!(published.get(), parents == "old base", "{parents}");
-        }
-    }
-
-    // trace:BUG-2456 | ai:codex
-    #[test]
-    fn bug_2456_local_commits_never_publish_before_resume() {
+    fn bug_2456_resume_preserves_local_commits() {
         for base_ahead in [false, true] {
             let fx = tests::fixture();
             let g = |args: &[&str]| tests::git_ok(&fx.main, args);
@@ -5189,7 +5205,7 @@ mod rework_merge_tests {
                 &execute,
                 "rework",
                 true,
-                |_| panic!("local lane commits must retain post-exit publication gates"),
+                |base| finish_rework_merge(&execute, base),
                 || Ok((base.clone(), pr_head.clone())),
             )
             .unwrap()
@@ -5222,11 +5238,11 @@ mod rework_merge_tests {
         assert!(remote.is_empty(), "guard refusal published {remote}");
     }
 
-    // No bwrap dependency: move the real remote after fetch, then exercise
-    // the production push and prove refusal stops the launch continuation.
+    // A concurrent update to the PR must survive pickup.
+    // trace:TASK-3904 | ai:codex
     // trace:BUG-2456 | ai:codex
     #[test]
-    fn bug_2456_real_remote_race_refuses_before_vendor_launch() {
+    fn rework_pickup_refuses_a_concurrent_remote_advance() {
         let fx = tests::fixture();
         let g = |args: &[&str]| tests::git_ok(&fx.main, args);
         g(&["checkout", "-qb", "rework"]);
@@ -5235,50 +5251,27 @@ mod rework_merge_tests {
         g(&["push", "-q", "origin", "rework"]);
         g(&["checkout", "main"]);
         g(&["commit", "--allow-empty", "-qm", "main advances"]);
-        let base = g(&["rev-parse", "HEAD"]);
         g(&["push", "-q", "origin", "main"]);
         g(&["checkout", "-qb", "racer", &pr_head]);
         g(&["commit", "--allow-empty", "-qm", "concurrent PR work"]);
         let raced = g(&["rev-parse", "HEAD"]);
         g(&["checkout", "rework"]);
-        record_test_publication_lease(&fx.main, &fx.main, "rework");
-        // This fixture uses main itself as the seat. Host coordination files
-        // must not turn the otherwise clean source checkout into pending work.
-        std::fs::write(fx.main.join(".git/info/exclude"), ".aida/sessions/\n").unwrap();
-        let execute = |args: &[&str]| -> Result<String> {
-            if args == ["rev-parse", "-q", "--verify", "MERGE_HEAD"] {
-                anyhow::bail!("absent");
-            }
-            // This happens after fetch but before publication. A real push
-            // advances origin while preparation retains its fetched PR SHA.
-            if args.first() == Some(&"merge") {
+        let why = prepare_rework_merge_with_base(
+            &fx.main,
+            &fx.main,
+            "rework",
+            false,
+            3904,
+            "integration-lane",
+            None,
+            || {
                 g(&["push", "-q", "origin", "racer:refs/heads/rework"]);
-            }
-            Ok(g(args))
-        };
-        let launched = std::cell::Cell::new(false);
-        let result = (|| -> Result<()> {
-            prepare_rework_merge_with(
-                &execute,
-                "rework",
-                false,
-                |tip| publish_rework_merge(&fx.main, &fx.main, "rework", tip),
-                || {
-                    g(&["fetch", "-q", "origin"]);
-                    assert_eq!(g(&["rev-parse", "origin/rework"]), pr_head);
-                    Ok((base.clone(), pr_head.clone()))
-                },
-            )?;
-            launched.set(true);
-            Ok(())
-        })();
-        let why = result.unwrap_err().to_string();
-        assert!(
-            why.contains("could not publish prepared rework merge"),
-            "{why}"
-        );
-        assert!(why.contains("rejected"), "{why}");
-        assert!(!launched.get());
+                Ok("main".into())
+            },
+        )
+        .unwrap_err();
+        assert!(format!("{why:#}").contains("behind the PR head"), "{why:#}");
+        assert_eq!(g(&["rev-parse", "HEAD"]), pr_head);
         assert_eq!(
             tests::git_ok(&fx.origin, &["rev-parse", "refs/heads/rework"]),
             raced
@@ -5309,7 +5302,7 @@ mod rework_merge_tests {
             &execute,
             "wrong",
             false,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             no_fetch,
         )
         .unwrap_err();
@@ -5319,7 +5312,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             false,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             no_fetch,
         )
         .unwrap_err();
@@ -5331,7 +5324,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             true,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || Ok((current.clone(), current.clone())),
         )
         .unwrap()
@@ -5347,7 +5340,7 @@ mod rework_merge_tests {
                 &execute,
                 "main",
                 resume,
-                |_| panic!("must not publish"),
+                |_| panic!("must not merge"),
                 no_fetch,
             )
             .unwrap_err();
@@ -5363,7 +5356,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             false,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || Ok((before.clone(), ahead)),
         )
         .unwrap_err();
@@ -5375,7 +5368,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             false,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || anyhow::bail!("fetch refused"),
         )
         .unwrap_err();
@@ -5412,7 +5405,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             true,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || Ok((base.clone(), head.clone())),
         )
         .expect("non-conflicting main advance admits pending work");
@@ -5421,7 +5414,7 @@ mod rework_merge_tests {
                 &execute,
                 "main",
                 true,
-                |_| panic!("must not publish"),
+                |_| panic!("must not merge"),
                 || Ok((head.clone(), base.clone())),
             )
             .unwrap_err();
@@ -5438,7 +5431,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             true,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || anyhow::bail!("fetch unavailable"),
         )
         .unwrap_err();
@@ -5452,7 +5445,7 @@ mod rework_merge_tests {
             &execute,
             "main",
             true,
-            |_| panic!("must not publish"),
+            |_| panic!("must not merge"),
             || Ok((base, pr_head.clone())),
         )
         .unwrap_err();
@@ -5650,6 +5643,125 @@ mod rework_merge_tests {
             "base"
         )
         .is_err());
+    }
+
+    // Rework observation merges disjoint ratchet additions with MAIN's driver;
+    // without that trusted script the same merge stays a conflict.
+    // trace:BUG-2784 | ai:claude
+    #[test]
+    fn bug_2784_rework_git_unions_disjoint_json_list_additions() {
+        let fx = tests::fixture();
+        let g = |args: &[&str]| tests::git_ok(&fx.main, args);
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        std::fs::create_dir_all(fx.main.join("scripts")).unwrap();
+        for file in [".gitattributes", "scripts/json-union-merge.py"] {
+            std::fs::copy(repo.join(file), fx.main.join(file)).unwrap();
+        }
+        let manifest = |tests: &str| {
+            let body = format!("{{\n  \"groups\": [\n    {{\n      \"filter\": \"f\",\n      \"tests\": [\n        \"a\"{tests}\n      ]\n    }}\n  ]\n}}\n");
+            std::fs::write(fx.main.join("scripts/ratchet-set.json"), body).unwrap();
+            g(&["add", "-A"]);
+            g(&["commit", "-qm", "manifest"]);
+        };
+        manifest("");
+        g(&["checkout", "-qb", "left"]);
+        manifest(",\n        \"left\"");
+        g(&["checkout", "-qb", "right", "main"]);
+        manifest(",\n        \"right\"");
+        let observe = |main: &Path| {
+            crate::test_git::git_command()
+                .arg("-C")
+                .arg(&fx.main)
+                .envs(json_union_merge_config(main))
+                .args(["merge-tree", "--write-tree", "left", "right"])
+                .output()
+                .unwrap()
+        };
+        let merged = observe(&fx.main);
+        assert!(
+            merged.status.success(),
+            "{}",
+            String::from_utf8_lossy(&merged.stdout)
+        );
+        let tree = String::from_utf8(merged.stdout).unwrap();
+        let blob = g(&["show", &format!("{}:scripts/ratchet-set.json", tree.trim())]);
+        assert!(
+            blob.contains("\"left\"") && blob.contains("\"right\""),
+            "{blob}"
+        );
+        // A missing script, or a quoted path the wrapper cannot run, falls back
+        // to git's text merge: still a conflict, and markers keep both sides.
+        for main in [fx.main.join("missing"), fx.main.join("it's")] {
+            let failed = observe(&main);
+            assert_eq!(failed.status.code(), Some(1), "{}", main.display());
+            let out = String::from_utf8(failed.stdout).unwrap();
+            let tree = out.lines().next().unwrap();
+            let blob = g(&["show", &format!("{tree}:scripts/ratchet-set.json")]);
+            for needle in [
+                "<<<<<<< ours",
+                "=======",
+                ">>>>>>> theirs",
+                "\"left\"",
+                "\"right\"",
+            ] {
+                assert!(blob.contains(needle), "{needle} missing from {blob}");
+            }
+        }
+    }
+
+    // The commit sandbox's final environment (bwrap's last --setenv wins)
+    // keeps every forced key alongside the driver and the host identity.
+    // trace:BUG-2784 | ai:claude
+    #[test]
+    fn bug_2784_lane_merge_env_keeps_sandbox_forced_git_config() {
+        let main = Path::new("/srv/main");
+        let clone = Path::new("/srv/seat");
+        let identity = [("GIT_AUTHOR_NAME", std::ffi::OsString::from("Host"))];
+        let args = commit_sandbox_args(
+            clone,
+            main,
+            &[],
+            Path::new("/srv/config"),
+            &lane_merge_env(main, &identity),
+        )
+        .unwrap();
+        let mut env = std::collections::BTreeMap::new();
+        for w in args.windows(3).filter(|w| w[0] == "--setenv") {
+            env.insert(
+                w[1].to_string_lossy().into_owned(),
+                w[2].to_string_lossy().into_owned(),
+            );
+        }
+        let expected = [
+            ("GIT_CONFIG_COUNT", "3"),
+            ("GIT_CONFIG_KEY_0", "core.hooksPath"),
+            ("GIT_CONFIG_VALUE_0", "/dev/null"),
+            ("GIT_CONFIG_KEY_1", "core.fsmonitor"),
+            ("GIT_CONFIG_VALUE_1", "false"),
+            ("GIT_CONFIG_KEY_2", "merge.aida-json-union.driver"),
+            ("GIT_AUTHOR_NAME", "Host"),
+        ];
+        for (key, value) in expected {
+            assert_eq!(env.get(key).map(String::as_str), Some(value), "{key}");
+        }
+        assert!(env["GIT_CONFIG_VALUE_2"]
+            .starts_with("python3 -I '/srv/main/scripts/json-union-merge.py' %O %A %B;"));
+        assert!(!env.contains_key("GIT_CONFIG_KEY_3"));
+        // Any key the sandbox forces later stays forced under the merge env.
+        for (at, (key, value)) in SANDBOX_GIT_CONFIG.iter().enumerate() {
+            assert_eq!(env[&format!("GIT_CONFIG_KEY_{at}")], *key);
+            assert_eq!(env[&format!("GIT_CONFIG_VALUE_{at}")], *value);
+        }
+        // MAIN's driver stays visible read-only, even under a read allowlist.
+        let script = "/srv/main/scripts/json-union-merge.py";
+        for allowlist in [vec![], vec!["/data".to_string()]] {
+            let args = commit_sandbox_args(clone, main, &allowlist, Path::new("/c"), &[]).unwrap();
+            let bound = args
+                .windows(3)
+                .any(|w| w[0] == "--ro-bind-try" && w[1] == script && w[2] == script);
+            assert!(bound, "{args:?}");
+            assert_eq!(args.last().map(|a| a.to_str()), Some(Some("--")));
+        }
     }
 }
 
@@ -6764,6 +6876,9 @@ pub(crate) fn orphan_pins(main: &Path) -> Vec<OrphanPin> {
 mod tests;
 
 #[cfg(test)]
+pub(crate) use tests::fixture as publication_fixture;
+
+#[cfg(test)]
 #[path = "tests/task_2053_seat_clone_lifecycle_tests.rs"]
 mod lifecycle_tests;
 
@@ -6830,6 +6945,11 @@ pub(crate) mod seat_publish_tests;
 #[cfg(test)]
 #[path = "tests/bug_2705_seat_clone_leftover_tests.rs"]
 mod bug_2705_seat_clone_leftover_tests;
+
+// trace:BUG-2781 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2781_lane_salvage_tests.rs"]
+mod bug_2781_lane_salvage_tests;
 
 // trace:STORY-B6B1278890774EF993D2EBC327862470-100 | ai:claude
 #[cfg(test)]

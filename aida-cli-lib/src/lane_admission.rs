@@ -224,7 +224,7 @@ fn reserve_of(slots: u16, prefix: &str) -> Result<Option<UnixDatagram>> {
 /// Take a cold-start slot, waiting (`on_wait`) while every slot is held, and
 /// refuse below the memory floor. With `over`, a full cap or a memory
 /// shortfall is passed and named instead.
-fn admit(
+fn reserve_capacity(
     settings: &Settings,
     prefix: &str,
     memory: impl Fn() -> Result<u64>,
@@ -247,14 +247,34 @@ fn admit(
                 settings.max_concurrent_cold_starts
             ));
         }
-        if let Some(why) = memory_shortfall(settings, &memory) {
-            if !over {
-                anyhow::bail!("lane launch refused: {why}");
-            }
-            overridden.push(format!("memory floor: {why}"));
-        }
         return Ok(Admitted { slot, overridden });
     }
+}
+
+fn check_launch_memory(
+    admitted: &mut Admitted,
+    settings: &Settings,
+    memory: impl Fn() -> Result<u64>,
+    over: bool,
+) -> Result<()> {
+    if let Some(why) = memory_shortfall(settings, &memory) {
+        anyhow::ensure!(over, "lane launch refused: {why}");
+        admitted.overridden.push(format!("memory floor: {why}"));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+fn admit(
+    settings: &Settings,
+    prefix: &str,
+    memory: impl Fn() -> Result<u64>,
+    over: bool,
+    on_wait: impl FnMut(),
+) -> Result<Admitted> {
+    let mut admitted = reserve_capacity(settings, prefix, &memory, over, on_wait)?;
+    check_launch_memory(&mut admitted, settings, memory, over)?;
+    Ok(admitted)
 }
 
 #[cfg(test)]
@@ -274,6 +294,11 @@ fn wait_for_slot(
 struct Slot {
     socket: Mutex<Option<UnixDatagram>>,
     released: Condvar,
+}
+
+pub(crate) struct Reservation {
+    admitted: Admitted,
+    over: Option<HostOverride>,
 }
 
 pub(crate) struct Startup(Arc<Slot>);
@@ -330,6 +355,20 @@ impl Startup {
         spec: Option<&str>,
         over: Option<&HostOverride>,
     ) -> Result<Self> {
+        Self::start_reserved(root, spec, Self::reserve(over)?)
+    }
+
+    pub(crate) fn reserve_pickup() -> Result<Reservation> {
+        anyhow::ensure!(
+            !aida_core::db::any_store_write_lock_held(),
+            "cold-start pickup holds the store writer"
+        );
+        Self::reserve(HostOverride::from_env()?.as_ref())
+    }
+
+    // Pickup owns the socket through setup. Start the cold-start timer at
+    // the existing launch boundary. trace:BUG-2740 | ai:codex
+    fn reserve(over: Option<&HostOverride>) -> Result<Reservation> {
         #[cfg(test)]
         if let Some(mut host) = TEST_HOST.with(|h| h.borrow_mut().take()) {
             let settings = Settings {
@@ -338,7 +377,7 @@ impl Startup {
                 ..Settings::default()
             };
             let memory = host.memory_gib.clone();
-            let admitted = admit(
+            let admitted = reserve_capacity(
                 &settings,
                 &host.prefix,
                 || Ok(memory.get() * KIB_PER_GIB),
@@ -346,7 +385,10 @@ impl Startup {
                 &mut host.on_wait,
             );
             TEST_HOST.with(|h| *h.borrow_mut() = Some(host));
-            return Self::admitted(root, spec, over, admitted?);
+            return Ok(Reservation {
+                admitted: admitted?,
+                over: over.cloned(),
+            });
         }
         #[cfg(test)]
         {
@@ -358,20 +400,23 @@ impl Startup {
                 ..Settings::default()
             };
             let prefix = PREFIX.get_or_init(TestHost::prefix);
-            let admitted = admit(
+            let admitted = reserve_capacity(
                 &settings,
                 prefix,
                 || Ok(u64::MAX),
                 over.is_some(),
                 || thread::sleep(Duration::from_millis(10)),
             )?;
-            return Self::admitted(root, spec, over, admitted);
+            return Ok(Reservation {
+                admitted,
+                over: over.cloned(),
+            });
         }
         #[cfg(not(test))]
         {
             let settings = Settings::load()?;
             let mut announced = false;
-            let admitted = admit(
+            let admitted = reserve_capacity(
                 &settings,
                 SLOT_PREFIX,
                 memory_headroom,
@@ -387,16 +432,44 @@ impl Startup {
                     thread::sleep(Duration::from_secs(1));
                 },
             )?;
-            Self::admitted(root, spec, over, admitted)
+            Ok(Reservation {
+                admitted,
+                over: over.cloned(),
+            })
         }
     }
 
-    fn admitted(
+    pub(crate) fn start_reserved(
         root: &Path,
         spec: Option<&str>,
-        over: Option<&HostOverride>,
-        admitted: Admitted,
+        reservation: Reservation,
     ) -> Result<Self> {
+        let Reservation { mut admitted, over } = reservation;
+        #[cfg(not(test))]
+        check_launch_memory(
+            &mut admitted,
+            &Settings::load()?,
+            memory_headroom,
+            over.is_some(),
+        )?;
+        #[cfg(test)]
+        TEST_HOST.with(|h| {
+            let host = h.borrow();
+            let settings = Settings {
+                min_memory_headroom_gib: host.as_ref().map_or(1, |h| h.min_memory_headroom_gib),
+                ..Settings::default()
+            };
+            check_launch_memory(
+                &mut admitted,
+                &settings,
+                || {
+                    Ok(host
+                        .as_ref()
+                        .map_or(u64::MAX, |h| h.memory_gib.get() * KIB_PER_GIB))
+                },
+                over.is_some(),
+            )
+        })?;
         if let Some(over) = over {
             if admitted.overridden.is_empty() {
                 eprintln!(
@@ -534,21 +607,36 @@ fn admit_job(
     }
 }
 
+/// The admission settings for one job. A job that builds nothing (the
+/// fast gate, which runs source gates with `--no-build`) takes no host
+/// compile slot, so it never queues behind lanes that are compiling; the
+/// memory floor and `CARGO_BUILD_JOBS` still apply.
+// trace:TASK-3537 | ai:claude
+fn job_settings(mut settings: Settings, compiles: bool) -> Settings {
+    if !compiles {
+        settings.max_compile_concurrency = None;
+    }
+    settings
+}
+
 /// Admit one lane job under the host's `/etc/aida/lanes.toml`. Unset knobs
-/// admit at once, as before. Tests never contend with the host's lanes.
-// trace:TASK-3911 | ai:claude
+/// admit at once, as before. `compiles` is false for a job that builds
+/// nothing, which skips the compile-slot cap. Tests never contend with the
+/// host's lanes.
+// trace:TASK-3911 TASK-3537 | ai:claude
 pub(crate) fn admit_lane_job(
+    compiles: bool,
     stop: &std::sync::atomic::AtomicBool,
     mut on_wait: impl FnMut(&str),
 ) -> Result<Option<JobAdmission>> {
     #[cfg(test)]
     {
-        let _ = &mut on_wait;
+        let _ = (&mut on_wait, compiles);
         admit_job(&Settings::default(), "", || Ok(u64::MAX), stop, |_| {})
     }
     #[cfg(not(test))]
     {
-        let settings = Settings::load()?;
+        let settings = job_settings(Settings::load()?, compiles);
         admit_job(
             &settings,
             COMPILE_SLOT_PREFIX,
@@ -571,6 +659,53 @@ mod tests {
             max_compile_concurrency: Some(slots),
             ..Settings::default()
         }
+    }
+
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-501.AC2 | ai:codex
+    #[test]
+    fn bug_2740_store_timeout_names_the_other_process_without_a_writer_record() {
+        use std::io::{BufRead, BufReader};
+        use std::process::{Command, Stdio};
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let _timeout = crate::test_env::EnvVarGuard::set("AIDA_STORE_LOCK_TIMEOUT_SECS", "0");
+        let store = tempfile::tempdir().unwrap();
+        let path = aida_core::db::store_write_lock_path(store.path());
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mut holder = Command::new("python3")
+            .args(["-c", "import fcntl,sys; f=open(sys.argv[1],'w'); fcntl.flock(f,fcntl.LOCK_EX); print('ready',flush=True); sys.stdin.read()"])
+            .arg(path)
+            .args(["--token", "private-test-token", "API_CREDENTIAL=private-test-value"])
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut ready = String::new();
+        BufReader::new(holder.stdout.take().unwrap())
+            .read_line(&mut ready)
+            .unwrap();
+        assert_eq!(ready.trim(), "ready");
+        let error = aida_core::db::with_store_write_lock(store.path(), || Ok(())).unwrap_err();
+        let bounded =
+            aida_core::db::with_store_write_lock_bounded(store.path(), || Ok(())).unwrap_err();
+        assert_eq!(bounded.to_string(), "Busy");
+        let diagnostic = format!("{bounded:#}");
+        assert!(diagnostic.contains("holder unavailable"), "{diagnostic}");
+        assert!(
+            diagnostic.contains("operation unknown") && !diagnostic.contains("private-test"),
+            "{diagnostic}"
+        );
+        drop(holder.stdin.take());
+        assert!(holder.wait().unwrap().success());
+        let message = error.to_string();
+        assert!(
+            message.contains(&format!("holder pid={} ", holder.id())),
+            "{message}"
+        );
+        assert!(
+            message.contains("starttime=")
+                && message.contains("operation unknown")
+                && !message.contains("private-test"),
+            "{message}"
+        );
     }
 
     // AC4: with max_compile_concurrency=2 a third job waits until one ends.
@@ -688,6 +823,70 @@ mod tests {
             .is_none());
     }
 
+    // A job that builds nothing starts while every compile slot is held,
+    // and still waits on the job memory floor; a compiling job still queues.
+    // trace:TASK-3537 | ai:claude
+    #[test]
+    fn task_3537_non_compiling_job_skips_full_compile_slots() {
+        let prefix = TestHost::prefix();
+        let _held = TestHost::hold(&prefix, 0);
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let gate = admit_job(
+            &job_settings(compile_cap(1), false),
+            &prefix,
+            || Ok(u64::MAX),
+            &stop,
+            |why| panic!("the fast gate queued: {why}"),
+        )
+        .unwrap()
+        .expect("not stopped");
+        assert!(gate._slot.is_none(), "the fast gate took a compile slot");
+
+        let gib = std::cell::Cell::new(2);
+        let mut waits = Vec::new();
+        admit_job(
+            &job_settings(
+                Settings {
+                    min_job_memory_headroom_gib: Some(8),
+                    ..compile_cap(1)
+                },
+                false,
+            ),
+            &prefix,
+            || Ok(gib.get() * KIB_PER_GIB),
+            &stop,
+            |why| {
+                waits.push(why.to_string());
+                gib.set(16);
+            },
+        )
+        .unwrap()
+        .expect("not stopped");
+        assert_eq!(waits.len(), 1, "{waits:?}");
+        assert!(waits[0].contains("job floor"), "{waits:?}");
+
+        let mut compile_waits = Vec::new();
+        let compiling = admit_job(
+            &job_settings(compile_cap(1), true),
+            &prefix,
+            || Ok(u64::MAX),
+            &stop,
+            |why| {
+                compile_waits.push(why.to_string());
+                stop.store(true, std::sync::atomic::Ordering::Relaxed);
+            },
+        )
+        .unwrap();
+        assert!(
+            compiling.is_none(),
+            "a compiling job started on a full host"
+        );
+        assert!(
+            compile_waits[0].contains("all 1 host compile slots"),
+            "{compile_waits:?}"
+        );
+    }
+
     #[test]
     fn bug_2682_queues_until_first_build_releases_slot() {
         let settings = Settings {
@@ -732,6 +931,30 @@ mod tests {
             thread::sleep(Duration::from_millis(1));
         })
         .unwrap();
+    }
+
+    #[test]
+    fn bug_2740_memory_can_fall_after_reserving_a_slot() {
+        let prefix = TestHost::prefix();
+        let memory = std::rc::Rc::new(std::cell::Cell::new(8));
+        TEST_HOST.with(|h| {
+            *h.borrow_mut() = Some(TestHost {
+                max_concurrent_cold_starts: 1,
+                min_memory_headroom_gib: 4,
+                prefix: prefix.clone(),
+                memory_gib: memory.clone(),
+                on_wait: Box::new(|| panic!("second slot wait")),
+            })
+        });
+        let reservation = Startup::reserve(None).unwrap();
+        memory.set(1);
+        let root = tempfile::tempdir().unwrap();
+        let error = Startup::start_reserved(root.path(), Some("BUG-2740"), reservation)
+            .err()
+            .expect("launch below floor");
+        assert!(error.to_string().contains("below the 4 GiB floor"));
+        let _returned = TestHost::hold(&prefix, 0);
+        TEST_HOST.with(|h| h.borrow_mut().take());
     }
 
     #[test]
