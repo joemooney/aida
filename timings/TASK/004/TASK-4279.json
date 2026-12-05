@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4279",
+  "publishes": [
+    {
+      "at": "2026-12-05T23:02:22.657912753Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T20:30:57.365224735Z",
+      "spec": "TASK-4279",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "39 changes are open and the limit is 10; TASK-4279 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T23:02:15.196587192Z",
+      "spec": "TASK-4279",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "002b885e5bde9c4328743a89f3406a0cd12be255",
+        "pr": 5198,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
