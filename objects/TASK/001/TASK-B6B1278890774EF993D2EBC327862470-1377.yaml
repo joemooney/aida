@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F3) approval-time drain classification also resolves the <id>-work branch (brief.rs:413-417), not only refs/remotes/origin/<id>. Test.
   - AC2: (F4) open_change_by_number does not miss PRs beyond gh pr list's 30-item default (paginate or query by number). Test.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-05T06:44:31.754428304Z
+modified_at: 2026-12-05T06:46:34.946238587Z
 req_type: Task
 tags:
 - gate
@@ -400,6 +400,13 @@ comments:
   modified_at: 2026-12-05T06:40:49.939261416Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a244f5-64fd-70a3-b404-23033d371458
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-05T06:47:42.589881861Z
+  modified_at: 2026-12-05T06:47:42.589881861Z
+  session_id: 01a244e86f0e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20f51-7677-76d3-abd7-b2dbe412ee30
   author: joe
@@ -588,6 +595,15 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a244f5-64fd-70a3-b404-22ff3d7605c6
+  author: aida-orchestrator
+  timestamp: 2026-12-05T06:47:42.589879225Z
+  session_id: 01a244e86f0e
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 deferred: true
 deferred_at: 2026-12-05T06:44:31.754428304Z
 deferred_until: manual:joe
@@ -600,3 +616,16 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 8a4c9ba4ba5
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep for completing TASK-3886 (TASK-b6b1278890774ef993d2ebc327862470-1377). Reviewed all 11 files in landed tree 97c831927365479e3cd2a35ff0f1684bbced8346 against pinned main and merge base 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. Original PR head 6196c93d546f1ddb3360986ed383f69cd893bb98.
+    AC1: verified by `cargo test -p aida-cli-lib task_3886_approval_preview_resolves_remote_work_branch` (FULL lib-0 JUnit). The approval CLI uses the shared show_label classifier. A sole origin/task-42-work ref with a docs-only change yields the drain preview and a conflicting local tip retains supervision. The classifier already resolves the suffixed ref on pinned main.
+    AC2: verified by `cargo test -p aida-cli-lib task_3886_open_change_by_number_finds_pr_past_first_page` (FULL lib-0 JUnit). Pinned main searches only the first 30 open list rows in the fixture. The landed code queries PR 31 by number and checks its branch, base and URL.
+    FULL CI build and all seven shards passed on this head (https://github.com/joemooney/aida/actions/runs/47484914083). The contracts shard passed the fork and failed-read cases. The merge-hold status was pending. No local build or tests were run.
+    Request changes for missing mutation coverage at the new branch-identity gate. Also found two terminal rerun regressions: a merged PR can target a newer lease on a reused branch, and a merged fork PR cannot reach sync-only recovery. Both acceptance criteria pass within their stated scope.
+  recovery_hint: address the review findings, move TASK-3886 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T06:46:34.946238587Z
