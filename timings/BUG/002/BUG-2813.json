@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2813",
+  "publishes": [
+    {
+      "at": "2026-12-05T15:19:50.695036795Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-02T12:46:58.513625104Z",
+      "spec": "BUG-2813",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "35 changes are open and the limit is 10; BUG-2813 is started anyway (--over-wip)",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T15:19:50.525944609Z",
+      "spec": "BUG-2813",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "c3f6283106220014ce46c47e55e0b0f982057c36",
+        "pr": 5104,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
