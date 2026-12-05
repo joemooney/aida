@@ -15,12 +15,12 @@ description: |
   - AC2: an Operator (interactive human) completion of the same spec succeeds and records the override with the unchecked criteria in history.
 
   Size <=300 changed lines. Vendor: codex.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:25:49.302505684Z
-modified_at: 2026-12-05T08:18:11.457441538Z
+modified_at: 2026-12-05T08:21:16.536159174Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2fe20015
@@ -222,6 +222,13 @@ history:
   session_id: 01a2453be166
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2454b-0e78-7aa0-a140-edb6cfd698c7
+  author: aida-session-start
+  timestamp: 2026-12-05T08:21:16.536155545Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
