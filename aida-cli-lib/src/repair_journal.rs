@@ -1522,6 +1522,19 @@ mod tests {
         }
     }
 
+    // Child half of the GIT_DIR check: a no-op unless the parent set the root.
+    // trace:TASK-3895 | ai:claude
+    #[test]
+    fn task_3895_knob_read_child() {
+        let env = aida_core::exec_context::Environment::capture();
+        let Some(root) = env.get("AIDA_TASK_3895_ROOT") else {
+            return;
+        };
+        let body = crate::trusted_config::read_origin_default_config(Path::new(root));
+        assert!(body.unwrap().contains("mandate_dead_sweep = true"));
+        println!("knob-read-ok");
+    }
+
     // Knob off keeps the operator refusal byte-identical; GIT_DIR cannot
     // redirect the knob read; the mandate path releases only a CLOSED PR
     // whose owner is proven dead and whose tree no process uses, records the
@@ -1576,10 +1589,22 @@ mod tests {
         git(main, &["update-ref", tracking, "HEAD"]);
         let foreign = tempfile::tempdir().unwrap();
         git(foreign.path(), &["init", "-qb", "main"]);
-        env.set_key("GIT_DIR", foreign.path().join(".git"));
-        let knob = crate::trusted_config::read_origin_default_config(main);
-        env.unset_key("GIT_DIR");
-        assert!(knob.unwrap().contains("mandate_dead_sweep = true"));
+        // GIT_DIR names a foreign repo only in a child, so no parallel test sees it.
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "repair_journal::tests::task_3895_knob_read_child",
+            ])
+            .args(["--nocapture", "--test-threads=1"])
+            .env("GIT_DIR", foreign.path().join(".git"))
+            .env("AIDA_TASK_3895_ROOT", main)
+            .output()
+            .unwrap();
+        let out = String::from_utf8_lossy(&child.stdout);
+        assert!(
+            child.status.success() && out.contains("knob-read-ok"),
+            "{out}"
+        );
         let auth = authorize(main, refusal()).unwrap().unwrap();
         assert_eq!(auth.mandate, active.id);
         env.set_key(seat::GRANT_ENV, "missing-grant");

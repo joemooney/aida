@@ -98,31 +98,15 @@ pub fn read_trusted_config_toml(project_root: &Path) -> Option<String> {
 }
 
 /// Read authority-bearing config only from the pinned origin default ref of
-/// `project_root` itself. Inherited Git repository, object, namespace and
-/// config overrides are scrubbed from every read, so the caller's environment
-/// cannot select another repository. Fails closed (`None`).
+/// `project_root` itself. Every inherited `GIT_*` variable (repository,
+/// work tree, index, object, alternates, namespace, common dir, ceiling and
+/// all `GIT_CONFIG*` overrides) is scrubbed from each read, so the caller's
+/// environment cannot select another repository. Fails closed (`None`).
 // trace:TASK-3895 | ai:claude
 pub(crate) fn read_origin_default_config(project_root: &Path) -> Option<String> {
     let git = |args: &[&str]| -> Option<String> {
         let mut cmd = Command::new("git");
-        for (key, _) in std::env::vars_os() {
-            if key.to_str().is_some_and(|k| k.starts_with("GIT_CONFIG")) {
-                cmd.env_remove(&key);
-            }
-        }
-        for key in [
-            "GIT_DIR",
-            "GIT_WORK_TREE",
-            "GIT_INDEX_FILE",
-            "GIT_OBJECT_DIRECTORY",
-            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-            "GIT_NAMESPACE",
-            "GIT_COMMON_DIR",
-            "GIT_CEILING_DIRECTORIES",
-            "GIT_REPLACE_REF_BASE",
-        ] {
-            cmd.env_remove(key);
-        }
+        crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
         cmd.arg("--no-replace-objects").arg("-C").arg(project_root);
         cmd.args(args);
         let out = scoped_output(cmd)?;
