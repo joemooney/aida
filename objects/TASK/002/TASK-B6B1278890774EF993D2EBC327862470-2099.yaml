@@ -8,10 +8,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:45.251968934Z
-modified_at: 2026-12-05T22:09:02.652745687Z
+modified_at: 2026-12-05T22:13:25.362156684Z
 req_type: Task
 tags:
 - memory-to-substrate
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2483f-7561-7fb0-9651-4558f804c7d8
+  created_at: 2026-12-05T22:13:25.362142285Z
+  created_by: dirtlab
 comments:
 - id: 01a24831-e4d9-7540-b08c-fb947e02f48b
   author: dirtlab
@@ -75,6 +81,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24845-3c77-7633-a913-b94b2992bcea
+  author: dirtlab
+  timestamp: 2026-12-05T22:13:46.743333516Z
+  changes: []
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
