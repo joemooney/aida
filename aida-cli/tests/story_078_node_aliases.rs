@@ -262,6 +262,70 @@ fn node_alias_set_resolve_display_and_rename() {
 
     // Persistence: the stored object never carries a label.
     assert_eq!(fs::read_to_string(&object_path).unwrap(), object_before);
+
+    // trace:TASK-HOME-2077 | ai:codex
+    let added = f.ok(&[
+        "--format",
+        "toon",
+        "add",
+        "--type",
+        "task",
+        "--title",
+        "Aliased task",
+    ]);
+    let task = f.show_json(&["TASK-DESK-001"]);
+    assert_eq!(task["display_id"], "TASK-DESK-001");
+    let task_id = task["spec_id"].as_str().unwrap();
+    let confirmation = format!("Added: {task_id} - Aliased task");
+    assert!(added.lines().any(|line| line == confirmation), "{added}");
+    for status in ["approved", "rejected"] {
+        let row = format!("aida edit {task_id} --status {status},{status}");
+        assert!(
+            added.lines().any(|line| line.trim_start() == row),
+            "{added}"
+        );
+    }
+
+    // trace:TASK-3729 | ai:codex — change display width after minting the ID.
+    let config = f.root.join(".aida/config.toml");
+    let settings = fs::read_to_string(&config).unwrap();
+    fs::write(config, settings + "\n[ids]\nnode_seq_width = 5\n").unwrap();
+    let padded = format!("BUG-{node}-00001").to_ascii_uppercase();
+    for (args, id) in [
+        (&["BUG-DESK-001"][..], "BUG-DESK-00001"),
+        (&["BUG-DESK-001", "--canonical-ids"][..], padded.as_str()),
+    ] {
+        let json = f.show_json(args);
+        assert_eq!(json["display_id"], id);
+        let steps = json["next"].as_array().unwrap();
+        let targets: Vec<_> = steps
+            .iter()
+            .map(|step| step["cmd"].as_str().unwrap().split_whitespace().nth(2))
+            .collect();
+        assert_eq!(targets, [Some(padded.as_str()); 2]);
+    }
+    let mut literal = aida_core::Requirement::new("Literal".into(), String::new());
+    literal.req_type = aida_core::RequirementType::Bug;
+    literal.spec_id = Some("BUG-DESK-00001".into());
+    let path = f.store.join("objects/BUG/000/BUG-DESK-00001.yaml");
+    fs::write(path, serde_json::to_vec(&literal).unwrap()).unwrap();
+    assert_eq!(f.show_json(&["BUG-DESK-00001"])["title"], "Literal");
+    let json = f.show_json(&[&padded]);
+    assert_eq!(json["display_id"], "BUG-DESK-00001");
+    let toon = f.ok(&["show", &padded, "--format", "toon", "--no-git"]);
+    // trace:TASK-HOME-2077 | ai:codex
+    assert!(
+        toon.lines().any(|line| line == "id: BUG-DESK-00001"),
+        "{toon}"
+    );
+    for step in json["next"].as_array().unwrap() {
+        let cmd = step["cmd"].as_str().unwrap();
+        assert!(toon.contains(cmd) && cmd.split_whitespace().nth(2) == Some(&padded));
+    }
+    let reject = json["next"][1]["cmd"].as_str().unwrap();
+    f.ok(&reject.split_whitespace().skip(1).collect::<Vec<_>>());
+    assert_eq!(f.show_json(&[&padded])["stored_status"], "Rejected");
+    assert_eq!(f.show_json(&["BUG-DESK-00001"])["stored_status"], "Draft");
 }
 
 /// A running `aida mcp-serve`, driven one JSON-RPC request at a time.
@@ -603,9 +667,10 @@ fn node_alias_spec_scope_commands_act_on_the_canonical_id() {
     f.ok(&["node", "alias", "set", "HOME"]);
 
     // `aida add` confirms with the display form; --canonical-ids keeps it raw.
-    let added = f.ok(&["add", "--title", "second story", "--type", "story"]);
+    let added = f.ok(&["add", "--title=second", "--type=story", "--format=human"]);
     assert!(added.starts_with("Added: STORY-HOME-002 - "), "{added}");
     let raw = f.ok(&[
+        "--format=human",
         "--canonical-ids",
         "add",
         "--title",

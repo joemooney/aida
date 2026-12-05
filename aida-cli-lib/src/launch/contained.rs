@@ -916,6 +916,7 @@ pub(crate) struct PreparedLaunch {
     command: Command,
     profile: WriteProfile,
     _state: tempfile::TempDir,
+    pub(crate) vendor_home: Option<PathBuf>,
     policy_sha: String,
     reader: File,
     writer: File,
@@ -1631,6 +1632,7 @@ impl PreparedLaunch {
         prepared.mutation = mutation;
         prepared.credentials = credentials;
         prepared.chatgpt_deadline = codex_deadline;
+        prepared.vendor_home = Some(private_home.clone());
         prepared.outer_only =
             runtime_policy.map(|_| (vendor.key, private_home, original[1].clone()));
         prepared.io = io;
@@ -2114,6 +2116,7 @@ impl PreparedLaunch {
             command,
             profile,
             _state: state,
+            vendor_home: None,
             policy_sha: sha,
             reader,
             writer,

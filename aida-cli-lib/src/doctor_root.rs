@@ -901,6 +901,12 @@ pub(crate) fn collect_doctor_findings_at(
         }
     };
 
+    if filter.as_deref().is_none_or(|c| c == "no-work-produced") {
+        for finding in crate::lane_result::recent_no_work(project_root, now)? {
+            push(finding);
+        }
+    }
+
     // trace:STORY-2630 | ai:codex
     if filter
         .as_deref()
@@ -909,6 +915,12 @@ pub(crate) fn collect_doctor_findings_at(
         for finding in crate::codegraph::scan(project_root) {
             push(finding);
         }
+    }
+
+    // Active agent usage limits, also shown by `aida status --verbose`.
+    // trace:STORY-3134 | ai:claude
+    for finding in crate::vendor_outage::doctor_findings(project_root) {
+        push(finding);
     }
 
     // A parent edge is canonical; parent:* tags are a denormalized query aid.
@@ -1608,8 +1620,15 @@ pub(crate) fn which_binary(binary: &str) -> Option<std::path::PathBuf> {
 /// the normalizer) is structurally impossible now.
 // trace:BUG-1554 | ai:claude
 pub(crate) static DOCTOR_CATEGORY_ALIASES: &[(&[&str], &str)] = &[
+    // trace:TASK-3978 | ai:codex
+    (&["no-work-produced"], "no-work-produced"),
     // trace:BUG-2490 | ai:codex
     (&["store-objects"], "store-objects"),
+    // trace:STORY-3134 | ai:claude
+    (
+        &["vendor-outage", "vendor-outages", "usage-limit"],
+        "vendor-outage",
+    ),
     (
         &["merge-hold", "merge-hold-integrity"],
         "merge-hold-integrity",
@@ -1833,6 +1852,7 @@ pub(crate) static DOCTOR_CATEGORY_ALIASES: &[(&[&str], &str)] = &[
         &["performance", "perf", "latency", "budgets"],
         "performance",
     ),
+    (&["uncommitted-scaffold"], "uncommitted-scaffold"),
     // TASK-1124: deployed vendor prompts/skills (project .claude/.codex +
     // ~/.codex/prompts) drifted from the binary's embedded source templates
     // — rule-delivery-rot. trace:TASK-1124 | ai:claude
