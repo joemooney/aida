@@ -5,6 +5,10 @@
     {
       "at": "2026-12-05T14:30:23.512877228Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-05T14:30:25.139239894Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
@@ -70,6 +74,16 @@
     },
     {
       "ts": "2026-12-05T14:30:19.469645308Z",
+      "spec": "SPIKE-716",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "094a41507f831c9167998adf88f73565f6e5fd6c",
+        "pr": 5177,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-05T14:30:24.559213670Z",
       "spec": "SPIKE-716",
       "kind": {
         "event": "SpecCompleted",
