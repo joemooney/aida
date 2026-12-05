@@ -3,15 +3,25 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-589
 agreed_id: BUG-2832
 title: 'Lane launcher: each lane gets its own process group/session'
 description: 'Observed 2026-12-05: three lanes launched over one ssh call (nohup … &) shared a process group, so killing one lane''s group also killed SPIKE-716 and TASK-3104 mid-run. Seats now follow a memory rule (one ssh per lane). AC1: lane-run (the tracked scripts/lane-run.sh and queue work''s lane spawn) starts each lane in its own session/process group (setsid), so a group kill of one lane can''t reach a sibling. AC2: a test spawns two lanes from one parent shell and proves that killing one group leaves the other running.'
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-05T18:34:42.204846293Z
+modified_at: 2026-12-05T18:39:26.216805296Z
 req_type: Bug
 tags:
 - memory-to-substrate
+history:
+- id: 01a24781-0008-7300-8e13-6d3d807bfe66
+  author: joe
+  timestamp: 2026-12-05T18:39:26.216802095Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
