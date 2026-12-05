@@ -19,11 +19,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T12:37:50.034397481Z
+modified_at: 2026-12-05T13:19:49.148358869Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:028c00aa
+- deferred-comment:finding-hash:61bf6e85
+- deferred-comment:finding-hash:86966936
 - deferred-comment:finding-hash:a873b8f4
+- deferred-comment:finding-hash:d1b00126
 - deferred-comment:finding-hash:f180b15c
 relationships:
 - rel_type: Child
@@ -291,6 +294,42 @@ comments:
   created_at: 2026-12-05T12:37:50.034394322Z
   modified_at: 2026-12-05T12:37:50.034394322Z
   session_id: 01a24604f9f5
+- id: 01a2465b-6f72-7e21-b8ed-fd0b8ed6da89
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:61bf6e85
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2090
+    Reviewed sha: de6dc49115c3eb874d67e19d11ee0739c9265d14
+
+    Deferred follow-up (already filed as f180b15c on TASK-4268). A head lacking a publication receipt or reviewer-end entry reports age unknown on every run, even just after a push. Keep the advisor-required diagnostic and consider a second authoritative forge push-time source.
+  created_at: 2026-12-05T13:18:47.154750159Z
+  modified_at: 2026-12-05T13:18:47.154750159Z
+  session_id: 01a246566000
+- id: 01a2465b-ee5c-7593-94a8-0a88510c7fb9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:86966936
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2090
+    Reviewed sha: de6dc49115c3eb874d67e19d11ee0739c9265d14
+
+    Deferred follow-up (already filed as a873b8f4 on TASK-4268). A brief ownership writer lock makes the cached journal read fail for the scan, and a successful read holds the shared lock until the scan ends. Consider bounding retries and the duration of the shared snapshot. The separate blocking finding covers a known-live marker with a retained pending batch.
+  created_at: 2026-12-05T13:19:19.644040860Z
+  modified_at: 2026-12-05T13:19:19.644040860Z
+  session_id: 01a246566000
+- id: 01a2465c-619c-7b42-919b-d6468bd1f817
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d1b00126
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2090
+    Reviewed sha: de6dc49115c3eb874d67e19d11ee0739c9265d14
+
+    Deferred follow-up (already filed as 028c00aa on TASK-4268). Add reporting fixtures for ordinary exact-head live-marker suppression and an older-SHA verdict alongside an uncovered current head. The fixture currently removes the verdict before exercising the uncovered path. Handle rework coverage in the blocking AC1 finding before deciding which remaining rework cases to test.
+  created_at: 2026-12-05T13:19:49.148354727Z
+  modified_at: 2026-12-05T13:19:49.148354727Z
+  session_id: 01a246566000
 history:
 - id: 01a24464-73f9-7f60-9a92-b3bc867f5886
   author: joe
