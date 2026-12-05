@@ -8,8 +8,32 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T06:34:22.279262216Z
-modified_at: 2026-12-03T06:59:34.215918504Z
+modified_at: 2026-12-05T06:13:52.686258141Z
 req_type: Bug
+comments:
+- id: 01a244d6-e595-74c0-8ff9-3c910e9b9a8d
+  author: joe
+  content: |
+    RECURRENCE 2026-12-04 21:54:07 MST (04:54:07Z), found by the integration seat at 23:13 MST and restored at 23:16.
+
+    The primary checkout /home/joe/ai/aida (on main, 4bd4ad780c1) again lost every non-dot ROOT file. Nineteen tracked files showed ` D`: AGENTS.md, CHANGELOG.md, CLAUDE.md, CONTRIBUTING.md, Cargo.lock, Cargo.toml, Dockerfile, LICENSE, Makefile, OVERVIEW.md, README.md, REVIEW.md, aida_distributed_architecture_spec.docx, default_requirements.yaml, patch_events.sh, pnpm-lock.yaml, pnpm-workspace.yaml, requirements.yaml.backup, sample_project.yaml.
+    - Directories and dot-files were untouched.
+    - The root directory mtime is 2026-12-04 21:54:07.911 MST.
+    - .git/index was NOT touched (mtime 12:00:01), so this was a filesystem delete, not a git operation that rewrote the index.
+
+    Correlation with killed cron jobs (both incidents):
+    - 12-02 incident, deletion at 06:27:28Z: night-shift was killed at its 120s timeout at 06:27:20Z, and session-hygiene was killed at 300s at 06:24:54Z.
+    - Tonight, deletion at 04:54:07Z: session-hygiene was killed at its 300s timeout at 04:54:12Z (trip 04:45:07Z). dev-autopromote then failed with `exit 1` at 04:56:51Z, consistent with Cargo.toml missing.
+    - Both times, a session-hygiene / night-shift run was mid-flight and over budget. Suspect a worktree-gc or reap step in those jobs that resolves a "worktree" path to the primary root (for example an empty or relative path, or a seat whose recorded worktree_path is the primary) and removes its regular files before the kill. Note that reap_quiet's `initially_missing` filter skips empty paths, but `gone_tree_releaser` and `reap_one` teardown do not obviously guard against path == project_root.
+    - Other activity at that time: an integration-track codex lane (TASK-HOME-2090) was launched from the primary at 21:50 MST via scripts/lane-run.sh (store pull in progress).
+
+    Restore: `git ls-files --deleted -z | xargs -0 git checkout HEAD --`. Tracked status is clean afterwards. The list was saved by the integration seat.
+
+    Suggested guard (fail closed): any removal path in session-hygiene, reap or worktree gc refuses when the target canonicalizes to the project root, or to an ancestor of it, and emits an event naming the caller.
+  created_at: 2026-12-05T06:13:52.686258141Z
+  modified_at: 2026-12-05T06:13:52.686258141Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23ab3-88c7-7a80-bdc2-2bd5aa4d11ec
   author: joe
