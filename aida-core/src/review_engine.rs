@@ -214,7 +214,7 @@ impl ExcludedFile {
     /// reading as a pass. Policy exclusions (generated, lockfile, substrate,
     /// secret, user pattern, pure deletion) need no review.
     // trace:BUG-2793 | ai:claude
-    // trace:BUG-2832 | ai:codex
+    // trace:TASK-3668 | ai:codex
     pub fn is_unreviewed(&self) -> bool {
         let reason = self.reason.split(": ").next().unwrap_or_default();
         self.reason.starts_with("oversize: ")

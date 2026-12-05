@@ -418,6 +418,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             None => detect_trace(path),
         },
     );
+    // trace:TASK-3668 | ai:codex
     let mut reviewed_link = false;
     if let (Some(base), Some(head)) = (base, head) {
         let renames: BTreeMap<_, _> = raw_entries
@@ -440,11 +441,13 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             };
             let new = link_endpoint(&project_root, head, &f.path, symlink)?;
             reviewed_link |= symlink;
-            f.reason = if symlink {
-                format!("non_regular:symlink: {old} → {new}")
+            let detail = if symlink {
+                format!("{old} → {new}")
             } else {
                 format!("submodule pointer {old}..{new}. Review this range in the submodule")
             };
+            f.reason.push_str(": ");
+            f.reason.push_str(&detail);
         }
     }
     // trace:TASK-3953 BUG-2793 | ai:claude
@@ -2152,6 +2155,8 @@ fn unreviewed_reason(reason: &str) -> String {
         format!("too large to review in one batch ({size})")
     } else if reason == "binary_file" {
         "binary file".to_owned()
+    } else if let Some(detail) = reason.strip_prefix("non_regular:gitlink: ") {
+        detail.to_owned()
     } else if let Some(kind) = reason.strip_prefix("non_regular:") {
         format!("not a regular file ({kind})")
     } else {
@@ -2318,6 +2323,7 @@ fn collect_git_diff_entries(
     Ok(entries)
 }
 
+// trace:TASK-3668 | ai:codex
 fn link_endpoint(root: &Path, rev: &str, path: &str, symlink: bool) -> Result<String> {
     let mut object = std::ffi::OsString::from(format!("{rev}:"));
     object.push(path_arg(path));
@@ -5378,6 +5384,54 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         let reason = "NOT REVIEWED: big.rs: one or more review windows lacked reviewed coverage";
         let note = &inv["toolExecutionNotifications"][0]["message"];
         assert_eq!(note["text"], reason);
+
+        // trace:TASK-3668 | ai:codex
+        let link = root.join("link");
+        let old_oid = "1".repeat(base.len());
+        let new_oid = "2".repeat(base.len());
+        let stage_link = |target: &str, oid: &str| {
+            std::os::unix::fs::symlink(target, &link).unwrap();
+            git_text(&root, &["add", "--", "link"]).unwrap();
+            let gitlink = format!("160000,{oid},sub");
+            git_text(&root, &["update-index", "--add", "--cacheinfo", &gitlink]).unwrap();
+            crate::test_git::commit_fixture(&root)
+        };
+        let link_base = stage_link("old\ntarget", &old_oid);
+        std::fs::remove_file(&link).unwrap();
+        stage_link("new-target", &new_oid);
+        let review_link = |path: &str| {
+            let result = handle_review_prepare(
+                &ReviewPrepareArgs {
+                    from: Some(link_base.clone()),
+                    path: vec![path.into()],
+                    write: Some("links.json".into()),
+                    run_review: true,
+                    ..Default::default()
+                },
+                &store,
+            );
+            let report: ReviewPreparationBundle =
+                serde_json::from_str(&read("links.json")).unwrap();
+            (result, report)
+        };
+        let (result, report) = review_link("link");
+        result.unwrap();
+        assert!(report.coverage_verification.unwrap().passed);
+        let row = &report.inventory.excluded_files[0];
+        assert!(!row.is_unreviewed());
+        assert_eq!(
+            row.reason,
+            r#"non_regular:symlink: "old\ntarget" → new-target"#
+        );
+
+        let (result, report) = review_link("sub");
+        let err = result.unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 6);
+        assert!(err.to_string().contains(&format!(
+            "sub: submodule pointer {old_oid}..{new_oid}. Review this range in the submodule"
+        )));
+        assert!(!report.coverage_verification.unwrap().passed);
+        assert!(report.inventory.unreviewed_files[0].is_unreviewed());
     }
 
     #[test]
