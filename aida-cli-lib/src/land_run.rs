@@ -1328,6 +1328,13 @@ fn refresh_landing_mode(root: &Path, limits: &mut Limits) -> Result<(), String> 
     Ok(())
 }
 
+fn wait_inventory(root: &Path) -> Option<Vec<Pr>> {
+    super::live_pass(root)
+        .inspect_err(|err| eprintln!("aida land run: supervision paused: {err:#}"))
+        .ok()
+        .map(|pass| pass.changes)
+}
+
 /// `aida land run`.
 pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> {
     use fs2::FileExt as _;
@@ -1389,7 +1396,7 @@ pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> 
         noted: Vec::new(),
         root: root.clone(),
     };
-    let mut last: Vec<Pr> = Vec::new();
+    let mut last = None;
     // A record of children that could not be written. The children are
     // running, so the run goes on, and nothing more is launched until the
     // record is on disk: a pass reading the older one would start a second
@@ -1460,7 +1467,7 @@ pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> 
                 for note in &notes {
                     println!("  {note}");
                 }
-                last = pass.changes;
+                last = Some(pass.changes);
             }
             // A pass that could not run loses nothing: the next derives
             // everything again.
@@ -1488,6 +1495,13 @@ pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> 
         }
         std::thread::sleep(std::time::Duration::from_secs(15));
         acts.reap();
+        if read_at.elapsed() >= refresh {
+            read_at = std::time::Instant::now();
+            last = wait_inventory(&root);
+        }
+        let Some(changes) = last.as_deref() else {
+            continue;
+        };
         // An error here is reported and the wait goes on: leaving now
         // would abandon the children this run started.
         let read = match unsaved.take() {
@@ -1501,18 +1515,9 @@ pub(super) fn run(start: &Path, args: &super::land_args::RunArgs) -> Result<()> 
                 continue;
             }
         };
-        if read_at.elapsed() >= refresh {
-            read_at = std::time::Instant::now();
-            match super::live_pass(&root) {
-                Ok(pass) => last = pass.changes,
-                Err(error) => eprintln!(
-                    "aida land run: the open changes could not be read while waiting; the last list is used: {error:#}"
-                ),
-            }
-        }
-        let mut notes = book.settle(&last, &alive, &log_tail);
+        let mut notes = book.settle(changes, &alive, &log_tail);
         notes.extend(supervise(
-            &last,
+            changes,
             &mut book,
             &limits,
             Utc::now(),

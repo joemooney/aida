@@ -76,20 +76,16 @@ fn output(root: &Path, program: &str, args: &[&str]) -> Result<Vec<u8>> {
     command.current_dir(root).args(args).stdin(Stdio::null());
     clear_routing(&mut command);
     // trace:TASK-3854 | ai:codex
-    let cap = std::time::Duration::from_secs(30);
-    let timeout = crate::forge_lookup::forge_lookup_deadline()
-        .map(|deadline| {
-            deadline
-                .saturating_duration_since(std::time::Instant::now())
-                .min(cap)
-        })
-        .unwrap_or(cap);
-    anyhow::ensure!(
-        !timeout.is_zero(),
-        "review-watch {program} deadline expired"
-    );
-    let out = crate::command_output_with_timeout(command, timeout)
-        .with_context(|| format!("review-watch {program} probe failed or exceeded {timeout:?}"))?;
+    use crate::bounded_process::{command_output_with_timeout_detail, BoundedCommandOutput};
+    let timeout = crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(30))?;
+    let out = match command_output_with_timeout_detail(command, timeout) {
+        BoundedCommandOutput::Completed(out) => out,
+        BoundedCommandOutput::TimedOut => {
+            return Err(std::io::Error::from(std::io::ErrorKind::TimedOut))
+                .with_context(|| format!("review-watch {program} probe exceeded {timeout:?}"));
+        }
+        BoundedCommandOutput::SpawnFailed => anyhow::bail!("could not spawn {program}"),
+    };
     anyhow::ensure!(
         out.status.success(),
         "review-watch {program} probe failed ({})",
@@ -300,7 +296,7 @@ impl Repository {
     }
     pub fn discover(&self, root: &Path) -> Result<Vec<Change>> {
         let (changes, cut) = self.discover_with(root, |change, _| Ok(change))?;
-        anyhow::ensure!(!cut, "forge discovery ran out of time");
+        anyhow::ensure!(!cut, "forge discovery is incomplete; no reviews dispatched");
         Ok(changes)
     }
 
@@ -323,7 +319,13 @@ impl Repository {
             let value = match self.json(root, None, page) {
                 Ok(value) => value,
                 Err(err)
-                    if deadline.is_some() && err.is::<crate::forge::OpenChangeListingTimeout>() =>
+                    if deadline.is_some_and(|end| {
+                        err.is::<crate::forge::OpenChangeListingTimeout>()
+                            || (std::time::Instant::now() >= end
+                                && err
+                                    .downcast_ref::<std::io::Error>()
+                                    .is_some_and(|e| e.kind() == std::io::ErrorKind::TimedOut))
+                    }) =>
                 {
                     return Ok((changes, true));
                 }
@@ -343,13 +345,9 @@ impl Repository {
                     changes.push(project(change, row)?);
                 }
             }
-            if rows.len() < cap {
-                return Ok((changes, false));
+            if rows.len() < cap || self.kind != ForgeKind::GitLab || page == 10 {
+                return Ok((changes, rows.len() >= cap));
             }
-            anyhow::ensure!(
-                self.kind == ForgeKind::GitLab && page < 10,
-                "forge discovery reached its bounded page limit; no reviews dispatched"
-            );
         }
         anyhow::bail!("incomplete forge discovery")
     }

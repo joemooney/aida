@@ -55,4 +55,12 @@ fn task_3875_partial_routing_reconciles_covered_prs() {
         .insert(rerun_key(5, &inventory[4].head), vec![1]);
     reconcile_routes(&report, &inventory, true, &mut memory);
     assert_eq!(memory, expected);
+
+    let inspect = &report.stuck[0].key;
+    let mut unread = fact(2, &Fake::default());
+    unread.standing = Standing::Unknown("CI unreadable".into());
+    let report = build_report(&facts(vec![unread]), &policy, &mut memory, now());
+    assert!(report.stuck.is_empty());
+    reconcile_routes(&report, &inventory, false, &mut memory);
+    assert!(memory.routed.contains_key(inspect) && memory.mail_pending.contains(inspect));
 }

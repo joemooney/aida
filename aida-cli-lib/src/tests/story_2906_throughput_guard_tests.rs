@@ -649,12 +649,17 @@ fn a_base_red_check_does_not_exonerate_another_failing_check() {
     let policy = Policy::default();
     memory.routed.insert(item.key.clone(), now());
     memory.mail_pending.insert(item.key.clone());
-    fact.red.as_mut().unwrap().checks[0].base = BaseCheck::Unknown("lookup timed out".into());
+    let truncated = r#"{"total_count":2,"check_runs":[{"id":9,"name":"Test","status":"completed","conclusion":"success"}]}"#;
+    fact.red.as_mut().unwrap().checks[0].base =
+        BaseCheck::Unknown(crate::ci_failures::parse_check_runs(truncated).unwrap_err());
     let report = build_report(&facts(vec![fact]), &policy, &mut memory, now());
     assert!(report.stuck[0].key.ends_with(":rework"));
     reconcile_routes(&report, &[change(7, "main", "topic")], true, &mut memory);
     assert_eq!(memory.routed.get(&item.key), Some(&now()));
     assert!(memory.mail_pending.contains(&item.key));
+    assert!(plan_routes(&report, &memory, &policy, now())
+        .seats
+        .is_empty());
     // Only base-red checks: the base is repaired and the change is left alone.
     let only_base = red_pr(
         8,
@@ -1760,6 +1765,7 @@ exec /usr/bin/git "$@"
     let memory = load_memory(root);
     let run = memory.runs.last().unwrap();
     assert!(findings.is_empty() && run.changes == 0 && run.partial.is_some());
+    assert!(snapshot_line(run).contains("lane coverage unknown"));
     std::fs::remove_file(root.join("listing-slow")).unwrap();
     let drafts = vec![serde_json::json!({"isDraft": true}); crate::forge::GITHUB_OPEN_CHANGE_LIMIT];
     std::fs::write(root.join("rows"), serde_json::to_vec(&drafts).unwrap()).unwrap();
@@ -1779,8 +1785,10 @@ exec /usr/bin/git "$@"
 fn bug_2730_discovery_deadline_keeps_listed_pages() {
     use std::time::Duration as StdDuration;
     if let Some(output) = crate::test_env::run_path_isolated_test_output() {
-        assert!(
-            String::from_utf8_lossy(&output.stderr).contains("throughput-guard timings: setup=")
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(
+            stderr.matches("throughput-guard timings: setup=").count(),
+            3
         );
         return;
     }
@@ -1806,8 +1814,8 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
         .success());
     let rows: Vec<_> = (1..=100)
         .map(|iid| {
-            serde_json::json!({"iid":iid,"state":"opened","draft":iid != 1,"sha":"a".repeat(40),
-            "source_branch":"train/example","target_branch":"main","author":{"username":"w"},"title":"fixture"})
+            serde_json::json!({"iid":iid,"state":"opened","draft":iid > 2,"sha":"a".repeat(40),
+            "source_branch":if iid == 1 {"train/example"} else {"topic"},"target_branch":"main","author":{"username":"w"},"title":"fixture"})
         })
         .collect();
     std::fs::write(root.join("page1"), serde_json::to_vec(&rows).unwrap()).unwrap();
@@ -1817,11 +1825,28 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
     fixture_git(&["update-ref", omitted, &oid]);
     crate::test_exec::write_executable(
         &root.join("glab"),
-        "#!/bin/sh\ncase \"$*\" in *page=1) cat page1 ;; *) exec sleep 20 ;; esac\n",
+        r#"#!/bin/sh
+case "$*" in
+    *page=1) touch page-read; cat page1 ;;
+    *page=10) touch final-page; cat drafts ;;
+    *) [ -f capped ] || exec sleep 20; cat drafts ;;
+esac
+"#,
     );
     crate::test_exec::write_executable(
         &root.join("git"),
-        "#!/bin/sh\ncase \"$1\" in fetch) touch unexpected-fetch; exit 1 ;; ls-remote) exit 1 ;; esac\nexec /usr/bin/git \"$@\"\n",
+        r#"#!/bin/sh
+case " $* " in
+    *" fetch "*) touch unexpected-fetch; exit 1 ;;
+    *" ls-remote "*) exit 1 ;;
+    *" remote get-url origin "*)
+        if [ -f page-read ]; then
+            [ ! -f origin-error ] || exit 7
+            if [ -f origin-slow ]; then touch origin-blocked; exec sleep 20; fi
+        fi ;;
+esac
+exec /usr/bin/git "$@"
+"#,
     );
     let path = format!("{}:/usr/bin:/bin", root.display());
     let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
@@ -1831,13 +1856,48 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
         observe(root, &Policy::default(), now(), budget, page_cap)
     })
     .unwrap();
-    assert_eq!(report.changes.len(), 1);
+    let coverage = |report: Report| {
+        assert_eq!(report.changes.len(), 2);
+        assert!(report
+            .partial
+            .unwrap()
+            .starts_with("PARTIAL: covered PRs [1], listed PRs [1, 2]"));
+    };
+    coverage(report);
+    std::fs::remove_file(root.join("page-read")).unwrap();
+    std::fs::write(root.join("origin-slow"), "").unwrap();
+    let (expired, _, _, _) = observe(
+        root,
+        &Policy::default(),
+        now(),
+        StdDuration::from_secs(2),
+        page_cap,
+    )
+    .unwrap();
+    assert!(expired.partial.unwrap().contains("listed PRs [1, 2]"));
+    assert!(root.join("origin-blocked").exists());
+    std::fs::remove_file(root.join("origin-slow")).unwrap();
+    std::fs::remove_file(root.join("page-read")).unwrap();
+    std::fs::write(root.join("origin-error"), "").unwrap();
+    assert!(observe(root, &Policy::default(), now(), budget, page_cap)
+        .unwrap_err()
+        .to_string()
+        .contains("exit status: 7"));
+    std::fs::remove_file(root.join("origin-error")).unwrap();
+    std::fs::write(root.join("capped"), "").unwrap();
+    std::fs::write(
+        root.join("drafts"),
+        serde_json::to_vec(&rows[2..].iter().cycle().take(100).collect::<Vec<_>>()).unwrap(),
+    )
+    .unwrap();
+    coverage(
+        observe(root, &Policy::default(), now(), budget, page_cap)
+            .unwrap()
+            .0,
+    );
+    assert!(root.join("final-page").exists());
     assert_eq!(fixture_git(&["rev-parse", omitted]), oid);
     assert!(!root.join("unexpected-fetch").exists());
-    assert!(report
-        .partial
-        .unwrap()
-        .starts_with("PARTIAL: covered PRs [1]"));
     let repo = crate::review_watch::forge::Repository::load(root).unwrap();
     let unscoped = crate::forge_lookup::with_forge_lookup_timeout(page_cap, || repo.discover(root));
     assert!(unscoped.is_err());

@@ -146,6 +146,7 @@ pub(crate) fn extract_failure_lines(log: &str) -> Vec<String> {
 }
 
 /// Parse `gh api repos/{owner}/{repo}/commits/<sha>/check-runs` output.
+// trace:TASK-3875 | ai:codex
 pub(crate) fn parse_check_runs(json: &str) -> Result<Vec<CheckRun>, String> {
     let value: serde_json::Value =
         serde_json::from_str(json).map_err(|e| format!("unparseable check-runs JSON: {e}"))?;
@@ -153,24 +154,26 @@ pub(crate) fn parse_check_runs(json: &str) -> Result<Vec<CheckRun>, String> {
         .get("check_runs")
         .and_then(|v| v.as_array())
         .ok_or_else(|| "check-runs JSON has no `check_runs` array".to_string())?;
+    if value["total_count"].as_u64() != Some(runs.len() as u64) {
+        return Err("check-runs listing is incomplete or has no valid count".into());
+    }
     let text = |run: &serde_json::Value, key: &str| {
         run.get(key)
             .and_then(|v| v.as_str())
             .unwrap_or_default()
             .to_string()
     };
-    Ok(runs
-        .iter()
-        .filter_map(|run| {
-            Some(CheckRun {
-                id: run.get("id")?.as_u64()?,
+    runs.iter()
+        .map(|run| {
+            Ok(CheckRun {
+                id: run["id"].as_u64().ok_or("check run has no valid ID")?,
                 name: text(run, "name"),
                 status: text(run, "status"),
                 conclusion: text(run, "conclusion"),
                 html_url: text(run, "html_url"),
             })
         })
-        .collect())
+        .collect()
 }
 
 /// The prompt section, or `None` when CI is green.
@@ -356,6 +359,16 @@ pub(crate) fn section_for_spec(root: &std::path::Path, spec: &str) -> Option<Str
 mod tests {
     use super::*;
 
+    #[test]
+    fn task_3875_truncated_check_runs_are_unread() {
+        let json = r#"{"total_count":2,"check_runs":[{"id":1,"name":"Build","status":"completed","conclusion":"failure"}]}"#;
+        assert!(parse_check_runs(json).is_err());
+        assert_eq!(
+            parse_check_runs(&json.replace(":2,", ":1,")).unwrap().len(),
+            1
+        );
+    }
+
     const LOG: &str = "\
 2026-10-31T01:02:03.4567890Z ##[group]Run tests
 2026-10-31T01:02:04.0000000Z stray/ file left by the gate self-test
@@ -466,7 +479,7 @@ case "$*" in
   *"run view"*) echo "run view must not be used" >&2; exit 9 ;;
   "pr view 31 --json headRefOid -q .headRefOid") echo deadbeefcafe0001 ;;
   "api repos/{{owner}}/{{repo}}/commits/deadbeefcafe0001/check-runs?per_page=100")
-    printf '%s' '{{"check_runs":[{{"id":901,"name":"lib-0","status":"completed","conclusion":"failure","html_url":"u901"}},{{"id":902,"name":"fmt","status":"completed","conclusion":"success","html_url":"u902"}}]}}' ;;
+    printf '%s' '{{"total_count":2,"check_runs":[{{"id":901,"name":"lib-0","status":"completed","conclusion":"failure","html_url":"u901"}},{{"id":902,"name":"fmt","status":"completed","conclusion":"success","html_url":"u902"}}]}}' ;;
   "api repos/{{owner}}/{{repo}}/actions/jobs/901/logs") cat '{}' ;;
   *) echo "unexpected: $*" >&2; exit 1 ;;
 esac

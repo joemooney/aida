@@ -1100,10 +1100,10 @@ fn snapshot_line(run: &RunSnapshot) -> String {
             .map_or("unknown".to_string(), |n| n.to_string()),
         run.landings.window_mins,
         run.changes,
-        run.partial.as_ref().map_or("open", |_| "covered"),
+        run.partial.as_ref().map_or("open", |_| "reported"),
         run.stuck,
         if hosts.is_empty() {
-            "no lanes".to_string()
+            "lane coverage unknown".to_string()
         } else {
             hosts
         },
@@ -1628,15 +1628,16 @@ fn observe(
         }
     };
     // trace:BUG-2730 | ai:claude
-    let partial = match (partial, pass.discovery_cut) {
-        (partial, false) => partial,
-        (partial, true) => Some(format!(
-            "{}; changes outside the discovery coverage unknown",
-            partial.unwrap_or_else(|| format!(
-                "PARTIAL: covered PRs {:?}",
-                prs.iter().map(|fact| fact.number).collect::<Vec<_>>()
-            ))
-        )),
+    let partial = if pass.discovery_cut {
+        let listed: Vec<_> = pass.changes.iter().map(|pr| pr.id).collect();
+        let covered: Vec<_> = prs
+            .iter()
+            .filter(|fact| !matches!(fact.standing, Standing::Unknown(_)))
+            .map(|fact| fact.number)
+            .collect();
+        Some(format!("PARTIAL: covered PRs {covered:?}, listed PRs {listed:?}; changes outside the discovery coverage unknown"))
+    } else {
+        partial
     };
     let observed = Instant::now();
     let elapsed = || observed.elapsed();
@@ -1926,6 +1927,19 @@ pub(crate) fn plan_routes(
 ) -> RoutePlan {
     let mut seats: BTreeMap<String, SeatPlan> = BTreeMap::new();
     for item in &report.stuck {
+        // trace:TASK-3875 | ai:codex
+        if !item.conclusive
+            && !memory.routed.contains_key(&item.key)
+            && item.key.rsplit_once(':').is_some_and(|(head, remedy)| {
+                remedy.starts_with("rework")
+                    && memory
+                        .routed
+                        .keys()
+                        .any(|key| key.rsplit_once(':').is_some_and(|(prior, _)| prior == head))
+            })
+        {
+            continue;
+        }
         let plan = seats.entry(item.seat.clone()).or_default();
         plan.all.push(item.clone());
         if !memory.routed.contains_key(&item.key) {

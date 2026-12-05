@@ -1736,7 +1736,10 @@ pub(crate) fn open_change_count(start: &Path) -> Result<usize> {
 
 /// Discover the open changes and derive a row for each.
 pub(crate) fn live_pass(start: &Path) -> Result<Pass> {
-    live_pass_with(start, |changes, evidence| (pass(changes, evidence), ())).map(|(pass, ())| pass)
+    let (pass, ()) = live_pass_with(start, |changes, evidence| (pass(changes, evidence), ()))?;
+    // trace:TASK-3875 | ai:codex
+    anyhow::ensure!(!pass.discovery_cut, "open change inventory is incomplete");
+    Ok(pass)
 }
 
 /// Discover changes once and derive rows and optional observations from shared evidence.
@@ -1779,7 +1782,10 @@ pub(crate) fn live_pass_with<T>(
         &crate::coordination::hostname(),
     );
     let mut book = run::Book::read(&root)?;
-    let notes = book.settle(&changes, &run::alive, &run::log_tail);
+    let mut notes = Vec::new();
+    if !discovery_cut {
+        notes = book.settle(&changes, &run::alive, &run::log_tail);
+    }
     let live = Live {
         book,
         merge_trees: Default::default(),
