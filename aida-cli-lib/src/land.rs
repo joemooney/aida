@@ -1475,6 +1475,20 @@ pub(crate) fn ci_of_rollup(rollup: &serde_json::Value) -> Ci {
     ci_of_checks(rollup.as_array().into_iter().flatten())
 }
 
+// trace:STORY-HOME-900 | ai:codex
+pub(crate) fn required_rollup_green(rollup: &serde_json::Value, required: &[String]) -> bool {
+    if required.is_empty() {
+        return ci_of_rollup(rollup) == Ci::Green;
+    }
+    let rows = rollup.as_array().into_iter().flatten();
+    required.iter().all(|name| {
+        ci_of_checks(
+            rows.clone()
+                .filter(|row| crate::ci_gate::check_name_eq(name, &check_name(row))),
+        ) == Ci::Green
+    })
+}
+
 fn ci_of_checks<'a>(checks: impl IntoIterator<Item = &'a serde_json::Value>) -> Ci {
     let newest = newest_checks(checks);
     if newest.is_empty() {

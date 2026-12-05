@@ -29,7 +29,10 @@ fn stall(
     }
 }
 
-pub(crate) fn scan(exec: &aida_core::exec_context::ExecContext) -> Result<Vec<DoctorFinding>> {
+pub(crate) fn scan(
+    exec: &aida_core::exec_context::ExecContext,
+    list: impl FnOnce(&Path) -> Result<Vec<serde_json::Value>>,
+) -> Result<Vec<DoctorFinding>> {
     let minutes = exec
         .environment()
         .get("AIDA_STALLED_REVIEW_MINUTES")
@@ -39,7 +42,7 @@ pub(crate) fn scan(exec: &aida_core::exec_context::ExecContext) -> Result<Vec<Do
     let threshold = TimeDelta::try_minutes(minutes)
         .filter(|t| *t > TimeDelta::zero())
         .context("AIDA_STALLED_REVIEW_MINUTES must be a positive duration")?;
-    scan_open(exec, threshold, open_prs)
+    scan_open(exec, threshold, list)
 }
 
 /// Rework lanes: queued non-reviewer work and retained implementer leases.

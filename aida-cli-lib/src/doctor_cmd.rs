@@ -127,7 +127,10 @@ pub(crate) fn handle_doctor_command(
             // trace:STORY-3095 | ai:codex
             // trace:STORY-3131 | ai:claude
             let lone = normalize_doctor_category(category).ok();
-            if matches!(lone.as_deref(), Some("stalled-reviews" | "landing-drought")) {
+            if matches!(
+                lone.as_deref(),
+                Some("stalled-reviews" | "landing-drought" | "throughput")
+            ) {
                 let root = main_worktree_root_from(&find_project_root()?);
                 use aida_core::exec_context::{Environment, ExecContext, SystemClock, ToolPaths};
                 let exec = ExecContext::new(
@@ -138,6 +141,9 @@ pub(crate) fn handle_doctor_command(
                     ToolPaths::default(),
                     std::sync::Arc::new(SystemClock::default()),
                 );
+                if lone.as_deref() == Some("throughput") {
+                    return crate::throughput::run(&exec, *json, *fail_on_findings);
+                }
                 let (report, reason) = if lone.as_deref() == Some("landing-drought") {
                     let (policy, findings) = crate::landing_drought::scan(&exec)?;
                     let reason = fail_on_findings
@@ -145,7 +151,10 @@ pub(crate) fn handle_doctor_command(
                         .flatten();
                     (DoctorReport::from_findings(findings), reason)
                 } else {
-                    let report = DoctorReport::from_findings(crate::stalled_reviews::scan(&exec)?);
+                    let report = DoctorReport::from_findings(crate::stalled_reviews::scan(
+                        &exec,
+                        crate::stalled_reviews::open_prs,
+                    )?);
                     let reason = (*fail_on_findings && !report.findings.is_empty())
                         .then(|| format!("{} stalled reviews", report.findings.len()));
                     (report, reason)
