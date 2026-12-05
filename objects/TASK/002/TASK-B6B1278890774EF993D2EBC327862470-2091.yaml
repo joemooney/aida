@@ -14,12 +14,12 @@ description: |
   - AC2: a stale marker (dead holder) does not block dispatch.
 
   Size: <=200 changed lines. Vendor: codex (Claude if the codex cyber filter refuses).
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:10:34.626033126Z
-modified_at: 2026-12-05T09:31:34.049060766Z
+modified_at: 2026-12-05T19:51:25.192333018Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -172,6 +172,11 @@ comments:
   created_at: 2026-12-05T09:31:34.049056220Z
   modified_at: 2026-12-05T09:31:34.049056220Z
   session_id: 01a2456e8863
+- id: 01a247c2-e619-78c1-9448-5e903293f7c4
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-B6B1278890774EF993D2EBC327862470-2091 was In Progress when merge 61556433ad199ba0eeaafcc64118e01ae8622ff7 completed it; verify that no active round remains.'
+  created_at: 2026-12-05T19:51:24.953293472Z
+  modified_at: 2026-12-05T19:51:24.953293472Z
 history:
 - id: 01a24467-067f-71c3-814e-852a2666969a
   author: joe
@@ -253,6 +258,21 @@ history:
   author: joe
   timestamp: 2026-12-05T12:31:36.439260874Z
   changes: []
+- id: 01a247c2-e619-78c1-9448-5ea2d18ab497
+  author: aida-auto-bump
+  timestamp: 2026-12-05T19:51:24.953300970Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a247c2-e708-79b0-aea9-aca5d229cecc
+  timestamp: 2026-12-05T19:51:25.192331255Z
+  agent: aida
+  commit_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
+  summary: Completed via merge 61556433
+  punted:
+  - 'punted: PR #5152 cannot meet both binding rework constraints. At HEAD 308cae3349, git diff --numstat HEAD origin/main -- aida-cli-lib/src/gate/ shows +1/-73 in review_marker.rs and +0/-1 in gate/tests/review_marker_tests.rs. Restoring byte identity costs 75 changed lines before adding dispatch code or updating the writer inventory. Please exempt the mechanical gate restoration and relocation from the 60-line cap, or raise the cap. No edits or publication declaration were made.'
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main
@@ -264,4 +284,6 @@ filed_at:
   harness_version: 2.1.337 (Claude Code)
 implementation_info:
   implemented: false
+  completed_at: 2026-12-05T19:51:24.953298333Z
+  completion_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
   reopened_at_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
