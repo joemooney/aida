@@ -1,0 +1,34 @@
+id: 01a2451e-1382-7a63-8837-faa15a8f0ddf
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-892
+title: 'Review PR-5159: [AI:codex] fix: night-shift tick still times out 1-2 times/hour after BUG-2626''s fix (120s budget); per-phase timings needed (BUG-2667)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a244cc`) for branch `bug-b6b1278890774ef993d2ebc327862470-431-2026-12-04`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5159>
+  - Branch: `bug-b6b1278890774ef993d2ebc327862470-431-2026-12-04` → `integration`
+
+  ## Covers
+
+  - BUG-2667
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5159` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T07:32:08.706555042Z
+modified_at: 2026-12-05T07:32:08.706555042Z
+req_type: Story
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a244cc160e
+  harness_version: 2.1.337 (Claude Code)
