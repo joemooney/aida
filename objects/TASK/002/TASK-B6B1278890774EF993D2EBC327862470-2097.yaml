@@ -1,0 +1,27 @@
+id: 01a24482-c36e-7190-b7c4-417b1bb4b72b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2097
+title: 'TASK-3976 S3: one floor rule at the live base screens explicit and default drains inside the landing guard'
+description: |
+  Child of TASK-3976. The design sketch is signed off (advisor 2026-12-05, conditions Q1-Q3 and D1-D5; read `aida show TASK-3976 --comments`, the last 2 comments). Standard mode: independent review (a different vendor where possible), operator merge, no self-approve (D4). Gate/ trust boundary.
+
+  S3: one floor rule inside the guard. `unset_mode::effective_mode_at(root, base_tip, spec_ids, paths)` reads the gate layer and protected paths from the LIVE BASE TIP only, never from the PR head (D1). It applies `protected_path_reason` (the floor only: gate/, the trust/config files, human_gates.protected_paths; NOT STRICT_PATHS) to EVERY drain, explicit or project default. Explicit drain + floor hit -> supervised, with a reason naming the path. It runs as guard step e. Remove the per-caller screens and hold writes (pr_service withdraw_unset_defaults hold path, mandate_ship.rs:771/846, withdraw_for_change's explicit-mode early return). `aida pr train --check` and the mandate preview call the same function and persist nothing. This slice satisfies TASK-3976 AC1-AC3. It is not done until S2's ratchet has landed (D3).
+
+  ## Acceptance
+  - AC1: for each caller (Ship, unattended, mandate ship, Drain, Burndown, Release, Train, verified Train), an explicit drain touching a path protected at the live base gets a Positive refusal plus a hold and no merge call. A PR that edits protected_paths to remove the path it touches is still Positive (D1). An explicit drain touching no floor path merges unchanged.
+  - AC2: `aida pr train --check` shows the same fallback reason `land` gives.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T04:42:30.126615686Z
+modified_at: 2026-12-05T04:42:30.126615686Z
+req_type: Task
+filed_at:
+  code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
