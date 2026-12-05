@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-01T14:37:21.867479269Z
+modified_at: 2026-12-05T03:05:27.669142604Z
 req_type: Task
 tags:
 - small
@@ -248,6 +248,23 @@ comments:
   created_at: 2026-12-01T14:37:21.867475602Z
   modified_at: 2026-12-01T14:37:21.867475602Z
   session_id: 01a231eafb65
+- id: 01a2442a-a926-7fd0-8f3c-4c04f2aa95c5
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 781b4762d943, plus the native working-tree handoff. Reviewed the origin/main merge-base diff and all eight modified files. The publication declaration is Refs TASK-3875.
+
+    AC1: [evidence: behavioral-test] The GitHub saturation fixture exercises the main landing refusal and child-wait refresh with a live reviewer, timeout and stop history, and an omitted open PR that would otherwise protect its spec during orphan planning. The GitLab fixture covers page-two listing and origin deadlines, a nonzero origin-probe exit, an ordinary MR that is listed but lacks mergeability evidence, and the ten-page cap with no landing fetch or ref eviction. The CI fixtures cover a count mismatch, a retained investigation wake and pending mail on an inconclusive same head, and no duplicate rework wake from missing base evidence. The scheduled GitHub deadline fixture checks the unknown lane summary. Evidence locations are aida-cli-lib/src/tests/story_2768_land_run_tests.rs:60, aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:619, :1644 and :1785, aida-cli-lib/src/tests/task_3875_throughput_guard_tests.rs:5, and aida-cli-lib/src/ci_failures.rs:363.
+
+    AC2: Outside this Refs slice.
+
+    Adversarial review walked the booking, supervision and housekeeping boundaries, then the watcher's typed timeout and pagination boundary, the guard's routing and cached detail, and the existing stalled-review caller and ratchet selection. Checked empty and saturated listings, exact count and count mismatch, omitted and ordinary rows, hard origin failure versus scoped timeout, and same-head remedy aliases. Both landing paths require the complete-pass result before any inventory-dependent settlement or action. Remaining limits are the bounded inventories and the deferred AC2 items. Exact PR-head CI is pending host publication.
+
+    Validation at comment time: changed-file rustfmt --check and git diff --check passed. The lane runner has the targeted test and fast gate jobs. Executed test results are pending.
+  created_at: 2026-12-05T03:05:27.669142604Z
+  modified_at: 2026-12-05T03:05:27.669142604Z
+  session_id: 01a2441a743f
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
