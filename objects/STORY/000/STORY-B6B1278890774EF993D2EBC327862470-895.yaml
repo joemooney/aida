@@ -1,5 +1,6 @@
 id: 01a2465b-26cc-7261-8679-e4ea2e110755
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-895
+agreed_id: STORY-3501
 title: Renew a managed seat's delegated grant in place, without exiting the session or its rotate supervisor
 description: 'Problem (Joe, 2026-12-05 06:18): a managed agent''s child seat grant (e.g. integration''s implementer grant e32fa794, which expired 12:04Z while the mandate had 23h left) can only be renewed by exiting the agent, re-entering the parent role with --delegate-seat at the operator TTY, and relaunching. Under `aida agent new --rotate` the launching shell is busy running the rotate supervisor, so the operator must Ctrl-C the supervisor before they can re-enter the role, which kills the relay. --rotate mints each generation''s grant from the LAUNCHING SHELL''s parent grant, so an expired parent also stops further rotations. Meanwhile the seat silently loses every aida write (review record, comment) while git/gh keep working, so it degrades quietly. Proposal: an operator-TTY command, e.g. `aida role renew-delegation <handle|seat> --ttl <dur>`, runnable from ANY interactive terminal where the operator has entered the parent role with --delegate-seat for that seat. It re-mints the child grant for the live session, bound to the same agent and supervisor processes and keys, so the running agent''s hooks and MCP pick it up with no restart. It also refreshes the parent grant the rotate supervisor mints future generations from. Security invariant (unchanged): renewal still requires a human at an interactive TTY with a valid parent role that explicitly delegates that seat; a peer agent or the seat itself can never renew, and no new ambient authority is created. Acceptance: AC1, with an expired child grant, the operator runs the renew command from another terminal, and the running seat''s next aida write succeeds with no restart. AC2, a rotate supervisor whose parent grant was renewed this way mints the next generation''s grant without a Ctrl-C. AC3, the renew command refuses without an interactive TTY, without a parent role holding --delegate-seat for that seat, or when invoked from inside an agent session. AC4, the SessionStart and hook expiry warning names WHICH grant (mandate vs this seat''s delegated grant) and prints the exact renew command. Trust-boundary change: needs a sketch and advisor signoff before implementation, and runs on a Claude lane.'
 status: Draft
@@ -9,6 +10,11 @@ feature: Uncategorized
 created_at: 2026-12-05T13:18:28.556240764Z
 modified_at: 2026-12-05T13:18:28.556240764Z
 req_type: Story
+history:
+- id: 01a24661-59f4-7dd2-8726-7e125d71ba07
+  author: joe
+  timestamp: 2026-12-05T13:25:14.868027996Z
+  changes: []
 filed_at:
   code_sha: 642a57c8c6ee73eca5bd79b54cdce918b9cd1290
   branch: main
