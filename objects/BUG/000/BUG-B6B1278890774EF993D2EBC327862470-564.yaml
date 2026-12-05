@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:09.301296834Z
-modified_at: 2026-12-05T06:10:04.323502746Z
+modified_at: 2026-12-05T06:14:11.805902375Z
 req_type: Bug
 tags:
 - operator-held
@@ -944,6 +944,13 @@ comments:
   created_at: 2026-12-05T06:10:04.323502746Z
   modified_at: 2026-12-05T06:10:04.323502746Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244d7-3071-7b23-91f9-d00b59cb837e
+  author: joe
+  content: "FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 4 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.\n- TASK-4033 (finding-hash:db30db93, reviewed cdc9527): ship_from_seat.rs:1952–1959. The new single-line refusal drops the existing per-reference reason and says that every offending spec does not resolve. A rejected spec resolves successfully, and the previous message identified that condition. Keep the SHA and ID\n- TASK-4210 (finding-hash:d1c0a1b9, reviewed 69a30cf): aida-cli-lib/src/ship_from_seat.rs:2263-2275. Dry-run validates a different commit set from live publication for an existing PR whose base differs from the launcher track. For example, a main-track operator previewing an integration-targeted rework can get an \n- TASK-4238 (finding-hash:daee8483, reviewed b3476df): aida-cli-lib/src/ship_from_seat.rs:2622–2631. A missing local remote-tracking ref for the selected PR base unconditionally aborts fresh seat publication, even in --no-pr and --dry-run. For example, a host with a narrow fetch refspec may have the verified launc\n- TASK-4254 (finding-hash:98317687, reviewed cd3129b): aida-cli-lib/src/ship_from_seat.rs:2250–2267,2625–2627. Every staged preview now initializes the forge and attempts branch and change lookup, even when --dry-run --no-pr is set. Previously previews stopped after local verification. The change replaces tests th\n"
+  created_at: 2026-12-05T06:14:11.805902375Z
+  modified_at: 2026-12-05T06:14:11.805902375Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2319a-63e6-7703-8b1e-799896de0740
