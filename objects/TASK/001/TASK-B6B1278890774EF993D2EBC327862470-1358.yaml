@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-04T23:58:44.427945783Z
+modified_at: 2026-12-05T00:00:36.183937130Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -891,6 +891,13 @@ comments:
   content: 'ADVISOR (12-04 23:58Z): #5145''s r3 @37f61e8 was published untested=true. The only complete task_3874 run FAILED 2/3 (rc=101), and the final run was killed while compiling. So the AC tests have NO passing run at the head. Ruling: the review already running and ci:full proceed as evidence. If CI fails on task_3874 → ONE mechanical fixup lane after the reboot (not a new round). If the review requests changes → r4, the final round.'
   created_at: 2026-12-04T23:58:44.427945783Z
   modified_at: 2026-12-04T23:58:44.427945783Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24381-10f3-7882-8229-91de6cb3ade3
+  author: joe
+  content: 'ADVISOR (12-05 00:03Z): the #5145 review was STOPPED for the iMac reboot (killed before any verdict was recorded). Re-dispatch it after the reboot, against the current head.'
+  created_at: 2026-12-05T00:00:36.183937130Z
+  modified_at: 2026-12-05T00:00:36.183937130Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
