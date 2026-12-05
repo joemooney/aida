@@ -15,13 +15,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T13:52:12.945269706Z
+modified_at: 2026-12-05T14:36:20.464265493Z
 req_type: Task
 tags:
 - advisor
 - deferred-comment:finding-hash:797449cc
+- deferred-comment:finding-hash:7ae31710
+- deferred-comment:finding-hash:85058d26
 - deferred-comment:finding-hash:9799e8e9
 - deferred-comment:finding-hash:abeb3d54
+- deferred-comment:finding-hash:f73366a8
 - review
 - train
 relationships:
@@ -501,6 +504,45 @@ comments:
   created_at: 2026-12-05T13:52:12.945264255Z
   modified_at: 2026-12-05T13:52:12.945264255Z
   session_id: 01a24658d989
+- id: 01a246a0-ef53-7c02-96b7-cf3b4a6d8a1a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:85058d26
+
+    from-review:TASK-3923
+    Reviewed sha: d6e3bbbabc86387ec185a96eb0260ae998c9d7ae
+
+    Follow-up (AC1/AC2 attribution): review_rule.rs:470-474 passes the validated authority only as the role label to review_recorded_by_from. When AIDA_AGENT_NAME and AIDA_AGENT_TYPE are both unset, it returns the constant 'aida review record (operator)' (review_commands.rs:3824). An advisor with a valid grant in a plain shell therefore records a ruling attributed to an operator, under another command's name, and that label is what --check prints as who ruled. Derive the fallback from the validated grant (seat plus principal) and test the advisor shell with no agent metadata. This was raised at f1c4290 and not addressed. The normal launched advisor seat sets AIDA_AGENT_NAME, so this is filed as a follow-up.
+  created_at: 2026-12-05T14:34:41.875992366Z
+  modified_at: 2026-12-05T14:34:41.875992366Z
+  session_id: 01a24699461c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a246a1-ba03-7c62-8b32-df541fe82587
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f73366a8
+
+    from-review:TASK-3923
+    Reviewed sha: d6e3bbbabc86387ec185a96eb0260ae998c9d7ae
+
+    Follow-up (cleanup): the production writer no longer touches .aida/train-fix-first.json, but its reader stays in production. That covers culprit::FixFirst, fix_first_path, fix_first_hold (still called from typed_gate_member_with:2361, culprit_admission:6201, culprit::hold and culprit::clear), the sidecar-only fix-first row in pr_train_check.rs:164 (whose remedy 'push the rework as a new head; review then applies to it' contradicts the ruled semantics), the load_at/save_at generalisation, and the scripts/store-writers.toml save_at rows that still name the fix-first sidecar. The feature never landed, so no file exists to be compatible with. A stray or malformed file would hold every PR. The r4 ruling asked for the sidecar code to be deleted. Remove it, and make record_fix_first call rule_fix_first_at directly.
+  created_at: 2026-12-05T14:35:33.763187329Z
+  modified_at: 2026-12-05T14:35:33.763187329Z
+  session_id: 01a24699461c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a246a2-7070-7823-b90d-11a26016a5f9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7ae31710
+
+    from-review:TASK-3923
+    Reviewed sha: d6e3bbbabc86387ec185a96eb0260ae998c9d7ae
+
+    Follow-up (carried from the previous round): if the hold commits and a spec comment then fails, rule_fix_first_at returns before handle() runs merge_hold::sync_label (review_rule.rs:490). A same-head retry repairs the comments, but it skips label sync because recorded is now false, so the forge hold label/check can stay unsynced. Retry label sync from durable hold state on every successful run.
+  created_at: 2026-12-05T14:36:20.464261233Z
+  modified_at: 2026-12-05T14:36:20.464261233Z
+  session_id: 01a24699461c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
