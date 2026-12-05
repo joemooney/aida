@@ -37,7 +37,7 @@ fn story_3095_read_only_scan() {
         std::sync::Arc::new(SystemClock::default()),
     );
     use crate::gate::ledger::{ledger_dir, store::ledger_file, EventBody, GateEvent};
-    let head = "a".repeat(40);
+    let head = aida_testkit::test_git::commit_fixture(root);
     let change = ChangeKey::pr(1);
     let ledger = ledger_file(root, change);
     std::fs::create_dir(ledger_dir(root)).unwrap();
@@ -90,8 +90,29 @@ active_pid = {}
         Utc::now().to_rfc3339(),
         std::process::id()
     );
-    std::fs::write(sessions.join("running.toml"), lease).unwrap();
+    let path = sessions.join("running.toml");
+    std::fs::write(&path, &lease).unwrap();
     assert!(scan().is_empty());
+    std::fs::remove_file(ledger).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert!(scan()[0].summary.contains("age unknown"));
+    let reviewer = lease
+        .replace("STORY-1", "PR-1")
+        .replace("implementer", "reviewer");
+    std::fs::write(&path, reviewer).unwrap();
+    assert!(scan().is_empty());
+    std::fs::remove_file(path).unwrap();
+
+    let ownership = OwnershipStore::for_project(root).unwrap().unwrap();
+    std::fs::create_dir(ownership.dir()).unwrap();
+    std::fs::write(ownership.dir().join(".lock"), "").unwrap();
+    let release = serde_json::json!({
+        "at": Utc::now() - TimeDelta::minutes(61), "op":"review_finished",
+        "key":crate::ownership::WorkKey::Review { change: crate::ownership::dual::change(1), head: head.clone() },
+        "from_generation":1, "to_generation":2, "pid":1,
+    });
+    std::fs::write(ownership.journal_path(), format!("{release}\n")).unwrap();
+    assert!(scan()[0].summary.ends_with("waiting 61m"));
 }
 
 #[test]

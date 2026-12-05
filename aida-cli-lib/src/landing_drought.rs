@@ -586,7 +586,9 @@ fn scan_listing(
     use aida_core::DatabaseBackend;
     let storage = aida_core::GitBackend::open_existing(&root.join(".aida-store"))?;
     let store = storage.load_for_read()?;
-    let lanes = crate::stalled_reviews::ReworkLanes::load(root, &storage, &store)?;
+    let ownership = crate::ownership::reader::LeaseReader::with_store(root, &store);
+    let lanes =
+        crate::stalled_reviews::ReworkLanes::load(root, &storage, |l| ownership.retained(l))?;
     // One clock for PR ages and the lock's age. trace:STORY-3131 | ai:claude
     let now = DateTime::<Utc>::from(exec.clock().wall_now());
     // The base the train lands on, resolved as the landing gate does.
