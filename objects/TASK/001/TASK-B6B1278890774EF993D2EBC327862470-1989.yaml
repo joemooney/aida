@@ -9,12 +9,12 @@ description: |
   - AC1: ONE shared previous-head resolver is used by EVERY reviewer launch path, including a direct `aida queue work PR-N --role reviewer` outside an orchestrated watcher. It reports the real round number (round 3 after recorded verdicts on H1 and H2, not round 1) and passes the prior head.
   - AC2: candidate verdicts are ordered by the ledger record timestamp (not file order or the body's recorded_at), so an older verdict appended later never beats a newer one.
   - Tests: a direct launch on H3 after H1 and H2 reports round 3 with prior head H2; an older verdict appended later loses. Budget ~250 lines.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T19:27:06.492027027Z
-modified_at: 2026-12-05T20:12:14.453187671Z
+modified_at: 2026-12-05T20:25:23.855584473Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -40,6 +40,12 @@ comments:
   modified_at: 2026-12-05T20:12:14.453187671Z
   session_id: 01a247b8da80
   harness_version: codex-cli 0.167.0
+- id: 01a247e2-028f-7c93-9e44-6e3703faad73
+  author: aida-publication-done
+  content: Implementer push 2cbd6c0244f2 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-05T20:25:23.855583518Z
+  modified_at: 2026-12-05T20:25:23.855583518Z
+  session_id: 01a247b8da80
 history:
 - id: 01a23314-ad09-7331-a4af-1eb65f265140
   author: joe
@@ -75,6 +81,14 @@ history:
   session_id: 01a247b8da80
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a247e2-028f-7c93-9e44-6e2802a37a14
+  author: aida-publication-done
+  timestamp: 2026-12-05T20:25:23.855580149Z
+  session_id: 01a247b8da80
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 4b3dcc1de525f612a5df238096f2dfae0f02c4ca
