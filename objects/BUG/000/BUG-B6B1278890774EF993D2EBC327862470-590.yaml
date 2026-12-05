@@ -8,9 +8,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052559Z
-modified_at: 2026-12-05T19:16:07.887919963Z
+modified_at: 2026-12-05T22:25:24.081629518Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1217ca2b
+- deferred-comment:finding-hash:17cdf277
+- deferred-comment:finding-hash:6b53cccb
+- deferred-comment:finding-hash:8ce8d51d
 - memory-to-substrate
 relationships:
 - rel_type:
@@ -49,6 +53,58 @@ comments:
   created_at: 2026-12-05T19:12:49.334967750Z
   modified_at: 2026-12-05T19:12:49.334967750Z
   session_id: 01a2478bb4a5
+- id: 01a2484e-5ad2-75a0-b220-b78d2cf721a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1217ca2b
+
+    from-review:BUG-2833
+    Reviewed sha: c3953da75433b1b3559cae2bac30857c3ba6172b
+
+    A successful retained-train recovery can lose its spec completion at merge when a waiter arrives. resume_for can finish the landing, mark the journal Done and return recovered.landed at pr_train.rs:5911. The new checkpoint can then return before lines 6136-6155 fold that outcome into the report and call complete_landed_specs. With auto-bump enabled and a recovered rider in the candidate set, pinned main 2a866b9906d5 reaches completion when fresh assembly succeeds; this head drops the outcome on yield, and the Done journal does not replay it. Preserve recovered reporting and spec completion when abandoning fresh assembly.
+  created_at: 2026-12-05T22:23:44.338847541Z
+  modified_at: 2026-12-05T22:23:44.338847541Z
+  session_id: 01a248494caa
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2484e-e025-7a20-bc39-c7f9fd262cf1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:17cdf277
+
+    from-review:BUG-2833
+    Reviewed sha: c3953da75433b1b3559cae2bac30857c3ba6172b
+
+    The new train-status read at admission_owner.rs:1207 uses unbounded read_to_string on auto-train.skips. A FIFO at the report path can hang status, and an oversized file can exhaust memory before malformed input is ignored. Pinned main 2a866b9906d5 never opens this path. Use a size-capped nonblocking regular-file reader and exercise invalid input through status.
+  created_at: 2026-12-05T22:24:18.469377777Z
+  modified_at: 2026-12-05T22:24:18.469377777Z
+  session_id: 01a248494caa
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2484f-641b-7d72-9ecf-1c8f6c0a3ce5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6b53cccb
+
+    from-review:BUG-2833
+    Reviewed sha: c3953da75433b1b3559cae2bac30857c3ba6172b
+
+    The skip report can attribute a refusal to the wrong head. The discovery listing captures H1, a push makes H2 current before AutomaticPrescan::admits rereads the PR by number, and H2 yields a settled refusal. wanted_among records that reason against the discovery head H1 at advisor_loop_train.rs:233-234. Pinned main 2a866b9906d5 cached the refusal but never published a head-qualified report. Carry the actually observed head with the reason or reject a judgment when the discovery head moved.
+  created_at: 2026-12-05T22:24:52.251992866Z
+  modified_at: 2026-12-05T22:24:52.251992866Z
+  session_id: 01a248494caa
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2484f-e071-7db0-a9be-e13541238dc5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8ce8d51d
+
+    from-review:BUG-2833
+    Reviewed sha: c3953da75433b1b3559cae2bac30857c3ba6172b
+
+    train-status presents old skip rows as current without a timestamp. After a worker stops or stands down, close a previously skipped PR and run train-status: status_value at advisor_loop_service.rs:518-531 still prints the PR as skipped even though no poll has checked it. Recovery and discovery failures can likewise leave the report stale. Pinned main 2a866b9906d5 displayed no such stale skip rows. Mark the snapshot with its observation time and distinguish it from current worker state.
+  created_at: 2026-12-05T22:25:24.081625641Z
+  modified_at: 2026-12-05T22:25:24.081625641Z
+  session_id: 01a248494caa
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
