@@ -9,13 +9,23 @@ description: |
   - AC1: the release PR body stays under GitHub's 65,536-character limit. `gh pr create` failed with 'Body is too long' because the body was the full per-commit tag notes (139 KB). Use a bounded summary in the PR body that points at CHANGELOG.md and the tag notes, and keep the full notes only on the annotated tag.
   - AC2: the regenerated CHANGELOG passes the docs gate. Historical commit subjects quoting doc paths that have since moved or been removed made check-doc-paths fail (13 references). Either exempt CHANGELOG.md history from that check structurally, or have release prep add the counted exceptions, so the release PR doesn't go red on history.
   - Note (not a code change): the protect-release-tags ruleset rightly blocks agents from pushing v* tags. Document in the release skill/runbook that the tag step is always the operator's.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T18:27:48.364502883Z
-modified_at: 2026-12-01T18:27:48.364502883Z
+modified_at: 2026-12-05T21:48:46.745141725Z
 req_type: Bug
+history:
+- id: 01a2482e-5919-7dd2-852b-b11ec66d69a8
+  author: joe
+  timestamp: 2026-12-05T21:48:46.745138398Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
   branch: main
