@@ -8,10 +8,35 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052559Z
-modified_at: 2026-12-05T18:51:25.903241696Z
+modified_at: 2026-12-05T19:03:54.839468298Z
 req_type: Bug
 tags:
 - memory-to-substrate
+comments:
+- id: 01a24797-68d7-7750-aca5-df67434b2e93
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c3953da754 (diff vs origin/main ed8020d27f; 5 files, ~226 lines in aida-cli-lib/src plus 3 rows in scripts/store-writers.toml from --regenerate).
+
+    Root cause: the train-worker took its claim for a pass and held it through the whole assembly (pr_train.rs: gating every open PR against the forge). yield_reason was consulted only between passes (hold_admission/idle), so an assembly over many open PRs outlasted the manual train's 180s bound with no car in flight. BUG-2771's yield-after-give-up still applies between passes and is unchanged.
+
+    Fix:
+    - AC1: admission_owner::assembly_checkpoint (the same yield_reason the between-pass yield uses) runs before each candidate's member gate and once more before the journal lock / boarding, only under ADVISOR_LOOP and never on a dry run (pr_train.rs). It returns a typed AssemblyYield; run_passes logs it as a yield (not 'existing train owns the journal') and drops the claim. Recovery of a retained train (a car may be in flight there) is not checkpointed.
+    - AC2: this build's automatic train refuses supervised PRs by design (STORY-3181 auto_train_supervised_refusal: the landing path under mandate is a later slice), so the skip-reason branch applies. The pre-scan's refusal reasons (Refusals now keeps the reason) are written to .aida/admission-owner/auto-train.skips and listed by 'aida advisor loops train-status' as 'auto-train skips #N at <head>: <reason>'. The mandate/supervised gate is not bypassed or changed; no gate/ edits.
+
+    Evidence [behavioral-test]:
+    - AC1: review_watch::train::bug2769_idle_admission_tests::bug2833_assembling_auto_train_yields_to_a_waiting_manual_train_within_its_bound (real run_passes loop; a 60s assembly; manual train with wait_secs=10 admitted inside the bound; no waiter left; no second pass beside it).
+    - AC2 (both branches): bug2833_prescan_records_why_each_refused_pr_is_skipped_and_not_a_boarded_one (refused supervised PR recorded with the real STORY-3181 reason, the admitted PR not; when the refused PR's new head is admitted its skip goes) and review_watch::{service,train_service}::task3924_waiter_status_tests::bug2833_train_status_lists_each_auto_train_skip_with_its_reason (train-status line present, gone when empty).
+    - Targeted run (lane job j20261205T185651178-5-0): 52 passed, 0 failed, incl. bug2771/bug2769/task3917/task3924 regressions. cargo fmt --check rc=0.
+
+    Probes: P1 the purpose literal 'legacy auto-train' matches ADMISSION_PURPOSE and yield_reason's own literal. P2 the skips record is JSON tuples written atomically; an unreadable record shows nothing (report only). P3 the checkpoint runs per candidate, so 0 candidates still hits the pre-boarding check; N refused PRs give N lines. P4 head shortening uses get(..8), so it can't panic on a char boundary. P5 the checkpoint can only make the worker give up its claim, never grant one; it fails safe (unreadable admission evidence yields, as between passes); no test was weakened.
+
+    Residual risks: (1) the skip record comes from the pre-scan only, so a PR the pre-scan admits but the full pass gate refuses is not recorded (the pass still prints it in the service log). (2) A stopped worker leaves its last skip record in place until the next poll overwrites it. (3) Under serializer contention over 1s a pass now aborts mid-assembly (same fail-safe as between passes). (4) Every open refused PR gets a train-status line, which may be long on a busy repo.
+  created_at: 2026-12-05T19:03:54.839468298Z
+  modified_at: 2026-12-05T19:03:54.839468298Z
+  session_id: 01a2478bb4a5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
