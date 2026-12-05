@@ -11,12 +11,12 @@ description: |
   ## Acceptance
   - AC1: reproduce and identify which step of `pr train --check <one PR>` consumes the budget (log per-step timings under a debug flag).
   - AC2: a single-PR --check completes within its default budget on an idle host, or reports WHICH step timed out (never only 'the time budget ran out').
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-05T12:41:11.834972823Z
+modified_at: 2026-12-05T12:59:32.757435963Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c1cc3af5
@@ -398,6 +398,12 @@ comments:
   modified_at: 2026-12-05T12:41:11.834972823Z
   session_id: 01a2461faff1
   harness_version: codex-cli 0.167.0
+- id: 01a24649-d215-7f12-a7e6-6452fbccbab8
+  author: aida-publication-done
+  content: Implementer push a8b526ecc462 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-05T12:59:32.757435407Z
+  modified_at: 2026-12-05T12:59:32.757435407Z
+  session_id: 01a2461faff1
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
   author: joe
@@ -516,6 +522,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24649-d215-7f12-a7e6-6441a2d99082
+  author: aida-publication-done
+  timestamp: 2026-12-05T12:59:32.757433940Z
+  session_id: 01a2461faff1
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 55c423da495e3e5e20bbd70ee0bf939974986da0
