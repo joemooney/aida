@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 69a30cf4b77159a0977d0ff50c0d902313a5e151
 
   aida-cli-lib/src/ship_from_seat.rs:2263-2275. Dry-run validates a different commit set from live publication for an existing PR whose base differs from the launcher track. For example, a main-track operator previewing an integration-targeted rework can get an unresolved-trailer refusal for a host-merged integration commit even though live publication excludes it. Use the same host-recorded inherited range in both modes, and extend the offline dry-run test to cover the non-default rework base.
-status: Draft
+status: Rejected
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-02T05:20:49.362328906Z
-modified_at: 2026-12-05T06:35:12.155445079Z
+modified_at: 2026-12-05T06:36:40.609652044Z
 req_type: Task
 tags:
 - carried-from:BUG-2804
@@ -35,6 +35,15 @@ history:
   author: joe
   timestamp: 2026-12-04T03:54:29.143320524Z
   changes: []
+- id: 01a244eb-4b21-7571-bd85-73d0698f215e
+  author: joe
+  timestamp: 2026-12-05T06:36:40.609648534Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 69a30cf4b77159a0977d0ff50c0d902313a5e151
   branch: pr-5039
