@@ -1,0 +1,18 @@
+{
+  "id": "empty-rework-01a20f8d-b0b7-7760-be7e-1e451d7a6430-5146-d0d890dd877a13ba195cbb34095de681fc33b80c",
+  "thread_id": "empty-rework-01a20f8d-b0b7-7760-be7e-1e451d7a6430-5146-d0d890dd877a13ba195cbb34095de681fc33b80c",
+  "from": "empty-rework",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796436475295,
+  "body": "The automatic retry also exited without moving the blocked head. Advisor decision requested.\nEmpty rework of PR-5146 at d0d890dd877a13ba195cbb34095de681fc33b80c: no new pushed commit.\nrequired check failed: Build (ubuntu-latest)\nAddress these blockers, commit and push. If disputing a finding, use `aida punt` and name that finding.",
+  "subject": "TASK-b6b1278890774ef993d2ebc327862470-1383: second empty rework of PR-5146",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
