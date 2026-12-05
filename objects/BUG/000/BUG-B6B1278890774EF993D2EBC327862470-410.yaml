@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T04:31:20.159152225Z
-modified_at: 2026-12-05T14:38:03.792735421Z
+modified_at: 2026-12-05T15:01:16.700225972Z
 req_type: Bug
 relationships:
 - rel_type: BlockedBy
@@ -59,6 +59,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: The code BUG-2646 fixes is not on origin/main (012b95ef89). It targets the raw discovery-failure recovery added by PR #4158 (BUG-2629) in queue_cmd/work.rs; #4158 was CLOSED unmerged (advisor ruling 2026-11-18 04:35: close as superseded, re-implement BUG-2629 fresh on main and carry these follow-up findings). On main, resolve_rework_review_inner (work.rs:3221) has no raw recovery: no waiting_recovery_events, no newest_review_of call outside gate/ledger/project.rs:434 and gate/review_alias.rs:542, no bug_2629 tests. Failed ownership discovery just withholds bound copies and admission proceeds, which is BUG-2629''s own open P1. BUG-2629 is In Progress with no open PR. Both BUG-2646 findings (unverified non-waiting round used as clearance; terminal_wait_source stripped before is_closed) have nothing to apply to until that recovery exists. The spec also has no Acceptance section. No code changed, no PR.. No triage reason was given.'
   created_at: 2026-11-28T00:41:54.091088775Z
   modified_at: 2026-11-28T00:41:54.091088775Z
+- id: 01a246b9-459b-7030-9b75-b2b63a196fbe
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 094a41507f831c9167998adf88f73565f6e5fd6c. Reviewed the merge-base diff against origin/main, the native working-tree diff and the untracked-file listing. The tracked baseline tree matches origin/integration and there were no untracked additions.
+
+    AC1: [evidence: behavioral-test] On the integration baseline, bug_2646_rework_refuses_wait_beside_unverified_approval returned Ok(Unavailable) instead of Waiting. Healthy ownership discovery in that fixture selects the original wait on its PR. Recovery at aida-cli-lib/src/queue_cmd/work.rs:3304 and :3433 restores the refusal when discovery fails. The refusal still reaches the pre-mutation gate in aida-cli-lib/src/queue_cmd/rework.rs:793, which is covered by bug_2500_repeated_waiting_rework_leaves_status_comments_and_queue_unchanged.
+
+    AC2: [evidence: behavioral-test] bug_2646_rework_does_not_revive_closed_ledger_wait passed on integration and serves as a guard. Recovery uses the existing exact-source terminal overlay before deciding whether the wait remains active. Both fixtures are in aida-cli-lib/src/tests/bug_2629_rework_scan_tests.rs:235 and :255.
+
+    Deep pass. The recovery compares parsed PR/MR keys and case-insensitive spec labels, then uses the existing exact JSON-source check for terminal annotations. The bounded reader keeps its regular-file, link, format, sequence and torn-write handling. Recovery considers all nominated changes within one read budget and preserves intervening verdicts when checking phase-3 adjacency. Unverified records can only refuse rework. The reader in aida-cli-lib/src/gate/ledger/checked.rs:1568 reuses the pinned parser because normal discovery requires the ownership certificate and the lossy reader lacks those file and resource checks. No existing tests were weakened. Recovery requires a nominated change with a readable ledger. Missing or physically unvalidated evidence follows the existing unavailable path.
+
+    Validation. The required Cargo run exited 0 with 374 passed, 0 failed and 1 ignored. Both BUG-2646 cases, the BUG-2629 scan regression and the queue mutation guard passed. The lane runner flagged its build overlay as stale at teardown after the tests ran. Formatting, whitespace and the 342-test ratchet manifest passed. The first FAST run exited 0 with 48 gates passed. A FAST rerun against the finalized working tree is in progress. Exact-head CI follows host publication.
+  created_at: 2026-12-05T15:01:16.700225972Z
+  modified_at: 2026-12-05T15:01:16.700225972Z
+  session_id: 01a246a34a11
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e7c6-40ba-7180-99c5-2c906894848b
   author: joe
