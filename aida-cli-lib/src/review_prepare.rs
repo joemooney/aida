@@ -408,7 +408,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             }
             _ => Err("unreadable target".into()),
         };
-    let inventory = classify_with_limits(
+    let mut inventory = classify_with_limits(
         &raw_entries,
         &registry,
         &excludes,
@@ -418,12 +418,39 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
             None => detect_trace(path),
         },
     );
-    // An empty scope is never a pass. A changed file that could not be
-    // reviewed is not an empty scope: it exits 6, not 5.
+    let mut reviewed_link = false;
+    if let (Some(base), Some(head)) = (base, head) {
+        let renames: BTreeMap<_, _> = raw_entries
+            .iter()
+            .filter_map(|e| Some((&e.path, e.old_path.as_ref()?)))
+            .collect();
+        for f in inventory
+            .excluded_files
+            .iter_mut()
+            .chain(&mut inventory.unreviewed_files)
+        {
+            let symlink = f.reason == "non_regular:symlink";
+            if !symlink && f.reason != "non_regular:gitlink" {
+                continue;
+            }
+            let old_path = renames.get(&f.path).copied().unwrap_or(&f.path);
+            let old = match f.kind {
+                FileChangeKind::Added => "(absent)".into(),
+                _ => link_endpoint(&project_root, base, old_path, symlink)?,
+            };
+            let new = link_endpoint(&project_root, head, &f.path, symlink)?;
+            reviewed_link |= symlink;
+            f.reason = if symlink {
+                format!("non_regular:symlink: {old} → {new}")
+            } else {
+                format!("submodule pointer {old}..{new}. Review this range in the submodule")
+            };
+        }
+    }
     // trace:TASK-3953 BUG-2793 | ai:claude
     let mut unreviewed = inventory.unreviewed_files.clone();
     let empty_scope = inventory.reviewable_files.is_empty() && unreviewed.is_empty();
-    let nothing_to_review = empty_scope.then(|| {
+    let nothing_to_review = (empty_scope && !reviewed_link).then(|| {
         let ends = (
             base_ref.as_deref(),
             head_ref.as_deref(),
@@ -743,8 +770,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     } else {
         None
     };
-    // Only unreviewable files changed: no agent runs, and the run is still
-    // verified so it reads NOT REVIEWED, never a pass. trace:BUG-2793 | ai:claude
+    // With no agent batches, verify the inventory directly. trace:BUG-2793 | ai:claude
     if trusted.is_some() && nothing_to_review.is_none() && batches.is_empty() {
         coverage_verification = Some(verify_coverage_ledger(
             &inventory,
@@ -2262,9 +2288,11 @@ fn collect_git_diff_entries(
             Some(b'D') => (FileChangeKind::Deleted, first, None),
             _ => (FileChangeKind::Modified, first, None),
         };
+        use aida_core::review_engine::NonRegularKind::{self, Other};
         let non_regular = [old_mode, new_mode]
             .into_iter()
-            .find_map(aida_core::review_engine::NonRegularKind::from_git_mode);
+            .find_map(NonRegularKind::from_git_mode)
+            .map(|kind| if code == "T" { Other } else { kind });
         let &(additions, deletions, is_binary) = stats.get(&path).context("missing diff stats")?;
         entries.push(RawDiffEntry {
             path,
@@ -2288,6 +2316,21 @@ fn collect_git_diff_entries(
         )?);
     }
     Ok(entries)
+}
+
+fn link_endpoint(root: &Path, rev: &str, path: &str, symlink: bool) -> Result<String> {
+    let mut object = std::ffi::OsString::from(format!("{rev}:"));
+    object.push(path_arg(path));
+    let git = |cmd: &str, arg: &str| git_bytes(root, &[cmd.as_ref(), arg.as_ref(), &object]);
+    if !symlink {
+        let oid = String::from_utf8(git("rev-parse", "--verify")?)?;
+        return Ok(oid.trim().into());
+    }
+    // Bound the read even when the tree contains a synthetic link blob.
+    let size: usize = String::from_utf8(git("cat-file", "-s")?)?.trim().parse()?;
+    anyhow::ensure!(size <= 4096, "oversize symlink target: {path}");
+    let target = git("cat-file", "blob")?;
+    Ok(aida_core::git_ops::porcelain_quote(target))
 }
 
 /// Variables `git_text` keeps; GIT_DIR, GIT_CONFIG*, GIT_INDEX_FILE and the
@@ -6377,7 +6420,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             collect_git_diff_entries(&root, "range", Some(&head), Some(&replacement), &[]).unwrap();
         assert!(changed
             .iter()
-            .any(|e| e.path == "link.rs" && e.non_regular == Some(Symlink)));
+            .any(|e| e.path == "link.rs" && e.non_regular == Some(Other)));
         assert!(collect_batch_dependency_manifests(&root, Some(&replacement), &[], &[]).is_empty());
         for path in [b"Cargo.toml".as_slice(), b"package.json", b"sub"] {
             assert!(
