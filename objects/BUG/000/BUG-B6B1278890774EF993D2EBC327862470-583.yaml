@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-05T23:29:05.742394032Z
+modified_at: 2026-12-05T23:29:39.712116154Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -46,6 +46,17 @@ comments:
   created_at: 2026-12-05T22:08:17.383281603Z
   modified_at: 2026-12-05T22:08:17.383281603Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2488a-b580-7332-9d65-befc21097da9
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1d0151da93 (PR-5209). Acceptance evidence: AC1 and AC2 are covered by behavioral tests in aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs. bug_2826_the_title_trailer_wins_over_the_branch_name: the title spec is recorded with a mismatch note, the branch spec is refused, and the refusal names both. bug_2826_the_branch_decides_without_a_title_trailer: the no-trailer and (Refs ...) fallback. Targeted run: 41 passed. fmt --check rc=0. check-ci-fast rc=0.
+    Probe findings: (1) The first make check-ci-fast run failed the gate downward dependency ratchet: the gate had a new edge to pr_ship. Fixed by routing parsing through crate::trailer_coverage::title_completion_ids; the ratchet now reports zero additions. (3) Multiplicity: multi-id titles are claimed in full. The mismatch check compares lists by order, so a different order prints a spurious note (cosmetic). (5) Authority: the title is author-controlled and now decides which spec an approval may be recorded under. The foreign-spec refusal still applies relative to that claim. Ship completion and covered_gate_ids still use the branch claim, so a title-claimed approval can't complete a spec the branch doesn't cover. An unreadable store still returns no refusal, as before (no new fail-open).
+    Residual risks: ship-side acceptance of a slice spec on a parent-named branch is unchanged (possible follow-up). The incident-shape bare foreign title trailer can now be recorded under, but it isn't completable.
+  created_at: 2026-12-05T23:29:39.712116154Z
+  modified_at: 2026-12-05T23:29:39.712116154Z
+  session_id: 01a2486ce870
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
