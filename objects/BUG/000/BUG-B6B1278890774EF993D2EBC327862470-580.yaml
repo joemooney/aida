@@ -1,0 +1,30 @@
+id: 01a24471-7618-7711-9837-3df8b79eed98
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-580
+agreed_id: BUG-2823
+title: Host cargo wrapper creates /run/user cargo-slots dir with umask 002; after every reboot launch admission refuses all iMac lanes until a manual chmod 700
+description: |
+  Observed 2026-12-04 21:22 MST, after the iMac disk-fix reboot. The disk-headroom-guard job failed with: "Cargo slot directory /run/user/1000/cargo-slots-1000 is not a uid-1000-owned mode-0700 directory (mode 0775); launch resource admission refuses it". So every iMac lane launch was refused until product ran chmod 700 by hand.
+
+  Cause: /run/user is a tmpfs, so the directory is recreated after every reboot. The first creator is the host cargo wrapper, ~/ai/aida-host/bin/cargo:123: `mkdir -p "$dir"`. It uses the caller's umask (002 in lane and login shells), and nothing ever narrows the mode. Meanwhile AIDA's launch admission (aida-cli-lib/src/launch/resources.rs:141) requires exactly 0700.
+
+  Fix (aida-host repo): create the directory with `mkdir -p -m 700` and, when it already exists, owned by us and wider than 0700, `chmod 700` it. Apply the same to the state_dir at line 148 if admission checks it.
+
+  ## Acceptance
+  - AC1: after removing /run/user/$UID/cargo-slots-$UID, one `cargo --version` through the wrapper under umask 002 leaves the directory at mode 0700, and `aida doctor check disk-headroom` reports no cargo-slot-permissions finding.
+  - AC2: an existing 0775 directory owned by the user is narrowed to 0700 on the next wrapper call.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T04:23:36.216641007Z
+modified_at: 2026-12-05T04:23:36.216641007Z
+req_type: Bug
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
