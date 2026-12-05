@@ -72,7 +72,10 @@ pub fn read_regular_file_result_with_limit(path: &Path, max_read: u64) -> std::i
     if body.len() as u64 > max_read {
         return Err(invalid());
     }
-    String::from_utf8(body).map_err(|_| invalid())
+    // Preserve the decoding cause so record readers can distinguish malformed contents.
+    // trace:TASK-3920 | ai:codex
+    String::from_utf8(body)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e.utf8_error()))
 }
 
 /// Whether `path` itself (not a symlink target) is a directory.
