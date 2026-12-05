@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-05T11:12:43.508315852Z
+modified_at: 2026-12-05T12:41:11.834972823Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c1cc3af5
@@ -382,6 +382,22 @@ comments:
   modified_at: 2026-12-05T10:53:48.005618907Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24639-05ef-76d2-8bec-784af5150598
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9b898c78772888142d20296cfa935f9976cc0771. Reviewed the origin/main merge-base diff and native working diff. Working patch ID 1e9d75c52f364892c98ed1476b92175e2bcbdd76. Two files, 60 changed lines, zero untracked additions.
+
+    - AC1: [evidence: behavioral-test] Discovery records elapsed time from the completion timestamp and uses that timestamp to classify expiry at transitions and cleanup (aida-cli-lib/src/pr_train_check.rs:430, :587). The slow sink deliberately crosses the deadline while its record retains the discovery duration (aida-cli-lib/src/pr_train_check.rs:464).
+    - AC2: [evidence: behavioral-test] The rider outcome uses the ownership completion timestamp before timing collection (aida-cli-lib/src/pr_train_check.rs:548). The debug-enabled report fixture asserts the riding-train refusal and retains the stalled-discovery and member timeout assertions (aida-cli-lib/src/tests/story_2824_train_check_tests.rs:624, :742).
+    - Probes 1–2 checked the shared gate tokens, the value "1" for the debug flag, and stderr timing output beside text and JSON results. Probe 3 checked zero budget, one completed member, duplicate PRs and later unchecked rows. Probe 4 exercised expiry within the sink and a completed rider refusal. Probe 5 checked the read-only report and next-actor callers. They reach the existing ownership and member gates. The patch samples when those gates finish and preserves the existing refusal tests and authority checks.
+    - Final-source targeted lane job j20261205T123227315-2-0 passed 30 tests with exit 0. Formatting and whitespace checks passed. The initial fast gate flagged the fixture's direct PATH read. The Environment API replacement passed all 19 environment ratchet tests, and the fast-gate retry is running as j20261205T123227367-2-0.
+    - The advisor deferred the older culprit fixture's scheduling sensitivity. The production reproduction on the affected host was outside this rework.
+  created_at: 2026-12-05T12:41:11.834972823Z
+  modified_at: 2026-12-05T12:41:11.834972823Z
+  session_id: 01a2461faff1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
   author: joe
