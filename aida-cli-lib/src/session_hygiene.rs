@@ -7,8 +7,7 @@
 //! project registers it as an hourly substrate job (`session-hygiene` in
 //! `.aida/config.toml`):
 //!
-//! 1. **Reap** finished sessions: spec Done or Completed, branch merged,
-//!    process exited. This is the same scan and per-lease reap as
+//! 1. **Reap** eligible exited sessions. This is the same per-lease reap as
 //!    `aida session reap --yes`, via [`session_reap::reap_quiet_outcomes`]. It
 //!    never releases a protected-checkout lease, which is an operator-typed
 //!    act (BUG-2197).
@@ -45,6 +44,7 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 
 use crate::dispatch_health_ps::{self, DispatchState};
+use crate::session_reap::{QuietReap, ReapReport};
 use crate::worktree_reclaim::{self, human_bytes, ReclaimOptions};
 
 /// Default idle threshold for reclaiming a cache and for routing
@@ -55,6 +55,7 @@ pub(crate) const DEFAULT_IDLE_HOURS: u64 = 24;
 /// The scheduler's kill budget for this job is
 /// [`crate::maintenance_schedule`]'s hygiene timeout, well above this.
 pub(crate) const SOFT_BUDGET: Duration = Duration::from_secs(180);
+const DETECTION_BUDGET: Duration = Duration::from_secs(20);
 
 /// `aida session hygiene` options.
 // trace:STORY-2351 | ai:claude
@@ -406,7 +407,7 @@ pub(crate) fn run(opts: &HygieneOptions) -> Result<()> {
             .collect();
         report
     } else {
-        let (quiet, report) = crate::session_reap::reap_quiet_with_report(&project_root);
+        let (quiet, report) = apply_with_detection(&project_root, started + DETECTION_BUDGET);
         outcome.agent_gc = Some(quiet.agent_gc);
         outcome.reap = quiet.leases;
         report
@@ -440,6 +441,19 @@ pub(crate) fn run(opts: &HygieneOptions) -> Result<()> {
     }
     // The scheduler routes the child's last stderr line; the error is it.
     anyhow::bail!("{}", route_line(&items))
+}
+
+// trace:TASK-3902 | ai:codex
+pub(crate) fn apply_with_detection(
+    project_root: &Path,
+    deadline: Instant,
+) -> (QuietReap, ReapReport) {
+    if Instant::now() >= deadline {
+        println!("Unshipped-work detection skipped (deadline elapsed); continuing cleanup.");
+    } else {
+        crate::session_reap::detect_unshipped_work(project_root, deadline);
+    }
+    crate::session_reap::reap_quiet_with_report(project_root)
 }
 
 #[cfg(test)]
