@@ -8,10 +8,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T04:31:20.159152225Z
-modified_at: 2026-12-05T16:58:39.857486241Z
+modified_at: 2026-12-05T17:40:43.054706159Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:030475bf
 - deferred-comment:finding-hash:804471fe
+- deferred-comment:finding-hash:9b4848b4
+- deferred-comment:finding-hash:c375e7a9
 relationships:
 - rel_type: BlockedBy
   target_id: 01a1e36b-aa89-7350-92c5-1bc357402bca
@@ -175,6 +178,42 @@ comments:
   created_at: 2026-12-05T16:58:39.857482862Z
   modified_at: 2026-12-05T16:58:39.857482862Z
   session_id: 01a246fa830c
+- id: 01a24748-f584-7f21-8bec-94025523a9a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c375e7a9
+
+    from-review:BUG-2646
+    Reviewed sha: b502b9c4feac07a5756839155ee9b9ac04eb33e7
+
+    Deferred P2, already tracked in BUG-2646 comment 804471fe. On a selected PR with an ordinary fingerprintable wait followed by a newer independently readable phase-3 RequestChanges with findings, withdrawing the bindings marker makes work.rs:3341–3355 and :3470 return WAITING before the normal selection can return the findings. Pinned main c3f6283106220014ce46c47e55e0b0f982057c36 retains the RequestChanges round. The advisor explicitly deferred this scenario from round two.
+  created_at: 2026-12-05T17:38:13.508727234Z
+  modified_at: 2026-12-05T17:38:13.508727234Z
+  session_id: 01a24744ca52
+- id: 01a24749-aff4-7571-a4a2-555cb68d7d57
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:030475bf
+
+    from-review:BUG-2646
+    Reviewed sha: b502b9c4feac07a5756839155ee9b9ac04eb33e7
+
+    Deferred P2 for the inverse closure transition. Close the receipt-bearing origin of a proved WAITING pair while ownership discovery is healthy, then withdraw the marker and resolve rework while forge evidence is unavailable. At work.rs:3371 the exact origin annotation ends recovery without recording the paired duplicate. The ordinary spec and change readers still see the phase-3 duplicate and can return WAITING. Pinned main c3f6283106220014ce46c47e55e0b0f982057c36 also revives the wait in this order. The round-two fixture closes the duplicate during degraded discovery.
+  created_at: 2026-12-05T17:39:01.236870009Z
+  modified_at: 2026-12-05T17:39:01.236870009Z
+  session_id: 01a24744ca52
+- id: 01a2474b-3dae-72f3-a6f9-40a0fa68662f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9b4848b4
+
+    from-review:BUG-2646
+    Reviewed sha: b502b9c4feac07a5756839155ee9b9ac04eb33e7
+
+    Deferred P2 for recovery CPU usage. With degraded discovery, a ledger containing many earlier terminal annotations and a later large open WAITING record causes work.rs:3365–3373 to reparse the same wait body for each annotation, twice on a mismatch. The ledger read budget caps input bytes and events, but does not charge these repeated JSON parses. Pinned main c3f6283106220014ce46c47e55e0b0f982057c36 has no recovery scan and checks only the latest annotation in the normal projection. Limit matching to applicable annotations and reuse the parsed source bodies.
+  created_at: 2026-12-05T17:40:43.054701331Z
+  modified_at: 2026-12-05T17:40:43.054701331Z
+  session_id: 01a24744ca52
 history:
 - id: 01a1e7c6-40ba-7180-99c5-2c906894848b
   author: joe
