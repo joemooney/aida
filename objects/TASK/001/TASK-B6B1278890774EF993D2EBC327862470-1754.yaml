@@ -10,12 +10,12 @@ description: |-
   - AC2: after 2 consecutive no-work exits from the same dispatcher (or the same brief template), further launches from it are refused until a seat acknowledges (an explicit command), with a plain refusal naming the last messages.
   - AC3: `aida doctor` lists no-work exits from the last 2 h, with their last messages.
   - AC4: tests for the classification, the mail content, the block/ack, and the doctor line.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-05T13:17:53.094375389Z
+modified_at: 2026-12-05T13:20:09.810396494Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:efe470e9
@@ -595,6 +595,13 @@ comments:
   modified_at: 2026-12-05T13:17:53.094366684Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2465c-b252-7951-a340-515886c68dc7
+  author: lane-recovery
+  content: Reference merge `3e32e4e34f87388c38de9b9e0d36554977a26e9c` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-05T13:20:09.810389271Z
+  modified_at: 2026-12-05T13:20:09.810389271Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
@@ -757,6 +764,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2465c-b252-7951-a340-5160497cb422
+  author: lane-recovery
+  timestamp: 2026-12-05T13:20:09.810396363Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: cec5be7efb9a7790f249814abc4d423e0c96f109
