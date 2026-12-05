@@ -5,6 +5,10 @@
     {
       "at": "2026-12-05T12:28:05.862560678Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-05T12:30:48.130364785Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
@@ -19,7 +23,37 @@
       }
     },
     {
+      "ts": "2026-12-05T08:54:49.286620038Z",
+      "spec": "TASK-4223",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5163,
+        "verdict": "APPROVED",
+        "reviewed_sha": "b85e143c2ec34347abbe9d21dad7f1af02c36a37"
+      }
+    },
+    {
+      "ts": "2026-12-05T12:24:12.648629195Z",
+      "spec": "TASK-4223",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5163
+      }
+    },
+    {
       "ts": "2026-12-05T12:28:05.589670024Z",
+      "spec": "TASK-4223",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "642a57c8c6ee73eca5bd79b54cdce918b9cd1290",
+        "pr": 5163,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-05T12:30:47.288709059Z",
       "spec": "TASK-4223",
       "kind": {
         "event": "SpecCompleted",
