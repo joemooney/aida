@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), a PROMOTION HOLD recorded in the store (`aida pr train hold <PR>` / `aida pr train release <PR>`, role-gated to advisor/integration) makes the auto-train skip that PR while the hold is set.
   - AC2: `aida pr train --check <PR>` and the auto-train log say WHY a held PR was deferred (held, by whom, since when). Tests: hold set → the auto-train skips it and admits another eligible PR; released → it trains; knob off → unchanged.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T17:17:59.042060391Z
+modified_at: 2026-12-05T17:39:32.297588262Z
 req_type: Task
 tags:
 - strict
@@ -300,6 +300,23 @@ comments:
   modified_at: 2026-12-05T16:28:34.199833257Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2474a-00bf-7193-9dda-6900c8b4a1ef
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 25585e0e467208cf1c03645f8d58254c8b4d5d3d. Reviewed `origin/main...HEAD` and the native working diff. The Round A delta is 95 additions and 25 deletions. There are no untracked source files. The separate F5 and F6 patches reconstruct the working diff when applied in order, including when applied to the index only.
+
+    - AC1: [evidence: behavioral-test] F5 uses the writer at `aida-cli-lib/src/pr_train_promotion.rs:108`; the fixture configures Git signing to fail after write and staging and asserts that the original worktree bytes and distinct staged blob are restored (lines 204–216). Production checks that HEAD did not move and verifies the restored worktree and index before reporting successful rollback.
+    - AC1: [evidence: behavioral-test] F6 exercises the fresh automatic pass's candidate iterator (`aida-cli-lib/src/pr_train.rs:5953`) using a fixture Git store. The test checks staged-only edits, committed hold and release, another PR, and disabled policy while the committed hold still exists (promotion module lines 177–200). The fixture stops at candidate selection, before live forge checks. Admitting held candidates in the iterator caused the committed-hold assertion to fail (job j20261205T173501170-4-0, exit 101), then the gate was restored.
+    - AC2: [evidence: behavioral-test] The same fixture asserts the deferral text with PR, holder, and UTC timestamp (promotion module lines 201–203). The merge-base diff's train-check gate calls the same reason reader and reports an unreadable record as unavailable.
+    - Deep-pass probes compared PR-number paths and the trusted boolean key with their consumers, checked the JSON null release and timestamp format, and followed absent, held, released, and independent candidates through the filter. The write stays inside the advisor/integrator grant check and store lock. The rollback refuses to overwrite after a moved HEAD and reports failure if restoration cannot be verified. Existing committed-only assertions and ratchet test registrations are retained.
+    - Scope is Refs-only Round A for PR #5081. The advisor deferred F3, F9, F11 and the disabled-policy read-isolation regression to Round B. Native Git metadata is read-only. The host must apply the two patches separately to preserve the advisor's required non-merge history. CI on those unpublished commits is pending.
+    - Validation on the handoff tree: `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- task_4027_` exited 0 with 1 test passed (job j20261205T173723168-2-0). `cargo fmt --all -- --check` exited 0. `make check-ci-fast` exited 0 with 48 gates passed (job j20261205T172325469-2-0). `git diff --check` exited 0.
+  created_at: 2026-12-05T17:39:21.239313751Z
+  modified_at: 2026-12-05T17:39:21.239313751Z
+  session_id: 01a24736021f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
@@ -461,6 +478,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2474a-299f-77e2-bbb4-5c13647f15e2
+  author: dirtlab
+  timestamp: 2026-12-05T17:39:32.383393089Z
+  session_id: 01a24736021f
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
@@ -471,3 +497,8 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: 'Manual host publication gate for PR #5081 Round A. F5 verified rollback and F6 automatic-pass coverage are implemented and tested at base 25585e0e467, with no dispute on either finding. The native seat has read-only Git metadata and its automatic publisher creates one pending commit, while the binding ruling requires two separate non-merge commits. Retain the tested working tree and apply .aida/task-4027-round-a/01-f5.patch and 02-f6.patch in order as separate Refs TASK-4027 commits on the existing PR branch. Targeted test, cargo fmt check, and all 48 fast gates exited 0. No merge needed.'
+  raised_by: implementer
+  raised_at: 2026-12-05T17:39:32.297588262Z
