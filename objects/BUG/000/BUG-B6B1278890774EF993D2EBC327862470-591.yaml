@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:28:23.237404248Z
-modified_at: 2026-12-05T21:22:42.770616306Z
+modified_at: 2026-12-05T22:30:25.812522307Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -62,6 +62,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T20:43:45.371226783Z
   session_id: 01a247f20eea
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a24854-807a-7fa3-a0b7-89f65bd6accd
+  author: dirtlab
+  timestamp: 2026-12-05T22:30:27.195003680Z
+  session_id: 01a24852e4c6
   harness_version: codex-cli 0.167.0
   changes: []
 execution_mode: drain
