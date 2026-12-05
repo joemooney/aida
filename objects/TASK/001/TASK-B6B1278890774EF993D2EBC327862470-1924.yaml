@@ -12,12 +12,13 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T11:40:46.638235480Z
-modified_at: 2026-12-05T05:49:41.668819444Z
+modified_at: 2026-12-05T05:53:43.807102861Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
 - finding-hash:4a84427e
 - from-review:TASK-3701
+- operator-held
 relationships:
 - rel_type: References
   target_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
@@ -56,6 +57,16 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a244c4-6c93-7c60-a462-07b48949a294
+  author: joe
+  timestamp: 2026-12-05T05:54:13.267529199Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
+deferred: true
+deferred_at: 2026-12-05T05:53:43.807102861Z
+deferred_until: spec:TASK-3701=completed
+deferred_reason: Target code (events.rs best-effort sync path) is not on main; its parent TASK-3701 never landed (integration grep 12-05). Revisit when TASK-3701 completes.
 execution_mode: drain
 filed_at:
   code_sha: ea1eb0fcec91bef3d73f01e01e923d0819cf4e4e
