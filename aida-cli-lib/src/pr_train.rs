@@ -5950,10 +5950,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     };
     let mut members = Vec::new();
     let mut refused = Vec::new();
-    for pr in candidates {
-        if promotion::deferred(holds.as_deref(), pr, std::io::stderr().lock())? {
-            continue;
-        }
+    for pr in promotion::automatic_candidates(holds.as_deref(), candidates, std::io::stderr()) {
+        let pr = pr?;
         crate::gate::dispatch_auth::checkpoint(dispatch_ctx, "pr train")?;
         let mut checks = LiveChecks {
             project_root: &project_root,

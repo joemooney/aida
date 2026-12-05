@@ -66,6 +66,21 @@ pub(crate) fn deferred(
     Ok(false)
 }
 
+// trace:TASK-4027 | ai:codex
+pub(crate) fn automatic_candidates<'a>(
+    store: Option<&'a Path>,
+    candidates: Vec<u64>,
+    mut log: impl std::io::Write + 'a,
+) -> impl Iterator<Item = Result<u64>> + 'a {
+    candidates
+        .into_iter()
+        .filter_map(move |pr| match deferred(store, pr, &mut log) {
+            Ok(true) => None,
+            Ok(false) => Some(Ok(pr)),
+            Err(error) => Some(Err(error)),
+        })
+}
+
 pub(crate) fn change(pr: u64, hold: bool) -> Result<()> {
     let root = crate::main_worktree_root_from(&crate::find_project_root()?);
     let store = enabled_store(&root)?.context("[landing] promotion_holds is off")?;
@@ -159,7 +174,13 @@ mod tests {
         std::fs::create_dir(store.join("promotion-holds")).unwrap();
         let path = store.join(record_path(41));
         let mut log = Vec::new();
-        let mut admits = |store, pr| !deferred(store, pr, &mut log).unwrap();
+        let mut admits = |store, pr| {
+            automatic_candidates(store, vec![pr], &mut log)
+                .next()
+                .transpose()
+                .unwrap()
+                == Some(pr)
+        };
         std::fs::write(&path, br#"["advisor-123","2026-12-01T19:03:00Z"]"#).unwrap();
         assert!(git(&["add", "."]));
         let fail = ["commit", "--author=no-such-user", "-qm", "refused"];
@@ -169,6 +190,7 @@ mod tests {
         assert!(!admits(Some(store), 41));
         assert!(admits(Some(store), 42));
         assert!(!crate::landing_policy::LandingPolicy::default().promotion_holds);
+        assert!(enabled_store(store).unwrap().is_none());
         assert!(admits(None, 41));
         std::fs::write(&path, b"null").unwrap();
         assert!(git(&["add", "."]));
