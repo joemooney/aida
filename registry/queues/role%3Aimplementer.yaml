@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a21abf-bfc9-7c71-b380-311d707bdf0c
+  position: -1869000
+  added_by: role:implementer
+  note: '#4769 CR at d6e3bbb: fix-first ruling releasable by ship-held mandate'
+  added_at: 2026-12-05T14:43:53.881299028Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
   position: -1868000
   added_by: role:implementer
@@ -46,13 +53,6 @@
   added_by: role:implementer
   note: PR-4752 at 82c7b768ec1587e9e9176e4daa0a505c12eb5217 conflicts with the protected base; resolve the conflict before review
   added_at: 2026-12-05T13:24:05.129165659Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a21abf-bfc9-7c71-b380-311d707bdf0c
-  position: -1858000
-  added_by: role:implementer
-  note: '#4769 CR at 9716ede6d4c: AC1 race, AC2 --check gate, AC4 tests bypass production'
-  added_at: 2026-12-05T13:08:18.200377136Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23837-6c92-77d1-aced-ac355c8b5f21
