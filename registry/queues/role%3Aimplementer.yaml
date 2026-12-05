@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2119f-e6ab-7673-9bf0-51628576799f
+  position: -1844000
+  added_by: role:implementer
+  note: '#5094 stale CR: help text'
+  added_at: 2026-12-05T10:18:24.703172420Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24462-2750-7d02-853f-2674af2496c3
   position: -1843000
   added_by: role:implementer
@@ -178,12 +185,6 @@
   position: -1745000
   added_by: role:implementer
   added_at: 2026-12-02T13:23:40.127965682Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2119f-e6ab-7673-9bf0-51628576799f
-  position: -1738000
-  added_by: role:implementer
-  added_at: 2026-12-02T11:53:42.179692703Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20dfa-4e42-7440-8376-6ca479c5ac15
