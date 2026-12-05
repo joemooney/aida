@@ -184,7 +184,7 @@ impl PeopleCatalogView {
         let mut by_key = HashMap::new();
         let mut add = |s: &str| {
             let t = s.trim();
-            if !t.is_empty() {
+            if bounded_mailbox_key(t) && person_alias(t).is_none() {
                 by_key
                     .entry(t.to_lowercase())
                     .or_insert_with(|| t.to_string());
@@ -788,12 +788,13 @@ impl MailIdentityFacts {
                 .as_deref()
                 .is_some_and(|h| !h.eq_ignore_ascii_case(&env.user)))
             && catalog.contains(&env.user);
+        let user = catalog.by_key.get(&env.user.trim().to_lowercase());
         Self {
             own_handle,
             own_recipient,
             own_vendor,
             watched: false,
-            user: env.user,
+            user: user.cloned().unwrap_or(env.user),
             user_is_known_person,
             aliases: if unverified { Vec::new() } else { env.aliases },
             role: env.role,
@@ -885,7 +886,7 @@ impl MailIdentityFacts {
         &self.user
     }
 
-    pub(crate) fn observed_user(&self) -> Option<&str> {
+    pub fn observed_user(&self) -> Option<&str> {
         (!self.watched).then_some(&self.user)
     }
 
@@ -960,7 +961,7 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
     let user = &facts.user;
     let mut ids: Vec<(String, IdentityClass)> = Vec::new();
     let mut push = |ids: &mut Vec<(String, IdentityClass)>, id: String, class| {
-        if !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id)) {
+        if person_alias(&id).is_none() && !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id)) {
             ids.push((id, class));
         }
     };
@@ -1000,6 +1001,19 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
         push(&mut ids, handle.to_string(), IdentityClass::Private);
     }
     ids
+}
+
+/// Parse a qualified person input. Stored recipients use the bare catalog spelling.
+// trace:TASK-4015 | ai:codex
+pub fn person_alias(input: &str) -> Option<&str> {
+    let (prefix, name) = input.trim().split_once(':')?;
+    prefix.eq_ignore_ascii_case("person").then(|| name.trim())
+}
+
+pub(crate) fn bounded_mailbox_key(key: &str) -> bool {
+    !key.is_empty()
+        && key.len() <= 128
+        && !key.chars().any(|c| c.is_control() || c == '/' || c == '\\')
 }
 
 /// The mail address of a named seat, `seat:<name>` (lowercase, trimmed);

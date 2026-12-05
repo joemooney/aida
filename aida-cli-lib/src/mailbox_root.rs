@@ -359,8 +359,7 @@ pub(crate) use aida_core::mailbox_identity::MailIdentityFacts;
 /// CLI's session lookup selects the persisted registry row; core reads and
 /// verifies it against this process's own evidence, so no caller-supplied
 /// string becomes recipient authority. The people catalog is read only when
-/// the bound handle differs from the user (or the binding failed), the
-/// only cases the policy consults it.
+/// the user lacks a matching verified handle.
 // trace:TASK-2345 trace:STORY-1843 | ai:claude
 pub(crate) fn collect_mail_identity_facts() -> MailIdentityFacts {
     let root = std::env::current_dir()
@@ -385,7 +384,7 @@ pub(crate) fn collect_mail_identity_facts_in(
         &env,
     );
     let needs_catalog = match &binding {
-        SessionBinding::Unbound => false,
+        SessionBinding::Unbound => true,
         SessionBinding::Unverified(_) => true,
         SessionBinding::Bound(b) => !b.handle().eq_ignore_ascii_case(env.user()),
     };
@@ -399,9 +398,8 @@ pub(crate) fn collect_mail_identity_facts_in(
 }
 
 /// The set of identities a mailbox recipient can legitimately resolve to: the
-/// canonical agent roles (`AGENT_ROLES`), every role file (`list_roles`), and
-/// every registered agent (its stable id, its short type, and its display
-/// name). Lowercased + trimmed for case-insensitive matching, mirroring the
+/// roles, registered agents and the people catalog. Lowercased + trimmed
+/// for case-insensitive matching, mirroring the
 /// queue's `canonical_user_id` fold. A recipient outside this set is a
 /// dead-letter candidate — the send-time warning and the `mailbox list
 /// --stranded` surface both classify against it, so the two can't drift.
@@ -409,7 +407,8 @@ pub(crate) fn collect_mail_identity_facts_in(
 pub(crate) fn known_mailbox_identities(
     project_root: &std::path::Path,
 ) -> std::collections::HashSet<String> {
-    known_identity_spellings(project_root).into_keys().collect()
+    let store = crate::main_worktree_root_from(project_root).join(".aida-store");
+    known_mailbox_recipients(&store).into_keys().collect()
 }
 
 /// [`known_mailbox_identities`] keyed by the case-folded id, valued by the
@@ -422,7 +421,7 @@ fn known_identity_spellings(
     let mut map: std::collections::HashMap<String, String> = std::collections::HashMap::new();
     let mut add = |s: &str| {
         let t = s.trim();
-        if !t.is_empty() {
+        if !t.is_empty() && aida_core::mailbox_identity::person_alias(t).is_none() {
             map.entry(t.to_lowercase()).or_insert_with(|| t.to_string());
         }
     };
@@ -444,7 +443,7 @@ fn known_identity_spellings(
 }
 
 /// Every identity a direct message or `@mention` may be delivered to: the
-/// agent identities of [`known_mailbox_identities`] plus the people roster —
+/// agent identities plus the people roster —
 /// team members (`build_team_members`), `registry/team.toml` keys, user
 /// handles (the store's user list), and the person-alias registry. Keyed by
 /// the case-folded id; the value is the spelling to deliver to.
@@ -455,7 +454,6 @@ pub(crate) fn known_mailbox_recipients(
     let project_root = store_root.parent().unwrap_or(store_root);
     let mut map = known_identity_spellings(project_root);
     for (key, spelling) in known_mailbox_people(store_root) {
-        map.insert(format!("person:{key}"), format!("person:{key}"));
         map.entry(key).or_insert(spelling);
     }
     map

@@ -6,11 +6,11 @@
       "target": [
         "--lib"
       ],
+      "filter": "mailbox_person_alert_reaches_unseated_operator",
       "scope": "filter",
-      "filter": "task_4014_default_off_matches_pre_pr_launch",
-      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "source": "aida-cli-lib/src/tests/task_4015_mailbox_tests.rs",
       "tests": [
-        "task_4014_default_off_matches_pre_pr_launch"
+        "mailbox_person_alert_reaches_unseated_operator"
       ]
     },
     {
@@ -561,6 +561,18 @@
       "scope": "filter",
       "tests": [
         "schedule_done_preserves_host_skipped_watch_identity"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "tests": [
+        "task_4014_default_off_matches_pre_pr_launch"
       ]
     },
     {

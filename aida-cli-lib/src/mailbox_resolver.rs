@@ -401,7 +401,8 @@ impl RecipientDirectory {
         // of the run is live or the run is between sessions. A live session
         // under the label after the run ended is not the run.
         // trace:STORY-1843 | ai:claude
-        if resolved.cohort.is_none() {
+        if resolved.cohort.is_none() && aida_core::mailbox_identity::person_alias(target).is_none()
+        {
             resolved.relay_run = self
                 .relay_runs
                 .iter()
@@ -586,11 +587,11 @@ impl RecipientDirectory {
         if let Some(why) = aida_core::mailbox::recipient_id_rejection(target) {
             bail!("send refused: recipient {why}");
         }
-        let key = target.to_lowercase();
-        if let Some(name) = key.strip_prefix("person:") {
+        // trace:TASK-4015 | ai:codex
+        if let Some(name) = aida_core::mailbox_identity::person_alias(target) {
             return self
                 .people
-                .get(name)
+                .get(&name.to_lowercase())
                 .map(|person| ResolvedRecipient {
                     relay_run: None,
                     address: person.clone(),
@@ -599,6 +600,7 @@ impl RecipientDirectory {
                 })
                 .ok_or_else(|| anyhow::anyhow!("send refused: unknown person '{name}'; enroll with 'aida team add' or acquire a live node lease; {escape}"));
         }
+        let key = target.to_lowercase();
         if key.starts_with("seat:") {
             return self.resolve_seat(&key, queue_for_role, cli_hint, &escape);
         }

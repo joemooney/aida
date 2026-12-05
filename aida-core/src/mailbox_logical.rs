@@ -33,7 +33,9 @@ use crate::mailbox_delivery::{
     binding_dir_components, binding_file_name, parse_handover, DeliveryBinding, DeliveryRecord,
     DeliverySidecar, RecipientUuid, DELIVERIES_DIR, DELIVERY_FILE_CAP, HANDOVER_DIR,
 };
-use crate::mailbox_identity::{classified_identities, IdentityClass, MailIdentityFacts};
+use crate::mailbox_identity::{
+    bounded_mailbox_key, classified_identities, IdentityClass, MailIdentityFacts,
+};
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ffi::{CStr, CString, OsStr};
@@ -251,10 +253,7 @@ impl ResolvedAudience {
         shared: Vec<String>,
     ) -> Result<Self, String> {
         for key in private.iter().chain(&human).chain(&shared) {
-            if key.is_empty()
-                || key.len() > 128
-                || key.chars().any(|c| c.is_control() || c == '/' || c == '\\')
-            {
+            if !bounded_mailbox_key(key) {
                 return Err("audience key is not a bounded mailbox identity".into());
             }
         }
@@ -274,24 +273,11 @@ impl ResolvedAudience {
     /// are not bounded mailbox identities are dropped, never widened.
     // trace:STORY-1843 | ai:claude
     pub fn from_facts(facts: &MailIdentityFacts) -> Self {
-        let bounded = |key: &str| {
-            !key.is_empty()
-                && key.len() <= 128
-                && !key.chars().any(|c| c.is_control() || c == '/' || c == '\\')
-        };
         let mut private = Vec::new();
         let mut human = Vec::new();
-        let mut personal = None;
         let mut shared = Vec::new();
         for (key, class) in classified_identities(facts) {
-            if !bounded(&key) {
-                continue;
-            }
-            if facts.observed_user() == Some(key.as_str()) && class != IdentityClass::Shared {
-                let person = format!("person:{}", key.trim().to_lowercase());
-                personal = bounded(&person).then_some(person);
-            }
-            if key.starts_with("person:") {
+            if !bounded_mailbox_key(&key) {
                 continue;
             }
             match class {
@@ -300,7 +286,6 @@ impl ResolvedAudience {
                 IdentityClass::Shared => shared.push(key),
             }
         }
-        human.extend(personal);
         let mut audience = Self::from_identity_policy(private, human, shared)
             .expect("every key was checked as a bounded mailbox identity");
         audience.verified_binding = facts.own_handle().is_some();

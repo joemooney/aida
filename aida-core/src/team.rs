@@ -151,7 +151,9 @@ impl TeamRoster {
             let person = node.owner();
             // Only useful when the owner differs from the bare integer (i.e. the
             // node actually carries a user/email we can remap to).
-            if person != node.user_id.to_string() {
+            if person != node.user_id.to_string()
+                && crate::mailbox_identity::person_alias(&person).is_none()
+            {
                 int_to_persons
                     .entry(node.user_id.to_string())
                     .or_default()
@@ -337,6 +339,12 @@ pub fn write_member_seats(
         let migrated = nodes.is_some_and(|nodes| roster.migrate_integer_keys(nodes));
         let current = roster.seats_for(user_id);
         let next = edit(current.as_deref());
+        if next.is_some() && crate::mailbox_identity::person_alias(user_id).is_some() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "use a bare username for enrollment; person: is reserved for mailbox input",
+            ));
+        }
         if next == current && !migrated {
             return Ok(false);
         }

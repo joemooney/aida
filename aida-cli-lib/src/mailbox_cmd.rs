@@ -451,7 +451,7 @@ pub(crate) fn handle_mailbox_command<'a>(
             let personal = to.as_deref().filter(|s| lane && s.starts_with("person:"));
             let recipient = resolution
                 .as_ref()
-                .map(|r| Recipient::Agent(personal.unwrap_or(&r.address).to_owned()))
+                .map(|r| Recipient::Agent(r.address.clone()))
                 .unwrap_or(Recipient::Broadcast);
             if let Some(note) = resolution.as_ref().and_then(|r| r.reader_notice.as_ref()) {
                 eprintln!("{note}");
@@ -678,7 +678,7 @@ pub(crate) fn handle_mailbox_command<'a>(
             // `--agent` can only narrow it to one of its own inboxes; naming
             // anyone else's inbox is a read-only operator inspection.
             // trace:BUG-555 trace:STORY-1843 | ai:claude
-            let own = crate::mailbox_view::own_audience();
+            let own = crate::mailbox_view::own_audience_in(checkout_root);
             let audience = match agent {
                 None => own,
                 Some(a) => match own.narrowed_to(a) {
@@ -806,7 +806,7 @@ pub(crate) fn handle_mailbox_command<'a>(
                 store_root,
                 plan,
                 &shown,
-                crate::mailbox_view::own_audience,
+                || crate::mailbox_view::own_audience_in(checkout_root),
             )? {
                 println!(
                     "  {}",
@@ -1626,7 +1626,9 @@ fn archive_mailbox_older_than(
     let merged = merge_dedup(&local, &canonical);
     let who_list: Vec<String> = match agent {
         Some(a) => vec![a.to_string()],
-        None => inbox_identities(),
+        None => aida_core::mailbox_identity::inbox_identities(
+            &crate::collect_mail_identity_facts_in(Some(project_root)),
+        ),
     };
 
     // Receipts are listed once for every identity, not once per message.
@@ -3075,6 +3077,8 @@ mod tests {
         .unwrap();
         (project, store)
     }
+
+    include!("tests/task_4015_mailbox_tests.rs");
 
     // trace:TASK-1766 | ai:antigravity
     // trace:TASK-1766 | ai:claude
