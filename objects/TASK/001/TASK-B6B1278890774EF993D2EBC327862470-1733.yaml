@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T02:29:58.172714213Z
+modified_at: 2026-12-05T06:19:17.528752190Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -281,6 +281,13 @@ comments:
   created_at: 2026-12-05T02:29:58.172708246Z
   modified_at: 2026-12-05T02:29:58.172708246Z
   session_id: 01a243f4734a
+- id: 01a244dc-2c83-7662-9daa-4740cf881767
+  author: joe
+  content: "FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 3 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.\n- TASK-4073 (finding-hash:802964eb, reviewed ea1eb0f): TASK-3701's authoritative R2 brief limits rework to 60 changed lines. The R2 commit includes 115 insertions and 27 deletions, as the implementer also reported. Reduce the dispatch and writer delta or get an explicit scope amendment.\n- TASK-4094 (finding-hash:4846f7dc, reviewed f2db561): Repeated low-memory db sync calls can grow the shared event stream past its configured cap on a checkout that never starts a drain. The append at aida-cli-lib/src/events.rs:1245–1253 has no independent retention and the only production rotation call is at drai\n- TASK-4124 (finding-hash:19059ba1, reviewed ea1eb0f): aida-cli-lib/src/store_sync.rs:168–174 only propagates explicit store selection for db. aida-cli-lib/src/store_sync.rs:1775 and aida-cli-lib/src/store_push_pull.rs:3189 hardcode false, so a successful implicit --sync read or pull against a separately selected \n"
+  created_at: 2026-12-05T06:19:17.528752190Z
+  modified_at: 2026-12-05T06:19:17.528752190Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
