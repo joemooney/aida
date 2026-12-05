@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:38:37.714343511Z
-modified_at: 2026-12-05T08:00:07.908187458Z
+modified_at: 2026-12-05T08:23:53.175426543Z
 req_type: Bug
 comments:
 - id: 01a2452a-f94c-7402-b45b-9232d33c2abf
@@ -25,6 +25,23 @@ comments:
   modified_at: 2026-12-05T07:45:23.129017441Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2454d-732d-74a0-9651-560cffe009b8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2f3b2f06058843e23af9cbf900b901434e91b1af. The origin/main merge-base diff is empty at HEAD. Reviewed all three native-lane working-tree edits and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. auto_branch_tests::bug_2825_pickup_retry at aida-cli-lib/src/tests/auto_branch_tests.rs:129 proves that timeout and connection-unreachable results retry once, that successful evidence proceeds, and that a second timeout refuses with "forge lookup timed out (retried once)". The production wait at aida-cli-lib/src/session_start.rs:466 uses a 5–15-second jittered delay.
+    AC2: [evidence: behavioral-test] PASS. The same test uses RecordingForge without network and proves HTTP 401 and 404 failures leave the next lookup unused. The provider error mapping at aida-cli-lib/src/forge.rs:474 preserves the typed unreachable classification.
+
+    Adversarial probes. The retry decision is typed and requires no normalization or format parsing. The diagnostic-escaping probe found that retry refusals could render raw provider control characters. The final diff escapes them and the targeted rerun passed. The callback can run at most once, and every successful result passes through the existing zero, one, or multiple change selection logic. Unknown evidence still refuses before branch allocation. The existing refusal test retains its assertions and uses the injected wait. Caller-imposed deadlines, including the Done rework deadline, can still exhaust a retry's forge budget.
+
+    Validation on the final working tree. Lane job j20261205T080619122-2-0 executed the targeted test with 1 passed and exit 0. cargo fmt --all -- --check exited 0. Lane job j20261205T080353252-2-0 ran make check-ci-fast with 48 gates passed and exit 0. The runner reported an overlay-stale advisory on the two lane checks. PR-head CI is pending host publication.
+  created_at: 2026-12-05T08:23:53.175426543Z
+  modified_at: 2026-12-05T08:23:53.175426543Z
+  session_id: 01a245376804
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2452a-1a3b-7d30-8d9e-6e89787bfca1
   author: joe
