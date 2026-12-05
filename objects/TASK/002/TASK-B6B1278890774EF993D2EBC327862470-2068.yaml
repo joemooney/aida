@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T15:25:57.947837256Z
+modified_at: 2026-12-05T15:44:04.012413232Z
 req_type: Task
 tags:
 - strict
@@ -235,6 +235,21 @@ comments:
   modified_at: 2026-12-05T15:00:54.304873104Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a246e0-720a-7b80-82b1-63e5f190aaf7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 44ecc92ed74ce7ebd04bb52fdb95a629acf37ea0, the merge-base PR diff, and the native working-tree resolution against both parents of the host-staged merge. MERGE_HEAD is c3f6283106220014ce46c47e55e0b0f982057c36. No untracked source additions.
+
+    - AC1: [evidence: behavioral-test] The Refs-only merge repair leaves the admission and writer paths unchanged. The existing committed-hold fixture passed. F5 and F6 remain open and need a separate Round A commit after the host publishes this repair.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/pr_train_check.rs:89 retains both hold gate names. The check still reports the promotion holder and timestamp using the shared reason formatter, and marks unreadable evidence unavailable. The resolved loop at line 552 preserves candidate iteration and records promotion-hold deadline exhaustion before running ownership checks. The report module and deadline fixtures passed. Production automatic-pass coverage remains open.
+    - Deep pass: The promotion gate uses the existing token and remedy. The resolution retains the shared PR-number and committed JSON handling. Empty, duplicate and multiple candidate handling stays in check_all. Policy and record timeouts follow the existing discovery and per-PR deadline paths. The actor path bypasses policy and record reads as before. The resolution adds no writer or authority route and removes no test registration.
+    - Validation: 31 targeted Rust tests passed (exit 0). The first filter matched zero tests and was superseded. Cargo formatting, 48 fast CI gates, the whitespace check, and the marker scan passed. The launcher reported a stale seed overlay after the successful targeted run.
+  created_at: 2026-12-05T15:44:04.012413232Z
+  modified_at: 2026-12-05T15:44:04.012413232Z
+  session_id: 01a246cf7a5d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
