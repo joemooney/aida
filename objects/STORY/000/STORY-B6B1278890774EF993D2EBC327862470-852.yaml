@@ -18,12 +18,12 @@ description: |
   - Generate a structured review prompt with `aida review prompt --pr 4870` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
   - Mark this story `completed` once the PR is merged.
-status: Draft
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T17:27:33.644321655Z
-modified_at: 2026-12-01T17:30:14.173872760Z
+modified_at: 2026-12-05T22:01:43.921545508Z
 req_type: Story
 relationships:
 - rel_type:
@@ -36,6 +36,12 @@ relationships:
   target_id: 01a22604-1ea4-7191-9956-e10883aedbc2
   created_at: 2026-12-01T17:30:14.173827613Z
   created_by: joe
+comments:
+- id: 01a2483a-34f1-71e3-92a6-17dff314f20e
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #4870 closed on the forge without merging.'
+  created_at: 2026-12-05T22:01:43.921682849Z
+  modified_at: 2026-12-05T22:01:43.921682849Z
 history:
 - id: 01a232a8-037f-7142-be39-cb2a5801c4e1
   author: joe
@@ -45,6 +51,13 @@ history:
   author: joe
   timestamp: 2026-12-01T17:30:17.317955520Z
   changes: []
+- id: 01a2483a-34f1-71e3-92a6-17e43b5836ce
+  author: aida-auto-bump
+  timestamp: 2026-12-05T22:01:43.921687867Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: 1ada07e8d6a738d386ad1ae3dd930ab4f6ba14c9
   branch: task-3972-review-runner-native-and-auth
