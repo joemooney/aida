@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:42:19.160637867Z
-modified_at: 2026-12-05T21:57:08.137201480Z
+modified_at: 2026-12-05T22:06:39.352516042Z
 req_type: Story
 tags:
 - memory-to-substrate
@@ -24,11 +24,11 @@ comments:
 
     Deep pass covered exact SHA comparison, required-check name normalization, malformed refspec metadata, empty and multiple PR sets, repeated PR IDs, moving heads, and dead or unreadable admission evidence. I rejected refspec operators in read-only train fetches, pinned the required-check query to the forge repository, and reused the gate ledger discovery. The read-only member probe grants no admission or merge authority. A local Git fixture fetched the head object and preserved all refs and FETCH_HEAD. There is no new end-to-end CLI fixture or dedicated malformed-refspec test.
 
-    Validation so far: Cargo throughput filter exited 0 with 13 tests on the first revision. Formatting and whitespace checks exited 0 on the final worktree. The first fast gate reported a missing reader inventory entry. I reconciled the inventory and the retry exited 0. Final Cargo job j20261205T214607705-2-0 and final fast gate j20261205T215619621-2-0 were submitted after the shared-reader corrections.
+    Validation: targeted Cargo job j20261205T214607705-2-0 exited 0 with 17 tests executed and passed. The run included the new required-CI, exit-behavior and stale-receipt fixtures, plus the existing stalled-review and train read-only fixtures. Cargo formatting and git diff whitespace checks exited 0. The first fast gate reported a missing reader inventory entry. I reconciled the inventory, and the final make check-ci-fast job j20261205T215619621-2-0 exited 0.
 
     Publication veto: the final native diff is 301 changed lines including tests and inventory, above the 250-line limit. I preserved the worktree and punted the item to Needs Attention.
   created_at: 2026-12-05T21:57:08.137201480Z
-  modified_at: 2026-12-05T21:57:08.137201480Z
+  modified_at: 2026-12-05T22:06:39.352515737Z
   session_id: 01a2482029de
   harness_version: codex-cli 0.167.0
 history:
@@ -67,6 +67,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2483e-c176-7603-b5a5-27ef1cf581bb
+  author: dirtlab
+  timestamp: 2026-12-05T22:06:42.038092063Z
+  session_id: 01a2482029de
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main

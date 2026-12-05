@@ -2,17 +2,20 @@ id: 01a22794-89e9-76d1-863f-234befb1ab10
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-089
 agreed_id: TASK-3672
 title: 'A/B arm: only exact ''adversarial''/''ab-adversarial'' labels enable Pass 2 by name'
-description: |
-  resolve_ab_arm_assignment (aida-core/src/review_engine.rs) now enables the challenger pass by name only for `adversarial` and `ab-adversarial`. Custom labels such as `adversarial-codegraph-v3` (used in docs/showcase/reviewbench-report.html) no longer enable it implicitly; they need --adversarial. If named variants should keep working, add an explicit prefix rule.
+description: 'resolve_ab_arm_assignment (aida-core/src/review_engine.rs) now enables the challenger pass by name only for `adversarial` and `ab-adversarial`. Custom labels such as `adversarial-codegraph-v3` (used in docs/showcase/reviewbench-report.html) no longer enable it implicitly; they need --adversarial. If named variants should keep working, add an explicit prefix rule.
+
 
   Raised by the implementer while working TASK-3616.
+
   Branch: task-3616-ab-arm-exact-match  ·  Commit: 651ddf31f3  ·  PR #4872
+
+  '
 status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-11-29T13:52:55.785602480Z
-modified_at: 2026-12-05T21:58:15.306098673Z
+created_at: 2026-11-29 13:52:55.785602+00:00
+modified_at: 2026-12-05 21:58:15.306098+00:00
 req_type: Task
 tags:
 - from-implementer:TASK-3616
@@ -21,13 +24,13 @@ tags:
 history:
 - id: 01a22872-ec88-79f2-bbbc-74a9fc408b8a
   author: joe
-  timestamp: 2026-11-29T17:55:50.024405173Z
+  timestamp: 2026-11-29 17:55:50.024405+00:00
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
   changes: []
 - id: 01a2482c-382e-7203-b6d4-2db3a85576b3
   author: joe
-  timestamp: 2026-12-05T21:46:27.246069578Z
+  timestamp: 2026-12-05 21:46:27.246069+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -36,20 +39,20 @@ history:
     new_value: Approved
 - id: 01a24834-05bb-79a2-8993-1d549f49bc2f
   author: aida-session-start
-  timestamp: 2026-12-05T21:54:58.619977116Z
+  timestamp: 2026-12-05 21:54:58.619977+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a24834-93ba-75a3-aaed-9eb399d334e1
   author: dirtlab
-  timestamp: 2026-12-05T21:55:34.970691663Z
+  timestamp: 2026-12-05 21:55:34.970691+00:00
   session_id: 01a24833bec3
   harness_version: codex-cli 0.167.0
   changes: []
 - id: 01a24838-b4c8-72c1-a3ec-1a6f580f00d8
   author: joe
-  timestamp: 2026-12-05T22:00:05.576015796Z
+  timestamp: 2026-12-05 22:00:05.576015+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
@@ -63,3 +66,26 @@ filed_at:
   vendor: claude
   session: 01a22787f43a
   harness_version: 2.1.319 (Claude Code)
+comments:
+- id: 01a2483d-4615-78b2-b9df-56791f7450b2
+  author: dirtlab
+  content: '## Implementer self-review
+
+
+    Reviewed HEAD: 2ce8f42c1b9103bb9162779588355fde89789514. The origin/main merge-base diff was empty. I reviewed the native working diff and found no untracked additions. The two touched files matched origin/integration before the patch, and the patch is identical against either base.
+
+
+    - AC1: [evidence: behavioral-test] Pass. aida-core/src/review_engine.rs:2685 implements the two exact names and the two hyphen prefixes. The test at :3287 executed successfully (1 passed, 0 failed), covering both prefixes, legacy exact and mixed-case names, unrelated labels, explicit override, trimming, and an en-dash near miss. aida-cli-lib/src/review_prepare.rs:511 and :594 connect the returned boolean to the challenger pass.
+
+    - AC2: [evidence: documentation-inspection] Pass. The doc comment at aida-core/src/review_engine.rs:2644 lists the names and prefixes and describes whitespace and ASCII case handling.
+
+    - AC3: [evidence: configuration-validation] Pass. scripts/ratchet-set.json:90 selects the renamed test once. The manifest matched all 343 tests, and the format and FAST gates exited 0.
+
+
+    Deep pass: CLI and configuration labels share one resolver, which preserves returned label casing while matching ASCII-insensitively. Prefix matching requires a literal hyphen and has no downstream reparsing. A missing or trimmed-empty label takes the existing default, while each explicit label gets one classification. Near misses stay off unless the explicit flag is set. This changes the review pass selection only. Fixes from the sweep were the en-dash regression case and separate BUG-2832 trace. The requested prefix rule also makes adversarial-off enable Pass 2, which the test records. Host publication against integration and hosted CI remain pending.
+
+    '
+  created_at: 2026-12-05 22:05:04.599631+00:00
+  modified_at: 2026-12-05 22:05:04.599631+00:00
+  session_id: 01a24833bec3
+  harness_version: codex-cli 0.167.0
