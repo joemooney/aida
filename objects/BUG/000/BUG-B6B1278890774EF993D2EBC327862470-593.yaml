@@ -8,10 +8,18 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-05T22:57:32.973490340Z
+modified_at: 2026-12-05T23:12:19.826146846Z
 req_type: Bug
 tags:
 - memory-to-substrate
+comments:
+- id: 01a2487b-7e2e-71a3-b5fe-238ebca3bdab
+  author: joe
+  content: 'Recurred 2026-12-05 22:26Z (product audit): another exit-124 trip routed to product as ''not a finding''.'
+  created_at: 2026-12-05T23:12:19.826146846Z
+  modified_at: 2026-12-05T23:12:19.826146846Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2486d-3f29-74b0-8050-99738f23d101
   author: joe
