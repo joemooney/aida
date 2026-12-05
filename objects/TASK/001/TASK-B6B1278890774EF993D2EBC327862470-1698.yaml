@@ -15,7 +15,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-29T06:35:33.924324819Z
-modified_at: 2026-12-01T17:30:37.125776378Z
+modified_at: 2026-12-05T06:22:12.828858597Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -56,6 +56,16 @@ comments:
   content: 'Addressed all 4 STRICT review findings and both follow-ups (TASK-HOME-1731, TASK-3686) at df6bcbe645f: (1) AC2 Receipt: resolved canonical runner binary path recorded in ReviewPreparationBundle.resolved_runner_program, AdversarialSummary.challenger_program, ReviewTelemetryRecord.{finder_program, challenger_program}, and Markdown report; (2) AC3 PATH: RunnerCall::validate_program_candidate skips planted checkout-resident or world-writable shims earlier on PATH in favor of a trusted binary later on PATH (and fails closed when none exists), with unit tests verifying neither planted shim ever executes; (3) AC5 exact per-vendor credential set: CODEX.auth=[''OPENAI_API_KEY'',''CODEX_HOME''] and AGY.auth=[''GEMINI_API_KEY''] with synonym mapping, verified by an exact-set test per vendor; (4) AC7 sentinel leak test & QuotaExceeded redaction: RunnerCall::redact_credentials scrubs all credential env values from QuotaExceeded.detail, AuthRequired.stderr, and runner failure messages, verified with sentinel credential values across quota, auth, and general failures; (5) TASK-HOME-1731 & TASK-3686: dropped duplicate --challenger-agent suffix on QuotaExceeded in runner_failure, handled empty others list in QuotaExceeded::Display, and added agy flag.String(''--print'') stdin fixture.'
   created_at: 2026-11-29T19:01:41.213528347Z
   modified_at: 2026-11-29T19:01:41.213528347Z
+- id: 01a244de-90e6-7d13-b5db-3155010316c2
+  author: joe
+  content: |
+    FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 2 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.
+    - TASK-3699 (finding-hash:454de825, reviewed 0d6c4b6): has_subscription_login (aida-cli-lib/src/launch/review_runner.rs, the antigravity branch) counts ~/.config/antigravity/credential-user-scope as an agy subscription login. But the bwrap confinement for agy binds only ~/.gemini/antigravity-cli/{antigravity-oauth
+    - TASK-3700 (finding-hash:e13cedce, reviewed 0d6c4b6): Suppressing billed API keys whenever a subscription credential file merely exists and is non-empty (~/.codex/auth.json, ~/.claude/.credentials.json, the agy token) silently overrides an explicitly exported OPENAI_API_KEY, ANTHROPIC_API_KEY or GEMINI_API_KEY. A
+  created_at: 2026-12-05T06:22:12.828858597Z
+  modified_at: 2026-12-05T06:22:12.828858597Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22604-a220-7083-9f39-252066377af5
   author: joe
