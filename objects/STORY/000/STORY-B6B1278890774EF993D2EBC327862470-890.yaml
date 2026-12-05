@@ -10,12 +10,12 @@ description: |
   - AC2: a protected PR (approved at its head, or train-pinned) is visibly marked as protected even when its classification is Held, BehindBase or InFlight. A fixture covers each of those three classifications.
 
   Size ≤200 changed lines. Read-only display: no gate, hold or lease mutation.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T05:44:42.350816678Z
-modified_at: 2026-12-05T05:52:34.883151494Z
+modified_at: 2026-12-05T18:55:31.941110018Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -49,6 +49,13 @@ history:
   author: joe
   timestamp: 2026-12-05T12:31:36.033733620Z
   changes: []
+- id: 01a2478f-bc65-7f63-b778-3c5ae24253de
+  author: aida-session-start
+  timestamp: 2026-12-05T18:55:31.941108507Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
