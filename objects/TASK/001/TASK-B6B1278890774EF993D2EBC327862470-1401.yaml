@@ -31,8 +31,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-05T15:49:41.559611758Z
+modified_at: 2026-12-05T16:10:21.419946624Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:a6a13d4b
 relationships:
 - rel_type:
     custom: implemented-by
@@ -331,6 +333,18 @@ comments:
   created_at: 2026-12-05T15:49:41.559608284Z
   modified_at: 2026-12-05T15:49:41.559608284Z
   session_id: 01a246bb8c21
+- id: 01a246f8-836b-7dc2-ab2d-3bbe7ade1dae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a6a13d4b
+
+    from-review:TASK-3895
+    Reviewed sha: 30e038ea7918fb45de3483f63a1f28e371102577
+
+    The new bulk fallback loses its progress report on a mid-sweep authority failure. With two eligible rows, the first reservation can be committed at repair_journal.rs:555 and buffered at :556, then a stop/busy condition on the second returns early at :524 or :541. doctor_cmd.rs:417–427 never prints the first row even though it was released. Keep committed per-row results visible on a partial sweep failure, or use the task's explicit one-ID operation.
+  created_at: 2026-12-05T16:10:21.419942324Z
+  modified_at: 2026-12-05T16:10:21.419942324Z
+  session_id: 01a246f01c6b
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
