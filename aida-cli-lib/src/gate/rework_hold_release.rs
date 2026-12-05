@@ -1398,8 +1398,8 @@ fn auto_release_steps(
                                 return Ok(release);
                             }
                             Err(e) => {
-                                let why = format!("refusal under {}, approval under {key}", r.key);
-                                miss.get_or_insert(e.context(why));
+                                // Keep the refusal visible in Display. trace:TASK-3889 | ai:codex
+                                miss.get_or_insert(e);
                             }
                         }
                     }
