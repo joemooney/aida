@@ -16,9 +16,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T12:37:58.419806410Z
-modified_at: 2026-12-05T13:00:49.399615363Z
+modified_at: 2026-12-05T14:13:08.557578089Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:73dbe121
 - deferred-comment:finding-hash:c1cc3af5
 relationships:
 - rel_type:
@@ -410,6 +411,19 @@ comments:
   created_at: 2026-12-05T13:00:49.399611934Z
   modified_at: 2026-12-05T13:00:49.399611934Z
   session_id: 01a2461faff1
+- id: 01a2468d-334d-7ad2-a68f-58125649cf61
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:73dbe121
+
+    from-review:BUG-2813
+    Reviewed sha: a8b526ecc462dda8fbaffb5b5c13c10affb2a579
+
+    aida-cli-lib/src/tests/story_2824_train_check_tests.rs culprit_ledger_read_owns_the_deadline starts its 500ms deadline before spawning the writer and before the typed gates run. On a heavily descheduled CI runner, the deadline can pass before CulpritHold is entered, and the assertion expecting culprit-hold would then fail even though the implementation is correct (a flake risk, not a production defect). Start the deadline after the typed gates, e.g. from a FakeChecks hook. Already deferred by the advisor's 2026-12-05 ruling.
+  created_at: 2026-12-05T14:13:08.557574070Z
+  modified_at: 2026-12-05T14:13:08.557574070Z
+  session_id: 01a24687806d
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a236c4-29fc-7320-959c-dbc604b23015
   author: joe
