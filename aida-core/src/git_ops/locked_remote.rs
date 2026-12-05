@@ -64,17 +64,25 @@ pub(super) fn output_with_deadline(
             break status;
         }
         if start.elapsed() >= limit {
+            // SIGTERM first so git removes its own `.lock` files, then SIGKILL.
             // The group takes ssh / upload-pack helpers with it, so the pipe
             // readers see EOF. trace:BUG-2824 | ai:claude
             #[cfg(unix)]
-            unsafe {
-                libc::killpg(child.id() as libc::pid_t, libc::SIGKILL);
+            {
+                let group = child.id() as libc::pid_t;
+                unsafe { libc::killpg(group, libc::SIGTERM) };
+                let grace = Instant::now();
+                while child.try_wait()?.is_none() && grace.elapsed() < Duration::from_secs(2) {
+                    std::thread::sleep(Duration::from_millis(25));
+                }
+                unsafe { libc::killpg(group, libc::SIGKILL) };
             }
             let _ = child.kill();
             let _ = child.wait();
             anyhow::bail!(
-                "{what} timed out after {}s while holding the store write lock; \
-                 the lock is released and the store is unchanged. Retry when the remote responds",
+                "{what} timed out after {}s while this command held the store write lock; \
+                 it was stopped so the lock is released for other writers. Retry when the \
+                 remote responds",
                 limit.as_secs()
             );
         }
