@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T10:59:17.808737971Z
+modified_at: 2026-12-05T11:40:38.263780076Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:028c00aa
@@ -235,6 +235,13 @@ comments:
   created_at: 2026-12-05T10:58:44.263112873Z
   modified_at: 2026-12-05T10:58:44.263112873Z
   session_id: 01a245d5810d
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24601-926e-7bb1-ad3b-6c9976dc6923
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 11:45Z), #5153 round 4 (FINAL, the cap). TEST-ONLY: production code is APPROVED as-is. Add (1) the AC1 fixture: two scans 10 minutes apart on an injected clock, against the same uncovered head, report ages exactly 10 minutes apart; (2) a test for the publication-receipt age source (an ''aida-publication-done Implementer push <sha12>'' comment later than the last reviewer end wins). ≤60 lines in stalled_reviews_tests.rs only, plus fixture helpers if needed. Gates: cargo test -p aida-cli-lib --lib stalled_reviews, cargo fmt check, make check-ci-fast. Untested = FAIL. Independent re-review after publish. If this round''s review finds only follow-ups, it is approved.'
+  created_at: 2026-12-05T11:40:37.870573133Z
+  modified_at: 2026-12-05T11:40:37.870573133Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24464-73f9-7f60-9a92-b3bc867f5886
