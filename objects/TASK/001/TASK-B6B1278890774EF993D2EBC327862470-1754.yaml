@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-05T10:26:06.462125818Z
+modified_at: 2026-12-05T10:26:50.112967570Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -543,6 +543,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-05T10:25:54.428480486Z
   modified_at: 2026-12-05T10:25:54.428480486Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245bd-ccd0-7b01-bab4-4cbf37c89807
+  author: joe
+  content: '#5109 stale CR: no-work alert suppressed on persist failure'
+  created_at: 2026-12-05T10:26:36.368550780Z
+  modified_at: 2026-12-05T10:26:36.368550780Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
