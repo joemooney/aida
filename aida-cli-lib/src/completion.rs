@@ -98,9 +98,7 @@ impl Veto {
         let event = EventKind::CompletionWithheld {
             unchecked: self.unchecked.clone(),
         };
-        if events::emit_recorded(&root, &events::Event::new(Some(id.clone()), "", event)).is_ok() {
-            eprintln!("  {id}: completion withheld (unchecked acceptance criteria)");
-        } else {
+        if events::emit_recorded(&root, &events::Event::new(Some(id), "", event)).is_err() {
             std::fs::remove_file(marker)?;
         }
         Ok(())
@@ -145,6 +143,10 @@ pub(crate) fn mark_completed(
     if let Some(veto) = completion_veto(req).filter(|_| prior != RequirementStatus::Completed) {
         match authority {
             Authority::Evidence => {
+                let id = req.friendly_id();
+                eprintln!(
+                    "  {id}: completion withheld (unchecked acceptance criteria). To override, run `aida edit {id} --status completed` with an operator grant at a direct TTY."
+                );
                 if let Some(root) = root {
                     let _ = veto.record(root, req);
                 }
@@ -367,4 +369,60 @@ pub(crate) fn emit_spec_completed(
     // SpecCompleted line itself is part of what gets published.
     // trace:STORY-1480 | ai:claude
     let _ = crate::timing_record::publish(project_root, spec_id, closed_by);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // trace:TASK-HOME-2092 | ai:codex
+    #[test]
+    fn completion_caller_authority_refuses_operator_bypasses() {
+        use crate::gate::seat_authority::{
+            test_support::{mint_grant_for, rewrite_grant},
+            GRANT_ENV,
+        };
+        use crate::gate::test_support::{AmbientGuard, HERMETIC_TEST_USER};
+
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut env = AmbientGuard::hermetic_with_seat(root, "operator", &[]);
+        let operator = current_grant(root).unwrap();
+        let authority = || caller_authority(Some(root));
+
+        // The require_direct_tty guard refuses even a valid root operator grant.
+        assert!(matches!(authority(), Authority::Evidence), "no TTY");
+        env.set_terminal(true);
+        assert!(matches!(authority(), Authority::Operator { .. }));
+
+        // Each environment-presence guard must independently refuse at a TTY.
+        for key in [
+            "AIDA_HEADLESS",
+            "AIDA_HEADLESS_LANE",
+            crate::deputy::JOB_ENV,
+            crate::deputy_shell::JOB_ENV,
+        ] {
+            env.set_key(key, "1");
+            assert!(matches!(authority(), Authority::Evidence), "{key}");
+            env.unset_key(key);
+        }
+
+        // The operator-seat guard refuses a valid root grant on another seat.
+        let advisor = mint_grant_for(root, HERMETIC_TEST_USER, "advisor", &["operator"]);
+        env.set_key(GRANT_ENV, &advisor);
+        assert_eq!(current_grant(root).unwrap().seat, "advisor");
+        assert!(
+            matches!(authority(), Authority::Evidence),
+            "non-operator seat"
+        );
+
+        // The parent_grant_id guard refuses a valid delegated operator grant.
+        rewrite_grant(&operator.id, |grant| grant.parent_grant_id = Some(advisor));
+        env.set_key(GRANT_ENV, &operator.id);
+        assert!(current_grant(root).unwrap().parent_grant_id.is_some());
+        assert!(matches!(authority(), Authority::Evidence), "child grant");
+    }
 }

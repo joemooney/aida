@@ -4308,14 +4308,14 @@ fn auto_bump_holds_bug_1288_while_closure_pending_tag_set() {
 
 /// STORY-1430 falsify the other direction: a spec with NO declared criterion —
 /// even one whose prose says "does not close until" or carries an unchecked
-/// box outside a Closure section — still auto-completes exactly as today.
+/// box outside Acceptance and Closure — still auto-completes.
 // trace:STORY-1430 | ai:claude
 #[test]
 fn auto_bump_completes_spec_without_declared_criterion() {
     let (_tmp, project_root, store_path) = init_test_project();
     seed_spec_at(&store_path, "BUG-9430", "Done");
     mutate_spec(&store_path, "BUG-9430", |r| {
-        r.description = "This spec does not close until X.\n\nAcceptance:\n- [ ] prose item\n\n\
+        r.description = "This spec does not close until X.\n\n## Notes\n- [ ] prose item\n\n\
                          ## Closure\n- [x] already met\n"
             .to_string();
     });
@@ -6768,8 +6768,11 @@ fn completion_seam_withholds_and_audits_override() {
     use aida_core::db::DatabaseBackend;
     if let Some(output) = crate::test_env::run_path_isolated_test_output() {
         let stdout = String::from_utf8(output.stdout).unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
         assert!(stdout.contains("TASK-2092: completion withheld"));
         assert!(!stdout.contains("would flip"));
+        let notice = "TASK-2092: completion withheld (unchecked acceptance criteria). To override, run `aida edit TASK-2092 --status completed` with an operator grant at a direct TTY.";
+        assert_eq!(stderr.matches(notice).count(), 4, "{stderr}");
         return;
     }
     let (_tmp, root, store_path) = init_git_canonical_test_project();
@@ -6808,8 +6811,16 @@ fn completion_seam_withholds_and_audits_override() {
     handle_db_reconcile_status(&store_path, None, None, true).unwrap();
     assert!(crate::events::read_all(&root).is_empty());
     for _ in 0..2 {
-        handle_db_reconcile_status(&store_path, None, None, false).unwrap();
         run(&matches, &ctx).unwrap();
+        assert_eq!(
+            backend
+                .get_requirement_by_spec_id("TASK-2092")
+                .unwrap()
+                .unwrap()
+                .status,
+            RequirementStatus::Done
+        );
+        handle_db_reconcile_status(&store_path, None, None, false).unwrap();
         assert_eq!(run_git(&store_path, &["rev-parse", "HEAD"]), before);
         assert_eq!(crate::events::read_all(&root).len(), 1);
     }
