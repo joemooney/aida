@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-04T04:36:32.932723832Z
-modified_at: 2026-12-05T09:30:41.412986155Z
+modified_at: 2026-12-05T10:12:14.806424758Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23955bf3
@@ -439,6 +439,21 @@ comments:
   modified_at: 2026-12-04T23:13:59.440763359Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a245b0-a7b7-78c3-9d2a-8607fbc96581
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 651f54f98f23047691da8dac70ec635e5aa3c206. The merge-base diff at HEAD is empty. The native patch has 150 changed lines and diff hash 892623610e2b0cc35ef8369335890992cec37ed9. Reviewed the pending tracked diff and verified the untracked inventory is empty.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/ship_from_seat.rs:2341 checks the imported tip before pushing. The regression at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:3708 verifies refusal with recovery instructions and no remote branch, an explicit override, and a pass on the exact tree. The declaration fixture at line 2719 exercises a lease-bound Untested line. The review checked reason normalization, missing or unreadable declaration evidence, and the existing lease, ownership, punt, hold and fast-gate checks. An initial regression exposed missing recovery guidance on declaration lookup errors. The corrected gate preserves the error chain and supplies the flag.
+
+    AC2: [evidence: behavioral-test] The regression checks the PR body and both label requests through the recording forge, plus zero label requests for the tested publication. The forge checks branch, repository and head before annotating an existing PR. It attempts the labels independently and warns on failures. A GitHub PR that already has ci:full may retain the label across a push without generating another label event.
+
+    Validation: lane job j20261205T100450505-2-0 ran five tests with rc=0. Cargo formatting exited 0. Lane job j20261205T095528394-2-0 ran make check-ci-fast with rc=0 and 48 checks passed. The additional repair-retry fixture in j20261205T094004011-2-0 stopped in its unchanged base-ref preflight because host Git refuses the private-clone working directory. That fixture did not reach publication in this lane.
+  created_at: 2026-12-05T10:12:14.806424758Z
+  modified_at: 2026-12-05T10:12:14.806424758Z
+  session_id: 01a2458a43fe
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f57-f2dd-7092-89b2-880eb21eaf10
   author: joe
