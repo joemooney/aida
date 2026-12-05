@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: af4d63d643f305e2e754cefa445076e8c3837d82
 
   The new unchecked-criterion veto also applies to conventional non-seat ship because the common Done writer calls publication_outstanding (aida-cli-lib/src/publication_completion.rs:110, 260–267). The conventional ship caller ignores the completion decision and still creates or reuses a PR from the original completing subject (aida-cli-lib/src/pr_cmd/finish.rs:385–426). With an unchecked required item and a completing tip, this path now withholds Done but can still advertise completion in the PR. Scope the new veto to the host-published seat path or apply the same decision consistently to the conventional PR title and completion state.
-status: Draft
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T18:02:43.051415391Z
-modified_at: 2026-11-30T18:02:43.051415391Z
+modified_at: 2026-12-05T05:08:46.559607189Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -29,6 +29,15 @@ history:
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
   changes: []
+- id: 01a2449a-d15f-7232-bda8-678eb50e6a07
+  author: joe
+  timestamp: 2026-12-05T05:08:46.559599248Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Superseded
 filed_at:
   code_sha: af4d63d643f305e2e754cefa445076e8c3837d82
   branch: pr-4958
