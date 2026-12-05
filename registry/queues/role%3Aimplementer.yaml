@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
+  position: -1847000
+  added_by: role:implementer
+  note: '#5026 stale CR: wrong event stream + gitdir authority bypass'
+  added_at: 2026-12-05T10:29:33.037669261Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
   position: -1846000
   added_by: role:implementer
@@ -367,12 +374,6 @@
   added_by: role:implementer
   note: 'r2 CR #5014 @27742a3b'
   added_at: 2026-12-01T12:59:24.033245002Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
-  position: -1590000
-  added_by: role:implementer
-  added_at: 2026-12-01T11:44:13.730200790Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a22071-b29a-7260-90f7-7c98efdfb663
