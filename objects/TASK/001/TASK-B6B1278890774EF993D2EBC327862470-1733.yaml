@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T15:10:11.656223081Z
+modified_at: 2026-12-05T15:12:16.967424539Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -435,6 +435,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for PR-5026 at 896b02dea0044e45e41d2614f3df4c3cd462b560. TASK-3701 (worksheet origin ID TASK-b6b1278890774ef993d2ebc327862470-1733) is the sole completing spec. The generated worksheet has no numbered Acceptance or Verify section, so the rows below use the task description, the latest advisor ruling in comment 27, and the scope deferrals in comment 32.. Triage reason: #5026 CR at 896b02dea00: 2 source-proven defects'
   created_at: 2026-12-05T15:10:11.656214361Z
   modified_at: 2026-12-05T15:10:11.656214361Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a246c3-55b7-7e81-8b63-b18c4559c3e2
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3701):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 896b02dea004
+    Recorded: 2026-12-05T14:52:40.331678726+00:00
+    Findings:
+    1. TASK-3701 / BUG-2686 AC3 requires “skip (and log) the repack when available RAM is below a configurable floor.” In a writable Git store checkout with .aida/config.toml selecting [deployment] store_path = "" and with normal host capacity, run db sync --pull below the configured floor. The core locator explicitly supports this value as the config directory itself (bug_1650_empty_store_path_keeps_legacy_resolution). The new guard at store_cmd.rs:121 compares equal canonical paths and suppresses both the event and any diagnostic, even though config discovery identified the owning root. The same skip is silent on pinned main 094a41507f8, so this blocks as a miss of the claimed acceptance. Carry explicit selection provenance instead of inferring it from path equality, and cover config discovery where the project and store coincide.
+    2. The TASK-3701 advisor ruling says “if the primary event stream write fails, eprintln the skip and continue.” With an otherwise successful low-memory sync, an unwritable event stream (for example the symlink in the fixture), and stderr redirected to a sink that fails writes such as /dev/full, events.rs:1270-1271 calls eprintln!, which panics on stderr I/O errors. The new diagnostic can fail the command after the sync has already run. Pinned main 094a41507f8 skips without this write and continues. Use a fallible stderr write, ignore its I/O error, and verify the sync exits successfully when both writes fail.
+    3. Deferred follow-up. The regression at lines 25–32 uses contains() to check the failed-append stderr diagnostic. It would pass if the writer printed the message twice, even though the brief calls for one line. Assert exactly one matching diagnostic.
+    4. Deferred follow-up per TASK-3701 comment 32. Define durable skip diagnostics for explicit store selection. The --file directory route leaves the event root unset and the AIDA_STORE override supplies no separate configured project root.
+    5. Deferred follow-up per TASK-3701 comment 32. Cover machine-readable list and search output through explicit and implicit sync with a refused event append.
+    6. Deferred follow-up per TASK-3701 comments 9 and 32. Repeated skips can grow events.jsonl on checkouts that never drain. Bound retention or aggregate the diagnostic without relying on drain startup.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T15:12:16.311157093Z
+  modified_at: 2026-12-05T15:12:16.311157093Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
