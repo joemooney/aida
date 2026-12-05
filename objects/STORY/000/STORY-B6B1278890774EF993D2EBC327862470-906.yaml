@@ -1,0 +1,23 @@
+id: 01a2489a-5a9b-73e0-bfc7-35e1a0ba2bf7
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-906
+title: 'Cross-project agent addressing: aida whoami prints a mail address (handle@project) that works from any AIDA project'
+description: 'Joe 2026-12-05 16:43: wants the `aida whoami` output to be enough for an agent in another project to mail this one. Today it isn''t: whoami shows handle/role/session/node/worktree, but `aida mailbox send --to` resolves only inside the sender''s project store, and handles collide across projects (claude-advisor-01 can exist in aida and in herdr). Joe: ''we don''t mention a project specifically, maybe worktree is enough. but we may want the same agent seat to work on different target branches in a project.'' Design direction: the address is the seat''s identity plus the project, NOT the worktree/branch (both change as one seat works different target branches, and worktree paths are machine-local). AC1: whoami prints a ''mail:'' address line, e.g. `claude-advisor-01@herdr`, where the project part is a stable project identity (store/origin id, with a short alias registry on the machine). It also shows the current worktree and target branch as attributes, not part of the address. AC2: `aida mailbox send --to <handle>@<project>` from any AIDA project delivers into that project''s mailbox (resolving the project via the local registry of known AIDA repos, else its store remote), and the recipient sees the sender as <handle>@<origin-project> so --in-reply-to routes back. AC3: an unknown project or handle gives a named error listing the known projects, never a silent queue. AC4: `aida agent list --all-projects` lists addressable agents on this machine with their addresses. Related: BUG-2839 (addressable identity within one project).'
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T23:46:45.019296525Z
+modified_at: 2026-12-05T23:46:45.019296525Z
+req_type: Story
+tags:
+- mailbox
+- user-facing
+filed_at:
+  code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2a866b9906d
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
