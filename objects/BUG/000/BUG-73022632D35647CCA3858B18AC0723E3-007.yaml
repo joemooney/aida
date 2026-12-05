@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-01T22:52:54.111630969Z
-modified_at: 2026-12-05T06:08:19.385349152Z
+modified_at: 2026-12-05T06:09:30.815130382Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -40,6 +40,13 @@ comments:
   content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-05 05:10Z): APPROVED, drain; integration-eligible. Tests only. Before laning, grep main to confirm the target is not already fixed.'
   created_at: 2026-12-05T05:18:26.023872219Z
   modified_at: 2026-12-05T05:18:26.023872219Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244d2-d701-7b03-8f4e-4f3ea8f019b7
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-05 06:05Z): REJECTED as moot on main. The leak needs seat_pr_base to read AIDA_TRACK, which only BUG-2804 r5 (#5039, CLOSED) added; on main, only queue_cmd/work.rs reads it. Carried as a constraint for the BUG-2804/BUG-2811 rework-base redesign: parallel seat-publication tests must isolate AIDA_TRACK.'
+  created_at: 2026-12-05T06:09:30.815130382Z
+  modified_at: 2026-12-05T06:09:30.815130382Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
