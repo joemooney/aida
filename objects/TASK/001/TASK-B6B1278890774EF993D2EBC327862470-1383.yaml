@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-05T02:07:51.296069555Z
+modified_at: 2026-12-05T04:06:45.159006901Z
 req_type: Task
 tags:
 - merge-hold
@@ -150,6 +150,13 @@ comments:
   modified_at: 2026-12-05T00:01:03.619897823Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24461-cf23-7550-8c59-3f72d50fa048
+  author: joe
+  content: 'ADVISOR RULING (2026-12-05 04:10Z), ONE fixup on #5146, NOT a new design round. Keep the existing PR branch; head d0d890dd877. ci:full CI (lib-0) fails deterministically (failed twice) on an EXISTING test that main passes: gate::rework_hold_release::bug_2186_tests::a_refusal_recorded_after_the_approval_stays_held (aida-cli-lib/src/gate/tests/bug_2186_archived_history_release_tests.rs:434). Panic: the error text is only ''refusal under PR-41, approval under TASK-41'', and the test expects ''strictly newer''. Step 1: run that test and print the full chain ({:#}). Step 2, decide: (a) if the hold still stays open AND the root cause is still the strictly-newer refusal, the r2 restructure merely hid the cause behind the candidate context. Fix the PRODUCTION error so that its Display still names the strictly-newer refusal (for example, put the candidate context in the message itself, or return the candidate''s own error unwrapped). Do NOT edit or weaken the bug_2186 test. (b) if the hold RELEASES or fails for another reason, this is a fail-open regression: STOP and do not patch it. Comment the full chain on TASK-3889 and push nothing. Gates: cargo test -p aida-cli-lib --lib -- bug_2186 task_3889 bug_2718 bug_2403 (all must pass), cargo fmt check, make check-ci-fast. Budget: ≤30 changed lines. Untested = FAIL: do not publish if any targeted run times out.'
+  created_at: 2026-12-05T04:06:30.435869170Z
+  modified_at: 2026-12-05T04:06:30.435869170Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
   author: joe
