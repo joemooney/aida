@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-auto-train-8a05848d-5b4b-47d6-a8ac-f7fb84d4aa42",
+  "thread_id": "advisor-loop-auto-train-8a05848d-5b4b-47d6-a8ac-f7fb84d4aa42",
+  "from": "auto-train",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796496250257,
+  "body": "auto-train failed 3 consecutive times. Last failure: train PR #5184 cleanup unconfirmed; PR, branch and members retained; inspect before retrying. Inspect aida advisor loops status and train-status, and .aida/auto-train/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "auto-train: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
