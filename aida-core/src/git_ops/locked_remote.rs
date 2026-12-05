@@ -10,8 +10,9 @@ use std::io::Read;
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-/// Default deadline for a remote git call under the store write lock.
-const DEFAULT_SECS: u64 = 60;
+/// Deadline for a remote git call under the store write lock: other writers
+/// wait up to 120s for the lock, so the holder gives up well before them.
+const DEADLINE: Duration = Duration::from_secs(60);
 
 #[cfg(test)]
 thread_local! {
@@ -24,12 +25,7 @@ pub(super) fn deadline() -> Duration {
     if let Some(limit) = TEST_DEADLINE.with(|d| d.get()) {
         return limit;
     }
-    let secs = std::env::var("AIDA_LOCKED_REMOTE_TIMEOUT_SECS")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-        .filter(|s| *s > 0)
-        .unwrap_or(DEFAULT_SECS);
-    Duration::from_secs(secs)
+    DEADLINE
 }
 
 /// Run `cmd` to completion, or kill its process group once `limit` passes.
