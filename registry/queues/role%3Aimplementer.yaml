@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24473-7df6-7c40-bb4a-e1d8abf484e8
+  position: -1840000
+  added_by: role:implementer
+  note: '#5156 round-1 CR: C1 refusal paths untested'
+  added_at: 2026-12-05T08:35:04.063239199Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24465-8902-77d0-8374-f0b4530ef3ca
   position: -1839000
   added_by: role:implementer
