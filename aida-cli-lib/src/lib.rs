@@ -335,6 +335,7 @@ mod review_gates;
 mod review_prepare;
 // trace:STORY-3283 | ai:antigravity
 mod review_report;
+mod review_shadow;
 mod review_waiting;
 // trace:STORY-1742 | ai:claude
 #[cfg(unix)]
