@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a21abf-bfc9-7c71-b380-311d707bdf0c
+  position: -1858000
+  added_by: role:implementer
+  note: '#4769 CR at 9716ede6d4c: AC1 race, AC2 --check gate, AC4 tests bypass production'
+  added_at: 2026-12-05T13:08:18.200377136Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
   position: -1857000
   added_by: role:implementer
@@ -32,13 +39,6 @@
   added_by: role:implementer
   note: '#5104 one extra round: timer wraps the debug sink'
   added_at: 2026-12-05T10:53:49.958401069Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a21abf-bfc9-7c71-b380-311d707bdf0c
-  position: -1850000
-  added_by: role:implementer
-  note: 'deferred: disk below floor at 2026-12-05T11:09:10Z · #4769: Joe''s 12-05 decision'
-  added_at: 2026-12-05T10:47:29.084802942Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2447b-bfce-7e80-8cdf-99af57f06703
