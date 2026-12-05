@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2090",
+  "publishes": [
+    {
+      "at": "2026-12-05T14:30:25.887338048Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T08:07:30.642906823Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2090",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-05T08:49:02.032725320Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2090",
+      "kind": {
+        "event": "PuntFiled",
+        "spec": "TASK-b6b1278890774ef993d2ebc327862470-2090"
+      }
+    },
+    {
+      "ts": "2026-12-05T09:57:20.936281430Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2090",
+      "kind": {
+        "event": "PuntFiled",
+        "spec": "TASK-b6b1278890774ef993d2ebc327862470-2090"
+      }
+    },
+    {
+      "ts": "2026-12-05T11:45:12.476341354Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2090",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-05T14:30:25.005942203Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2090",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "094a41507f831c9167998adf88f73565f6e5fd6c",
+        "pr": 5177,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
