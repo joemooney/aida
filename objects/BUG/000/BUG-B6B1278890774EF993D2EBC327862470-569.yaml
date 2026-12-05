@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:27:48.364502883Z
-modified_at: 2026-12-05T22:24:30.346791385Z
+modified_at: 2026-12-05T22:36:21.084415786Z
 req_type: Bug
 comments:
 - id: 01a2483f-8c76-7fe2-b9d7-35544cc813e7
@@ -39,6 +39,15 @@ comments:
     Reviewed HEAD: 2ce8f42c1b9103bb9162779588355fde89789514, plus the native worktree and the sole untracked addition aida-cli/tests/bug_2809_release.rs. The original library wrapper reported "Build aida first (or set AIDA_TEST_BIN)" in the frozen lane. The new integration entry point supplies Cargo's built CLI through the shell fixture's existing AIDA_TEST_BIN contract. The lane integration run executed bug_2809_long_release_pr_flow and reported test result: ok. 1 passed; 0 failed. The Python docs suite passed all 15 tests. Formatting and the 343-test ratchet manifest passed. The first fast gate passed all 48 checks.
   created_at: 2026-12-05T22:24:30.346791385Z
   modified_at: 2026-12-05T22:24:30.346791385Z
+  session_id: 01a24837ad25
+  harness_version: codex-cli 0.167.0
+- id: 01a24859-e7a7-7ae1-9778-9dd437ce5ce5
+  author: dirtlab
+  content: |-
+    ### Implementer self-review for the fast-gate fix
+    Reviewed HEAD: de1b93fe3b4b8c86c90542e0850e55a7ecb8a638 and the native worktree diff. The host portability ratchet flagged the Bash test wrapper after the file became tracked. aida-cli/tests/bug_2809_release.rs:3 applies the same Unix guard as the existing release fixture wrapper. The tracked-file portability check against origin/integration, Cargo formatting, and the 343-test ratchet source check passed. The targeted Unix integration test still executed and passed (1 passed, 0 failed). The launcher reported a stale seed overlay after the successful result. The only edit is the Unix guard, with no baseline or workflow changes.
+  created_at: 2026-12-05T22:36:21.084415786Z
+  modified_at: 2026-12-05T22:36:21.084415786Z
   session_id: 01a24837ad25
   harness_version: codex-cli 0.167.0
 history:
