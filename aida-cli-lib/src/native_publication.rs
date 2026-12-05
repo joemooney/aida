@@ -49,7 +49,7 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     Ok(serde_json::from_slice(&bytes)?)
 }
 
-fn expected_path(main: &Path, lease: &str) -> PathBuf {
+pub(crate) fn expected_path(main: &Path, lease: &str) -> PathBuf {
     // Lease IDs are opaque, but never allow them to supply path components.
     let safe: String = lease
         .chars()

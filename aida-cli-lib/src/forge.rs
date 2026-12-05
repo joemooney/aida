@@ -946,6 +946,20 @@ pub trait Forge {
         anyhow::bail!("this forge cannot update a change title")
     }
 
+    // trace:BUG-2821 | ai:codex
+    fn annotate_untested(
+        &self,
+        main: &Path,
+        pr: u64,
+        branch: &str,
+        head: &str,
+        line: &str,
+    ) -> Result<()> {
+        update_publication_body(main, pr, branch, head, UNTESTED_LABELS, |body| {
+            (!body.lines().any(|existing| existing == line)).then(|| format!("{body}\n\n{line}"))
+        })
+    }
+
     /// `gh pr view` for the branch's open change. Returns a [`ChangeLookup`]
     /// (STORY-516) so callers keep the BUG-257 transient-vs-definitive
     /// distinction the orchestrator's phase-1 verdict depends on.
@@ -6722,6 +6736,7 @@ pub(crate) mod fake {
 
     #[derive(Clone)]
     pub(crate) struct RecordingForge {
+        pub(crate) labels_requested: Arc<Mutex<Vec<&'static str>>>,
         pub(crate) open_for_branch: ChangeLookup,
         pub(crate) open_for_spec: ChangeLookup,
         pub(crate) all_for_spec: Option<Vec<ChangeRef>>,
@@ -6781,6 +6796,7 @@ pub(crate) mod fake {
     impl RecordingForge {
         pub(crate) fn new() -> Self {
             Self {
+                labels_requested: Default::default(),
                 open_for_branch: ChangeLookup::NoChange,
                 open_for_spec: ChangeLookup::NoChange,
                 all_for_spec: None,
@@ -6830,6 +6846,10 @@ pub(crate) mod fake {
     }
 
     impl Forge for RecordingForge {
+        fn annotate_untested(&self, _: &Path, _: u64, _: &str, _: &str, _: &str) -> Result<()> {
+            *self.labels_requested.lock().unwrap() = UNTESTED_LABELS.to_vec();
+            Ok(())
+        }
         fn authenticated_user_login(&self) -> Result<String> {
             Ok("codex-bot".to_string())
         }
@@ -7031,17 +7051,20 @@ pub(crate) fn annotate_fast_gate(
     head: &str,
     marker: &str,
 ) -> Result<()> {
-    update_publication_body(main, pr, branch, head, |body| {
+    update_publication_body(main, pr, branch, head, &[], |body| {
         Some(fast_gate_body(body, head, marker))
     })
 }
 
 // trace:BUG-2821 | ai:codex
+const UNTESTED_LABELS: &[&str] = &[crate::full_tier::FULL_LABEL, "untested"];
+
 pub(crate) fn update_publication_body(
     main: &Path,
     pr: u64,
     branch: &str,
     head: &str,
+    labels: &[&str],
     update: impl FnOnce(&str) -> Option<String>,
 ) -> Result<()> {
     let gitlab = resolve_open_change_forge_kind(main) == ForgeKind::GitLab;
@@ -7091,6 +7114,22 @@ pub(crate) fn update_publication_body(
         actual_head == Some(head),
         "change head moved before fast gate annotation"
     );
+    for label in labels {
+        let mut cmd = forge_command();
+        cmd.current_dir(main);
+        let id = pr.to_string();
+        let (noun, verb, flag) = if gitlab {
+            ("mr", "update", "--label")
+        } else {
+            ("pr", "edit", "--add-label")
+        };
+        cmd.args([noun, verb, &id, flag, label]);
+        if !crate::command_output_with_timeout(cmd, std::time::Duration::from_secs(15))
+            .is_some_and(|out| out.status.success())
+        {
+            eprintln!("warning: published PR-{pr}, could not add {label}");
+        }
+    }
     let body = value[if gitlab { "description" } else { "body" }]
         .as_str()
         .context("change body unavailable")?;
