@@ -480,6 +480,7 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         std::process::exit(code);
     }
     let mut cli = crate::command_registry::parse_from(after_alias_rewrites.clone());
+    aida_core::db::set_store_writer_operation(cli.command.name(), cli.command.subcommand_name());
     // Use the canonical parsed command, including aliases and global flags,
     // before any format, authority, storage or add validation can refuse.
     // trace:BUG-2505 | ai:codex
@@ -534,8 +535,10 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     let mut dispatch_argv = after_alias_rewrites;
     let dispatch_len = dispatch_argv.len();
     enforce_json_format_capability(&mut dispatch_argv)?;
-    // Reparse only when capability materialization changed argv. This makes
-    // the local `json` field authoritative for every downstream dispatcher.
+    // Reparse when the gate adds `--json` so dispatch sees the local flag.
+    // A path-valued `--write` with an extension skips that injection so the
+    // renderer can choose the file format when `--json` was omitted.
+    // trace:TASK-HOME-1988 | ai:codex
     if dispatch_argv.len() != dispatch_len {
         cli = crate::command_registry::parse_from(dispatch_argv);
     }
