@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: after a review launcher prints its completion banner, it releases the store write lock and exits within a bounded time (≤60 s). Any post-verdict step that can block (forge calls, store push or pull) runs with a deadline and never holds the store write lock across a network call. Covered by a test that injects a hanging post-verdict forge call and asserts the lock is released and the process exits.
   - AC2: a store-write-lock timeout names the holder's operation, not "operation unknown". The holder records its operation label in the lock's sidecar on acquisition.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-05T22:14:35.525149822Z
+modified_at: 2026-12-05T22:41:56.442531835Z
 req_type: Bug
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
@@ -40,6 +40,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2485f-04da-76b1-b10f-4646c4f75db3
+  author: aida-session-start
+  timestamp: 2026-12-05T22:41:56.442529332Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
