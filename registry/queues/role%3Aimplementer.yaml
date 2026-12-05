@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2293e-09ad-7f80-b620-5a7579d8f83f
+  position: -1853000
+  added_by: role:implementer
+  note: '#5080 r7: PGID reuse can SIGKILL an unrelated group (P1)'
+  added_at: 2026-12-05T11:16:31.951768973Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
   position: -1852000
   added_by: role:implementer
