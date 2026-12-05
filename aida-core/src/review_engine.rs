@@ -257,6 +257,16 @@ pub struct ProjectReviewRulesConfig {
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
     pub record_telemetry: Option<bool>,
+    /// Automatically save a timestamped SARIF 2.1.0 file on `--run-review` into
+    /// the configured review SARIF directory (default: `true`).
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub save_sarif: Option<bool>,
+    /// Keep auto-saved `.aida/reviews/` SARIF files git-ignored via `.git/info/exclude`
+    /// by default (`true`). Set to `false` if your team tracks reviews in Git for posterity.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub sarif_git_ignored: Option<bool>,
     /// Optional default A/B arm label from `.aida/review-rules.toml`.
     #[serde(default)]
     pub ab_arm: Option<String>,
@@ -1915,14 +1925,27 @@ pub fn findings_to_sarif_json_with_suppressed(
         let uri = sarif_artifact_uri(decode_path(&f.path));
 
         let mut message_text = f.message.clone();
-        if let Some(suggestion) = f.suggestion_code.as_deref() {
-            if !suggestion.trim().is_empty() {
-                message_text.push_str("\n\nSuggested fix:\n");
-                message_text.push_str(suggestion.trim());
-            }
+        let non_empty_suggestion = f
+            .suggestion_code
+            .as_deref()
+            .filter(|s| !s.trim().is_empty());
+        if let Some(suggestion) = non_empty_suggestion {
+            message_text.push_str("\n\nSuggested fix:\n");
+            message_text.push_str(suggestion.trim());
         }
 
         let message_text = sarif_message_text(&message_text);
+        let mut props = serde_json::json!({
+            "category": cat_clean,
+            "severity": f.severity.trim().to_ascii_lowercase(),
+            "anchorStatus": f.anchor_status.as_deref().unwrap_or("unanchored"),
+        });
+        if let Some(existing) = f.existing_code.as_deref().filter(|s| !s.trim().is_empty()) {
+            props["existingCode"] = serde_json::Value::String(existing.to_string());
+        }
+        if let Some(suggestion) = non_empty_suggestion {
+            props["suggestionCode"] = serde_json::Value::String(suggestion.to_string());
+        }
         let mut result = serde_json::json!({
             "ruleId": rule_id,
             "level": level,
@@ -1942,8 +1965,13 @@ pub fn findings_to_sarif_json_with_suppressed(
                         }
                     }
                 }
-            ]
+            ],
+            "properties": props
         });
+        if let Some(suggestion) = non_empty_suggestion {
+            result["fixes"] =
+                sarif_fixes_for_finding(&uri, start_line, end_line, cat_clean, suggestion);
+        }
         if let Some(why) = justification {
             result["suppressions"] =
                 serde_json::json!([{"kind": "external", "justification": why}]);
@@ -2859,15 +2887,15 @@ pub fn extract_confirmed_findings_from_sarif(sarif: &serde_json::Value) -> Vec<R
         {
             continue;
         }
-        let path = item
-            .get("locations")
-            .and_then(|l| l.get(0))
-            .and_then(|l0| l0.get("physicalLocation"))
-            .and_then(|pl| pl.get("artifactLocation"))
-            .and_then(|al| al.get("uri"))
-            .and_then(|u| u.as_str())
-            .unwrap_or("")
-            .to_string();
+        let path = decode_sarif_artifact_uri(
+            item.get("locations")
+                .and_then(|l| l.get(0))
+                .and_then(|l0| l0.get("physicalLocation"))
+                .and_then(|pl| pl.get("artifactLocation"))
+                .and_then(|al| al.get("uri"))
+                .and_then(|u| u.as_str())
+                .unwrap_or(""),
+        );
         if path.is_empty() {
             continue;
         }
@@ -2887,12 +2915,27 @@ pub fn extract_confirmed_findings_from_sarif(sarif: &serde_json::Value) -> Vec<R
         let category = props
             .and_then(|p| p.get("category"))
             .and_then(|v| v.as_str())
+            .or_else(|| {
+                item.get("ruleId")
+                    .and_then(|r| r.as_str())
+                    .map(|r| {
+                        r.strip_prefix("aida/review/")
+                            .or_else(|| r.strip_prefix("aida/"))
+                            .unwrap_or(r)
+                    })
+                    .filter(|s| !s.is_empty())
+            })
             .unwrap_or("general")
             .to_string();
         let severity = props
             .and_then(|p| p.get("severity"))
             .and_then(|v| v.as_str())
-            .unwrap_or("medium")
+            .unwrap_or_else(|| match item.get("level").and_then(|l| l.as_str()) {
+                Some("error") => "high",
+                Some("warning") => "medium",
+                Some("note") => "low",
+                _ => "medium",
+            })
             .to_string();
         let anchor_status = props
             .and_then(|p| p.get("anchorStatus"))
@@ -2905,7 +2948,19 @@ pub fn extract_confirmed_findings_from_sarif(sarif: &serde_json::Value) -> Vec<R
         let suggestion_code = props
             .and_then(|p| p.get("suggestionCode"))
             .and_then(|v| v.as_str())
-            .map(str::to_string);
+            .map(str::to_string)
+            .or_else(|| {
+                item.get("fixes")
+                    .and_then(|f| f.get(0))
+                    .and_then(|f0| f0.get("artifactChanges"))
+                    .and_then(|ac| ac.get(0))
+                    .and_then(|ac0| ac0.get("replacements"))
+                    .and_then(|rp| rp.get(0))
+                    .and_then(|rp0| rp0.get("insertedContent"))
+                    .and_then(|ic| ic.get("text"))
+                    .and_then(|t| t.as_str())
+                    .map(|s| s.strip_suffix('\n').unwrap_or(s).to_string())
+            });
         let message = item
             .get("message")
             .and_then(|m| m.get("text"))
@@ -2934,6 +2989,818 @@ pub fn extract_confirmed_findings_from_sarif(sarif: &serde_json::Value) -> Vec<R
         });
     }
     out
+}
+
+/// One SARIF result extracted for interactive triage (including both confirmed and
+/// suppressed/refuted results, keyed by its original index in `runs[0].results`).
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SarifWorkbenchEntry {
+    pub sarif_result_index: usize,
+    pub rule_id: String,
+    pub finding: RawReviewFinding,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suppressed_reason: Option<String>,
+    #[serde(default)]
+    pub refuted_by_challenger: bool,
+}
+
+/// Extract ALL results (confirmed AND suppressed/refuted) from a SARIF 2.1.0 document
+/// for interactive triage in `aida review ui`.
+// trace:STORY-3120 | ai:antigravity
+pub fn extract_all_findings_from_sarif(sarif: &serde_json::Value) -> Vec<SarifWorkbenchEntry> {
+    let mut out = Vec::new();
+    let Some(results) = sarif
+        .get("runs")
+        .and_then(|r| r.get(0))
+        .and_then(|r0| r0.get("results"))
+        .and_then(|res| res.as_array())
+    else {
+        return out;
+    };
+    for (idx, item) in results.iter().enumerate() {
+        let props = item.get("properties");
+        let path = decode_sarif_artifact_uri(
+            item.get("locations")
+                .and_then(|l| l.get(0))
+                .and_then(|l0| l0.get("physicalLocation"))
+                .and_then(|pl| pl.get("artifactLocation"))
+                .and_then(|al| al.get("uri"))
+                .and_then(|u| u.as_str())
+                .unwrap_or(""),
+        );
+        if path.is_empty() {
+            continue;
+        }
+        let region = item
+            .get("locations")
+            .and_then(|l| l.get(0))
+            .and_then(|l0| l0.get("physicalLocation"))
+            .and_then(|pl| pl.get("region"));
+        let start_line = region
+            .and_then(|r| r.get("startLine"))
+            .and_then(|v| v.as_u64())
+            .map(|v| v as usize);
+        let end_line = region
+            .and_then(|r| r.get("endLine"))
+            .and_then(|v| v.as_u64())
+            .map(|v| v as usize);
+        let rule_id = item
+            .get("ruleId")
+            .and_then(|r| r.as_str())
+            .unwrap_or("aida/review/general")
+            .to_string();
+        let category = props
+            .and_then(|p| p.get("category"))
+            .and_then(|v| v.as_str())
+            .or_else(|| {
+                let r = rule_id.as_str();
+                let stripped = r
+                    .strip_prefix("aida/review/")
+                    .or_else(|| r.strip_prefix("aida/"))
+                    .unwrap_or(r);
+                (!stripped.is_empty()).then_some(stripped)
+            })
+            .unwrap_or("general")
+            .to_string();
+        let severity = props
+            .and_then(|p| p.get("severity"))
+            .and_then(|v| v.as_str())
+            .unwrap_or_else(|| match item.get("level").and_then(|l| l.as_str()) {
+                Some("error") => "high",
+                Some("warning") => "medium",
+                Some("note") => "low",
+                _ => "medium",
+            })
+            .to_string();
+        let anchor_status = props
+            .and_then(|p| p.get("anchorStatus"))
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let existing_code = props
+            .and_then(|p| p.get("existingCode"))
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let suggestion_code = props
+            .and_then(|p| p.get("suggestionCode"))
+            .and_then(|v| v.as_str())
+            .map(str::to_string)
+            .or_else(|| {
+                item.get("fixes")
+                    .and_then(|f| f.get(0))
+                    .and_then(|f0| f0.get("artifactChanges"))
+                    .and_then(|ac| ac.get(0))
+                    .and_then(|ac0| ac0.get("replacements"))
+                    .and_then(|rp| rp.get(0))
+                    .and_then(|rp0| rp0.get("insertedContent"))
+                    .and_then(|ic| ic.get("text"))
+                    .and_then(|t| t.as_str())
+                    .map(|s| s.strip_suffix('\n').unwrap_or(s).to_string())
+            });
+        let message = item
+            .get("message")
+            .and_then(|m| m.get("text"))
+            .and_then(|t| t.as_str())
+            .unwrap_or("")
+            .to_string();
+
+        let sup_justification = item
+            .get("suppressions")
+            .and_then(|s| s.as_array())
+            .and_then(|arr| arr.first())
+            .map(|s0| {
+                s0.get("justification")
+                    .and_then(|j| j.as_str())
+                    .unwrap_or("suppressed")
+                    .to_string()
+            });
+        let is_challenger_prop = props
+            .and_then(|p| p.get("disposition"))
+            .and_then(|d| d.as_str())
+            == Some("dismissed_by_challenger");
+        let suppressed_reason = sup_justification.or_else(|| {
+            is_challenger_prop.then(|| {
+                props
+                    .and_then(|p| p.get("dismissalReason"))
+                    .and_then(|r| r.as_str())
+                    .unwrap_or("refuted by challenger")
+                    .to_string()
+            })
+        });
+        let refuted_by_challenger = is_challenger_prop
+            || suppressed_reason
+                .as_deref()
+                .is_some_and(|r| r.to_ascii_lowercase().contains("challenger"));
+
+        out.push(SarifWorkbenchEntry {
+            sarif_result_index: idx,
+            rule_id,
+            finding: RawReviewFinding {
+                path,
+                severity,
+                category,
+                message,
+                existing_code,
+                suggestion_code,
+                start_line,
+                end_line,
+                resolved_span: match (start_line, end_line) {
+                    (Some(s), Some(e)) => Some(AnchoredSpan {
+                        start_line: s,
+                        end_line: e,
+                        match_kind: anchor_status.clone().unwrap_or_else(|| "exact".to_string()),
+                    }),
+                    _ => None,
+                },
+                anchor_status,
+            },
+            suppressed_reason,
+            refuted_by_challenger,
+        });
+    }
+    out
+}
+
+/// Apply interactive triage state (proposed/edited fixes, dismissals, reopenings, updated spans)
+/// back onto the original SARIF 2.1.0 document, preserving untouched SARIF metadata.
+// trace:STORY-3120 | ai:antigravity
+pub fn apply_triage_to_sarif(
+    sarif: &serde_json::Value,
+    entries: &[SarifWorkbenchEntry],
+) -> serde_json::Value {
+    let mut doc = sarif.clone();
+    let Some(results) = doc
+        .get_mut("runs")
+        .and_then(|r| r.get_mut(0))
+        .and_then(|r0| r0.get_mut("results"))
+        .and_then(|res| res.as_array_mut())
+    else {
+        return doc;
+    };
+
+    for entry in entries {
+        let Some(item) = results.get_mut(entry.sarif_result_index) else {
+            continue;
+        };
+        let f = &entry.finding;
+        let (start_line, end_line) = match &f.resolved_span {
+            Some(span) => (
+                span.start_line.max(1),
+                span.end_line.max(span.start_line.max(1)),
+            ),
+            None => (
+                f.start_line.unwrap_or(1).max(1),
+                f.end_line.unwrap_or(f.start_line.unwrap_or(1)).max(1),
+            ),
+        };
+        let uri = item
+            .get("locations")
+            .and_then(|l| l.get(0))
+            .and_then(|l0| l0.get("physicalLocation"))
+            .and_then(|pl| pl.get("artifactLocation"))
+            .and_then(|al| al.get("uri"))
+            .and_then(|u| u.as_str())
+            .unwrap_or(&f.path)
+            .to_string();
+
+        if let Some(region) = item
+            .get_mut("locations")
+            .and_then(|l| l.get_mut(0))
+            .and_then(|l0| l0.get_mut("physicalLocation"))
+            .and_then(|pl| pl.get_mut("region"))
+            .and_then(|r| r.as_object_mut())
+        {
+            region.insert("startLine".to_string(), serde_json::json!(start_line));
+            region.insert("endLine".to_string(), serde_json::json!(end_line));
+        }
+
+        if let Some(obj) = item.as_object_mut() {
+            if let Some(reason) = entry
+                .suppressed_reason
+                .as_deref()
+                .filter(|r| !r.trim().is_empty())
+            {
+                obj.insert(
+                    "suppressions".to_string(),
+                    serde_json::json!([{
+                        "kind": "inSource",
+                        "status": "accepted",
+                        "justification": sarif_message_text(reason),
+                    }]),
+                );
+            } else {
+                obj.remove("suppressions");
+            }
+
+            if entry.suppressed_reason.is_none() {
+                if let Some(suggestion) = f
+                    .suggestion_code
+                    .as_deref()
+                    .filter(|s| !s.trim().is_empty())
+                {
+                    let cat = if f.category.trim().is_empty() {
+                        "general"
+                    } else {
+                        f.category.trim()
+                    };
+                    obj.insert(
+                        "fixes".to_string(),
+                        sarif_fixes_for_finding(&uri, start_line, end_line, cat, suggestion),
+                    );
+                } else {
+                    obj.remove("fixes");
+                }
+            } else {
+                obj.remove("fixes");
+            }
+
+            let props = obj
+                .entry("properties".to_string())
+                .or_insert_with(|| serde_json::json!({}));
+            if let Some(p) = props.as_object_mut() {
+                if let Some(existing) = &f.existing_code {
+                    p.insert("existingCode".to_string(), serde_json::json!(existing));
+                }
+                if let Some(suggestion) = f
+                    .suggestion_code
+                    .as_deref()
+                    .filter(|s| !s.trim().is_empty())
+                {
+                    p.insert("suggestionCode".to_string(), serde_json::json!(suggestion));
+                } else {
+                    p.remove("suggestionCode");
+                }
+                if let Some(anchor) = &f.anchor_status {
+                    p.insert("anchorStatus".to_string(), serde_json::json!(anchor));
+                }
+                if entry.suppressed_reason.is_none() {
+                    p.remove("disposition");
+                }
+            }
+        }
+    }
+    doc
+}
+
+/// Build a SARIF 2.1.0 §3.55 `fixes` array for a single anchored finding with a proposed fix.
+// trace:STORY-3120 | ai:antigravity
+pub fn sarif_fixes_for_finding(
+    uri: &str,
+    start_line: usize,
+    end_line: usize,
+    category: &str,
+    suggestion: &str,
+) -> serde_json::Value {
+    let mut inserted = suggestion.to_string();
+    if !inserted.ends_with('\n') {
+        inserted.push('\n');
+    }
+    serde_json::json!([
+        {
+            "description": {
+                "text": sarif_message_text(&format!("Proposed fix for {category} finding"))
+            },
+            "artifactChanges": [
+                {
+                    "artifactLocation": {
+                        "uri": uri,
+                        "uriBaseId": "%SRCROOT%"
+                    },
+                    "replacements": [
+                        {
+                            "deletedRegion": {
+                                "startLine": start_line.max(1),
+                                "endLine": end_line.max(start_line.max(1))
+                            },
+                            "insertedContent": {
+                                "text": inserted
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ])
+}
+
+/// Percent-decode a SARIF `artifactLocation.uri` back to a repo-relative UTF-8 path.
+fn decode_sarif_artifact_uri(uri: &str) -> String {
+    let bytes = uri.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let h1 = (bytes[i + 1] as char).to_digit(16);
+            let h2 = (bytes[i + 2] as char).to_digit(16);
+            if let (Some(a), Some(b)) = (h1, h2) {
+                out.push(((a << 4) | b) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8(out).unwrap_or_else(|_| uri.to_string())
+}
+
+/// A proposed replacement fix for one confirmed finding, returned by the confined fix-proposal pass.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProposedFix {
+    /// 1-based index into the confirmed findings slice supplied to the fix pass.
+    pub index: usize,
+    /// Verbatim lines from the target file that `replacement_code` replaces.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub existing_code: Option<String>,
+    /// Drop-in replacement lines for `existing_code` (or the finding's anchored span).
+    pub replacement_code: String,
+    /// Brief rationale explaining how the replacement resolves the defect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub explanation: Option<String>,
+}
+
+/// Diagnostic explaining why a proposed fix was rejected during deterministic validation.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RejectedFixProposal {
+    pub index: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    pub reason: String,
+}
+
+/// Result of deterministically validating and attaching proposed fixes to confirmed findings.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FixApplicationSummary {
+    pub applied: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rejected: Vec<RejectedFixProposal>,
+}
+
+#[derive(Deserialize)]
+struct ProposedFixesEnvelope {
+    fixes: Vec<ProposedFix>,
+}
+
+/// Parse JSON output from a confined fix-proposal runner (`{"fixes":[...]}` or a bare array).
+// trace:STORY-3120 | ai:antigravity
+pub fn parse_proposed_fixes_json(raw: &str) -> Result<Vec<ProposedFix>, String> {
+    let trimmed = raw.trim();
+    let cleaned = if let Some(fenced) = trimmed.strip_prefix("```") {
+        let (_lang, body) = fenced.split_once('\n').unwrap_or(("", fenced));
+        body.trim_end().strip_suffix("```").unwrap_or(body).trim()
+    } else {
+        trimmed
+    };
+    if let Ok(env) = serde_json::from_str::<ProposedFixesEnvelope>(cleaned) {
+        return Ok(env.fixes);
+    }
+    if let Ok(list) = serde_json::from_str::<Vec<ProposedFix>>(cleaned) {
+        return Ok(list);
+    }
+    if let (Some(start), Some(end)) = (cleaned.find('{'), cleaned.rfind('}')) {
+        if start < end {
+            let slice = &cleaned[start..=end];
+            if let Ok(env) = serde_json::from_str::<ProposedFixesEnvelope>(slice) {
+                return Ok(env.fixes);
+            }
+        }
+    }
+    if let (Some(start), Some(end)) = (cleaned.find('['), cleaned.rfind(']')) {
+        if start < end {
+            let slice = &cleaned[start..=end];
+            if let Ok(list) = serde_json::from_str::<Vec<ProposedFix>>(slice) {
+                return Ok(list);
+            }
+        }
+    }
+    Err("could not parse proposed fixes JSON (expected {\"fixes\":[...]})".to_string())
+}
+
+/// Deterministically validate proposed fixes against target file contents and attach valid
+/// `suggestion_code` (and re-anchored `resolved_span` / `existing_code`) to `findings`.
+///
+/// Rejects out-of-range indices, empty or no-op replacements, missing target files, and
+/// `existing_code` snippets that do not anchor in the target file.
+// trace:STORY-3120 | ai:antigravity
+pub fn apply_proposed_fixes_to_findings<F>(
+    findings: &mut [RawReviewFinding],
+    proposals: &[ProposedFix],
+    mut read_file: F,
+) -> FixApplicationSummary
+where
+    F: FnMut(&str) -> Option<String>,
+{
+    let mut summary = FixApplicationSummary::default();
+    let mut seen_indices = BTreeSet::new();
+
+    for proposal in proposals {
+        if proposal.index == 0 || proposal.index > findings.len() {
+            summary.rejected.push(RejectedFixProposal {
+                index: proposal.index,
+                path: None,
+                reason: format!(
+                    "finding index {} out of range (1..={})",
+                    proposal.index,
+                    findings.len()
+                ),
+            });
+            continue;
+        }
+        if !seen_indices.insert(proposal.index) {
+            summary.rejected.push(RejectedFixProposal {
+                index: proposal.index,
+                path: Some(findings[proposal.index - 1].path.clone()),
+                reason: "duplicate fix proposal for the same finding index".to_string(),
+            });
+            continue;
+        }
+        let finding = &mut findings[proposal.index - 1];
+        if proposal.replacement_code.trim().is_empty() {
+            summary.rejected.push(RejectedFixProposal {
+                index: proposal.index,
+                path: Some(finding.path.clone()),
+                reason: "replacement_code is empty".to_string(),
+            });
+            continue;
+        }
+        let Some(content) = read_file(&finding.path) else {
+            summary.rejected.push(RejectedFixProposal {
+                index: proposal.index,
+                path: Some(finding.path.clone()),
+                reason: "target file content unavailable at reviewed revision".to_string(),
+            });
+            continue;
+        };
+        let file_lines: Vec<&str> = content.lines().collect();
+        let candidate_existing = proposal
+            .existing_code
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| {
+                finding
+                    .existing_code
+                    .as_deref()
+                    .filter(|s| !s.trim().is_empty())
+            });
+
+        let hint_line = finding
+            .resolved_span
+            .as_ref()
+            .map(|s| s.start_line)
+            .or(finding.start_line);
+        let resolved = if let Some(snippet) = candidate_existing {
+            match anchor_snippet_lines(&content, snippet, hint_line) {
+                Some(span) => span,
+                None => {
+                    summary.rejected.push(RejectedFixProposal {
+                        index: proposal.index,
+                        path: Some(finding.path.clone()),
+                        reason: "existing_code snippet did not match target file".to_string(),
+                    });
+                    continue;
+                }
+            }
+        } else if let Some(span) = finding.resolved_span.clone() {
+            if span.start_line == 0
+                || span.end_line < span.start_line
+                || span.end_line > file_lines.len()
+            {
+                summary.rejected.push(RejectedFixProposal {
+                    index: proposal.index,
+                    path: Some(finding.path.clone()),
+                    reason: format!(
+                        "finding span L{}-L{} is out of bounds for file ({} lines)",
+                        span.start_line,
+                        span.end_line,
+                        file_lines.len()
+                    ),
+                });
+                continue;
+            }
+            span
+        } else {
+            summary.rejected.push(RejectedFixProposal {
+                index: proposal.index,
+                path: Some(finding.path.clone()),
+                reason: "proposal lacked existing_code and finding has no anchored line span"
+                    .to_string(),
+            });
+            continue;
+        };
+
+        let original_slice = file_lines[resolved.start_line - 1..resolved.end_line].join("\n");
+        let replacement_norm = proposal
+            .replacement_code
+            .strip_suffix('\n')
+            .unwrap_or(&proposal.replacement_code);
+        if replacement_norm == original_slice {
+            summary.rejected.push(RejectedFixProposal {
+                index: proposal.index,
+                path: Some(finding.path.clone()),
+                reason: "proposed replacement is identical to existing lines (no-op)".to_string(),
+            });
+            continue;
+        }
+
+        finding.existing_code = Some(original_slice);
+        finding.suggestion_code = Some(replacement_norm.to_string());
+        finding.start_line = Some(resolved.start_line);
+        finding.end_line = Some(resolved.end_line);
+        finding.anchor_status = Some(resolved.match_kind.clone());
+        finding.resolved_span = Some(resolved);
+        summary.applied += 1;
+    }
+
+    summary
+}
+
+/// Merge updated `suggestion_code` (and anchored line spans) from `findings` into an existing
+/// SARIF 2.1.0 JSON document, attaching standard SARIF §3.55 `fixes` and `properties.suggestionCode`
+/// to matching confirmed results while preserving suppressed results, rules, and invocations.
+// trace:STORY-3120 | ai:antigravity
+pub fn merge_fixes_into_sarif(
+    sarif: &serde_json::Value,
+    findings: &[RawReviewFinding],
+) -> serde_json::Value {
+    let mut doc = sarif.clone();
+    let Some(results) = doc
+        .get_mut("runs")
+        .and_then(|r| r.get_mut(0))
+        .and_then(|r0| r0.get_mut("results"))
+        .and_then(|res| res.as_array_mut())
+    else {
+        return doc;
+    };
+
+    let mut confirmed_idx = 0usize;
+    for item in results.iter_mut() {
+        let is_suppressed = item
+            .get("suppressions")
+            .and_then(|s| s.as_array())
+            .is_some_and(|a| !a.is_empty());
+        let is_dismissed = item
+            .get("properties")
+            .and_then(|p| p.get("disposition"))
+            .and_then(|d| d.as_str())
+            == Some("dismissed_by_challenger");
+        let has_uri = item
+            .get("locations")
+            .and_then(|l| l.get(0))
+            .and_then(|l0| l0.get("physicalLocation"))
+            .and_then(|pl| pl.get("artifactLocation"))
+            .and_then(|al| al.get("uri"))
+            .and_then(|u| u.as_str())
+            .is_some_and(|s| !s.is_empty());
+        if is_suppressed || is_dismissed || !has_uri {
+            continue;
+        }
+        let Some(f) = findings.get(confirmed_idx) else {
+            break;
+        };
+        confirmed_idx += 1;
+
+        let Some(suggestion) = f
+            .suggestion_code
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+        else {
+            continue;
+        };
+        let (start_line, end_line) = match &f.resolved_span {
+            Some(span) => (
+                span.start_line.max(1),
+                span.end_line.max(span.start_line.max(1)),
+            ),
+            None => (
+                f.start_line.unwrap_or(1).max(1),
+                f.end_line.unwrap_or(f.start_line.unwrap_or(1)).max(1),
+            ),
+        };
+        let uri = item
+            .get("locations")
+            .and_then(|l| l.get(0))
+            .and_then(|l0| l0.get("physicalLocation"))
+            .and_then(|pl| pl.get("artifactLocation"))
+            .and_then(|al| al.get("uri"))
+            .and_then(|u| u.as_str())
+            .unwrap_or(&f.path)
+            .to_string();
+        let cat = if f.category.trim().is_empty() {
+            "general"
+        } else {
+            f.category.trim()
+        };
+
+        if let Some(region) = item
+            .get_mut("locations")
+            .and_then(|l| l.get_mut(0))
+            .and_then(|l0| l0.get_mut("physicalLocation"))
+            .and_then(|pl| pl.get_mut("region"))
+            .and_then(|r| r.as_object_mut())
+        {
+            region.insert("startLine".to_string(), serde_json::json!(start_line));
+            region.insert("endLine".to_string(), serde_json::json!(end_line));
+        }
+
+        if let Some(msg) = item
+            .get_mut("message")
+            .and_then(|m| m.get_mut("text"))
+            .and_then(|t| t.as_str())
+            .map(str::to_string)
+        {
+            if !msg.contains("Suggested fix:") {
+                let updated = format!("{msg}\n\nSuggested fix:\n{}", suggestion.trim());
+                item["message"]["text"] = serde_json::Value::String(sarif_message_text(&updated));
+            }
+        }
+
+        if !item.get("properties").is_some_and(|p| p.is_object()) {
+            item["properties"] = serde_json::json!({});
+        }
+        if let Some(props) = item.get_mut("properties").and_then(|p| p.as_object_mut()) {
+            props.insert(
+                "suggestionCode".to_string(),
+                serde_json::Value::String(suggestion.to_string()),
+            );
+            if let Some(existing) = f.existing_code.as_deref().filter(|s| !s.trim().is_empty()) {
+                props.insert(
+                    "existingCode".to_string(),
+                    serde_json::Value::String(existing.to_string()),
+                );
+            }
+        }
+
+        item["fixes"] = sarif_fixes_for_finding(&uri, start_line, end_line, cat, suggestion);
+    }
+
+    doc
+}
+
+/// Render a standard unified diff (`.patch`) for all findings carrying an anchored `suggestion_code`.
+///
+/// Multiple non-overlapping fixes in the same file are emitted in ascending line order with
+/// 3 lines of surrounding context. Overlapping spans on the same file are skipped deterministically
+/// so the output always applies cleanly with `git apply`.
+// trace:STORY-3120 | ai:antigravity
+pub fn render_unified_patch_for_fixes<F>(findings: &[RawReviewFinding], mut read_file: F) -> String
+where
+    F: FnMut(&str) -> Option<String>,
+{
+    const CTX: usize = 3;
+    let mut by_file: BTreeMap<&str, Vec<(usize, usize, &str)>> = BTreeMap::new();
+    for f in findings {
+        let Some(suggestion) = f
+            .suggestion_code
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+        else {
+            continue;
+        };
+        let Some(span) = &f.resolved_span else {
+            continue;
+        };
+        if span.start_line == 0 || span.end_line < span.start_line {
+            continue;
+        }
+        by_file.entry(f.path.as_str()).or_default().push((
+            span.start_line,
+            span.end_line,
+            suggestion,
+        ));
+    }
+
+    let mut patch = String::new();
+    for (path, mut edits) in by_file {
+        let Some(content) = read_file(path) else {
+            continue;
+        };
+        let lines: Vec<&str> = content.lines().collect();
+        edits.sort_by_key(|(s, e, _)| (*s, *e));
+
+        // Filter out out-of-bounds and overlapping edits so the resulting patch is always valid.
+        let mut non_overlapping: Vec<(usize, usize, &str)> = Vec::new();
+        let mut last_end = 0usize;
+        for (s, e, rep) in edits {
+            if e > lines.len() || s <= last_end {
+                continue;
+            }
+            last_end = e;
+            non_overlapping.push((s, e, rep));
+        }
+        if non_overlapping.is_empty() {
+            continue;
+        }
+
+        patch.push_str(&format!("--- a/{path}\n+++ b/{path}\n"));
+        let mut line_delta: isize = 0;
+
+        // Group edits whose 3-line context windows touch or overlap into a single hunk.
+        let mut i = 0;
+        while i < non_overlapping.len() {
+            let group_start = i;
+            let mut group_end = i;
+            while group_end + 1 < non_overlapping.len() {
+                let (_, prev_e, _) = non_overlapping[group_end];
+                let (next_s, _, _) = non_overlapping[group_end + 1];
+                if next_s <= prev_e + CTX * 2 + 1 {
+                    group_end += 1;
+                } else {
+                    break;
+                }
+            }
+            let hunk_old_start = non_overlapping[group_start].0.saturating_sub(CTX).max(1);
+            let hunk_old_end = (non_overlapping[group_end].1 + CTX).min(lines.len());
+            let hunk_new_start = ((hunk_old_start as isize) + line_delta).max(1) as usize;
+
+            let mut hunk_body = String::new();
+            let mut old_count = 0usize;
+            let mut new_count = 0usize;
+            let mut cursor = hunk_old_start;
+
+            for &(s, e, rep) in &non_overlapping[group_start..=group_end] {
+                while cursor < s {
+                    hunk_body.push(' ');
+                    hunk_body.push_str(lines[cursor - 1]);
+                    hunk_body.push('\n');
+                    old_count += 1;
+                    new_count += 1;
+                    cursor += 1;
+                }
+                for ln in s..=e {
+                    hunk_body.push('-');
+                    hunk_body.push_str(lines[ln - 1]);
+                    hunk_body.push('\n');
+                    old_count += 1;
+                }
+                let rep_trimmed = rep.strip_suffix('\n').unwrap_or(rep);
+                for rep_line in rep_trimmed.split('\n') {
+                    hunk_body.push('+');
+                    hunk_body.push_str(rep_line);
+                    hunk_body.push('\n');
+                    new_count += 1;
+                }
+                cursor = e + 1;
+            }
+            while cursor <= hunk_old_end {
+                hunk_body.push(' ');
+                hunk_body.push_str(lines[cursor - 1]);
+                hunk_body.push('\n');
+                old_count += 1;
+                new_count += 1;
+                cursor += 1;
+            }
+
+            line_delta += (new_count as isize) - (old_count as isize);
+            patch.push_str(&format!(
+                "@@ -{hunk_old_start},{old_count} +{hunk_new_start},{new_count} @@\n{hunk_body}"
+            ));
+            i = group_end + 1;
+        }
+    }
+    patch
 }
 
 /// Aggregate a slice of `ReviewTelemetryRecord` entries by `ab_arm` for A/B comparison.
@@ -3328,6 +4195,413 @@ pub fn consolidate_cross_batch_findings(
         deduped_code.into_iter().map(|(_, f)| f).collect(),
         folded_dismissed,
     )
+}
+
+/// Marker prefix for deliberate in-code review waivers (analogous to Rust `// SAFETY:`).
+/// Syntax: `<comment> aida-review:allow(<category>) -- <explanation>`
+// trace:STORY-3120 | ai:antigravity
+pub const IN_CODE_WAIVER_MARKER: &str = "aida-review:allow(";
+
+/// A validated in-code review waiver parsed from a source comment.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InCodeWaiver {
+    pub path: String,
+    /// 1-based line number of the comment containing `aida-review:allow(...)`.
+    pub line: usize,
+    /// Normalized lowercase category (e.g. `bug`, `security`, `race`, `perf`).
+    pub category: String,
+    /// Required human explanation after `--`.
+    pub reason: String,
+    /// When compared against a trusted base branch: `Some(true)` means newly introduced
+    /// in the change under review; `Some(false)` means already established on the base branch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_new_in_pr: Option<bool>,
+}
+
+/// A malformed `aida-review:allow` marker (missing rationale, wildcard category, etc.).
+/// Malformed markers never suppress findings and are surfaced for audit.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MalformedWaiver {
+    pub path: String,
+    pub line: usize,
+    pub raw_text: String,
+    pub problem: String,
+}
+
+/// Outcome of matching a confirmed finding against an in-code waiver.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WaiverMatch {
+    pub waiver: InCodeWaiver,
+    /// `true` when an equivalent waiver already existed on the trusted base branch
+    /// (safe to honor automatically); `false` when newly added in this PR (must be
+    /// audited by a human reviewer and remains fail-closed under `--fail-on`).
+    pub on_trusted_base: bool,
+}
+
+/// Extract the comment body from a source line if the line is a comment or ends with an
+/// inline comment containing `aida-review:allow`. Returns `(comment_body, is_pure_comment_line)`.
+fn extract_comment_payload(line: &str) -> Option<(&str, bool)> {
+    let trimmed = line.trim_start();
+    // Pure comment lines
+    for prefix in ["///", "//!", "//", "#", "--", "/*"] {
+        if let Some(rest) = trimmed.strip_prefix(prefix) {
+            let body = if prefix == "/*" {
+                rest.trim_end().strip_suffix("*/").unwrap_or(rest)
+            } else {
+                rest
+            };
+            return Some((body.trim(), true));
+        }
+    }
+    // Trailing inline comment on a code line (only when marker appears after the comment opener)
+    for opener in ["//", "#", "--", "/*"] {
+        if let Some(pos) = line.find(opener) {
+            let after = &line[pos + opener.len()..];
+            if after.contains("aida-review:allow") {
+                let body = if opener == "/*" {
+                    after.trim_end().strip_suffix("*/").unwrap_or(after)
+                } else {
+                    after
+                };
+                return Some((body.trim(), false));
+            }
+        }
+    }
+    None
+}
+
+fn normalize_waiver_category(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim().to_ascii_lowercase();
+    let cat = trimmed
+        .strip_prefix("aida/review/")
+        .or_else(|| trimmed.strip_prefix("aida/"))
+        .unwrap_or(&trimmed)
+        .trim();
+    if cat.is_empty() {
+        return Err("empty waiver category".to_string());
+    }
+    if matches!(cat, "*" | "all" | "any") {
+        return Err(format!(
+            "wildcard category `{cat}` is forbidden; name a specific category (e.g. `bug`, `security`, `race`, `perf`)"
+        ));
+    }
+    if !cat
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '/'))
+    {
+        return Err(format!("invalid characters in waiver category `{cat}`"));
+    }
+    Ok(cat.to_string())
+}
+
+/// Parse all valid and malformed `aida-review:allow(<category>) -- <reason>` comments in `content`.
+/// Supports indented continuation comment lines immediately below a valid marker.
+// trace:STORY-3120 | ai:antigravity
+pub fn parse_in_code_waivers(
+    path: &str,
+    content: &str,
+) -> (Vec<InCodeWaiver>, Vec<MalformedWaiver>) {
+    let lines: Vec<&str> = content.lines().collect();
+    let mut valid = Vec::new();
+    let mut malformed = Vec::new();
+    let mut i = 0usize;
+
+    while i < lines.len() {
+        let line = lines[i];
+        let Some((body, is_pure)) = extract_comment_payload(line) else {
+            i += 1;
+            continue;
+        };
+        let Some(marker_pos) = body.find("aida-review:allow") else {
+            i += 1;
+            continue;
+        };
+        let after_prefix = &body[marker_pos + "aida-review:allow".len()..];
+        let line_no = i + 1;
+        let Some(rest) = after_prefix.strip_prefix('(') else {
+            malformed.push(MalformedWaiver {
+                path: path.to_string(),
+                line: line_no,
+                raw_text: body.to_string(),
+                problem: "expected `aida-review:allow(<category>) -- <reason>`".to_string(),
+            });
+            i += 1;
+            continue;
+        };
+        let Some((raw_cat, after_cat)) = rest.split_once(')') else {
+            malformed.push(MalformedWaiver {
+                path: path.to_string(),
+                line: line_no,
+                raw_text: body.to_string(),
+                problem: "unclosed `(` in `aida-review:allow(...)`".to_string(),
+            });
+            i += 1;
+            continue;
+        };
+        let category = match normalize_waiver_category(raw_cat) {
+            Ok(c) => c,
+            Err(problem) => {
+                malformed.push(MalformedWaiver {
+                    path: path.to_string(),
+                    line: line_no,
+                    raw_text: body.to_string(),
+                    problem,
+                });
+                i += 1;
+                continue;
+            }
+        };
+        let after_trimmed = after_cat.trim_start();
+        let Some(reason_first) = after_trimmed.strip_prefix("--") else {
+            malformed.push(MalformedWaiver {
+                path: path.to_string(),
+                line: line_no,
+                raw_text: body.to_string(),
+                problem: "missing `-- <reason>`: every in-code waiver must explain why it is safe"
+                    .to_string(),
+            });
+            i += 1;
+            continue;
+        };
+        let mut reason = reason_first.trim().to_string();
+
+        // Collect optional indented continuation comment lines on pure comment blocks.
+        if is_pure {
+            let mut j = i + 1;
+            while j < lines.len() {
+                let Some((next_body, next_pure)) = extract_comment_payload(lines[j]) else {
+                    break;
+                };
+                if !next_pure || next_body.is_empty() || next_body.contains("aida-review:allow") {
+                    break;
+                }
+                // Treat contiguous comment line as continuation only if it has extra indent after marker
+                // or starts with continuation prose.
+                let next_trimmed = lines[j].trim_start();
+                let raw_after_opener = next_trimmed
+                    .strip_prefix("///")
+                    .or_else(|| next_trimmed.strip_prefix("//!"))
+                    .or_else(|| next_trimmed.strip_prefix("//"))
+                    .or_else(|| next_trimmed.strip_prefix('#'))
+                    .or_else(|| next_trimmed.strip_prefix("--"))
+                    .unwrap_or("");
+                if raw_after_opener.starts_with("  ") || raw_after_opener.starts_with('\t') {
+                    if !reason.is_empty() {
+                        reason.push(' ');
+                    }
+                    reason.push_str(next_body);
+                    j += 1;
+                } else {
+                    break;
+                }
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+
+        if reason.trim().is_empty() {
+            malformed.push(MalformedWaiver {
+                path: path.to_string(),
+                line: line_no,
+                raw_text: body.to_string(),
+                problem: "empty explanation after `--`; explain why this issue is safe to ignore"
+                    .to_string(),
+            });
+            continue;
+        }
+
+        valid.push(InCodeWaiver {
+            path: path.to_string(),
+            line: line_no,
+            category,
+            reason,
+            is_new_in_pr: None,
+        });
+    }
+
+    (valid, malformed)
+}
+
+fn normalized_waiver_key(category: &str, reason: &str) -> (String, String) {
+    let norm_reason: String = reason
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase();
+    (category.to_ascii_lowercase(), norm_reason)
+}
+
+/// Check whether `finding` is covered by a valid `aida-review:allow(<category>) -- <reason>`
+/// comment on its anchored line or within the contiguous comment block (up to 4 lines)
+/// immediately preceding the anchored span.
+///
+/// If `base_content` is provided (from the trusted base revision), determines whether an
+/// equivalent waiver already existed on base (`on_trusted_base = true`) or was newly added
+/// in the change under review (`on_trusted_base = false`).
+// trace:STORY-3120 | ai:antigravity
+pub fn match_finding_waiver(
+    finding: &RawReviewFinding,
+    target_content: &str,
+    base_content: Option<&str>,
+) -> Option<WaiverMatch> {
+    let start_line = finding
+        .resolved_span
+        .as_ref()
+        .map(|s| s.start_line)
+        .or(finding.start_line)?;
+    if start_line == 0 {
+        return None;
+    }
+    let lines: Vec<&str> = target_content.lines().collect();
+    if start_line > lines.len() {
+        return None;
+    }
+    let target_cat = normalize_waiver_category(&finding.category).ok()?;
+
+    // Walk upwards across up to 4 contiguous pure-comment lines right above `start_line`.
+    let mut window_start = start_line;
+    let mut steps = 0usize;
+    while window_start > 1 && steps < 4 {
+        let prev_line = lines[window_start - 2];
+        if matches!(extract_comment_payload(prev_line), Some((_, true))) {
+            window_start -= 1;
+            steps += 1;
+        } else {
+            break;
+        }
+    }
+
+    let (waivers, _) = parse_in_code_waivers(&finding.path, target_content);
+    let matched = waivers.into_iter().rev().find(|w| {
+        w.line >= window_start
+            && w.line <= start_line
+            && w.category.eq_ignore_ascii_case(&target_cat)
+    })?;
+
+    let on_trusted_base = base_content.is_some_and(|base| {
+        let (base_waivers, _) = parse_in_code_waivers(&finding.path, base);
+        let key = normalized_waiver_key(&matched.category, &matched.reason);
+        base_waivers
+            .iter()
+            .any(|bw| normalized_waiver_key(&bw.category, &bw.reason) == key)
+    });
+
+    let mut waiver = matched;
+    waiver.is_new_in_pr = base_content.map(|_| !on_trusted_base);
+    Some(WaiverMatch {
+        waiver,
+        on_trusted_base,
+    })
+}
+
+/// Format a language-appropriate `aida-review:allow(<category>) -- <reason>` comment line
+/// preserving `indent` and stripping newlines/control characters from `reason`.
+// trace:STORY-3120 | ai:antigravity
+pub fn format_in_code_waiver_comment(
+    path: &str,
+    category: &str,
+    reason: &str,
+    indent: &str,
+) -> Result<String, String> {
+    let cat = normalize_waiver_category(category)?;
+    let clean_reason: String = reason
+        .chars()
+        .map(|c| {
+            if c == '\n' || c == '\r' || c.is_control() {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if clean_reason.is_empty() {
+        return Err("waiver rationale cannot be empty".to_string());
+    }
+    let ext = path.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    let comment_prefix = match ext.as_str() {
+        "py" | "pyi" | "sh" | "bash" | "zsh" | "rb" | "yml" | "yaml" | "toml" | "pl" | "r" => "#",
+        "sql" | "lua" | "hs" => "--",
+        _ => "//",
+    };
+    Ok(format!(
+        "{indent}{comment_prefix} aida-review:allow({cat}) -- {clean_reason}"
+    ))
+}
+
+/// Render a Markdown audit report of all in-code waivers (and any malformed markers).
+// trace:STORY-3120 | ai:antigravity
+pub fn render_waivers_report_markdown(
+    waivers: &[InCodeWaiver],
+    malformed: &[MalformedWaiver],
+    git_ref: &str,
+    from_ref: Option<&str>,
+) -> String {
+    let mut out = String::new();
+    out.push_str("# AIDA In-Code Waiver Audit Report\n\n");
+    out.push_str(&format!("- **Target ref**: `{git_ref}`\n"));
+    if let Some(base) = from_ref {
+        out.push_str(&format!("- **Compared against base**: `{base}`\n"));
+    }
+    let new_count = waivers
+        .iter()
+        .filter(|w| w.is_new_in_pr == Some(true))
+        .count();
+    out.push_str(&format!(
+        "- **Valid waivers**: {} (new in branch: {}) | **Malformed markers**: {}\n\n",
+        waivers.len(),
+        new_count,
+        malformed.len()
+    ));
+
+    if !waivers.is_empty() {
+        let mut by_cat: BTreeMap<&str, usize> = BTreeMap::new();
+        for w in waivers {
+            *by_cat.entry(w.category.as_str()).or_insert(0) += 1;
+        }
+        out.push_str("## Summary by Category\n\n");
+        for (cat, count) in by_cat {
+            out.push_str(&format!("- `{cat}`: {count}\n"));
+        }
+        out.push('\n');
+
+        out.push_str("## Waiver Register\n\n");
+        out.push_str("| Status | Location | Category | Rationale |\n");
+        out.push_str("| --- | --- | --- | --- |\n");
+        for w in waivers {
+            let status = match w.is_new_in_pr {
+                Some(true) => "NEW (audit required)",
+                Some(false) => "Established",
+                None => "Active",
+            };
+            let reason_esc = w.reason.replace('|', "\\|");
+            out.push_str(&format!(
+                "| {status} | `{}:{}` | `{}` | {} |\n",
+                w.path, w.line, w.category, reason_esc
+            ));
+        }
+        out.push('\n');
+    } else {
+        out.push_str("_No `aida-review:allow(...)` waivers found in tracked source files._\n\n");
+    }
+
+    if !malformed.is_empty() {
+        out.push_str("## Malformed Waiver Markers (Not Honored)\n\n");
+        for m in malformed {
+            out.push_str(&format!(
+                "- `{}:{}` — {} (`{}`)\n",
+                m.path, m.line, m.problem, m.raw_text
+            ));
+        }
+        out.push('\n');
+    }
+    out
 }
 
 #[cfg(test)]
@@ -5040,5 +6314,436 @@ fn beta() {
                 "{reviewable} must remain reviewable"
             );
         }
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_sarif_fixes_roundtrip_and_fallback_extraction() {
+        let confirmed = RawReviewFinding {
+            path: "src/my file.rs".into(),
+            severity: "high".into(),
+            category: "security".into(),
+            message: "Use constant-time comparison".into(),
+            existing_code: Some("if a == b {".into()),
+            start_line: Some(12),
+            end_line: Some(12),
+            suggestion_code: Some("if ct_eq(a, b) {".into()),
+            resolved_span: Some(AnchoredSpan {
+                start_line: 12,
+                end_line: 12,
+                match_kind: "exact".into(),
+            }),
+            anchor_status: Some("exact".into()),
+        };
+        let suppressed = RawReviewFinding {
+            path: "src/other.rs".into(),
+            severity: "medium".into(),
+            category: "bug".into(),
+            message: "Refuted issue".into(),
+            existing_code: None,
+            start_line: Some(4),
+            end_line: Some(4),
+            suggestion_code: None,
+            resolved_span: None,
+            anchor_status: None,
+        };
+
+        let sarif = findings_to_sarif_json_with_suppressed(
+            &[confirmed],
+            &[(suppressed, "refuted by challenger".into())],
+        );
+        let results = sarif["runs"][0]["results"].as_array().unwrap();
+        assert_eq!(results.len(), 2);
+        let fix = &results[0]["fixes"][0]["artifactChanges"][0];
+        assert_eq!(fix["artifactLocation"]["uri"], "src/my%20file.rs");
+        assert_eq!(fix["replacements"][0]["deletedRegion"]["startLine"], 12);
+        assert_eq!(fix["replacements"][0]["deletedRegion"]["endLine"], 12);
+        assert_eq!(
+            fix["replacements"][0]["insertedContent"]["text"],
+            "if ct_eq(a, b) {\n"
+        );
+        assert!(results[1].get("fixes").is_none());
+
+        let extracted = extract_confirmed_findings_from_sarif(&sarif);
+        assert_eq!(extracted.len(), 1);
+        assert_eq!(extracted[0].path, "src/my file.rs");
+        assert_eq!(extracted[0].severity, "high");
+        assert_eq!(extracted[0].category, "security");
+        assert_eq!(
+            extracted[0].suggestion_code.as_deref(),
+            Some("if ct_eq(a, b) {")
+        );
+        assert_eq!(extracted[0].existing_code.as_deref(), Some("if a == b {"));
+
+        // Minimal third-party SARIF without AIDA `properties` falls back to level/ruleId/fixes.
+        let minimal = serde_json::json!({
+            "version": "2.1.0",
+            "runs": [{
+                "results": [{
+                    "ruleId": "aida/race",
+                    "level": "error",
+                    "message": { "text": "Unlock before reading map" },
+                    "locations": [{
+                        "physicalLocation": {
+                            "artifactLocation": { "uri": "pkg/cache.go" },
+                            "region": { "startLine": 20, "endLine": 22 }
+                        }
+                    }],
+                    "fixes": [{
+                        "artifactChanges": [{
+                            "artifactLocation": { "uri": "pkg/cache.go" },
+                            "replacements": [{
+                                "deletedRegion": { "startLine": 20, "endLine": 22 },
+                                "insertedContent": { "text": "defer mu.Unlock()\n" }
+                            }]
+                        }]
+                    }]
+                }]
+            }]
+        });
+        let parsed = extract_confirmed_findings_from_sarif(&minimal);
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].path, "pkg/cache.go");
+        assert_eq!(parsed[0].severity, "high");
+        assert_eq!(parsed[0].category, "race");
+        assert_eq!(
+            parsed[0].suggestion_code.as_deref(),
+            Some("defer mu.Unlock()")
+        );
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_propose_fixes_parse_apply_merge_and_unified_patch() {
+        let fenced = "```json\n{\"fixes\":[{\"index\":1,\"existing_code\":\"    let x = a / b;\",\"replacement_code\":\"    let x = a.checked_div(b).unwrap_or(0);\",\"explanation\":\"Avoid division by zero\"}]}\n```";
+        let parsed = parse_proposed_fixes_json(fenced).unwrap();
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].index, 1);
+
+        let bare = r#"[{"index":2,"replacement_code":"return Ok(());"}]"#;
+        assert_eq!(parse_proposed_fixes_json(bare).unwrap().len(), 1);
+        assert!(parse_proposed_fixes_json("not json").is_err());
+
+        let file_src = "\
+fn main() {
+    let a = 10;
+    let b = 0;
+    let x = a / b;
+    println!(\"{x}\");
+    let c = 1;
+    let d = 2;
+    let e = 3;
+    let f = 4;
+    let g = 5;
+    let h = 6;
+    let y = c + d;
+    println!(\"{y}\");
+}
+";
+        let mut findings = vec![
+            RawReviewFinding {
+                path: "src/main.rs".into(),
+                severity: "high".into(),
+                category: "bug".into(),
+                message: "Division by zero".into(),
+                existing_code: Some("    let x = a / b;".into()),
+                start_line: Some(4),
+                end_line: Some(4),
+                suggestion_code: None,
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 4,
+                    end_line: 4,
+                    match_kind: "exact".into(),
+                }),
+                anchor_status: Some("exact".into()),
+            },
+            RawReviewFinding {
+                path: "src/main.rs".into(),
+                severity: "medium".into(),
+                category: "bug".into(),
+                message: "Overflow risk".into(),
+                existing_code: Some("    let y = c + d;".into()),
+                start_line: Some(12),
+                end_line: Some(12),
+                suggestion_code: None,
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 12,
+                    end_line: 12,
+                    match_kind: "exact".into(),
+                }),
+                anchor_status: Some("exact".into()),
+            },
+            RawReviewFinding {
+                path: "src/main.rs".into(),
+                severity: "low".into(),
+                category: "bug".into(),
+                message: "No-op candidate".into(),
+                existing_code: Some("    let e = 3;".into()),
+                start_line: Some(8),
+                end_line: Some(8),
+                suggestion_code: None,
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 8,
+                    end_line: 8,
+                    match_kind: "exact".into(),
+                }),
+                anchor_status: Some("exact".into()),
+            },
+        ];
+
+        let proposals = vec![
+            ProposedFix {
+                index: 1,
+                existing_code: Some("    let x = a / b;".into()),
+                replacement_code: "    let x = a.checked_div(b).unwrap_or(0);".into(),
+                explanation: Some("safe div".into()),
+            },
+            // Duplicate for index 1 -> rejected
+            ProposedFix {
+                index: 1,
+                existing_code: Some("    let x = a / b;".into()),
+                replacement_code: "    let x = 0;".into(),
+                explanation: None,
+            },
+            // Valid fix for index 2 (distant hunk)
+            ProposedFix {
+                index: 2,
+                existing_code: Some("    let y = c + d;".into()),
+                replacement_code: "    let y = c.saturating_add(d);".into(),
+                explanation: None,
+            },
+            // No-op for index 3 -> rejected
+            ProposedFix {
+                index: 3,
+                existing_code: Some("    let e = 3;".into()),
+                replacement_code: "    let e = 3;".into(),
+                explanation: None,
+            },
+            // Out-of-range -> rejected
+            ProposedFix {
+                index: 9,
+                existing_code: None,
+                replacement_code: "foo".into(),
+                explanation: None,
+            },
+        ];
+
+        let initial_sarif = findings_to_sarif_json_with_suppressed(
+            &findings,
+            &[(
+                RawReviewFinding {
+                    path: "src/main.rs".into(),
+                    severity: "low".into(),
+                    category: "style".into(),
+                    message: "Suppressed note".into(),
+                    existing_code: None,
+                    start_line: Some(1),
+                    end_line: Some(1),
+                    suggestion_code: None,
+                    resolved_span: None,
+                    anchor_status: None,
+                },
+                "refuted".into(),
+            )],
+        );
+
+        let summary = apply_proposed_fixes_to_findings(&mut findings, &proposals, |p| {
+            (p == "src/main.rs").then(|| file_src.to_string())
+        });
+        assert_eq!(summary.applied, 2);
+        assert_eq!(summary.rejected.len(), 3);
+        assert_eq!(
+            findings[0].suggestion_code.as_deref(),
+            Some("    let x = a.checked_div(b).unwrap_or(0);")
+        );
+        assert_eq!(
+            findings[1].suggestion_code.as_deref(),
+            Some("    let y = c.saturating_add(d);")
+        );
+        assert!(findings[2].suggestion_code.is_none());
+
+        // Mismatched snippet is rejected cleanly.
+        let bad = apply_proposed_fixes_to_findings(
+            &mut findings[2..],
+            &[ProposedFix {
+                index: 1,
+                existing_code: Some("nonexistent_line();".into()),
+                replacement_code: "something_else();".into(),
+                explanation: None,
+            }],
+            |_| Some(file_src.to_string()),
+        );
+        assert_eq!(bad.applied, 0);
+        assert_eq!(bad.rejected.len(), 1);
+
+        // Merge fixes into existing SARIF preserves suppressed result and adds SARIF `fixes`.
+        let enriched = merge_fixes_into_sarif(&initial_sarif, &findings);
+        let res = enriched["runs"][0]["results"].as_array().unwrap();
+        assert_eq!(res.len(), 4);
+        assert!(res[0].get("fixes").is_some());
+        assert!(res[1].get("fixes").is_some());
+        assert!(res[2].get("fixes").is_none());
+        assert!(res[3].get("suppressions").is_some());
+        assert!(res[3].get("fixes").is_none());
+
+        // Unified patch renders two distinct hunks for line 4 and line 12.
+        let patch = render_unified_patch_for_fixes(&findings, |p| {
+            (p == "src/main.rs").then(|| file_src.to_string())
+        });
+        assert!(patch.contains("--- a/src/main.rs\n+++ b/src/main.rs\n"));
+        assert!(
+            patch.contains("-    let x = a / b;\n+    let x = a.checked_div(b).unwrap_or(0);\n")
+        );
+        assert!(patch.contains("-    let y = c + d;\n+    let y = c.saturating_add(d);\n"));
+        assert_eq!(patch.matches("@@ -").count(), 2);
+
+        // Overlapping spans in the same file skip the second edit cleanly without corrupting diff.
+        let mut overlapping = vec![findings[0].clone(), findings[0].clone()];
+        overlapping[1].suggestion_code = Some("    let x = 999;".into());
+        let overlap_patch = render_unified_patch_for_fixes(&overlapping, |_| Some(file_src.into()));
+        assert!(overlap_patch.contains("checked_div"));
+        assert!(!overlap_patch.contains("999"));
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_sarif_workbench_extract_and_apply_triage_roundtrip() {
+        let confirmed = RawReviewFinding {
+            path: "src/lib.rs".into(),
+            severity: "high".into(),
+            category: "bug".into(),
+            message: "Check bounds".into(),
+            existing_code: Some("v[0]".into()),
+            suggestion_code: Some("v.first().copied().unwrap_or_default()".into()),
+            start_line: Some(10),
+            end_line: Some(10),
+            resolved_span: Some(AnchoredSpan {
+                start_line: 10,
+                end_line: 10,
+                match_kind: "exact".into(),
+            }),
+            anchor_status: Some("exact".into()),
+        };
+        let refuted = RawReviewFinding {
+            path: "src/lib.rs".into(),
+            severity: "medium".into(),
+            category: "security".into(),
+            message: "Refuted candidate".into(),
+            existing_code: Some("check()".into()),
+            suggestion_code: None,
+            start_line: Some(25),
+            end_line: Some(25),
+            resolved_span: None,
+            anchor_status: None,
+        };
+        let sarif = findings_to_sarif_json_with_suppressed(
+            &[confirmed],
+            &[(refuted, "refuted by challenger: invariant holds".into())],
+        );
+
+        let mut entries = extract_all_findings_from_sarif(&sarif);
+        assert_eq!(entries.len(), 2);
+        assert!(entries[0].suppressed_reason.is_none());
+        assert!(!entries[0].refuted_by_challenger);
+        assert!(entries[1].suppressed_reason.is_some());
+        assert!(entries[1].refuted_by_challenger);
+
+        // Dismiss #1 and promote #2 with a custom fix.
+        entries[0].suppressed_reason = Some("Won't fix".into());
+        entries[1].suppressed_reason = None;
+        entries[1].finding.suggestion_code = Some("checked_call()".into());
+
+        let updated = apply_triage_to_sarif(&sarif, &entries);
+        let results = updated["runs"][0]["results"].as_array().unwrap();
+        assert_eq!(results[0]["suppressions"][0]["justification"], "Won't fix");
+        assert!(results[0].get("fixes").is_none());
+        assert!(results[1].get("suppressions").is_none());
+        assert_eq!(
+            results[1]["fixes"][0]["artifactChanges"][0]["replacements"][0]["insertedContent"]
+                ["text"],
+            "checked_call()\n"
+        );
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_in_code_waivers_parse_match_base_trust_and_format() {
+        let src = "\
+// aida-review:allow(bug) -- seats is validated >= 1 at API boundary
+//   in CreateInvoiceRequest::validate()
+pub fn split(total: u64, seats: u64) -> u64 {
+    total / seats
+}
+
+// aida-review:allow(*) -- wildcard must be rejected
+pub fn bad_wild() {}
+
+// aida-review:allow(security)
+pub fn missing_reason() {}
+
+pub fn inline_ok(x: u64) -> u64 {
+    x - 1 // aida-review:allow(bug) -- caller guarantees x >= 1
+}
+";
+        let (valid, malformed) = parse_in_code_waivers("src/billing.rs", src);
+        assert_eq!(valid.len(), 2);
+        assert_eq!(valid[0].line, 1);
+        assert_eq!(valid[0].category, "bug");
+        assert!(valid[0].reason.contains("CreateInvoiceRequest::validate()"));
+        assert_eq!(valid[1].line, 14);
+        assert_eq!(valid[1].category, "bug");
+
+        assert_eq!(malformed.len(), 2);
+        assert!(malformed[0].problem.contains("wildcard"));
+        assert!(malformed[1].problem.contains("missing `-- <reason>`"));
+
+        let finding = RawReviewFinding {
+            path: "src/billing.rs".into(),
+            severity: "high".into(),
+            category: "bug".into(),
+            message: "Divide by zero".into(),
+            existing_code: Some("pub fn split(total: u64, seats: u64) -> u64 {".into()),
+            suggestion_code: None,
+            start_line: Some(3),
+            end_line: Some(3),
+            resolved_span: Some(AnchoredSpan {
+                start_line: 3,
+                end_line: 3,
+                match_kind: "exact".into(),
+            }),
+            anchor_status: Some("exact".into()),
+        };
+
+        // Waiver NOT on base -> matched as new PR waiver (on_trusted_base = false).
+        let new_match = match_finding_waiver(&finding, src, Some("pub fn split() {}\n")).unwrap();
+        assert!(!new_match.on_trusted_base);
+        assert_eq!(new_match.waiver.is_new_in_pr, Some(true));
+
+        // Same waiver ALREADY on base -> honored as trusted base waiver.
+        let base_match = match_finding_waiver(&finding, src, Some(src)).unwrap();
+        assert!(base_match.on_trusted_base);
+        assert_eq!(base_match.waiver.is_new_in_pr, Some(false));
+
+        // Different category (`security`) does NOT match a `bug` waiver!
+        let mut sec_finding = finding.clone();
+        sec_finding.category = "security".into();
+        assert!(match_finding_waiver(&sec_finding, src, Some(src)).is_none());
+
+        // Comment formatter picks right prefix per language.
+        assert_eq!(
+            format_in_code_waiver_comment("src/billing.rs", "bug", "validated upstream", "    ")
+                .unwrap(),
+            "    // aida-review:allow(bug) -- validated upstream"
+        );
+        assert_eq!(
+            format_in_code_waiver_comment("worker/job.py", "perf", "small batch", "  ").unwrap(),
+            "  # aida-review:allow(perf) -- small batch"
+        );
+        assert!(format_in_code_waiver_comment("a.rs", "*", "nope", "").is_err());
+        assert!(format_in_code_waiver_comment("a.rs", "bug", "   ", "").is_err());
+
+        // Markdown audit report includes category counts, register table, and malformed section.
+        let md = render_waivers_report_markdown(&valid, &malformed, "HEAD", Some("main"));
+        assert!(md.contains("`bug`: 2") && md.contains("Malformed Waiver Markers"));
     }
 }
