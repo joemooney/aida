@@ -518,6 +518,23 @@ comments:
   modified_at: 2026-12-05T10:27:17.620568448Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a245bf-b262-7501-ae5f-1e07949d28c9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4768):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ce0cb74baf41
+    Recorded: 2026-12-01T22:50:40.813092264+00:00
+    Findings:
+    1. TASK-3920 AC2/S1a (Parked and v1_record_valid, lines 569–614): a Ci record with change_id missing, null or zero is accepted by publication and read back as an effective reservation. Serde permits an absent Option, and the shared predicate never checks it. The signed checkpoint must identify the open train PR, and ForgeRails::intent already stores its ID before the Ci wait. Require a positive change ID at all three validation sites through the shared predicate, and add an independent malformed-record fixture that verifies refusal, slot preservation and cleanup.
+    2. TASK-3920 AC2/S1a (v1_record_valid and parked, lines 592–614 and 673–698): member validation checks only the SHA strings. A row with PR #0, or repeated member IDs with identical or conflicting heads, is published and treated as live even though it cannot describe the exact car set of a real recovery. Require a positive, unique PR ID for each member tuple and add independent zero-ID and duplicate-ID fixtures for publication, eligibility and explicit unpark.
+    3. TASK-3920 AC2/S1a (v1_record_valid and parked, lines 592–614 and 673–698): the record accepts a structurally incomplete owner, such as one with PID 0, PID namespace 0 or an invalid boot ID. ProcIdentity::observe reports this as ForeignUnknown(MissingIdentity), so the reader keeps a malformed checkpoint effective until expiry instead of ignoring it and applying the 30-second malformed-record grace. Validate the saved identity's structure through the shared predicate and keep the existing ForeignUnknown behavior for well-formed owners whose liveness cannot be observed. Exercise both cases.
+    4. TASK-3920 S1a (parked eligibility and token-checked unpark, lines 673–718; fixtures at lines 1133–1418): every valid parked fixture sets deadline equal to expires_at. Changing the stale check to deadline <= now, or making explicit unpark compare the deadline with the current time instead of the saved park time, would pass the current fixtures and break reacquisition during the signed grace interval. Add a valid row with deadline < now < expires_at, verify that the reader retains it, verify token-checked unpark in that interval, and test removal at expiry.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T10:28:40.674295638Z
+  modified_at: 2026-12-05T10:28:40.674295638Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
