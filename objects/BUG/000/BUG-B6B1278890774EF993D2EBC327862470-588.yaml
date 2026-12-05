@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-05T22:44:35.370893306Z
+modified_at: 2026-12-05T22:45:16.310045250Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -94,6 +94,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2831 review against protected main 2ce8f42c1b9103bb9162779588355fde89789514 and landed tree c89114a682706c7b569cba35f5a4733c3721e158, attesting PR head 619820514e44ca7187a4487562e766ff7cf95f00. AC1 FAIL: the regular-sized path verifies an unleased clone at the exact origin branch tip, saves HEAD, removes the clone and logs the path. A required full-history bundle over 64 MiB permanently refuses otherwise eligible pickup. AC2 FAIL: the final teardown can discard newly written ignored local work, and process clearance can miss unreadable cwd evidence or a late caller-chain holder. The new fixture covers a small bundle, established ignored and dirty state, lease retention, mismatched origin, and a readable existing cwd holder. These findings come from source inspection. FAST gates and compilation had passed for this head and FULL CI was pending at review time. No local tests were run under reviewer policy.. No triage reason was given.'
   created_at: 2026-12-05T22:44:35.370888122Z
   modified_at: 2026-12-05T22:44:35.370888122Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24862-10ac-7020-b887-a0176a2d4044
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2831):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 619820514e44
+    Recorded: 2026-12-05T22:13:02.602860640+00:00
+    Findings:
+    1. BUG-2831 AC2 says “any seat failing one of those checks is kept.” Keep ignored local work that appears during teardown. The last ignored-file check runs inside the second inspect_with at aida-cli-lib/src/worktree_lifecycle_gc.rs:1251,1302, before mailbox retirement and subsequent Git probes. If an editor saves an ignored local note or .aida/merge-hold through an absolute path during that interval, with its cwd outside the clone and the file closed before the holder scan, destroy_inner uses git status --ignored=no and reaches remove_dir_all at aida-cli-lib/src/seat_clone.rs:6817. The HEAD bundle cannot recover the file. Expected: retain the clone and identify the local file. The pinned main pickup has no orphan-deletion path, so it preserves the file in this scenario. Carry the pickup-specific cleanliness check to the guarded deletion boundary and cover a file written after candidate inspection.
+    2. BUG-2831 AC2 says “any seat failing one of those checks is kept,” covering a process with cwd inside the clone. aida-core/src/worktree_holders.rs:323 passes strict=false, so an EACCES from /proc/<pid>/cwd becomes no holder at line 642. For a live same-UID background helper with cwd in the clone whose proc links the launcher cannot read, the remaining checks can report clear. Even for readable processes, a launcher ancestor entering the clone after the last unattended scan is exempted by the final check_worktree_removal in aida-cli-lib/src/seat_clone.rs:6786. Expected: keep the clone when a holder exists or cwd evidence is unreadable. The pinned main pickup does not delete ended clones in either case. Apply a fail-closed cwd check without caller-chain exemptions at the deletion boundary, and cover denied cwd evidence and a late caller-chain holder.
+    3. BUG-2831 AC1 says a clean, unleased clone at the remote branch head with no cwd holder “is removed automatically (bundle to salvage first), and the removal is logged.” aida-cli-lib/src/seat_clone.rs:3199 generates a standalone bundle of the entire history reachable from HEAD and caps its stdout at 64 MiB. An eligible clone whose published history needs a larger pack fails salvage before remove_with at aida-cli-lib/src/worktree_lifecycle_gc.rs:1274. Every later pickup refuses the same branch while the history still exceeds the cap. Expected: write recoverable salvage and continue pickup. The pinned main has no corresponding orphan-pickup salvage requirement or deterministic oversized-bundle refusal. Use bounded-memory streaming to a checked private file, or validate recoverable incremental salvage against pinned prerequisites, and cover history above the current cap.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T22:45:16.076142185Z
+  modified_at: 2026-12-05T22:45:16.076142185Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
