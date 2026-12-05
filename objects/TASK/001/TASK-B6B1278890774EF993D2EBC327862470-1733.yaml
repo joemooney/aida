@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T02:10:03.110086335Z
+modified_at: 2026-12-05T02:11:21.631947927Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -260,6 +260,21 @@ comments:
   modified_at: 2026-12-02T22:11:33.350749011Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a243f8-eaa3-7793-916d-f373b3c1b94b
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 27a43ed08519. Inspected the merge-base diff against origin/main and checked the clean native worktree, including untracked paths. Both git diff --check invocations passed.
+
+    AC3: [evidence: behavioral-test] Round 3 remains open. The existing test runs from the member repo and expects the Git diagnostics fallback on its second call. It supplies neither the direct workspace-root witness nor the one-line stderr / no-stray-file witness. No behavioral tests ran.
+
+    Cross-reference and format probes confirmed that the recorded JSONL event name matches the fixture's parser, while the fallback diagnostic can enter JSON stdout. The multiplicity probe found that the resolver can select any of multiple configured store paths, including a main-worktree fallback, but returns only the winning store path. The path probe found that an absolute store or sibling store need not share the selecting config's parent. Nearest Git ancestry can name the enclosing checkout. The existing fallback write follows the Git metadata pointer before opening the target directory. The existing quiet test was left intact.
+
+    Punted findings 1 and 6. The routing defect is valid. The premise that the existing dispatch has an owning root to pass within 40 changed lines does not hold. Carrying the winning root through the existing resolver and the sync dispatch requires a scope amendment alongside the two regressions. No code was changed and no publication was declared.
+  created_at: 2026-12-05T02:11:21.631947927Z
+  modified_at: 2026-12-05T02:11:21.631947927Z
+  session_id: 01a243f4734a
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
