@@ -141,9 +141,24 @@ impl VerifiedTrainMerge<'_> {
         drop(_phase);
         // The refresh and the corpus and head reads above can take minutes
         // (a CI wait); a grant can lapse or the base move meanwhile. The
-        // authority is judged again as the last step before the forge
-        // transport (round 2 finding 1). trace:STORY-2905 | ai:claude
+        // authority is judged again before transport. trace:STORY-2905 | ai:claude
         self.authority(root, change)?;
+        // A later car's refresh can outlast a new hold on an earlier car.
+        // trace:TASK-3923 | ai:codex
+        for (pr, _) in &self.cars {
+            validate_ledger(&store, &format!("PR-{pr}"))
+                .with_context(|| format!("cannot verify source holds on PR-{pr}"))?;
+            let marker = ledger::legacy::hold_marker_path(&store, *pr);
+            match std::fs::symlink_metadata(marker) {
+                Ok(meta) if meta.is_file() => {}
+                Ok(_) => anyhow::bail!("unreadable merge-hold marker on PR-{pr}"),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e).with_context(|| format!("reading merge hold on PR-{pr}")),
+            }
+            if let Some(reason) = corpus::read_hold(root, *pr) {
+                return Err(crate::forge::MergeHoldRefusal::new(*pr, &reason).into());
+            }
+        }
         // trace:BUG-2433 | ai:claude
         self.reached_forge = true;
         Ok(())

@@ -1294,6 +1294,21 @@ fn bug2406_sealed_context_refuses(fault: &str) {
                 .join(format!("{id}.json"));
             fs::remove_file(path).unwrap();
         }
+        // trace:TASK-3923 | ai:codex
+        "late-hold" | "unreadable-hold" => {
+            assert!(train.cars.len() > 1);
+            let (root, first, old_head) = (f.root(), &train.cars[0].member, &train.base);
+            let mut refresh = std::mem::replace(&mut context.refresh, Box::new(|| unreachable!()));
+            context.refresh = Box::new(move || {
+                let evidence = refresh()?;
+                if fault == "late-hold" {
+                    corpus::place_hold(root, &hold_on(first.pr, old_head))?;
+                } else {
+                    fs::create_dir_all(corpus::hold_path(root, first.pr))?;
+                }
+                Ok(evidence)
+            });
+        }
         _ => unreachable!(),
     }
     let result = if fault == "wrong-repo" {
@@ -1308,10 +1323,21 @@ fn bug2406_sealed_context_refuses(fault: &str) {
             )
             .map(|_| ())
     };
-    assert!(result.is_err(), "{fault}");
+    let error = result.expect_err(fault);
+    assert!(fault != "late-hold" || format!("{error:#}").contains("supervision hold"));
     assert!(calls(f.root()).is_empty(), "{fault}");
     // Each adversarial case owns a fresh fixture: ordinary refusal holds and
     // append-only source history remain intact until that fixture is dropped.
+}
+
+// trace:TASK-3923 | ai:codex
+#[test]
+fn task3923_train_refuses_late_or_unreadable_source_holds() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    bug2406_sealed_context_refuses("late-hold");
+    bug2406_sealed_context_refuses("unreadable-hold");
 }
 
 #[test]

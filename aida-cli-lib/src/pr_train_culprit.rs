@@ -169,6 +169,7 @@ pub(crate) const FIX_FIRST: &str = "held: FIX-FIRST ruling";
 /// naming the PR on `aida pr train` does not. Return the persisted ruling and
 /// whether it was newly recorded.
 // trace:TASK-3923 | ai:claude
+#[cfg(test)]
 pub(crate) fn record_verified_fix_first(
     root: &Path,
     pr: u64,

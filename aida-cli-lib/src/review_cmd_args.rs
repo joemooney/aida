@@ -179,7 +179,7 @@ pub enum ReviewCommand {
     ///
     /// `--fix-first` holds the head out of train candidacy at once, with the
     /// reason and who ruled, and notes the ruling on the specs the PR covers.
-    /// Retry the same head to deliver missing comments. A new head clears the hold.
+    /// Retry the same head to deliver missing comments. Release requires recorded clearance.
     // trace:TASK-3923 | ai:claude
     Rule {
         /// Pull request: `4702`, `#4702` or `PR-4702`.

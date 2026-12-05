@@ -1,16 +1,16 @@
 //! `aida review rule <PR> --fix-first --reason TEXT`: an advisor's FIX-FIRST
-//! ruling held at the PR's current head in one step, so that head leaves train
-//! candidacy at once. Only a new head clears it; normal review applies to it.
+//! ruling places a Rework hold until recorded clearance.
 // trace:TASK-3923 | ai:claude
 
+use crate::gate::merge_hold_core as hold;
 use crate::gate::seat_authority::{self, GrantCheck};
-use crate::pr_train::culprit::record_verified_fix_first;
 use anyhow::{bail, ensure, Context, Result};
 use std::path::Path;
 
-/// `4702`, `#4702`, `PR-4702` or `MR-4702`.
+/// `4702`, `#4702` or `PR-4702`.
 pub(crate) fn pr_ref(raw: &str) -> std::result::Result<u64, String> {
     crate::gate::ledger::ChangeKey::parse(raw)
+        .filter(|c| c.forge == crate::gate::ledger::ChangeForge::Pr)
         .map(|c| c.number)
         .or_else(|| raw.trim().trim_start_matches('#').parse().ok())
         .filter(|n| *n > 0)
@@ -23,7 +23,10 @@ struct RulingAuthority(Option<String>);
 impl RulingAuthority {
     fn resolve(root: &Path) -> Result<Self> {
         match seat_authority::grant_check(root) {
-            GrantCheck::Absent if seat_authority::current_grant_selector().is_none() => Ok(Self(None)),
+            GrantCheck::Absent if seat_authority::current_grant_selector().is_none() => {
+                seat_authority::require_direct_human()?;
+                Ok(Self(None))
+            }
             GrantCheck::Valid(grant) if grant.seat == "advisor" => Ok(Self(Some(grant.id))),
             GrantCheck::Valid(grant) => bail!(
                 "refused: only the advisor seat or an operator records a fix-first ruling (this is the {} seat)",
@@ -50,7 +53,10 @@ impl RulingAuthority {
                 seat_authority::grant_check_id(root, id),
                 GrantCheck::Valid(grant) if grant.id == *id && grant.seat == "advisor"
             ),
-            None => seat_authority::current_grant_selector().is_none(),
+            None => {
+                seat_authority::current_grant_selector().is_none()
+                    && seat_authority::require_direct_human().is_ok()
+            }
         };
         ensure!(
             active,
@@ -77,16 +83,34 @@ fn rule_fix_first_at(
         !reason.is_empty(),
         "refused: --reason must say what to fix; nothing was recorded"
     );
-    let (ruling, recorded) = record_verified_fix_first(train_root, pr, head, by, &reason, &verify)?;
+    // A FIX-FIRST ruling has no arming verdict that could auto-release it.
+    // trace:TASK-3923 | ai:codex
+    let prefix = format!("FIX-FIRST ruling at {} by ", crate::pr_train::short(head));
+    let existing = hold::read_hold_record(train_root, pr).and_then(|r| {
+        let matches =
+            |sha: Option<&str>, detail: &str| sha == Some(head) && detail.starts_with(&prefix);
+        if matches(r.target_head_sha.as_deref(), &r.detail) {
+            Some(r.detail)
+        } else {
+            r.absorbed
+                .into_iter()
+                .find(|r| matches(r.target_head_sha.as_deref(), &r.detail))
+                .map(|r| r.detail)
+        }
+    });
+    let recorded = existing.is_none();
+    let detail = existing.unwrap_or_else(|| format!("{prefix}{by}: {reason}"));
+    if recorded {
+        let mut record =
+            hold::typed_hold(pr, hold::HoldReasonKind::Rework, &detail, Some(head.into()));
+        record.placed_by = Some(by.into());
+        verify()?;
+        hold::place_hold(train_root, &record)?;
+    }
     let body = format!(
-        "## FIX-FIRST ruling\n\nPR #{pr} at head {}, ruled by {}:\n\n{}\n\n\
-         This head is held out of train candidacy; a new head clears the hold and \
-         normal review applies to it.",
-        crate::pr_train::short(&ruling.head),
-        ruling.ruled_by,
-        ruling.reason,
+        "## FIX-FIRST ruling\n\nPR #{pr}: {detail}\n\nThe merge hold requires recorded clearance."
     );
-    let marked = format!("{body}\n\n<!-- aida:fix-first:{pr}:{} -->", ruling.head);
+    let marked = format!("{body}\n\n<!-- aida:fix-first:{pr}:{head} -->");
     for spec in specs {
         verify()
             .and_then(|()| note(spec, &body, &marked))
@@ -125,6 +149,9 @@ pub(crate) fn handle(storage: &crate::Storage, pr: u64, reason: &str) -> Result<
     let root = crate::drive_root_or_project_root()?;
     let authority = RulingAuthority::resolve(&root)?;
     let forge = crate::forge::resolve_open_change_forge_kind(&root);
+    if forge != crate::forge::ForgeKind::GitHub {
+        bail!("FIX-FIRST requires a GitHub pull request");
+    }
     let change = match crate::merge_hold::fetch_pinned_change(&root, forge, pr) {
         Ok(Some(c)) if c.state == crate::merge_hold::ChangeState::Open => c,
         Ok(_) => bail!("refused: PR #{pr} is not an open pull request; nothing was recorded"),
@@ -153,7 +180,11 @@ pub(crate) fn handle(storage: &crate::Storage, pr: u64, reason: &str) -> Result<
         || authority.reverify(&root),
         |spec, legacy, body| note_once(storage, spec, legacy, body),
     )? {
-        println!("PR #{pr} is held at {short}: FIX-FIRST, ruled by {by}. A new head clears it.");
+        authority.reverify(&root)?;
+        if let Err(err) = crate::merge_hold::sync_label(&root, pr, true) {
+            eprintln!("PR #{pr}: label sync failed: {err}; use `aida merge-hold list --fix`");
+        }
+        println!("PR #{pr} is held at {short}: FIX-FIRST, ruled by {by}. Recorded clearance is required.");
     } else {
         println!(
             "PR #{pr} already carries a FIX-FIRST ruling at {short}. Spec comments are up to date."
@@ -186,16 +217,13 @@ mod tests {
         env.set_key(seat_authority::GRANT_ENV, replacement);
         let replacement = RulingAuthority::resolve(root).unwrap();
         replacement.reverify(root).unwrap();
-        let write = || authority.reverify(root);
-        assert!(
-            record_verified_fix_first(root, 4702, "aaaa1111", "advisor", "fix", write).is_err()
-        );
-        assert!(crate::pr_train::culprit::hold(root, 4702, "aaaa1111").is_none());
+        assert!(authority.reverify(root).is_err());
 
         env.unset_key(seat_authority::GRANT_ENV);
-        assert_eq!(RulingAuthority::resolve(root).unwrap().label(), "operator");
+        assert!(RulingAuthority::resolve(root).is_err());
     }
 
+    // trace:TASK-3923 | ai:codex
     #[test]
     fn task3923_ruling_retry_recovers_missing_canonical_comment() {
         assert_eq!((pr_ref("#4702"), pr_ref("PR-4702")), (Ok(4702), Ok(4702)));
@@ -225,30 +253,24 @@ mod tests {
             )
         };
         assert!(rule("advisor", "  ", false).is_err());
-        assert_eq!(crate::pr_train::culprit::hold(root, 4702, head), None);
+        assert!(hold::read_hold(root, 4702).is_none());
         let err = rule("advisor", "fix\nthis", true).unwrap_err();
         assert!(format!("{err:#}").contains(&specs[1]));
-        let path = root.join(".aida/train-fix-first.json");
-        let original = std::fs::read(&path).unwrap();
+        let original = hold::read_hold_record(root, 4702).unwrap();
         assert_eq!(storage.load().unwrap().requirements[0].comments.len(), 1);
         assert!(!rule("operator", "a different reason", false).unwrap());
-        assert_eq!(std::fs::read(path).unwrap(), original);
+        assert_eq!(hold::read_hold_record(root, 4702), Some(original.clone()));
         for req in storage.load().unwrap().requirements {
             assert_eq!(req.comments.len(), 1);
-            assert!(req.comments[0]
-                .content
-                .contains("ruled by advisor:\n\nfix this"));
+            assert!(req.comments[0].content.contains("by advisor: fix this"));
         }
-        assert!(!crate::pr_train::culprit::clear(root, 4702, head, "op").unwrap());
-        crate::pr_train::culprit::record(root, 4702, head, Some(4707)).unwrap();
-        let why = crate::pr_train::culprit::hold(root, 4702, head).unwrap();
         assert!(
-            why.starts_with(crate::pr_train::culprit::FIX_FIRST),
-            "a ruling outranks a red"
+            original.verdict_ref.is_none(),
+            "no verdict can auto-release the ruling"
         );
-        assert_eq!(
-            crate::pr_train::culprit::hold(root, 4702, "0123456789"),
-            None
-        );
+        assert!(hold::read_hold(root, 4702).is_some());
+        hold::release_hold_by(root, &original, "operator:test", None).unwrap();
+        assert!(hold::recorded_clearance(root, 4702).is_some());
+        assert!(hold::read_hold(root, 4702).is_none());
     }
 }
