@@ -114,8 +114,7 @@ mod tests {
     fn bug_2824_hung_remote_under_store_lock_times_out_and_releases() {
         let dir = tempfile::tempdir().unwrap();
         let (hub, repo) = (dir.path().join("hub"), dir.path().join("repo"));
-        std::fs::create_dir_all(&hub).unwrap();
-        git(&hub, &["init", "-q", "--bare"]);
+        git(dir.path(), &["init", "-q", "--bare", "hub"]);
         git(dir.path(), &["init", "-q", "repo"]);
         git(&repo, &["remote", "add", "origin", hub.to_str().unwrap()]);
         // The fake remote blocks like a stalled forge/hub would.
