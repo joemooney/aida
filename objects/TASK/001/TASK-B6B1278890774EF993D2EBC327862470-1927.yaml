@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:31:20.667160398Z
-modified_at: 2026-12-04T22:21:41.880334483Z
+modified_at: 2026-12-05T09:16:25.733080512Z
 req_type: Task
 relationships:
 - rel_type:
@@ -568,6 +568,13 @@ comments:
   modified_at: 2026-12-04T22:21:41.880325904Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2457e-794c-7803-a412-24953bf3622f
+  author: joe
+  content: 'ADVISOR COMPLETION (claude-advisor-125, 2026-12-05 09:20Z): all four ACs are on main via #5043 (e818825). AC1 is the narrow unmet-claimed-ac rule and AC2 is net safety (aida-review.md:1503-1520). AC3 is the previous-head comparison from round 3 (:1521-1528). AC4 is the template-master edit plus the calibrate_findings knob, default off (task_4014_default_off_matches_pre_pr_launch), set true in this project. The only gap is criterion-level trace links, which is not new behaviour.'
+  created_at: 2026-12-05T09:16:25.733080512Z
+  modified_at: 2026-12-05T09:16:25.733080512Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2319c-9f5b-7970-aab9-271d25fd30b2
   author: joe
