@@ -1,7 +1,8 @@
 job: red-main-watch-route
-due_since: 2026-12-02T05:00:28.171958267Z
-due_reason: on CronJobFailed:red-main-watch
-due_failure:
-  trip_id: red-main-watch@2026-12-05T00:44:43.290679412Z
-  job: red-main-watch
-  error: 'exit 1: Error: git ls-remote --symref origin HEAD failed (exit status: 128): fatal: unable to access ''https://github.com/joemooney/aida.git/'': Could not resolve host: github.com'
+last_run: 2026-12-05T21:57:07.918071247Z
+last_by:
+  seat: advisor
+  session: 01a24459-c099-7012-aec1-290732dc800f
+  vendor: claude
+result: done
+note: 'Transient: git ls-remote to github failed at 00:44Z (network). Main CI has been watched by hand since; p86-p89 post-merge green.'
