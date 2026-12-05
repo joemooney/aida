@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:25:49.302505684Z
-modified_at: 2026-12-05T08:24:48.591392806Z
+modified_at: 2026-12-05T08:26:01.279494140Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2fe20015
@@ -175,6 +175,24 @@ comments:
     Gates: the targeted completion and auto_bump_done tests, cargo fmt check, make check-ci-fast, and cargo test -p aida-ci-guards --lib. Untested = FAIL.
   created_at: 2026-12-05T08:24:38.135526887Z
   modified_at: 2026-12-05T08:24:38.135526887Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2454f-65bd-7792-9142-8795c60d4ce7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-B6B1278890774EF993D2EBC327862470-2092):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 00abea34655d
+    Recorded: 2026-12-05T08:11:39.191437951+00:00
+    Findings:
+    1. C1 refusal paths of the new authority decision are untested (ADR-76). completion::caller_authority (aida-cli-lib/src/completion.rs:85-107) grants Operator authority, which overrides the veto, only when no agent or headless env key is set, stdin and stderr are TTYs, and a validated ROOT grant (parent_grant_id None) for seat 'operator' exists. The only test, completion_seam_withholds_and_audits_override (auto_bump_done_tests.rs:6764), drives the Evidence leg solely with AIDA_AGENT_NAME and the Operator leg with a root operator grant at a TTY. These mutations all survive it: removing `|| require_direct_tty().is_err()` (a non-TTY caller holding an inherited operator grant, such as an unmanaged agent's Bash tool, becomes Operator); removing `grant.parent_grant_id.is_none()` (a delegated child seat becomes Operator); removing `grant.seat == "operator"`; and dropping AIDA_HEADLESS / AIDA_HEADLESS_LANE / deputy JOB_ENV from the key list. The binding condition C1 is that agent and headless seats are Evidence, and the advisor named C1 as the reviewer focus. Fix: add assertions that caller_authority returns Evidence for (a) an operator grant with no TTY, (b) AIDA_HEADLESS=1 at a TTY with an operator grant, (c) a child or non-operator grant at a TTY. Then assert that one such Evidence `aida edit --status completed` leaves the spec Done.
+    2. A withheld completion reports success. It exits 0 and prints nothing on a repeat attempt. The edit paths (requirements_cli.rs:1674 returns Ok(()); run_edit returns Flow::Return at :8961), `aida done` (punt_done.rs:609 returns Ok(())) and queue-done all return success when vetoed. Veto::record returns from create_new's AlreadyExists error before its eprintln (completion.rs:139), so the second identical `aida edit --status completed` prints nothing, exits 0, and leaves the spec Done. Scripted callers cannot detect the refusal, for example the autopilot reversal via edit_requirement_cli_with (autopilot_audit.rs:1181) and lane `aida done`. A human gets no hint that an operator grant at a TTY is needed to override. Follow-up: always print the withheld line, give the override route, and return a distinct nonzero or explicit status.
+    3. Unchecked-checkbox detection recognizes only the literal '- [ ] ' prefix (criteria.rs:337, collect_bulleted_criteria). An unchecked item written '* [ ] ', '+ [ ] ' or '1. [ ] ' is parsed as a criterion with open=false, so the veto fails open for it. Main had no veto, so this is not a regression. Follow-up: share the bullet grammar with bullet_text.
+    4. The `aida awaiting` surfacing is unverified by any test. completion_seam_withholds_and_audits_override calls completion::awaiting() directly. No test covers the handle_awaiting_command wiring (status_awaiting.rs:1831) or the render, JSON and agent-view output of completion_withheld (awaiting_you.rs). This is reporting code, not gate code.
+    5. Veto::record (completion.rs:134-150) reserves the marker before emitting the event. A crash or kill between create_new and emit_recorded leaves a marker with no CompletionWithheld event, which permanently suppresses the event for that (spec, criteria hash). Markers under .aida/completion-withheld are also never pruned. The implementer acknowledged both. Follow-up: write the marker after a successful emit, or make the marker carry the event id.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T08:26:01.021455865Z
+  modified_at: 2026-12-05T08:26:01.021455865Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
