@@ -1,0 +1,23 @@
+id: 01a247ad-d0c5-7e02-b18f-68f30240bbf0
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-591
+agreed_id: BUG-2834
+title: Train driver opens a train for a member that is already MERGED (stray no-op train holds admission and blocks drains)
+description: 'Observed 2026-12-05: the advisor hand-merged p88 #5183 at 18:12:30Z, and 25 s later the auto-train opened train PR #5184 ''[train] land #5183'' (built on c3f6283106) for that already-merged member. The open stray train blocked the advisor''s drain job (which waits for ''no open train PR'') and held train admission, so approved, green supervised PRs #5152/#5156 sat unlanded for about an hour. AC1: at train build time, and again just before opening the train PR, the driver re-reads each member''s forge state and drops any member that is MERGED or CLOSED (or whose approved diff is already on the base). If no members remain, no train PR is opened and the reason is logged. AC2: a train PR whose every member is already merged is closed automatically on the next driver pass with an explanatory comment, releasing admission. Tests for both (forge fake: a member merged between eligibility and open).'
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T19:28:23.237404248Z
+modified_at: 2026-12-05T19:28:23.237404248Z
+req_type: Bug
+tags:
+- memory-to-substrate
+filed_at:
+  code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ed8020d27fa
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
