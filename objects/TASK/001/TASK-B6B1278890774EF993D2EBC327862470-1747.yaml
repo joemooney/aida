@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
 
   pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-05T11:16:30.887919594Z
+modified_at: 2026-12-05T11:40:07.391084785Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -646,6 +646,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a24601-1b5f-7cd0-90a2-71f338a5970e
+  author: aida-session-start
+  timestamp: 2026-12-05T11:40:07.391083987Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
