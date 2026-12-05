@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-12-05T11:29:43.494846447Z
+modified_at: 2026-12-05T11:36:42.683045795Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:48c549af
@@ -310,6 +310,13 @@ comments:
   created_at: 2026-12-05T11:29:43.678938568Z
   modified_at: 2026-12-05T11:29:43.678938568Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245fe-933a-79c2-a6c2-0c7835404ad4
+  author: joe
+  content: 'PARKED 2026-12-05 (product + advisor): #4803 r3 CHANGES REQUESTED (codex). (1) The automatic cover adds an exclusion beyond AC1''s ''exactly the mandate''s existing evidence rules''; (2) auto_train_every_check_refusal doesn''t match the signed ''every check green'' scope. It''s 138 commits behind main and touches gate/. Parked until the landing-reconciler work settles; then rebase onto main and run one narrow round on those two findings.'
+  created_at: 2026-12-05T11:36:42.683045795Z
+  modified_at: 2026-12-05T11:36:42.683045795Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
