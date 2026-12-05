@@ -3900,14 +3900,13 @@ mod bug2396_manual_continuation_tests {
 }
 
 /// Explicit/rework branches must be available before any setup mutation.
-/// An idle, clean, unleased checkout is offered for manual retirement; it is
-/// never removed automatically, and active/dirty/locked checkouts stay protected.
+/// The watcher's eligibility probe leaves retirement to actual pickup.
 // trace:TASK-1337 | ai:codex
 pub(crate) fn preflight_queue_work_branch(
     root: &std::path::Path,
     branch: Option<&str>,
 ) -> Result<()> {
-    preflight_queue_work_branch_adopting(root, branch, None)
+    inspect_queue_work_branch(root, branch, None, false, false)
 }
 
 // trace:BUG-2684 | ai:codex
@@ -4332,7 +4331,7 @@ pub(crate) fn preflight_queue_work_branch_adopting(
 }
 
 /// Explicit force-claim can retire an exited lane before the branch occupancy
-/// refusal. Resume adoption and ordinary preflights remain read-only.
+/// refusal. Ordinary pickup can reap a redundant clone after its lease ends.
 // trace:BUG-2455 | ai:codex
 pub(crate) fn preflight_queue_work_branch_reclaiming(
     root: &std::path::Path,
@@ -4393,7 +4392,7 @@ fn inspect_queue_work_branch(
             continue;
         }
         match path.symlink_metadata() {
-            Ok(m) if m.is_dir() => clones.push(path),
+            Ok(m) if m.is_dir() => clones.push(lease),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             other if force_claim => anyhow::bail!(
                 "cannot inspect clone {}; inspect with `stat -- {}`: {other:?}",
@@ -4404,11 +4403,12 @@ fn inspect_queue_work_branch(
         }
     }
     if force_claim {
-        for path in &clones {
-            check_exited_branch_clone(root, branch, path)?;
+        for lease in &clones {
+            check_exited_branch_clone(root, branch, &lease.worktree_path)?;
         }
     }
-    for path in clones {
+    for lease in clones {
+        let path = &lease.worktree_path;
         if force_claim {
             if reclaim {
                 reclaim_exited_branch_clone(root, branch, path)?;
@@ -4417,10 +4417,25 @@ fn inspect_queue_work_branch(
         }
         anyhow::bail!(
             "branch `{branch}` is held by a contained seat's private clone at {} before pickup \
-             setup. Continue it in that seat, end that seat's session first (`aida session end`), \
-             then retry pickup on this branch.",
-            path.display()
+             setup: its session lease still exists. End it with `aida session end -- {}`, then retry.",
+            path.display(),
+            shell_quote(&lease.id)
         );
+    }
+    // Session end may have removed the lease and retained the tree and base pin.
+    // trace:BUG-2831 | ai:codex
+    for seat in crate::seat_clone::orphan_pins(root) {
+        let path = seat.clone;
+        if seat.clone_exists
+            && !adopted(&path)
+            && crate::seat_clone::checked_out_branch(&path).as_deref() == Some(branch)
+        {
+            crate::worktree_lifecycle_gc::reap_redundant_clone(root, &path, branch, reclaim)
+                .map_err(|error| anyhow::anyhow!(
+                    "branch `{branch}` is held by a contained seat's private clone at {}: {error:#}",
+                    path.display()
+                ))?;
+        }
     }
     let inventory = String::from_utf8_lossy(&out.stdout);
     for wt in crate::worktree_reclaim::parse_worktree_entries(&inventory) {

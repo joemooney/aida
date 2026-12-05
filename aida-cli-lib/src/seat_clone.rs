@@ -3194,6 +3194,39 @@ pub(crate) fn salvage(main: &Path, clone: &Path) -> Result<PathBuf> {
     salvage_capped(main, clone, SALVAGE_OUTPUT_CAP, false)
 }
 
+/// Keep a self-contained recovery copy even when origin already has HEAD.
+// trace:BUG-2831 | ai:codex
+pub(crate) fn salvage_head_bundle(main: &Path, clone: &Path, head: &str) -> Result<PathBuf> {
+    anyhow::ensure!(is_full_oid(head), "invalid checked HEAD for salvage");
+    let bundle = run_sandboxed(
+        clone,
+        main,
+        "git",
+        &[
+            "bundle".as_ref(),
+            "create".as_ref(),
+            "-".as_ref(),
+            "HEAD".as_ref(),
+        ],
+        SALVAGE_OUTPUT_CAP,
+    )
+    .map_err(|error| anyhow::anyhow!("could not bundle the clone's HEAD: {error}"))?;
+    let expected = format!("{head} HEAD");
+    anyhow::ensure!(
+        bundle
+            .split(|b| *b == b'\n')
+            .take_while(|line| !line.is_empty())
+            .any(|line| line == expected.as_bytes()),
+        "HEAD changed while creating its salvage bundle"
+    );
+    let name = clone.file_name().context("missing clone directory name")?;
+    let dir = main.join(".aida/salvage").join(name);
+    std::fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
+    let path = dir.join(format!("published-{head}.bundle"));
+    aida_core::write_atomic(&path, &bundle).with_context(|| format!("write {}", path.display()))?;
+    Ok(path)
+}
+
 /// Informational only. Keep Git from the seat inside the salvage read sandbox.
 // trace:BUG-2722 | ai:codex
 pub(crate) fn repair_unpushed_count(main: &Path, tree: &Path) -> Option<u64> {
