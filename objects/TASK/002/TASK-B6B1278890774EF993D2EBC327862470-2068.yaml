@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T19:23:08.869648864Z
+modified_at: 2026-12-05T19:43:33.991061563Z
 req_type: Task
 tags:
 - strict
@@ -361,9 +361,9 @@ comments:
 
     Probe findings and fixes. The fixture uses matching numerical PR IDs at discovery and in the store, double-quoted forge configuration, and the exact UTC diagnostic. It checks mixed held and eligible candidates in one pass. The older staged-release assertion still checks committed evidence. The recorder is test-only and thread-local in an isolated child. The delta changes no production authority path.
 
-    Validation. Cargo formatting, git diff --check, and make check-ci-fast passed. The initial targeted run timed out after 900 seconds and reported a stale target overlay. The targeted retry is compiling, and the gate-bypass mutation result is pending.
+    Validation. Cargo formatting, git diff --check, and all 48 FAST gates passed. The targeted promotion module ran one test and passed (j20261205T192809093-2-0). Two earlier attempts timed out on the stale build overlay. A separate launcher snapshot forces the production handler to omit the hold store (j20261205T194205962-6-0). Its result is pending, and the worktree contains the restored production gate.
   created_at: 2026-12-05T19:23:08.869648864Z
-  modified_at: 2026-12-05T19:23:08.869648864Z
+  modified_at: 2026-12-05T19:43:33.991061383Z
   session_id: 01a2478549a2
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
@@ -551,6 +551,11 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a247bc-6ffe-7df0-b964-82c1a60bdd17
+  author: joe
+  timestamp: 2026-12-05T19:44:21.502217799Z
+  session_id: 01a2478549a2
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
