@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:52:30.579150419Z
-modified_at: 2026-11-30T16:44:02.421904585Z
+modified_at: 2026-12-05T06:20:13.036720989Z
 req_type: Task
 tags:
 - batch:shift-20261126-0733
@@ -304,6 +304,17 @@ comments:
   modified_at: 2026-11-30T16:44:02.421904585Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a244dc-cd08-7c43-a6c2-b42241eb91f7
+  author: joe
+  content: |
+    FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 3 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.
+    - TASK-4069 (finding-hash:b517819e, reviewed 797e44b): Deferred follow-up. aida-cli-lib/src/review_watch.rs:3092–3136. If a queue process exits before emitting its record or later output displaces it from the 64 KiB tail, the fallback treats the last column-zero Error: from the merged log as the queue summary. Tha
+    - TASK-3758 (finding-hash:4d8897fd, reviewed 73d8adb): aida-cli-lib/src/review_watch_pause.rs:325 — A malformed, unreadable or unsafe supplemental failure file aborts review-watch status before it can report later attempts or uncertain reviewer exits. Report an attempt-scoped file error and continue displaying the
+    - TASK-4111 (finding-hash:7cc4ab8f, reviewed ad802f9): aida-cli-lib/src/review_watch.rs:1763–1774, :1823–1840, and :5850–5864. Pickup classification and the lock-name probe now read the whole combined diagnostic, including admission-finish errors and all nested queue causes. A generic queue refusal can be classifi
+  created_at: 2026-12-05T06:20:13.036720989Z
+  modified_at: 2026-12-05T06:20:13.036720989Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20f1e-587a-78c0-8541-32b33964f26d
   author: joe
