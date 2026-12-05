@@ -24,7 +24,10 @@ with (root / "attempts").open("a") as log:
     print("--verify" if args[i:i+3] == ["git", "rev-parse", "--verify"] else op, file=log)
 exhaust = (root / "always").exists() and op in ("aida-seat-unpushed", "dispatch")
 cleanup = (root / "cleanup").exists()
-if marker.exists() and not exhaust:
+if (root / "slow-coverage").exists():
+    if op == "aida-remote-missing":
+        args[i:i] = ['sh', '-c', 'sleep 20; exec "$@"', 'delay']
+elif marker.exists() and not exhaust:
     marker.unlink()
     if cleanup and op == "aida-seat-unpushed":
         args[i:i] = ['sh', '-c', 'sleep 6; exec "$@"', 'delay']
@@ -55,6 +58,7 @@ os.execv({:?}, [{:?}, *args])
     std::fs::write(&merge_head, git_ok(&clone, &["rev-parse", "HEAD"])).unwrap();
     let error = commit_pending(&fx.main, &clone, "feat", "test").unwrap_err();
     assert!(format!("{error:#}").contains("no matching host repair journal"));
+    assert_eq!(count_attempts("merge-state"), 2);
     assert_eq!(count_attempts("--verify"), 2);
     std::fs::remove_file(merge_head).unwrap();
     let commit = || {
@@ -77,10 +81,19 @@ os.execv({:?}, [{:?}, *args])
     assert_eq!(count_attempts("aida-seat-unpushed"), 2);
     git_ok(&clone, &["reset", "--hard", "HEAD^"]);
     assert!(!has_pending_merge(&fx.main, &clone).unwrap());
+    assert_eq!(count_attempts("pending-merge"), 2);
     assert!(!has_commits_beyond_base(&fx.main, &clone).unwrap());
     assert_eq!(count_attempts("rev-list"), 4);
     assert_eq!(origin_missing_commits(&fx.main, &clone, "feat").unwrap(), 0);
     assert_eq!(count_attempts("aida-remote-missing"), 2);
+    // A real count taking more than half the 30-second GC scan still fits.
+    let slow_coverage = fx.root.join("slow-coverage");
+    std::fs::write(&slow_coverage, "").unwrap();
+    SEAT_PROBE_TEST_BUDGET.set(None);
+    assert_eq!(origin_missing_commits(&fx.main, &clone, "feat").unwrap(), 0);
+    assert_eq!(count_attempts("aida-remote-missing"), 3);
+    SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(2)));
+    std::fs::remove_file(slow_coverage).unwrap();
     let mut gate = crate::lane_fast_gate::reserve(&fx.main, "feat").unwrap();
     assert_eq!(gate.reconcile_branch(&clone).unwrap(), "feat");
     assert_eq!(count_attempts("aida-seat-unpushed"), 4);

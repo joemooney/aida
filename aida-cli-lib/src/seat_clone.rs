@@ -1570,19 +1570,12 @@ fn run_sandboxed_as(
         .unwrap_or(budget);
     // trace:TASK-4023 | ai:codex
     let backoff = Duration::from_millis(500);
-    let remaining = |reserve_retry| {
+    let remaining = || {
         deadline.map_or(budget, |end| {
-            let left = end.saturating_duration_since(Instant::now());
-            if reserve_retry && readonly && left > backoff {
-                ((left - backoff) / 2).min(budget)
-            } else {
-                left.min(budget)
-            }
+            end.saturating_duration_since(Instant::now()).min(budget)
         })
     };
-    let mut limit = Duration::ZERO;
-    let mut run = |first| {
-        limit = remaining(first);
+    let run = |limit| {
         retry_readonly_mount_race(readonly, limit, |remaining| {
             let mut cmd = std::process::Command::new("bwrap");
             cmd.args(&sandbox)
@@ -1592,14 +1585,15 @@ fn run_sandboxed_as(
             crate::command_output_with_timeout_capped(cmd, remaining, cap)
         })
     };
-    let mut output = run(true);
-    // Replay read-only inspection only after a timeout and within any caller deadline.
-    if readonly
-        && matches!(output, crate::BoundedCommandOutput::TimedOut)
-        && remaining(false) > backoff
+    // Let the first attempt use the full command budget the caller can afford.
+    // Retry a read timeout only if the scan still has time after the backoff.
+    let mut limit = remaining();
+    let mut output = run(limit);
+    if readonly && matches!(output, crate::BoundedCommandOutput::TimedOut) && remaining() > backoff
     {
         std::thread::sleep(backoff);
-        output = run(false);
+        limit = remaining();
+        output = run(limit);
     }
     match output {
         crate::BoundedCommandOutput::Completed(mut out) if out.stdout.len() as u64 > cap => {
@@ -1758,7 +1752,11 @@ pub(crate) fn has_pending_merge(main: &Path, tree: &Path) -> Result<bool> {
             &seat.root,
             &seat.main,
             "sh",
-            &["-c".as_ref(), PENDING_MERGE_PATH.as_ref()],
+            &[
+                "-c".as_ref(),
+                PENDING_MERGE_PATH.as_ref(),
+                "pending-merge".as_ref(),
+            ],
             PROBE_OUTPUT_CAP,
             None,
         )
