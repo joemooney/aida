@@ -15552,10 +15552,6 @@ Arguments:
           end
 
 Options:
-      --release-host <HOST> <REASON>
-          Preview foreign implementer lease releases. Apply with --yes at a terminal. Use --force to
-          override fresh heartbeats
-
       --spec <SPEC>
           Resolve the lease by spec ID. Errors when zero or multiple leases own the spec; in the
           multi-match case lists them so you can disambiguate with the lease id
@@ -15587,6 +15583,12 @@ Options:
           other processes are not killed. Your own shell, its parents and background jobs, and the
           helpers of the agent you are ending from (such as its MCP server) are never counted
 
+      --purge-cc
+          After removing the worktree, also delete the corresponding
+          `~/.claude/projects/<encoded-cwd>/` directory so `claude --resume` doesn't try to revive
+          sessions whose cwd no longer exists. Without this flag, the dir is left in place and a
+          hint is printed pointing at `aida session prune --orphans`
+
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -15597,22 +15599,16 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --purge-cc
-          After removing the worktree, also delete the corresponding
-          `~/.claude/projects/<encoded-cwd>/` directory so `claude --resume` doesn't try to revive
-          sessions whose cwd no longer exists. Without this flag, the dir is left in place and a
-          hint is printed pointing at `aida session prune --orphans`
-
-      --canonical-ids
-          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
-          scripts). Also settable via AIDA_CANONICAL_IDS=1
-
       --wait-ci
           Block until the PR's CI run reaches a terminal state (green or red) before releasing the
           lease — the SILENT variant: polls every 30s and prints only the poll ticks + final result.
           Use it to tail a long/overnight build without prompt noise. For live per-check progress
           instead, use `--watch-ci`. No-op when the session has no associated PR or `gh` isn't on
           PATH
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
 
       --watch-ci
           Block until CI reaches a terminal state — the LIVE variant: streams `gh run watch` so each
@@ -15636,6 +15632,13 @@ Options:
           Delete the worktree instead of returning it to the warm-pool — the opt-out now that
           returning a pooled tree is the default. Forces the old destroy-and-recreate teardown (`git
           worktree remove`)
+
+      --release-host <HOST>
+          On the named host, back up and release expired claims after idle checks. Preview unless
+          --yes is supplied at a direct operator terminal
+
+      --dry-run
+          List exact claim files without changing the store or writing backups
 
   -h, --help
           Print help (see a summary with '-h')
@@ -15668,12 +15671,12 @@ Options:
           Release every CROSS-CLONE lease claim on the shared store that the staleness predicate
           reports dead — past its own `ttl_secs`, or (for a process-backed claim on this host)
           holding a pid whose identity no longer matches. Prints scope + reason per release and
-          never touches a claim it reports live, so there is no `--force`. This is one supported way
-          to clear one: `aida session end --spec` cannot reach a foreign claim (it has no local
-          lease) and `aida session reap` requires the spec Done + the branch merged + the process
-          exited, so the alternative is deleting `.aida-store/coordination/leases/*.toml` by hand.
-          Opt-in by design — releasing another clone's claim is a cross-clone mutation, so it is
-          never automatic
+          never touches a claim it reports live, so there is no `--force`. This is the only
+          supported way to clear one: `aida session end --spec` cannot reach a foreign claim (it has
+          no local lease) and `aida session reap` requires the spec Done + the branch merged + the
+          process exited, so the alternative is deleting `.aida-store/coordination/leases/*.toml` by
+          hand. Opt-in by design — releasing another clone's claim is a cross-clone mutation, so it
+          is never automatic
 
   -y, --yes
           Skip the y/N confirmation for `--prune-stale`. Required to prune non-interactively — a
@@ -48975,6 +48978,11 @@ Working on aida itself
         "help": "Explicitly discard commits on HEAD or any local branch that no remote has. --force alone never permits losing these commits"
       },
       {
+        "name": "dry-run",
+        "takes_value": false,
+        "help": "List exact claim files without changing the store or writing backups"
+      },
+      {
         "name": "force",
         "takes_value": false,
         "help": "Discard uncommitted work and skip the confirmation. Discards tracked and untracked-but-not-ignored changes in the worktree; without this, `session end` refuses and prints the dirty file list. Gitignored differences (`target/`, `.aida/cache.db`, etc.) never require `--force` and are always discarded. `--force` does NOT override the live-process check; that is `--include-in-use`"
@@ -49002,7 +49010,7 @@ Working on aida itself
       {
         "name": "release-host",
         "takes_value": true,
-        "help": "Preview foreign implementer lease releases. Apply with --yes at a terminal. Use --force to override fresh heartbeats"
+        "help": "On the named host, back up and release expired claims after idle checks. Preview unless --yes is supplied at a direct operator terminal"
       },
       {
         "name": "remove",
@@ -49078,7 +49086,7 @@ Working on aida itself
       {
         "name": "prune-stale",
         "takes_value": false,
-        "help": "Release every CROSS-CLONE lease claim on the shared store that the staleness predicate reports dead — past its own `ttl_secs`, or (for a process-backed claim on this host) holding a pid whose identity no longer matches. Prints scope + reason per release and never touches a claim it reports live, so there is no `--force`. This is one supported way to clear one: `aida session end --spec` cannot reach a foreign claim (it has no local lease) and `aida session reap` requires the spec Done + the branch merged + the process exited, so the alternative is deleting `.aida-store/coordination/leases/*.toml` by hand. Opt-in by design — releasing another clone's claim is a cross-clone mutation, so it is never automatic"
+        "help": "Release every CROSS-CLONE lease claim on the shared store that the staleness predicate reports dead — past its own `ttl_secs`, or (for a process-backed claim on this host) holding a pid whose identity no longer matches. Prints scope + reason per release and never touches a claim it reports live, so there is no `--force`. This is the only supported way to clear one: `aida session end --spec` cannot reach a foreign claim (it has no local lease) and `aida session reap` requires the spec Done + the branch merged + the process exited, so the alternative is deleting `.aida-store/coordination/leases/*.toml` by hand. Opt-in by design — releasing another clone's claim is a cross-clone mutation, so it is never automatic"
       },
       {
         "name": "verbose",

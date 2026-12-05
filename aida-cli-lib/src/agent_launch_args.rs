@@ -419,10 +419,6 @@ pub enum SessionCommand {
         #[clap(value_parser = crate::spec_arg::spec_id)]
         id: Option<String>,
 
-        /// Preview stale foreign implementer lease releases. Apply with --yes at a terminal.
-        // trace:BUG-2814 | ai:codex
-        #[clap(long, num_args = 2, value_names = ["HOST", "REASON"], conflicts_with_all = ["id", "spec", "branch", "purge_cc", "wait_ci", "watch_ci", "skip_ci", "return_to_pool", "remove", "include_in_use", "discard_unpushed"])]
-        release_host: Option<Vec<String>>,
         /// Resolve the lease by spec ID. Errors when zero or multiple
         /// leases own the spec; in the multi-match case lists them so
         /// you can disambiguate with the lease id.
@@ -531,6 +527,15 @@ pub enum SessionCommand {
         // trace:TASK-985 | ai:claude
         #[clap(long, conflicts_with = "return_to_pool")]
         remove: bool,
+
+        /// On the named host, back up and release expired claims after idle checks.
+        /// Preview unless --yes is supplied at a direct operator terminal.
+        // trace:BUG-2814 | ai:codex
+        #[clap(long, value_name = "HOST", conflicts_with_all = ["id", "spec", "branch", "force", "purge_cc", "wait_ci", "watch_ci", "skip_ci", "return_to_pool", "remove", "include_in_use", "discard_unpushed"])]
+        release_host: Option<String>,
+        /// List exact claim files without changing the store or writing backups.
+        #[clap(long, requires = "release_host", conflicts_with = "yes")]
+        dry_run: bool,
     },
 
     /// List active session leases — the canonical "who holds what
@@ -571,7 +576,7 @@ pub enum SessionCommand {
         /// or (for a process-backed claim on this host) holding a pid whose
         /// identity no longer matches. Prints scope + reason per release and
         /// never touches a claim it reports live, so there is no `--force`.
-        /// This is one supported way to clear one: `aida session end
+        /// This is the only supported way to clear one: `aida session end
         /// --spec` cannot reach a foreign claim (it has no local lease) and
         /// `aida session reap` requires the spec Done + the branch merged +
         /// the process exited, so the alternative is deleting
