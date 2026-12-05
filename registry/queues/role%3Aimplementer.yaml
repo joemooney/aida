@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
+  position: -1872000
+  added_by: role:implementer
+  note: '#5026 CR at 896b02dea00: 2 source-proven defects'
+  added_at: 2026-12-05T15:12:19.789582092Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23455-e141-73d2-8bbc-e57f9a750f7f
   position: -1871000
   added_by: role:implementer
@@ -88,13 +95,6 @@
   added_by: role:implementer
   note: '#5149 full CI red: story_1917 fake forge unimplemented change_metadata'
   added_at: 2026-12-05T10:46:14.696994958Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
-  position: -1847000
-  added_by: role:implementer
-  note: '#5026 stale CR: wrong event stream + gitdir authority bypass'
-  added_at: 2026-12-05T10:29:33.037669261Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24473-7df6-7c40-bb4a-e1d8abf484e8
