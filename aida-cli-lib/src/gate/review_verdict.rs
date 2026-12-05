@@ -1716,6 +1716,21 @@ pub(crate) fn current_verdict(start: &Path, key: &str) -> Option<CurrentVerdict>
     choose_current(start, key, path, file_body)
 }
 
+/// [`current_verdict`] with a publication at the live `head`. trace:TASK-3889 | ai:claude
+pub(crate) fn current_verdict_at_head(
+    start: &Path,
+    key: &str,
+    head: &str,
+) -> Option<CurrentVerdict> {
+    let current =
+        super::review_publication::current_at_head(start, &[key], head).or_else(|| {
+            let path = verdict_path(start, key);
+            let file_body = read_verdict_body(&path).ok();
+            choose_local_current(start, key, path, file_body)
+        })?;
+    Some(terminal_wait_overlay(start, key, current))
+}
+
 /// A retained record with optional ledger spec and timestamp context.
 pub(crate) type HistoricalVerdict = (JsonObj, Option<String>, Option<String>);
 

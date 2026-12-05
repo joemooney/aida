@@ -1405,6 +1405,7 @@ fn bug2618_head_guard_binds_publication_to_live_head_with_stale_local_refs() {
 // trace:BUG-2718 | ai:codex
 #[test]
 fn bug_2718_signed_projection_matches_only_its_local_approval() {
+    use crate::gate::rework_hold_release::ChangeApproval::Live;
     let f = Fixture::new();
     let _env = env(&f.temp.path().join("home-b"));
     write(&f.b, ".aida/review-authorship.jsonl", "");
@@ -1422,7 +1423,9 @@ fn bug_2718_signed_projection_matches_only_its_local_approval() {
     append(record.clone());
     publish(&f.b, change, &record, &[]).unwrap();
     let select = || crate::gate::rework_hold_release::change_approval(&f.b, change, &f.sha, &[]);
-    let (local, selected) = select().unwrap().unwrap();
+    let Live(local, selected) = select().unwrap() else {
+        panic!("the change approval at the head is live")
+    };
     assert_eq!(local["release_grant"]["id"], "local-only");
     verified_identity(&f.b, &selected).unwrap();
     let spec_view =
@@ -1449,4 +1452,43 @@ fn bug_2718_signed_projection_matches_only_its_local_approval() {
     let candidates = ship::merge_gate_verdict_candidates(&[&f.b], mr, &[], Some(&f.sha));
     let policy = approval::ship_approval_policy(&f.b, &[], Some("main"), &candidates);
     approval::drain_merge_approval_gate(&candidates, &policy, Some(&f.sha), 7).unwrap();
+}
+
+/// AC1: with a stale local branch ref, the change approval is the publication at
+/// the LIVE head, the one the merge gate's candidates hold.
+// trace:TASK-3889 | ai:claude
+#[test]
+fn task_3889_change_approval_selects_the_publication_at_the_live_head() {
+    use crate::gate::rework_hold_release::{change_approval, ChangeApproval};
+    let f = Fixture::new();
+    let _env = env(&f.temp.path().join("home-b"));
+    write(&f.b, ".aida/review-authorship.jsonl", "");
+    let change = ChangeKey::pr(7);
+    let approve = |sha: &str| {
+        let record = f.record_at("approved", "reviewer-session", sha);
+        let body = ledger::EventBody::Verdict {
+            record: record.clone(),
+        };
+        let mut event = ledger::GateEvent::new(change, body);
+        event.head = Some(sha.to_string());
+        ledger::store::append(&ledger::store_root(&f.b).unwrap(), change, vec![event]).unwrap();
+        publish(&f.b, change, &record, &[]).unwrap();
+    };
+    approve(&f.sha);
+    let live = f.rework();
+    git_ok(&f.b, &["fetch", "-q", "origin"]);
+    approve(&live);
+    git_ok(&f.b, &["update-ref", "refs/remotes/origin/main", &f.sha]);
+    let ChangeApproval::Live(_, selected) = change_approval(&f.b, change, &live, &[]).unwrap()
+    else {
+        panic!("the approval at the live head is selected")
+    };
+    assert_eq!(selected.reviewed_sha.as_deref(), Some(live.as_str()));
+    verified_identity(&f.b, &selected).unwrap();
+    let candidates = ship::merge_gate_verdict_candidates(&[&f.b], change, &[], Some(&live));
+    assert!(candidates.contains(&selected), "{candidates:?}");
+    assert!(matches!(
+        change_approval(&f.b, change, &f.sha, &[]).unwrap(),
+        ChangeApproval::Stale(sha) if sha == live
+    ));
 }
