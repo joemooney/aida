@@ -1,9 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-11-08T01:33:57.077570840Z
+last_run: 2026-12-05T23:50:15.970077831Z
 last_by:
   seat: advisor
-  session: 01a1b8be-8170-7fb2-89ab-ecb4c6eee98c
+  session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-due_since: 2026-11-08T02:36:01.150112585Z
-due_reason: every 1h
+note: Fleet covered by product's 30-min throughput audit today.
