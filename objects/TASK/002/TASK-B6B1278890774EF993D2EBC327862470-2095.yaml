@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-05T08:35:59.769291818Z
+modified_at: 2026-12-05T09:01:17.157140981Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -168,6 +168,26 @@ comments:
   modified_at: 2026-12-05T08:37:01.939670212Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2456f-b04e-7933-a142-43e0e1881de8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 71b4623249158e59b1c6ede1566cc156c50fdc1c. Reviewed `git diff origin/main...HEAD`, the pending `git diff HEAD`, and the untracked-file list. The existing branch includes the advisor's mechanical inventory repair and the current origin/main. The pending round-three rework changes 80 lines across eight files.
+
+    AC1: [evidence: behavioral-test] `aida-cli-lib/src/gate/tests/story_2903_merge_boundary_tests.rs:289` checks a live release target against admitted trunk for Ship, Drain, Burndown, Release, and Train. The recording forge sees zero merges. The same test exercises a separate empty-live-base refusal and a real pure-Git merge onto trunk. The final tree on trunk matches feat.
+
+    AC2: Deferred from this slice. Transient-Unavailable recovery and persistent doctor/awaiting evidence remain outside this rework.
+
+    Deep pass: Drain and burndown read the selected forge at admission and carry the same branch into the existing per-target lease and guarded attempt. The shared resolver in `aida-cli-lib/src/gate/ci_freshness.rs:137` preserves a nonempty ref exactly and uses the repository default for absent admission evidence and local normalization. A hosted attempt still requires a fresh live value, with no default substituted in its guard. Empty observations and real retargets refuse before merge. Hold, review, head pin and retry guard ordering remain as on the retained branch. No guard or test assertion was removed. The new inventory entry at `aida-cli-lib/src/gate/orchestrator_leaves.rs:156` names the single default-branch leaf used by CI freshness.
+
+    Residual risk: a hosted retarget after the final metadata observation can race the forge merge request because the transport has no atomic base precondition. Independent review and the D4 operator merge still apply. This is a partial publication for PR #5149.
+
+    Validation: The exact story_2903/landing_merge/story_1888/gate_paths command exited 0 with 88 tests passed, including the frozen outside-inventory comparison and the TASK-HOME-2095 landing regression. The aida-ci-guards library run exited 0 with 53 tests passed. Formatting, the 330-test ratchet manifest check, make check-ci-fast, and both diff whitespace comparisons exited 0. The FAST dependency ratchet reported zero additions to its upward item edges.
+  created_at: 2026-12-05T09:01:17.157140981Z
+  modified_at: 2026-12-05T09:01:17.157140981Z
+  session_id: 01a24557f220
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
