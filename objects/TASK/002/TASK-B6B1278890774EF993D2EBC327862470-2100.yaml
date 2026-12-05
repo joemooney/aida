@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2100
 agreed_id: TASK-4279
 title: 'STORY-HOME-897 S1: pre-PR review pass, warn-only, policy read from the trusted base (default off)'
 description: 'Slice 1 of STORY-HOME-897 (advisor slicing 2026-12-05). ≤250 changed lines. AC1: [pre_pr_review] in .aida/review-rules.toml is read ONLY from the trusted base branch via committed_review_rules (never the PR head), with keys mode (off|warn|block; default off), fail_on (default high), paths (globs) and min_changed_lines. A head-side edit to the policy has no effect (test). AC2: with mode=warn, when base..HEAD touches a configured path and meets min_changed_lines, aida ship / PR handoff runs `aida review prepare --from <base> --run-review`, archives SARIF under .aida/reviews/ and PRINTS findings at or above fail_on without blocking. mode=off (the default) changes nothing (test). Trust boundary: never grants independent approval or settles review claims, and never weakens post-PR merge gates (BUG-2517). Block mode, spec_tags, rework escalation and adversarial are OUT of scope (S2-S4).'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:43:48.058183317Z
-modified_at: 2026-12-05T21:01:23.876894237Z
+modified_at: 2026-12-05T21:19:21.393726598Z
 req_type: Task
 tags:
 - review-adoption
@@ -35,6 +35,12 @@ comments:
   modified_at: 2026-12-05T21:01:23.876894237Z
   session_id: 01a247e77128
   harness_version: codex-cli 0.167.0
+- id: 01a24813-6931-7113-b2fa-85fd7cfcf35f
+  author: aida-publication-done
+  content: Implementer push 3feb586695fd declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-05T21:19:21.393725918Z
+  modified_at: 2026-12-05T21:19:21.393725918Z
+  session_id: 01a247e77128
 history:
 - id: 01a247c1-a13c-7592-92f7-eaa710e76e53
   author: joe
@@ -68,6 +74,14 @@ history:
   session_id: 01a247e77128
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24813-6931-7113-b2fa-85e383eb7bb3
+  author: aida-publication-done
+  timestamp: 2026-12-05T21:19:21.393723534Z
+  session_id: 01a247e77128
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
   branch: main
