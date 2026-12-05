@@ -1,5 +1,6 @@
 id: 01a2477d-0c0c-7c43-bb4d-20ad0b8afcf6
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-899
+agreed_id: STORY-3512
 title: Built-in operator train trigger replaces the hand-written /tmp/train shell loop
 description: 'Joe runs a hand-written loop in a terminal (watch /tmp/train, run `aida pr train N`) so that ''a human names the PR'' is satisfied for supervised trains. It failed three ways, all held only in seat memory: (1) a missing /tmp/train after reboot let `rm $(ls)` delete every root file of the primary checkout (BUG-2817, twice); (2) running aida from /tmp/train failed ''not inside a git repository'' and silently dropped every trigger (2026-12-05); (3) a file left for a PR that landed another way blocked the queue. AC1: `aida pr train --operator-watch` (or a deputy mode) runs in Joe''s terminal anchored to the repo, consumes triggers from a substrate queue (`aida pr train-request N`, not files), removes a request only on success or a permanent refusal, and drops requests for PRs that are no longer open. AC2: refusals are reported back to the requester (mail plus status) instead of disappearing into the terminal.'
 status: Approved
@@ -21,6 +22,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a247d1-f2e8-7442-9251-d65e35390621
+  author: joe
+  timestamp: 2026-12-05T20:07:51.272676927Z
+  changes: []
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main

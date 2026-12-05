@@ -1,5 +1,6 @@
 id: 01a247cb-2633-7492-bf76-c6203709a915
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2102
+agreed_id: TASK-4277
 title: 'STORY-HOME-897 S3: spec_tags triggers and rework-round escalation (bounded)'
 description: 'Slice 3 of STORY-HOME-897. Depends on S1. ≤250 lines. AC1: spec_tags (e.g. security, keystone, architecture) trigger the pass for specs carrying those tags. AC2: min_rework_round triggers a full base..HEAD sweep when the spec''s rework round is ≥ N, surfacing the prior independent-review refusal reasons alongside the scan. It runs at most max_escalations_per_round (default 1) per round, so an implementer can''t loop. Tests for the tag trigger, the round trigger and the cap.'
 status: Draft
@@ -21,6 +22,10 @@ history:
   timestamp: 2026-12-05T20:05:45.202179963Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a247d1-f4b7-71f1-a8b5-5d4908504041
+  author: joe
+  timestamp: 2026-12-05T20:07:51.735189595Z
   changes: []
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8

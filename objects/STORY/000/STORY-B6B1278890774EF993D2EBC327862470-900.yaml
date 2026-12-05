@@ -1,5 +1,6 @@
 id: 01a24783-a398-7760-ae6f-f91ef701ebdb
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-900
+agreed_id: STORY-3502
 title: 'Throughput audit as a shipped AIDA default: deterministic report, product-seat route, operator escalation, seeded by aida init'
 description: 'Joe 2026-12-05: ''remember this needs to be part of aida, so that another project using aida gets these benefits also''. Today the landing-drought and stalled-reviews jobs exist only in this repo''s .aida/config.toml, route only to the advisor seat, and nobody owned ''why is throughput lagging''. Main went 2h35m without landing while the check tripped every run since 16:35Z. Every cause was found within minutes once someone looked (a zombie admission holder, a live auto-train worker starving manual trains, approved supervised PRs needing a human trigger), but looking depended on seat memory. Design: the product seat audits throughput; the advisor stays the orchestrator and decider. AC1 (deterministic report): `aida doctor check throughput [--format json] [--fail-on-findings]` reports main tip age, every approved+green PR not landing with the real refusal from a train dry-run, admission holders with liveness (zombie / live / yielding), stalled reviews, retained lane seats blocking a spec, and live lanes per host. Each finding carries one prescribed next action and an owner seat. AC2 (shipped defaults): `aida init` / `aida doctor --fix` seed default schedule jobs in any project: throughput-audit (every 30m) routed to the product seat (fallback: advisor when no product seat is configured), landing-drought routed to BOTH advisor and product, and an operator escalation (push notification / mailbox) after N consecutive tripped runs (default 3, configurable under a [throughput] section; default = escalation on). Existing projects get them through doctor --fix with a diff, never silently. AC3 (procedure in templates, not memory): the product role discipline (aida-core/templates) gains a short throughput-audit procedure: run the check, ask the advisor for a ruling on each stuck item, escalate to the operator if landing stays stalled past the threshold, and close the due job. A fixture-backed test covers each finding class. Related: STORY-3131, STORY-3321 (delivery), BUG-2833, BUG-2831, STORY-HOME-898.'
 status: Approved
@@ -21,6 +22,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a247d1-f1a8-7f80-8506-baee5773cfcf
+  author: joe
+  timestamp: 2026-12-05T20:07:50.952801518Z
+  changes: []
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main

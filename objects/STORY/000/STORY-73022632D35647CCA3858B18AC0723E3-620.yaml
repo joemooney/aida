@@ -1,5 +1,6 @@
 id: 01a247c9-938c-77c0-befc-8bf6285e1340
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-620
+agreed_id: STORY-3511
 title: 'Review PR-5190: [AI:codex] fix(lane): isolate launcher process groups (BUG-2832)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a247a2`) for branch `bug-2832-s1`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T19:58:52.820810113Z
   session_id: 01a247a27e56
+  changes: []
+- id: 01a247d1-f2bc-7ee0-bf57-b931add473f4
+  author: joe
+  timestamp: 2026-12-05T20:07:51.228550795Z
   changes: []
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7

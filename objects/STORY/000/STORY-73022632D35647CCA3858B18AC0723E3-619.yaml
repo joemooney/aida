@@ -1,5 +1,6 @@
 id: 01a247a2-51ab-72b0-98bf-0b6d69db8f5d
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-619
+agreed_id: STORY-3504
 title: 'Review PR-5186: [AI:claude] fix(auto-train): yield admission mid-assembly to a waiting manual train and record why each PR is skipped (BUG-2833)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2478b`) for branch `bug-2833-worker-yield`.
@@ -33,6 +34,10 @@ history:
 - id: 01a247a2-8831-7800-9b1a-14f34009e635
   author: dirtlab
   timestamp: 2026-12-05T19:16:03.761460592Z
+  changes: []
+- id: 01a247d1-f1ec-7682-b01e-f5ca74d31c8f
+  author: joe
+  timestamp: 2026-12-05T20:07:51.020417054Z
   changes: []
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8

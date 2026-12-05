@@ -1,5 +1,6 @@
 id: 01a2475d-1719-7b51-b831-ab233345247f
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-897
+agreed_id: STORY-3506
 title: Configurable risk-gated pre-PR review pass in trusted review-rules.toml
 description: |-
   Add an optional, policy-driven pre-PR / rework-escalation author review pass configured in trusted base-branch .aida/review-rules.toml under [pre_pr_review].
@@ -114,6 +115,10 @@ history:
   timestamp: 2026-12-05T20:06:21.279635991Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a247d1-f21a-78c3-9054-4136ff335dc6
+  author: joe
+  timestamp: 2026-12-05T20:07:51.066800818Z
   changes: []
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36

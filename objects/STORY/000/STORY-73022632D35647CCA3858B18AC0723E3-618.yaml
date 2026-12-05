@@ -1,5 +1,6 @@
 id: 01a246e4-39f4-7d21-9d39-aac6dc9d61e7
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-618
+agreed_id: STORY-3509
 title: 'Review PR-5182: [AI:codex] fix(doctor): allow mandate-attested dead repair sweeps (TASK-3895)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a246bb`) for branch `task-3895-mandate-dead-sweep`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T15:48:25.852832727Z
   session_id: 01a246bb8c21
+  changes: []
+- id: 01a247d1-f25e-7181-b4ff-6b61d71479d4
+  author: joe
+  timestamp: 2026-12-05T20:07:51.134862596Z
   changes: []
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36

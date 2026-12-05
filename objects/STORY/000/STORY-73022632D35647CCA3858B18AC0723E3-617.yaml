@@ -1,5 +1,6 @@
 id: 01a246c6-d920-7c70-99b3-c64f9c4dc2f4
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-617
+agreed_id: STORY-3503
 title: 'Review PR-5181: [AI:codex] fix(queue): retain waits on ownership failure (BUG-2646)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a246a3`) for branch `bug-2646-rework-recovery`.
@@ -51,6 +52,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a247d1-f1c0-7682-bb48-2319daad0a4c
+  author: joe
+  timestamp: 2026-12-05T20:07:50.976506486Z
+  changes: []
 filed_at:
   code_sha: 094a41507f831c9167998adf88f73565f6e5fd6c
   branch: main

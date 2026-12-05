@@ -1,5 +1,6 @@
 id: 01a246be-8dee-7e21-8957-4f2cffc42544
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-616
+agreed_id: STORY-3510
 title: 'Review PR-5180: [AI:codex] fix(review): preserve approvals with deferred findings on Refs-only PRs (BUG-2829)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2469f`) for branch `bug-2829-refs-only-handoff`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T15:07:13.106338302Z
   session_id: 01a2469f6a94
+  changes: []
+- id: 01a247d1-f260-7c00-9513-c26bfeb88b9f
+  author: joe
+  timestamp: 2026-12-05T20:07:51.136632726Z
   changes: []
 filed_at:
   code_sha: 094a41507f831c9167998adf88f73565f6e5fd6c
