@@ -60,6 +60,38 @@ fn set(f: &mut PrFacts, state: PrState) {
     }
 }
 #[test]
+fn story3499_protection_survives_classification() {
+    use PrState::*;
+    for state in [Held, BehindBase, InFlight] {
+        let mut f = facts();
+        set(&mut f, state);
+        let pinned = matches!(state, InFlight);
+        let mut display = PrDisplay {
+            head: Some(f.head.clone()),
+            approval_head: Some(if pinned {
+                "c".repeat(40)
+            } else {
+                f.head.clone()
+            }),
+            ..PrDisplay::default()
+        };
+        if pinned {
+            display.train_pins = Some(vec!["train/example (PR #8)".into()]);
+        } else if matches!(state, Held) {
+            display.active_holds.push("operator hold".into());
+        }
+        let display = display.mark_protection();
+        assert_eq!(classify(f).state, state);
+        assert_eq!(serde_json::to_value(&display).unwrap()["protected"], true);
+        let human = display.human();
+        assert!(human.contains(display.head.as_deref().unwrap()));
+        assert_eq!(human.contains("at head: no"), pinned);
+        assert_eq!(human.contains("train/example (PR #8)"), pinned);
+        assert_eq!(human.contains("operator hold"), matches!(state, Held));
+        assert!(human.contains("PROTECTED"));
+    }
+}
+#[test]
 fn pr_state_every_state_and_owner() {
     use PrState::*;
     for (state, owner) in [
