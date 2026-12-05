@@ -283,6 +283,10 @@ pub struct ProjectReviewRulesConfig {
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
     pub second_finder_effort: Option<String>,
+    // Interpret this table only at the author handoff.
+    // trace:TASK-HOME-2100 | ai:codex
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pre_pr_review: Option<toml::Value>,
 }
 
 /// A single path-scoped rule entry in `.aida/review-rules.toml`.
@@ -749,7 +753,7 @@ impl CompiledGlob {
         Ok(Self(Regex::new(&alternatives.join("|"))?))
     }
 
-    fn matches(&self, candidate: &str) -> bool {
+    pub fn matches(&self, candidate: &str) -> bool {
         self.0
             .is_match(&candidate.replace('\\', "/").to_ascii_lowercase())
     }

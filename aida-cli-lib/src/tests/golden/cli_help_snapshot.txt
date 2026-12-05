@@ -16653,6 +16653,9 @@ resolved from the current branch (or the active session lease); pass `<spec>` to
 Stop earlier with `--no-merge` (open the PR, don't merge) or `--no-pr` (just rebase + push).
 `--keep-worktree` leaves the worktree in place after a successful merge.
 
+Before opening a PR, trusted base-branch `[pre_pr_review]` policy can run an advisory review
+(default off) and save SARIF under `.aida/reviews/`.
+
 Usage: aida ship [OPTIONS] [SPEC]
 
 Arguments:
