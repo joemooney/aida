@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), a PROMOTION HOLD recorded in the store (`aida pr train hold <PR>` / `aida pr train release <PR>`, role-gated to advisor/integration) makes the auto-train skip that PR while the hold is set.
   - AC2: `aida pr train --check <PR>` and the auto-train log say WHY a held PR was deferred (held, by whom, since when). Tests: hold set → the auto-train skips it and admits another eligible PR; released → it trains; knob off → unchanged.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T18:28:54.161403385Z
+modified_at: 2026-12-05T18:30:03.141816327Z
 req_type: Task
 tags:
 - strict
@@ -329,6 +329,13 @@ comments:
   modified_at: 2026-12-05T18:28:54.029792766Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24778-6885-7700-954a-bd462f373dac
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Manual host publication gate for PR #5081 Round A. F5 verified rollback and F6 automatic-pass coverage are implemented and tested at base 25585e0e467, with no dispute on either finding. The native seat has read-only Git metadata and its automatic publisher creates one pending commit, while the binding ruling requires two separate non-merge commits. Retain the tested working tree and apply .aida/task-4027-round-a/01-f5.patch and 02-f6.patch in order as separate Refs TASK-4027 commits on the existing PR branch. Targeted test, cargo fmt check, and all 48 fast gates exited 0. No merge needed.. Triage reason: #5081 Round A CR: F6 fixture doesn''t prove the gate is exercised'
+  created_at: 2026-12-05T18:30:03.141813525Z
+  modified_at: 2026-12-05T18:30:03.141813525Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
@@ -499,6 +506,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24778-6885-7700-954a-bd39488cb56a
+  author: joe
+  timestamp: 2026-12-05T18:30:03.141798043Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
@@ -509,8 +525,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: 'Manual host publication gate for PR #5081 Round A. F5 verified rollback and F6 automatic-pass coverage are implemented and tested at base 25585e0e467, with no dispute on either finding. The native seat has read-only Git metadata and its automatic publisher creates one pending commit, while the binding ruling requires two separate non-merge commits. Retain the tested working tree and apply .aida/task-4027-round-a/01-f5.patch and 02-f6.patch in order as separate Refs TASK-4027 commits on the existing PR branch. Targeted test, cargo fmt check, and all 48 fast gates exited 0. No merge needed.'
-  raised_by: implementer
-  raised_at: 2026-12-05T17:39:32.297588262Z
