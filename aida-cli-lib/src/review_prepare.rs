@@ -26,19 +26,19 @@ use aida_core::exec_context::Environment;
 #[cfg(test)]
 use aida_core::review_engine::classify_with_exclusions;
 use aida_core::review_engine::{
-    anchor_findings_with, bundle_review_batches, classify_with_limits,
-    compute_addressed_findings_with, compute_severity_weighted_score,
+    anchor_findings_with, bundle_review_batches, classify_waivers_against_base,
+    classify_with_limits, compute_addressed_findings_with, compute_severity_weighted_score,
     consolidate_cross_batch_findings, estimate_review_cost_usd,
     extract_confirmed_findings_from_sarif, findings_to_sarif_json_with_telemetry,
     format_codegraph_batch_context_markdown, format_review_telemetry_report_markdown,
-    match_finding_waiver, merge_fixes_into_sarif, parse_in_code_waivers,
-    parse_unified_diff_new_line_ranges, render_unified_patch_for_fixes,
-    render_waivers_report_markdown, resolve_ab_arm_assignment, summarize_review_telemetry_by_arm,
-    verify_coverage_ledger, ClassifiedInventory, CodegraphCrossFileEdge, CodegraphFileFanIn,
-    CodegraphReviewContext, CodegraphTouchedSymbol, CoverageLedger, CoverageVerificationReport,
-    DismissedReviewFinding, FileChangeKind, InCodeWaiver, MalformedWaiver, PlaybookRegistry,
-    ProjectReviewRulesConfig, RawDiffEntry, RawReviewFinding, ResolvedPlaybook, ReviewBatch,
-    ReviewTelemetryRecord, DEFAULT_BATCH_TOKEN_BUDGET, DEFAULT_MAX_FILES_PER_BATCH,
+    match_finding_waiver, merge_fixes_into_sarif, parse_unified_diff_new_line_ranges,
+    render_unified_patch_for_fixes, render_waivers_report_markdown, resolve_ab_arm_assignment,
+    summarize_review_telemetry_by_arm, verify_coverage_ledger, ClassifiedInventory,
+    CodegraphCrossFileEdge, CodegraphFileFanIn, CodegraphReviewContext, CodegraphTouchedSymbol,
+    CoverageLedger, CoverageVerificationReport, DismissedReviewFinding, FileChangeKind,
+    InCodeWaiver, MalformedWaiver, PlaybookRegistry, ProjectReviewRulesConfig, RawDiffEntry,
+    RawReviewFinding, ResolvedPlaybook, ReviewBatch, ReviewTelemetryRecord,
+    DEFAULT_BATCH_TOKEN_BUDGET, DEFAULT_MAX_FILES_PER_BATCH,
 };
 use aida_core::review_engine::{anchor_snippet_lines, AnchoredSpan};
 use aida_core::review_engine::{classify_compiled, compile_exclusions, CompiledGlob};
@@ -909,32 +909,14 @@ fn review_prepare_in_root(
             let Some(target_text) = content_cache.get(&rf.path) else {
                 continue;
             };
-            let (valid, bad) = parse_in_code_waivers(&rf.path, target_text);
+            let base_text = load_base(&rf.path);
+            let (valid, bad) =
+                classify_waivers_against_base(&rf.path, target_text, base_text.as_deref());
             waiver_audit.malformed_waivers.extend(bad);
-            if !valid.is_empty() {
-                let base_text = load_base(&rf.path);
-                let base_waivers = base_text
-                    .as_deref()
-                    .map(|bt| parse_in_code_waivers(&rf.path, bt).0)
-                    .unwrap_or_default();
-                for mut w in valid {
-                    let norm = |cat: &str, r: &str| {
-                        (
-                            cat.to_ascii_lowercase(),
-                            r.split_whitespace()
-                                .collect::<Vec<_>>()
-                                .join(" ")
-                                .to_ascii_lowercase(),
-                        )
-                    };
-                    let key = norm(&w.category, &w.reason);
-                    let on_base = base_waivers
-                        .iter()
-                        .any(|bw| norm(&bw.category, &bw.reason) == key);
-                    if !on_base {
-                        w.is_new_in_pr = Some(true);
-                        waiver_audit.new_pr_waivers.push(w);
-                    }
+            for mut w in valid {
+                if w.is_new_in_pr != Some(false) {
+                    w.is_new_in_pr = Some(true);
+                    waiver_audit.new_pr_waivers.push(w);
                 }
             }
         }
@@ -1278,9 +1260,11 @@ fn review_prepare_in_root(
                     exclude_rule.as_str(),
                 )?;
             }
-            write_output(&project_root, Path::new(rel_file), &sarif_pretty)
+            write_output_no_overwrite(&project_root, Path::new(rel_file), &sarif_pretty)
                 .with_context(|| format!("write archived SARIF {rel_file}"))?;
-            eprintln!("SARIF saved: {rel_file} (triage in browser: aida review ui)");
+            eprintln!(
+                "SARIF saved: {rel_file} (propose fixes: aida review propose-fixes --sarif {rel_file})"
+            );
         }
     }
     if let Some(html_path) = &args.html {
@@ -1715,31 +1699,13 @@ fn review_waivers(args: &ReviewWaiversArgs) -> Result<()> {
         if !content.contains("aida-review:allow") {
             continue;
         }
-        let (mut file_waivers, file_malformed) = parse_in_code_waivers(&encoded, &content);
-        if let Some(base_ref) = args.from.as_deref() {
-            let base_waivers =
-                read_review_source(&project_root, Some(base_ref), &encoded, &excludes)
-                    .ok()
-                    .flatten()
-                    .map(|bc| parse_in_code_waivers(&encoded, &bc).0)
-                    .unwrap_or_default();
-            for w in &mut file_waivers {
-                let norm = |cat: &str, r: &str| {
-                    (
-                        cat.to_ascii_lowercase(),
-                        r.split_whitespace()
-                            .collect::<Vec<_>>()
-                            .join(" ")
-                            .to_ascii_lowercase(),
-                    )
-                };
-                let key = norm(&w.category, &w.reason);
-                let on_base = base_waivers
-                    .iter()
-                    .any(|bw| norm(&bw.category, &bw.reason) == key);
-                w.is_new_in_pr = Some(!on_base);
-            }
-        }
+        let base_content = args.from.as_deref().and_then(|base_ref| {
+            read_review_source(&project_root, Some(base_ref), &encoded, &excludes)
+                .ok()
+                .flatten()
+        });
+        let (mut file_waivers, file_malformed) =
+            classify_waivers_against_base(&encoded, &content, base_content.as_deref());
         if let Some(ref want) = cat_filter {
             file_waivers.retain(|w| w.category.eq_ignore_ascii_case(want));
         }
@@ -1823,7 +1789,54 @@ pub(crate) fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
         }),
         true,
     )?;
-    replace_output(&dir, name, text)
+    replace_output_mode(&dir, name, text, true)
+}
+
+/// Write a brand-new repo-confined output file atomically without overwriting
+/// any existing destination (`linkat` fails with `EEXIST` if `path` exists).
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn write_output_no_overwrite(root: &Path, path: &Path, text: &str) -> Result<()> {
+    use std::path::Component;
+
+    let relative = if path.is_absolute() {
+        path.strip_prefix(root)
+            .map_err(|_| anyhow::anyhow!("output path outside repository"))?
+    } else {
+        path
+    };
+    let name = relative
+        .file_name()
+        .context("output path requires a file name")?;
+    anyhow::ensure!(
+        relative
+            .components()
+            .all(|c| matches!(c, Component::Normal(_) | Component::CurDir)),
+        "output path escapes repository"
+    );
+    anyhow::ensure!(
+        !path.components().any(|c| c.as_os_str() == ".git"),
+        "output refuses Git metadata"
+    );
+    let destination = root.canonicalize()?.join(relative);
+    for flag in ["--absolute-git-dir", "--git-common-dir"] {
+        let output = git_text(root, &["rev-parse", "--path-format=absolute", flag])?;
+        let metadata = Path::new(output.strip_suffix('\n').context("invalid git directory")?)
+            .canonicalize()?;
+        anyhow::ensure!(
+            !destination.starts_with(metadata),
+            "output refuses Git metadata"
+        );
+    }
+    let parents = relative.parent().into_iter().flat_map(Path::components);
+    let dir = confined_dir(
+        root,
+        parents.filter_map(|c| match c {
+            Component::Normal(part) => Some(part),
+            _ => None,
+        }),
+        true,
+    )?;
+    replace_output_mode(&dir, name, text, false)
 }
 
 fn check_output_leaf(dir: &PinnedDir, name: &OsStr) -> Result<()> {
@@ -1847,9 +1860,31 @@ fn check_output_leaf(dir: &PinnedDir, name: &OsStr) -> Result<()> {
 /// directory is preferred over mutating outside the checkout), and a cleanup
 /// unlink that succeeds is verified afterwards like any other write.
 // trace:BUG-2802 | ai:claude
+#[cfg(test)]
 fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
+    replace_output_mode(dir, name, text, true)
+}
+
+fn replace_output_mode(dir: &PinnedDir, name: &OsStr, text: &str, overwrite: bool) -> Result<()> {
     dir.verify_confined()?;
-    check_output_leaf(dir, name)?;
+    if overwrite {
+        check_output_leaf(dir, name)?;
+    } else {
+        match fd_fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW) {
+            Err(rustix::io::Errno::NOENT) => {}
+            Ok(_) => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::AlreadyExists,
+                    format!(
+                        "archive destination already exists (refusing to overwrite): {}",
+                        name.to_string_lossy()
+                    ),
+                )
+                .into());
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
     let tmp = format!(".review-{}.tmp", uuid::Uuid::new_v4());
     dir.verify_confined()?;
     let mut file = std::fs::File::from(fd_fs::openat(
@@ -1868,8 +1903,15 @@ fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
         file.sync_all()?;
         confined_step("replace:synced");
         dir.verify_confined()?;
-        // renameat operates on directory entries and never follows a leaf link.
-        fd_fs::renameat(dir, tmp.as_str(), dir, name)?;
+        if overwrite {
+            // renameat operates on directory entries and never follows a leaf link.
+            fd_fs::renameat(dir, tmp.as_str(), dir, name)?;
+        } else {
+            // linkat fails atomically with EEXIST if `name` was created concurrently,
+            // guaranteeing no existing archive file is ever overwritten.
+            fd_fs::linkat(dir, tmp.as_str(), dir, name, AtFlags::empty())?;
+            let _ = fd_fs::unlinkat(dir, tmp.as_str(), AtFlags::empty());
+        }
         dir.verify_write()
     })();
     if let Err(failed) = placed {
@@ -7569,7 +7611,9 @@ fn auto_save_sarif_rel_path(
         return None;
     }
     let dir_str = clean_parts.join("/");
-    let ts = chrono::Utc::now().format("%Y%m%d-%H%M%S");
+    let ts = chrono::Utc::now().format("%Y%m%d-%H%M%S%.3f");
+    let unique = uuid::Uuid::new_v4().simple().to_string();
+    let short_id = &unique[..8];
     let tag_raw = if let Some(n) = pr {
         format!("pr-{n}")
     } else if let Some(h) = head_ref {
@@ -7589,7 +7633,7 @@ fn auto_save_sarif_rel_path(
         .collect();
     let tag = tag.trim_matches('-');
     let suffix = if tag.is_empty() { "review" } else { tag };
-    let rel_file = format!("{dir_str}/{ts}-{suffix}.sarif");
+    let rel_file = format!("{dir_str}/{ts}-{short_id}-{suffix}.sarif");
     let exclude_rule = format!("/{dir_str}/");
     Some((rel_file, exclude_rule))
 }
@@ -14031,6 +14075,25 @@ pub fn label() -> &'static str {
         let status = git_text(&root, &["status", "--porcelain", "--untracked-files=all"]).unwrap();
         assert!(!status.contains(".aida/reviews"), "{status}");
         assert!(!root.join(".gitignore").exists());
+
+        // 1b. A second review completing within the same second writes a distinct archive
+        //     without replacing the first, and `write_output_no_overwrite` refuses clobbering.
+        let orig_contents = std::fs::read_to_string(root.join(&saved_rel)).unwrap();
+        assert!(
+            write_output_no_overwrite(&root, Path::new(&saved_rel), "clobber").is_err(),
+            "write_output_no_overwrite must refuse overwriting an existing archive"
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join(&saved_rel)).unwrap(),
+            orig_contents
+        );
+        handle_review_prepare(&args, &store).unwrap();
+        let bundle2: ReviewPreparationBundle =
+            serde_json::from_str(&std::fs::read_to_string(root.join("bundle.json")).unwrap())
+                .unwrap();
+        let saved_rel_2 = bundle2.saved_sarif_path.expect("second auto-save");
+        assert_ne!(saved_rel_2, saved_rel);
+        assert!(root.join(&saved_rel).is_file() && root.join(&saved_rel_2).is_file());
 
         // 2. `--no-save-sarif` opts out cleanly.
         let opt_out = ReviewPrepareArgs {

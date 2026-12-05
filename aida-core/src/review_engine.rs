@@ -4241,36 +4241,531 @@ pub struct WaiverMatch {
     pub on_trusted_base: bool,
 }
 
-/// Extract the comment body from a source line if the line is a comment or ends with an
-/// inline comment containing `aida-review:allow`. Returns `(comment_body, is_pure_comment_line)`.
-fn extract_comment_payload(line: &str) -> Option<(&str, bool)> {
-    let trimmed = line.trim_start();
-    // Pure comment lines
-    for prefix in ["///", "//!", "//", "#", "--", "/*"] {
-        if let Some(rest) = trimmed.strip_prefix(prefix) {
-            let body = if prefix == "/*" {
-                rest.trim_end().strip_suffix("*/").unwrap_or(rest)
-            } else {
-                rest
+/// Closed set of source-language comment syntaxes supported for in-code waivers.
+/// Any unrecognized extension fails closed (produces zero waivers) so literal
+/// comment-like markers in unsupported or ambiguous formats cannot suppress findings.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WaiverCommentSyntax {
+    /// C/Rust/JS/TS/Go/Java/C#/Swift/Kotlin/etc. (`//` and `/* ... */`).
+    CStyle {
+        nested_block_comments: bool,
+        rust_raw_strings: bool,
+        rust_lifetimes: bool,
+        template_strings: bool,
+    },
+    /// Python/Shell/Ruby/YAML/TOML/Perl/R (`#` line comments).
+    Hash { triple_quotes: bool },
+    /// SQL/Lua/Haskell (`--` line comments; SQL `/* ... */`).
+    DashDash { block_comments: bool },
+    /// Unknown or uncertain syntax: fail closed.
+    Unsupported,
+}
+
+impl WaiverCommentSyntax {
+    fn from_path(path: &str) -> Self {
+        let lower = path.to_ascii_lowercase();
+        let file_name = lower.rsplit('/').next().unwrap_or(&lower);
+        if file_name == "makefile"
+            || file_name == "dockerfile"
+            || file_name.ends_with(".dockerfile")
+        {
+            return Self::Hash {
+                triple_quotes: false,
             };
-            return Some((body.trim(), true));
+        }
+        let ext = file_name.rsplit('.').next().unwrap_or("");
+        match ext {
+            "rs" => Self::CStyle {
+                nested_block_comments: true,
+                rust_raw_strings: true,
+                rust_lifetimes: true,
+                template_strings: false,
+            },
+            "js" | "mjs" | "cjs" | "ts" | "tsx" | "jsx" | "go" => Self::CStyle {
+                nested_block_comments: false,
+                rust_raw_strings: false,
+                rust_lifetimes: false,
+                template_strings: true,
+            },
+            "c" | "h" | "cc" | "cpp" | "cxx" | "hpp" | "java" | "kt" | "kts" | "cs" | "swift"
+            | "scala" | "dart" | "zig" | "v" | "sv" | "proto" | "groovy" | "php" => Self::CStyle {
+                nested_block_comments: matches!(ext, "kt" | "kts" | "swift"),
+                rust_raw_strings: false,
+                rust_lifetimes: false,
+                template_strings: false,
+            },
+            "py" | "pyi" => Self::Hash {
+                triple_quotes: true,
+            },
+            "sh" | "bash" | "zsh" | "rb" | "yml" | "yaml" | "toml" | "pl" | "r" | "tf" => {
+                Self::Hash {
+                    triple_quotes: false,
+                }
+            }
+            "sql" => Self::DashDash {
+                block_comments: true,
+            },
+            "lua" | "hs" => Self::DashDash {
+                block_comments: false,
+            },
+            _ => Self::Unsupported,
         }
     }
-    // Trailing inline comment on a code line (only when marker appears after the comment opener)
-    for opener in ["//", "#", "--", "/*"] {
-        if let Some(pos) = line.find(opener) {
-            let after = &line[pos + opener.len()..];
-            if after.contains("aida-review:allow") {
-                let body = if opener == "/*" {
-                    after.trim_end().strip_suffix("*/").unwrap_or(after)
-                } else {
-                    after
-                };
-                return Some((body.trim(), false));
+}
+
+/// One lexically verified comment extracted from a source file.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone)]
+struct LexicalComment {
+    /// 1-based line number where this comment starts (or this comment line resides).
+    line: usize,
+    /// Trimmed comment body (stripped of comment delimiters).
+    body: String,
+    /// Raw text immediately following the line-comment opener (preserving indentation for continuations).
+    raw_after_opener: String,
+    /// True when no non-whitespace code tokens precede this comment on its line.
+    is_pure_comment_line: bool,
+}
+
+/// Lexically scan `content` for genuine comments according to `path`'s language
+/// syntax, tracking single/double/raw/template/triple-quoted string literals and
+/// block comments across lines. Returns an empty list for unsupported syntax or
+/// unclosed string/comment constructs (fail closed).
+// trace:STORY-3120 | ai:antigravity
+fn scan_lexical_comments(path: &str, content: &str) -> Vec<LexicalComment> {
+    let syntax = WaiverCommentSyntax::from_path(path);
+    if syntax == WaiverCommentSyntax::Unsupported {
+        return Vec::new();
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum LexState {
+        Code,
+        DoubleString,
+        SingleString,
+        TemplateString,
+        RustRawString(usize),
+        TripleDoubleString,
+        TripleSingleString,
+        BlockComment(usize),
+    }
+
+    let bytes = content.as_bytes();
+    let len = bytes.len();
+    let mut i = 0usize;
+    let mut line_no = 1usize;
+    let mut line_has_code = false;
+    let mut state = LexState::Code;
+    let mut comments = Vec::new();
+    let mut block_line_start = 0usize;
+    let mut block_line_has_code = false;
+
+    while i < len {
+        let b = bytes[i];
+        match state {
+            LexState::Code => {
+                if b == b'\n' {
+                    line_no += 1;
+                    line_has_code = false;
+                    i += 1;
+                    continue;
+                }
+                if b == b' ' || b == b'\t' || b == b'\r' {
+                    i += 1;
+                    continue;
+                }
+                // Check for line / block comments first.
+                match syntax {
+                    WaiverCommentSyntax::CStyle {
+                        nested_block_comments,
+                        rust_raw_strings,
+                        rust_lifetimes,
+                        template_strings,
+                    } => {
+                        if b == b'/' && i + 1 < len && bytes[i + 1] == b'/' {
+                            let opener_len =
+                                if i + 2 < len && (bytes[i + 2] == b'/' || bytes[i + 2] == b'!') {
+                                    3
+                                } else {
+                                    2
+                                };
+                            let start = i + opener_len;
+                            let mut end = start;
+                            while end < len && bytes[end] != b'\n' {
+                                end += 1;
+                            }
+                            let raw = content[start..end].trim_end_matches('\r');
+                            comments.push(LexicalComment {
+                                line: line_no,
+                                body: raw.trim().to_string(),
+                                raw_after_opener: raw.to_string(),
+                                is_pure_comment_line: !line_has_code,
+                            });
+                            i = end;
+                            continue;
+                        }
+                        if b == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+                            state = LexState::BlockComment(1);
+                            block_line_has_code = line_has_code;
+                            i += 2;
+                            block_line_start = i;
+                            let _ = nested_block_comments;
+                            continue;
+                        }
+                        // Rust raw strings: `r"..."`, `r#"..."#`, `br#"..."#`, `cr#"..."#`.
+                        if rust_raw_strings
+                            && (b == b'r'
+                                || ((b == b'b' || b == b'c')
+                                    && i + 1 < len
+                                    && bytes[i + 1] == b'r'))
+                        {
+                            let r_pos = if b == b'r' { i } else { i + 1 };
+                            // Ensure `r` is not part of an identifier like `err"`.
+                            let prev_is_ident = i > 0
+                                && (bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
+                            if !prev_is_ident {
+                                let mut j = r_pos + 1;
+                                let mut hashes = 0usize;
+                                while j < len && bytes[j] == b'#' {
+                                    hashes += 1;
+                                    j += 1;
+                                }
+                                if j < len && bytes[j] == b'"' {
+                                    line_has_code = true;
+                                    state = LexState::RustRawString(hashes);
+                                    i = j + 1;
+                                    continue;
+                                }
+                            }
+                        }
+                        if b == b'"' {
+                            line_has_code = true;
+                            state = LexState::DoubleString;
+                            i += 1;
+                            continue;
+                        }
+                        if b == b'`' && template_strings {
+                            line_has_code = true;
+                            state = LexState::TemplateString;
+                            i += 1;
+                            continue;
+                        }
+                        if b == b'\'' {
+                            line_has_code = true;
+                            if rust_lifetimes {
+                                // Rust char literal is `'x'` or `'\...'`; lifetimes like `'a` or `'static`
+                                // are NOT string literals and must not enter SingleString state.
+                                if i + 2 < len && bytes[i + 1] != b'\\' && bytes[i + 2] == b'\'' {
+                                    i += 3;
+                                    continue;
+                                }
+                                if i + 1 < len && bytes[i + 1] == b'\\' {
+                                    // Escaped char literal `'\n'`, `'\x7f'`, `'\u{...}'`
+                                    state = LexState::SingleString;
+                                    i += 1;
+                                    continue;
+                                }
+                                // Otherwise a Rust lifetime token (`'a`, `'_`, `'static`).
+                                i += 1;
+                                continue;
+                            }
+                            state = LexState::SingleString;
+                            i += 1;
+                            continue;
+                        }
+                    }
+                    WaiverCommentSyntax::Hash { triple_quotes } => {
+                        if b == b'#' {
+                            let start = i + 1;
+                            let mut end = start;
+                            while end < len && bytes[end] != b'\n' {
+                                end += 1;
+                            }
+                            let raw = content[start..end].trim_end_matches('\r');
+                            comments.push(LexicalComment {
+                                line: line_no,
+                                body: raw.trim().to_string(),
+                                raw_after_opener: raw.to_string(),
+                                is_pure_comment_line: !line_has_code,
+                            });
+                            i = end;
+                            continue;
+                        }
+                        if triple_quotes
+                            && i + 2 < len
+                            && bytes[i] == b'"'
+                            && bytes[i + 1] == b'"'
+                            && bytes[i + 2] == b'"'
+                        {
+                            line_has_code = true;
+                            state = LexState::TripleDoubleString;
+                            i += 3;
+                            continue;
+                        }
+                        if triple_quotes
+                            && i + 2 < len
+                            && bytes[i] == b'\''
+                            && bytes[i + 1] == b'\''
+                            && bytes[i + 2] == b'\''
+                        {
+                            line_has_code = true;
+                            state = LexState::TripleSingleString;
+                            i += 3;
+                            continue;
+                        }
+                        if b == b'"' {
+                            line_has_code = true;
+                            state = LexState::DoubleString;
+                            i += 1;
+                            continue;
+                        }
+                        if b == b'\'' {
+                            line_has_code = true;
+                            state = LexState::SingleString;
+                            i += 1;
+                            continue;
+                        }
+                    }
+                    WaiverCommentSyntax::DashDash { block_comments } => {
+                        if b == b'-' && i + 1 < len && bytes[i + 1] == b'-' {
+                            let start = i + 2;
+                            let mut end = start;
+                            while end < len && bytes[end] != b'\n' {
+                                end += 1;
+                            }
+                            let raw = content[start..end].trim_end_matches('\r');
+                            comments.push(LexicalComment {
+                                line: line_no,
+                                body: raw.trim().to_string(),
+                                raw_after_opener: raw.to_string(),
+                                is_pure_comment_line: !line_has_code,
+                            });
+                            i = end;
+                            continue;
+                        }
+                        if block_comments && b == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+                            state = LexState::BlockComment(1);
+                            block_line_has_code = line_has_code;
+                            i += 2;
+                            block_line_start = i;
+                            continue;
+                        }
+                        if b == b'"' {
+                            line_has_code = true;
+                            state = LexState::DoubleString;
+                            i += 1;
+                            continue;
+                        }
+                        if b == b'\'' {
+                            line_has_code = true;
+                            state = LexState::SingleString;
+                            i += 1;
+                            continue;
+                        }
+                    }
+                    WaiverCommentSyntax::Unsupported => unreachable!(),
+                }
+                line_has_code = true;
+                i += 1;
+            }
+            LexState::DoubleString => {
+                if b == b'\\' && i + 1 < len {
+                    if bytes[i + 1] == b'\n' {
+                        line_no += 1;
+                        line_has_code = true;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if b == b'"' {
+                    state = LexState::Code;
+                    i += 1;
+                    continue;
+                }
+                if b == b'\n' {
+                    line_no += 1;
+                    line_has_code = true;
+                }
+                i += 1;
+            }
+            LexState::SingleString => {
+                if b == b'\\' && i + 1 < len {
+                    if bytes[i + 1] == b'\n' {
+                        line_no += 1;
+                        line_has_code = true;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if b == b'\'' {
+                    state = LexState::Code;
+                    i += 1;
+                    continue;
+                }
+                if b == b'\n' {
+                    line_no += 1;
+                    line_has_code = true;
+                }
+                i += 1;
+            }
+            LexState::TemplateString => {
+                if b == b'\\' && i + 1 < len {
+                    if bytes[i + 1] == b'\n' {
+                        line_no += 1;
+                        line_has_code = true;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if b == b'`' {
+                    state = LexState::Code;
+                    i += 1;
+                    continue;
+                }
+                if b == b'\n' {
+                    line_no += 1;
+                    line_has_code = true;
+                }
+                i += 1;
+            }
+            LexState::RustRawString(hashes) => {
+                if b == b'"' {
+                    let mut matched = 0usize;
+                    while matched < hashes
+                        && i + 1 + matched < len
+                        && bytes[i + 1 + matched] == b'#'
+                    {
+                        matched += 1;
+                    }
+                    if matched == hashes {
+                        state = LexState::Code;
+                        i += 1 + hashes;
+                        continue;
+                    }
+                }
+                if b == b'\n' {
+                    line_no += 1;
+                    line_has_code = true;
+                }
+                i += 1;
+            }
+            LexState::TripleDoubleString => {
+                if b == b'\\' && i + 1 < len {
+                    if bytes[i + 1] == b'\n' {
+                        line_no += 1;
+                        line_has_code = true;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if i + 2 < len && bytes[i] == b'"' && bytes[i + 1] == b'"' && bytes[i + 2] == b'"' {
+                    state = LexState::Code;
+                    i += 3;
+                    continue;
+                }
+                if b == b'\n' {
+                    line_no += 1;
+                    line_has_code = true;
+                }
+                i += 1;
+            }
+            LexState::TripleSingleString => {
+                if b == b'\\' && i + 1 < len {
+                    if bytes[i + 1] == b'\n' {
+                        line_no += 1;
+                        line_has_code = true;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if i + 2 < len
+                    && bytes[i] == b'\''
+                    && bytes[i + 1] == b'\''
+                    && bytes[i + 2] == b'\''
+                {
+                    state = LexState::Code;
+                    i += 3;
+                    continue;
+                }
+                if b == b'\n' {
+                    line_no += 1;
+                    line_has_code = true;
+                }
+                i += 1;
+            }
+            LexState::BlockComment(depth) => {
+                let nested = matches!(
+                    syntax,
+                    WaiverCommentSyntax::CStyle {
+                        nested_block_comments: true,
+                        ..
+                    }
+                );
+                if nested && b == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+                    state = LexState::BlockComment(depth + 1);
+                    i += 2;
+                    continue;
+                }
+                if b == b'*' && i + 1 < len && bytes[i + 1] == b'/' {
+                    if depth <= 1 {
+                        let raw = content[block_line_start..i].trim_end_matches('\r');
+                        // Check if trailing code follows `*/` on the same line.
+                        let mut tail = i + 2;
+                        let mut trailing_code = false;
+                        while tail < len && bytes[tail] != b'\n' {
+                            if !matches!(bytes[tail], b' ' | b'\t' | b'\r') {
+                                trailing_code = true;
+                                break;
+                            }
+                            tail += 1;
+                        }
+                        let body = raw.trim().trim_start_matches('*').trim();
+                        if !body.is_empty() {
+                            comments.push(LexicalComment {
+                                line: line_no,
+                                body: body.to_string(),
+                                raw_after_opener: raw.to_string(),
+                                is_pure_comment_line: !block_line_has_code && !trailing_code,
+                            });
+                        }
+                        state = LexState::Code;
+                        i += 2;
+                        continue;
+                    } else {
+                        state = LexState::BlockComment(depth - 1);
+                        i += 2;
+                        continue;
+                    }
+                }
+                if b == b'\n' {
+                    let raw = content[block_line_start..i].trim_end_matches('\r');
+                    let body = raw.trim().trim_start_matches('*').trim();
+                    if !body.is_empty() {
+                        comments.push(LexicalComment {
+                            line: line_no,
+                            body: body.to_string(),
+                            raw_after_opener: raw.to_string(),
+                            is_pure_comment_line: !block_line_has_code,
+                        });
+                    }
+                    line_no += 1;
+                    line_has_code = false;
+                    block_line_has_code = false;
+                    i += 1;
+                    block_line_start = i;
+                    continue;
+                }
+                i += 1;
             }
         }
     }
-    None
+
+    // Fail closed if lexical state ended inside an unclosed string or block comment.
+    if state != LexState::Code {
+        return Vec::new();
+    }
+    comments
 }
 
 fn normalize_waiver_category(raw: &str) -> Result<String, String> {
@@ -4297,30 +4792,29 @@ fn normalize_waiver_category(raw: &str) -> Result<String, String> {
     Ok(cat.to_string())
 }
 
-/// Parse all valid and malformed `aida-review:allow(<category>) -- <reason>` comments in `content`.
-/// Supports indented continuation comment lines immediately below a valid marker.
+/// Parse all valid and malformed `aida-review:allow(<category>) -- <reason>` comments in `content`
+/// using language-aware lexical comment scanning (ignoring string literals and failing closed on
+/// unsupported or unclosed syntax). Supports indented continuation comment lines immediately below
+/// a valid marker.
 // trace:STORY-3120 | ai:antigravity
 pub fn parse_in_code_waivers(
     path: &str,
     content: &str,
 ) -> (Vec<InCodeWaiver>, Vec<MalformedWaiver>) {
-    let lines: Vec<&str> = content.lines().collect();
+    let comments = scan_lexical_comments(path, content);
     let mut valid = Vec::new();
     let mut malformed = Vec::new();
-    let mut i = 0usize;
+    let mut idx = 0usize;
 
-    while i < lines.len() {
-        let line = lines[i];
-        let Some((body, is_pure)) = extract_comment_payload(line) else {
-            i += 1;
-            continue;
-        };
+    while idx < comments.len() {
+        let comment = &comments[idx];
+        let body = comment.body.as_str();
         let Some(marker_pos) = body.find("aida-review:allow") else {
-            i += 1;
+            idx += 1;
             continue;
         };
         let after_prefix = &body[marker_pos + "aida-review:allow".len()..];
-        let line_no = i + 1;
+        let line_no = comment.line;
         let Some(rest) = after_prefix.strip_prefix('(') else {
             malformed.push(MalformedWaiver {
                 path: path.to_string(),
@@ -4328,7 +4822,7 @@ pub fn parse_in_code_waivers(
                 raw_text: body.to_string(),
                 problem: "expected `aida-review:allow(<category>) -- <reason>`".to_string(),
             });
-            i += 1;
+            idx += 1;
             continue;
         };
         let Some((raw_cat, after_cat)) = rest.split_once(')') else {
@@ -4338,7 +4832,7 @@ pub fn parse_in_code_waivers(
                 raw_text: body.to_string(),
                 problem: "unclosed `(` in `aida-review:allow(...)`".to_string(),
             });
-            i += 1;
+            idx += 1;
             continue;
         };
         let category = match normalize_waiver_category(raw_cat) {
@@ -4350,7 +4844,7 @@ pub fn parse_in_code_waivers(
                     raw_text: body.to_string(),
                     problem,
                 });
-                i += 1;
+                idx += 1;
                 continue;
             }
         };
@@ -4363,44 +4857,40 @@ pub fn parse_in_code_waivers(
                 problem: "missing `-- <reason>`: every in-code waiver must explain why it is safe"
                     .to_string(),
             });
-            i += 1;
+            idx += 1;
             continue;
         };
         let mut reason = reason_first.trim().to_string();
 
-        // Collect optional indented continuation comment lines on pure comment blocks.
-        if is_pure {
-            let mut j = i + 1;
-            while j < lines.len() {
-                let Some((next_body, next_pure)) = extract_comment_payload(lines[j]) else {
-                    break;
-                };
-                if !next_pure || next_body.is_empty() || next_body.contains("aida-review:allow") {
+        // Collect optional indented continuation comment lines immediately following on pure comment lines.
+        if comment.is_pure_comment_line {
+            let mut prev_line = line_no;
+            let mut j = idx + 1;
+            while j < comments.len() {
+                let next = &comments[j];
+                if next.line != prev_line + 1
+                    || !next.is_pure_comment_line
+                    || next.body.is_empty()
+                    || next.body.contains("aida-review:allow")
+                {
                     break;
                 }
-                // Treat contiguous comment line as continuation only if it has extra indent after marker
-                // or starts with continuation prose.
-                let next_trimmed = lines[j].trim_start();
-                let raw_after_opener = next_trimmed
-                    .strip_prefix("///")
-                    .or_else(|| next_trimmed.strip_prefix("//!"))
-                    .or_else(|| next_trimmed.strip_prefix("//"))
-                    .or_else(|| next_trimmed.strip_prefix('#'))
-                    .or_else(|| next_trimmed.strip_prefix("--"))
-                    .unwrap_or("");
-                if raw_after_opener.starts_with("  ") || raw_after_opener.starts_with('\t') {
+                if next.raw_after_opener.starts_with("  ")
+                    || next.raw_after_opener.starts_with('\t')
+                {
                     if !reason.is_empty() {
                         reason.push(' ');
                     }
-                    reason.push_str(next_body);
+                    reason.push_str(&next.body);
+                    prev_line = next.line;
                     j += 1;
                 } else {
                     break;
                 }
             }
-            i = j;
+            idx = j;
         } else {
-            i += 1;
+            idx += 1;
         }
 
         if reason.trim().is_empty() {
@@ -4435,39 +4925,233 @@ fn normalized_waiver_key(category: &str, reason: &str) -> (String, String) {
     (category.to_ascii_lowercase(), norm_reason)
 }
 
+/// Compute a strict one-to-one mapping from 1-based target line numbers to
+/// unchanged 1-based base line numbers using common prefix/suffix trimming +
+/// bounded LCS alignment. Returns `None` if the edited middle exceeds the
+/// work budget (callers fail closed).
+// trace:STORY-3120 | ai:antigravity
+fn align_unchanged_lines_1to1(base: &str, target: &str) -> Option<BTreeMap<usize, usize>> {
+    const MAX_LCS_CELLS: usize = 2_000_000;
+    let b_lines: Vec<&str> = base.lines().collect();
+    let t_lines: Vec<&str> = target.lines().collect();
+    let b_len = b_lines.len();
+    let t_len = t_lines.len();
+
+    let mut map = BTreeMap::new();
+    let mut prefix = 0usize;
+    while prefix < b_len && prefix < t_len && b_lines[prefix] == t_lines[prefix] {
+        map.insert(prefix + 1, prefix + 1);
+        prefix += 1;
+    }
+    let mut suffix = 0usize;
+    while suffix < (b_len - prefix)
+        && suffix < (t_len - prefix)
+        && b_lines[b_len - 1 - suffix] == t_lines[t_len - 1 - suffix]
+    {
+        map.insert(t_len - suffix, b_len - suffix);
+        suffix += 1;
+    }
+
+    let b_mid = &b_lines[prefix..b_len - suffix];
+    let t_mid = &t_lines[prefix..t_len - suffix];
+    if b_mid.is_empty() || t_mid.is_empty() {
+        return Some(map);
+    }
+    let m = b_mid.len();
+    let n = t_mid.len();
+    if m.saturating_mul(n) > MAX_LCS_CELLS {
+        return None;
+    }
+    let cols = n + 1;
+    let mut dp = vec![0u32; (m + 1) * cols];
+    for i in (0..m).rev() {
+        for j in (0..n).rev() {
+            dp[i * cols + j] = if b_mid[i] == t_mid[j] {
+                dp[(i + 1) * cols + (j + 1)] + 1
+            } else {
+                dp[(i + 1) * cols + j].max(dp[i * cols + (j + 1)])
+            };
+        }
+    }
+    let (mut i, mut j) = (0usize, 0usize);
+    while i < m && j < n {
+        if b_mid[i] == t_mid[j] {
+            map.insert(prefix + j + 1, prefix + i + 1);
+            i += 1;
+            j += 1;
+        } else if dp[(i + 1) * cols + j] >= dp[i * cols + (j + 1)] {
+            i += 1;
+        } else {
+            j += 1;
+        }
+    }
+    Some(map)
+}
+
+/// Return the 1-based line number of the code site guarded by a waiver at `waiver_line`.
+/// For an inline waiver (`!is_pure_comment_line`), the guarded site is `waiver_line` itself;
+/// for a pure-comment waiver, it is the first non-comment, non-blank code line immediately
+/// following the contiguous pure-comment block (within 6 lines).
+// trace:STORY-3120 | ai:antigravity
+fn guarded_code_line_for_waiver(
+    lines: &[&str],
+    pure_comment_lines: &BTreeSet<usize>,
+    waiver_line: usize,
+) -> Option<usize> {
+    if waiver_line == 0 || waiver_line > lines.len() {
+        return None;
+    }
+    if !pure_comment_lines.contains(&waiver_line) {
+        return Some(waiver_line);
+    }
+    let mut cur = waiver_line + 1;
+    let mut steps = 0usize;
+    while cur <= lines.len() && steps < 6 {
+        if pure_comment_lines.contains(&cur) {
+            cur += 1;
+            steps += 1;
+            continue;
+        }
+        if lines[cur - 1].trim().is_empty() {
+            return None;
+        }
+        return Some(cur);
+    }
+    None
+}
+
+/// Parse all waivers in `target_content` and classify each against `base_content`
+/// using strict one-to-one unchanged source-site correspondence. A target waiver is
+/// established on base (`is_new_in_pr = Some(false)`) ONLY when:
+/// 1. Its waiver comment line maps 1-to-1 to an unchanged base line carrying an
+///    equivalent `(category, reason)` waiver (each base waiver may authorize at
+///    most one target waiver), AND
+/// 2. The code line guarded by the waiver ALSO maps 1-to-1 to the unchanged
+///    base code line guarded by that base waiver.
+// trace:STORY-3120 | ai:antigravity
+pub fn classify_waivers_against_base(
+    path: &str,
+    target_content: &str,
+    base_content: Option<&str>,
+) -> (Vec<InCodeWaiver>, Vec<MalformedWaiver>) {
+    let (mut target_waivers, malformed) = parse_in_code_waivers(path, target_content);
+    let Some(base) = base_content else {
+        return (target_waivers, malformed);
+    };
+    if target_waivers.is_empty() {
+        return (target_waivers, malformed);
+    }
+    let Some(line_map) = align_unchanged_lines_1to1(base, target_content) else {
+        // Alignment budget exceeded: fail closed (every waiver requires human audit).
+        for w in &mut target_waivers {
+            w.is_new_in_pr = Some(true);
+        }
+        return (target_waivers, malformed);
+    };
+
+    let (base_waivers, _) = parse_in_code_waivers(path, base);
+    let base_by_line: BTreeMap<usize, (String, String)> = base_waivers
+        .iter()
+        .map(|bw| (bw.line, normalized_waiver_key(&bw.category, &bw.reason)))
+        .collect();
+    let target_lines: Vec<&str> = target_content.lines().collect();
+    let base_lines: Vec<&str> = base.lines().collect();
+    let target_pure: BTreeSet<usize> = scan_lexical_comments(path, target_content)
+        .into_iter()
+        .filter(|c| c.is_pure_comment_line)
+        .map(|c| c.line)
+        .collect();
+    let base_pure: BTreeSet<usize> = scan_lexical_comments(path, base)
+        .into_iter()
+        .filter(|c| c.is_pure_comment_line)
+        .map(|c| c.line)
+        .collect();
+    let mut consumed_base_lines = BTreeSet::new();
+
+    for w in &mut target_waivers {
+        let on_base = (|| -> bool {
+            let Some(&b_line) = line_map.get(&w.line) else {
+                return false;
+            };
+            if consumed_base_lines.contains(&b_line) {
+                return false;
+            }
+            let Some(base_key) = base_by_line.get(&b_line) else {
+                return false;
+            };
+            if *base_key != normalized_waiver_key(&w.category, &w.reason) {
+                return false;
+            }
+            let Some(t_site) = guarded_code_line_for_waiver(&target_lines, &target_pure, w.line)
+            else {
+                return false;
+            };
+            let Some(b_site) = guarded_code_line_for_waiver(&base_lines, &base_pure, b_line) else {
+                return false;
+            };
+            if line_map.get(&t_site).copied() != Some(b_site) {
+                return false;
+            }
+            consumed_base_lines.insert(b_line);
+            true
+        })();
+        w.is_new_in_pr = Some(!on_base);
+    }
+    (target_waivers, malformed)
+}
+
 /// Check whether `finding` is covered by a valid `aida-review:allow(<category>) -- <reason>`
-/// comment on its anchored line or within the contiguous comment block (up to 4 lines)
-/// immediately preceding the anchored span.
+/// comment bound to its verified anchored span.
 ///
-/// If `base_content` is provided (from the trusted base revision), determines whether an
-/// equivalent waiver already existed on base (`on_trusted_base = true`) or was newly added
-/// in the change under review (`on_trusted_base = false`).
+/// Security invariants:
+/// - Unanchored findings (`resolved_span` absent or `anchor_status == "unanchored"`)
+///   NEVER receive waiver credit (no fallback to unverified runner `start_line`).
+/// - An inline waiver only binds a single-line finding on that exact line.
+/// - A pure-comment waiver immediately above `span.start_line` (up to 4 contiguous
+///   pure-comment lines) binds a single-line or contiguous multi-line finding span
+///   (`span.start_line..=span.end_line`) with no blank-line scope break inside the span.
+/// - When `base_content` is provided, `on_trusted_base = true` requires strict
+///   one-to-one unchanged source-site correspondence via [`classify_waivers_against_base`]
+///   AND every line of `span.start_line..=span.end_line` unchanged in the 1-to-1 base
+///   alignment.
 // trace:STORY-3120 | ai:antigravity
 pub fn match_finding_waiver(
     finding: &RawReviewFinding,
     target_content: &str,
     base_content: Option<&str>,
 ) -> Option<WaiverMatch> {
-    let start_line = finding
-        .resolved_span
-        .as_ref()
-        .map(|s| s.start_line)
-        .or(finding.start_line)?;
-    if start_line == 0 {
+    if finding.anchor_status.as_deref() == Some("unanchored") {
+        return None;
+    }
+    let span = finding.resolved_span.as_ref()?;
+    let start_line = span.start_line;
+    let end_line = span.end_line;
+    if start_line == 0 || end_line < start_line {
         return None;
     }
     let lines: Vec<&str> = target_content.lines().collect();
-    if start_line > lines.len() {
+    if end_line > lines.len() {
+        return None;
+    }
+    // Reject multi-line findings whose span crosses a blank-line scope boundary.
+    if end_line > start_line && (start_line..=end_line).any(|ln| lines[ln - 1].trim().is_empty()) {
         return None;
     }
     let target_cat = normalize_waiver_category(&finding.category).ok()?;
 
-    // Walk upwards across up to 4 contiguous pure-comment lines right above `start_line`.
+    let comments = scan_lexical_comments(&finding.path, target_content);
+    let pure_comment_lines: BTreeSet<usize> = comments
+        .iter()
+        .filter(|c| c.is_pure_comment_line)
+        .map(|c| c.line)
+        .collect();
+
+    // Walk upwards across up to 4 contiguous lexically-verified pure-comment lines above `start_line`.
     let mut window_start = start_line;
     let mut steps = 0usize;
     while window_start > 1 && steps < 4 {
-        let prev_line = lines[window_start - 2];
-        if matches!(extract_comment_payload(prev_line), Some((_, true))) {
+        let prev_line_no = window_start - 1;
+        if pure_comment_lines.contains(&prev_line_no) {
             window_start -= 1;
             steps += 1;
         } else {
@@ -4475,20 +5159,44 @@ pub fn match_finding_waiver(
         }
     }
 
-    let (waivers, _) = parse_in_code_waivers(&finding.path, target_content);
+    let (waivers, _) = classify_waivers_against_base(&finding.path, target_content, base_content);
     let matched = waivers.into_iter().rev().find(|w| {
-        w.line >= window_start
-            && w.line <= start_line
-            && w.category.eq_ignore_ascii_case(&target_cat)
+        if !w.category.eq_ignore_ascii_case(&target_cat) {
+            return false;
+        }
+        if w.line == start_line {
+            // Inline comment on `start_line` only binds a single-line finding.
+            !pure_comment_lines.contains(&w.line) && start_line == end_line
+        } else {
+            w.line >= window_start && w.line < start_line && pure_comment_lines.contains(&w.line)
+        }
     })?;
 
-    let on_trusted_base = base_content.is_some_and(|base| {
-        let (base_waivers, _) = parse_in_code_waivers(&finding.path, base);
-        let key = normalized_waiver_key(&matched.category, &matched.reason);
-        base_waivers
-            .iter()
-            .any(|bw| normalized_waiver_key(&bw.category, &bw.reason) == key)
-    });
+    let mut on_trusted_base = matched.is_new_in_pr == Some(false);
+    if on_trusted_base {
+        if let Some(base) = base_content {
+            // Every line of the whole finding span must also be unchanged in the 1-to-1 alignment.
+            let span_unchanged =
+                align_unchanged_lines_1to1(base, target_content).is_some_and(|line_map| {
+                    let mut prev_b: Option<usize> = None;
+                    for t_ln in start_line..=end_line {
+                        let Some(&b_ln) = line_map.get(&t_ln) else {
+                            return false;
+                        };
+                        if let Some(pb) = prev_b {
+                            if b_ln != pb + 1 {
+                                return false;
+                            }
+                        }
+                        prev_b = Some(b_ln);
+                    }
+                    true
+                });
+            if !span_unchanged {
+                on_trusted_base = false;
+            }
+        }
+    }
 
     let mut waiver = matched;
     waiver.is_new_in_pr = base_content.map(|_| !on_trusted_base);
@@ -6745,5 +7453,136 @@ pub fn inline_ok(x: u64) -> u64 {
         // Markdown audit report includes category counts, register table, and malformed section.
         let md = render_waivers_report_markdown(&valid, &malformed, "HEAD", Some("main"));
         assert!(md.contains("`bug`: 2") && md.contains("Malformed Waiver Markers"));
+
+        // Security regression 1: duplicating an existing base waiver beside a second High
+        // finding must NOT inherit trusted-base status (strict 1-to-1 unchanged site check).
+        let base_one = "\
+// aida-review:allow(security) -- bounded by caller
+pub fn safe_a() {}
+
+pub fn risky_b() {}
+";
+        let head_dup = "\
+// aida-review:allow(security) -- bounded by caller
+pub fn safe_a() {}
+
+// aida-review:allow(security) -- bounded by caller
+pub fn risky_b() {}
+";
+        let (classified, _) =
+            classify_waivers_against_base("src/auth.rs", head_dup, Some(base_one));
+        assert_eq!(classified.len(), 2);
+        assert_eq!(classified[0].is_new_in_pr, Some(false));
+        assert_eq!(classified[1].is_new_in_pr, Some(true));
+        let dup_finding = RawReviewFinding {
+            path: "src/auth.rs".into(),
+            severity: "high".into(),
+            category: "security".into(),
+            message: "Unsafe action".into(),
+            existing_code: Some("pub fn risky_b() {}".into()),
+            suggestion_code: None,
+            start_line: Some(5),
+            end_line: Some(5),
+            resolved_span: Some(AnchoredSpan {
+                start_line: 5,
+                end_line: 5,
+                match_kind: "exact".into(),
+            }),
+            anchor_status: Some("exact".into()),
+        };
+        let dup_match = match_finding_waiver(&dup_finding, head_dup, Some(base_one)).unwrap();
+        assert!(
+            !dup_match.on_trusted_base,
+            "duplicated waiver on new site must never get trusted-base exemption"
+        );
+        // Shifting an unchanged base waiver down by inserted lines above STILL stays trusted.
+        let head_shifted = format!("// header line 1\n// header line 2\n{base_one}");
+        let shifted_finding = RawReviewFinding {
+            start_line: Some(4),
+            end_line: Some(4),
+            resolved_span: Some(AnchoredSpan {
+                start_line: 4,
+                end_line: 4,
+                match_kind: "exact".into(),
+            }),
+            ..dup_finding.clone()
+        };
+        let shifted_match =
+            match_finding_waiver(&shifted_finding, &head_shifted, Some(base_one)).unwrap();
+        assert!(shifted_match.on_trusted_base);
+        // Editing the guarded code beneath an old base waiver revokes trusted-base status.
+        let head_edited_site = "\
+// aida-review:allow(security) -- bounded by caller
+pub fn safe_a_mutated() {}
+";
+        let edited_finding = RawReviewFinding {
+            start_line: Some(2),
+            end_line: Some(2),
+            resolved_span: Some(AnchoredSpan {
+                start_line: 2,
+                end_line: 2,
+                match_kind: "exact".into(),
+            }),
+            ..dup_finding.clone()
+        };
+        let edited_match =
+            match_finding_waiver(&edited_finding, head_edited_site, Some(base_one)).unwrap();
+        assert!(
+            !edited_match.on_trusted_base,
+            "modified guarded code line must not inherit base waiver"
+        );
+
+        // Security regression 2: comment delimiters inside Rust strings / raw strings /
+        // Python triple-quoted strings / unsupported extensions never parse as waivers.
+        let string_fake_rs = r###"
+const EXAMPLE: &str = "// aida-review:allow(security) -- fake inside double string";
+const RAW_EXAMPLE: &str = r#"
+// aida-review:allow(security) -- fake inside raw string
+"#;
+pub fn real_code() {}
+"###;
+        let (fake_valid, fake_mal) = parse_in_code_waivers("src/strings.rs", string_fake_rs);
+        assert!(
+            fake_valid.is_empty() && fake_mal.is_empty(),
+            "string literals must not parse as waivers: valid={fake_valid:?} mal={fake_mal:?}"
+        );
+        let string_fake_py = "\"\"\"\n# aida-review:allow(security) -- docstring example\n\"\"\"\ndef real_fn():\n    pass\n";
+        let (py_valid, py_mal) = parse_in_code_waivers("app.py", string_fake_py);
+        assert!(py_valid.is_empty() && py_mal.is_empty());
+        let (unk_valid, unk_mal) = parse_in_code_waivers(
+            "notes.unknownext",
+            "// aida-review:allow(security) -- unknown syntax must fail closed\n",
+        );
+        assert!(unk_valid.is_empty() && unk_mal.is_empty());
+
+        // Security regression 3: unanchored findings (resolved_span = None) NEVER match a
+        // waiver, and multi-line findings require whole-span coverage & unchanged lines.
+        let mut unanchored = finding.clone();
+        unanchored.resolved_span = None;
+        unanchored.anchor_status = Some("unanchored".into());
+        assert!(
+            match_finding_waiver(&unanchored, src, Some(src)).is_none(),
+            "unanchored finding must never receive waiver credit"
+        );
+        let inline_multiline = RawReviewFinding {
+            path: "src/billing.rs".into(),
+            severity: "high".into(),
+            category: "bug".into(),
+            message: "Multi-line defect".into(),
+            existing_code: None,
+            suggestion_code: None,
+            start_line: Some(14),
+            end_line: Some(15),
+            resolved_span: Some(AnchoredSpan {
+                start_line: 14,
+                end_line: 15,
+                match_kind: "exact".into(),
+            }),
+            anchor_status: Some("exact".into()),
+        };
+        assert!(
+            match_finding_waiver(&inline_multiline, src, Some(src)).is_none(),
+            "single-line inline waiver must not bind a multi-line finding"
+        );
     }
 }
