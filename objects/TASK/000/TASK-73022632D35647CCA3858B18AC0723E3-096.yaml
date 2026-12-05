@@ -3,12 +3,12 @@ spec_id: TASK-73022632d35647cca3858b18ac0723e3-096
 agreed_id: TASK-4002
 title: TOON next commands differ from the first-run Added ID
 description: 'A fresh Git project with no remotes at bd4d9763c9 emits a node-local ID with uppercase hex in Added:. TOON add and TOON show emit lowercase hex in both draft next commands, while human show repeats Added: verbatim. requirements_cli.rs:3948 renders the stored ID for add and :7244 passes display_id for show. TASK-3694 is test-only, so the exact-match regression exposes the mismatch without addressing the output contract. Decide whether to authorize changing TOON ID rendering or revise the test contract to compare ID identity for machine output.'
-status: Approved
+status: InProgress
 priority: Medium
-owner: dirtlab
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T06:57:12.936301150Z
-modified_at: 2026-12-05T05:24:23.135226137Z
+modified_at: 2026-12-05T07:30:23.336471633Z
 req_type: Task
 tags:
 - from-advisor:TASK-3694
@@ -40,6 +40,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a2451c-77e8-78e2-9fab-a378d8c64f27
+  author: aida-session-start
+  timestamp: 2026-12-05T07:30:23.336469308Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
