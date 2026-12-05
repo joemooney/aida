@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-05T13:42:29.488925851Z
+modified_at: 2026-12-05T13:43:00.773205827Z
 req_type: Task
 relationships:
 - rel_type:
@@ -392,6 +392,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for TASK-4017 (TASK-b6b1278890774ef993d2ebc327862470-1983). Reviewed the full landing diff at tree 8147a87aa753eddc409d829463374bfc17bf12ca against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b and verified it matches the reconstructed Git diff. The attested head is 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da.. It was punted on: design-fork: Finding 5 confirmed. Published r4 commit 9fcc58f4ad32 changed 227 lines against the 120-line cap. The current merge-base diff at d1c9dc9c0b0 is 340 lines against 280. The staged timestamp and single-trip two-rotation test are already present, but findings 1–4 remain open: later trips can be lost, old writers or store reconciliation can drop pending mail, an orphan sidecar can retain the previous holder, and same-timestamp trips can be skipped. The binding final-round ruling sends this blocker and size miss to Joe. Findings 6–7 remain deferred.. Triage reason: PR-5055 at d1c9dc9c0b079dccbd12e0720bded16208eb1f30 conflicts with the protected base; resolve the conflict before review'
   created_at: 2026-12-05T13:42:29.488924192Z
   modified_at: 2026-12-05T13:42:29.488924192Z
+- id: 01a24671-9cfd-7982-af5a-84e8496b8628
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4017):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9fcc58f4ad32
+    Recorded: 2026-12-01T22:49:32.342150494+00:00
+    Findings:
+    1. TASK-4017 AC1 — one failed trip leaves subsequent matching trips without a durable retry record. maintenance_schedule.rs:1360–1363 skips the entire scan while an existing pending send fails, and :1397–1417 breaks after staging only the first failed trip. If trip A is pending while trip B is already visible to the tick, two event rotations can remove B before A recovers. The retry then sends A and advances to A's timestamp, with no source left for B or its other recipients. Persist each observed matching trip independently of the preceding trip's delivery result, and cover two trips and two rotations in the production tick.
+    2. TASK-4017 AC1 — a normal store operation can erase the only retry envelope. schedule_ledger.rs:156–159 and :288–295 store pending_mail in the same typed YAML file that older binaries rewrite on schedule done. The prior JobLedger ignores the added field and drops it on save. Independently, git_ops.rs:3196–3214 resolves a store conflict by taking one entire ledger using run and due timestamps, with no merge for pending mail. A competing acknowledgement can therefore discard a failed trip's staged body after the source event rotates. Retain pending state across old-writer round trips and store reconciliation, and cover both paths.
+    3. TASK-4017 AC1/AC2 — a partial publication can silently deliver to the wrong seat holder. mailbox.rs:1273–1276 publishes the sidecar first. If the scheduler stops immediately after publishing a sidecar owned by holder A, then the seat changes to holder B before the retry, maintenance_schedule.rs:1597–1622 accepts A's parseable sidecar solely by message ID and publishes the previously absent message under A's ownership. Holder B's logical inbox has no owned delivery and the cursor still moves. Reconcile message and sidecar publication as a unit and cover a failure between the two writes followed by a holder change.
+    4. TASK-4017 AC1/AC2 — same-timestamp trips can be skipped on retry. maintenance_schedule.rs:1389–1395 scans by timestamp, and :1446–1453 persists the last successful timestamp even if a later item at that timestamp failed. If staging the later trip fails, there is no pending entry to rescue it, and the next scan skips it with ev.ts <= cursor. The same loss occurs for a third trip at the staged timestamp when a retried second trip advances the cursor at :1365. Track progress through all matching events at the cursor boundary, using a stable event identity or the complete timestamp group.
+    5. TASK-4017 scope — the landed diff is 368 changed lines (315 insertions and 53 deletions), and the published r4 commit changes 227 lines (177 insertions and 50 deletions). The current r4 advisor ruling caps these at 280 and 120 respectively and directs misses to Joe. The head claims completion. Reconcile the binding size miss with Joe or bring the implementation within the authorized scope.
+    6. Deferred follow-up — a recovered mail-only tick loses the routed failure detail used by schedule due. maintenance_schedule.rs:1360–1369 advances over the recovered event and adds a generic trigger, but :1446–1459 only refreshes due_failure for newly scanned events. After rotation the route can be marked due without its trip pointer, or can retain a previous trip's evidence. Restore the due item's evidence and job-bound trigger for recovered trips.
+    7. Deferred follow-up — the writer inventory drops the sidecar write routes from CLI mailbox send, CLI statusline, and MCP send_message even though these entry points still write sidecars through mailbox.rs:1224 and :1274. The scheduler operation also needs its new publication edge represented. Preserve the real reachable sidecar sinks in scripts/store-writers.toml with a traceable publisher seam.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T13:43:00.605234580Z
+  modified_at: 2026-12-05T13:43:00.605234580Z
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
