@@ -16,8 +16,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:31:51.797399923Z
-modified_at: 2026-12-05T06:36:57.637536122Z
+modified_at: 2026-12-05T08:10:59.172817400Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:da94ac9c
+- deferred-comment:finding-hash:f30c3f15
 relationships:
 - rel_type: Child
   target_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
@@ -80,6 +83,30 @@ comments:
   created_at: 2026-12-05T05:57:05.078323383Z
   modified_at: 2026-12-05T05:57:05.078323383Z
   session_id: 01a244a9a9aa
+- id: 01a24540-dfb3-7cd3-8b4c-31b5e84a88ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:da94ac9c
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2094
+    Reviewed sha: b399abaa0ee1ed37b08a37f478ebc323e26ed3ca
+
+    The launch's untraced list names canonical TASK-b6b1278890774ef993d2ebc327862470-2094.AC1 and .AC2. Both now have behavioral tests, but the new anchors at lines 1524 and 1553 use TASK-HOME-2094. The scanner compares the prefix at lines 1161–1165, so HOME and the canonical node prefix differ and these tests still do not attach to the reported ACs. Use the canonical ID in both trace comments.
+  created_at: 2026-12-05T08:10:09.203794172Z
+  modified_at: 2026-12-05T08:10:09.203794172Z
+  session_id: 01a24537f0b3
+- id: 01a24541-a2e4-71b1-a134-57053103e7a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f30c3f15
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2094
+    Reviewed sha: b399abaa0ee1ed37b08a37f478ebc323e26ed3ca
+
+    The code range filter can absorb a following prose-led list into Acceptance. For `## Acceptance\n- [ ] Real\n```text\nsample\n```\nExamples for operators:\n- [ ] Outside`, the pinned base's backtick stop returns only Real. At lines 348–366 the PR skips the fence without a separator, leaves saw_blank false, ignores unindented prose and returns Real plus Outside. Preserve the prose boundary after a skipped block while allowing a real criterion directly after the fence.
+  created_at: 2026-12-05T08:10:59.172813114Z
+  modified_at: 2026-12-05T08:10:59.172813114Z
+  session_id: 01a24537f0b3
 history:
 - id: 01a2447b-939f-7760-a1f9-cf3e3add319d
   author: joe
