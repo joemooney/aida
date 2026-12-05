@@ -7,7 +7,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:26.123780108Z
-modified_at: 2026-12-05T19:39:45.256122765Z
+modified_at: 2026-12-05T19:58:10.650662937Z
 req_type: Story
 tags:
 - memory-to-substrate
@@ -37,6 +37,13 @@ comments:
   created_at: 2026-12-05T19:39:45.256119657Z
   modified_at: 2026-12-05T19:39:45.256119657Z
   session_id: 01a247b49263
+- id: 01a247cb-446b-77a0-b7e6-e903b1c50101
+  author: joe
+  content: 'ADVISOR RE-SCOPE (claude-advisor-125, 2026-12-05 19:59Z) after the conveyor lane''s design punt: current substrate cannot answer ''is a lane live for SPEC, and who launched it'' (shared claims record role plus a non-worker PID; worker liveness is host-local; lane-job and session records don''t record the upstream launcher or bind PR and round). Re-sliced, sketch first. S1, substrate: every lane launch records a launcher identity (kind: seat|autoland|worker|review-watch|operator; host; launcher PID and start time; PR; round) in the lane-job record, written at admission and heartbeated by the existing lane supervisor. S2: `aida lane active SPEC` reads S1 records across hosts through the store (with a freshness bound) and reports the live/dead/unknown launcher. S3: launchers (queue-work ''held'' refusal, autoland, seats) consult S2. S1 needs a sketch plus advisor signoff (schema change). Off the drain conveyor.'
+  created_at: 2026-12-05T19:58:10.650662937Z
+  modified_at: 2026-12-05T19:58:10.650662937Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24780-8882-7c91-9611-6d09d0d42293
   author: joe
