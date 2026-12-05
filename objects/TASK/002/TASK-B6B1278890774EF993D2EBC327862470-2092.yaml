@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:25:49.302505684Z
-modified_at: 2026-12-05T13:54:19.877392771Z
+modified_at: 2026-12-05T20:23:21.346000038Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2fe20015
@@ -358,6 +358,18 @@ comments:
   modified_at: 2026-12-05T13:54:19.877388898Z
   session_id: 01a24675830a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a247e0-2467-7d50-a2a9-848fbad07a12
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD ad6547fb7c96c54e3c09bdf877aad9502d29cd41 and the host-staged merge with 61556433ad199ba0eeaafcc64118e01ae8622ff7 for PR #5156. The sole working-tree edit resolves events-follow.json. Its 39 distinct names match EventKind::known_names() in order, and dropping either parent's additive event reproduces the other parent's fixture exactly. The completion authority code and tests match the PR parent.
+
+    The agent-profile library build, formatting, and all 48 FAST checks passed. The first parallel event/contract run passed 35 tests and failed emit_interactive_lifecycle_fans_out_per_spec_and_never_drops. A sibling test toggles process-wide AIDA_EVENTS_DISABLE, which can suppress those writes. The serial rerun passed all 36 tests, including the monitor-contract test and the previous failure. The parallel-test interference remains outside this merge repair.
+  created_at: 2026-12-05T20:23:21.346000038Z
+  modified_at: 2026-12-05T20:23:21.346000038Z
+  session_id: 01a247ce880b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24474-fbc3-76f3-8333-23aa3dff4206
   author: joe
