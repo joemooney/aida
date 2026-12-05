@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3701",
+  "publishes": [
+    {
+      "at": "2026-12-05T18:17:19.046231353Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T08:46:22.206933384Z",
+      "spec": "TASK-3701",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "24 changes are open and the limit is 10; TASK-3701 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T18:17:18.906064030Z",
+      "spec": "TASK-3701",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "ed8020d27fa7fe5f72f96073b4f95e77ee5029e8",
+        "pr": 5183,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
