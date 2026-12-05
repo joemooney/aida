@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-05T01:08:20.882878838Z
+modified_at: 2026-12-05T01:13:31.541216687Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -229,6 +229,12 @@ comments:
   modified_at: 2026-12-04T22:33:48.107913770Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a243c3-7095-7553-866a-3f56eed2060c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2814-s1-release-disallowed-leases` at head `5fab1aa7cf585578cf9e3c79bd6507489516757d`.'
+  created_at: 2026-12-05T01:13:31.541212971Z
+  modified_at: 2026-12-05T01:13:31.541212971Z
+  session_id: 01a243bcb6b2
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
   author: joe
