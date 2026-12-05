@@ -1,5 +1,6 @@
 id: 01a24826-6e42-72e0-9d26-10cf0ab7f222
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2107
+agreed_id: TASK-4282
 title: '#4870 extras E1: large-prompt stderr cap and cross-batch route/compose context'
 description: 'Source commit 3be45df3b6f (~106 lines). AC1: STDERR_CAP is raised for large Codex prompts so a reviewer''s diagnostic isn''t truncated (test). AC2: cross-batch route and compose context is carried into each batch prompt (test). Salvage: origin salvage/task-3972-4870-de92bfae. Port the commit onto a FRESH branch from main, adapting to current main; ≤250 changed lines (split further and note the split if the port exceeds 250). Tests with fake vendor runners only (no network). Keep changes inside the review modules. User-facing help/docs updated if behaviour is visible.'
 status: Draft
@@ -21,6 +22,10 @@ history:
   timestamp: 2026-12-05T21:43:01.115191475Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a2487c-aa37-7c60-9c98-3d65702f388d
+  author: joe
+  timestamp: 2026-12-05T23:14:19.319021623Z
   changes: []
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514

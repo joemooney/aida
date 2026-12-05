@@ -1,5 +1,6 @@
 id: 01a24857-6964-7153-a2f1-524d50c35de9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-903
+agreed_id: STORY-3523
 title: 'Review adoption surface behind its own boundary: aida-review module/crate, narrow core interface, CI path filter, own promotion lane (sketch first)'
 description: 'Joe 2026-12-05: ''aida review'' is the first big use case for adoption, and it must be able to improve and evolve without impacting core AIDA too much. Advisor: architecture change, so a sketch on this spec and advisor signoff come BEFORE code. Goal: review work (today ~21.5k lines in the #5192/#5196/#5201 stack) lands in small, frequent, safely reviewed increments without touching core or running the full core CI each time. The volume win comes from the path filter, NOT from relaxing review. Sketch must cover: (1) the boundary: an `aida-review` crate or a module with a narrow core interface (diff source, trusted rules read at the base, SARIF/report out, vendor runner), and what moves vs stays in aida-core review_engine; (2) the dependency direction (core never depends on review), plus a ratchet that enforces it; (3) a CI path filter: review-only PRs run a review tier (review crate tests, contracts touching the interface, fmt, guards), and any change to the interface or core runs the full tier; (4) its own promotion lane / train track so review PRs don''t queue behind core promotions; (5) a migration plan in small slices; (6) trust boundaries preserved (trusted-base reads, confinement, reviewer independence). AC1: a sketch is posted on this spec and signed off by the advisor. AC2: slices filed from the sketch, each ≤250 lines.'
 status: Draft
@@ -11,6 +12,11 @@ modified_at: 2026-12-05T22:33:37.892444591Z
 req_type: Story
 tags:
 - review-adoption
+history:
+- id: 01a2487c-a84e-7101-8441-6127069bc003
+  author: joe
+  timestamp: 2026-12-05T23:14:18.830630006Z
+  changes: []
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
   branch: main

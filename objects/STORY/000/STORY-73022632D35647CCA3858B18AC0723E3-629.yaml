@@ -1,5 +1,6 @@
 id: 01a24875-d8f9-7522-b657-7082b2d6a206
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-629
+agreed_id: STORY-3515
 title: 'Review PR-5195: [AI:codex] fix(ship): resolve short HOME trailers in seat publication (BUG-2827)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a247a8`) for branch `bug-2827-s1`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24876-2959-7da0-9d7b-02f813f6e3bf
   author: dirtlab
   timestamp: 2026-12-05T23:07:13.113188275Z
+  changes: []
+- id: 01a2487c-a718-7703-b655-9dc503f60b0f
+  author: joe
+  timestamp: 2026-12-05T23:14:18.520094775Z
   changes: []
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255

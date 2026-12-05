@@ -1,5 +1,6 @@
 id: 01a247d4-ad67-7c52-a682-8727b2b6b701
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-621
+agreed_id: STORY-3522
 title: 'Review PR-5193: [AI:codex] fix(seats): reap redundant private clones at pickup (BUG-2831)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a247ad`) for branch `bug-2831-reap-redundant-seats`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T20:11:00.392912181Z
   session_id: 01a247ad2dda
+  changes: []
+- id: 01a2487c-a84d-7910-bf7f-f03d8c391128
+  author: joe
+  timestamp: 2026-12-05T23:14:18.829169635Z
   changes: []
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7

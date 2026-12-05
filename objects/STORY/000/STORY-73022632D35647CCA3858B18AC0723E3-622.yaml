@@ -1,5 +1,6 @@
 id: 01a247e2-73c6-7140-b649-b0bd3a05a68b
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-622
+agreed_id: STORY-3513
 title: 'Review PR-5194: [AI:codex] fix(review): resolve previous heads from ledger history (TASK-4021)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a247b8`) for branch `task-4021-s1`.
@@ -60,6 +61,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2487c-a6ce-72f3-a1fc-f4c3f5085ea7
+  author: joe
+  timestamp: 2026-12-05T23:14:18.446629789Z
+  changes: []
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
   branch: main

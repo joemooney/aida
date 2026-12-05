@@ -1,5 +1,6 @@
 id: 01a24815-451d-7802-89ae-031413c893aa
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-624
+agreed_id: STORY-3519
 title: 'Review PR-5199: [AI:codex] fix(train): skip obsolete train riders (Refs BUG-2834)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a247f2`) for branch `bug-2834-s1`.
@@ -35,6 +36,10 @@ history:
 - id: 01a2481a-a106-7e01-b603-25c332144681
   author: dirtlab
   timestamp: 2026-12-05T21:27:14.438155808Z
+  changes: []
+- id: 01a2487c-a7be-70d0-bb5f-462e2a25fba5
+  author: joe
+  timestamp: 2026-12-05T23:14:18.686887688Z
   changes: []
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514

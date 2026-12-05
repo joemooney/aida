@@ -1,5 +1,6 @@
 id: 01a2482e-e11c-7963-a1dc-107d6416ad73
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2109
+agreed_id: TASK-4287
 title: '#4870 extras E6: pathological patch-window cap and an explicit challenger fail-open rule'
 description: 'Source commit 6eed28d18d6 (~210 lines). AC1: pathological patch windows are capped and the cap is reported. AC2: the challenger fail-open rule is explicit, documented and tested. Salvage: origin salvage/task-3972-4870-de92bfae. Port the commit onto a FRESH branch from main, adapting to current main; ≤250 changed lines (split further and note the split if the port exceeds 250). Tests with fake vendor runners only (no network). Keep changes inside the review modules. User-facing help/docs updated if behaviour is visible.'
 status: Draft
@@ -21,6 +22,10 @@ history:
   timestamp: 2026-12-05T21:53:05.565817235Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a2487c-aa67-7f02-b615-5b2f7f3bb24d
+  author: joe
+  timestamp: 2026-12-05T23:14:19.367964737Z
   changes: []
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514

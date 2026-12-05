@@ -1,5 +1,6 @@
 id: 01a247ff-23ff-7882-9068-95e7161db068
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-902
+agreed_id: STORY-3521
 title: 'Review-prepare quality extras salvaged from #4870: land as small reviewed slices'
 description: 'Advisor ruling 2026-12-05 on #4870 (TASK-3972): the PR grew from an accepted 237-line review-runner change to +3794/-101, with about 3,000 lines of review-prepare quality work by the agy implementer. That work is salvaged on origin salvage/task-3972-4870-de92bfae (de92bfae631) and lands here as small slices (≤250 each, split further if needed), each citing its salvage commit. Joe: aida review is the first adoption use case, so these are top priority. Children carry the per-commit scope and the review findings that bind them (9b77309d trusted-base guidance, fe3f4f82 pass-0 cost, 050bca8d challenger error).'
 status: Draft
@@ -83,6 +84,10 @@ history:
   timestamp: 2026-12-05T22:03:20.374012298Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a2487c-a80f-73f1-88f6-d2ecd1c1ebaf
+  author: joe
+  timestamp: 2026-12-05T23:14:18.767108311Z
   changes: []
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7

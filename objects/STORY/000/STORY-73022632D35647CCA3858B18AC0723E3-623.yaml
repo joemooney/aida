@@ -1,5 +1,6 @@
 id: 01a24813-bfd4-7802-a725-69b6c2bacddf
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-623
+agreed_id: STORY-3518
 title: 'Review PR-5198: [AI:codex] feat(review): add advisory pre-PR review (TASK-4279)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a247e7`) for branch `task-home-2100-pre-pr-review-s1`.
@@ -60,6 +61,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a2487c-a7a0-7950-b151-7489452b9e58
+  author: joe
+  timestamp: 2026-12-05T23:14:18.656826417Z
+  changes: []
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
   branch: main

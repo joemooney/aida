@@ -1,5 +1,6 @@
 id: 01a2483f-7561-7fb0-9651-4558f804c7d8
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-626
+agreed_id: STORY-3520
 title: 'Review PR-5203: [AI:codex] feat(ship): publish ordered patch series (TASK-4280)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2481f`) for branch `task-home-2099-patch-series-publish`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24844-8c8f-7ff2-ad90-9227280d2b32
   author: dirtlab
   timestamp: 2026-12-05T22:13:01.711797679Z
+  changes: []
+- id: 01a2487c-a7c1-7111-aad0-a9f82b44deba
+  author: joe
+  timestamp: 2026-12-05T23:14:18.689038383Z
   changes: []
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514

@@ -1,5 +1,6 @@
 id: 01a2486a-4905-70a0-9385-e98087d159d1
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-628
+agreed_id: STORY-3517
 title: 'Review PR-5206: [AI:codex] fix(release): bound release PR summaries and exempt generated history (BUG-2809)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24837`) for branch `bug-2809-s1`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T22:54:33.489248224Z
   session_id: 01a24837ad25
+  changes: []
+- id: 01a2487c-a78d-7de2-97fd-f930798fc847
+  author: joe
+  timestamp: 2026-12-05T23:14:18.637087193Z
   changes: []
 filed_at:
   code_sha: 2a866b9906d5207d2c3cc9a455565c6d79e8c2bb
