@@ -7465,7 +7465,7 @@ pub(crate) fn review_risk_pr_base(
         }
         // A single best common ancestor proves both ancestry and uniqueness,
         // even when the optional forge cross-check cannot be retrieved.
-        let merge_base = local.fetched_merge_base(base, head)?;
+        let merge_base = local.fetched_merge_base(url, base, head)?;
         let mut cmd = command();
         cmd.args([
             "api",
@@ -7475,7 +7475,16 @@ pub(crate) fn review_risk_pr_base(
             "--jq",
             ".merge_base_commit.sha",
         ]);
-        if let Ok(Some(out)) = crate::forge_lookup_output(cmd) {
+        // Leave time in the verdict budget for the local diff and final fingerprint.
+        use std::time::{Duration, Instant};
+        let compare_end = crate::forge_lookup::forge_lookup_deadline()?
+            .checked_sub(Duration::from_secs(2))?
+            .min(Instant::now() + Duration::from_millis(500));
+        if let Ok(Some(out)) =
+            crate::forge_lookup::with_forge_lookup_deadline_at(Some(compare_end), || {
+                crate::forge_lookup_output(cmd)
+            })
+        {
             if out.status.success() {
                 let sha = std::str::from_utf8(&out.stdout).ok()?.trim();
                 return merge_base.eq_ignore_ascii_case(sha).then_some(merge_base);

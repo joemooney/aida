@@ -3137,18 +3137,26 @@ fn task_3874_review_risk_fetches_configured_origin() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    check_advanced_review_target(false);
+    check_advanced_review_target(false, false);
 }
 
 #[test]
-fn task_3874_review_risk_recovers_when_compare_fails() {
+fn task_3874_review_risk_recovers_when_compare_stalls() {
     if crate::test_env::run_path_isolated_test() {
         return;
     }
-    check_advanced_review_target(true);
+    check_advanced_review_target(true, false);
 }
 
-fn check_advanced_review_target(compare_fails: bool) {
+#[test]
+fn task_3874_review_risk_uses_gitdir_scoped_https_helper() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    check_advanced_review_target(false, true);
+}
+
+fn check_advanced_review_target(stall_compare: bool, https: bool) {
     let (_tmp, root) = root();
     let remote = root.join("remote");
     let checkout = root.join("checkout");
@@ -3165,7 +3173,11 @@ fn check_advanced_review_target(compare_fails: bool) {
     let head = crate::test_git::commit_fixture(&checkout);
     let base = crate::test_git::commit_fixture(&remote);
     assert!(crate::gate::review_carryover::resolve_commit(&checkout, &base).is_none());
-    let url = "git@github.com:test/project";
+    let url = if https {
+        "https://github.com/test/project"
+    } else {
+        "git@github.com:test/project"
+    };
     git(&checkout, &["remote", "set-url", "origin", url]);
     let ssh = root.join("fixture-ssh");
     let global = root.join("gitconfig");
@@ -3179,24 +3191,48 @@ fn check_advanced_review_target(compare_fails: bool) {
     let mut env = crate::test_env::EnvVarsGuard::apply(&[]);
     env.set_key("GIT_CONFIG_GLOBAL", &global);
     env.set_key("AIDA_TEST_GH_BINARY", &gh);
+    if https {
+        std::fs::write(
+            &global,
+            format!(
+                "[includeIf \"gitdir:{}/.git\"]\npath = scoped.gitconfig\n",
+                checkout.canonicalize().unwrap().display()
+            ),
+        )
+        .unwrap();
+        std::fs::write(root.join("scoped.gitconfig"),
+            "[credential \"https://github.com/test/project\"]\nuseHttpPath = true\nhelper = \"!f() { test \\\"$1\\\" = get && printf 'username=fixture\\\\npassword=secret\\\\n'; }; f\"\n"
+        ).unwrap();
+        crate::test_exec::write_executable(&root.join("git-remote-https"), format!(
+            "#!/bin/sh\nset -e\n[ \"$2\" = '{url}' ]\nprintf 'url=%s\\n\\n' \"$2\" | git credential fill | /bin/grep -qx password=secret\nexec git remote-ext \"$1\" '/usr/bin/env -u GIT_DIR -u GIT_COMMON_DIR /usr/bin/git-upload-pack {}'\n",
+            remote.display()
+        ));
+        env.set_key("GIT_EXEC_PATH", &root);
+    }
     let check = |head: &str, base: &str, candidate: &str, tier: &str| {
-        let candidate = if compare_fails { "" } else { candidate };
+        let compare = if stall_compare {
+            "exec /bin/sleep 25"
+        } else {
+            "echo $candidate"
+        };
         crate::test_exec::write_executable(&gh, format!(
-            "#!/bin/sh\ncase \"$*\" in\n'pr view 7 --repo github.com/test/project --json headRefOid,baseRefOid') echo '{{\"headRefOid\":\"{head}\",\"baseRefOid\":\"{base}\"}}';;\n'api --hostname github.com repos/test/project/compare/{base}...{head}?per_page=1 --jq .merge_base_commit.sha') touch '{}'; [ -n '{candidate}' ] || {{ echo HTTP 429 >&2; exit 1; }}; echo {candidate};;\n*) exit 1;;\nesac\n",
+            "#!/bin/sh\ncase \"$*\" in\n'pr view 7 --repo github.com/test/project --json headRefOid,baseRefOid') echo '{{\"headRefOid\":\"{head}\",\"baseRefOid\":\"{base}\"}}';;\n'api --hostname github.com repos/test/project/compare/{base}...{head}?per_page=1 --jq .merge_base_commit.sha') touch '{}'; candidate='{candidate}'; {compare};;\n*) exit 1;;\nesac\n",
             compare_marker.display()
         ));
         let mut rec = record("approved", &ts(0), None);
         rec.insert("reviewed_sha".into(), head.into());
-        let risk = event::verdict_event(&checkout, ChangeKey::pr(7), &rec, None)
-            .risk
-            .unwrap();
+        let verdict = event::verdict_event(&checkout, ChangeKey::pr(7), &rec, None);
+        let risk = verdict.risk.unwrap();
         assert_eq!(risk["base"], base);
         assert_eq!(risk["tier"], tier, "{risk}");
+        if tier == "FASTTRACK" {
+            assert!(verdict.patch_id.is_some());
+        }
     };
     check(&head, &stale, &fork, "STRICT");
     check(&head, &base, &fork, "FASTTRACK");
     assert!(compare_marker.exists());
-    if !compare_fails {
+    if !stall_compare {
         check(&head, &base, &base, "STRICT");
         check(&head, &base, &head, "STRICT");
     }

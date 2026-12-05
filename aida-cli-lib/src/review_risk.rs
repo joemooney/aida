@@ -106,7 +106,7 @@ impl LocalRepo {
     }
 
     // trace:TASK-3874 | ai:codex
-    pub(crate) fn fetched_merge_base(&self, base: &str, head: &str) -> Option<String> {
+    pub(crate) fn fetched_merge_base(&self, url: &str, base: &str, head: &str) -> Option<String> {
         let scratch = tempfile::tempdir().ok()?;
         let run = |cmd| {
             let out = crate::forge_lookup_output(cmd).ok()??;
@@ -122,7 +122,49 @@ impl LocalRepo {
         if !fetch.get_envs().any(|(key, _)| key == "GIT_ALLOW_PROTOCOL") {
             fetch.env("GIT_ALLOW_PROTOCOL", "https:ssh");
         }
-        let config = self.0.join(".git/config");
+        let git_dir = self.0.join(".git");
+        let config = git_dir.join("config");
+        fetch.args(["-c", &format!("include.path={}", config.to_str()?)]);
+        if url.starts_with("https://")
+            && !fetch
+                .get_envs()
+                .any(|(key, _)| key == "AIDA_GIT_CREDENTIAL_TOKEN")
+        {
+            // Evaluate gitdir-scoped includes in the source, before redirecting Git to scratch.
+            let mut read = aida_core::git_ops::host_fetch_git_command(&self.0);
+            read.env("GIT_DIR", &git_dir)
+                .env("GIT_COMMON_DIR", &git_dir)
+                .env("GIT_WORK_TREE", &self.0)
+                .args([
+                    "config",
+                    "--includes",
+                    "--null",
+                    "--get-regexp",
+                    r"^credential\.",
+                ]);
+            let out = crate::forge_lookup_output(read).ok()??;
+            match out.status.code() {
+                Some(0 | 1) => (),
+                _ => return None,
+            }
+            // Reset helpers already loaded in scratch and replay the source order, including
+            // URL scopes and empty resets. Keep helper values out of argv.
+            fetch.args(["-c", "credential.helper="]);
+            for (i, entry) in std::str::from_utf8(&out.stdout)
+                .ok()?
+                .split_terminator('\0')
+                .enumerate()
+            {
+                if let Some((key, value)) = entry.split_once('\n') {
+                    let var = format!("AIDA_REVIEW_CREDENTIAL_{i}");
+                    fetch
+                        .arg(format!("--config-env={key}={var}"))
+                        .env(var, value);
+                } else {
+                    fetch.args(["-c", entry]);
+                }
+            }
+        }
         fetch
             .env("GIT_DIR", scratch.path().join(".git"))
             .env("GIT_COMMON_DIR", scratch.path().join(".git"))
@@ -132,7 +174,6 @@ impl LocalRepo {
             .env_remove("GIT_SHALLOW_FILE")
             .env("GIT_NO_LAZY_FETCH", "1")
             .env("GIT_TERMINAL_PROMPT", "0")
-            .args(["-c", &format!("include.path={}", config.to_str()?)])
             .args(["-c", "core.hooksPath=/dev/null"])
             .args(["-c", "http.followRedirects=false"])
             .args(["-c", "fetch.bundleURI=", "-c", "transfer.bundleURI=false"])
