@@ -1,0 +1,32 @@
+id: 01a244a4-73ca-7293-8890-ecb759279ffd
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-605
+title: 'Review PR-5147: [AI:codex] fix(land): enforce the rework round cap (TASK-b6b1278890774ef993d2ebc327862470-2089)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2447e`) for branch `task-b6b1278890774ef993d2ebc327862470-2089`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5147>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-2089` → `main`
+
+  ## Covers
+
+  - TASK-b6b1278890774ef993d2ebc327862470-2089
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5147` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T05:19:17.962747619Z
+modified_at: 2026-12-05T05:19:17.962747619Z
+req_type: Story
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c
+  session: 01a2447ef2d8
