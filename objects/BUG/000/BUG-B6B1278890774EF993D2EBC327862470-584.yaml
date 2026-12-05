@@ -18,8 +18,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-05T19:59:38.192259507Z
+modified_at: 2026-12-05T21:08:39.678918284Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:32161f55
 comments:
 - id: 01a247bc-0fb5-7d23-94cb-50282fc7a5b5
   author: dirtlab
@@ -48,6 +50,18 @@ comments:
   created_at: 2026-12-05T19:59:38.192256132Z
   modified_at: 2026-12-05T19:59:38.192256132Z
   session_id: 01a247a84b3c
+- id: 01a24809-9e7e-7ee2-aa6a-3a254729ed40
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32161f55
+
+    from-review:BUG-2827
+    Reviewed sha: 2daf612b7a04cc354afdefa11c4e8e05e7452025
+
+    Deferred follow-up: ship_from_seat.rs:1956 converts AmbiguousIdError into Missing, so a trailer that names two existing host requirements is reported as an ID that does not exist. Preserve the ambiguity diagnostic and the unambiguous handles so the operator can correct the trailer. Keep the fail-closed behavior.
+  created_at: 2026-12-05T21:08:39.678914613Z
+  modified_at: 2026-12-05T21:08:39.678914613Z
+  session_id: 01a248003e96
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
