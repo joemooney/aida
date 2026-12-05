@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a24462-2750-7d02-853f-2674af2496c3
+  position: -1838000
+  added_by: role:implementer
+  note: '#5153 round-1 changes requested: AC1 age source, red Ratchet set, revert of the shared LeaseReader read-only switch'
+  added_at: 2026-12-05T08:04:03.688746077Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24465-8902-77d0-8374-f0b4530ef3ca
   position: -1837000
   added_by: role:implementer
