@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   AC3 says skip and log the repack on low memory. Scheduled and on-demand compaction log the skip (stderr, then .aida/schedule.log), but the sync-path bounded gc --auto skip in maybe_run_store_maintenance (aida-cli-lib/src/store_cmd.rs) is silent by design; a test asserts it is quiet. There is no durable trace of how often sync maintenance is skipped. Follow-up: emit a debug event or doctor counter.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T10:28:00.221532118Z
+modified_at: 2026-12-05T10:29:29.355021188Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -295,6 +295,13 @@ comments:
   modified_at: 2026-12-05T10:27:39.813617397Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a245c0-708b-7620-887b-33da50f9410f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Round 3 findings 1 and 6 conflict on this branch. The normal distributed dispatch returns only the store path, so db sync and implicit --sync do not have the owning project root. The store parent is wrong for absolute or sibling stores, and another walk would reintroduce discovery. Removing the discovery/fallback and plumbing the resolved root through the callers exceeds 40 changed lines before the two required regressions. The workspace routing finding is valid; the disputed premise is that the root is already available within the approved scope.. Triage reason: #5026 stale CR: wrong event stream + gitdir authority bypass'
+  created_at: 2026-12-05T10:29:29.355018754Z
+  modified_at: 2026-12-05T10:29:29.355018754Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
@@ -390,6 +397,15 @@ history:
   timestamp: 2026-12-05T02:11:10.164159382Z
   session_id: 01a243f4734a
   changes: []
+- id: 01a245c0-708a-7501-8066-2f33c8c5f1dd
+  author: joe
+  timestamp: 2026-12-05T10:29:29.354999864Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
@@ -399,8 +415,3 @@ filed_at:
   aida_build_sha: 00d914b819c
   vendor: claude
   session: 01a228d50bd6
-attention_reason:
-  category: design-fork
-  detail: Round 3 findings 1 and 6 conflict on this branch. The normal distributed dispatch returns only the store path, so db sync and implicit --sync do not have the owning project root. The store parent is wrong for absolute or sibling stores, and another walk would reintroduce discovery. Removing the discovery/fallback and plumbing the resolved root through the callers exceeds 40 changed lines before the two required regressions. The workspace routing finding is valid; the disputed premise is that the root is already available within the approved scope.
-  raised_by: implementer
-  raised_at: 2026-12-05T02:10:03.110086335Z
