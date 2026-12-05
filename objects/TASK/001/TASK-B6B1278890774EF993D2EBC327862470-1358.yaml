@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-05T00:00:36.183937130Z
+modified_at: 2026-12-05T04:09:35.319203865Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -1217,6 +1217,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24465-6d81-71c2-87f9-047402241e80
+  author: joe
+  timestamp: 2026-12-05T04:10:27.585446380Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
@@ -1233,3 +1239,11 @@ attention_reason:
   detail: F1 and F2 are implemented in the native working tree. Required validation is incomplete within the 2400-second round budget. The first task_3874 run exited 101 from nested environment guards in the new fixtures. The fixture is corrected, and both corrected test filters and the final FAST gate are queued behind the active FAST job. Retain the working diff and veto host publication pending green validation.
   raised_by: implementer
   raised_at: 2026-12-04T23:31:06.255917885Z
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: '[Transcribed by the advisor from the independent codex reviewer''s completed draft (seat session 01a2437c9b84, written 2026-12-04 16:59 MST), unrecorded because the iMac reboot killed the launcher.] Round 3 for TASK-3874. Reviewed the complete landing diff from protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 to tree 329963bc2554a94ffc2b8dc886ab96224b03f46e, which matches original PR head 37f61e8cc924a2a84093ad336729e046d6c11431. AC1 FAIL. The new configured-origin path recovers after a prompt HTTP 429 and rejects multiple best common ancestors, but a stalled optional Compare consumes the time needed to use a proven base (F1). A normal Git credential helper scoped to the source gitdir is lost when the fetch switches to scratch (F2). Both scenarios already failed at previous reviewed head 9af0a53761daca3dedb17b68eb311d1d67a4750d. F1 previously stopped at the mandatory Compare timeout before fetching. F2 previously dropped all global Git config. Main used local-only ancestry for both missing-tip inputs. AC2 PASS by source inspection and existing stalled-resolver evidence. The version probe shares the verdict deadline, and the regression checks a started gh --version process, timely STRICT, and preservation of the verdict. The implementer reported that specific regression passed in the earlier focused job, whose overall run exited 101 on the separate advanced-base fixture; corrected focused results were unavailable in this seat. Exact-head CI was pending with the FAST source gates passed. Reviewed without local builds or test runs. Retained the two existing deferred follow-ups on shallow checkout evidence and scratch disk usage. The explicit claim command returned a read-only filesystem error; this verdict uses the standalone draft handoff.'
+  recovery_hint: address the review findings, move TASK-3874 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T04:09:35.319203865Z
