@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-15T08:31:28.210014Z
-modified_at: 2026-12-03T23:40:07.678545061Z
+modified_at: 2026-12-05T10:33:10.206870940Z
 req_type: Bug
 tags:
 - landing-emergency
@@ -463,6 +463,13 @@ comments:
   modified_at: 2026-12-03T23:39:39.705442302Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a245c4-d72f-71b3-9bf8-92a0b8df5055
+  author: joe
+  content: 'PR #4923 CLOSED 2026-12-05 per the advisor ruling: superseded by Joe''s 12-03 one-state-change redesign. The branch is retained as a reference.'
+  created_at: 2026-12-05T10:33:10.206870940Z
+  modified_at: 2026-12-05T10:33:10.206870940Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1de55-aee3-7dd3-ae75-789e6cc7f1be
   author: joe
