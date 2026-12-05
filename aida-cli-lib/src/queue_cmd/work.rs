@@ -10412,6 +10412,16 @@ pub(super) fn handle_queue_command(
                 if let Some(mode) = no_human_mode {
                     no_human_kickoff_gate(mode)?;
                 }
+                // Fully headless drains dispatch here, before standalone pickup.
+                // trace:BUG-2832 | ai:codex
+                if no_human_mode == Some(auto_complete::NoHumanMode::Both)
+                    && !*resume_dry_run
+                    && !*dry_run
+                    && !*no_launch
+                    && !*list_sessions
+                {
+                    isolate_headless_lane_process_group()?;
+                }
                 // STORY-306: resolve how an advisor escalation is handled.
                 // `--escalate-blocks` (the default — pause, don't guess) and
                 // `--escalate-defaults` are `--no-human=both`-only: the
@@ -11036,6 +11046,7 @@ fn isolate_headless_lane_process_group() -> Result<()> {
 }
 
 #[cfg(test)]
+#[cfg(target_os = "linux")]
 mod bug_2832_tests {
     use super::isolate_headless_lane_process_group;
     use aida_core::exec_context::Environment;
@@ -11052,6 +11063,7 @@ mod bug_2832_tests {
         }
     }
 
+    // trace:BUG-2832 | ai:codex
     #[test]
     fn group_kill_leaves_sibling_running() {
         const CHILD: &str = "AIDA_BUG_2832_GROUP_TEST_CHILD";
@@ -11065,7 +11077,7 @@ mod bug_2832_tests {
         let test = format!("{module}::group_kill_leaves_sibling_running");
         let spawn = || {
             Lane(
-                Command::new(std::env::current_exe().unwrap())
+                Command::new("/proc/self/exe")
                     .args(["--exact", &test])
                     .env(CHILD, "1")
                     .stdin(Stdio::piped())
