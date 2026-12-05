@@ -14,9 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-05T21:24:40.713733809Z
+modified_at: 2026-12-05T22:22:48.724073029Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:5a772fdf
+- deferred-comment:finding-hash:66752875
 - from-implementer:BUG-2793
 - kind:design-choice
 - severity:minor
@@ -64,6 +66,30 @@ comments:
   created_at: 2026-12-05T21:24:40.713729542Z
   modified_at: 2026-12-05T21:24:40.713729542Z
   session_id: 01a247ec0ebf
+- id: 01a2484c-f67f-7cd1-bb6c-d43a9fa914b7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5a772fdf
+
+    from-review:TASK-3668
+    Reviewed sha: 24d55f463b2f00486b9bea0ccb3f9f0990c7b31c
+
+    A decorated gitlink row in a real committed submodule-bump report disagrees with the public classifier. review_prepare.rs:443–447 overwrites non_regular:gitlink with prose beginning “submodule pointer”, so ExcludedFile::is_unreviewed at review_engine.rs:218–224 now returns false for that row. The immediate CLI gate still returns 6 because the row was put in unreviewed_files before enrichment. Pinned main kept the label and method consistent. Preserve a stable classification when attaching range text or change the accessor and add a check on the enriched row.
+  created_at: 2026-12-05T22:22:13.119379419Z
+  modified_at: 2026-12-05T22:22:13.119379419Z
+  session_id: 01a248466105
+- id: 01a2484d-8194-76d2-b9c9-c1cc2b4be7a6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:66752875
+
+    from-review:TASK-3668
+    Reviewed sha: 24d55f463b2f00486b9bea0ccb3f9f0990c7b31c
+
+    The new trace at review_engine.rs:217 points to BUG-2832, which resolves to lane launcher process-group isolation. This code implements TASK-3668. Use the TASK-3668 trace or its canonical ID at the changed coverage and endpoint seams so AIDA attributes the implementation to the reviewed spec.
+  created_at: 2026-12-05T22:22:48.724068955Z
+  modified_at: 2026-12-05T22:22:48.724068955Z
+  session_id: 01a248466105
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
