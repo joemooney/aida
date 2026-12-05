@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a23a9c-76c7-74e2-a38f-ca29b0c5d2c9
+  position: -1834000
+  added_by: role:implementer
+  note: recurrence 12-04 21:54; top priority
+  added_at: 2026-12-05T06:17:24.648019782Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20e45-914e-7902-911a-f8554a9a6a04
   position: -1833000
   added_by: role:implementer
