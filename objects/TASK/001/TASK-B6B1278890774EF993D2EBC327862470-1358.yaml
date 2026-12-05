@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, event.rs:283) When the target branch advanced after the review checkout was prepared, review_risk_pr_base must still resolve the merge base correctly: fetch the advanced base OID, or fall back to a bounded remote merge-base, instead of a local-only `git merge-base` that misses it. Test with a base that advanced after preparation.
   - AC2: (F2, forge.rs:6971) The 15-second risk-evidence timeout must cover resolve_gh_binary_for_probe (`gh --version`) too, so a stalled resolver cannot block appending the verdict; the advisory evidence degrades to STRICT on timeout. Test with a stalled resolver.
-status: Done
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-05T05:41:19.780592642Z
+modified_at: 2026-12-05T05:41:25.923810807Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -1342,6 +1342,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a244ba-9876-7f13-a54e-3f4b6c508a52
+  author: joe
+  timestamp: 2026-12-05T05:43:29.142807310Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
@@ -1352,4 +1361,4 @@ filed_at:
   vendor: claude
 implementation_info:
   implemented: false
-  reopened_at_sha: 52f38dc581ff9d426e78b26b457538c65bd97377
+  reopened_at_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
