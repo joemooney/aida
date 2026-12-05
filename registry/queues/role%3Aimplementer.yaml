@@ -6,6 +6,13 @@
   added_at: 2026-12-05T10:29:33.037669261Z
   for_role: implementer
 - user_id: role:implementer
+  requirement_id: 01a24473-7df6-7c40-bb4a-e1d8abf484e8
+  position: -1847000
+  added_by: role:implementer
+  note: '#5156 r2 CR: monitor-contract drift + red lib-1'
+  added_at: 2026-12-05T10:29:33.367628269Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
   position: -1846000
   added_by: role:implementer
@@ -46,13 +53,6 @@
   added_by: role:implementer
   note: '#5149 r2 CR: pure-git retarget guard refuses non-main default branches; untested'
   added_at: 2026-12-05T08:37:05.369190920Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24473-7df6-7c40-bb4a-e1d8abf484e8
-  position: -1840000
-  added_by: role:implementer
-  note: '#5156 round-1 CR: C1 refusal paths untested'
-  added_at: 2026-12-05T08:35:04.063239199Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a24465-8902-77d0-8374-f0b4530ef3ca
