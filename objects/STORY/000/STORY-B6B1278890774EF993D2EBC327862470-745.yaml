@@ -37,7 +37,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-14T18:18:20.399960794Z
-modified_at: 2026-12-04T17:44:33.615471701Z
+modified_at: 2026-12-05T04:59:15.953949110Z
 req_type: Story
 tags:
 - agent-ergonomics
@@ -507,6 +507,22 @@ comments:
   modified_at: 2026-12-04T17:44:33.615471701Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
+- id: 01a24492-905b-7ae0-b265-587bafcef8e6
+  author: joe
+  content: |
+    Friction items, 2026-12-04 evening (integration seat claude-implementer-1087, plus a relay of product's 21:58 report):
+
+    - `aida mailbox send` from a sandboxed agent shell fails with "Read-only file system" when writing to the primary checkout's .aida/mailbox. The seat has to retry outside the sandbox. Expected: the mailbox writes through a path the seat can write to, or the error tells the agent to rerun unsandboxed.
+    - `aida mailbox send` refuses the same body to a second seat when the body says "you" ("each reader would take the other's claim as its own"). This is reasonable, but the agent has to reword the body by hand. Wanted: a `--to` that takes several seats and sends one message (or a thread) addressed to all of them.
+    - `aida add --status approved` from an implementer seat silently files the spec as Draft; the `Added:` line doesn't say the status was downgraded. `--mode` is refused outright ("needs advisor authority"). Wanted: the add result prints the final status and why it differs from the request.
+    - `aida show <ID>` for a spec filed with a long origin id prints a TASK-HOME-N local id, and `aida add` prints the long `TASK-<hash>-N` form. The agent has to guess which form to put in briefs and trailers.
+    - Lane admission: "forge lookup timed out" fails the launch with no retry, while gh is slow (about 10 s per search). (Relayed from product.)
+    - A brief that names a host (for example, "on dell1") makes a lane on another host punt. (Relayed from product.)
+    - A spec deferred with `date:<past>` stays `deferred` in `aida list --status approved`'s complement after the date has passed, so a product feed taken from `--all` offered four non-laneable specs (BUG-2667 date:2026-11-20; TASK-2688..2690 blocked by spec). Wanted: an expired date deferral either auto-returns to Approved or is flagged "deferral expired" in list views.
+  created_at: 2026-12-05T04:59:15.953949110Z
+  modified_at: 2026-12-05T04:59:15.953949110Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1db4a-abd7-74b1-97e3-ad48fe26683e
   author: joe
