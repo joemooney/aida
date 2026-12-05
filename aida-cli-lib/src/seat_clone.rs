@@ -1568,14 +1568,21 @@ fn run_sandboxed_as(
         .get()
         .filter(|_| readonly)
         .unwrap_or(budget);
-    let remaining = || {
+    // trace:TASK-4023 | ai:codex
+    let backoff = Duration::from_millis(500);
+    let remaining = |reserve_retry| {
         deadline.map_or(budget, |end| {
-            end.saturating_duration_since(Instant::now()).min(budget)
+            let left = end.saturating_duration_since(Instant::now());
+            if reserve_retry && readonly && left > backoff {
+                ((left - backoff) / 2).min(budget)
+            } else {
+                left.min(budget)
+            }
         })
     };
     let mut limit = Duration::ZERO;
-    let mut run = || {
-        limit = remaining();
+    let mut run = |first| {
+        limit = remaining(first);
         retry_readonly_mount_race(readonly, limit, |remaining| {
             let mut cmd = std::process::Command::new("bwrap");
             cmd.args(&sandbox)
@@ -1585,13 +1592,14 @@ fn run_sandboxed_as(
             crate::command_output_with_timeout_capped(cmd, remaining, cap)
         })
     };
-    let mut output = run();
+    let mut output = run(true);
     // Replay read-only inspection only after a timeout and within any caller deadline.
-    let backoff = Duration::from_millis(500);
-    if readonly && matches!(output, crate::BoundedCommandOutput::TimedOut) && remaining() > backoff
+    if readonly
+        && matches!(output, crate::BoundedCommandOutput::TimedOut)
+        && remaining(false) > backoff
     {
         std::thread::sleep(backoff);
-        output = run();
+        output = run(false);
     }
     match output {
         crate::BoundedCommandOutput::Completed(mut out) if out.stdout.len() as u64 > cap => {
@@ -1720,7 +1728,7 @@ git status --porcelain=v1 -z --ignored=no --untracked-files=all --ignore-submodu
         clone,
         main,
         "sh",
-        &["-c".as_ref(), script.as_ref()],
+        &["-c".as_ref(), script.as_ref(), "dispatch".as_ref()],
         PROBE_OUTPUT_CAP,
         None,
     )
@@ -1894,12 +1902,8 @@ fn remote_missing_commits_via(
     review_head: Option<&str>,
     remotes: &str,
 ) -> Result<u64> {
-    let host_deadline = || Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
-    let deadline = host_deadline();
-    let scan_end = match remotes {
-        "--remotes=origin" => deadline,
-        _ => None,
-    };
+    // trace:TASK-4023 | ai:codex
+    let deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
     // A remote tip absent from the clone cannot excuse anything there. Git
     // failures (including a broken HEAD) refuse rather than guessing zero.
     let script = r#"set -eu
@@ -1972,14 +1976,13 @@ EOF
             "sh",
             &["-c".as_ref(), REF_TIPS_SCRIPT.as_ref()],
             PROBE_OUTPUT_CAP,
-            scan_end,
+            deadline,
         )
         .map_err(|error| anyhow::anyhow!("remote coverage ref tips: {error}"))?;
         let out = String::from_utf8_lossy(&out);
         let (tips, candidates) = split_tips(&out);
-        let host_end = scan_end.or_else(host_deadline);
         let remote_tips =
-            main_reachable_commits_via(main, tips.into_iter().chain(candidates), host_end, remotes);
+            main_reachable_commits_via(main, tips.into_iter().chain(candidates), deadline, remotes);
         let count_with = |tips: &[String]| -> Result<String> {
             let mut args: Vec<&std::ffi::OsStr> = vec![
                 "-c".as_ref(),
@@ -1987,7 +1990,7 @@ EOF
                 "aida-remote-missing".as_ref(),
             ];
             args.extend(tips.iter().map(|s| std::ffi::OsStr::new(s)));
-            let out = run_sandboxed_until(seat, main, "sh", &args, PROBE_OUTPUT_CAP, scan_end)
+            let out = run_sandboxed_until(seat, main, "sh", &args, PROBE_OUTPUT_CAP, deadline)
                 .map_err(|error| anyhow::anyhow!("remote-missing commit count: {error}"))?;
             Ok(String::from_utf8(out)?)
         };
@@ -1999,8 +2002,7 @@ EOF
             // checkout. Use the same bounded origin-tip evidence as the
             // existing clone probe; host-only refs still excuse nothing.
             // trace:BUG-2450 | ai:codex
-            let remaining = scan_end
-                .or_else(host_deadline)
+            let remaining = deadline
                 .unwrap()
                 .saturating_duration_since(std::time::Instant::now());
             let timeout = (remaining / 2).min(ORIGIN_REFRESH_CAP);
@@ -2116,7 +2118,7 @@ pub(crate) fn probe(main: &Path, clone: &Path) -> Probe {
 /// still counts.
 // trace:TASK-2053 trace:TASK-2110 | ai:claude
 pub(crate) fn probe_with_shipped(main: &Path, clone: &Path, shipped: &[String]) -> Probe {
-    probe_until(main, clone, shipped, None)
+    probe_until(main, clone, shipped, ship_cleanup_deadline(None, clone))
 }
 
 /// Environment variable through which `aida pr ship`'s cleanup worker hands
@@ -2188,8 +2190,6 @@ pub(crate) fn probe_until(
     shipped: &[String],
     deadline: Option<std::time::Instant>,
 ) -> Probe {
-    // trace:BUG-2384 | ai:claude
-    let deadline = ship_cleanup_deadline(deadline, clone);
     let probe_run = |clone: &Path, main: &Path, args: &[&std::ffi::OsStr], program: &str| {
         run_sandboxed_until(clone, main, program, args, PROBE_OUTPUT_CAP, deadline)
             .map(|out| String::from_utf8_lossy(&out).into_owned())
@@ -2602,10 +2602,14 @@ pub(crate) fn probe_counting_origin(
     shipped: &[String],
     deadline: Option<std::time::Instant>,
 ) -> Probe {
-    // Inside ship cleanup, share the clone budget with an optional origin
-    // refresh and second probe; other callers keep their own deadline.
-    // trace:BUG-2384 | ai:claude
-    let deadline = ship_cleanup_cap(deadline);
+    // Session end gets the normal per-command retry budget. The in-process
+    // sweep still caps its scans, as do callers supplying their own deadline.
+    // trace:TASK-4023 | ai:codex
+    let deadline = if SHIP_CLEANUP_SCOPE.load(std::sync::atomic::Ordering::Relaxed) {
+        ship_cleanup_deadline(deadline, clone)
+    } else {
+        deadline
+    };
     let first = probe_until(main, clone, shipped, deadline);
     let Probe::Known(facts) = &first else {
         return first;

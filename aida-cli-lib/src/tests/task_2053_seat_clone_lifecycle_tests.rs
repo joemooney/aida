@@ -2788,6 +2788,8 @@ fn bug2454_hanging_sandbox_allows_explicit_lease_release() {
         None,
         &[("PATH", Some(&path)), (SHIP_CLEANUP_PROBE_ENV, Some("1"))],
     );
+    // trace:TASK-4023 | ai:codex
+    SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(1)));
     let end = |force, discard| {
         crate::session_end::session_end_with_discard_unpushed(
             Some(id),
@@ -2823,7 +2825,7 @@ fn bug2454_hanging_sandbox_allows_explicit_lease_release() {
         !canary.exists(),
         "host git must never inspect the unreadable clone"
     );
-    assert_eq!(std::fs::read_to_string(calls).unwrap().lines().count(), 4);
+    assert_eq!(std::fs::read_to_string(calls).unwrap().lines().count(), 8);
 }
 
 fn fixture_pr_history(fx: &Fixture) -> crate::test_env::AmbientGuard {
