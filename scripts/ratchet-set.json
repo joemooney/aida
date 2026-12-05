@@ -7,10 +7,36 @@
         "--lib"
       ],
       "scope": "filter",
-      "filter": "task_4014_default_off_matches_pre_pr_launch",
-      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "filter": "task_3902_session_hygiene_",
+      "source": "aida-cli-lib/src/tests/task_3902_session_hygiene_tests.rs",
       "tests": [
-        "task_4014_default_off_matches_pre_pr_launch"
+        "task_3902_session_hygiene_dry_run_preserves_unshipped_markers"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3902_reap_summary_",
+      "source": "aida-cli-lib/src/session_reap.rs",
+      "tests": [
+        "task_3902_reap_summary_defers_to_each_sessions_reason"
+      ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "output_format_json"
+      ],
+      "scope": "filter",
+      "filter": "format",
+      "source": "aida-cli/tests/output_format_json.rs",
+      "tests": [
+        "bug_2808_review_prepare_write_format",
+        "unsupported_format_json_on_focus_errors_instead_of_silent_fallback"
       ]
     },
     {
@@ -624,20 +650,6 @@
       "scope": "filter"
     },
     {
-      "package": "aida-cli",
-      "target": [
-        "--test",
-        "output_format_json"
-      ],
-      "scope": "filter",
-      "filter": "format",
-      "source": "aida-cli/tests/output_format_json.rs",
-      "tests": [
-        "bug_2808_review_prepare_write_format",
-        "unsupported_format_json_on_focus_errors_instead_of_silent_fallback"
-      ]
-    },
-    {
       "package": "aida-cli-lib",
       "target": [
         "--lib"
@@ -666,18 +678,6 @@
       "target": [
         "--lib"
       ],
-      "filter": "task3691_review_watch_admit_change_reprobes_moved_base",
-      "source": "aida-cli-lib/src/tests/task_3691_review_watch_admission_tests.rs",
-      "scope": "filter",
-      "tests": [
-        "task3691_review_watch_admit_change_reprobes_moved_base"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
       "filter": "task_3683_candidate_keys_",
       "source": "aida-cli-lib/src/gate/ledger/candidate_keys_tests.rs",
       "scope": "filter",
@@ -697,6 +697,63 @@
       "source": "aida-cli-lib/src/tests/queue_rework_other_track_tests.rs",
       "tests": [
         "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task3691_review_watch_admit_change_reprobes_moved_base",
+      "source": "aida-cli-lib/src/tests/task_3691_review_watch_admission_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task3691_review_watch_admit_change_reprobes_moved_base"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "tests": [
+        "task_4014_default_off_matches_pre_pr_launch"
+      ]
+    },
+    {
+      "package": "aida-core",
+      "target": [
+        "--lib"
+      ],
+      "filter": "git_ops::store_gc_tests::",
+      "scope": "module",
+      "source": "aida-core/src/git_ops/store_gc_tests.rs",
+      "tests": [
+        "store_gc_project_limits_respect_host_ceilings"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "module",
+      "filter": "lane_result::tests::",
+      "source": "aida-cli-lib/src/lane_result.rs",
+      "tests": [
+        "task_3978_no_work_mail_and_doctor_quote_the_terminal_message",
+        "task_3978_mailbox_write_failure_preserves_no_work_exit",
+        "task_3978_unseated_enrolled_operator_sees_unread_alert",
+        "task_3978_unseated_role_never_receives_the_alert_as_a_cohort",
+        "task_3815_pushed_receipt_reports_missing_current_comment_without_blocking",
+        "story_2690_admission_and_spawn_failures_are_distinct_and_durable",
+        "story_2690_stage_results_require_new_head_and_preserve_vetoes",
+        "story_2690_reviewer_route_discards_provisional_capture",
+        "story_2690_resolved_head_and_inferred_rework_survive_admission_refusal",
+        "story_2690_existing_pr_is_not_a_push_and_explicit_signals_survive_error_finalization"
       ]
     }
   ],

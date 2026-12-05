@@ -22,8 +22,10 @@ use crate::proc_identity::DiagnosticProcessIdentity;
 use anyhow::{Context, Result};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::fs::{File, OpenOptions};
+use std::fs::{File, Metadata, OpenOptions};
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 /// Default wait for the lock before giving up. A whole-store save of a large
@@ -136,24 +138,20 @@ fn ensure_lock_excluded(root: &Path) {
     }
 }
 
-/// Diagnostic only. Match the open file's device and inode, skipping queued
-/// waiters. A holder can exit or be invisible in this PID namespace.
-// trace:BUG-2740 | ai:codex
-fn holder_description(root: &Path, file: &File) -> String {
-    describe_observed_holder(root, file, || std::fs::read_to_string("/proc/locks").ok())
+fn proc_locks() -> Option<String> {
+    std::fs::read_to_string("/proc/locks").ok()
 }
 
+/// Match the open file's device and inode, skipping queued waiters.
+// trace:BUG-2740 TASK-3723 | ai:codex
 fn describe_observed_holder(
-    root: &Path,
-    file: &File,
+    meta: Option<&Metadata>,
     mut locks: impl FnMut() -> Option<String>,
+    fallback: impl FnOnce() -> Option<HolderRecord>,
 ) -> String {
-    use std::os::unix::fs::MetadataExt;
-    let Ok(meta) = file.metadata() else {
-        return "holder unavailable; operation unknown".into();
-    };
     let mut scan = || {
         crate::file_lock::scan_lock_rows(|| {
+            let meta = meta?;
             Some(crate::file_lock::flock_holders(
                 &locks()?,
                 meta.dev(),
@@ -163,13 +161,21 @@ fn describe_observed_holder(
     };
     let pids = scan();
     if pids.is_empty() {
+        if let Some(record) = fallback()
+            .filter(|r| DiagnosticProcessIdentity::capture(Some(r.pid)).matches(&r.identity))
+        {
+            let operation = record.operation.as_deref().unwrap_or("unknown");
+            return format!(
+                "unconfirmed holder: recorded writer pid={} operation={operation}",
+                record.pid
+            );
+        }
         return "holder unavailable; operation unknown".into();
     }
     let before: Vec<_> = pids
         .into_iter()
         .map(|pid| (pid, DiagnosticProcessIdentity::capture(Some(pid))))
         .collect();
-    let record = recorded_holder(root);
     let current = scan();
     before
         .into_iter()
@@ -179,15 +185,7 @@ fn describe_observed_holder(
             }) else {
                 return format!("holder pid={pid}: holder changed; operation unknown");
             };
-            let operation = record
-                .as_ref()
-                .filter(|r| r.pid == pid && identity.matches(&r.identity))
-                .and_then(|r| r.operation.as_deref())
-                .map_or_else(
-                    || "operation unknown".into(),
-                    |op| format!("operation={op}"),
-                );
-            format!("holder pid={pid} starttime={start}; {operation}")
+            format!("holder pid={pid} starttime={start}; operation unknown")
         })
         .collect::<Vec<_>>()
         .join(", ")
@@ -265,10 +263,31 @@ fn recorded_holder(root: &Path) -> Option<HolderRecord> {
     read().ok()
 }
 
+// The cache can share the stalled device. Keep at most one cache probe in
+// flight per process and never wait for it on the store-lock thread.
+// trace:TASK-3723 | ai:codex
+fn probe_blocked_cache_holder(root: PathBuf) -> Receiver<crate::io_pressure::BlockedHolder> {
+    static PROBING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let (tx, rx) = mpsc::channel();
+    let _ = std::thread::Builder::new().spawn(move || {
+        let Ok(_probe) = PROBING.try_lock() else {
+            return;
+        };
+        let roots = crate::store_locate::real_temp_roots();
+        let cache = crate::CachedGitBackend::cache_path_with_roots(&root, &roots, false);
+        let path = super::cache_lock::cache_lock_info_path(&cache);
+        if let Some(blocked) = super::cache_lock::blocked_lock_holder(&path) {
+            let _ = tx.send(blocked);
+        }
+    });
+    rx
+}
+
 /// Acquire the store write lock for the git store rooted at `root`.
 // trace:BUG-1612 | ai:claude
 pub(crate) fn acquire(root: &Path) -> Result<StoreWriteGuard> {
-    acquire_until(root, crate::io_pressure::fail_fast_lock_deadline(), None)
+    let deadline = crate::io_pressure::fail_fast_lock_deadline();
+    acquire_until(root, deadline, None, File::metadata)
 }
 
 /// [`acquire`] with the fail-fast deadline as a parameter: past `deadline`,
@@ -279,6 +298,7 @@ fn acquire_until(
     root: &Path,
     deadline: Option<std::time::SystemTime>,
     budget: Option<Duration>,
+    lock_metadata: impl FnOnce(&File) -> std::io::Result<Metadata>,
 ) -> Result<StoreWriteGuard> {
     let key = lock_key(root);
     let reentrant = HELD.with(|held| {
@@ -327,11 +347,13 @@ fn acquire_until(
         .open(&path)
         .with_context(|| format!("Failed to open store write lock {}", path.display()))?;
 
+    let holder_unavailable = "holder unavailable; operation unknown";
     let start = Instant::now();
     let limit = budget.unwrap_or_else(timeout);
     let mut recorded_contention = false;
     let mut notice = crate::io_pressure::LockWaitNotice::new();
     let mut waits = 0u32;
+    let mut cache_probe: Option<Receiver<_>> = None;
     loop {
         use fs2::FileExt;
         match file.try_lock_exclusive() {
@@ -359,10 +381,16 @@ fn acquire_until(
                 if start.elapsed() >= limit {
                     // trace:TASK-3223 | ai:codex — bounded service admission
                     if budget.is_some() {
-                        return Err(
-                            anyhow::anyhow!(holder_description(root, &file)).context("Busy")
-                        );
+                        return Err(anyhow::anyhow!(holder_unavailable).context("Busy"));
                     }
+                    // fstat is diagnostic and can stall. trace:TASK-3723 | ai:codex
+                    let meta = deadline
+                        .is_none()
+                        .then(|| lock_metadata(&file).ok())
+                        .flatten();
+                    let description = describe_observed_holder(meta.as_ref(), proc_locks, || {
+                        deadline.is_none().then(|| recorded_holder(root)).flatten()
+                    });
                     // On a saturated disk the holder is waiting on the device,
                     // not stuck: say so. trace:BUG-HOME-041 | ai:claude
                     if let Some(disk) = crate::io_pressure::observe_disk_saturation(None) {
@@ -370,7 +398,7 @@ fn acquire_until(
                             "Timed out after {}s waiting for the store write lock {} ({}): {}.",
                             limit.as_secs(),
                             path.display(),
-                            holder_description(root, &file),
+                            description,
                             disk.describe()
                         );
                     }
@@ -379,22 +407,26 @@ fn acquire_until(
                          Another AIDA command is writing the store; retry when it finishes.",
                         limit.as_secs(),
                         path.display(),
-                        holder_description(root, &file)
+                        description
                     );
                 }
                 // trace:BUG-HOME-041 | ai:claude
                 notice.tick("store write lock", || None);
-                // Evidence is probed about once a second, starting at once.
-                if waits % 50 == 0 {
+                let cached = cache_probe.as_ref().and_then(|rx| rx.try_recv().ok());
+                // Refresh evidence about once a second, checking for ready results each tick.
+                if waits % 50 == 0 || cached.is_some() {
                     if let Some(blocked) = crate::io_pressure::give_up_lock_wait(
                         deadline,
                         std::time::SystemTime::now(),
                         || {
-                            super::cache_lock::blocked_lock_holder(
-                                &super::cache_lock::cache_lock_info_path(
-                                    &crate::CachedGitBackend::default_cache_path(root),
-                                ),
-                            )
+                            if cached.is_some() {
+                                return cached;
+                            }
+                            if let Some(disk) = crate::io_pressure::observe_disk_saturation(None) {
+                                return Some(crate::io_pressure::BlockedHolder::Disk(disk));
+                            }
+                            cache_probe = Some(probe_blocked_cache_holder(root.to_path_buf()));
+                            None
                         },
                     ) {
                         anyhow::bail!(
@@ -403,7 +435,7 @@ fn acquire_until(
                             path.display(),
                             crate::io_pressure::FAIL_FAST_LOCK_BUDGET.as_secs(),
                             blocked.describe(),
-                            holder_description(root, &file)
+                            holder_unavailable
                         );
                     }
                 }
@@ -475,7 +507,7 @@ pub fn with_store_write_lock<T>(root: &Path, f: impl FnOnce() -> Result<T>) -> R
 /// Explicit mediated admission budget, without process-global environment changes.
 // trace:TASK-3223 | ai:codex
 pub fn with_store_write_lock_bounded<T>(root: &Path, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    let guard = acquire_until(root, None, Some(Duration::from_secs(5)))?;
+    let guard = acquire_until(root, None, Some(Duration::from_secs(5)), File::metadata)?;
     if guard.is_outermost() {
         crate::git_ops::ensure_store_hooks_supported(root)?;
     }
@@ -661,11 +693,12 @@ mod tests {
         };
         std::fs::write(&lock_info, serde_json::to_string(&info).unwrap()).unwrap();
 
-        let _held = acquire_until(&root, None, None).unwrap();
+        let _held = acquire(&root).unwrap();
         let r2 = root.clone();
         let started = Instant::now();
         let err = std::thread::spawn(move || {
-            acquire_until(&r2, Some(std::time::UNIX_EPOCH), None).map(|_| ())
+            let read_metadata = |_: &File| panic!("read lock metadata");
+            acquire_until(&r2, Some(std::time::UNIX_EPOCH), None, read_metadata).map(|_| ())
         })
         .join()
         .unwrap()
@@ -675,6 +708,22 @@ mod tests {
         assert!(text.contains("fail-fast deadline"), "{text}");
         assert!(text.contains("another PID namespace"), "{text}");
         assert!(text.contains("Retry when IO pressure drops"), "{text}");
+    }
+
+    // trace:TASK-3723 | ai:codex
+    #[test]
+    fn expired_admission_budget_returns_busy_without_reading_lock_metadata() {
+        let dir = tempfile::tempdir().unwrap();
+        let _held = acquire(dir.path()).unwrap();
+        let root = dir.path().to_owned();
+        let err = std::thread::spawn(move || {
+            let read_metadata = |_: &File| panic!("read lock metadata");
+            acquire_until(&root, None, Some(Duration::ZERO), read_metadata).map(|_| ())
+        })
+        .join()
+        .unwrap()
+        .unwrap_err();
+        assert_eq!(err.to_string(), "Busy");
     }
 
     #[test]
@@ -839,8 +888,8 @@ mod tests {
 #[cfg(test)]
 #[test]
 // trace:BUG-2740.AC2 | ai:codex
+// trace:TASK-3723 | ai:codex
 fn bug_2740_reused_pid_and_holder_change() {
-    use std::os::unix::fs::MetadataExt;
     let root = tempfile::tempdir().unwrap();
     let guard = acquire(root.path()).unwrap();
     let file = guard.file.as_ref().unwrap();
@@ -855,30 +904,39 @@ fn bug_2740_reused_pid_and_holder_change() {
         meta.ino()
     );
     let row = format!("1: FLOCK ADVISORY WRITE {pid} {device} 0 EOF");
-    let describe = || describe_observed_holder(root.path(), file, || Some(row.clone()));
-
     record.operation = Some("aida add".into());
+    let describe = |rows: String| {
+        describe_observed_holder(
+            Some(&meta),
+            || Some(rows.clone()),
+            || Some(recorded_holder(root.path()).expect("unexpected read of refused sidecar")),
+        )
+    };
+    std::fs::remove_file(holder_path(root.path())).unwrap();
+    std::os::unix::fs::symlink("missing", holder_path(root.path())).unwrap();
+    assert_eq!(
+        describe(row.clone()),
+        format!("holder pid={pid} starttime={start}; operation unknown")
+    );
     persist_holder(root.path(), &record).unwrap();
     assert_eq!(
-        describe(),
-        format!("holder pid={pid} starttime={start}; operation=aida add")
+        describe(String::new()),
+        format!("unconfirmed holder: recorded writer pid={pid} operation=aida add")
     );
     record.identity.pid_start_time = Some(start + 1);
     persist_holder(root.path(), &record).unwrap();
     assert_eq!(
-        describe(),
-        format!("holder pid={pid} starttime={start}; operation unknown")
+        describe(String::new()),
+        "holder unavailable; operation unknown"
     );
 
-    record.identity.pid_start_time = Some(start);
-    persist_holder(root.path(), &record).unwrap();
     let replacement = format!("1: FLOCK ADVISORY WRITE {} {device} 0 EOF", pid + 1);
     let mut scans = [String::new(), row, replacement].into_iter();
     assert_eq!(
-        describe_observed_holder(root.path(), file, || scans.next()),
+        describe_observed_holder(Some(&meta), || scans.next(), || None),
         format!("holder pid={pid}: holder changed; operation unknown"),
     );
-    let description = describe_observed_holder(root.path(), file, || Some(String::new()));
+    let description = describe_observed_holder(Some(&meta), || Some(String::new()), || None);
     assert_eq!(description, "holder unavailable; operation unknown");
     drop(guard);
     assert!(!holder_path(root.path()).exists());

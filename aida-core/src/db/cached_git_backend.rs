@@ -156,7 +156,7 @@ impl CachedGitBackend {
     /// store directory — that would pollute the orphan branch's worktree —
     /// so the probe starts at `git_root.parent()` and walks up.
     pub fn default_cache_path(git_root: &Path) -> PathBuf {
-        Self::default_cache_path_with_roots(git_root, &crate::store_locate::real_temp_roots())
+        Self::cache_path_with_roots(git_root, &crate::store_locate::real_temp_roots(), true)
     }
 
     /// [`default_cache_path`], parameterized on the temp roots to guard
@@ -165,13 +165,14 @@ impl CachedGitBackend {
     /// assert the walk-up refuses to adopt it — without mutating `TMPDIR` or
     /// touching the real, shared system temp dir.
     // trace:BUG-1598 | ai:claude
-    fn default_cache_path_with_roots(git_root: &Path, temp_roots: &[PathBuf]) -> PathBuf {
+    // trace:TASK-3723 | ai:codex — the asynchronous lock probe only observes.
+    pub(super) fn cache_path_with_roots(root: &Path, roots: &[PathBuf], migrate: bool) -> PathBuf {
         // Canonicalize the root set ONCE, before the loop — not on every
         // ancestor level.
-        let canonical_roots = crate::store_locate::canonicalize_roots(temp_roots);
-        let mut probe = match git_root.parent() {
+        let canonical_roots = crate::store_locate::canonicalize_roots(roots);
+        let mut probe = match root.parent() {
             Some(p) => p.to_path_buf(),
-            None => return git_root.with_extension("cache.db"),
+            None => return root.with_extension("cache.db"),
         };
         for _ in 0..6 {
             // BUG-1598: never adopt a temp root itself as the project root.
@@ -188,7 +189,9 @@ impl CachedGitBackend {
                 // TASK-2707: the cache's own directory, migrated out of the
                 // legacy `.aida/cache.db` layout first.
                 // trace:TASK-2707 | ai:claude
-                crate::db::migrate_legacy_cache_layout(&probe.join(".aida"));
+                if migrate {
+                    crate::db::migrate_legacy_cache_layout(&probe.join(".aida"));
+                }
                 return crate::db::project_cache_path(&probe);
             }
             match probe.parent() {
@@ -198,7 +201,7 @@ impl CachedGitBackend {
         }
         // Fall back to a sibling file next to the store root so we still
         // never write inside it.
-        git_root.with_extension("cache.db")
+        root.with_extension("cache.db")
     }
 
     pub fn cache(&self) -> &Cache {
@@ -2353,7 +2356,7 @@ mod tests {
         std::fs::create_dir_all(&git_root).unwrap();
 
         let roots = vec![fake_temp_root.path().to_path_buf()];
-        let resolved = CachedGitBackend::default_cache_path_with_roots(&git_root, &roots);
+        let resolved = CachedGitBackend::cache_path_with_roots(&git_root, &roots, true);
         assert_eq!(
             resolved,
             git_root.with_extension("cache.db"),
@@ -2363,7 +2366,7 @@ mod tests {
         // Sanity check: WITHOUT the guard (empty roots list), the same
         // fixture DOES adopt the planted `.aida` — proving the guard, not
         // some other difference, is what redirects the result above.
-        let unguarded = CachedGitBackend::default_cache_path_with_roots(&git_root, &[]);
+        let unguarded = CachedGitBackend::cache_path_with_roots(&git_root, &[], true);
         assert_eq!(
             unguarded,
             crate::db::project_cache_path(fake_temp_root.path()),

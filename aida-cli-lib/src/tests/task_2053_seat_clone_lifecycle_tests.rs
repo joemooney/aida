@@ -2965,7 +2965,18 @@ fn bug_2473_bwrap_clean_pushed_clone_is_not_salvageable_and_passes_reap_gates() 
         .to_string()
     };
     std::fs::write(&history, pr("OPEN", &head, false)).unwrap();
+    // Simulate host-mediated publication without seat tracking refs.
+    // trace:TASK-3902 | ai:codex
+    let tracking = "refs/remotes/origin/feat";
+    for reference in [tracking, "refs/remotes/origin/also-published"] {
+        git_ok(&clone, &["update-ref", "-d", reference]);
+    }
+    assert_eq!(known(probe(&fx.main, &clone)).unpushed, 1);
+    let refs = || git_ok(&fx.main, &["for-each-ref", "refs/remotes/origin/"]);
+    let before_scan = refs();
     let report = crate::session_reap::scan_reapable(&fx.main);
+    assert_eq!(refs(), before_scan, "reap scan updated host tracking refs");
+    git_ok(&clone, &["update-ref", tracking, &head]);
     let row = report
         .reapable
         .iter()

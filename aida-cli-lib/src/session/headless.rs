@@ -2278,9 +2278,14 @@ pub(crate) fn with_implementer_jobs<T>(
         .clone()
         .map(|lane| crate::lane_job::Runner::start_published(lane, main_root, startup));
     let result = run(&prompt, &apply);
-    let untested = runner.map(|r| r.stop().untested()).unwrap_or(true);
-    if let Some(lease) = lease {
+    let _ = runner.map(crate::lane_job::Runner::stop);
+    if let Some((lease, (tree, branch))) = lane {
+        let state = crate::headless_background::SeatState::read(tree, branch);
+        let (untested, note) = crate::lane_job::test_result(main_root, lease, state.pushed_head());
         crate::lane_job::record_untested(main_root, lease, untested);
+        if !note.is_empty() {
+            eprintln!("untested={untested} {note}");
+        }
         if let Some(line) = crate::lane_job::phase_test_warning(main_root, Some(lease)) {
             eprintln!("{line}");
         }

@@ -370,10 +370,12 @@ pub(crate) fn init_scaffold_candidate_paths_for_footprint(
 /// Filter [`init_scaffold_candidate_paths`] to the ones that actually exist
 /// on disk under `root`. Pure (modulo filesystem reads) so it can be unit
 /// tested against a temp dir. Returns paths relative to `root`, suitable for
-// passing straight to `git add`. trace:TASK-631 | ai:claude
+/// passing straight to `git add`. Full init also reports its newly created README.
+// trace:TASK-631 | ai:claude
 fn init_scaffold_commit_paths(
     root: &std::path::Path,
     footprint: crate::cli::InitFootprint,
+    created_readme: bool,
 ) -> Vec<String> {
     let mut paths: Vec<String> = init_scaffold_candidate_paths_for_footprint(footprint)
         .iter()
@@ -382,6 +384,9 @@ fn init_scaffold_commit_paths(
         .collect();
     if footprint == crate::cli::InitFootprint::Full {
         paths.extend(portable_pack_commit_paths(root));
+        if created_readme {
+            paths.push("README.md".to_string());
+        }
     }
     paths
 }
@@ -1564,10 +1569,11 @@ fn commit_init_scaffolding(
     root: &std::path::Path,
     footprint: crate::cli::InitFootprint,
     commit_requested: bool,
+    created_readme: bool,
 ) -> Result<bool> {
     use aida_core::git_ops;
 
-    let paths = init_scaffold_commit_paths(root, footprint);
+    let paths = init_scaffold_commit_paths(root, footprint, created_readme);
     if paths.is_empty() {
         return Ok(false);
     }
@@ -1817,6 +1823,13 @@ fn complete_init_scaffolding(
 ) -> Result<()> {
     let suppress_scaffold_commit = scaffold_commit == ScaffoldCommit::Suppress;
     let commit_requested = scaffold_commit == ScaffoldCommit::Commit;
+    // Only a README absent before full scaffolding can enter its commit.
+    // trace:BUG-2820 | ai:codex
+    let readme_was_absent = footprint == crate::cli::InitFootprint::Full
+        && matches!(
+            std::fs::symlink_metadata(root.join("README.md")),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound
+        );
     write_init_footprint(root, footprint)?;
     if footprint == crate::cli::InitFootprint::MemoryLane {
         ensure_minimal_cache(root, &db_path);
@@ -1846,7 +1859,7 @@ fn complete_init_scaffolding(
             skipped
         );
         let scaffolding_committed = if suppress_scaffold_commit {
-            let paths = init_scaffold_commit_paths(root, footprint);
+            let paths = init_scaffold_commit_paths(root, footprint, false);
             if !paths.is_empty() {
                 println!(
                     "  {} wrote memory-lane AIDA setup and left it uncommitted — commit deliberately with `git add {} && git commit` if you want it on this clone's branch.",
@@ -1856,7 +1869,7 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint, commit_requested).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, false).unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -1892,7 +1905,7 @@ fn complete_init_scaffolding(
         println!("  Storage: {}", storage_label.dimmed());
         println!("  Footprint: {}", "minimal".dimmed());
         let scaffolding_committed = if suppress_scaffold_commit {
-            let paths = init_scaffold_commit_paths(root, footprint);
+            let paths = init_scaffold_commit_paths(root, footprint, false);
             if !paths.is_empty() {
                 println!(
                     "  {} wrote minimal AIDA setup and left it uncommitted — commit deliberately with `git add {} && git commit` if you want it on this clone's branch.",
@@ -1902,7 +1915,7 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint, commit_requested).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, false).unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -1984,6 +1997,7 @@ fn complete_init_scaffolding(
     let mut updated_count = 0;
     let mut skipped_count = 0;
 
+    let mut created_readme = false;
     let mut warned_links = std::collections::BTreeSet::new();
     for artifact in &preview.artifacts {
         let full_path = root.join(&artifact.path);
@@ -2081,8 +2095,24 @@ fn complete_init_scaffolding(
         // commit. trace:BUG-21 | ai:claude
         // trace:BUG-2009 | ai:claude
         // trace:TASK-1954 | ai:claude  trace:TASK-1760 | ai:claude
-        write_scaffold_artifact(&artifact.path, &full_path, &artifact.content)
-            .with_context(|| format!("writing {}", full_path.display()))?;
+        if !exists && artifact.path == std::path::Path::new("README.md") {
+            use std::io::Write;
+
+            // Create exclusively so a file that arrived during init stays user-owned.
+            let mut file = match std::fs::File::create_new(&full_path) {
+                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => {
+                    skipped_count += 1;
+                    continue;
+                }
+                result => result.with_context(|| format!("creating {}", full_path.display()))?,
+            };
+            file.write_all(artifact.content.as_bytes())
+                .with_context(|| format!("writing {}", full_path.display()))?;
+            created_readme = readme_was_absent;
+        } else {
+            write_scaffold_artifact(&artifact.path, &full_path, &artifact.content)
+                .with_context(|| format!("writing {}", full_path.display()))?;
+        }
 
         if exists {
             updated_count += 1;
@@ -2470,7 +2500,7 @@ fn complete_init_scaffolding(
     // theirs to make deliberately (or opt in with `aida init --commit-scaffold`).
     // trace:BUG-570 | ai:claude
     let scaffolding_committed = if suppress_scaffold_commit {
-        let paths = init_scaffold_commit_paths(root, footprint);
+        let paths = init_scaffold_commit_paths(root, footprint, created_readme);
         if !paths.is_empty() {
             println!(
                 "  {} wrote AIDA scaffold files and left them uncommitted — commit deliberately with `git add {} && git commit` if you want them on this clone's branch.",
@@ -2480,7 +2510,7 @@ fn complete_init_scaffolding(
         }
         false
     } else {
-        commit_init_scaffolding(root, footprint, commit_requested).unwrap_or(false)
+        commit_init_scaffolding(root, footprint, commit_requested, created_readme).unwrap_or(false)
     };
 
     // BUG-789: having just made a commit on the code branch, say plainly

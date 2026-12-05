@@ -1648,6 +1648,15 @@ fn probe_run(
         .map_err(|failure| failure.to_string())
 }
 
+// trace:BUG-2821 | ai:codex
+pub(crate) fn pending_commit_parent(main: &Path, seat: &Path) -> Result<String> {
+    let args = ["rev-parse".as_ref(), "--verify".as_ref(), "HEAD".as_ref()];
+    let parent = probe_run(seat, main, &args, "git").map_err(anyhow::Error::msg)?;
+    let parent = parent.trim();
+    anyhow::ensure!(is_full_oid(parent), "invalid pending commit parent");
+    Ok(parent.to_owned())
+}
+
 /// Dispatch inspection uses the same read-only sandbox even for old MCP
 /// claims that did not record tree_kind or a branch. This grants no teardown
 /// authority and never runs seat-written Git configuration on the host.
@@ -2533,9 +2542,8 @@ const ORIGIN_REFRESH_CAP: std::time::Duration = std::time::Duration::from_secs(2
 
 /// BUG-051: [`probe_until`] under the ancestor-of-origin rule: a branch head
 /// that is an ancestor of origin's copy of the branch counts as pushed. Every
-/// host reading that acts on whether a clone holds commits origin lacks
-/// (session end, reap, the lease classifiers, salvage, phase 2) goes through
-/// here, so they agree. The read-only status and awaiting surfaces call
+/// host reading that needs a tracking refresh to check for unpublished commits
+/// goes through here. The read-only status and awaiting surfaces call
 /// [`probe_until`] directly: they apply the same rule against main's
 /// last-fetched origin refs but never fetch or move them. A clone whose first reading
 /// counts no such commits costs no network. Otherwise origin's copy of
@@ -2552,6 +2560,25 @@ pub(crate) fn probe_counting_origin(
     branch: Option<&str>,
     shipped: &[String],
     deadline: Option<std::time::Instant>,
+) -> Probe {
+    probe_origin(main, clone, shipped, deadline, |facts, timeout| {
+        let branch = branch.filter(|b| !b.is_empty()).or(facts.branch.as_deref());
+        branch.is_some_and(|branch| refresh_origin_branch(main, branch, timeout))
+    })
+}
+
+/// Reap scans can consult origin's advertised heads without fetching.
+/// trace:TASK-3902 | ai:codex
+pub(crate) fn probe_observing_origin(main: &Path, clone: &Path, shipped: &[String]) -> Probe {
+    probe_origin(main, clone, shipped, None, |_, _| false)
+}
+
+fn probe_origin(
+    main: &Path,
+    clone: &Path,
+    shipped: &[String],
+    deadline: Option<std::time::Instant>,
+    refresh: impl FnOnce(&ProbeFacts, std::time::Duration) -> bool,
 ) -> Probe {
     // Inside ship cleanup, share the clone budget with an optional origin
     // refresh and second probe; other callers keep their own deadline.
@@ -2570,16 +2597,11 @@ pub(crate) fn probe_counting_origin(
         });
         (remaining / 2).min(ORIGIN_REFRESH_CAP)
     };
-    let branch = branch
-        .filter(|b| !b.is_empty())
-        .map(str::to_owned)
-        .or_else(|| facts.branch.clone());
+    let refreshed = refresh(facts, budget());
     let mut best = first;
-    if let Some(branch) = branch {
-        if refresh_origin_branch(main, &branch, budget()) {
-            if let again @ Probe::Known(_) = probe_until(main, clone, shipped, deadline) {
-                best = again;
-            }
+    if refreshed {
+        if let again @ Probe::Known(_) = probe_until(main, clone, shipped, deadline) {
+            best = again;
         }
     }
     // BUG-2415: a seat that pushed with an explicit refspec
@@ -6865,6 +6887,9 @@ pub(crate) fn orphan_pins(main: &Path) -> Vec<OrphanPin> {
 #[cfg(test)]
 #[path = "tests/bug_2169_seat_clone_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+pub(crate) use tests::fixture as publication_fixture;
 
 #[cfg(test)]
 #[path = "tests/task_2053_seat_clone_lifecycle_tests.rs"]
