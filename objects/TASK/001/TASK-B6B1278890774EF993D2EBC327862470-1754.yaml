@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-02T17:13:08.387694706Z
+modified_at: 2026-12-05T00:51:58.596610611Z
 req_type: Task
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
@@ -482,6 +482,17 @@ comments:
   modified_at: 2026-12-02T17:11:09.714841699Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a243af-b851-72b2-b3b1-3ec557cb89fb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 161a2079c04bcf49a5b325d497c623057516537e; also reviewed the pending native patch (23 changed lines, no untracked additions) against the integration S1 AC1 ruling.
+    AC1: [evidence: behavioral-test] lane_result::tests::task_3978_unseated_enrolled_operator_sees_unread_alert blocks the first terminal write with a directory at the pending path, checks EISDIR is returned and exactly one personal alert is sent. Original early-return implementation: expected one alert, got 0 (exit 101). Fixed implementation: 71 targeted tests passed, including existing duplicate-settlement and mailbox-failure coverage.
+    Probes: no format/normalization change; no alert on non-NoChange or already-finalized receipts; one alert on the first valid NoChange transition even if persistence fails. Personal/seat routing and authority gates unchanged; no weakened tests. If both storage paths fail, mail delivery remains best effort and the original receipt error remains primary. Format, 338-test ratchet manifest, workspace test compilation, 53 CI guard tests and FAST gate passed. FULL CI awaits host publication; unrelated older findings outside this ruling were not changed.
+  created_at: 2026-12-05T00:51:58.596610611Z
+  modified_at: 2026-12-05T00:51:58.596610611Z
+  session_id: 01a237bea4d4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start

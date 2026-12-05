@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 3183f9af4a73425998cad79bff63c21a340d7d8e
 
   Message nit: QuotaExceeded's Display already names --challenger-agent for a challenger pass, and runner_failure (review_prepare.rs:1235) then appends '; or pick another with --challenger-agent', so the hint repeats. When no other confinement-verified vendor exists, Display renders 'pick another agent with , or retry'. Drop the duplicate suffix for QuotaExceeded and handle the empty list.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T18:19:06.000618056Z
-modified_at: 2026-12-02T17:47:23.939480883Z
+modified_at: 2026-12-05T00:52:27.731583292Z
 req_type: Task
 tags:
 - carried-from:TASK-3972
@@ -48,6 +48,15 @@ comments:
   modified_at: 2026-12-02T16:52:23.112530327Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a243b0-0f30-70c2-861b-0879da286ab2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: e8033d657259ec9b74865045e6b2df10e36cfe2c. The merge-base and working-tree diffs are empty. Both this HEAD and the specified integration tip 3865730c4a5 lack QuotaExceeded, so neither acceptance case is reachable on the delivery base. Historical commit cc9787d2b8, reachable from origin/task-3972-review-runner-native-and-auth, already returns QuotaExceeded directly from review_prepare.rs:1745 and renders retry-only text for an empty alternative list in vendors/review_runner.rs:141. The dependency needs integration or explicit supersession before this follow-up can be validated. No code changes or tests run.
+  created_at: 2026-12-05T00:52:20.857382354Z
+  modified_at: 2026-12-05T00:52:20.857382354Z
+  session_id: 01a237cf0c43
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a228a3-cc73-7871-8d10-e33b3f7fa0f1
   author: joe
@@ -111,6 +120,15 @@ history:
   session_id: 01a237cf0c43
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a243b0-2a0f-7800-b956-677283772073
+  author: dirtlab
+  timestamp: 2026-12-05T00:52:28.303938465Z
+  session_id: 01a237cf0c43
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 3183f9af4a73425998cad79bff63c21a340d7d8e
@@ -120,3 +138,8 @@ filed_at:
   aida_build_sha: 85335f6782d
   vendor: claude
   session: 01a2288592c4
+attention_reason:
+  category: blocked-dependency
+  detail: QuotaExceeded is absent from lane HEAD e8033d6572 and the specified origin/integration tip 3865730c4a5. Both requested message fixes already exist in cc9787d2b8 on the historical TASK-3972 branch. Integrate or explicitly supersede that dependency before taking this text-only follow-up.
+  raised_by: implementer
+  raised_at: 2026-12-05T00:52:27.731583292Z
