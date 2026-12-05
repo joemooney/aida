@@ -1,0 +1,29 @@
+id: 01a24479-05f5-7a21-9541-7aef9c4d1286
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2094
+title: 'TASK-3743 S3: Markdown-structural acceptance parser (tilde/indented code never criteria, continuations joined)'
+description: |
+  Slice S3 of TASK-3743 (signed-off sketch; may run in drain mode in parallel with S1). This is the original finding: the criteria parser (aida-cli-lib/src/criteria.rs collect_bulleted_criteria ~313) stops only at backtick fences, so a `~~~` fenced or indented code example inside ## Acceptance counts as an unchecked criterion.
+
+  Derive Acceptance task-list membership from Markdown structure using pulldown-cmark (already a dependency). Items inside any fenced (``` or ~~~) or indented code block are never criteria. Continuation lines of legacy paragraph and inline `Acceptance:` criteria stay joined (F5).
+
+  ## Acceptance
+  - AC1: table tests: `~~~` fence with `- [ ] example` -> no criterion; backtick fence -> none; indented code block -> none; a real `- [ ] AC1` after the fence -> exactly one criterion.
+  - AC2: `Acceptance:` / `AC1. First line` / `  additional constraint` yields one criterion with the joined text; all existing criteria tests pass unmodified.
+
+  Size <=200 changed lines. Vendor: codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T04:31:51.797399923Z
+modified_at: 2026-12-05T04:31:51.797399923Z
+req_type: Task
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
