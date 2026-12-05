@@ -13,9 +13,12 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-05T07:06:30.561527947Z
+modified_at: 2026-12-05T09:00:37.672292926Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:37000a50
+- deferred-comment:finding-hash:49e1bbbf
+- deferred-comment:finding-hash:8a6c360c
 - diagnostics
 - small
 - store
@@ -125,6 +128,42 @@ comments:
   created_at: 2026-12-05T07:06:30.561524284Z
   modified_at: 2026-12-05T07:06:30.561524284Z
   session_id: 01a244ee8f86
+- id: 01a2456e-2848-7c31-bbbb-6a4fd0434331
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:49e1bbbf
+
+    from-review:TASK-3855
+    Reviewed sha: a23409e7d2f984a75664ac63584e36a3292f2790
+
+    The normal timeout can now stall on a live holder’s cmdline read. Linux cmdline access takes the target memory map read lock and can fault in its argument pages. A contended memory map lock or stalled swap can therefore hold this diagnostic beyond the timeout. take(4096) limits bytes, not elapsed time, and the code cannot reach comm/exe until that read returns. Pinned main never reads the holder’s argument memory on this path. Keep command attribution off the synchronous timeout path or use a source that does not read target user memory. Kernel paths: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/%2B/master/fs/proc/base.c and https://github.com/torvalds/linux/blob/master/mm/memory.c
+  created_at: 2026-12-05T08:59:36.904668908Z
+  modified_at: 2026-12-05T08:59:36.904668908Z
+  session_id: 01a245688d91
+- id: 01a2456e-a30e-77f1-b7f6-a01b761b648a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8a6c360c
+
+    from-review:TASK-3855
+    Reviewed sha: a23409e7d2f984a75664ac63584e36a3292f2790
+
+    A same-boot foreign sidecar can survive a killed writer. If a different host or sibling-namespace process now holds the lock without replacing the sidecar, the lane has no visible lock row and describe_recorded_holder reports the old writer’s namespace as the current holder’s unconfirmed namespace. Pinned main declines to describe a foreign record it cannot revalidate. Distinguish the recorded writer from the current holder when the only evidence is an uncorroborated sidecar and exercise a stale same-boot record.
+  created_at: 2026-12-05T09:00:08.334143426Z
+  modified_at: 2026-12-05T09:00:08.334143426Z
+  session_id: 01a245688d91
+- id: 01a2456f-15a8-78a1-bedb-7e4f47c78c58
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37000a50
+
+    from-review:TASK-3855
+    Reviewed sha: a23409e7d2f984a75664ac63584e36a3292f2790
+
+    The new tests provide behavior evidence for TASK-b6b1278890774ef993d2ebc327862470-1291.AC1 and .AC2, but both carry only trace:TASK-3855. Add criterion-level trace IDs to the respective tests so the two supplied aida criteria gaps close in the trace report.
+  created_at: 2026-12-05T09:00:37.672282257Z
+  modified_at: 2026-12-05T09:00:37.672282257Z
+  session_id: 01a245688d91
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
   author: joe
