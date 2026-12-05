@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-05T17:37:32.389484741Z
+modified_at: 2026-12-05T18:08:28.512592189Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -449,6 +449,13 @@ comments:
     Residual: round-2 delta is ~409 changed lines (328+/81-) against the 220 cap. Nothing was dropped.
   created_at: 2026-12-05T17:37:32.389484741Z
   modified_at: 2026-12-05T17:37:32.389484741Z
+  session_id: 01a2472e8908
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24764-a760-7633-888c-a7287bcc2d58
+  author: dirtlab
+  content: 'Self-review addendum: HEAD 706f629270. ExecContext ratchet: the Git env scrub now goes through worktree_gc::scrub_inherited_git_env (all inherited GIT_*). The GIT_DIR regression runs in a child test process so no parallel test sees the foreign GIT_DIR. The lease read stays in reservation_lease for the store-writer inventory. make check-ci-fast rc=0; targeted lib tests 442 passed (2 host-dependent bug_1749 binary tests failed in the lane); bug_2722 integration test passed unchanged.'
+  created_at: 2026-12-05T18:08:28.512592189Z
+  modified_at: 2026-12-05T18:08:28.512592189Z
   session_id: 01a2472e8908
   harness_version: 2.1.337 (Claude Code)
 history:
