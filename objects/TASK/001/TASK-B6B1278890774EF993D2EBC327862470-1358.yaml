@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-05T05:39:10.432513072Z
+modified_at: 2026-12-05T05:41:19.780592642Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -984,6 +984,17 @@ comments:
   modified_at: 2026-12-05T05:39:10.432513072Z
   session_id: 01a244a6cb35
   harness_version: codex-cli 0.167.0
+- id: 01a244b8-1f77-7bc2-ab1f-8bb8a25d5f31
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-05 05:45Z): ONE MECHANICAL CI fixup on #5145 at head a6b74821993. This is NOT a new round: r4 FINAL's logic is unjudged, and an independent review follows. Keep the existing PR branch.
+    The CI fast tier is red on exactly one cause, in both fast compile and fast gates: aida-ci-guards story_2326_launch_ratchet_tests::story_2326_ambient_aida_inputs_have_a_disposition fails with "unclassified production input AIDA_GIT_CREDENTIAL_TOKEN in aida-cli-lib/src/review_risk.rs" (the new literal at review_risk.rs:131).
+    Fix: give AIDA_GIT_CREDENTIAL_TOKEN its disposition in aida_core::launch_policy (OWNED_KEYS / AMBIENT_AIDA_KEYS / DROPPED_AIDA_KEYS), following how the sibling AIDA_GIT_CREDENTIAL_USER / remote_credentials keys are treated. Because it carries a token, an AMBIENT value must never be inherited into a launched agent: choose the disposition that guarantees this, and state why in a one-line comment. Alternatively, replace the literal with a shared constant if one already exists and is already classified. Do NOT weaken or skip the ratchet. No other changes.
+    Note: this lane's self-review claimed check-ci-fast passed, but CI's 'Rust structural ratchets' gate failed, so run that gate for real: cargo test -p aida-ci-guards --lib (all must pass) plus make check-ci-fast. Budget ≤15 lines. Untested = FAIL.
+  created_at: 2026-12-05T05:40:47.095263671Z
+  modified_at: 2026-12-05T05:40:47.095263671Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
