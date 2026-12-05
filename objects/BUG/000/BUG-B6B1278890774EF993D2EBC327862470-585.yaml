@@ -1,0 +1,35 @@
+id: 01a245fb-d64c-7e71-8bb1-85b7a4c8d854
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-585
+agreed_id: BUG-2828
+title: worktree gc can't check lane overlays for live processes on dell1, so the disk guard frees nothing and lane launches hit the disk floor
+description: |
+  On dell1 (lane host), `aida worktree gc` cannot check ANY lane overlay for live processes, so it retains every one of them, and the disk guard frees nothing. Lane admission then hits the disk floor and defers launches.
+
+  Evidence (2026-12-05 04:15 MST):
+  - /home/dirtlab/ai (nvme0n1p1, 938G) had 56.5 GiB free, below the 75G floor. TASK-3923 and TASK-3724 reworks were refused with "deferred: disk below floor".
+  - `aida worktree gc` (dry run, run unsandboxed over ssh) printed, for every target/lane-overlay/<lease> row: "could not check worktree /home/dirtlab/ai/aida/target/lane-overlay/<id> for live processes: could n[ot read …]", with eligible=false.
+  - By hand: 47 overlays had no session file and no reference in any /proc/*/mountinfo, cmdline or cwd, and were older than 60 minutes. Removing them freed 257G (to 312G free). Logged in dell1:~/lanes/disk-guard.log.
+  - Side effect: overlay work/work subdirectories are created mode 000 by overlayfs, so `du` and `rm` get "Permission denied" on them. That is likely the same read failure that makes the process check bail.
+
+  Acceptance:
+  1. `aida worktree gc` on a lane host classifies an ended-lease overlay (no session file, no live process referencing it) as eligible even when overlayfs leaves an unreadable work/work directory inside it. An unreadable subdirectory is not evidence of a live process.
+  2. `aida worktree gc --apply` removes those overlays, including their work/work directories (fix permissions first), and below the floor the disk guard frees space without manual removal. A test covers an overlay that has an unreadable work/work directory and no holder.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T11:34:22.028748274Z
+modified_at: 2026-12-05T11:34:22.028748274Z
+req_type: Bug
+tags:
+- disk
+- lanes
+filed_at:
+  code_sha: d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3ec67cd00ee
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
