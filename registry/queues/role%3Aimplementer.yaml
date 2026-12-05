@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
+  position: -1846000
+  added_by: role:implementer
+  note: '#4768 final-round ruling never laned'
+  added_at: 2026-12-05T10:29:23.595367934Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a229a2-ef27-7000-9b99-d8018cd402e7
   position: -1845000
   added_by: role:implementer
@@ -360,13 +367,6 @@
   added_by: role:implementer
   note: 'r2 CR #5014 @27742a3b'
   added_at: 2026-12-01T12:59:24.033245002Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a218ed-3796-78b1-bee5-bcad3bf24b1c
-  position: -1594000
-  added_by: role:implementer
-  note: 'r3 CR #4768 @4a5f3949'
-  added_at: 2026-12-01T12:54:07.840272074Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
