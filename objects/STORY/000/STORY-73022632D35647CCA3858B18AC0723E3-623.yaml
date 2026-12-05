@@ -1,0 +1,32 @@
+id: 01a24813-bfd4-7802-a725-69b6c2bacddf
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-623
+title: 'Review PR-5198: [AI:codex] feat(review): add advisory pre-PR review (TASK-4279)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a247e7`) for branch `task-home-2100-pre-pr-review-s1`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5198>
+  - Branch: `task-home-2100-pre-pr-review-s1` → `main`
+
+  ## Covers
+
+  - TASK-4279
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5198` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T21:19:43.572657887Z
+modified_at: 2026-12-05T21:19:43.572657887Z
+req_type: Story
+filed_at:
+  code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2ce8f42c1b
+  session: 01a247e77128
