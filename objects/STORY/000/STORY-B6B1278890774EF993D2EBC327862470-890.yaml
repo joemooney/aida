@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T05:44:42.350816678Z
-modified_at: 2026-12-05T18:55:31.941110018Z
+modified_at: 2026-12-05T19:17:26.867724675Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -29,6 +29,24 @@ comments:
   modified_at: 2026-12-05T05:52:34.883151494Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a247a3-cd2a-79f1-9673-89aabfcc45cd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8. The merge-base diff against origin/main was empty. Reviewed the native worktree patch (82850fde39fb92539725eaf0366ec8cf60732d63) and checked for untracked additions. The three edited files at HEAD match the versions at origin/integration before this patch.
+
+    AC1: [evidence: behavioral-test] The shared evidence projection in aida-cli-lib/src/pr_state.rs:332 feeds state output at :520 and list output in aida-cli-lib/src/pr_list.rs:87 and :170. Fixtures check current and stale approval comparisons, the reservation identity, holds and human rendering. The list table fixtures also verify column alignment with the protected marker.
+
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/pr_state_tests.rs:63 covers a protected Held PR, a protected BehindBase PR and a train-pinned InFlight PR with an approval for a different head. The test checks the classification and the separate protection flag.
+
+    Adversarial pass checked SHA case and shape, GitHub and GitLab label formats, empty and multiple evidence values, unreadable train evidence, and control characters in terminal evidence. The review fixed exact-head selection for signed approvals when local refs lag and reused one missing-marker audit per display batch. All authority and train checks use existing readers. The views grant no operational authority. Validation used local fixtures and the current cache and journal contracts.
+
+    The final STORY-3499 test passed (1 test), the PR list table filter passed (2 tests), cargo fmt passed, the ratchet manifest matched 343 tests, and make check-ci-fast passed all 48 gates. The patch totals 200 changed lines. The host publication base is integration.
+  created_at: 2026-12-05T19:17:26.867724675Z
+  modified_at: 2026-12-05T19:17:26.867724675Z
+  session_id: 01a2478f3f6e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a244bd-389c-7502-a112-a51ba85fecc3
   author: joe
