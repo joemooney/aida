@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4198",
+  "publishes": [
+    {
+      "at": "2026-12-05T07:44:58.087846904Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T07:44:57.928475298Z",
+      "spec": "TASK-4198",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2f3b2f06058843e23af9cbf900b901434e91b1af",
+        "pr": 5154,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
