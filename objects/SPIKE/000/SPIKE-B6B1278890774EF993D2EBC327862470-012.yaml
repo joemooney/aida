@@ -12,7 +12,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T21:26:36.718610073Z
-modified_at: 2026-12-05T12:00:22.032203914Z
+modified_at: 2026-12-05T12:04:58.691325239Z
 req_type: Spike
 tags:
 - leases
@@ -49,6 +49,22 @@ comments:
   created_at: 2026-11-25T23:03:20.750574968Z
   modified_at: 2026-11-25T23:03:20.750574968Z
   session_id: 01a214e72770
+- id: 01a24617-dd69-73f3-9597-e449bea4186c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da. The origin/main merge-base diff and tracked worktree diff are empty in this native seat. The sole untracked addition is docs/spikes/2026-12-05-repair-owner-lock-inheritance.md.
+
+    AC1: [evidence: manual-inspection] Verified the existing S1 SPIKE REPORT on BUG-2761 (2026-11-25 23:01:38 UTC) has the path/holder matrix, verdict, evidence commands and advisor decision. The new dated report cross-checks the current source at lines 19–44 and records the bounds of the earlier measurements. Its Linux probe at lines 46–118 ran successfully three times, observing retention by a surviving helper, release after final close, and release by a duplicate while its owner lived. The advisor decision is at line 132. Applied the current research-lane request for a dated report and host PR to the already-posted measurement.
+
+    Deep pass: matched spec and commit identifiers, checked source anchors, Markdown table columns and whitespace, and used an independent open for held/free checks. The probe covers a live owner, a surviving copy and the final close, with a bounded release poll. Demoted the earlier Codex tool and sccache retention claims to unverified or inferred where the trace stops. Documentation only. The diff changes no production authority or refusal path.
+
+    Residual evidence gaps: live sccache retention and frequency, Codex tool exec past bwrap, sandboxed Claude and fsmonitor on a supporting host. Formatting passed. Launcher jobs for the existing repair regression filter and fast gate were submitted as j20261205T120148593-2-0 and j20261205T120244289-2-0.
+  created_at: 2026-12-05T12:04:58.691325239Z
+  modified_at: 2026-12-05T12:04:58.691325239Z
+  session_id: 01a2461355f1
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2149a-f0e1-75e3-8505-a3c7cf379451
   author: joe
