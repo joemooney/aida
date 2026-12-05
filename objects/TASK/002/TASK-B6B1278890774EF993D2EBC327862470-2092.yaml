@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:25:49.302505684Z
-modified_at: 2026-12-05T05:38:26.092613584Z
+modified_at: 2026-12-05T05:43:50.554524610Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -33,6 +33,17 @@ comments:
   created_at: 2026-12-05T04:59:00.711149290Z
   modified_at: 2026-12-05T04:59:00.711149290Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244bb-a502-7101-b9f7-a8f679362e61
+  author: joe
+  content: |
+    CARRY-OVER (product, advisor ruling 12-04 22:38): edge cases from the superseded drafts TASK-3716, TASK-3753 and TASK-4009. These are binding test cases for S1/S2.
+    - TASK-3716 (advisory criteria): an unchecked criterion that criteria.rs classifies as ADVISORY (post-ship evidence such as "- [ ] Measure the result after this ships"; criteria.rs ~171-234) must NOT veto. completion_veto counts required criteria only.
+    - TASK-3753 (conventional ship): the conventional non-seat ship path (pr_cmd/finish.rs ~385-426) must not advertise completion in the PR while the seam withholds it. Under S2 the transports stop judging, so the PR title or trailer may still say "completing"; the SEAM decides and CompletionWithheld is the visible record. S2 must state that in the PR or ship output, so nothing claims "completes X" without saying it may be withheld.
+    - TASK-4009 (closure hold): the closure:pending land-at-Done hold must keep working. A spec with closure:pending lands at Done with its hold note, and releasing the tag completes it via collect_released_closure_holds (db_reconcile.rs ~1725-1746). The seam veto applies at that later completion too, and must not turn the hold into a partial or Refs landing.
+  created_at: 2026-12-05T05:43:50.554524610Z
+  modified_at: 2026-12-05T05:43:50.554524610Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24474-fbc3-76f3-8333-23aa3dff4206
