@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T12:32:54.990838386Z
+modified_at: 2026-12-05T12:34:49.437342286Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -320,6 +320,13 @@ comments:
   content: Implementer push 8d140d5822fb declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-05T12:32:54.990836891Z
   modified_at: 2026-12-05T12:32:54.990836891Z
+  session_id: 01a245f1887d
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24633-2fdd-7260-ad28-aecd2a7bd91a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3701-gc-skip-event` at head `8d140d5822fba73b0286e5ea7ea021d7d7dc7a86`.'
+  created_at: 2026-12-05T12:34:49.437337144Z
+  modified_at: 2026-12-05T12:34:49.437337144Z
   session_id: 01a245f1887d
   harness_version: 2.1.337 (Claude Code)
 history:
