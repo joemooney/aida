@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T11:23:10.721031318Z
-modified_at: 2026-12-03T23:36:22.333827591Z
+modified_at: 2026-12-05T06:15:19.650692610Z
 req_type: Story
 tags:
 - landing
@@ -975,6 +975,13 @@ comments:
   modified_at: 2026-12-03T23:35:55.948176928Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+- id: 01a244d8-3694-7583-adad-b3492900ebaa
+  author: joe
+  content: "FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 7 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.\n- TASK-3981 (finding-hash:36d16145, reviewed 8a9bff0): Episode receipt root asymmetry: scan_listing reads .aida/landing-drought.json under main_worktree_root_from(root) (train_root), while maintenance_schedule::record_outcome_local calls landing_drought::acknowledge(project_root, ...) and writes under the schedule\n- TASK-4042 (finding-hash:20e45639, reviewed 0d625bd): The process-tree timeout has a cleanup hole when the child exits before its separate-group descendant. bounded_process.rs reaps the leader with try_wait and only later finds an inherited pipe still open at :407-418. By then the reparented descendant is absent \n- TASK-3986 (finding-hash:602423ee, reviewed c3e9f0d): A malformed or foreign .aida/landing-drought.json makes episode_seen (landing_drought.rs:335-345) return 'invalid landing drought receipt' on every scan. The scheduled job then fails and routes on every tick until someone deletes the file by hand. That is loud\n- TASK-3998 (finding-hash:aec03a24, reviewed c3e9f0d): Once an episode receipt matches, landing_drought.rs:764-770 downgrades every landable PR row to landing-drought-info. That includes PRs that became landable after the episode's alert was routed, so a PR that gets stuck later in the same drought is never routed\n- TASK-4089 (finding-hash:58d0c8cd, reviewed 0d625bd): The scheduled diagnostic still mutates shared Git state when a PR passes admission. pr_train.rs:6085 calls fetch_base, which writes refs/remotes/origin/<base> and FETCH_HEAD at :1935-1947. The new pin fixture checks ref preservation only for LiveChecks::fetch_\n- TASK-4166 (finding-hash:807672e9, reviewed 24a43e4): Deferred follow-up (p3): the worker's exit error is moved into last_exit_error only when the supervisor still holds the Child handle (advisor_loop_service.rs:1159). When a restarted supervisor finds the worker already dead (the Dead-verdict branch), worker_err\n- TASK-3756 (finding-hash:ad0c7500, reviewed 8a9bff0): Diagnostic head availability (pr_train.rs LiveChecks::fetch_head, diagnostic branch): in watchdog diagnosis mode fetch_head only rev-parses the expected head in the main worktree and never fetches. If the PR head was never fetched into the primary, the per-PR \n"
+  created_at: 2026-12-05T06:15:19.650692610Z
+  modified_at: 2026-12-05T06:15:19.650692610Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21278-534b-78c3-9acc-06e202dacf55
   author: joe
