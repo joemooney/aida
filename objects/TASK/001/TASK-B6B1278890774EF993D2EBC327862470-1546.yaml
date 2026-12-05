@@ -10,12 +10,12 @@ description: |
   - AC2: `aida pr train --check` (and train-status) names a fix-first ruling as the reason a PR is not admitted, with the reason text and who ruled.
   - AC3: a later push (a new head) clears the hold, so the normal review applies to the new head; the ruling never carries over.
   - AC4: tests: a fix-first ruling on an approved head → excluded from the next train; a new head → eligible for review again; --check prints the cause.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T15:16:31.669284883Z
+modified_at: 2026-12-05T15:38:37.814991414Z
 req_type: Task
 tags:
 - advisor
@@ -596,6 +596,12 @@ comments:
   modified_at: 2026-12-05T15:16:31.669284883Z
   session_id: 01a246b2fa46
   harness_version: codex-cli 0.167.0
+- id: 01a246db-7776-7df0-8098-71d5320894cb
+  author: aida-publication-done
+  content: Implementer push 35cf0ba22c6d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-05T15:38:37.814990940Z
+  modified_at: 2026-12-05T15:38:37.814990940Z
+  session_id: 01a246b2fa46
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
@@ -819,6 +825,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a246db-7776-7df0-8098-71c4d9975878
+  author: aida-publication-done
+  timestamp: 2026-12-05T15:38:37.814989511Z
+  session_id: 01a246b2fa46
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 7461b694e0109a4a1ca68401e9bda5e773f03f87
   branch: main
