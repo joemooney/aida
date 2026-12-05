@@ -7,7 +7,7 @@ fn commit_paths_filters_to_existing_only_and_never_bare_dot() {
     let root = tmp.path();
 
     // Nothing written yet → empty list.
-    assert!(init_scaffold_commit_paths(root, crate::cli::InitFootprint::Full).is_empty());
+    assert!(init_scaffold_commit_paths(root, crate::cli::InitFootprint::Full, false).is_empty());
 
     // Write a representative subset of init-owned paths.
     std::fs::create_dir_all(root.join(".aida")).unwrap();
@@ -21,7 +21,7 @@ fn commit_paths_filters_to_existing_only_and_never_bare_dot() {
     // An UNRELATED user file must NOT appear in the staged set.
     std::fs::write(root.join("user_wip.rs"), "x").unwrap();
 
-    let paths = init_scaffold_commit_paths(root, crate::cli::InitFootprint::Full);
+    let paths = init_scaffold_commit_paths(root, crate::cli::InitFootprint::Full, false);
     assert!(paths.contains(&".aida/config.toml".to_string()));
     assert!(paths.contains(&".gitignore".to_string()));
     assert!(paths.contains(&"CLAUDE.md".to_string()));
@@ -63,7 +63,8 @@ fn minimal_footprint_commit_allow_list_is_only_gitignore_and_config() {
     std::fs::create_dir_all(root.join(".claude/skills")).unwrap();
     std::fs::write(root.join(".claude/skills/foo.md"), "x").unwrap();
 
-    let paths = init_scaffold_commit_paths(root, crate::cli::InitFootprint::Minimal);
+    std::fs::write(root.join("README.md"), "user readme\n").unwrap();
+    let paths = init_scaffold_commit_paths(root, crate::cli::InitFootprint::Minimal, false);
     assert_eq!(
         paths,
         vec![".gitignore".to_string(), ".aida/config.toml".to_string()]
@@ -132,6 +133,7 @@ fn memory_lane_footprint_scaffolds_only_reflex_lane_files() {
     }
 
     for rel in [
+        "README.md",
         ".mcp.json",
         ".aida/project.toml",
         ".aida/agents.toml",
@@ -802,7 +804,8 @@ fn commit_scaffolding_commits_remainder_when_one_path_is_gitignored() {
     // The guard holds the shared env lock and restores the prior value.
     // trace:BUG-1666 | ai:claude
     let env = crate::test_env::EnvVarGuard::set("AIDA_INIT_COMMIT_SCAFFOLD", "1");
-    let committed = commit_init_scaffolding(root, crate::cli::InitFootprint::Full, false).unwrap();
+    let committed =
+        commit_init_scaffolding(root, crate::cli::InitFootprint::Full, false, false).unwrap();
     drop(env);
 
     // The remainder was committed → onboarding task is de-stranded.
@@ -1024,6 +1027,7 @@ fn default_first_init_leaves_head_unchanged_and_files_uncommitted() {
 /// TASK-3952 AC1/AC3: `--commit` (and the older `--commit-scaffold`) still
 /// commits the scaffolding, so scripts that relied on it keep working.
 // trace:BUG-570 trace:TASK-3952 | ai:claude
+// trace:BUG-2820 | ai:codex
 #[test]
 fn first_init_with_commit_flag_commits_scaffolding() {
     // trace:BUG-1666 | ai:claude
@@ -1032,14 +1036,49 @@ fn first_init_with_commit_flag_commits_scaffolding() {
     let root = tmp.path();
     let head_before = fresh_repo_with_root_commit(root);
 
-    let head_after = run_complete_scaffolding(root, ScaffoldCommit::Commit);
+    let args = InitArgs::try_parse_from(["init", "--commit-scaffold"]).unwrap();
+    let head_after =
+        run_complete_scaffolding(root, ScaffoldCommit::from_flag(args.commit_scaffold));
 
     assert_ne!(
         head_before, head_after,
         "`aida init --commit` must commit its scaffolding"
     );
+    git_in(root, &["cat-file", "-e", "HEAD:README.md"]);
+    let status = crate::test_git::git_command()
+        .current_dir(root)
+        .args(["status", "--porcelain", "--", "README.md"])
+        .output()
+        .unwrap();
+    assert!(status.status.success());
+    assert!(status.stdout.is_empty(), "{status:?}");
     assert!(ScaffoldCommit::from_flag(true) == ScaffoldCommit::Commit);
     assert!(ScaffoldCommit::from_flag(false) == ScaffoldCommit::Ask);
+}
+
+// trace:BUG-2820 | ai:codex
+#[test]
+fn init_scaffold_commit_leaves_existing_readme_untracked() {
+    let tmp = TempDir::new().unwrap();
+    let root = tmp.path();
+    let head_before = fresh_repo_with_root_commit(root);
+    let readme = root.join("README.md");
+    let original = "# User-owned README\n\nKeep this content.\n";
+    std::fs::write(&readme, original).unwrap();
+
+    let args = InitArgs::try_parse_from(["init", "--commit-scaffold"]).unwrap();
+    let head_after =
+        run_complete_scaffolding(root, ScaffoldCommit::from_flag(args.commit_scaffold));
+
+    assert_ne!(head_after, head_before);
+    assert_eq!(std::fs::read_to_string(readme).unwrap(), original);
+    let status = crate::test_git::git_command()
+        .current_dir(root)
+        .args(["status", "--porcelain", "--", "README.md"])
+        .output()
+        .unwrap();
+    assert!(status.status.success());
+    assert_eq!(status.stdout, b"?? README.md\n");
 }
 
 /// TASK-3952 AC1: the listing init prints names each path with its size.
