@@ -21,14 +21,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:25:49.302505684Z
-modified_at: 2026-12-05T12:54:00.431906382Z
+modified_at: 2026-12-05T13:54:19.877392771Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2fe20015
 - deferred-comment:finding-hash:5c149fba
+- deferred-comment:finding-hash:5ce6672b
 - deferred-comment:finding-hash:6b709a42
 - deferred-comment:finding-hash:7bb57d00
+- deferred-comment:finding-hash:8f21532b
 - deferred-comment:finding-hash:b1ce6f45
+- deferred-comment:finding-hash:c4fecd44
 relationships:
 - rel_type: Child
   target_id: 01a22ce3-655e-7d30-a055-4e356e4223f7
@@ -316,6 +319,45 @@ comments:
   created_at: 2026-12-05T12:54:00.431902559Z
   modified_at: 2026-12-05T12:54:00.431902559Z
   session_id: 01a2460d506b
+- id: 01a2467a-f536-7460-a099-942ef56069bf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8f21532b
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2092
+    Reviewed sha: ad6547fb7c96c54e3c09bdf877aad9502d29cd41
+
+    Follow-up: edit_requirement_cli_with (requirements_cli.rs) now emits SpecCompleted after save and applies the veto with caller_authority. Its autopilot_audit.rs reversal caller (DeferredStatus::Restore to a stored Completed status) therefore (a) emits a fresh SpecCompleted for a restore of a spec whose completion was already recorded, and (b) when the spec has unchecked Acceptance items and the caller is headless, gets Ok(()) from a withheld restore, so the reversal reports success while the status was not restored. Consider passing an explicit restore authority / suppressing emission for restores, and surfacing the withheld outcome to the reversal.
+  created_at: 2026-12-05T13:53:13.014287051Z
+  modified_at: 2026-12-05T13:53:13.014287051Z
+  session_id: 01a24675830a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2467b-85c9-7151-b5ed-c3037159c1f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c4fecd44
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2092
+    Reviewed sha: ad6547fb7c96c54e3c09bdf877aad9502d29cd41
+
+    Follow-up: db_reconcile.rs decide(): a SameAs verdict whose first occurrence was not Applied (ClosureHeld, Changed or Withheld) now returns before set_reason, so that duplicate candidate no longer gets the SameRequirementAs reason or a rendered seam report line; on main it was always recorded. Applied=false is unchanged, so this is reporting only. Record SameRequirementAs (or a withheld reason) instead of dropping the outcome.
+  created_at: 2026-12-05T13:53:50.025229409Z
+  modified_at: 2026-12-05T13:53:50.025229409Z
+  session_id: 01a24675830a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2467b-fa65-7f01-b9a8-261a3573d6ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5ce6672b
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2092
+    Reviewed sha: ad6547fb7c96c54e3c09bdf877aad9502d29cd41
+
+    Follow-up: completion_withheld is populated only in handle_awaiting_command's full view (status_awaiting.rs ~1832). collect_awaiting_report_with_mail_facts sets it to Vec::new(), so `aida status --awaiting` and the cheap notice path never show withheld completions even though the full view promises 'the exact same machinery as aida status --awaiting'. Populate it inside collect_awaiting_report (or document the divergence).
+  created_at: 2026-12-05T13:54:19.877388898Z
+  modified_at: 2026-12-05T13:54:19.877388898Z
+  session_id: 01a24675830a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24474-fbc3-76f3-8333-23aa3dff4206
   author: joe
