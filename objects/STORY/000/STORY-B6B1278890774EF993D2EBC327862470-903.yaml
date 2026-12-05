@@ -1,6 +1,5 @@
 id: 01a24857-6964-7153-a2f1-524d50c35de9
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-903
-agreed_id: STORY-3523
 title: 'Review adoption surface behind its own boundary: aida-review module/crate, narrow core interface, CI path filter, own promotion lane (sketch first)'
 description: 'Joe 2026-12-05: ''aida review'' is the first big use case for adoption, and it must be able to improve and evolve without impacting core AIDA too much. Advisor: architecture change, so a sketch on this spec and advisor signoff come BEFORE code. Goal: review work (today ~21.5k lines in the #5192/#5196/#5201 stack) lands in small, frequent, safely reviewed increments without touching core or running the full core CI each time. The volume win comes from the path filter, NOT from relaxing review. Sketch must cover: (1) the boundary: an `aida-review` crate or a module with a narrow core interface (diff source, trusted rules read at the base, SARIF/report out, vendor runner), and what moves vs stays in aida-core review_engine; (2) the dependency direction (core never depends on review), plus a ratchet that enforces it; (3) a CI path filter: review-only PRs run a review tier (review crate tests, contracts touching the interface, fmt, guards), and any change to the interface or core runs the full tier; (4) its own promotion lane / train track so review PRs don''t queue behind core promotions; (5) a migration plan in small slices; (6) trust boundaries preserved (trusted-base reads, confinement, reviewer independence). AC1: a sketch is posted on this spec and signed off by the advisor. AC2: slices filed from the sketch, each ≤250 lines.'
 status: Draft
@@ -8,10 +7,18 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444591Z
-modified_at: 2026-12-05T22:33:37.892444591Z
+modified_at: 2026-12-05T23:21:42.599071948Z
 req_type: Story
 tags:
 - review-adoption
+comments:
+- id: 01a24886-079a-7ae1-81da-4937707281f1
+  author: joe
+  content: 'JOE DIRECTION 2026-12-05 16:08-16:12 (binding on the sketch): ''if the code is separate from the orchestration then I have no problem with bypassing the review and shipping to main … I need a mix of being able to move fast and slow: slow on the items you really care about, fast on items that are off the main machinery … part of the aida review work is to factor out a lot of code out of aida proper and into its own crate, we need to make it easier to develop aida and at the moment it is painfully slow; [the slow process] should be limited to areas that are machinery.'' Sketch must therefore add: (A) a deterministic, project-configurable MACHINERY path set (gate/, train, admission, leases, store, queue/lanes, landing, review-watch verdict path, CI workflows, .aida config). PRs touching it take the SLOW lane (independent review, floor rules as today). PRs touching none of it take the FAST lane: mergeable + full CI green, then the train, with no independent-review gate, and findings optional/post-merge. A knob with default = today''s behaviour for other projects. (B) Crate extraction is the mechanism that makes the fast lane real: review (and other satellite features) move out of aida-cli-lib into their own crates, so their CI tier is light and their PRs can''t touch machinery by construction. (C) Classification is computed from the diff, never claimed by the author; a fast-lane PR that touches a machinery path is automatically re-routed to the slow lane.'
+  created_at: 2026-12-05T23:21:42.599071948Z
+  modified_at: 2026-12-05T23:21:42.599071948Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
   author: joe
