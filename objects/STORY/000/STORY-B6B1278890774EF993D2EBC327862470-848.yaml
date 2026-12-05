@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:43.367608591Z
-modified_at: 2026-12-05T06:15:51.795973009Z
+modified_at: 2026-12-05T18:35:33.023373342Z
 req_type: Story
 relationships:
 - rel_type:
@@ -134,6 +134,13 @@ comments:
     - TASK-4185 (finding-hash:5876e33b, reviewed 4d4df78): Lines 1431 and 1524–1557. A failure to send any route mail or to save its marker withholds every job's event cursor, including unrelated substrate jobs that already executed. The next tick prefers their stale last_seen_event_ts over last_run_at and can execute
   created_at: 2026-12-05T06:15:51.795973009Z
   modified_at: 2026-12-05T06:15:51.795973009Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2477d-ee86-7363-90ea-33de53b35e3f
+  author: joe
+  content: 'Product 2026-12-05 (Joe asked: ''is there a scheduled job that is alerting you that nothing has landed in hours?''). Detection works: landing-drought exits 1 on every run since 16:35Z (schedule.log). Delivery doesn''t: the failure becomes only a due job for the advisor seat, picked up on its next sweep, and nothing reaches Joe or the product seat. Requested addition to this delivery slice: after N consecutive tripped runs (configurable, default 3, about 30 min), escalate to the operator (push notification / Joe''s mailbox) and mail the product seat, including the report body (oldest ready PR, why each one is not landing). An unconsumed route escalates rather than staying silent. Joe''s goal: deterministic AIDA behaviour, not seat memory.'
+  created_at: 2026-12-05T18:35:33.023373342Z
+  modified_at: 2026-12-05T18:35:33.023373342Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
