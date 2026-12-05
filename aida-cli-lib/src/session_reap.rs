@@ -48,6 +48,7 @@ use crate::doctor_cmd::{
     branch_content_fully_landed, branch_paths_match_default, classify_agent_worktree,
     AgentWorktreeFacts, AgentWorktreeVerdict,
 };
+use crate::status_prs::collect_unshipped_work_items_bounded;
 use crate::{
     active_worktree_paths, agent_registry, aggregate_session_activity_into_roles, awaiting_you,
     collect_unshipped_work_items, confirm, current_user_id, detect_distributed_store_from,
@@ -898,10 +899,32 @@ pub(crate) fn gather_merge_facts_pinned(
 /// and the process-liveness probe. Nothing is mutated here.
 // trace:TASK-1177 | ai:claude
 pub(crate) fn scan_reapable(project_root: &std::path::Path) -> ReapReport {
+    // trace:TASK-3902 | ai:codex
+    scan_reapable_with_events(project_root, false)
+}
+
+fn scan_reapable_with_events(
+    project_root: &std::path::Path,
+    emit_detected_events: bool,
+) -> ReapReport {
     let mut report = scan_reapable_leases(project_root);
     let summaries = requirement_summaries(project_root);
-    report.unshipped_work = collect_unshipped_work_items(project_root, &summaries, false, true);
+    report.unshipped_work =
+        collect_unshipped_work_items(project_root, &summaries, false, emit_detected_events);
     report
+}
+
+pub(crate) fn detect_unshipped_work(project_root: &std::path::Path, deadline: std::time::Instant) {
+    let summaries = requirement_summaries(project_root);
+    let (_, scan) = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+        collect_unshipped_work_items_bounded(project_root, &summaries, false, true, Some(deadline))
+    });
+    if !scan.complete {
+        println!(
+            "Unshipped-work detection incomplete ({}/{} candidates scanned); continuing cleanup.",
+            scan.scanned, scan.candidates
+        );
+    }
 }
 
 // trace:BUG-2626 | ai:codex
@@ -1437,14 +1460,10 @@ pub(crate) fn scan_clone_lease(
             // TASK-2110: a squash-merged PR's head counts as shipped.
             // trace:TASK-2110 | ai:claude
             let shipped = crate::seat_clone::merged_pr_heads(project_root, branch);
-            // BUG-051: the ancestor-of-origin rule session end applies.
-            // trace:BUG-B6B1278890774EF993D2EBC327862470-051 | ai:claude
-            let probe = crate::seat_clone::probe_counting_origin(
+            let probe = crate::seat_clone::probe_observing_origin(
                 project_root,
                 &lease.worktree_path,
-                Some(branch),
                 &shipped,
-                None,
             );
             if let crate::seat_clone::Probe::Known(facts) = &probe {
                 branch_tip = facts.head.clone();
@@ -2191,7 +2210,7 @@ pub(crate) fn run_session_reap(opts: ReapOptions) -> Result<()> {
     if !opts.dry_run {
         let _ = agent_registry::gc_dead_agents(&project_root, false, None);
     }
-    let mut report = scan_reapable(&project_root);
+    let mut report = scan_reapable_with_events(&project_root, !opts.dry_run);
 
     if report.reapable.is_empty()
         && report.skipped.is_empty()
@@ -2308,16 +2327,9 @@ pub(crate) fn run_session_reap(opts: ReapOptions) -> Result<()> {
                 .dimmed()
             );
         }
-        if report.reapable.is_empty() {
-            println!("No session is reapable (finished + merged + process exited).");
-        } else {
-            println!(
-                "{} finished session(s) are reapable (spec finished + branch merged + process exited):",
-                report.reapable.len()
-            );
-            for row in &report.reapable {
-                println!("  {} {} — {}", "reap".cyan(), row.scope.cyan(), row.reason);
-            }
+        println!("{}", reapable_summary(report.reapable.len()));
+        for row in &report.reapable {
+            println!("  {} {} — {}", "reap".cyan(), row.scope.cyan(), row.reason);
         }
     }
 
@@ -2809,6 +2821,24 @@ pub(crate) fn reap_quiet_with_report(project_root: &std::path::Path) -> (QuietRe
         )
         .collect();
     (QuietReap { agent_gc, leases }, report)
+}
+
+// trace:TASK-3902 | ai:codex
+fn reapable_summary(count: usize) -> String {
+    match count {
+        0 => "No session is reapable.".to_owned(),
+        1 => "1 session is reapable:".to_owned(),
+        _ => format!("{count} sessions are reapable:"),
+    }
+}
+
+// trace:TASK-3902 | ai:codex
+#[cfg(test)]
+#[test]
+fn task_3902_reap_summary_defers_to_each_sessions_reason() {
+    assert_eq!(reapable_summary(0), "No session is reapable.");
+    assert_eq!(reapable_summary(1), "1 session is reapable:");
+    assert_eq!(reapable_summary(2), "2 sessions are reapable:");
 }
 
 // The reapable-predicate matrix + the process-exited derivation.

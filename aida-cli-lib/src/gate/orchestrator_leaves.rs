@@ -22,6 +22,10 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
         &[
             "crate::forge::ChangeRef",
             "crate::forge::Forge",
+            // Identify local landings without a remote forge.
+            "crate::forge::ForgeKind::None",
+            // Return the typed refusal when a merge hold blocks landing.
+            "crate::forge::MergeHoldRefusal::new",
             "crate::forge::MergeOptions",
             "crate::forge::MergeResult",
             "crate::forge::default_branch_of",
@@ -30,6 +34,8 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
             "crate::landing_policy::load",
             "crate::landing_policy::load_checked",
             "crate::landing_policy::policy_change_refusal",
+            // Read live change metadata without emitting retry progress.
+            "crate::network_retry::NoopSink",
             "crate::network_retry::RetrySink",
             "crate::trusted_config::local_default_branch_name",
             "crate::trusted_config::rev_parse_commit",
@@ -147,6 +153,8 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
         "ship freshness: reads the ship refs and the stale-definition check from pr_cmd and the crate root",
         &[
             "crate::StaleCheckWarning",
+            // Resolve the repository target when admission has no observed base.
+            "crate::forge::default_branch_of",
             "crate::pr_cmd::fetch_ship_refs",
             "crate::pr_cmd::pr_ship_target_branch",
             "crate::pr_stale_check",
