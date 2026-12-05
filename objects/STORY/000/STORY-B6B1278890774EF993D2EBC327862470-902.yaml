@@ -11,6 +11,17 @@ modified_at: 2026-12-05T20:57:12.959853938Z
 req_type: Story
 tags:
 - review-adoption
+relationships:
+- rel_type: Parent
+  target_id: 01a24804-130a-7890-8c3c-a866363f5f72
+  created_at: 2026-12-05T21:06:15.880487946Z
+history:
+- id: 01a24808-eff7-7e31-8e12-f5d91ff5130d
+  author: joe
+  timestamp: 2026-12-05T21:07:54.999143809Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
   branch: main
