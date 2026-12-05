@@ -1265,7 +1265,7 @@ pub(crate) fn classify_seat_no_change(
 }
 
 // trace:TASK-3978 | ai:codex
-fn finish_attempt(
+pub(crate) fn finish_attempt(
     attempt: &crate::lane_result::Attempt,
     main: &Path,
     outcome: &Outcome,
@@ -1275,13 +1275,15 @@ fn finish_attempt(
     terminal_quote: &std::cell::RefCell<Option<String>>,
 ) -> Result<crate::lane_result::Kind> {
     use crate::lane_result::Kind;
-    let kind = attempt.finish_outcome(outcome, success, unshipped, untested)?;
-    if matches!(outcome, Outcome::NoChange) && kind == Kind::NoChangeWithReason {
+    let new_no_change = matches!(outcome, Outcome::NoChange) && attempt.kind().is_none();
+    // Finalization updates the in-memory kind before writing the receipt.
+    let result = attempt.finish_outcome(outcome, success, unshipped, untested);
+    if new_no_change && attempt.kind() == Some(Kind::NoChangeWithReason) {
         if let Err(error) = attempt.alert_no_work(main, terminal_quote.borrow().as_deref()) {
             eprintln!("could not deliver no-work alert: {error:#}");
         }
     }
-    Ok(kind)
+    result
 }
 
 #[cfg(test)]

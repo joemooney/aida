@@ -2539,7 +2539,7 @@ mod story_2905_enforce {
                 delete_branch: false,
                 match_head: Some(head),
             };
-            crate::gate::landing_merge::merge(
+            crate::gate::landing_merge::land_fixture(
                 forge,
                 f.root(),
                 crate::gate::landing_merge::Caller::Ship,
