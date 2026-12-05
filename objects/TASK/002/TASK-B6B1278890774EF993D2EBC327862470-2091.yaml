@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:10:34.626033126Z
-modified_at: 2026-12-05T09:00:20.647180250Z
+modified_at: 2026-12-05T09:14:57.012476332Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -143,6 +143,28 @@ comments:
   modified_at: 2026-12-05T08:25:39.255329562Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2457c-32d4-74a0-a318-1f2e94a8333c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 259f3d531526df32ac087f0951b9c3696b4744c4, the merge-base diff against origin/main, and the pending native patch and untracked inventory. No untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. The existing live foreign holder fixture verifies both dispatch skip paths, the PR key and SHA, and eligibility of a different head. The phase-three fixture dispatches with the caller-owned marker. See aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:163 and :203.
+    - AC2: [evidence: behavioral-test] PASS. The existing reaped-holder fixture permits dispatch. See aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:218.
+    - Refusal evidence. The existing fixture at aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:231 covers unreadable marker bytes and a holder whose process identity cannot be verified.
+
+    The deep pass checked shared head normalization, duplicate and malformed fields, absent and mismatched heads, and unknown identity handling. Both watch admission paths call the same dispatch decision. The caller exemption requires a verified local process. Confirmed an empty gate diff against origin/main and a passing gate-kernel dependency ratchet. The gate restoration changes 75 lines, 54 lines move verbatim, and 28 dispatch lines are new or edited.
+
+    Residual risk. The existing gate reader reopens the marker path after the bounded validation read, so a concurrent path replacement can interfere with admission. Filed BUG-73022632D35647CCA3858B18AC0723E3-008 for a single bounded snapshot. Existing manual and deputy writers can also publish after the watcher's reservation check.
+
+    Validation. The combined lane job j20261205T090235378-2-0 ran 428 review_marker, review_watch, task_1993, and story_1888_gate_paths tests and exited 0. The full aida-ci-guards suite, job j20261205T090259847-2-0, ran 53 tests, including resolve_aida_exe_ratchet, and exited 0. Formatting, diff checks, and the writer inventory check exited 0.
+
+    The fast gate (make check-ci-fast), job j20261205T090319526-2-0, exited 0. Hosted PR evidence will be recorded at the published head.
+  created_at: 2026-12-05T09:14:57.012476332Z
+  modified_at: 2026-12-05T09:14:57.012476332Z
+  session_id: 01a2456e8863
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24467-067f-71c3-814e-852a2666969a
   author: joe
