@@ -10,12 +10,12 @@ description: |
   - AC2: `aida pr train --check` (and train-status) names a fix-first ruling as the reason a PR is not admitted, with the reason text and who ruled.
   - AC3: a later push (a new head) clears the hold, so the normal review applies to the new head; the ruling never carries over.
   - AC4: tests: a fix-first ruling on an approved head → excluded from the next train; a new head → eligible for review again; --check prints the cause.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T10:45:40.046128774Z
+modified_at: 2026-12-05T10:47:23.834193524Z
 req_type: Task
 tags:
 - advisor
@@ -402,6 +402,13 @@ comments:
   modified_at: 2026-12-05T10:45:34.142143991Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a245d0-d5ba-71b0-abd5-294ddadc923e
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: R4 condition (b) STOP, PR #4769 finding 3. The supported Rework marker is keyed to the source PR. The final GitHub merge attempt checks the synthetic train PR marker, while verified refresh checks source cars sequentially and the last authority check does not read source holds. If car A is ruled FIX-FIRST after its evidence is captured while car B is checked, writing the existing verdict and marker can still leave A in the merge. Closing that window requires a fresh all-source marker recheck at the transport boundary. The existing marker also remains open after a new push until release, so AC3 needs a ruling on whether normal Rework clearance supersedes automatic head-change release. No source edits or publication declared.. Triage reason: #4769: Joe''s 12-05 decision'
+  created_at: 2026-12-05T10:47:23.834187204Z
+  modified_at: 2026-12-05T10:47:23.834187204Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
@@ -545,6 +552,15 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a245d0-d5ba-71b0-abd5-293eea579ba0
+  author: joe
+  timestamp: 2026-12-05T10:47:23.834167800Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 7461b694e0109a4a1ca68401e9bda5e773f03f87
   branch: main
@@ -552,8 +568,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 7461b694e01
   vendor: claude
-attention_reason:
-  category: design-fork
-  detail: 'R4 condition (b) STOP, PR #4769 finding 3. The supported Rework marker is keyed to the source PR. The final GitHub merge attempt checks the synthetic train PR marker, while verified refresh checks source cars sequentially and the last authority check does not read source holds. If car A is ruled FIX-FIRST after its evidence is captured while car B is checked, writing the existing verdict and marker can still leave A in the merge. Closing that window requires a fresh all-source marker recheck at the transport boundary. The existing marker also remains open after a new push until release, so AC3 needs a ruling on whether normal Rework clearance supersedes automatic head-change release. No source edits or publication declared.'
-  raised_by: implementer
-  raised_at: 2026-12-04T13:01:28.661938105Z
