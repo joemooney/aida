@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: with an injected forge reader that times out once and then succeeds, admission proceeds, and the log notes one retry. With one that times out twice, admission refuses with "forge lookup timed out (retried once)".
   - AC2: a non-transient forge error (auth failure / not found) is not retried. Tests use the existing forge test seam, with no network.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:38:37.714343511Z
-modified_at: 2026-12-05T08:42:45.758631098Z
+modified_at: 2026-12-05T09:40:19.425556899Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -60,6 +60,12 @@ comments:
   created_at: 2026-12-05T08:42:45.758626351Z
   modified_at: 2026-12-05T08:42:45.758626351Z
   session_id: 01a245376804
+- id: 01a24593-6e2f-7130-a750-fc327614c9d3
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-05T09:40:19.631429514Z
+  modified_at: 2026-12-05T09:40:19.631429514Z
+  session_id: 01a2458eb2fc
 history:
 - id: 01a2452a-1a3b-7d30-8d9e-6e89787bfca1
   author: joe
@@ -90,6 +96,14 @@ history:
   timestamp: 2026-12-05T08:41:34.973412870Z
   session_id: 01a245376804
   changes: []
+- id: 01a24593-6e2f-7130-a750-fc2d3b1687b2
+  author: aida-orchestrator
+  timestamp: 2026-12-05T09:40:19.631425589Z
+  session_id: 01a2458eb2fc
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -100,3 +114,17 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    REQUEST CHANGES for BUG-2825. Reviewed the complete pinned landed diff (651f54f98f23047691da8dac70ec635e5aa3c206 to c7545de2bd1608db9392470261bbee37551c4774) and attributed the changes against merge base 2f3b2f06058843e23af9cbf900b901434e91b1af. The PR head is one commit behind. The protected-base forge.rs change touches the unrelated PR batch reader; both findings reproduce by source inspection on the landed tree and are independent of that base change.
+
+    BUG-b6b1278890774ef993d2ebc327862470-582.AC1: unverified — fails on Done-item rework. The injected bug_2825_pickup_retry test covers timeout then NoChange, one retry notice, and the two-timeout refusal suffix. It skips the production caller's shared deadline and the follow-up metadata check.
+    BUG-b6b1278890774ef993d2ebc327862470-582.AC2: unverified — fails on GitLab when a definitive HTTP error contains a transient-looking token outside the HTTP status. The injected bug_2825_pickup_retry test verifies the already-classified CliFailed cases for 401 and 404 without network. It skips provider classification.
+
+    Exact-head GitHub FAST gates, compilation, aggregate Build (ubuntu-latest), and merge-hold-gate were green. FAST skipped the test shards. The implementer reported a passing focused cargo test -p aida-cli-lib bug_2825_pickup_retry on the working tree. No local tests were run during review. The review claim command was refused because the claim location is read-only in this worktree.
+  recovery_hint: address the review findings, move BUG-2825 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T09:40:19.425556899Z
