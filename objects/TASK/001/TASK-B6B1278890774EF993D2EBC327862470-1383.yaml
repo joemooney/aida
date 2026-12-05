@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-04T23:57:13.464308322Z
+modified_at: 2026-12-05T00:01:03.619897823Z
 req_type: Task
 tags:
 - merge-hold
@@ -141,6 +141,13 @@ comments:
   content: 'ADVISOR (12-04 23:58Z): #5146''s r2 @d0d890d is +131/-75, over the ≤120 cap. ACCEPTED as-is: the delta is confined to the two reviewer findings (an unconditional live-head lookup, plus the two repro tests, which were proven to fail on r1''s 1befab4), and 37/37 tests plus the CI guards and check-ci-fast all pass. Splitting a gate fix mid-review would cost more than it saves. The independent review proceeds.'
   created_at: 2026-12-04T23:57:13.464308322Z
   modified_at: 2026-12-04T23:57:13.464308322Z
+  session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24381-7e2c-7d61-9f0d-a63481aeab8c
+  author: joe
+  content: 'ADVISOR (12-05 00:03Z): the #5146 review was STOPPED for the iMac reboot (killed before any verdict was recorded). Re-dispatch it after the reboot, against the current head.'
+  created_at: 2026-12-05T00:01:03.619897823Z
+  modified_at: 2026-12-05T00:01:03.619897823Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
 history:
