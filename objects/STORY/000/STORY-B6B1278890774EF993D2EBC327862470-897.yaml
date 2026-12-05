@@ -26,8 +26,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T18:00:12.825768391Z
-modified_at: 2026-12-05T18:21:45.604111550Z
+modified_at: 2026-12-05T19:31:02.733370656Z
 req_type: Story
+comments:
+- id: 01a247b0-db9c-7633-903a-0108de6e0369
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-05 19:32Z): APPROVED as a review-adoption priority, but it MUST ship in slices (each ≤250 lines, 1-2 ACs). S1: the [pre_pr_review] policy read strictly from trusted base committed_review_rules (mode off|warn, fail_on, paths, min_changed_lines), plus a WARN-only pre-PR pass at ship/handoff that runs review prepare --run-review and archives SARIF; default off means zero behaviour change. S2: mode=block plus the audited --skip-pre-pr-review override. S3: spec_tags plus the min_rework_round escalation with max_escalations_per_round. S4: rework_adversarial cross-vendor challenger plus prior-refusal surfacing. Invariant on every slice: it never grants or settles independent review and never weakens post-PR merge gates (BUG-2517). Before S1: decompose with aida decompose into child specs.'
+  created_at: 2026-12-05T19:31:02.733370656Z
+  modified_at: 2026-12-05T19:31:02.733370656Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24770-d104-7523-9c84-89af4158fbd6
   author: joe
