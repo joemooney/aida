@@ -10,12 +10,12 @@ description: |
   2. `review watch --release PR-N` (or the watcher itself) also ends the exited reviewer session and removes its clean checkout, preserving any unrecorded draft by moving it aside under .aida/, so the next pass can dispatch.
   3. `aida doctor` lists stuck sweeps and retained checkouts with the one command that clears them.
   4. Tests for each.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T15:17:28.841464752Z
-modified_at: 2026-12-05T01:40:15.537787660Z
+modified_at: 2026-12-05T13:23:32.299005938Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -206,6 +206,11 @@ comments:
   created_at: 2026-12-05T01:40:15.537781491Z
   modified_at: 2026-12-05T01:40:15.537781491Z
   session_id: 01a243c429cb
+- id: 01a2465f-c94b-7d60-8702-1099d2785aae
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: PR #4752 finding 4 is the blocking design fork. I agree with the finding and dispute retaining per-slot finalization as a publication boundary. An approval can attest all bound specs before sibling findings are durable. Findings 2 and 3 require exact-event comparison and original delivery intent in the same recovery design. The advisor parked the 680-line branch and requires changes of at most 300 lines. Five replacement slices covering all eight findings are recorded on BUG-2786. The native lane could not allocate a child task ID on the read-only store metadata.. Triage reason: PR-4752 at 82c7b768ec1587e9e9176e4daa0a505c12eb5217 conflicts with the protected base; resolve the conflict before review'
+  created_at: 2026-12-05T13:23:32.299003829Z
+  modified_at: 2026-12-05T13:23:32.299003829Z
 history:
 - id: 01a21d95-9bce-7210-a003-d78cbc07dd29
   author: joe
@@ -281,6 +286,13 @@ history:
   author: joe
   timestamp: 2026-12-05T01:23:30.352029269Z
   changes: []
+- id: 01a2465f-c94a-7390-b0b4-301f7a32ded6
+  author: joe
+  timestamp: 2026-12-05T13:23:32.298984587Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 1d956ee6792d6b737c3e17d88ba92f818002348d
   branch: main
@@ -290,9 +302,3 @@ filed_at:
   vendor: claude
   session: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'PR #4752 finding 4 is the blocking design fork. I agree with the finding and dispute retaining per-slot finalization as a publication boundary. An approval can attest all bound specs before sibling findings are durable. Findings 2 and 3 require exact-event comparison and original delivery intent in the same recovery design. The advisor parked the 680-line branch and requires changes of at most 300 lines. Five replacement slices covering all eight findings are recorded on BUG-2786. The native lane could not allocate a child task ID on the read-only store metadata.'
-  lean: Land checked ledger evidence and persisted delivery intent first. Recover and publish the original batch as one unit, then enable the authorized watcher caller.
-  raised_by: implementer
-  raised_at: 2026-12-05T01:21:25.823515376Z
