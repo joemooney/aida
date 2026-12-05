@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T07:17:48.392396804Z
-modified_at: 2026-12-05T07:33:11.442100975Z
+modified_at: 2026-12-05T07:35:32.495842201Z
 req_type: Story
 relationships:
 - rel_type:
@@ -35,6 +35,13 @@ comments:
   content: 'PRODUCT (12-05 00:30): removed from the reviewer queue. Per the advisor ruling, #5156 gets a CLAUDE different-vendor review, which the advisor dispatched on the iMac at 00:26. This auto-filed codex review item must not dispatch a second reviewer.'
   created_at: 2026-12-05T07:33:11.442100975Z
   modified_at: 2026-12-05T07:33:11.442100975Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24521-a823-7981-a4ae-3a818f899cee
+  author: joe
+  content: 'PRODUCT (12-05 00:33): closed as a duplicate review vehicle. Per the advisor ruling, #5156 gets a CLAUDE different-vendor review, which the advisor dispatched on the iMac at 00:26. This auto-filed codex review item must not dispatch a second reviewer.'
+  created_at: 2026-12-05T07:35:32.495842201Z
+  modified_at: 2026-12-05T07:35:32.495842201Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
