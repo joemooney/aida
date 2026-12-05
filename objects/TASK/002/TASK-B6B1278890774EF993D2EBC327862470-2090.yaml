@@ -14,12 +14,12 @@ description: |
   - AC2: a head with a live reviewer, or with a verdict at that SHA, is not reported.
 
   Size: <=200 changed lines. Vendor: codex. Read-only: doctor must not dispatch or mutate anything.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T13:31:33.549568778Z
+modified_at: 2026-12-05T14:29:58.145737880Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:028c00aa
@@ -466,6 +466,19 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2469c-9ade-7bb3-95fd-bdd12e03480d
+  author: aida-auto-bump
+  timestamp: 2026-12-05T14:29:58.110949193Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a2469c-9b01-7c20-b83c-cc81f0f26906
+  timestamp: 2026-12-05T14:29:58.145736428Z
+  agent: aida
+  commit_sha: 094a41507f831c9167998adf88f73565f6e5fd6c
+  summary: Completed via merge 094a4150
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -476,11 +489,7 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Round 3 review of PR-5153 at de6dc49115c3eb874d67e19d11ee0739c9265d14. Request changes. TASK-4268 (TASK-HOME-2090) AC1 PARTIAL: the fixed-clock scan produces 60m and 70m for the same head, an independent receipt-only scan produces 83m, and a later reviewer end produces 61m. A live lease pinned to an older head or a queued implementer entry suppresses the required warning for an uncovered current head. The advisor-required fixture with the receipt later than an existing same-head reviewer end is missing. AC2 PARTIAL: exact-head verdicts route to the legacy diagnostic and a live PR-scoped reviewer lease suppresses the uncovered-head diagnostic. A retained ownership batch makes the scan report age unknown before it checks a valid manual review marker for that head. Previous reviewed head 9be9e343c457be81d36f913511eb4d0248fb8f75: yes for all four findings. The production conditions are identical and the previous fixture has no receipt. Trusted default branch 642a57c8c6ee73eca5bd79b54cdce918b9cd1290 has no uncovered-head diagnostic. These findings concern claimed acceptance. The PR is three commits behind integration 4a784912af6ccc23a7270c1de82cd17da398d916. No finding depends on code changed by that base drift. Hosted FULL CI run 47521004819 passed at the exact reviewed SHA. The merge-hold status was pending. Reviewed by source inspection and existing CI evidence. No local tests were run. The three prior reporting follow-ups remain in TASK-4268.'
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2090 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-05T13:20:20.300148790Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-05T14:29:58.110943856Z
+  completion_sha: 094a41507f831c9167998adf88f73565f6e5fd6c
