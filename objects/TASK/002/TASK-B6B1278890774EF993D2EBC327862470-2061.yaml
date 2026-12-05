@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: ONE shared seat-probe helper with a bounded retry and a PER-COMMAND loaded-host budget (not capped at the old single-command ceiling) is used by EVERY sandboxed seat probe: the leased-branch reachability check (seat_clone.rs ~1786, ship_from_seat.rs ~724/~2233), the unpushed commit count, the session-end probes (session_end.rs ~1171/~1224/~1712), and the fast-gate inspection.
   - AC2: REAL-probe tests (a sandboxed command that is slow once and then completes; no injected results): each probe site retries and succeeds; a probe that always exceeds the budget still fails with a clear error naming the probe and the seat.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-05T14:51:53.757860506Z
+modified_at: 2026-12-05T15:52:29.222821606Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -351,6 +351,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a246e8-2726-7183-99c4-7b9e5a656b73
+  author: aida-session-start
+  timestamp: 2026-12-05T15:52:29.222819244Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b
