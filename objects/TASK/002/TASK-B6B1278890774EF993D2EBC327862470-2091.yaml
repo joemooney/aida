@@ -1,0 +1,31 @@
+id: 01a24465-8902-77d0-8374-f0b4530ef3ca
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2091
+title: 'BUG-2806 S3: serialize review claims per PR head, exempting the caller''s own marker'
+description: |
+  Slice S3 of BUG-2806 (operator decision 2026-12-04 16:58 MST, advisor re-slice of the #5136 r4 request-changes; #5136's p1 finding). #5136 is reference only.
+
+  Problem: review-watch can dispatch a second reviewer for a head that already has a live manual or deputy reviewer (#4954, #5014 duplicates). #5136 added a live-marker check, but it counted the caller's OWN marker, so ordinary drain phase 3 rejected its own reviewer (p1: it would break normal drain review).
+
+  Fix: serialize review claims per (PR, head SHA): before launching, review-watch checks for a live reviewer marker on the same head and skips with a logged reason (including the SHA) if one exists, EXCEPT a marker owned by the caller itself (the drain parent / the dispatching process).
+
+  ## Acceptance
+  - AC1: with a live foreign reviewer marker on the same PR head, review-watch does not dispatch and logs "live reviewer" + PR + SHA; with a marker owned by the caller (drain phase 3 path), dispatch proceeds. Both covered by fixtures that create real marker files, not mocked liveness.
+  - AC2: a stale marker (dead holder) does not block dispatch.
+
+  Size: <=200 changed lines. Vendor: codex (Claude if the codex cyber filter refuses).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T04:10:34.626033126Z
+modified_at: 2026-12-05T04:10:34.626033126Z
+req_type: Task
+filed_at:
+  code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
