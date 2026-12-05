@@ -3,7 +3,10 @@
 use crate::forge_observed::Observed;
 use crate::gate::review_verdict::VerdictKind;
 use anyhow::{Context, Result};
-use serde::Serialize;
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::{path::Path, time::Duration};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub(crate) enum PrState {
@@ -259,6 +262,100 @@ impl<T> PendingReason for Observed<T> {
     }
 }
 
+// trace:STORY-HOME-889 trace:STORY-2901 | ai:codex
+pub(crate) fn print_batch(source: &Value, prs: &impl Serialize, json: bool) -> Result<()> {
+    if json {
+        let report = serde_json::json!({"source": source, "prs": prs});
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        println!(
+            "forge data: {}",
+            source["description"].as_str().unwrap_or("")
+        );
+    }
+    Ok(())
+}
+
+#[derive(Serialize, Deserialize)]
+struct BatchSnapshot {
+    fetched_at: i64,
+    rows: Vec<Value>,
+}
+
+pub(crate) fn github_batch(root: &Path) -> (Vec<Value>, Value) {
+    cached_batch(root, "github", |timeout| {
+        crate::forge::read_pr_batch(root, timeout, ",body,reviewDecision,updatedAt")
+    })
+}
+
+pub(crate) fn cached_batch(
+    root: &Path,
+    forge: &str,
+    batch: impl FnOnce(Duration) -> Result<Vec<Value>>,
+) -> (Vec<Value>, Value) {
+    let path = root.join(format!(".aida/cache/pr-display-{forge}.json"));
+    let ttl = crate::landing_policy::load(root).pr_display_ttl;
+    cached_batch_with(&path, ttl, || Utc::now().timestamp_millis(), batch)
+}
+
+fn cached_batch_with(
+    path: &Path,
+    ttl: Duration,
+    now: impl Fn() -> i64,
+    batch: impl FnOnce(Duration) -> Result<Vec<Value>>,
+) -> (Vec<Value>, Value) {
+    let cached =
+        aida_core::seat_clone_detect::read_regular_file_result_with_limit(path, 9 * 1024 * 1024)
+            .ok()
+            .and_then(|body| serde_json::from_str::<BatchSnapshot>(&body).ok())
+            .filter(|s| s.fetched_at <= now());
+    let age = |at| Duration::from_millis(now().saturating_sub(at).max(0) as u64);
+    let (kind, snapshot, reason) = if cached.as_ref().is_some_and(|s| age(s.fetched_at) < ttl) {
+        ("cache", cached, None)
+    } else {
+        match batch(Duration::from_secs(2)) {
+            Ok(rows) => {
+                let snapshot = BatchSnapshot {
+                    fetched_at: now(),
+                    rows,
+                };
+                let _ = (|| -> Result<()> {
+                    let dir = path.parent().context("missing PR cache directory")?;
+                    std::fs::create_dir_all(dir)?;
+                    let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
+                    serde_json::to_writer(&mut tmp, &snapshot)?;
+                    tmp.persist(path)?;
+                    Ok(())
+                })();
+                ("live", Some(snapshot), None)
+            }
+            Err(error) => {
+                let kind = if cached.is_some() {
+                    "stale_cache"
+                } else {
+                    "unavailable"
+                };
+                (
+                    kind,
+                    cached,
+                    Some(error.to_string().replace(char::is_control, " ")),
+                )
+            }
+        }
+    };
+    let age_secs = snapshot.as_ref().map(|s| age(s.fetched_at).as_secs());
+    let secs = age_secs.unwrap_or_default();
+    let why = reason.as_deref().unwrap_or("");
+    let description = match kind {
+        "cache" => format!("cache {secs}s old"),
+        "stale_cache" => format!("stale cache {secs}s old (live read failed: {why})"),
+        "unavailable" => format!("unavailable: {why}"),
+        _ => "live".into(),
+    };
+    let source = serde_json::json!({"kind": kind, "age_secs": age_secs, "reason": reason, "description": description});
+    (snapshot.map(|s| s.rows).unwrap_or_default(), source)
+}
+
 #[derive(clap::Args, Debug)]
 pub(crate) struct StateArgs {
     /// Emit the read-only decisions as JSON.
@@ -267,9 +364,15 @@ pub(crate) struct StateArgs {
 }
 pub(crate) fn run(args: &StateArgs) -> Result<()> {
     let root = crate::find_main_worktree_root()?;
-    let facts = collect(&root)?;
+    let (rows, source) = github_batch(&root);
+    let live = source["kind"] == "live";
+    let facts = if rows.is_empty() {
+        Vec::new()
+    } else {
+        collect(&root, rows, live)?
+    };
     let numbers: Vec<_> = facts.iter().map(|fact| fact.number).collect();
-    let mut actors = match crate::pr_train::next_actors(&root, &numbers) {
+    let mut actors = match crate::pr_train::next_actors(&root, if live { &numbers } else { &[] }) {
         Ok(actors) => actors,
         Err(error) => {
             eprintln!("warning: PR next actors could not be verified: {error:#}");
@@ -294,9 +397,9 @@ pub(crate) fn run(args: &StateArgs) -> Result<()> {
                 "verdict_kind": facts.verdict.as_ref().map(|v| v.kind.label()), "decision": classify(facts.clone())})
         })
         .collect();
-    if args.json || crate::output_format::output_format_is_json() {
-        println!("{}", serde_json::to_string_pretty(&decisions)?);
-    } else {
+    let json = args.json || crate::output_format::output_format_is_json();
+    print_batch(&source, &decisions, json)?;
+    if !json && source["kind"] != "unavailable" {
         println!("PR\tNEXT ACTOR\tGATE\tGATE REASON\tSTATE\tNEXT ACTION\tOWNER\tATTEMPTS\tREASON");
         for row in decisions {
             let d = &row["decision"];
@@ -323,12 +426,20 @@ pub(crate) fn run(args: &StateArgs) -> Result<()> {
     Ok(())
 }
 
-fn collect(root: &std::path::Path) -> Result<Vec<PrFacts>> {
+fn collect(root: &Path, rows: Vec<serde_json::Value>, live: bool) -> Result<Vec<PrFacts>> {
     let started = std::time::Instant::now();
+    let mut rows = Some(rows);
     let mut facts = collect_with(
         root,
-        crate::forge::pr_state_batch,
-        crate::forge::pr_state_workflows,
+        |root, budget| match rows.take() {
+            Some(rows) => Ok(rows),
+            None if live => crate::forge::pr_state_batch(root, budget),
+            None => anyhow::bail!("head recheck requires a live observation"),
+        },
+        |root, rows, budget| {
+            anyhow::ensure!(live, "workflow evidence requires a live observation");
+            crate::forge::pr_state_workflows(root, rows, budget)
+        },
     )?;
     for f in &mut facts {
         if f.behind {
@@ -612,6 +723,10 @@ fn parse_row(
     };
     let head = string("headRefOid")?;
     let base = string("baseRefOid")?;
+    anyhow::ensure!(
+        crate::forge::is_full_commit_sha(&head) && crate::forge::is_full_commit_sha(&base),
+        "invalid commit ID in PR snapshot"
+    );
     let status = string("mergeStateStatus")?;
     let held = row["labels"]
         .as_array()

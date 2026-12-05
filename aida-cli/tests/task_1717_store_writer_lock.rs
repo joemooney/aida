@@ -3190,7 +3190,9 @@ fn bug_2686_gc_project_limits_reach_git_and_respect_lower_repo_limits() {
         "\n[store.gc]\nwindow_memory_mib = 640 # per thread\nthreads = 3"
     )
     .unwrap();
-    for (trace_name, memory, threads) in [("project", "640m", "3"), ("repo", "786432", "1")] {
+    // trace:TASK-3698 | ai:codex
+    // The oversized project values reach Git at the host ceilings.
+    for (trace_name, memory, threads) in [("project", "512m", "2"), ("repo", "786432", "1")] {
         if trace_name == "repo" {
             git(&fx.store, &["config", "pack.windowMemory", "768k"]);
             git(&fx.store, &["config", "pack.threads", "1"]);

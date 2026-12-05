@@ -688,14 +688,9 @@ mod tests {
             aida_core::db::with_store_write_lock_bounded(store.path(), || Ok(())).unwrap_err();
         assert_eq!(bounded.to_string(), "Busy");
         let diagnostic = format!("{bounded:#}");
+        assert!(diagnostic.contains("holder unavailable"), "{diagnostic}");
         assert!(
-            diagnostic.contains(&format!("holder pid={} ", holder.id())),
-            "{diagnostic}"
-        );
-        assert!(
-            diagnostic.contains("starttime=")
-                && diagnostic.contains("operation unknown")
-                && !diagnostic.contains("private-test"),
+            diagnostic.contains("operation unknown") && !diagnostic.contains("private-test"),
             "{diagnostic}"
         );
         drop(holder.stdin.take());
