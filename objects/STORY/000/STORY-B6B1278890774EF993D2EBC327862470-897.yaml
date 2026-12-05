@@ -1,0 +1,33 @@
+id: 01a2475d-1719-7b51-b831-ab233345247f
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-897
+title: Configurable risk-gated pre-PR review pass in trusted review-rules.toml
+description: |-
+  Add an optional, policy-driven pre-PR author review pass configured in trusted base-branch .aida/review-rules.toml under [pre_pr_review].
+
+  Scope & behavior:
+  1. Policy keys (read strictly from trusted base branch via committed_review_rules, never from the PR head):
+     - mode: off | warn | block (default: off)
+     - fail_on: severity threshold (default: high)
+     - propose_fixes: bool (default: true)
+     - paths: glob patterns triggering pre-PR review (e.g. **/auth/**, **/security/**, **/migrations/**, **/gate/**)
+     - spec_tags: AIDA spec tags/classes triggering pre-PR review (e.g. security, keystone, architecture)
+     - min_changed_lines: optional diff-size threshold so tiny/cosmetic/docs changes skip with zero friction
+  2. Integration with aida ship / PR creation:
+     - Evaluates the trigger predicates against base..HEAD before opening the PR/MR.
+     - When triggered, runs aida review prepare --from <base> --run-review (plus --propose-fixes if enabled), archives SARIF under .aida/reviews/, and warns or blocks PR creation if findings meet fail_on (with an explicit --skip-pre-pr-review audit override when mode = warn/block).
+  3. Trust boundary:
+     - Strictly an author-side shift-left quality pass; never grants independent reviewer approval, never settles PR review claims, and never weakens post-PR merge gates (preserves BUG-2517).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T18:00:12.825768391Z
+modified_at: 2026-12-05T18:00:12.825768391Z
+req_type: Story
+filed_at:
+  code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: c3f62831062
+  vendor: antigravity
