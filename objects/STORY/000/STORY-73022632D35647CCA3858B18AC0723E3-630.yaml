@@ -1,0 +1,34 @@
+id: 01a2488a-021b-7763-bf2a-50b0f9ec87ce
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-630
+title: 'Review PR-5209: [AI:claude] fix(review): route title trailer parsing through the parse module (BUG-2826)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2486c`) for branch `bug-b6b1278890774ef993d2ebc327862470-583`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5209>
+  - Branch: `bug-b6b1278890774ef993d2ebc327862470-583` → `main`
+
+  ## Covers
+
+  - BUG-2826
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5209` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T23:28:53.787749859Z
+modified_at: 2026-12-05T23:28:53.787749859Z
+req_type: Story
+filed_at:
+  code_sha: 1d0151da93259358920052be2f6f618e6830a8ed
+  branch: bug-b6b1278890774ef993d2ebc327862470-583
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2a866b9906
+  vendor: claude
+  session: 01a2486ce870
+  harness_version: 2.1.337 (Claude Code)
