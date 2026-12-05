@@ -14,8 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T19:27:06.492027027Z
-modified_at: 2026-12-05T20:28:27.035057239Z
+modified_at: 2026-12-05T22:15:52.900907375Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:32f53a1f
+- deferred-comment:finding-hash:f52bea15
 relationships:
 - rel_type: References
   target_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
@@ -57,6 +60,32 @@ comments:
   created_at: 2026-12-05T20:28:27.035042748Z
   modified_at: 2026-12-05T20:28:27.035042748Z
   session_id: 01a247b8da80
+- id: 01a24846-6666-7072-a471-5d73725a4bee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f52bea15
+
+    from-review:TASK-4021
+    Reviewed sha: 2cbd6c0244f23521ff9abd2d1f328325c49d14ff
+
+    Follow-up (p3): the standalone round in review_history (aida-cli-lib/src/review_launch.rs:~226-253) counts distinct request-changes/rejected recording keys + 1, which also counts a refusal recorded at the current head and omits the watcher's fast-freshness patch-id dedup (review_watch.rs history_for_head) and the local .aida/review-verdicts archive scan, so a direct launch's round can differ from ReviewWatch::round_for for the same history. Not a regression vs main (main reported round 1 for every direct launch); AC1's H1/H2/H3 scenario is correct.
+  created_at: 2026-12-05T22:15:03.014922340Z
+  modified_at: 2026-12-05T22:15:03.014922340Z
+  session_id: 01a24840a349
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24847-2944-73a0-844e-679049a8e131
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32f53a1f
+
+    from-review:TASK-4021
+    Reviewed sha: 2cbd6c0244f23521ff9abd2d1f328325c49d14ff
+
+    Follow-up (test-gap, non-gate reporting code): no test covers the dispatched branch of calibration_context (review_launch.rs:86-101) — env AIDA_REVIEW_ROUND precedence when a hex WATCH_HEAD/AIDA_FROM_PR_HEAD_SHA is set, the fallback when the env head is non-hex, or the tie/undated-only cases where review_history returns no unique latest head ('unknown').
+  created_at: 2026-12-05T22:15:52.900897970Z
+  modified_at: 2026-12-05T22:15:52.900897970Z
+  session_id: 01a24840a349
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23314-ad09-7331-a4af-1eb65f265140
   author: joe
