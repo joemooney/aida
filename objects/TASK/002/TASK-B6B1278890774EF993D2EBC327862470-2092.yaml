@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:25:49.302505684Z
-modified_at: 2026-12-05T06:00:18.982195278Z
+modified_at: 2026-12-05T06:14:34.493403495Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -47,19 +47,22 @@ comments:
   harness_version: 2.1.337 (Claude Code)
 - id: 01a244c8-9817-7002-8649-29a7987f4cf5
   author: dirtlab
-  content: |-
+  content: |
     ## Implementer self-review
-    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. The merge-base diff is empty in this native lane. Reviewed the working-tree diff and the untracked inventory.
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653. Reviewed the empty merge-base diff, the native working-tree diff, and the empty untracked inventory.
 
-    AC1: [evidence: behavioral-test] The fixture at aida-cli-lib/src/tests/auto_bump_done_tests.rs:6750 exercises agent edit, reconcile preview and apply, unchanged store HEAD, one event across retries, and awaiting projection. Reconcile now marks the locked veto as withheld before reporting applied results (aida-cli-lib/src/db_reconcile.rs:4376).
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/auto_bump_done_tests.rs:6767 exercises agent edit, reconcile preview and apply, unchanged canonical store HEAD, one CompletionWithheld across retries, and awaiting projection. Reconcile records the live veto before reporting applied writes (aida-cli-lib/src/db_reconcile.rs:4376).
+    AC2: [evidence: behavioral-test] The same fixture completes the spec through an interactive edit with a validated operator grant. It checks the recorded principal and required unchecked text in history.
 
-    AC2: [evidence: behavioral-test] The same fixture exercises interactive edit with a validated operator grant and checks the author and unchecked text in override history. Final-tree launcher job j20261205T055123711-2-0 is pending. The preceding targeted job exited 0 with 15 passing tests.
+    Carry-over: the fixture covers an advisory checkbox by itself and alongside a required checkbox. The closure tag fixture at aida-cli-lib/src/tests/auto_bump_done_tests.rs:4264 verifies that tag release still routes through the veto. Conventional ship output is S2 scope.
 
-    Probes covered checkbox marker parity between reporting and the veto, retained parser behavior for section boundaries, repeated evidence, stable UUID/hash keys across aliases, concurrent description changes, and caller identity versus command selection. Fixed a reporting defect where a skipped write could still be credited as completed. The TASK-3885 publication path is untouched. Legacy backends retain their existing whole-file update mechanics, and veto diagnostics use the node-local event stream.
+    Deep-pass probes covered shared checkbox parsing, section boundaries, identical retries, stable UUID/hash identities, alias reporting, concurrent edits, and caller identity. Fixed reporting that could credit a skipped write or its alias. Managed agents and headless callers stay on the Evidence path; an interactive caller needs a validated direct operator grant. Reviewed C4 against publication_completion.rs. Veto diagnostics are node-local. A crash between reserving a marker and appending the event can leave the event absent. The no-write assertion covers the canonical Git store. Legacy reconciliation can still rewrite the whole file on a no-op.
 
-    Formatting and the store-writer inventory passed. FAST gate j20261205T055132334-2-0 is pending. The working-tree diff is 403 changed lines against the binding 300-line cap. Publication is blocked.
+    Validation: targeted launcher job j20261205T060415582-2-0 exited 0 with 16 tests passed. cargo fmt --all -- --check and git diff --check exited 0. make check-ci-fast exited 0 in j20261205T060533868-3-0.
+
+    The final native patch is 432 changed lines against the binding 300-line cap. AIDA recorded a punt to Needs Attention for this publication gate. Code is uncommitted.
   created_at: 2026-12-05T05:58:45.866372418Z
-  modified_at: 2026-12-05T05:58:45.866372418Z
+  modified_at: 2026-12-05T06:14:34.493403373Z
   session_id: 01a244b59e05
   harness_version: codex-cli 0.167.0
 history:
@@ -94,6 +97,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a244d7-1408-7071-8f7f-04abfbbde8b6
+  author: dirtlab
+  timestamp: 2026-12-05T06:14:35.784193979Z
+  session_id: 01a244b59e05
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
