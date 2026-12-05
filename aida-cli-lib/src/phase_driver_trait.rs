@@ -2171,7 +2171,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                         "api",
                         &format!("repos/:owner/:repo/commits/{}/check-runs", sha),
                     ])
-                    .output_retrying_etxtbsy();
+                    .output_at_launch(crate::forge_calls::record);
 
                 match cmd_output {
                     Ok(output) if output.status.success() => {

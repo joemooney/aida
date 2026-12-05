@@ -2413,6 +2413,9 @@ fn story_2690_rework_refuses_deferred_before_status_or_queue_mutation() {
     assert!(storage.queue_list("codex", true).unwrap().is_empty());
 }
 
+#[path = "queue_rework_other_track_tests.rs"]
+mod queue_rework_other_track_tests;
+
 // trace:STORY-2690 | ai:codex
 #[test]
 fn story_2690_queue_rework_times_out_before_mutating_done_work() {
