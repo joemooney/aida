@@ -2986,7 +2986,14 @@ pub(crate) fn collect_unshipped_work_items_bounded(
     // exclude) another survivor of the same spec, exactly as when every
     // candidate was queried up front. trace:BUG-1756 | ai:claude
     let mut candidates = Vec::new();
+    // trace:TASK-3902 | ai:codex
+    let deadline_elapsed = || deadline.is_some_and(|end| std::time::Instant::now() >= end);
     for survivor in survivors {
+        if deadline_elapsed() {
+            scanned -= 1;
+            truncated = true;
+            continue;
+        }
         let UnshippedSurvivor {
             cand: c,
             confirmed_review_snapshot,
@@ -3036,6 +3043,9 @@ pub(crate) fn collect_unshipped_work_items_bounded(
             .and_then(|s| s.merged_heads_by_spec.get(&spec_key))
             .is_some_and(|merged_heads| {
                 merged_heads.iter().any(|head| {
+                    if deadline_elapsed() {
+                        return false;
+                    }
                     let is_ancestor = std::process::Command::new("git")
                         .arg("-C")
                         .arg(project_root)
@@ -3052,6 +3062,11 @@ pub(crate) fn collect_unshipped_work_items_bounded(
                         || doctor_cmd::branch_content_fully_landed(project_root, head, &c.refname)
                 })
             });
+        if deadline_elapsed() {
+            scanned -= 1;
+            truncated = true;
+            continue;
+        }
         if represented_by_merged_head {
             continue;
         }
