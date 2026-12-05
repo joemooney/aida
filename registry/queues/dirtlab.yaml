@@ -365,12 +365,6 @@
   added_at: 2026-12-05T20:30:38.719059894Z
   for_role: implementer
 - user_id: dirtlab
-  requirement_id: 01a2275d-9799-7e70-87d9-126aab512181
-  position: 2441000
-  added_by: dirtlab
-  added_at: 2026-12-05T20:35:41.604117166Z
-  for_role: implementer
-- user_id: dirtlab
   requirement_id: 01a24510-f2e8-7f70-a120-8949b869cd6d
   position: 2443000
   added_by: dirtlab
