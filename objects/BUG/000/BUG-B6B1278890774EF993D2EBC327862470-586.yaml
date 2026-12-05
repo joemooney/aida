@@ -8,8 +8,28 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-05T14:33:51.048579890Z
+modified_at: 2026-12-05T14:54:10.808728282Z
 req_type: Bug
+comments:
+- id: 01a246b2-c5c3-7653-8d3c-0f3ce1544d66
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 094a41507f831c9167998adf88f73565f6e5fd6c
+    The origin/main merge-base diff was empty in this native lane. Reviewed git diff HEAD and confirmed there were no untracked additions.
+
+    AC1: [evidence: behavioral-test] PASS. The regression at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:718 checks that a Refs-only approval records at the reviewed SHA and that repeated delivery links its P3 finding once to the referenced spec. The completing-trailer control uses the same writer.
+    AC2: [evidence: behavioral-test] PASS. The regression at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:774 checks that a missing Refs target still records approval at the head and preserves the finding once in a sweep marked unlinked. The mixed refusal control at line 787 preserves the request-changes verdict and existing deferred-delivery error.
+
+    Deep pass. Reused the trailing Refs parser and canonical resolver, checked the forge metadata against the full reviewed SHA, and required all candidates to resolve to one identity before linking. Reviewed zero, one, and multiple targets, malformed or unavailable evidence, repeated delivery, and the store writer lock. Refs affects only findings delivery. Existing review authority, head checks, and ledger transitions still apply. No existing test was changed. The initial test fixture omitted the deferred rationale. Corrected it and reran all findings_gate tests.
+
+    Validation. AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- findings_gate exited 0 with 20 tests passed (lane job j20261205T144013103-2-0). cargo fmt --all -- --check exited 0. make check-ci-fast exited 0 with 48 gates passed (lane job j20261205T143643840-2-0). git diff HEAD --check passed.
+
+    Residual risk. Forge metadata and local commit availability determine whether zero or ambiguous Refs targets go to the unlinked sweep. A canonical-store write failure continues to use the existing pending-delivery retry.
+  created_at: 2026-12-05T14:54:10.808728282Z
+  modified_at: 2026-12-05T14:54:10.808728282Z
+  session_id: 01a2469f6a94
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
