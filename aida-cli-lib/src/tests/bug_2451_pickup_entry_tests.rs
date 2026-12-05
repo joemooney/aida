@@ -978,9 +978,10 @@ fn bug_2549_canonical_branch_with_foreign_lease_refuses() {
         "{error}"
     );
     assert!(
-        error.contains(&format!("next: aida session end {}", lease.id)),
+        error.contains("next: inspect the session lease file"),
         "{error}"
     );
+    assert!(!error.contains("aida session end"), "{error}");
     assert_eq!(crate::list_leases(&fx.main)[0].scope, "BUG-9999");
 }
 

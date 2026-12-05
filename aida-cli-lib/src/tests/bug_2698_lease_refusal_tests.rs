@@ -1,5 +1,5 @@
 //! BUG-2698: the canonical-branch pickup refusal names every blocking lease
-//! (id, file, kind, holder, start) and the command that ends it.
+//! (id, file, kind, holder, start) and evidence-based recovery guidance.
 // trace:BUG-2698 | ai:claude
 
 use crate::leases::SessionLease;
@@ -66,6 +66,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         ("dddddddddddd.toml", "dddddddddddd", "mcp_claim = true\n"),
         ("mcp-claim.x.toml", "eeeeeeeeeeee", "mcp_claim = false\n"),
         ("mcp-claim.bad.toml", "ffffffffffff", "mcp_claim = 'true'\n"),
+        ("222222222222.toml", "333333333333", ""),
         ("mcp-claim.legacy.toml", "111111111111", ""),
     ] {
         let path = plain.with_file_name(name);
@@ -76,20 +77,22 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         .iter()
         .filter(|(_, lease, _)| lease.branch == "bug-2698")
         .collect();
-    let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
+    let message =
+        crate::queue_cmd::canonical_branch_lease_refusal(tmp.path(), "bug-2698", &blockers);
 
     assert!(
-        message.starts_with("canonical branch `bug-2698` still has 6 leases"),
+        message.starts_with("canonical branch `bug-2698` still has 7 leases"),
         "{message}"
     );
     for needle in [
         "session lease aaaaaaaaaaaa (BUG-2698)",
         &format!("file {}", plain.display()),
         "pid 4242",
-        "next: aida session end aaaaaaaaaaaa",
+        "next: inspect the session lease file",
         "MCP claim lease bbbbbbbbbbbb (BUG-2698)",
         "MCP claim lease dddddddddddd (BUG-2698)",
         "session lease eeeeeeeeeeee (BUG-2698)",
+        "session lease 333333333333 (BUG-2698)",
         "unknown kind of lease ffffffffffff (BUG-2698)",
         "next: inspect the lease file",
         "MCP claim lease 111111111111 (BUG-2698)",
@@ -109,7 +112,7 @@ fn bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command
         );
     }
     assert!(!message.contains("cccccccccccc"), "{message}");
-    assert_eq!(message.matches("aida session end").count(), 2, "{message}");
+    assert_eq!(message.matches("aida session end").count(), 0, "{message}");
     assert_eq!(message.matches("release_task").count(), 2, "{message}");
 }
 
@@ -121,13 +124,75 @@ fn bug_2698_refusal_uses_singular_for_one_lease() {
         .iter()
         .filter(|(_, lease, _)| lease.id == "aaaaaaaaaaaa")
         .collect();
-    let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
+    let message =
+        crate::queue_cmd::canonical_branch_lease_refusal(tmp.path(), "bug-2698", &blockers);
     assert!(
         message.starts_with("canonical branch `bug-2698` still has a lease;"),
         "{message}"
     );
     let last_line = message.lines().last();
-    assert_eq!(last_line, Some("    next: aida session end aaaaaaaaaaaa"));
+    assert_eq!(last_line, Some("    next: inspect the session lease file"));
+}
+
+// trace:TASK-3680 | ai:codex
+#[test]
+fn bug_2698_session_end_suggestion_requires_verified_own_lease() {
+    use crate::leases::{list_leases_strict_all_with_paths, own_session_end_suggestion};
+
+    let (tmp, path, _) = fixture();
+    let root = tmp.path();
+    let nested = root.join("nested");
+    std::fs::create_dir(root.join(".git")).unwrap();
+    std::fs::create_dir(&nested).unwrap();
+    let id = "aaaaaaaaaaaa";
+    let raw = lease_toml(id, "bug-2698", Some(4242)).replace(
+        "worktree_path = \"nonexistent-bug-2698\"",
+        &format!("worktree_path = {:?}", root.canonicalize().unwrap()),
+    );
+    std::fs::write(&path, &raw).unwrap();
+    let scan = |file: &std::path::Path| {
+        list_leases_strict_all_with_paths(root, "bug-2698")
+            .unwrap()
+            .into_iter()
+            .find(|(path, _, _)| path == file)
+            .unwrap()
+    };
+    let evidence = scan(&path);
+    let suggest = |evidence: &crate::leases::LeaseRefusalEvidence| {
+        own_session_end_suggestion(root, evidence, Some(id), Some(&nested))
+    };
+    assert_eq!(
+        suggest(&evidence).as_deref(),
+        Some("aida session end aaaaaaaaaaaa")
+    );
+    assert!(own_session_end_suggestion(root, &evidence, None, Some(&nested)).is_none());
+    assert!(own_session_end_suggestion(root, &evidence, Some(id), root.parent()).is_none());
+    std::fs::create_dir(nested.join(".git")).unwrap();
+    assert!(
+        suggest(&evidence).is_none(),
+        "cwd resolves to a different project"
+    );
+    std::fs::remove_dir(nested.join(".git")).unwrap();
+
+    let renamed = path.with_file_name("eeeeeeeeeeee.toml");
+    std::fs::write(&renamed, raw.replace("bug-2698", "other-branch")).unwrap();
+    assert!(
+        suggest(&evidence).is_none(),
+        "duplicate id on another branch"
+    );
+    std::fs::rename(&path, &renamed).unwrap();
+    assert!(suggest(&scan(&renamed)).is_none(), "filename/id mismatch");
+
+    let target = root.join("lease-target");
+    std::fs::rename(&renamed, &target).unwrap();
+    std::os::unix::fs::symlink(&target, &path).unwrap();
+    assert!(suggest(&scan(&path)).is_none(), "symlinked lease");
+    std::fs::remove_file(&path).unwrap();
+    std::fs::write(&path, raw + "mcp_claim = true\n").unwrap();
+    assert!(
+        suggest(&evidence).is_none(),
+        "claim replaced scanned session"
+    );
 }
 
 // trace:TASK-3678 | ai:codex
@@ -139,7 +204,8 @@ fn task_3678_claim_refusal_suggests_only_mcp_release() {
         .iter()
         .filter(|(path, _, _)| *path == claim)
         .collect();
-    let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &blockers);
+    let message =
+        crate::queue_cmd::canonical_branch_lease_refusal(tmp.path(), "bug-2698", &blockers);
     assert!(message.contains(r#"next: MCP release_task({"lease_id":"bbbbbbbbbbbb"})"#));
     assert!(!message.contains("aida session end"), "{message}");
 }
@@ -165,7 +231,8 @@ fn bug_2698_refusal_keeps_scanned_kind_without_opening_replacement() {
     let watch = unsafe { libc::inotify_add_watch(fd, name.as_ptr(), libc::IN_OPEN) };
     assert!(watch >= 0, "{}", std::io::Error::last_os_error());
 
-    let message = crate::queue_cmd::canonical_branch_lease_refusal("bug-2698", &[blocker]);
+    let message =
+        crate::queue_cmd::canonical_branch_lease_refusal(tmp.path(), "bug-2698", &[blocker]);
     assert!(
         message.contains("MCP claim lease aaaaaaaaaaaa"),
         "{message}"

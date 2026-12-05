@@ -1005,19 +1005,21 @@ pub(crate) fn canonical_resume_branch(
     anyhow::ensure!(
         blockers.is_empty(),
         "{}",
-        canonical_branch_lease_refusal(&branch, &blockers)
+        canonical_branch_lease_refusal(root, &branch, &blockers)
     );
     Ok(Some(branch))
 }
 
 /// The canonical-branch refusal: every lease on the branch, with its id, file,
-/// kind, holder and start time, and the next step, so the blocker
-/// can be found and released (the old text named none of them).
+/// kind, holder and start time, and a next step based on the available evidence.
 // trace:BUG-2698 | ai:claude
 pub(crate) fn canonical_branch_lease_refusal(
+    root: &std::path::Path,
     branch: &str,
     blockers: &[&crate::leases::LeaseRefusalEvidence],
 ) -> String {
+    use crate::leases::LeaseRefusalKind;
+
     let count = match blockers.len() {
         1 => "a lease".to_string(),
         n => format!("{n} leases"),
@@ -1025,7 +1027,11 @@ pub(crate) fn canonical_branch_lease_refusal(
     let mut out = format!(
         "canonical branch `{branch}` still has {count}; see the lease details and next steps below:"
     );
-    for (path, lease, kind) in blockers {
+    let environment = aida_core::exec_context::Environment::capture();
+    let caller_id = environment.var("AIDA_SESSION_ID").ok();
+    let cwd = std::env::current_dir().ok();
+    for evidence in blockers {
+        let (path, lease, kind) = evidence;
         let pid = lease
             .active_pid
             .or(lease.creator_pid)
@@ -1042,17 +1048,30 @@ pub(crate) fn canonical_branch_lease_refusal(
         };
         let role = lease.role.as_deref().unwrap_or("none");
         // trace:TASK-3678 | ai:codex
-        let next = if *kind == "MCP claim" {
-            let args = serde_json::json!({ "lease_id": lease.id });
-            format!("MCP release_task({args})")
-        } else if *kind == "session" {
-            format!("aida session end {}", lease.id)
-        } else if *kind == "legacy MCP claim" {
-            "inspect the legacy claim file (classified by filename)".to_string()
-        } else {
-            "inspect the lease file to determine its kind".to_string()
+        let (kind, next) = match kind {
+            LeaseRefusalKind::McpClaim => {
+                let args = serde_json::json!({ "lease_id": lease.id });
+                ("MCP claim", format!("MCP release_task({args})"))
+            }
+            LeaseRefusalKind::LegacyMcpClaim => (
+                "MCP claim",
+                "inspect the legacy claim file (classified by filename)".to_string(),
+            ),
+            LeaseRefusalKind::Session => (
+                "session",
+                crate::leases::own_session_end_suggestion(
+                    root,
+                    evidence,
+                    caller_id,
+                    cwd.as_deref(),
+                )
+                .unwrap_or_else(|| "inspect the session lease file".to_string()),
+            ),
+            LeaseRefusalKind::Unknown => (
+                "unknown kind of",
+                "inspect the lease file to determine its kind".to_string(),
+            ),
         };
-        let kind = kind.strip_prefix("legacy ").unwrap_or(kind);
         out.push_str(&format!(
             "\n  - {kind} lease {id} ({scope}), file {file}\n    holder: host {host}, pid {pid}, owner {owner}, role {role}; started {started}\n    next: {next}",
             id = lease.id,
