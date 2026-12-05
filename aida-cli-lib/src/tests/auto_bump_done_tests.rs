@@ -4262,10 +4262,14 @@ fn auto_bump_holds_bug_1480_until_declared_closure_criterion_met() {
 // trace:STORY-1430 | ai:claude
 #[test]
 fn auto_bump_holds_bug_1288_while_closure_pending_tag_set() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let (_tmp, project_root, store_path) = init_test_project();
     seed_spec_at(&store_path, "BUG-1288", "In Progress");
     mutate_spec(&store_path, "BUG-1288", |r| {
         r.tags.insert("closure:pending".to_string());
+        r.description = "## Acceptance\n- [ ] Validate the release".into();
     });
 
     let (flips, _) = land_and_bump(&project_root, &store_path, "BUG-1288");
@@ -4284,21 +4288,34 @@ fn auto_bump_holds_bug_1288_while_closure_pending_tag_set() {
         r.tags.remove("closure:pending");
     });
     let store = storage.load().unwrap();
-    assert!(collect_released_closure_holds(&store)
+    let released = collect_released_closure_holds(&store);
+    let flip = released.iter().find(|f| f.spec_id == "BUG-1288").unwrap();
+    let mut req = store
+        .get_requirement_by_spec_id("BUG-1288")
+        .unwrap()
+        .clone();
+    assert!(!apply_auto_bump_flip(
+        &mut req,
+        flip,
+        chrono::Utc::now(),
+        &project_root
+    ));
+    assert_eq!(req.status, RequirementStatus::Done);
+    assert!(events::read_all(&project_root)
         .iter()
-        .any(|f| f.spec_id == "BUG-1288"));
+        .any(|event| matches!(event.kind, events::EventKind::CompletionWithheld { .. })));
 }
 
 /// STORY-1430 falsify the other direction: a spec with NO declared criterion —
 /// even one whose prose says "does not close until" or carries an unchecked
-/// box outside a Closure section — still auto-completes exactly as today.
+/// box outside Acceptance and Closure — still auto-completes.
 // trace:STORY-1430 | ai:claude
 #[test]
 fn auto_bump_completes_spec_without_declared_criterion() {
     let (_tmp, project_root, store_path) = init_test_project();
     seed_spec_at(&store_path, "BUG-9430", "Done");
     mutate_spec(&store_path, "BUG-9430", |r| {
-        r.description = "This spec does not close until X.\n\nAcceptance:\n- [ ] prose item\n\n\
+        r.description = "This spec does not close until X.\n\n## Notes\n- [ ] prose item\n\n\
                          ## Closure\n- [x] already met\n"
             .to_string();
     });
@@ -4708,7 +4725,8 @@ fn task_1600_reopened_review_and_closure_hold_cannot_override_fresh_copy() {
     assert!(!apply_stranded_review_pr_resolution(
         &mut req,
         &resolution,
-        chrono::Utc::now()
+        chrono::Utc::now(),
+        &root
     ));
     assert_eq!(req.status, RequirementStatus::Approved);
     assert!(req.comments.is_empty());
@@ -6742,4 +6760,85 @@ fn bug_2797_refs_requires_done_at_the_locked_write() {
     let (ran, status) = bug_2696_canonical_landing_race(Bug2696LandingRace::ReopenRefsParent);
     assert!(ran);
     assert_eq!(status, RequirementStatus::InProgress);
+}
+
+// trace:TASK-HOME-2092 trace:TASK-3743 | ai:codex
+#[test]
+fn completion_seam_withholds_and_audits_override() {
+    use aida_core::db::DatabaseBackend;
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(stdout.contains("TASK-2092: completion withheld"));
+        assert!(!stdout.contains("would flip"));
+        let notice = "TASK-2092: completion withheld (unchecked acceptance criteria). To override, run `aida edit TASK-2092 --status completed` with an operator grant at a direct TTY.";
+        assert_eq!(stderr.matches(notice).count(), 4, "{stderr}");
+        return;
+    }
+    let (_tmp, root, store_path) = init_git_canonical_test_project();
+    let backend =
+        crate::test_env::home_fixture_cached_backend(&store_path, &root.join("cache")).unwrap();
+    let mut req = Requirement::new(
+        "Test".into(),
+        "## Acceptance\n- [ ] Measure the result after this ships".into(),
+    );
+    req.spec_id = Some("TASK-2092".into());
+    req.status = RequirementStatus::Done;
+    assert!(completion::completion_veto(&req).is_none());
+    req.description.push_str("\n- [ ] Finish validation");
+    backend.add_requirement(req).unwrap();
+    use crate::gate::test_support::{AmbientGuard, HERMETIC_TEST_USER};
+    let mut env = AmbientGuard::hermetic_with_seat(&root, "operator", &[]);
+    env.set_terminal(true);
+    env.set_key("AIDA_AGENT_NAME", HERMETIC_TEST_USER);
+    let before = run_git(&store_path, &["rev-parse", "HEAD"]);
+    run_git(
+        &root,
+        &["commit", "--allow-empty", "-m", "fix: landed (TASK-2092)"],
+    );
+    let edit = &crate::requirements_cli::EDIT;
+    let matches = (edit.command)().get_matches_from(["edit", "TASK-2092", "--status", "completed"]);
+    let crate::cmdkit::Handler::Store(run) = edit.run else {
+        unreachable!()
+    };
+    let ctx = crate::cmdkit::DispatchCtx {
+        globals: None,
+        store: Some(crate::cmdkit::StoreCtx::Git {
+            store_path: &store_path,
+            backend: &backend,
+        }),
+    };
+    handle_db_reconcile_status(&store_path, None, None, true).unwrap();
+    assert!(crate::events::read_all(&root).is_empty());
+    for _ in 0..2 {
+        run(&matches, &ctx).unwrap();
+        assert_eq!(
+            backend
+                .get_requirement_by_spec_id("TASK-2092")
+                .unwrap()
+                .unwrap()
+                .status,
+            RequirementStatus::Done
+        );
+        handle_db_reconcile_status(&store_path, None, None, false).unwrap();
+        assert_eq!(run_git(&store_path, &["rev-parse", "HEAD"]), before);
+        assert_eq!(crate::events::read_all(&root).len(), 1);
+    }
+    let store = backend.load().unwrap();
+    assert_eq!(completion::awaiting(&root, &store), ["TASK-2092"]);
+    assert_eq!(store.requirements[0].status, RequirementStatus::Done);
+    env.unset_key("AIDA_AGENT_NAME");
+    run(&matches, &ctx).unwrap();
+    let req = backend
+        .get_requirement_by_spec_id("TASK-2092")
+        .unwrap()
+        .unwrap();
+    assert_eq!(req.status, RequirementStatus::Completed);
+    assert!(req
+        .history
+        .iter()
+        .any(|entry| entry.author == HERMETIC_TEST_USER
+            && entry.changes.iter().any(
+                |c| c.field_name == "completion_override" && c.new_value == "Finish validation"
+            )));
 }

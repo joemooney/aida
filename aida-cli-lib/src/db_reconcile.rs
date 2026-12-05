@@ -12,6 +12,7 @@ use crate::{
     RequirementStatus, RequirementType, Result, StatusTransition, Storage,
 };
 use colored::Colorize;
+use completion::Authority::Evidence;
 
 /// TASK-78: project-wide opt-out for the post-pull merge-gate. Defaults to
 /// on; set `AIDA_AUTO_MERGE_GATE=false` (or `0`, `no`, `off`) to disable.
@@ -1416,7 +1417,10 @@ pub(crate) fn apply_auto_bump_flip(
     // Surface suspicious round completion while preserving ordinary merge-driven
     // In Progress completion. Open PRs are separately withheld before this seam.
     // trace:BUG-2635 | ai:codex
-    if r.status == RequirementStatus::InProgress {
+    let Ok(prior_status) = completion::mark_completed(r, Some(project_root), Evidence) else {
+        return false;
+    };
+    if prior_status == RequirementStatus::InProgress {
         let warning = format!(
             "Auto-completion warning: {} was In Progress when merge {} completed it; verify that no active round remains.",
             flip.spec_id, flip.sha
@@ -1427,7 +1431,6 @@ pub(crate) fn apply_auto_bump_flip(
             warning,
         ));
     }
-    let prior_status = completion::mark_completed(r);
     // BUG-1637: through the one shared history helper. trace:BUG-1637 | ai:claude
     aida_core::conflict::record_status_transition(
         r,
@@ -1898,7 +1901,9 @@ pub(crate) fn apply_stale_review_flip(
         return false;
     }
     // trace:STORY-1418 | ai:claude
-    let prior = completion::mark_completed(r);
+    let Ok(prior) = completion::mark_completed(r, Some(project_root), Evidence) else {
+        return false;
+    };
     // BUG-477: record the flip-to-Completed in the per-spec history too.
     // BUG-1637: through the one shared history helper. trace:BUG-1637 | ai:claude
     aida_core::conflict::record_status_transition(r, aida_core::conflict::AUTO_BUMP_AUTHOR, &prior);
@@ -2087,6 +2092,7 @@ pub(crate) fn apply_stranded_review_pr_resolution(
     r: &mut aida_core::Requirement,
     resolution: &StrandedReviewPrResolution,
     now: chrono::DateTime<chrono::Utc>,
+    project_root: &std::path::Path,
 ) -> bool {
     if !matches!(
         r.status,
@@ -2106,7 +2112,9 @@ pub(crate) fn apply_stranded_review_pr_resolution(
     match resolution.outcome {
         StrandedReviewPrOutcome::Merged => {
             // trace:STORY-1418 | ai:claude
-            completion::mark_completed(r);
+            if completion::mark_completed(r, Some(project_root), Evidence).is_err() {
+                return false;
+            }
             r.failure_reason = None;
             let info = r
                 .implementation_info
@@ -3075,7 +3083,7 @@ fn auto_bump_scan(
             let Some(mut r) = backend.get_requirement_by_spec_id(&resolution.spec_id)? else {
                 continue;
             };
-            if apply_stranded_review_pr_resolution(&mut r, resolution, now) {
+            if apply_stranded_review_pr_resolution(&mut r, resolution, now, project_root) {
                 backend.update_requirement(&r)?;
             }
         }
@@ -3118,7 +3126,7 @@ fn auto_bump_scan(
                     .iter_mut()
                     .find(|r| r.spec_id.as_deref() == Some(resolution.spec_id.as_str()))
                 {
-                    apply_stranded_review_pr_resolution(r, resolution, now);
+                    apply_stranded_review_pr_resolution(r, resolution, now, project_root);
                 }
             }
         })?;
@@ -3972,6 +3980,21 @@ pub(crate) fn handle_db_reconcile_status(
     // covers candidate whose only covered spec this pass just held loses its
     // support, which can in turn change the closure picture — so the two
     // filters iterate to a fixed point (each pass only removes candidates).
+    if dry_run {
+        let eligible = |id: &str| {
+            if store
+                .get_requirement_by_spec_id(id)
+                .and_then(completion::completion_veto)
+                .is_some()
+            {
+                println!("  {id}: completion withheld (unchecked acceptance criteria)");
+                return false;
+            }
+            true
+        };
+        flips.retain(|flip| eligible(&flip.spec_id));
+        stale_review_flips.retain(|(id, ..)| eligible(id));
+    }
     let mut closure_holds: Vec<ClosureHold> = Vec::new();
     loop {
         let mut all_completions: Vec<AutoBumpFlip> = flips.clone();
@@ -4312,8 +4335,8 @@ pub(crate) fn handle_db_reconcile_status(
             }
         };
         let targets: Vec<Option<usize>> = seam_items.iter().map(target_of).collect();
-        let (hold_verdicts, rest) = seam_verdicts.split_at(holds_for_write.len());
-        let (flip_verdicts, stale_verdicts) = rest.split_at(flips_for_write.len());
+        let (hold_verdicts, rest) = seam_verdicts.split_at_mut(holds_for_write.len());
+        let (flip_verdicts, stale_verdicts) = rest.split_at_mut(flips_for_write.len());
         let (hold_targets, rest_targets) = targets.split_at(holds_for_write.len());
         let (flip_targets, stale_targets) = rest_targets.split_at(flips_for_write.len());
         // BUG-1551: closure holds — land at Done + record the merge.
@@ -4348,7 +4371,11 @@ pub(crate) fn handle_db_reconcile_status(
                 // in the per-spec history, matching the manual edit path's
                 // status field_change shape. trace:BUG-477
                 // trace:STORY-1418 | ai:claude
-                let prior_status = completion::mark_completed(r);
+                let Ok(prior_status) = completion::mark_completed(r, Some(project_root), Evidence)
+                else {
+                    *verdict = SeamVerdict::Withheld;
+                    continue;
+                };
                 // BUG-1637: through the one shared history helper. trace:BUG-1637 | ai:claude
                 aida_core::conflict::record_status_transition(
                     r,
@@ -4396,7 +4423,10 @@ pub(crate) fn handle_db_reconcile_status(
             }
             if let Some(r) = target.map(|index| &mut s.requirements[index]) {
                 // trace:STORY-1418 | ai:claude
-                let prior = completion::mark_completed(r);
+                let Ok(prior) = completion::mark_completed(r, Some(project_root), Evidence) else {
+                    *verdict = SeamVerdict::Withheld;
+                    continue;
+                };
                 // BUG-477: record the reconcile stale-review flip-to-Completed
                 // in the per-spec history too, mirroring the manual edit
                 // path's status field_change shape. trace:BUG-477
@@ -4450,11 +4480,18 @@ pub(crate) fn handle_db_reconcile_status(
     let mut decide = |spec_id: &str, verdict: SeamVerdict| -> bool {
         let reason = match verdict {
             SeamVerdict::Apply => reconcile_evidence::CandidateReason::Applied,
+            SeamVerdict::Withheld => return false,
             SeamVerdict::Hold(_) => reconcile_evidence::CandidateReason::ClosureHeld,
             SeamVerdict::Changed(why) => {
                 reconcile_evidence::CandidateReason::ChangedDuringApply(why)
             }
             SeamVerdict::SameAs(other) => {
+                if !outcomes
+                    .get(&other)
+                    .is_some_and(|o| o.reason == reconcile_evidence::CandidateReason::Applied)
+                {
+                    return false;
+                }
                 reconcile_evidence::CandidateReason::SameRequirementAs(other)
             }
         };
@@ -4588,6 +4625,7 @@ enum SeamKind {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum SeamVerdict {
     Apply,
+    Withheld,
     /// The live store no longer supports the scan-time decision.
     Changed(String),
     /// A scan-time hold is still held by the live graph: write THIS payload.

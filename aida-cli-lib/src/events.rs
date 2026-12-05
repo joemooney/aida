@@ -261,7 +261,9 @@ pub enum EventKind {
     },
     /// Local audit mirror of a mandate-backed relay parent replacement.
     // trace:TASK-3119 | ai:codex
-    RelayParentGrantRenewal { receipt: serde_json::Value },
+    RelayParentGrantRenewal {
+        receipt: serde_json::Value,
+    },
     /// A fire-fighting mandate was started (`active: true`) or stopped
     /// (`active: false`) by a human at a terminal — the audit copy of the
     /// authority record in the user's AIDA home. **Actionable.**
@@ -339,6 +341,9 @@ pub enum EventKind {
         pr: Option<u64>,
         /// Transition path, e.g. `auto-bump` or `reconcile-status`.
         closed_by: String,
+    },
+    CompletionWithheld {
+        unchecked: Vec<String>,
     },
     /// A spec's drain run completed the post-merge pull and build phases.
     /// This records run completion; spec terminality does not depend on its
@@ -693,6 +698,7 @@ impl EventKind {
             | EventKind::ReviewVerdictRecorded { .. }
             | EventKind::DispositionChanged { .. }
             | EventKind::ExecutionModeChanged { .. }
+            | EventKind::CompletionWithheld { .. }
             | EventKind::SpecCompleted { .. }
             | EventKind::RunCompleted { .. }
             | EventKind::QueueDrained { .. }
@@ -753,6 +759,7 @@ impl EventKind {
             EventKind::DispositionChanged { .. } => "DispositionChanged",
             EventKind::ExecutionModeChanged { .. } => "ExecutionModeChanged",
             EventKind::SpecCompleted { .. } => "SpecCompleted",
+            EventKind::CompletionWithheld { .. } => "CompletionWithheld",
             EventKind::RunCompleted { .. } => "RunCompleted",
             EventKind::QueueDrained { .. } => "QueueDrained",
             EventKind::UnreadMail => "UnreadMail",
@@ -792,6 +799,7 @@ impl EventKind {
             "AdvisorEscalated",
             "PrMerged",
             "SpecCompleted",
+            "CompletionWithheld",
             "RunCompleted",
             "QueueDrained",
             "UnreadMail",

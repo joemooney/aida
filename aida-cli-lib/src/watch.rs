@@ -693,6 +693,10 @@ fn describe(ek: &EventKind) -> (&'static str, String) {
                 "plan recorded".to_string()
             },
         ),
+        EventKind::CompletionWithheld { .. } => (
+            "completion-withheld",
+            "unchecked acceptance criteria".into(),
+        ),
         EventKind::Unknown => (
             "unknown",
             "unrecognized event (newer drain binary?)".to_string(),
