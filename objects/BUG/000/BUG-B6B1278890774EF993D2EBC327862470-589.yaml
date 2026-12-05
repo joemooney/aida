@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-589
 agreed_id: BUG-2832
 title: 'Lane launcher: each lane gets its own process group/session'
 description: 'Observed 2026-12-05: three lanes launched over one ssh call (nohup … &) shared a process group, so killing one lane''s group also killed SPIKE-716 and TASK-3104 mid-run. Seats now follow a memory rule (one ssh per lane). AC1: lane-run (the tracked scripts/lane-run.sh and queue work''s lane spawn) starts each lane in its own session/process group (setsid), so a group kill of one lane can''t reach a sibling. AC2: a test spawns two lanes from one parent shell and proves that killing one group leaves the other running.'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-05T19:43:44.825946436Z
+modified_at: 2026-12-05T19:58:17.108195358Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -32,6 +32,12 @@ comments:
   modified_at: 2026-12-05T19:43:44.825946436Z
   session_id: 01a247a27e56
   harness_version: codex-cli 0.167.0
+- id: 01a247c9-3014-7d70-ad71-bbd7ac98c0d6
+  author: aida-publication-done
+  content: Implementer push 5ec87f8f8626 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-05T19:58:17.108194430Z
+  modified_at: 2026-12-05T19:58:17.108194430Z
+  session_id: 01a247a27e56
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
   author: joe
@@ -61,6 +67,14 @@ history:
   session_id: 01a247a27e56
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a247c9-3014-7d70-ad71-bbc28f4219cf
+  author: aida-publication-done
+  timestamp: 2026-12-05T19:58:17.108191031Z
+  session_id: 01a247a27e56
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
