@@ -169,19 +169,19 @@ aida list --status draft
 ## Example Session
 
 ```
-User: /aida-evaluate FR-0042
+User: /aida-evaluate TASK-12
 
-Agent: Loading FR-0042.
+Agent: Loading TASK-12.
 
-  Evaluating: FR-0042
+  Evaluating: TASK-12
   Title: Export reports to CSV
-  Type: functional
+  Type: task
   Status: draft
 
   Scoring clarity, completeness, testability, consistency and feasibility
   against the requirements and features already defined in the project.
 
-Agent: ## Evaluation Results for FR-0042
+Agent: ## Evaluation Results for TASK-12
 
   **Quality Score**: 6/10
 
@@ -218,14 +218,14 @@ User: 1, and record the evaluation too.
 
 Agent: Applying the improvement, then recording the score.
 
-  $ aida edit FR-0042 --description "Export a finished report to CSV. ..."
-  FR-0042 updated
+  $ aida edit TASK-12 --description "Export a finished report to CSV. ..."
+  TASK-12 updated
 
-  $ aida comment add FR-0042 "AI Evaluation: Score 6/10 - no acceptance
+  $ aida comment add TASK-12 "AI Evaluation: Score 6/10 - no acceptance
     criteria and one vague phrase; description rewritten with per-column
     detail and an explicit empty-report case."
-  comment added to FR-0042
+  comment added to TASK-12
 
-  FR-0042 re-scores at 9/10 and is ready for implementation. Run
-  /aida-plan FR-0042 when you want an implementation plan.
+  TASK-12 re-scores at 9/10 and is ready for implementation. Run
+  /aida-plan TASK-12 when you want an implementation plan.
 ```

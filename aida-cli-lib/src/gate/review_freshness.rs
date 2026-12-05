@@ -180,6 +180,13 @@ impl std::fmt::Display for NeedsRework {
 impl std::error::Error for NeedsRework {}
 
 pub(crate) fn decision_exists(root: &Path, pr: u64, head: &str, decision: &str) -> Result<bool> {
+    Ok(head_decisions(root, pr, head)?
+        .iter()
+        .any(|(d, _)| d == decision))
+}
+
+/// Every freshness decision recorded for `head`, in ledger order.
+fn head_decisions(root: &Path, pr: u64, head: &str) -> Result<Vec<(String, serde_json::Value)>> {
     use super::ledger::{self, ChangeKey, EventBody};
     let store = ledger::store_root(root)?;
     let events = ledger::checked::read_change_events(
@@ -188,10 +195,35 @@ pub(crate) fn decision_exists(root: &Path, pr: u64, head: &str, decision: &str) 
         &mut ledger::checked::Budget::default(),
     )
     .map_err(|e| anyhow::anyhow!("freshness ledger unreadable: {e}"))?;
-    Ok(events.iter().any(|e| {
-        e.head.as_deref() == Some(head)
-            && matches!(&e.body, EventBody::FreshnessDecision { decision: d, .. } if d == decision)
-    }))
+    Ok(events
+        .into_iter()
+        .filter(|e| e.head.as_deref() == Some(head))
+        .filter_map(|e| match e.body {
+            EventBody::FreshnessDecision {
+                decision, proof, ..
+            } => Some((decision, proof)),
+            _ => None,
+        })
+        .collect())
+}
+
+pub(crate) const REWORK_ROUTED: &str = "rework-routed";
+pub(crate) const REWORK_CLEARED: &str = "rework-cleared";
+
+/// The live conflict-rework receipt for `head`: the proof of its latest
+/// `rework-routed` decision, unless a later `rework-cleared` decision (a
+/// re-probe against a moved base merged cleanly) retired it.
+// trace:BUG-2566 | ai:claude
+pub(crate) fn rework_receipt(
+    root: &Path,
+    pr: u64,
+    head: &str,
+) -> Result<Option<serde_json::Value>> {
+    Ok(head_decisions(root, pr, head)?
+        .into_iter()
+        .rfind(|(d, _)| d == REWORK_ROUTED || d == REWORK_CLEARED)
+        .filter(|(d, _)| d == REWORK_ROUTED)
+        .map(|(_, proof)| proof))
 }
 
 /// Idempotent advisory evidence. A failed write cannot masquerade as an

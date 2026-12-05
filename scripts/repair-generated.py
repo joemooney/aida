@@ -15,10 +15,17 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
+import threading
 import time
+import tomllib
 
 EXEC_CONTEXT_LEDGER = "scripts/exec-context-legacy.json"
 CLI_HELP_GOLDEN = "aida-cli-lib/src/tests/golden/cli_help_snapshot.txt"
+STORE_WRITERS = "scripts/store-writers.toml"
+# Train-run entries; the cheap ones are rerun to prove determinism.
+# trace:TASK-3963 | ai:claude
+TRAIN_ENTRIES = ("showcase-search", "store-writers")
 
 # The registry is host-owned. Mirror additions are enumerated from resolved
 # staged masters before generation, never from generator-created sources.
@@ -30,6 +37,13 @@ REGISTRY = (
                    ".agents/skills/aida-", ".aida/discipline/"),
      ("aida-core/templates/", "aida-core/src/", "Makefile", "scripts/check-template-hooks.py"),
      ("make", "sync-templates")),
+    # trace:TASK-3963 | ai:claude
+    ("showcase-search", ("docs/showcase/search-data.js",),
+     ("docs/", "aida-core/templates/.aida/discipline/"),
+     ("python3", "docs/showcase/build.py")),
+    ("store-writers", (STORE_WRITERS,),
+     ("**/*.rs", "scripts/", "aida-core/templates/", "hooks/", ".githooks/"),
+     ("python3", "scripts/check-store-writers.py", "--regenerate")),
     # Reuse the default-feature renderer exercised by CI. trace:TASK-3803 | ai:codex
     ("cli-help", (CLI_HELP_GOLDEN,),
      ("aida-cli-lib/src/", "Cargo.toml", "Cargo.lock"),
@@ -101,11 +115,129 @@ def expected_mirrors(masters):
     return result
 
 
+def with_baseline(name, argv, base, scratch):
+    """store-writers refuses a conflicted inventory without explicit policy
+    evidence: the working inventory when it parses, else the pinned base's.
+    trace:TASK-3963 | ai:claude
+    """
+    if name != "store-writers":
+        return argv
+    try:
+        data = Path(STORE_WRITERS).read_bytes()
+        tomllib.loads(data.decode())
+    except (OSError, ValueError):
+        data = git("show", f"{base}:{STORE_WRITERS}")
+    baseline = Path(scratch, "store-writers-baseline.toml")
+    baseline.write_bytes(data)
+    return (*argv, "--baseline", str(baseline))
+
+
+LEDGER_TABLES = (("writer", "id"), ("operation", "id"), ("mediated_route", "operation"))
+# The generator derives every other operation field from the code.
+OPERATION_POLICY = ("disposition", "lock", "gate", "proposed_operation", "evidence_tests", "blocker")
+
+
+def ledger_violation(old, new):
+    """E2 post-condition: every reviewed row is kept (an operation row's policy
+    fields), new writer and operation rows start blocked, no mediated route is
+    added, and every other top-level key (version) is unchanged. Mirrors
+    gate/train_generated.rs ledger_violation.
+    trace:TASK-3963 TASK-3966 | ai:claude
+    """
+    before, after = tomllib.loads(old.decode()), tomllib.loads(new.decode())
+    for table, key in LEDGER_TABLES:
+        def rows(data):
+            return {r.get(key): r for r in data.pop(table, [])}
+
+        def policy(row):
+            return {k: row.get(k) for k in OPERATION_POLICY} if table == "operation" else row
+        prior, rows_after = rows(before), rows(after)
+        for name, row in prior.items():
+            if name not in rows_after:
+                return f"regeneration deleted reviewed {table} row {name!r}"
+            if policy(rows_after[name]) != policy(row):
+                return f"regeneration changed reviewed store-writers row {name!r} ({table})"
+        for name, row in rows_after.items():
+            if name not in prior and (table == "mediated_route" or row.get("disposition") != "blocked"):
+                return f"regeneration added a non-blocked store-writers row {name!r} ({table})"
+    if before != after:
+        return "regeneration changed the store-writers header (version)"
+    return None
+
+
+def train(base, names, budget):
+    """Regenerate the selected entries at a train tip and report each output.
+
+    Only the named train entries may run, only their outputs may change, a
+    rerun must change nothing, and any refusal rolls every write back.
+    trace:TASK-3963 | ai:claude
+    """
+    entries = [e for e in REGISTRY if e[0] in names]
+    if not names or len(entries) != len(set(names)) or not set(names) <= set(TRAIN_ENTRIES):
+        raise RuntimeError("train regeneration refuses entries: " + repr(names))
+    outputs = {p for e in entries for p in e[1]}
+    contents = {}
+    before = snapshot(contents)
+    deadline = time.monotonic() + budget
+    report = []
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            for name, products, _, command in entries:
+                argv = with_baseline(name, command, base, scratch)
+                run_generator(argv, max(0.01, deadline - time.monotonic()), quiet=True)
+                first = snapshot()
+                run_generator(argv, max(0.01, deadline - time.monotonic()), quiet=True)
+                if snapshot() != first:
+                    raise RuntimeError(f"{name}: generator output is not deterministic")
+                report.append({"name": name, "argv": list(command), "status": 0, "outputs": [
+                    {"path": p, "before": before.get(p, (0, None))[1], "after": first.get(p, (0, None))[1]}
+                    for p in products]})
+        after = snapshot()
+        changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
+        if changed - outputs:
+            raise RuntimeError("generator wrote unregistered outputs: " + repr(sorted(changed - outputs)))
+        for path in changed:
+            if after.get(path, (None,))[0] != 0o644:
+                raise RuntimeError("generated output must stay a regular 100644 file: " + repr(path))
+        if STORE_WRITERS in changed:
+            violation = ledger_violation(contents[STORE_WRITERS], Path(STORE_WRITERS).read_bytes())
+            if violation:
+                raise RuntimeError(violation)
+    except BaseException as error:
+        kept = roll_back(before, snapshot(), contents)
+        raise RuntimeError(f"{error}; generator writes rolled back" + (f"; kept {kept!r}" if kept else "")) from error
+    return report
+
+
 class GeneratorLaunchError(OSError):
     pass
 
 
-def run_generator(argv, timeout, quiet=False):
+# trace:TASK-3887 | ai:codex
+def run_snapshot(argv, timeout):
+    # Drain continuously, retaining only the last 4 KiB even for a noisy build.
+    tail = bytearray()
+    read_fd, write_fd = os.pipe()
+    with os.fdopen(read_fd, "rb") as reader, os.fdopen(write_fd, "wb") as writer:
+        def drain():
+            while chunk := reader.read(8192):
+                tail.extend(chunk)
+                del tail[:-4096]
+
+        thread = threading.Thread(target=drain)
+        thread.start()
+        try:
+            run_generator(argv, timeout, quiet=True, stderr=writer)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            error.stderr = tail
+            raise
+        finally:
+            # run_generator has reaped the entire recipe tree at this point.
+            writer.close()
+            thread.join()
+
+
+def run_generator(argv, timeout, quiet=False, stderr=None):
     """Reap recipe descendants before inspecting or restoring any output.
 
     Linux subreaping retains orphaned recipes even when make exits first.
@@ -118,7 +250,8 @@ def run_generator(argv, timeout, quiet=False):
         raise OSError(ctypes.get_errno(), "could not enable generator subreaping")
     output = subprocess.DEVNULL if quiet else None
     try:
-        child = subprocess.Popen(argv, start_new_session=True, stdout=output, stderr=output)
+        child = subprocess.Popen(argv, start_new_session=True, stdout=output,
+                                 stderr=output if stderr is None else stderr)
     except OSError as error:
         raise GeneratorLaunchError(str(error)) from error
     try:
@@ -326,7 +459,7 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                 try:
                     # Leave time for the final exec-context ledger check.
                     reserve = min(30.0, budget / 4) if EXEC_CONTEXT_LEDGER in outputs else 0
-                    run_generator(argv, max(0.01, deadline - time.monotonic() - reserve), quiet=True)
+                    run_snapshot(argv, max(0.01, deadline - time.monotonic() - reserve))
                 except (subprocess.CalledProcessError, subprocess.TimeoutExpired, GeneratorLaunchError) as error:
                     current = snapshot()
                     changed = {p for p in current.keys() | previous.keys()
@@ -335,9 +468,14 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                         raise RuntimeError("failed snapshot command changed other files") from error
                     if roll_back(previous, current, {CLI_HELP_GOLDEN: original}):
                         raise RuntimeError("could not restore CLI help golden") from error
-                    warning = f"snapshot regeneration failed: {error}; CI will verify"
+                    # Keep the host's single-line warning envelope even for binary stderr.
+                    tail = getattr(error, "stderr", None)
+                    detail = ": " + ascii(tail.decode("utf-8", "replace").rstrip()) if tail else ""
+                    warning = f"snapshot regeneration failed: {error}{detail}; CI will verify"
             else:
-                run_generator(argv, max(0.01, deadline - time.monotonic()))
+                with tempfile.TemporaryDirectory() as scratch:
+                    run_generator(with_baseline(name, argv, base, scratch),
+                                  max(0.01, deadline - time.monotonic()))
         after = snapshot()
         unexpected = sorted(
             p for p in before.keys() | after.keys()
@@ -365,7 +503,10 @@ def main(base, phase, pack_outputs=(), budget=100.0):
     return warning
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[2] == "train":
+    print(json.dumps(train(sys.argv[1], json.loads(sys.argv[3]),
+                           float(sys.argv[4]) if len(sys.argv) > 4 else 300.0)))
+elif __name__ == "__main__":
     warning = main(sys.argv[1], sys.argv[2], json.loads(sys.argv[3]) if len(sys.argv) > 3 else (),
          float(sys.argv[4]) if len(sys.argv) > 4 else 100.0)
     if warning:

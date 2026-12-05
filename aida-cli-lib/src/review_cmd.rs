@@ -8,7 +8,7 @@ use anyhow::Result;
 pub(crate) mod review_cmd_args;
 pub(crate) use review_cmd_args::*;
 
-/// Drive human review of a held spec, or generate review prompts.
+/// Review changes with an AI agent. Start with `aida review prepare`.
 ///
 /// `aida review <SPEC>` is the human-review counterpart to `aida queue
 /// work`: it locates the spec's review surface (an open draft PR, else
@@ -18,6 +18,7 @@ pub(crate) use review_cmd_args::*;
 /// changes, open the diff, or defer. It never auto-merges.
 ///
 /// The `prompt` / `assemble` subcommands are the review-prompt helpers.
+// trace:TASK-3590 | ai:codex
 // trace:STORY-67 | ai:claude
 // trace:STORY-553 | ai:claude
 #[derive(clap::Parser, Debug)]
@@ -96,6 +97,22 @@ fn run_review(
             Some(crate::ReviewCommand::SubmitDraft { launch_dir }) => {
                 crate::review_draft::handle_submit_draft(launch_dir)?;
                 Ok(crate::cmdkit::Flow::Return)
+            }
+            // Standalone Git repositories without `.aida-store` (`aida init` not run yet)
+            // can still run `aida review prepare` directly; when a store exists,
+            // fall through to `StoreCtx::Git` / `StoreCtx::Legacy` so linked specs resolve.
+            // trace:STORY-3120 | ai:antigravity
+            Some(crate::ReviewCommand::Prepare(prepare_args)) => {
+                let root = crate::find_project_root()?;
+                let has_store = std::fs::symlink_metadata(root.join(".aida-store")).is_ok()
+                    || root.join("requirements.db").is_file()
+                    || root.join("requirements.yaml").is_file();
+                if !has_store {
+                    let storage = Storage::new(root.join(".aida-store"));
+                    crate::review_prepare::handle_review_prepare(prepare_args, &storage)?;
+                    return Ok(crate::cmdkit::Flow::Return);
+                }
+                Ok(crate::cmdkit::Flow::Continue)
             }
             _ => Ok(crate::cmdkit::Flow::Continue),
         },

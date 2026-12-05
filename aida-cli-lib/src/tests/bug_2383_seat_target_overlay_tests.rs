@@ -939,15 +939,7 @@ fn overlay_usable(ov: &LaneOverlay) -> bool {
 // Joins the forced-live CI gate. trace:BUG-2383 | ai:claude
 #[test]
 fn bug_2383_bwrap_overlay_seat_write_never_changes_a_primary_inode() {
-    // Not under /tmp: the lane-job profile mounts a private tmpfs there.
-    let base_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("target/bug-2383-bwrap");
-    std::fs::create_dir_all(&base_dir).unwrap();
-    // A worktree's target/ may be a symlink, which bwrap cannot bind through.
-    let base_dir = std::fs::canonicalize(base_dir).unwrap();
-    let base = tempfile::tempdir_in(base_dir).unwrap();
+    let base = live_base();
     let target = primary(base.path());
     let lane = lane_under_primary(base.path());
     let seat_target = base.path().join("target/worktrees/seat");
@@ -1027,17 +1019,29 @@ fn bwrap_runs() -> bool {
 
 use std::collections::BTreeMap;
 
-/// A fixture base under the repository's `target/`: not under /tmp, where
-/// the lane-job profile mounts a private tmpfs.
-fn live_base() -> tempfile::TempDir {
-    let base_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("target/bug-2383-bwrap");
-    std::fs::create_dir_all(&base_dir).unwrap();
-    // A worktree's target/ may be a symlink, which bwrap cannot bind through.
-    let base_dir = std::fs::canonicalize(base_dir).unwrap();
-    tempfile::tempdir_in(base_dir).unwrap()
+// trace:TASK-3838 | ai:codex
+struct LiveFixture(aida_testkit::test_env::BwrapFixtureScratch);
+
+impl LiveFixture {
+    fn path(&self) -> &Path {
+        self.0.path()
+    }
+}
+
+impl Drop for LiveFixture {
+    fn drop(&mut self) {
+        // Use overlay GC's removal for mode-000 work/work before TempDir drops.
+        let overlays = self.path().join("target").join(LANE_OVERLAY);
+        if let Err(err) = remove_any(&overlays) {
+            if err.kind() != std::io::ErrorKind::NotFound {
+                eprintln!("remove fixture overlays {}: {err}", overlays.display());
+            }
+        }
+    }
+}
+
+fn live_base() -> LiveFixture {
+    LiveFixture(aida_testkit::test_env::bwrap_fixture_scratch(None).unwrap())
 }
 
 /// Skip a live test where userns overlay mounts or bubblewrap cannot run,
@@ -1338,13 +1342,26 @@ fn bug_2383_bwrap_real_cargo_test_job_reports_pass_and_fail_through_the_cli() {
     std::fs::create_dir_all(seat.join("src")).unwrap();
     std::fs::write(seat.join("Cargo.toml"), FIXTURE_CRATE_TOML).unwrap();
     std::fs::write(seat.join("src/lib.rs"), FIXTURE_CRATE_LIB).unwrap();
-    std::fs::create_dir_all(seat.join(".git")).unwrap();
     std::fs::create_dir_all(seat.join(".aida")).unwrap();
     std::fs::write(
         seat.join(".aida/config.toml"),
         "[contained]\nos_wrap = true\n",
     )
     .unwrap();
+    let lockfile = std::process::Command::new(&cargo)
+        .args(["generate-lockfile", "--offline"])
+        .current_dir(&seat)
+        .output()
+        .unwrap();
+    assert!(lockfile.status.success(), "fixture lockfile: {lockfile:?}");
+    use crate::seat_clone::seat_publish_tests::git_ok;
+    use aida_core::git_ops::NO_AUTO_MAINTENANCE;
+    let git = |args: &[&str]| git_ok(&seat, &[&NO_AUTO_MAINTENANCE, args].concat());
+    git(&["init", "-q"]);
+    git(&["add", "-f", "."]);
+    git(&["config", "user.name", "Fixture"]);
+    git(&["config", "user.email", "fixture@example.test"]);
+    git(&["commit", "-qm", "fixture"]);
     // The slot limiter: the `cargo` on the job's PATH records the slot it
     // takes in the sandbox-writable slot directory, then runs real cargo.
     // SAFETY: getuid has no preconditions and cannot fail.

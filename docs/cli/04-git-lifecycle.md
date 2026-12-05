@@ -501,8 +501,12 @@ so remote-tracking refs are refreshed). For a PR that depends on an active manda
 the check evaluates the same coverage rules in memory and reports the reason
 for any refusal. `--json`
 prints `{base, eligible, prs: [{pr, eligible, head, gate, reason, remedy,
-evidence}]}`. The exit status is 0 only when every PR is eligible. A read that
-fails counts as not eligible (`evidence: unavailable`). `--all-open` uses an
+evidence}]}`. The exit status is 0 only when every PR is eligible. Failed reads
+make a PR ineligible and generally report `"evidence": "unavailable"`. When the
+human-gate config cannot be read during mandate admission or before checking
+the stack, the affected PRs report `"evidence": "unknown"` and `"eligible": false`.
+Clients should treat those PRs as ineligible and retry the check later, once the
+config is readable. `--all-open` uses an
 explicit 1,000-PR listing limit and refuses results at that limit, failed
 listings, or malformed rows with a nonzero exit instead of reporting eligibility.
 A confirmed empty list remains successful. `--timeout SECS` (default 45) sets
@@ -511,8 +515,18 @@ Git and forge subprocess groups. Known PRs without a finished check appear as
 `not-checked`. When the open PR list cannot be discovered before the deadline,
 the command exits nonzero with a discovery error. JSON uses `null` for an
 undiscovered base branch.
+
+The PRs that pass those gates are then stacked the way the train builds:
+on the default branch's current tip, in the train's order, each one's
+approved diff merged onto the ones before it. A PR the train would eject
+there (a conflict with an earlier PR, or a diff that changes when stacked)
+reports `no` with gate `stacked-build` and the train's reason. The stack is
+built offline from git objects; no branch or ref is moved, and the same
+`--timeout` deadline applies.
+<!-- trace:TASK-3964 | ai:claude -->
 <!-- trace:STORY-2824 | ai:claude -->
 <!-- trace:STORY-2824 | ai:codex -->
+<!-- trace:TASK-HOME-2080 | ai:codex -->
 
 <!-- trace:STORY-2809 | ai:claude -->
 On tiered CI, a member also needs a green FULL run on its exact head before it
@@ -669,6 +683,25 @@ acquires the train run lock and leaves forge PRs, branches and members unchanged
 It also accepts malformed journals so they can be cleared after inspection.
 <!-- trace:BUG-2547 | ai:codex -->
 
+`aida pr train --sweep --dry-run` lists the journals whose members have all
+landed or closed on the forge; `aida pr train --sweep` retires them under the
+run lock. A member that is still open, or whose state cannot be read, keeps
+its journal. Train PRs are left as they are.
+
+**A killed driver.** The journal records the train PR number as soon as the
+forge creates it, before any further GitHub call, so a driver killed at any
+point after opening leaves `orphaned at Open with PR #N open (driver gone
+since …)` in `--status`. On SIGTERM or SIGINT the driver re-saves its journal
+naming the signal, releases the run lock and exits (143 or 130). Rerunning
+`aida pr train` with the same members adopts the open train PR instead of
+opening another.
+
+Do not wrap seat train loops in an outer `timeout`. A train can wait in the
+admission queue and then on train CI for longer than an hour; the driver
+bounds its own waits by the CI ceiling. If a wrapper is unavoidable, make it
+longer than admission plus the train CI ceiling.
+<!-- trace:BUG-2789 | ai:claude -->
+
 For manual inspection from the main worktree, open an
 operator shell holding the same permanent lock as train recovery:
 
@@ -726,7 +759,9 @@ The branch merge lease at `.aida/merge-locks/<branch>` records a cooperative
 immediately. Alive holders are never stolen, even after expiry or a wall-clock
 jump. Separately, a persisted `deadline_boot` plus `deadline_boottime` uses
 Linux `CLOCK_BOOTTIME` (including suspend): non-Alive holders become **Expired**
-after 600 seconds, or after the deadline's boot ends. This local-file deadline
+after 600 seconds, or after the deadline's boot ends. Clock readings are whole
+seconds, so a record expires only once the clock is strictly past its deadline;
+reaching the deadline second is not proof that the full TTL elapsed. This local-file deadline
 is not process death and does not authorize signaling. A failed clock read
 retains the lease. Incomplete publications keep their 30-second mtime grace.
 

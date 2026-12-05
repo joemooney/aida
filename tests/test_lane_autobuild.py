@@ -1,8 +1,10 @@
 """Exercise the operator cron using disposable Git repos and launcher commands."""
 # trace:TASK-3812 | ai:codex
 # trace:BUG-2687 | ai:claude
+# trace:BUG-2791 | ai:claude
 import fcntl
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -25,6 +27,7 @@ class AutobuildTest(unittest.TestCase):
             PATH="/usr/bin:/bin",
             LANG="C.UTF-8",
             HOME=str(self.home),
+            TMPDIR=str(self.home),
             AIDA_REPO_DIR=str(self.repo),
             AIDA_AUTOBUILD_LOG=str(self.log),
             GIT_CONFIG_NOSYSTEM="1",
@@ -62,6 +65,7 @@ class AutobuildTest(unittest.TestCase):
         self.stub("aida", """
             case "$*" in
                 --version) echo "aida 0.16.0 (built 2024-01-01 00:00:00 UTC, sha $(cat "$HOME/live"))" ;;
+                "mailbox send"*) printf '%s\n' "$*" >> "$HOME/mail" ;;
                 "dev build")
                     test "$AIDA_AUTOBUILD_LOCK_FD" = 9
                     flock -n 9
@@ -115,6 +119,7 @@ class AutobuildTest(unittest.TestCase):
             capture_output=True, text=True, timeout=20,
         )
         self.assertEqual(result.returncode, code, result.stderr + (self.log.read_text() if self.log.exists() else ""))
+        self.stderr = result.stderr
         return self.log.read_text() if self.log.exists() else ""
 
     def test_rebases_override_promotes_and_checks_launcher(self):
@@ -219,7 +224,8 @@ class AutobuildTest(unittest.TestCase):
     def test_hidden_entry_probe_failure_refuses_before_fetch(self):
         self.advance("policy = 1", "policy = 2")
         self.stub("awk", "exit 2")
-        self.assertIn("no visible tracked changes or other hidden entries", self.run_cron())
+        self.assertIn("REFUSED: primary checkout must be on main with no visible tracked changes "
+                      "or other hidden entries", self.run_cron(code=1))
         self.assertEqual(self.git(self.repo, "rev-parse", "origin/main"), self.head)
         self.assertFalse((self.home / "calls").exists())
 
@@ -247,9 +253,14 @@ class AutobuildTest(unittest.TestCase):
         lock = os.open(self.repo / ".git", os.O_RDONLY | os.O_DIRECTORY)
         try:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            self.assertIn("build in progress, skipped", self.run_cron())
+            log = self.run_cron()
+            self.assertIn("build in progress, skipped", log)
         finally:
             os.close(lock)
+        # A routine pre-fetch skip does not alarm on the unfetched tip.
+        # trace:BUG-2791 | ai:claude
+        self.assertNotIn("stale alarm", log)
+        self.assertFalse((self.home / "mail").exists())
         self.assertEqual(self.git(self.repo, "rev-parse", "origin/main"), self.head)
         self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.head)
         self.assertFalse((self.home / "calls").exists())
@@ -267,6 +278,112 @@ class AutobuildTest(unittest.TestCase):
         self.assertEqual(self.git(self.repo, "ls-files", "-v", CONFIG), f"S {CONFIG}")
         self.assertEqual((self.repo / "collision").read_text(), "operator file")
         self.assertFalse((self.home / "calls").exists())
+
+    def snapshot(self):
+        files = {
+            str(path.relative_to(self.repo)): path.read_bytes()
+            for path in sorted(self.repo.rglob("*"))
+            if path.is_file() and ".git" not in path.relative_to(self.repo).parts
+        }
+        return (self.git(self.repo, "rev-parse", "HEAD"), self.git(self.repo, "ls-files", "-s", "-v"),
+                self.git(self.repo, "status", "--porcelain", "--untracked-files=all"), files)
+
+    def test_head_lock_collision_leaves_checkout_byte_identical_and_fails_loudly(self):
+        # Another git process holds HEAD.lock: the tree update succeeds, the
+        # ref update cannot. The old merge left the target staged here.
+        (self.upstream / "added").write_text("new upstream file\n")
+        self.git(self.upstream, "add", "added")
+        self.advance("policy = 1", "policy = 2")
+        (self.repo / "untracked-operator-note").write_text("keep me\n")
+        before = self.snapshot()
+        (self.repo / ".git/HEAD.lock").write_text("held by another git process\n")
+        log = self.run_cron(code=1)
+        self.assertIn("could not fast-forward", log)
+        self.assertIn("checkout restored unchanged", log)
+        self.assertIn("aida-autobuild FAILED: main could not fast-forward", self.stderr)
+        self.assertEqual(self.snapshot(), before)
+        self.assertFalse((self.home / "calls").exists())
+        # Once the lock is gone the next tick promotes normally.
+        (self.repo / ".git/HEAD.lock").unlink()
+        self.assertIn("promoted and verified", self.run_cron())
+
+    def test_dirty_primary_refuses_naming_files_and_recovery(self):
+        self.advance("policy = 1", "policy = 2")
+        (self.repo / "stray").write_text("half-applied\n")
+        self.git(self.repo, "add", "stray")
+        log = self.run_cron(code=1)
+        self.assertIn("REFUSED: primary checkout must be on main", log)
+        self.assertIn("changed: A  stray", log)
+        self.assertIn(f"recover with: git -C {self.repo} stash push -m autobuild-salvage", log)
+        self.assertIn("REFUSED", self.stderr)
+        self.assertEqual(self.git(self.repo, "rev-parse", "origin/main"), self.head)
+        self.assertEqual(self.git(self.repo, "rev-parse", "HEAD"), self.head)
+        self.assertFalse((self.home / "calls").exists())
+
+    def test_stale_live_binary_mails_product_once_per_live_sha(self):
+        self.env["GIT_COMMITTER_DATE"] = "@" + str(int(__import__("time").time()) - 3 * 3600)
+        tip = self.advance("policy = 1", "policy = 2")
+        del self.env["GIT_COMMITTER_DATE"]
+        self.ci(tip, "completed failure")
+        log = self.run_cron()
+        self.assertIn("stale alarm: lane host", log)
+        self.assertIn("is 1 main commit(s) / 3h behind origin/main", log)
+        mail = (self.home / "mail").read_text().splitlines()
+        self.assertEqual(len(mail), 1)
+        self.assertTrue(mail[0].startswith("mailbox send --to product --queue-for-role"), mail)
+        self.run_cron()
+        self.assertEqual(len((self.home / "mail").read_text().splitlines()), 1)
+
+    def record_git(self):
+        # A fake git first on PATH: logs argv and the effective gc/maintenance
+        # settings of every call (also those run under timeout), then runs git.
+        real = shutil.which("git", path=self.env["PATH"])
+        self.stub("git", f"""
+            gc=$({real} config --get gc.auto || echo unset)
+            mt=$({real} config --get maintenance.auto || echo unset)
+            kept=$({real} config --get aida.inherited || echo unset)
+            printf '%s\\tgc=%s maintenance=%s inherited=%s\\n' "$*" "$gc" "$mt" "$kept" >> "$HOME/git-calls"
+            exec {real} "$@"
+        """)
+        return lambda: [line.split("\t") for line in (self.home / "git-calls").read_text().splitlines()]
+
+    def test_every_git_call_disables_auto_gc_including_fetch_and_fast_forward(self):
+        self.env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="aida.inherited", GIT_CONFIG_VALUE_0="kept")
+        calls = self.record_git()
+        self.advance("policy = 1", "policy = 2")
+        self.assertIn("promoted and verified", self.run_cron())
+        recorded = calls()
+        for prefix in ("fetch -q origin refs/heads/main:refs/remotes/origin/main",
+                       "-c core.hooksPath=/dev/null read-tree -m -u",
+                       "-c core.hooksPath=/dev/null update-ref -m autobuild: fast-forward"):
+            self.assertTrue(any(argv.startswith(prefix) for argv, _ in recorded), (prefix, recorded))
+        for argv, settings in recorded:
+            self.assertEqual(settings, "gc=0 maintenance=false inherited=kept", argv)
+
+    def test_refused_primary_alarms_on_ls_remote_tip_not_frozen_ref(self):
+        calls = self.record_git()
+        (self.repo / "stray").write_text("half-applied\n")
+        self.git(self.repo, "add", "stray")
+        # Origin has not moved: live is current, no alarm.
+        self.assertNotIn("stale alarm", self.run_cron(code=1))
+        tip = self.advance("policy = 1", "policy = 2")
+        log = self.run_cron(code=1)
+        # The frozen origin/main still equals live; only ls-remote sees tip.
+        self.assertEqual(self.git(self.repo, "rev-parse", "origin/main"), self.head)
+        self.assertIn(f"stale alarm: lane host", log)
+        self.assertIn(f"behind origin/main {tip[:12]}", log)
+        self.assertIn("unknown number of commits (tip not fetched here)", log)
+        self.assertIn("Last autobuild result: REFUSED:", log)
+        self.assertEqual(len((self.home / "mail").read_text().splitlines()), 1)
+        argvs = [argv for argv, _ in calls()]
+        self.assertIn("ls-remote origin refs/heads/main", argvs)
+        self.assertFalse([a for a in argvs if a.startswith("fetch")], argvs)
+
+    def test_fresh_behind_binary_sends_no_alarm(self):
+        tip = self.advance("policy = 1", "policy = 2")
+        self.ci(tip, "completed failure")
+        self.assertNotIn("stale alarm", self.run_cron())
+        self.assertFalse((self.home / "mail").exists())
 
     def test_origin_main_moving_mid_check_still_promotes_the_chosen_commit(self):
         green = self.advance("policy = 1", "policy = 2")

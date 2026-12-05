@@ -277,8 +277,8 @@ pub(crate) struct Pushed {
 }
 
 /// Push the seat's committed `branch` as a fast-forward, from host git only:
-/// to the open PR's branch when there is one and the PR head guard allows
-/// moving it, otherwise to `salvage/<lane>`. Refuses a seat this checkout did
+/// to the open PR's branch when there is one, its fast-gate receipt is not
+/// red and the PR head guard allows moving it, otherwise to `salvage/<lane>`. Refuses a seat this checkout did
 /// not record, a branch its lease does not own, a punt or hold, an imported
 /// commit without a resolvable spec trailer, and a push that is not a
 /// fast-forward. The host import ref is always dropped.
@@ -313,8 +313,11 @@ fn guarded_push(
 ) -> Result<Pushed> {
     imported_trailers(main, staged, lane.spec, host.store)?;
     let mut pr_refused = None;
+    // A red or unreadable fast-gate receipt vetoes the PR branch as ship --from-seat does
+    // (BUG-2596), so the work goes to the salvage ref. trace:TASK-3928 | ai:claude
+    let red = crate::lane_fast_gate::failed_receipt(main, lane.branch).map(anyhow::Error::msg);
     let target = match lane.open_pr {
-        Some(pr) => match (host.pr_head)(main, lane.branch) {
+        Some(pr) => match red.map_or_else(|| (host.pr_head)(main, lane.branch), Err) {
             Ok(()) => lane.branch.to_owned(),
             Err(e) => {
                 let why = format!("PR #{pr} head not moved: {e:#}");
@@ -469,9 +472,12 @@ pub(crate) struct FailedExit<'a> {
     pub(crate) spec: &'a str,
     pub(crate) branch: &'a str,
     pub(crate) lane: &'a str,
-    /// Whether the seat is a host-recorded clone that publishes itself.
+    /// Whether this host-recorded clone is eligible for failed-exit salvage.
     pub(crate) seat_clone: bool,
     pub(crate) launch_seat: &'a crate::standalone_implementer::LaunchSeat<'a>,
+    /// Salvage to `salvage/<lane>` only, never a PR branch: a usage-limit
+    /// stop's partial work. trace:STORY-3134 | ai:claude
+    pub(crate) side_branch_only: bool,
 }
 
 /// `run()`'s failed-exit step: name what ended the lane (`cause`) and, for a
@@ -491,6 +497,7 @@ pub(crate) fn failed_exit_note(
     let mut note = format!("lane {cause}");
     if exit.seat_clone {
         let open_pr = match outcome {
+            _ if exit.side_branch_only => None,
             Outcome::PrOpened { pr, .. } => Some(*pr),
             _ => exit.launch_seat.pr.map(|(pr, _)| *pr),
         };

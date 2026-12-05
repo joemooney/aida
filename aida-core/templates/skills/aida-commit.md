@@ -64,8 +64,8 @@ guidance: `.aida/discipline/skill-prompt-kinds.md`. trace:TASK-297
 
 **Examples:**
 ```
-[AI:claude] feat(auth): add login validation (FR-0042)
-[AI:claude:med] fix(api): handle null response (BUG-0023)
+[AI:claude] feat(auth): add login validation (TASK-12)
+[AI:claude:med] fix(api): handle null response (BUG-23)
 chore(deps): update dependencies
 docs: update README
 ```
@@ -114,7 +114,7 @@ For each new or modified source file without trace comments, flag it as potentia
 Present to user:
 ```
 ### Traced (linked to requirements)
-- src/feature.rs → FR-0042
+- src/feature.rs → TASK-12
 
 ### Untraced (no requirement link)
 - src/helper.rs (new file, 150 lines)
@@ -158,7 +158,7 @@ Based on analysis:
 
 ```bash
 git commit -m "$(cat <<'EOF'
-[AI:claude] feat(auth): add login validation (FR-0042)
+[AI:claude] feat(auth): add login validation (TASK-12)
 
 Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 EOF
@@ -168,11 +168,11 @@ EOF
 For commits touching multiple requirements, include them in the body:
 ```bash
 git commit -m "$(cat <<'EOF'
-[AI:claude] feat(auth): implement user authentication (AUTH-0001)
+[AI:claude] feat(auth): implement user authentication (TASK-11)
 
 Also addresses:
-- FR-0042: Login form validation
-- FR-0043: Password strength requirements
+- TASK-12: Login form validation
+- TASK-13: Password strength requirements
 
 Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 EOF

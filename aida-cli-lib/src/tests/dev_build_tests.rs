@@ -1605,9 +1605,13 @@ fn clean_promote_with_untracked_files_shows_no_dirty_warning() {
     let meta = read_promotion_meta(&f.layout.live_dir).expect("live/.promoted written");
     assert_eq!(meta.sha, HEAD);
     assert!(!meta.allow_dirty);
-    // build.rs stamps +dirty for untracked files; the record overrides it.
-    let notes = status_notes(&f, "abc1234567+dirty");
-    assert!(notes.iter().all(|n| !n.contains("dirty")), "{notes:?}");
+    // Untracked files leave the stamp clean. The promotion record also wins
+    // when a binary carries a dirty stamp from build time.
+    // trace:TASK-3898 | ai:codex
+    for banner in ["abc1234567", "abc1234567+dirty"] {
+        let notes = status_notes(&f, banner);
+        assert!(notes.iter().all(|n| !n.contains("dirty")), "{notes:?}");
+    }
 }
 
 #[test]
