@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-05T17:17:42.427930024Z
+modified_at: 2026-12-05T21:12:29.544183517Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -267,6 +267,23 @@ comments:
   created_at: 2026-12-05T17:17:42.427925232Z
   modified_at: 2026-12-05T17:17:42.427925232Z
   session_id: 01a246e74676
+- id: 01a2480d-fcd4-71c1-9b48-9ab4cb610248
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b7e635870c1b7c874d26e75a582493e0d262756d. I inspected the merge-base diff against origin/main, the 47 changed lines in the native working diff, and the untracked-file list. The current origin/main is already a parent of HEAD.
+
+    AC1: [evidence: behavioral-test] The shared runner at aida-cli-lib/src/seat_clone.rs:1572 grants each attempt the smaller of its per-command budget and the remaining scan time. The real origin coverage count at aida-cli-lib/src/tests/task_4023_seat_probe_retry_tests.rs:88 runs for 20 seconds inside the 30-second scan and reports zero after a single launch. The existing cleanup handoff fixture at lines 114–155 still proves a named refusal after two timeouts with the lease, clone and pin retained, followed by a successful retry and removal of all three. Status and awaiting use the same bounded runner. The new slow-count case exercises GC origin coverage directly.
+
+    AC2: [evidence: behavioral-test] The same live Bubblewrap fixture counts two shell launches for commit_pending at line 61 and two launches for standalone pending-merge inspection at line 84. The Git merge-parent verification has its own separate count. The delayed command runs inside the sandbox and supplies the result. The fixture also passed the existing dispatch, reachability, publication-callback, coverage and teardown assertions.
+
+    Adversarial pass. The shell label occupies $0, leaving the merge-state script's positional argument and pseudoref handling intact. Both attempts reuse the same argv. Empty or malformed coverage or merge evidence still follows the existing refusal paths. One origin count or an optional recount shares the original deadline with the host observations. An exhausted deadline grants no new attempt, ordinary failures are not replayed and the write-capable sandbox still runs once. Host clone and lease recognition, trusted origin coverage, and pin checks govern deletion. The hung-sandbox and unreadable-seat refusal regressions passed. No existing tests were removed or ignored.
+
+    Validation. Cargo formatting, Git whitespace checks and all 48 fast gates passed. Lane job j20261205T204113811-2-0 ran the live TASK-4023 fixture and all three selected companion regressions successfully. Its broader selection reported 428 passed, 1 failed and 3 ignored. The sole failure was the existing probe_runs_no_seat_filter_and_reads_only_the_seat_view fixture, which tried to create scratch under the runner's read-only source checkout before it reached the probe. The clean focused rerun has been submitted for a separate exit-zero receipt.
+  created_at: 2026-12-05T21:12:29.544183517Z
+  modified_at: 2026-12-05T21:12:29.544183517Z
+  session_id: 01a247df95ff
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
