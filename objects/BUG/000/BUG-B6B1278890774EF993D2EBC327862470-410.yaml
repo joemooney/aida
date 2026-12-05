@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-410
 agreed_id: BUG-2646
 title: 'Rework admission recovery: unverified approvals and closed terminal waits mis-handled when ownership discovery fails'
 description: 'Follow-up from PR-4158 round-4 review (BUG-2629). When binding discovery fails, the raw recovery in queue_cmd/work.rs (~3030-3039) (1) lets an ownership-unverified miskeyed approval suppress a real WAITING refusal, and (2) revives a terminally closed ledger-only wait because newest_review_of strips terminal_wait_source annotations. Both fall back to the pre-BUG-2629 behaviour (Unavailable, ignored), so neither is a regression vs main. Fix: ignore ownership-unverified non-waiting rounds as clearance; apply terminal_wait_overlay_body before is_closed. Regressions for both shapes are given in the PR-4158 review comment of 2026-11-16 21:26 on BUG-2629.'
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T04:31:20.159152225Z
-modified_at: 2026-12-05T18:43:14.701026422Z
+modified_at: 2026-12-05T20:40:10.769175088Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:030475bf
@@ -242,6 +242,11 @@ comments:
   modified_at: 2026-12-05T18:43:14.701022514Z
   session_id: 01a24780b592
   harness_version: 2.1.337 (Claude Code)
+- id: 01a247ef-8a3d-7e42-b7d1-104bbf4269b0
+  author: aida-auto-bump
+  content: 'Auto-completion warning: BUG-2646 was In Progress when merge 2ce8f42c1b9103bb9162779588355fde89789514 completed it; verify that no active round remains.'
+  created_at: 2026-12-05T20:40:10.557904269Z
+  modified_at: 2026-12-05T20:40:10.557904269Z
 history:
 - id: 01a1e7c6-40ba-7180-99c5-2c906894848b
   author: joe
@@ -336,6 +341,20 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a247ef-8a3d-7e42-b7d1-1056da5cffc2
+  author: aida-auto-bump
+  timestamp: 2026-12-05T20:40:10.557915525Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a247ef-8b11-7f81-88ba-4d6dd30be0e1
+  timestamp: 2026-12-05T20:40:10.769171945Z
+  agent: claude-product-14 (relaying advisor-121)
+  brief_ref: .aida/agent-briefs/claude/BUG-2646-2026-11-20T183304Z.md.acked
+  commit_sha: 2ce8f42c1b9103bb9162779588355fde89789514
+  summary: Completed via merge 2ce8f42c
 execution_mode: drain
 filed_at:
   code_sha: 3b634489942a0804a1e98de5b791d44d9414dfb3
@@ -346,3 +365,7 @@ filed_at:
   vendor: claude
   session: 01a1e7c2-b004-7c43-ae32-7ceb8122c76d
   harness_version: 2.1.326 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-05T20:40:10.557911195Z
+  completion_sha: 2ce8f42c1b9103bb9162779588355fde89789514
