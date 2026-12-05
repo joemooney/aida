@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-05T20:47:09.936561628Z
+modified_at: 2026-12-05T21:11:58.488525725Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -53,6 +53,24 @@ comments:
   created_at: 2026-12-05T20:32:32.684002113Z
   modified_at: 2026-12-05T20:32:32.684002113Z
   session_id: 01a247e0b936
+- id: 01a2480c-a865-7fb0-b174-c13a91a595b0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 006ee73e498f454b48ac41d8c6dfb2501020946d. Reviewed the merge-base diff against origin/main, the native working-tree diff (SHA-256 8c2b79073e3af878961e038df894f47048710036294b2b64cfc25ce6a4312d2b), and the empty untracked-file list.
+
+    - AC1: [evidence: behavioral-test] PASS. The regression exercises same-branch pickup, read-only preflight, a salvage bundle advertising the pinned HEAD, checkout removal, and a successful retry with no candidate. Pickup logs the checkout and bundle path. See aida-cli-lib/src/worktree_lifecycle_gc.rs:1232 and :2933 and aida-cli-lib/src/seat_clone.rs:3199.
+    - AC2: [evidence: behavioral-test] PASS. The regression checks that an existing lease, missing origin ref, ignored local state, tracked and untracked work, unpublished commits, a HEAD behind origin, and a live cwd holder retain the clone. It asserts refusal details and recovery guidance. See aida-cli-lib/src/worktree_lifecycle_gc.rs:2933 and aida-cli-lib/src/seat_clone.rs:3233.
+
+    Deep pass: Discovery and remote comparison use the same case-sensitive branch and exact full origin ref. The clone’s ignored inventory uses NUL-delimited filenames, and recovery paths are shell-quoted. The regression covers zero candidates and one candidate, and the admission loop checks each matching candidate. The ignored-state probe now keeps files the ordinary status probe omits, including local holds. Guarded teardown requires host pin, marker and object-store agreement, clear lease and lock inventory, a clean clone, exact origin coverage, process clearance, a completed salvage bundle, and mailbox retirement. Read-only preflight cannot enter teardown. No existing test was weakened. Residual limits are the host process scan’s visibility and the bounded salvage output.
+
+    The fast gate and fast compile failed on published PR #5193 head 0e6dd1f347369f061500f4f0e6399a0b8b871bd2 because the regression was missing from the structural inventory. The test is registered in scripts/ci-structural-exclusions.json:425 and runs in FULL.
+
+    Final validation passed: bug_2831_pickup_only_reaps_an_ended_redundant_clone executed and passed (1 test, rc=0), make check-ci-fast passed (rc=0), and the direct structural and store writer inventory checks passed (66 tests). Rust formatting and both diff whitespace checks passed. The lane runner reported a stale seed overlay after the successful test exit. Hosted CI still covers the previous published head.
+  created_at: 2026-12-05T21:11:58.488525725Z
+  modified_at: 2026-12-05T21:11:58.488525725Z
+  session_id: 01a247f404e2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
   author: joe
