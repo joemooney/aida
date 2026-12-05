@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-02T12:12:47.285682291Z
+modified_at: 2026-12-05T01:47:07.110021671Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -353,6 +353,23 @@ comments:
   modified_at: 2026-12-02T12:12:47.285682291Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a243e2-973c-7421-a4b6-75a7cdbda77b
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b1fa33cb05f35664317269cefa0ee3a14f18f023, the origin/main merge-base diff, and the six tracked native worktree edits. No untracked additions. The two patch groups total 53 changed help lines and 59 changed detector and regression lines.
+
+    AC1: [evidence: documentation-inspection] Finding 1. aida-cli-lib/src/agent_launch_args.rs:783 and :833 and the CLI golden snapshot describe the worktree, private-clone and attested-reviewer predicates in docs/cli/06-roles-sessions.md:193. The reviewer path can qualify on a closed-unmerged PR with coverage. The open-PR promise has been removed from hygiene's help.
+
+    AC1: [evidence: behavioral-test] Finding 2. aida-cli-lib/src/session_hygiene.rs:410 and :447 give hourly detection a 20-second probe deadline and continue into normal reap and reclaim. aida-cli-lib/src/session_reap.rs:917 reports partial coverage. aida-cli-lib/src/tests/task_3902_session_hygiene_tests.rs:39 supplies an expired deadline, checks that reap releases a dead lease with a missing worktree, and checks the existing preview and applied marker behavior.
+
+    The deep pass checked consistency between the help, guide and predicates, closed-unmerged and historical-merge inputs, and zero, partial and repeated detection. A timeout grants no cleanup authority or publication evidence. The deadline is cooperative for existing local Git calls already in flight. D1 and D2 retain the advisor's deferral.
+
+    Source validation passed: rustfmt for all touched Rust files, git diff --check, the source-only 332-test ratchet manifest and 92 Python source guard tests. This record was written after the snapshot regeneration job timed out during compilation at 900 seconds. The targeted Rust and FAST gate jobs are tracked separately in the lane. Hosted CI on the native patch is pending publication.
+  created_at: 2026-12-05T01:47:07.110021671Z
+  modified_at: 2026-12-05T01:47:07.110021671Z
+  session_id: 01a243d0e064
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
