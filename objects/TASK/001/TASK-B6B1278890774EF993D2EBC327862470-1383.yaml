@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-05T06:22:56.511936566Z
+modified_at: 2026-12-05T06:25:49.609731817Z
 req_type: Task
 tags:
 - merge-hold
@@ -211,6 +211,18 @@ comments:
   created_at: 2026-12-05T06:22:56.739177066Z
   modified_at: 2026-12-05T06:22:56.739177066Z
   session_id: 01a244da8646
+- id: 01a244e1-5b6e-7ba0-9fd3-effbdbc0cca7
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-05 06:35Z): r3 on #5146 (round 3 of a cap of 4; keep the PR branch; head f24cf11a6a6). Hosted full CI at this head is GREEN (run 47484903496). The independent r2 review is REQUEST-CHANGES with two NEW blocking unmet-claimed-AC findings; its other listed items repeat round 1's at the old line numbers. Both new findings FAIL CLOSED (the hold stays open), so this is a liveness gap, not a release bypass. The fix must not open any release path that main does not have.
+    Fix exactly these two:
+    F1 (AC1, rework_hold_release.rs:1335-1358): the live-head lookup still requires read_body on the arming key. With the current spec verdict file absent but the exact arming refusal kept in the per-commit archive, the code bails with "arming verdict ... is missing" before it reads the retained refusal or evaluates a valid change-only approval at forge head H1. Distinguish a genuinely ABSENT current body (fall through to retained history) from unreadable or refused evidence (still an error), and keep the delivery barrier. Test: arming only in the archive, plus a live H1 change-key approval → releases. Same setup with a corrupt current body → stays held.
+    F2 (AC2, :1379-1388): the covered-spec loop calls read_arming_body, the branch-resolved publication reader (:725-742), so a stale SIGNED H0 refusal from a stale local tracking ref masks spec S's newer, independently authorized local approval at H1. Resolve each covered spec's candidate AT THE LIVE HEAD (the same exact-head candidate reader the merge gate uses), not via the local ref. Refusal precedence at H1 must remain: a refusal at H1 under any key still wins. Test: the reviewer's repro (stale signed H0 refusal + live local S approval at H1 → releases), plus a negative (a refusal at H1 → stays held).
+    No other changes. Budget ≤120 changed lines. Gates: cargo test -p aida-cli-lib --lib -- bug_2186 task_3889 bug_2718 bug_2403 (all pass); cargo test -p aida-ci-guards --lib; cargo fmt check; make check-ci-fast. Untested = FAIL. If F2 needs a design change beyond the exact-head reader, STOP and comment rather than widening.
+  created_at: 2026-12-05T06:25:49.422606834Z
+  modified_at: 2026-12-05T06:25:49.422606834Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
   author: joe
