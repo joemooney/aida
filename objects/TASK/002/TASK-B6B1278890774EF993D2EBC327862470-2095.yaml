@@ -15,12 +15,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-05T11:18:32.140058466Z
+modified_at: 2026-12-05T12:47:21.991576968Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
+- deferred-comment:finding-hash:62ac63b0
 - deferred-comment:finding-hash:a8d40002
+- deferred-comment:finding-hash:b2ce7bcb
+- deferred-comment:finding-hash:bd0e8d32
 - deferred-comment:finding-hash:cbeb55ae
+- deferred-comment:finding-hash:dbbdad1b
+- deferred-comment:finding-hash:ffda0702
 relationships:
 - rel_type: Child
   target_id: 01a22737-248e-7180-95be-01a434fc5b3c
@@ -231,6 +236,71 @@ comments:
   created_at: 2026-12-05T11:18:32.140055529Z
   modified_at: 2026-12-05T11:18:32.140055529Z
   session_id: 01a245d11f6d
+- id: 01a2463c-8c67-75d1-bf17-d45a36048a25
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b2ce7bcb
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2095
+    Reviewed sha: 712111cc6d245a300fb7503af298175fbecc3ca7
+
+    Follow-up (already filed as finding-hash cbeb55ae): the AC1 test task_home_2095_landing_bases (gate/tests/story_2903_merge_boundary_tests.rs:289) puts each Caller variant through land() with a hand-built Attempt. It does not exercise any production caller's admitted-base sourcing. I checked the sourcing by inspection instead, and every caller passes an admission-time value, never a fresh live read: Ship uses retarget_base from the early target_change read (pr_cmd/mod.rs:667,2029), Drain uses admit_base before the behind-base gate and lease (phase_driver_trait.rs:2802), Burndown uses admit_base before the lease (burndown_run.rs:1408), Release uses its earlier metadata read (upgrade_release.rs:1583), and Train uses the opened train's change.base (pr_train.rs:4721). Add one wiring assertion per caller, by source scan or recording forge, so a caller that later passes a live read as admitted_base fails a test.
+  created_at: 2026-12-05T12:45:02.951493874Z
+  modified_at: 2026-12-05T12:45:02.951493874Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2463d-1872-7e40-b637-089dc3574626
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ffda0702
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2095
+    Reviewed sha: 712111cc6d245a300fb7503af298175fbecc3ca7
+
+    Follow-up (AC2 slice, already filed as finding-hash a8d40002): a transient change_metadata failure inside the land() guard (gate/landing_merge.rs, the `?` on the live read) surfaces as MergeError::Forge, not as a typed retryable Unavailable refusal. It is fail-closed and writes no hold, but it has no bounded retry and no doctor/awaiting surfacing yet. AC2 is explicitly deferred by this Refs-only slice.
+  created_at: 2026-12-05T12:45:38.802564536Z
+  modified_at: 2026-12-05T12:45:38.802564536Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2463d-a68d-7ee0-a497-64352ca0bd40
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dbbdad1b
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2095
+    Reviewed sha: 712111cc6d245a300fb7503af298175fbecc3ca7
+
+    Follow-up: admit_base (gate/landing_merge.rs:186) discards a failed admission metadata read with .ok() and falls back to the repository default branch. Scenario: a hosted PR targets `integration` and the Drain/Burndown admission read fails transiently. The admitted base becomes `main`, the behind-base gate and merge lease run against `main`, and the guard then refuses with a misleading 'retargeted from main to integration' message. This is fail-closed and no worse than main's literal 'main' fallback in pr_ship_target_branch. Still, an unreadable admission should refuse as Unavailable (AC2) rather than invent a base.
+  created_at: 2026-12-05T12:46:15.181605083Z
+  modified_at: 2026-12-05T12:46:15.181605083Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2463e-2b3c-72d0-b7c5-2968418beca6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:62ac63b0
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2095
+    Reviewed sha: 712111cc6d245a300fb7503af298175fbecc3ca7
+
+    Follow-up (pre-existing, not worsened): Ship's admitted base comes from pr_ship::ship_branch_context (pr_ship.rs:992), which falls back to the literal "main" when the target change has no base. Drain, Burndown and Release now resolve through ci_freshness::target_branch, which uses default_branch_of. On a pure-git repo whose default branch is not `main`, Ship and Drain therefore admit different targets for the same change. Route Ship's fallback through the shared resolver.
+  created_at: 2026-12-05T12:46:49.148021220Z
+  modified_at: 2026-12-05T12:46:49.148021220Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2463e-ab87-7440-a1c6-a35d145ceeb6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd0e8d32
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2095
+    Reviewed sha: 712111cc6d245a300fb7503af298175fbecc3ca7
+
+    Follow-up (later slice): the verified train path (pr_train.rs merge_verified -> pr_train_verified.rs authority -> landing_merge::train_recheck) gets no live-base retarget guard. It was not one of the five landing_merge::merge callers, so it is outside AC1's text, and the PR body scopes Train to the non-verified path. The spec's 'optional verified-train context' on Attempt is still unimplemented.
+  created_at: 2026-12-05T12:47:21.991572540Z
+  modified_at: 2026-12-05T12:47:21.991572540Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
