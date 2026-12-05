@@ -21,7 +21,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-11-29T12:02:21.952627654Z
+modified_at: 2026-12-05T07:56:00.988891839Z
 req_type: Story
 tags:
 - linked:BUG-2618
@@ -37,6 +37,19 @@ relationships:
 - rel_type: Parent
   target_id: 01a244bb-b66e-72a3-93c1-99e6ebf0cc96
   created_at: 2026-12-05T05:45:29.792191207Z
+comments:
+- id: 01a24534-f730-7f11-84f8-c2477a25ee81
+  author: joe
+  content: |
+    Deferred p3 findings from the independent claude review of S2a (STORY-HOME-889, approved at c3489e20; PR #5161, which supersedes #5158). These are recorded here, not filed as tasks:
+    1. Add a rendering test plus a trace for the human and JSON `pr state`/`pr list` source output.
+    2. Document the JSON envelope (the source/age fields) and the `[landing] pr_display_ttl_secs` knob.
+    3. Keep a non-zero exit on `unavailable`, and include the full error chain in the reason.
+    4. Cache rows are mislabelled as a "recheck failed". Seats can't write the primary cache, so a seat-side read can never refresh it. Decide the label and the seat write path in S2b or a follow-up.
+  created_at: 2026-12-05T07:56:00.988891839Z
+  modified_at: 2026-12-05T07:56:00.988891839Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
