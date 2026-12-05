@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-05T02:18:01.935175223Z
+modified_at: 2026-12-05T02:19:30.684372868Z
 req_type: Task
 relationships:
 - rel_type:
@@ -356,6 +356,21 @@ comments:
   created_at: 2026-12-01T22:50:50.981001991Z
   modified_at: 2026-12-01T22:50:50.981001991Z
   session_id: 01a233c8ec31
+- id: 01a24400-5f41-79c3-98b4-50f1580fbe1e
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d1c9dc9c0b0. The origin/main merge-base diff is 340 changed lines (301 insertions and 39 deletions). The reviewed 9fcc58f4ad32 diff is 368 changed lines, and its r4 commit alone is 227. Binding caps are 280 and 120. Finding 5 is confirmed. The r4 miss was punted to Joe.
+
+    AC1: [evidence: behavioral-test] Partial. The existing production-tick regression in aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs checks recovery and exact event-timestamp cursor advancement after two rotations for one trip. aida-cli-lib/src/maintenance_schedule.rs:1360–1421 skips later trips behind a failed send and can pass a same-timestamp unstaged trip. The optional typed field in aida-cli-lib/src/schedule_ledger.rs:158 can be dropped by legacy rewrites or by aida-core/src/git_ops.rs:3203 taking one entire conflicting ledger. Findings 1, 2 and 4 remain open.
+
+    AC2: [evidence: behavioral-test] Partial. The existing fixture covers canonical aliases, no-clobber, archive preservation and route isolation. aida-core/src/mailbox.rs:1273 publishes the sidecar before the message, and maintenance_schedule.rs:1597 accepts a parseable sidecar without matching the current holder when the message is absent. Finding 3 remains open. Findings 6 and 7 remain deferred.
+
+    The review traced route and seat identities, typed YAML and conflict selection, multiple trips at a timestamp boundary, and interrupted two-file publication across holder reassignment. Mailbox local-write admission still applies. The retained diff passes git diff --check and the worktree is clean. No code changed or tests ran in this pickup.
+  created_at: 2026-12-05T02:19:30.684372868Z
+  modified_at: 2026-12-05T02:19:30.684372868Z
+  session_id: 01a243fb5e29
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe

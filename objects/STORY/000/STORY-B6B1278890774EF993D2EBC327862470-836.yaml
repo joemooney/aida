@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-05T02:05:31.091335764Z
+modified_at: 2026-12-05T02:20:16.811109250Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -143,9 +143,9 @@ comments:
 
     Merge repair retained both module declarations and the shadow result writer rows alongside the current main inventory. Neither host-recorded path contains conflict markers.
 
-    Validation passed for `make check-ci-fast` before the test-only signal-lock correction, and for final formatting, the writer inventory, and diff whitespace. Targeted Rust jobs `j20261205T012111671-90343-0` and `j20261205T014337092-2-0` timed out during compilation at 900 seconds each. Neither reached test execution. Final Rust test type-check passed in job `j20261205T020017622-311279-0`. Extended job `j20261205T020128763-2-0` includes the story, signal, and existing admission fixture tests and is awaiting executed results.
+    The final tree type-checked in job `j20261205T020017622-311279-0`. The focused job `j20261205T020128763-2-0` executed 12 tests on frozen tree `4085d1e9379c` with zero failures, covering the story, signal forwarding, and the affected existing admission fixtures. Earlier seeded 900-second builds stopped before running tests. The fast gate passed before the test-only signal-lock correction. Final formatting, writer inventory and whitespace checks passed after that correction. The final fast gate rerun is job `j20261205T022004088-446515-0`.
   created_at: 2026-12-05T01:40:15.943551659Z
-  modified_at: 2026-12-05T02:05:31.091335656Z
+  modified_at: 2026-12-05T02:20:16.811109160Z
   session_id: 01a243bda1ad
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
@@ -197,6 +197,11 @@ history:
 - id: 01a243f3-75d0-73c3-82f8-490d9b1c65a7
   author: joe
   timestamp: 2026-12-05T02:05:58.608435057Z
+  session_id: 01a243bda1ad
+  changes: []
+- id: 01a24401-5930-7ab0-9a61-85bfd827240d
+  author: joe
+  timestamp: 2026-12-05T02:21:08.784028746Z
   session_id: 01a243bda1ad
   changes: []
 execution_mode: drain
