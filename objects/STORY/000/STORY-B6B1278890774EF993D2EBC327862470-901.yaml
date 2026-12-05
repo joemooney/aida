@@ -8,10 +8,38 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-05T21:53:04.001254500Z
+modified_at: 2026-12-05T22:25:27.044319928Z
 req_type: Story
 tags:
 - memory-to-substrate
+comments:
+- id: 01a2484f-ec7e-7db2-aa7b-3f91e2075adc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 2ce8f42c1b9103bb9162779588355fde89789514. The committed merge-base diff was empty. Reviewed the pending native worktree diff and both new files, with 250 changed lines total.
+
+    AC1: [evidence: behavioral-test] `story_home_901_rework_briefs` at `aida-cli-lib/src/brief_rework.rs:94` renders all four brief kinds from one fixture and checks the criteria, current findings and ruling, out-of-scope section, and host-neutral output. The registered subcommand and knobs are defined at `aida-cli-lib/src/brief_cmd_args.rs:37` and `aida-cli-lib/src/brief_rework.rs:25`. The format is in `aida-core/templates/rework-brief.md`.
+    AC2: N/A in slice 1. Automatic use by queue rework and lane launch is deferred.
+
+    - Cross-references use the queue's existing findings selector and ruling matcher. Queue `--ruling` persists the comment that the brief reads (`aida-cli-lib/src/queue_cmd/rework.rs:285`).
+    - Format probes parsed each kind and rejected zero and overflowing caps and an unknown kind. The formatter inserts authored text as data. Configured validation commands are displayed.
+    - Multiplicity inspection covered zero, one and multiple associated changes. The command uses the project base when no change is recorded, reads forge metadata when the change has no base, and refuses multiple changes or missing refs. Live forge calls were inspected through existing providers and were outside the fixture.
+    - File probes covered a new relative filename, an existing file and a dangling symlink. The temporary sibling and no-clobber publication at `aida-cli-lib/src/brief_rework.rs:41` left the original entries intact and cleaned up temporary files.
+    - The policy at `aida-cli-lib/src/brief_cmd.rs:315` requires stakeholder write capability with `--out` and uses read capability for stdout. The writer inventory classifies both file operations. The first FAST run caught the unclassified sinks. The corrected run passed.
+
+    Validation on the final pending tree
+
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- story_home_901_rework_briefs` via the lane runner exited 0 with one passing test.
+    - `cargo fmt --all -- --check` exited 0.
+    - `make check-ci-fast` via the lane runner exited 0 with 48 passing gates.
+    - `help_surface_matches_golden_snapshot` exited 0 in comparison mode. Snapshot regeneration in the runner hit its read-only source mount, so the snapshot was updated in the workspace.
+    - `make check-templates` passed in the lane. `make sync-templates` and `make check-templates` also passed on a writable scratch copy with the existing portable-pack helper, since the lane's `.agents` mount is read-only.
+  created_at: 2026-12-05T22:25:27.044319928Z
+  modified_at: 2026-12-05T22:25:27.044319928Z
+  session_id: 01a2483124b9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24798-146d-7b60-8aef-58d490d11038
   author: joe
