@@ -368,3 +368,31 @@ fn pr_state_unrecognized_lifecycle_cannot_retire() {
         PrState::EvidencePending
     );
 }
+
+#[test]
+fn pr_state_display_cache_refreshes_and_labels_failed_reads() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("batch.json");
+    let start = std::time::Instant::now();
+    let now = Utc::now().timestamp_millis();
+    for (secs, fail, kind, age) in [
+        (0, true, "unavailable", None),
+        (0, false, "live", Some(0)),
+        (4, false, "cache", Some(4)),
+        (10, false, "live", Some(0)),
+        (30, true, "stale_cache", Some(20)),
+    ] {
+        let clock = || now + secs * 1000;
+        let (rows, source) = cached_batch_with(&path, Duration::from_secs(10), clock, |budget| {
+            assert_eq!(budget, Duration::from_secs(2));
+            assert_ne!(secs, 4, "cache hit must skip the forge");
+            anyhow::ensure!(!fail, "timeout");
+            Ok(vec![row(secs as u64)])
+        });
+        assert_eq!(source["kind"], kind);
+        assert_eq!(source["age_secs"].as_u64(), age);
+        assert_eq!(source["reason"].as_str(), fail.then_some("timeout"));
+        assert_eq!(rows.len(), usize::from(age.is_some()));
+    }
+    assert!(start.elapsed() < Duration::from_secs(2));
+}
