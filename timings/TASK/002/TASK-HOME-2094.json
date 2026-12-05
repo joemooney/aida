@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-HOME-2094",
+  "publishes": [
+    {
+      "at": "2026-12-05T10:51:34.368689108Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T10:51:34.253665294Z",
+      "spec": "TASK-HOME-2094",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da",
+        "pr": 5170,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
