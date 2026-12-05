@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-28T02:38:14.072771244Z
-modified_at: 2026-12-01T12:32:04.655349322Z
+modified_at: 2026-12-05T06:16:35.332031272Z
 req_type: Task
 tags:
 - from-implementer:TASK-3478
@@ -312,6 +312,13 @@ comments:
   modified_at: 2026-12-01T12:32:04.655349322Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a244d9-6f5b-7641-8cc3-eeba2f8303be
+  author: joe
+  content: "FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 2 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.\n- TASK-4050 (finding-hash:a9e59dc8, reviewed 02831d9): aida-cli-lib/src/agent_registry_root.rs:545 and :590-593. An unrelated live lease in an ordinary main checkout or private clone with a .git directory now holds every pruned linked-worktree marker as Unknown. A live agent in such a checkout has the same effect \n- TASK-4126 (finding-hash:836d8926, reviewed 075f8fd): aida-cli-lib/src/agent_registry_root.rs:545-551 and :584-587 (TASK-3574, F3, previously deferred by the advisor): an unrelated standalone main checkout or private clone with a `.git` directory can keep pruned linked-worktree markers Unknown while a live lease \n"
+  created_at: 2026-12-05T06:16:35.332031272Z
+  modified_at: 2026-12-05T06:16:35.332031272Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22077-1143-7353-8336-55ce7bef2e83
   author: joe
