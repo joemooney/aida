@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-05T15:04:03.470523663Z
+modified_at: 2026-12-05T15:27:26.328487208Z
 req_type: Task
 comments:
 - id: 01a21127-ae95-7061-89f0-777f9c145c79
@@ -297,6 +297,22 @@ comments:
   modified_at: 2026-11-25T16:39:16.479170888Z
   session_id: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
+- id: 01a246d1-38c8-70a1-a936-972dd931a4aa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 094a41507f831c9167998adf88f73565f6e5fd6c
+    Reviewed the native working-tree patch (diff object 94ce4bf96a88768eea4368ee8d56b3a9994abf61) and checked for untracked additions. The checkout tree matches the integration tip.
+
+    - AC1: [evidence: behavioral-test] The TASK-3895 regression in aida-cli-lib/src/repair_journal.rs:1366 exercises the real bound advisor grant, default-branch configuration lookup, mandate state, and journal publication. It refuses the local opt-in without the tracking ref, an invalid grant, per-ID authority, and a stopped mandate. The production command selects the fallback only when both --id and --attest are absent.
+    - AC2: [evidence: behavioral-test] The same regression verifies a CLOSED reservation with dead-lease evidence is released with the exact mandate ID in the journal, while an OPEN reservation stays held. The TASK-3891 regressions exercise salvage, unsettled forge evidence, and live leases. The final targeted run returned exit 0 with 13 passed and zero failures.
+
+    The adversarial pass checked principal normalization, strict TOML boolean parsing, exact tracking-ref and mandate identity, and that multiple reservations keep independent eligibility. At publication the existing mandate authority lock precedes the journal lock and keeps stop serialized through the save. The sweep still relies on TASK-3891 lease-registry evidence. The FAST run caught a test Git commit outside the maintenance-safe fixture helper. I switched it to the shared helper and the focused ratchet passed. No gate source changed.
+  created_at: 2026-12-05T15:27:26.328487208Z
+  modified_at: 2026-12-05T15:27:26.328487208Z
+  session_id: 01a246bb8c21
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
