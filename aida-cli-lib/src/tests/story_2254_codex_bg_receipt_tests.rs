@@ -186,13 +186,14 @@ fn story_2254_bg_conflicting_supervisor_identities_refuse_both_readers() {
     let dir = runtime_dir(root).unwrap();
     let mut r = receipt_for(&f, "implementer", "TASK-1");
     let supervisor = ProcId {
-        pid: 43,
+        pid: 2147483647,
         start: "linux-starttime:10".into(),
     };
     r.phase = Phase::SupervisorOwned;
     r.owner = Owner::Supervisor(supervisor.clone());
     r.supervisor = Some(supervisor.clone());
-    r.worker = Some(me());
+    r.dispatcher.as_mut().unwrap().pid = 2147483645;
+    r.worker = Some(supervisor.clone());
     clear_proc(root);
     write_receipt(&dir, &r).unwrap();
     assert!(matches!(
@@ -320,8 +321,9 @@ fn story_2254_bg_corrupt_receipt_never_frees_scope() {
     // trace:BUG-2748 | ai:codex
     let complete = serde_json::json!({
         "grant_id": "public-selector",
-        "owner": Owner::Dispatcher(me()),
-        "dispatcher": me(),
+        "owner": Owner::Released,
+        "pid_namespace": aida_core::pid_observer::current_pid_namespace(),
+        "dispatcher": {"pid": 2147483645, "start": me().start},
         "worker": {"pid": 2147483647, "start": me().start},
         "supervisor": {"pid": 2147483646, "start": me().start},
         "worktree": f.project.path(),

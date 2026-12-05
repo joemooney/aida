@@ -2136,8 +2136,7 @@ pub(crate) fn recover_launch(attempt: &str, retire_unknown: bool) -> Result<()> 
 }
 
 /// The ONE occupancy scan both the normal exit and `recover-launch` run
-/// before releasing an attempt's scope: every process in the worktree, in
-/// the worker's group or the supervisor's session, or naming the attempt.
+/// before releasing an attempt's scope. Normal exit also checks the cwd.
 // trace:STORY-2254 | ai:claude
 pub(crate) fn attempt_occupancy(
     r: &LaunchReceipt,
@@ -2175,9 +2174,9 @@ pub(crate) fn own_process_chain() -> std::collections::HashSet<u32> {
 /// Reconcile exactly `attempt`. Never spawns, resumes, mints, binds or
 /// kills; repairs only exact owned bookkeeping, and only once a FRESH scan
 /// corroborates that the worker, the supervisor, the launcher, every
-/// process in the worktree and every process left in the worker's group or
+/// token holder and every process left in the worker's group or
 /// the supervisor's session are gone. Fails CLOSED: an unreadable `/proc`,
-/// cwd or start identity, a missing recorded start, or a possibly escaped
+/// missing or unreadable start identity, or a possibly escaped
 /// descendant means UNKNOWN: nothing is changed and nothing is revoked.
 // trace:STORY-2254 | ai:claude
 pub(crate) fn recover_launch_at(
@@ -2199,7 +2198,7 @@ pub(crate) fn recover_launch_at(
         ));
     }
     let mut owned: Vec<(&str, &ProcId)> = Vec::new();
-    if let Owner::Dispatcher(p) = &r.owner {
+    if let Some(p) = &r.dispatcher {
         owned.push(("launcher", p));
     }
     if let Some(p) = &r.supervisor {
@@ -2213,19 +2212,10 @@ pub(crate) fn recover_launch_at(
         "attempt {attempt} is {} but records no worker identity; its state is UNKNOWN and nothing was changed",
         r.phase.as_str()
     );
-    for (what, p) in &owned {
-        match p.state() {
-            receipt::ProcState::Gone => {}
-            receipt::ProcState::Live => anyhow::bail!(
-                "attempt {attempt} still has its live {what} (pid {}); nothing was changed",
-                p.pid
-            ),
-            receipt::ProcState::Unknown(why) => anyhow::bail!(
-                "attempt {attempt}'s {what} cannot be proven gone ({why}); its state is UNKNOWN and nothing was changed"
-            ),
-        }
-    }
-    match attempt_occupancy(&r, own, true) {
+    let occupancy = owned
+        .iter()
+        .find_map(|(role, p)| receipt::recovery_blocker(p, role, r.pid_namespace));
+    match occupancy.unwrap_or_else(|| attempt_occupancy(&r, own, true)) {
         receipt::Occupancy::Clear => {}
         receipt::Occupancy::Occupied(what) => anyhow::bail!(
             "attempt {attempt} is not provably over: {what}; nothing was changed"
