@@ -182,6 +182,7 @@ pub(crate) fn scan_occupancy_in_with_owner(
 ) -> Occupancy {
     let tree = probe
         .worktree
+        .filter(|_| !probe.recovery)
         .filter(|t| !t.as_os_str().is_empty())
         .map(|t| t.canonicalize().unwrap_or_else(|_| t.to_path_buf()));
     let entries = match std::fs::read_dir(proc_root) {
@@ -245,17 +246,25 @@ pub(crate) fn scan_occupancy_in_with_owner(
             }
             continue;
         };
-        if fields.first() == Some(&"Z") && probe.group != Some(pgrp) && probe.session != Some(sid) {
+        let group = probe.group == Some(pgrp);
+        let session = probe.session == Some(sid);
+        if fields.first() == Some(&"Z") && (probe.recovery || !(group || session)) {
             // An unrelated zombie holds no cwd and runs nothing.
             continue;
         }
-        if probe.group == Some(pgrp) {
-            return Occupancy::Occupied(format!(
-                "pid {pid} is in the worker's process group {pgrp}"
-            ));
-        }
-        if probe.session == Some(sid) {
-            return Occupancy::Occupied(format!("pid {pid} is in the supervisor's session {sid}"));
+        let process = || format!("pid {pid} ({})", command_name(proc_root, pid));
+        if group || session {
+            let scope = if group {
+                "worker process group"
+            } else {
+                "supervisor session"
+            };
+            let reason = format!("{} is in the recorded {scope}", process());
+            return if probe.recovery {
+                Occupancy::Unknown(reason)
+            } else {
+                Occupancy::Occupied(reason)
+            };
         }
         if let Some(attempt) = probe.attempt {
             // trace:BUG-2747 | ai:codex
@@ -269,7 +278,8 @@ pub(crate) fn scan_occupancy_in_with_owner(
                                 .is_some_and(|i| &field[i + 1..] == attempt.as_bytes())
                         }) {
                             return Occupancy::Occupied(format!(
-                                "pid {pid} carries attempt {attempt}"
+                                "{} carries attempt {attempt} in its environment",
+                                process()
                             ));
                         }
                     }
@@ -279,7 +289,8 @@ pub(crate) fn scan_occupancy_in_with_owner(
                     Err(_) if !exclude.contains(&pid) => {}
                     Err(e) => {
                         return Occupancy::Unknown(format!(
-                            "process {pid}'s environment is unreadable: {e}"
+                            "{} has an unreadable environment: {e}",
+                            process()
                         ))
                     }
                 }
@@ -297,13 +308,15 @@ pub(crate) fn scan_occupancy_in_with_owner(
                         Some(i) != operand && String::from_utf8_lossy(arg).contains(attempt)
                     });
                     if names_attempt {
-                        return Occupancy::Occupied(format!("pid {pid} names attempt {attempt}"));
+                        let process = process();
+                        return Occupancy::Occupied(format!("{process} names attempt {attempt}"));
                     }
                 }
                 Err(e) if gone(&e) || !ours || predates => {}
                 Err(e) => {
                     return Occupancy::Unknown(format!(
-                        "process {pid}'s command line is unreadable: {e}"
+                        "{} has an unreadable command line: {e}",
+                        process()
                     ))
                 }
             }
@@ -331,6 +344,36 @@ pub(crate) fn scan_occupancy_in_with_owner(
         return Occupancy::Unknown(format!("{} lists no processes", proc_root.display()));
     }
     Occupancy::Clear
+}
+
+// trace:BUG-2721 | ai:codex
+pub(crate) fn recovery_blocker(
+    p: &ProcId,
+    role: &str,
+    namespace: Option<u64>,
+) -> Option<Occupancy> {
+    use aida_core::proc_identity::Verdict;
+    let who = || {
+        let name = command_name(Path::new("/proc"), p.pid);
+        format!("{role} (pid {}, {name})", p.pid)
+    };
+    match crate::ownership::reader::local_launch_process(p.pid, Some(&p.start), namespace) {
+        Verdict::Dead(_) if p.start_tick().is_some() && p.pid <= i32::MAX as u32 => None,
+        Verdict::Alive => Some(Occupancy::Occupied(format!(
+            "live {} matches its recorded PID and start identity",
+            who()
+        ))),
+        why => Some(Occupancy::Unknown(format!(
+            "{} has unverified identity: {why:?}",
+            who()
+        ))),
+    }
+}
+
+fn command_name(proc_root: &Path, pid: u32) -> String {
+    std::fs::read_to_string(proc_root.join(pid.to_string()).join("comm"))
+        .map(|name| format!("{:?}", name.trim_end_matches('\n')))
+        .unwrap_or_else(|_| "command unavailable".into())
 }
 
 // The recovery CLI has one positional UUID and one boolean switch.
@@ -435,6 +478,7 @@ pub(crate) struct LaunchReceipt {
     /// Original launcher identity, retained across ownership transfer.
     #[serde(deserialize_with = "Deserialize::deserialize")]
     pub dispatcher: Option<ProcId>,
+    pub pid_namespace: Option<u64>,
     /// Set only by the dispatcher rollback or recovery of a verified Prepared receipt.
     #[serde(default)]
     pub released_before_transfer: bool,
@@ -474,6 +518,7 @@ impl LaunchReceipt {
             project_root: project_root.to_path_buf(),
             scope,
             phase: Phase::Prepared,
+            pid_namespace: aida_core::pid_observer::current_pid_namespace(),
             dispatcher: Some(owner.clone()),
             released_before_transfer: false,
             owner: Owner::Dispatcher(owner),
@@ -843,6 +888,7 @@ fn attempt_occupancy(dir: &Path, attempt: &str, proc_root: &Path, recovery: bool
         worktree: PathBuf,
         owner: Owner,
         dispatcher: ProcId,
+        pid_namespace: Option<u64>,
     }
     let attribution = receipt_path(dir, attempt)
         .ok()
@@ -861,6 +907,13 @@ fn attempt_occupancy(dir: &Path, attempt: &str, proc_root: &Path, recovery: bool
     };
     if !fields.worktree.is_absolute() {
         return Occupancy::Unknown("incomplete receipt attribution".into());
+    }
+    if recovery {
+        for id in [&fields.dispatcher, &fields.supervisor, &fields.worker] {
+            if let Some(blocker) = recovery_blocker(id, "holder", fields.pid_namespace) {
+                return blocker;
+            }
+        }
     }
     let probe = OccupancyProbe {
         recovery,
