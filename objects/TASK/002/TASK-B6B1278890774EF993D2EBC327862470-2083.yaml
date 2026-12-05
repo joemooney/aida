@@ -10,12 +10,12 @@ description: |
   - AC2: --check and the live train resolve the gate-policy base ref ONCE, from the same source (test with a master-default fixture).
   - AC3: an agreement test: for the same inputs (readable and unreadable config), --check's eligibility matches what the train would admit.
   - The real admission paths stay fail-closed (mandate_ship refusal; LiveTrainForge Transient).
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:58:15.295580Z
-modified_at: 2026-12-02T16:27:49.712300366Z
+modified_at: 2026-12-05T01:09:32.576142986Z
 req_type: Task
 tags:
 - strict
@@ -315,6 +315,23 @@ comments:
   modified_at: 2026-12-02T16:45:34.937616936Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a243bf-cb63-75e0-a128-6d0eebe96b23
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9fd6962b6b27bcc57dfc6afebcec4e3125d3b4f6 against its origin/main merge base (4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653), plus the native worktree diff and untracked-file inventory. The affected Rust files match the parked PR revision 04accde3. Git diff --check passed. The worktree is clean.
+
+    - Finding 1: [evidence: behavioral-test] aida-cli-lib/src/tests/story_2824_train_check_tests.rs:106 and aida-cli-lib/src/gate/tests/story_1698_mandate_tests.rs:4298 cover unreadable config with early forge metadata failure, a mismatched pinned head, and dirty store evidence. In the first two cases the reported refusal is for trace evidence. In aida-cli-lib/src/pr_train.rs:2944 the recording adapter classifies both refusal variants as transient, so no member lands or is ejected. The fixture also checks that a genuinely unnamed subject is ejected. Literal preservation of GateConfigUnreadable across the early returns is outside the parked revision.
+    - Finding 2: [evidence: manual-inspection] aida-cli-lib/src/pr_train.rs:2935 records GateHeld and calls ship_refused before classification. aida-cli-lib/src/mandate_drive.rs:1411 records a refused ship action under the mandate. The regression asserts GateHeld; the drive row was verified by inspection.
+
+    The strict pass followed the active mandate, grant and hold checks through the pre-land observation. Typed classification avoids diagnostic string matching. Cases with zero or one named spec, a directory in place of the config, an unavailable forge read and a mismatched pinned head exercise the relevant boundaries. A transient observation suspends landing before accumulated refusals are applied. Residual fail-closed ejections for forge-subject reads and unreadable named specs, final merge verification, and missing label/ledger/history tests remain with Joe under the binding ruling.
+
+    AIDA marked this task Needs Attention. The historical round 4 self-review reports passing tests and fast checks. The targeted rerun and fast checks on the current merge head were submitted as j20261205T010553575-2-0 and j20261205T010608365-2-0.
+  created_at: 2026-12-05T01:09:32.576142986Z
+  modified_at: 2026-12-05T01:09:32.576142986Z
+  session_id: 01a243baacea
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2363c-efe2-7962-8648-0f0fe08ba3bb
   author: joe
@@ -425,6 +442,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a243bc-ceb6-7113-9237-648da1c2d7b1
+  author: dirtlab
+  timestamp: 2026-12-05T01:06:16.886658982Z
+  session_id: 01a243baacea
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 10f31e50ee3b92c26cfb208809ff596a76cf16fd
@@ -435,3 +461,8 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'Joe’s binding 2026-12-02 16:45 UTC ruling parks PR #5101 at round 4 (04accde3) for Joe, morning-list item 0af. Finding 1 (combined unreadable gate config plus early forge metadata or trace collection failure): round 4 already retains the member through typed transient evidence. The narrower request to preserve GateConfigUnreadable itself across those early exits would require a fifth round. Finding 2 (mandate-ship GateHeld event and mandate-drive refusal row): the existing recording adapter emits both before transient classification. The ruling leaves SpecsUnresolved ejections, final merge verification, and label/ledger/history test gaps for Joe’s disposition and subsequent work.'
+  raised_by: implementer
+  raised_at: 2026-12-05T01:06:16.810003663Z
