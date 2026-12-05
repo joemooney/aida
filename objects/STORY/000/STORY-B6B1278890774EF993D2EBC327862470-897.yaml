@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T18:00:12.825768391Z
-modified_at: 2026-12-05T20:14:01.078032961Z
+modified_at: 2026-12-05T20:18:03.835013237Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -55,6 +55,13 @@ comments:
   content: 'DECOMPOSED (product, 2026-12-05, per advisor slicing): S1 warn-only + trusted policy read (default off), S2 block + audited skip, S3 spec_tags + bounded rework escalation, S4 propose_fixes + adversarial filter. Children: TASK-4031 TASK-4031 TASK-4031 TASK-4031. Each ≤250. Joe: review is the first adoption use case; these get top priority.'
   created_at: 2026-12-05T20:14:01.078032961Z
   modified_at: 2026-12-05T20:14:01.078032961Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a247db-e5e2-7ae1-9c8b-36c4997a6752
+  author: joe
+  content: 'CORRECTION to the DECOMPOSED comment above: the child IDs are S1 TASK-HOME-2100 (TASK-4279), S2 TASK-HOME-2101 (TASK-4278), S3 TASK-HOME-2102 (TASK-4277), S4 TASK-HOME-2103. Ignore the ''TASK-4031'' references, a capture error.'
+  created_at: 2026-12-05T20:18:03.835013237Z
+  modified_at: 2026-12-05T20:18:03.835013237Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
