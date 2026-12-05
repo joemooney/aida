@@ -1648,6 +1648,15 @@ fn probe_run(
         .map_err(|failure| failure.to_string())
 }
 
+// trace:BUG-2821 | ai:codex
+pub(crate) fn pending_commit_parent(main: &Path, seat: &Path) -> Result<String> {
+    let args = ["rev-parse".as_ref(), "--verify".as_ref(), "HEAD".as_ref()];
+    let parent = probe_run(seat, main, &args, "git").map_err(anyhow::Error::msg)?;
+    let parent = parent.trim();
+    anyhow::ensure!(is_full_oid(parent), "invalid pending commit parent");
+    Ok(parent.to_owned())
+}
+
 /// Dispatch inspection uses the same read-only sandbox even for old MCP
 /// claims that did not record tree_kind or a branch. This grants no teardown
 /// authority and never runs seat-written Git configuration on the host.
@@ -6865,6 +6874,9 @@ pub(crate) fn orphan_pins(main: &Path) -> Vec<OrphanPin> {
 #[cfg(test)]
 #[path = "tests/bug_2169_seat_clone_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+pub(crate) use tests::fixture as publication_fixture;
 
 #[cfg(test)]
 #[path = "tests/task_2053_seat_clone_lifecycle_tests.rs"]
