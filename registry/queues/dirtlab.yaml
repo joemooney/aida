@@ -415,13 +415,6 @@
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
 - user_id: dirtlab
-  requirement_id: 01a244f9-b151-78a0-b834-965bc97bbd24
-  position: 2458000
-  added_by: dirtlab
-  note: 'deferred: disk below floor at 2026-12-05T22:14:35Z'
-  added_at: 2026-12-05T22:12:41.477482309Z
-  for_role: implementer
-- user_id: dirtlab
   requirement_id: 01a24866-50a4-7321-a6cb-cdbc4739015f
   position: 2459000
   added_by: dirtlab

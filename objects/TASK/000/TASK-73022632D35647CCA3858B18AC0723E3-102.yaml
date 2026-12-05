@@ -1,0 +1,28 @@
+id: 01a2488c-c02a-7961-9c08-96a97fb953d1
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-102
+title: Review publication retry should fetch before taking the store write lock
+description: |
+  aida-cli-lib/src/gate/review_publication.rs (~line 408) runs git_ops::pull_rebase inside with_store_write_lock, so its fetch happens with the lock held. BUG-2824 now gives that fetch a 60s deadline (git_ops locked_remote), so the lock is no longer held indefinitely. It is still held across a network call for up to 60s. Fetch the rebase target first, outside the lock, then rebase and verify under it. gate/ was out of scope for BUG-2824.
+
+  Raised by the implementer while working BUG-2824.
+  Branch: bug-2824-store-lock-scope  ·  Commit: a50e761c42  ·  PR #5210
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T23:31:53.514386189Z
+modified_at: 2026-12-05T23:31:53.514386189Z
+req_type: Task
+tags:
+- from-implementer:BUG-2824
+- kind:followup-suggestion
+- severity:minor
+filed_at:
+  code_sha: a50e761c42148ae72612c78318c48f3836d74644
+  branch: bug-2824-store-lock-scope
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2a866b9906
+  vendor: claude
+  session: 01a2485e8f6b
+  harness_version: 2.1.337 (Claude Code)
