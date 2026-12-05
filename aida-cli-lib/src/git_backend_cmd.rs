@@ -1588,14 +1588,6 @@ pub(crate) fn handle_git_backend_command(
     store_path: &std::path::Path,
     command: &Command,
 ) -> Result<()> {
-    handle_git_backend_command_with_globals(store_path, command, None)
-}
-
-pub(crate) fn handle_git_backend_command_with_globals(
-    store_path: &std::path::Path,
-    command: &Command,
-    globals: Option<&crate::cmdkit::GlobalArgs>,
-) -> Result<()> {
     // STORY-43: warn loudly when this clone has been hijacked. Runs once
     // per invocation before any command executes. The marker doesn't block
     // operations — issued ids remain valid — but the user needs to know
@@ -1751,7 +1743,7 @@ pub(crate) fn handle_git_backend_command_with_globals(
                 store_path,
                 backend: &backend,
             };
-            invocation.run_store(store, globals)?
+            invocation.run_store(store, None)?
         }
 
         _ => exit_unsupported_on_git_backend(),

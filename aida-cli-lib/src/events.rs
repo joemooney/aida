@@ -1229,19 +1229,20 @@ pub fn emit(project_root: &Path, ev: &Event) {
     let _ = try_emit(project_root, ev);
 }
 
-// Keep the sync path quiet and avoid blocking on a FIFO or appending through a link.
-pub(crate) fn emit_store_gc_low_memory(store: &Path, explicit: bool) {
-    use aida_core::{git_ops, workspace::WorkspaceManifest};
+// Record into the project root the sync dispatch resolved, never a rediscovered
+// or Git-metadata location; a failed append goes to stderr so `--json` stays parseable.
+// trace:TASK-3701 | ai:claude
+pub(crate) fn emit_store_gc_low_memory(project_root: &Path) {
     use std::os::fd::{AsRawFd, FromRawFd};
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     if events_disabled() {
         return;
     }
-    let append = |path: &Path, name: &std::ffi::CStr| -> anyhow::Result<()> {
+    let append = || -> anyhow::Result<()> {
         let dir = std::fs::OpenOptions::new()
             .read(true)
             .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-            .open(path)?;
+            .open(project_root.join(".aida"))?;
         let flags = libc::O_WRONLY
             | libc::O_APPEND
             | libc::O_CREAT
@@ -1249,7 +1250,7 @@ pub(crate) fn emit_store_gc_low_memory(store: &Path, explicit: bool) {
             | libc::O_NOFOLLOW
             | libc::O_NONBLOCK;
         // SAFETY: the directory handle and NUL-terminated name are live for openat.
-        let fd = unsafe { libc::openat(dir.as_raw_fd(), name.as_ptr(), flags, 0o600) };
+        let fd = unsafe { libc::openat(dir.as_raw_fd(), c"events.jsonl".as_ptr(), flags, 0o600) };
         if fd < 0 {
             return Err(std::io::Error::last_os_error().into());
         }
@@ -1266,36 +1267,8 @@ pub(crate) fn emit_store_gc_low_memory(store: &Path, explicit: bool) {
         )?;
         Ok(())
     };
-    let root = if explicit {
-        Some(store.to_path_buf())
-    } else {
-        crate::find_project_root().ok().or_else(|| {
-            WorkspaceManifest::discover(&std::env::current_dir().ok()?).map(|(root, _)| root)
-        })
-    };
-    if let Some(root) = root {
-        // In the store itself, only an ignored event file can stay out of sync commits.
-        let local = explicit
-            || root
-                .canonicalize()
-                .is_ok_and(|root| store.canonicalize().is_ok_and(|store| root == store));
-        let ignored = || {
-            git_ops::host_git_command(store)
-                .args(["check-ignore", "-q", "--", ".aida/events.jsonl"])
-                .output()
-                .is_ok_and(|output| output.status.success())
-        };
-        if (!local || ignored()) && append(&root.join(".aida"), c"events.jsonl").is_ok() {
-            return;
-        }
-    }
-    // Keep diagnostics out of the store working tree and its next sync.
-    let dir = git_ops::worktree_gitdir_path(store).unwrap_or_else(|| store.join(".git"));
-    if let Err(err) = append(&dir, c"aida-store-gc.jsonl") {
-        println!(
-            "Could not record low-memory store GC skip in {}: {err:#}",
-            dir.display()
-        );
+    if let Err(err) = append() {
+        eprintln!("Could not record low-memory store GC skip: {err:#}");
     }
 }
 

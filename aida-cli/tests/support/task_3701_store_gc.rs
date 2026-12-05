@@ -1,49 +1,50 @@
-// trace:TASK-3701 | ai:codex
+// trace:TASK-3701 | ai:claude
+// A workspace inside an enclosing checkout logs to its own root's stream; an
+// unwritable stream yields stderr only, with no file anywhere else.
 #[test]
 fn bug_2686_gc_low_memory_sync_records_debug_event() {
     let fx = super::fixture();
-    super::git(
-        &fx.base,
-        &["clone", "-qb", "aida-store", "origin.git", "aida-store"],
+    super::git(&fx.base, &["init", "-q"]);
+    let ws = fx.base.join("ws");
+    let args = ["clone", "-qb", "aida-store", "origin.git", "ws/.aida-store"];
+    super::git(&fx.base, &args);
+    std::fs::create_dir_all(ws.join(".aida")).unwrap();
+    let config = "[deployment]\nmode = 'distributed'\nstore_path = '.aida-store'\n";
+    std::fs::write(ws.join(".aida/config.toml"), config).unwrap();
+    let log = ws.join(".aida/events.jsonl");
+    let (stdout, _) = sync(&fx, &ws);
+    let log_text = std::fs::read_to_string(&log).expect(&stdout);
+    let events = serde_json::Deserializer::from_str(&log_text).into_iter::<serde_json::Value>();
+    let skips =
+        events.filter(|ev| ev.as_ref().unwrap()["kind"]["event"] == "StoreGcSkippedLowMemory");
+    assert_eq!(skips.count(), 1, "{log_text}");
+    assert!(
+        !fx.base.join(".aida").exists(),
+        "enclosing checkout got the event"
     );
-    let store = fx.base.join("aida-store");
-    let event_path = store.join(".aida/events.jsonl");
-    std::fs::create_dir_all(event_path.parent().unwrap()).unwrap();
-    std::fs::write(store.join(".git/info/exclude"), "/.aida/events.jsonl\n").unwrap();
-    std::os::unix::fs::symlink("../metadata.yaml", &event_path).unwrap();
-    std::fs::write(fx.base.join(".aida-workspace"), "name = 'test'\n").unwrap();
-    std::fs::write(
-        fx.repo.join(".aida/config.toml"),
-        "[deployment]\nmode = 'distributed'\nstore_path = '../aida-store'\n",
-    )
-    .unwrap();
-    for (prefix, log) in [
-        (vec![], fx.repo.join(".aida/events.jsonl")),
-        (
-            vec!["--file", store.to_str().unwrap()],
-            store.join(".git/aida-store-gc.jsonl"),
-        ),
-    ] {
-        assert_sync_skip(&fx, prefix, &log);
-    }
+    std::fs::remove_file(&log).unwrap();
+    std::os::unix::fs::symlink("config.toml", &log).unwrap();
+    let (stdout, stderr) = sync(&fx, &ws);
+    assert!(
+        stderr.contains("Could not record low-memory store GC skip"),
+        "{stderr}"
+    );
+    assert!(!stdout.contains("GC skip"), "{stdout}");
+    assert_eq!(
+        std::fs::read_to_string(ws.join(".aida/config.toml")).unwrap(),
+        config
+    );
+    assert!(!ws.join(".aida-store/.git/aida-store-gc.jsonl").exists());
+    assert!(!fx.base.join(".aida").exists());
 }
 
-fn assert_sync_skip(fx: &super::Fx, mut args: Vec<&str>, log: &std::path::Path) {
-    args.extend(["db", "sync", "--pull"]);
+fn sync(fx: &super::Fx, cwd: &std::path::Path) -> (String, String) {
     let output = fx
-        .cmd(&fx.repo, &args, false)
+        .cmd(cwd, &["db", "sync", "--pull"], false)
         .env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1000000000")
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    let log = std::fs::read_to_string(log).unwrap_or_else(|err| {
-        panic!(
-            "missing skip record at {}: {err}; {output:?}",
-            log.display()
-        )
-    });
-    let events = serde_json::Deserializer::from_str(&log).into_iter::<serde_json::Value>();
-    let skips = events
-        .filter(|event| event.as_ref().unwrap()["kind"]["event"] == "StoreGcSkippedLowMemory");
-    assert_eq!(skips.count(), 1, "{log}");
+    let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+    (text(&output.stdout), text(&output.stderr))
 }
