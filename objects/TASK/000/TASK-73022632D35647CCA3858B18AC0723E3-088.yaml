@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-05T22:42:53.499633870Z
+modified_at: 2026-12-05T22:47:54.025407804Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5a772fdf
@@ -122,6 +122,24 @@ comments:
   modified_at: 2026-12-05T22:42:53.343207917Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24864-7a22-75d2-92a2-239016817e87
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 78d751d550b08b0348ce1d0e02ca6a773bd192d1. Walked the merge-base diff against origin/main, the uncommitted diff against HEAD, and the untracked inventory (empty).
+
+    - AC1: [evidence: behavioral-test] The BUG-2793 CLI regression at aida-cli-lib/src/review_prepare.rs:5388 reviews a scoped committed symlink retarget, verifies passing coverage, and checks both target strings in the emitted JSON. The old target contains a newline, which is escaped.
+    - AC2: [evidence: behavioral-test] The same regression reviews a scoped submodule bump whose pointer objects are absent from the parent repository. It verifies failed coverage, exit 6, the submodule path, both full SHAs, and the instruction to review the range in the submodule. The JSON row still returns true from ExcludedFile::is_unreviewed.
+    - AC3: [evidence: behavioral-test] The core BUG-2793 regression at aida-core/src/review_engine.rs:3596 retains the non_regular:other row in the failed coverage denominator. The CLI type-change fixture at aida-cli-lib/src/review_prepare.rs:6427 exercises Git's non-regular mode transition.
+
+    Cross-reference probe found that formatting the gitlink message had overwritten the classifier label. Retained the label as the reason prefix and rendered the suffix as the human diagnostic. Replaced the unrelated trace with TASK-3668 on classification and recorded endpoints. Format and adversarial probes checked escaped multiline targets, full pointer IDs that Git cannot dereference in the superproject, and exact classification after report serialization. Multiplicity probes checked the existing empty and mixed-inventory paths and the new per-path scopes. Coverage refusal for gitlinks and other non-regular changes still follows the existing gate, with no new authority path. The target comparison applies to pinned committed endpoints, and unreadable endpoint evidence still aborts preparation.
+
+    Validation: the BUG-2793 job ran five tests and the t3869 job ran one test. All six passed. All 48 fast gates, the 343-test ratchet manifest check, rustfmt, and git diff --check passed. The lane runner reported a stale target overlay during teardown after the jobs completed successfully. Hosted CI evidence awaits the published head.
+  created_at: 2026-12-05T22:47:54.025407804Z
+  modified_at: 2026-12-05T22:47:54.025407804Z
+  session_id: 01a24853d961
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
