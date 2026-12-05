@@ -21,6 +21,13 @@ use crate::seat_clone::clone_git_ratchet_tests::{test_module_lines, workspace_so
 use std::collections::BTreeMap;
 use std::path::Path;
 
+#[test]
+fn drain_exits_flush_forge_calls() {
+    let source = include_str!("../drain_cmd.rs");
+    assert_eq!(source.matches("std::process::exit").count(), 1);
+    assert!(source.contains("crate::forge_calls::flush_on_exit();\n    std::process::exit(code);"));
+}
+
 /// Files that own the gh boundary; never counted.
 const BOUNDARY: &[&str] = &[
     "aida-cli-lib/src/forge.rs",
@@ -56,7 +63,6 @@ const RAW_GH_ALLOWLIST: &[(&str, usize)] = &[
     ("aida-cli-lib/src/pr_cmd/mod.rs", 1),
     ("aida-cli-lib/src/pr_cmd/shipping.rs", 1),
     ("aida-cli-lib/src/pr_service.rs", 1),
-    ("aida-cli-lib/src/pr_list.rs", 1),
     ("aida-cli-lib/src/pr_lookup.rs", 3),
     ("aida-cli-lib/src/pr_ship_batch.rs", 1),
     ("aida-cli-lib/src/project_capabilities.rs", 1),
@@ -240,4 +246,48 @@ fn story_2401_no_new_raw_gh_reads_outside_forge() {
         "STORY-2401 gh-read ratchet:\n  {}\nmeasured: {measured:#?}",
         violations.join("\n  ")
     );
+}
+
+// trace:TASK-3682 | ai:codex
+// trace:TASK-4020.AC2 | ai:codex
+#[test]
+fn task3682_forge_command_allowlist() {
+    let function = regex::Regex::new(r"(?m)^\s*(?:pub(?:\([^\n]*?\))? )?(?:async )?fn\s+").unwrap();
+    let github = regex::Regex::new(r#"\b(?:resolve_gh_binary(?:_for_probe)?|forge_read_command|watcher_command)\s*\(|resolve_forge_cli\s*\(\s*(?:crate::forge::)?ForgeKind::GitHub|Command\s*::\s*new\s*\(\s*(?:"gh"|&self\.forge_cli|&?gh_bin\b)"#).unwrap();
+    let attributed = regex::Regex::new(r"\.spawn(?:_retrying_etxtbsy)?\(\)(?:\s*\.with_context\([^\n]*\)\?;|\?;|\s*\{)\s*(?:let deadline = [^;]*;\s*if self.kind == ForgeKind::GitHub \{\s*)?crate::forge_calls::record(?:_command)?\(").unwrap();
+    let launch = regex::Regex::new(r"(?:\.\s*(?:spawn|output|status)(?:_retrying_etxtbsy)?|\bCommand\s*::\s*(?:spawn|output|status)|\bcommand_output_retrying(?:_etxtbsy)?)\s*\(").unwrap();
+    let retry = "process_retry::command_output_retrying_etxtbsy(&mut command);";
+    assert_eq!(launch.find_iter(&retry.repeat(2)).count(), 2);
+    let associated =
+        "Command::output(&mut cmd); Command :: status(&mut cmd); Command::spawn(&mut cmd);";
+    assert_eq!(launch.find_iter(associated).count(), 3);
+    // Conservatively count launches in functions that construct or resolve a GitHub command.
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let mut measured = Vec::new();
+    for (file, src) in workspace_sources(workspace) {
+        let lines: Vec<_> = src.lines().collect();
+        let tests = test_module_lines(&lines);
+        let mut code = String::new();
+        for (i, line) in lines.into_iter().enumerate() {
+            if !tests.contains(&i) && !line.trim_start().starts_with("//") {
+                code.push_str(line);
+                code.push('\n');
+            }
+        }
+        let n: usize = function
+            .split(&attributed.replace_all(&code, ""))
+            .filter(|body| github.is_match(body))
+            .map(|body| launch.find_iter(body).count())
+            .sum();
+        if n > 0 {
+            measured.push(format!("{}:{n}", file.replace("/src/", "/")));
+        }
+    }
+    let allowed = "
+        aida-cli-lib/disk_emergency.rs:1 aida-cli-lib/docs_sweep.rs:2 aida-cli-lib/forge.rs:6
+        aida-cli-lib/gate/ledger/migrate.rs:1 aida-cli-lib/harvest.rs:2 aida-cli-lib/history_timeline.rs:1
+        aida-cli-lib/orchestrator_leases.rs:2 aida-cli-lib/ownership/migrate.rs:1 aida-cli-lib/phase_driver_trait.rs:1
+        aida-cli-lib/pr_cmd/mod.rs:2 aida-cli-lib/pr_cmd/shipping.rs:1 aida-cli-lib/pr_service.rs:2 aida-cli-lib/remote_create.rs:1
+        aida-cli-lib/status_awaiting.rs:1 aida-cli-lib/worktree_reclaim.rs:1 aida-tui/board.rs:1 aida-tui/welcome.rs:1";
+    assert_eq!(measured, allowed.split_whitespace().collect::<Vec<_>>());
 }

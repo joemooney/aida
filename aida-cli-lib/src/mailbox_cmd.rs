@@ -197,13 +197,21 @@ fn view_read_latency_ms(view: &crate::mailbox_view::OwnMail, who: &str) -> Optio
     reads.into_iter().take(100).map(|(_, l)| l).max()
 }
 
+pub(crate) struct MailboxTarget<'a>(pub &'a std::path::Path, pub bool);
+
+impl<'a, P: AsRef<std::path::Path> + ?Sized> From<&'a P> for MailboxTarget<'a> {
+    fn from(path: &'a P) -> Self {
+        Self(path.as_ref(), false)
+    }
+}
+
 /// Handler for `aida mailbox` — the local layer of the hybrid inter-agent
 /// mailbox (STORY-493). Reads/writes `.aida/mailbox/` via the pure
 /// `aida_core::mailbox` core; the git-canonical digest is a later slice.
 // trace:STORY-493 trace:TASK-603 | ai:claude
-pub(crate) fn handle_mailbox_command(
+pub(crate) fn handle_mailbox_command<'a>(
     cmd: &MailboxCommand,
-    store_path: &std::path::Path,
+    store_path: impl Into<MailboxTarget<'a>>,
 ) -> Result<()> {
     use aida_core::mailbox::{
         default_inbox_view, inbox_for, merge_dedup, thread as thread_view, Message, Recipient,
@@ -211,6 +219,7 @@ pub(crate) fn handle_mailbox_command(
     // store_path is the orphan-store worktree root (the canonical layer lives at
     // <store_root>/mailbox); its parent is the project root (the local layer at
     // <project_root>/.aida/mailbox).
+    let MailboxTarget(store_path, lane) = store_path.into();
     let store_root = store_path;
     let checkout_root = store_path
         .parent()
@@ -439,9 +448,10 @@ pub(crate) fn handle_mailbox_command(
                     ),
                 }
             };
+            let personal = to.as_deref().filter(|s| lane && s.starts_with("person:"));
             let recipient = resolution
                 .as_ref()
-                .map(|r| Recipient::Agent(r.address.clone()))
+                .map(|r| Recipient::Agent(personal.unwrap_or(&r.address).to_owned()))
                 .unwrap_or(Recipient::Broadcast);
             if let Some(note) = resolution.as_ref().and_then(|r| r.reader_notice.as_ref()) {
                 eprintln!("{note}");
@@ -464,6 +474,8 @@ pub(crate) fn handle_mailbox_command(
             let id = uuid::Uuid::new_v4().to_string();
             // A role send records its send-time cohort beside the message.
             // trace:STORY-1843 | ai:claude
+            // Personal lane alerts also ignore relays matching the catalog name.
+            let resolution = resolution.filter(|_| personal.is_none());
             let (deliveries, delivery_warnings) = match &resolution {
                 Some(r) => crate::mailbox_resolver::delivery_sidecar(
                     r,

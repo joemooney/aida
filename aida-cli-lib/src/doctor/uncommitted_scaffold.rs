@@ -1,4 +1,4 @@
-// trace:TASK-3578 | ai:codex
+// trace:TASK-3578 TASK-3979 | ai:codex
 use crate::DoctorFinding;
 use aida_core::git_ops::host_fetch_git_command;
 use aida_core::scaffolding::{shipped_claude_skill_paths, CLAUDE_AIDA_IMPORT};
@@ -35,24 +35,31 @@ pub(super) fn scan(root: &Path) -> Result<Vec<DoctorFinding>> {
     if paths.is_empty() {
         return Ok(Vec::new());
     }
+    let mut has_escaped_path = false;
     let paths: Vec<_> = paths
         .into_iter()
         .map(|(path, differs)| {
-            let path = path.escape_debug().to_string().replace('`', "\\x60");
+            let display = path.escape_debug().to_string().replace('`', "\\x60");
+            has_escaped_path |= display != path;
             let status = if differs {
                 "differs from HEAD"
             } else {
                 "pending scaffolding"
             };
-            format!("{path} ({status})")
+            format!("{display} ({status})")
         })
         .collect();
+    let display_note = if has_escaped_path {
+        " Some paths are escaped for display, so no copyable command is provided."
+    } else {
+        ""
+    };
     Ok(vec![DoctorFinding {
         category: CATEGORY.into(),
         id: "primary-checkout".into(),
         summary: "The primary checkout has uncommitted changes to AIDA scaffold paths".into(),
         action: format!(
-            "Review these paths in the primary checkout. See docs/getting-started.md for setup guidance. {}",
+            "Review these paths in the primary checkout. See docs/getting-started.md for setup guidance.{display_note} {}",
             paths.join(", ")
         ),
         safe_heal: false,
@@ -84,10 +91,11 @@ fn managed_lines_changed(root: &Path, path: &str, untracked: bool) -> Result<boo
 }
 
 fn git(root: &Path, args: &[&str], allow_diff: bool) -> Result<Output> {
-    let output = host_fetch_git_command(root)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
+    let mut cmd = host_fetch_git_command(root);
+    crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
+    let output = cmd
+        .arg("-C")
+        .arg(root)
         .args(["--no-optional-locks", "-c", "core.fsmonitor=false"])
         .args(args)
         .output()?;

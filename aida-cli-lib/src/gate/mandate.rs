@@ -1590,6 +1590,7 @@ pub(crate) enum MandateRefusal {
     ChangedPathsUnresolved,
     TouchesGates(crate::gate::mandate_gates::GateMatch), // trace:STORY-1888 | ai:claude
     HumanGated { why: String },
+    GateConfigUnreadable(String), // trace:TASK-3871 | ai:codex
     SoloSelfApproval,
     // trace:STORY-1917 | ai:agy
     ScopeNotCovered { id: String, scope: &'static str },
@@ -1661,6 +1662,7 @@ impl MandateRefusal {
                 hit.describe()
             ),
             Self::HumanGated { why } => format!("shipping is a human gate ({why})"),
+            Self::GateConfigUnreadable(why) => format!("gate config unreadable: {why}"),
             Self::SoloSelfApproval => "the approval is a solo-human self-approval, not an independent review; a human must ship it".to_string(),
             Self::ScopeNotCovered { id, scope } => {
                 format!("mandate {id} does not cover `{scope}`")
@@ -2097,6 +2099,8 @@ pub(crate) fn require_mandate_human() -> Result<()> {
 #[cfg(test)]
 #[path = "tests/story_1698_mandate_tests.rs"]
 mod story_1698_mandate_tests;
+#[cfg(test)]
+pub(crate) use story_1698_mandate_tests::with_unreadable_mandate_config; // trace:TASK-3871 | ai:codex
 
 #[cfg(test)]
 #[path = "tests/story_b6b_166_mandate_renew_tests.rs"]
