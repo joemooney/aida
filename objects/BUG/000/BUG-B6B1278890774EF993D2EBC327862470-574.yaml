@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-05T12:31:49.241254493Z
+modified_at: 2026-12-05T12:33:57.603198566Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -241,6 +241,13 @@ comments:
   created_at: 2026-12-05T12:31:49.241254493Z
   modified_at: 2026-12-05T12:31:49.241254493Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24632-64b6-79b0-a12d-6b15694a5780
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 12:35Z), #5113, re-scoped per Joe''s 05:28 decision (option b, recorded by product on BUG-2814). Keep the branch; merge main in. S1 becomes a MINIMAL named-idle-host release ONLY: an operator names one host; leases held by that host are released only when there is POSITIVE idle evidence for it (no live process evidence and heartbeat past TTL); --dry-run lists exactly what would be released; each released claim file is backed up first. DROP everything broader from the current PR (no wildcard or automatic host release). Tests: a named idle host is released, with the backup written; a host with live evidence is refused; --dry-run changes nothing. ≤150 lines net. Gates: targeted leases tests, cargo fmt check, make check-ci-fast. Untested = FAIL. Independent review after publish.'
+  created_at: 2026-12-05T12:33:57.430714487Z
+  modified_at: 2026-12-05T12:33:57.430714487Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
