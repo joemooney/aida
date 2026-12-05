@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
 
   The supplied untraced entries TASK-b6b1278890774ef993d2ebc327862470-2071.AC1 and .AC2 still lack criterion-level test traces. The new comment regression at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:624 carries only the task trace, and the modified explicit spec-mode regression still traces TASK-3814. Add criterion-level trace links to the regressions that exercise each acceptance criterion.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-02T05:58:36.284958488Z
-modified_at: 2026-12-02T05:58:36.284958488Z
+modified_at: 2026-12-05T06:03:12.098794407Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -27,6 +27,16 @@ history:
   author: joe
   timestamp: 2026-12-04T03:54:29.178917270Z
   changes: []
+- id: 01a244cc-a562-7a41-b41d-ebd92437478b
+  author: joe
+  timestamp: 2026-12-05T06:03:12.098790622Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
   branch: pr-5084
