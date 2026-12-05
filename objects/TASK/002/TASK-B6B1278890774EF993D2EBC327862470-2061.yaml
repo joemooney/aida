@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-05T15:52:29.222821606Z
+modified_at: 2026-12-05T16:57:36.524460018Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -244,6 +244,23 @@ comments:
   content: PR-5072 at d5f35bd22fc3abbd4fcd009878ec942dc4e49340 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-05T14:51:53.560627498Z
   modified_at: 2026-12-05T14:51:53.560627498Z
+- id: 01a24724-40a8-7c60-85ab-baf9dfc2a18b
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 30f22f9713aba362d25a4fa41bdf1d8284cefafc. Reviewed the merge-base diff against origin/main and the native working diff. Read-only Git metadata leaves the final commit to the host. The working diff changes 30 lines across two files, and there are no untracked additions.
+
+    AC1: [evidence: behavioral-test] The shared read-only runner at aida-cli-lib/src/seat_clone.rs:1534 retains one timeout retry. The origin-aware entry at :2604 preserves the ordinary per-attempt budget through the post-ship worker handoff. The real Bubblewrap fixture in aida-cli-lib/src/tests/task_4023_seat_probe_retry_tests.rs uses the real 10-second budget value and takes over 10 seconds across the first timeout and the successful retry. It checks that two timeouts name the probe and seat and retain the lease, clone and pin. Its recovery case checks ordered attempts at both coverage guards and the final origin-aware and checkpoint reads, then checks removal of the lease, clone and pin.
+
+    AC2: [evidence: behavioral-test] The same fixture exercises dispatch success and named exhaustion, pending merge-parent verification, committed-work publication up to its callback, HEAD and leased-branch reachability, origin-only GC and both fast-gate entry points. It asserts retries were attempted. The publication body records the routing inventory. The merge retains upstream's reap observer and its no-fetch policy. Ordinary coverage shares 60 seconds across its scan, and origin-only GC shares 30 seconds with retry room.
+
+    Adversarial pass. Checked branch, ref and operation-label identity across attempts, and verified that a pending parent must resolve as a commit. Checked zero, one and multiple coverage candidates and that the optional recount uses the same deadline. Missing or malformed evidence remains conservative. Timeout retries are limited to reads. The existing lease, clone, origin coverage and pin checks govern teardown. No existing test was removed or ignored. The fixture uses a local Git remote and stops at the publication callback.
+
+    Validation. Lane job j20261205T163303072-2-0 executed four tests, with four passes, zero failures, zero ignored tests, and no Bubblewrap skip. The earlier 900-second broad and focused jobs timed out during compilation on the stale overlay. The 1800-second retry compiled in 21m33s and the tests ran in 159.34s. Cargo formatting, Git whitespace checks and all 48 fast gates passed (fast job j20261205T155537053-3996038-0). Origin main still resolves to the second parent of the merge.
+  created_at: 2026-12-05T16:57:36.524460018Z
+  modified_at: 2026-12-05T16:57:36.524460018Z
+  session_id: 01a246e74676
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
