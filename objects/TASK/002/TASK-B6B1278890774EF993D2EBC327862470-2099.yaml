@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:45.251968934Z
-modified_at: 2026-12-05T22:06:49.849980490Z
+modified_at: 2026-12-05T22:09:02.652745687Z
 req_type: Task
 tags:
 - memory-to-substrate
@@ -33,6 +33,12 @@ comments:
   content: Implementer push d1a4afbee44a declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-05T22:06:49.849979732Z
   modified_at: 2026-12-05T22:06:49.849979732Z
+  session_id: 01a2481f30b7
+- id: 01a24840-e6bc-7b23-842a-1a62aaa7a153
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2099-patch-series-publish` at head `d1a4afbee44a0abf36d4af00dbde2a27678fb890`.'
+  created_at: 2026-12-05T22:09:02.652740573Z
+  modified_at: 2026-12-05T22:09:02.652740573Z
   session_id: 01a2481f30b7
 history:
 - id: 01a24798-d7c9-7243-8caa-fb9aaba2bfe2
