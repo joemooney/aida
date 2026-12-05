@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-05T21:57:13.284975117Z
+modified_at: 2026-12-05T22:05:46.463802337Z
 req_type: Bug
 comments:
 - id: 01a24831-3300-7802-9d49-fa9c623098ce
@@ -27,6 +27,13 @@ comments:
   created_at: 2026-12-05T21:52:30.258743927Z
   modified_at: 2026-12-05T21:52:30.258743927Z
   session_id: 01a2482f2712
+- id: 01a2483d-90bb-75d0-979d-b6a4f97ecc96
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05): FLOOR item. gate/trailer_coverage.rs is in scope, minimal (review_record_refusal / TrailerCoverage::for_pr), plus carrying the PR title from the forge transport into the recorder (review_commands.rs). The PR title''s completing trailer is authoritative over the branch-name spec; a mismatch is reported in the record output; the foreign-spec refusal is kept. ≤150 lines. Claude lane; codex floor review; operator train.'
+  created_at: 2026-12-05T22:05:24.027856296Z
+  modified_at: 2026-12-05T22:05:24.027856296Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
