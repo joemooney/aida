@@ -8,8 +8,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T04:31:20.159152225Z
-modified_at: 2026-12-05T15:22:27.656500879Z
+modified_at: 2026-12-05T15:48:55.319951221Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:804471fe
 relationships:
 - rel_type: BlockedBy
   target_id: 01a1e36b-aa89-7350-92c5-1bc357402bca
@@ -94,6 +96,18 @@ comments:
   created_at: 2026-12-05T15:17:32.757558413Z
   modified_at: 2026-12-05T15:17:32.757558413Z
   session_id: 01a246a34a11
+- id: 01a246e4-e397-7ef3-a406-69970146808b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:804471fe
+
+    from-review:BUG-2646
+    Reviewed sha: e12f1891e6dfa200a15ac2167d030584993b15f5
+
+    At work.rs:3330–3344 and :3435–3443, recovery raises WAITING before comparing the current verified decision. On an explicitly selected PR, append an ordinary fingerprintable wait and then a newer phase-3 RequestChanges with substantive findings. Withdraw the marker and resolve with one effective spec label. Pinned main c3f62831062 retains the phase-3 record under fail_closed and imports its findings. This head stops at the old wait, omits the later round from its prefix, and tells the implementer to await external evidence. Give the newer independently readable decision its normal precedence while withholding unverified non-waiting rounds, and cover the same-PR supersession case.
+  created_at: 2026-12-05T15:48:55.319947526Z
+  modified_at: 2026-12-05T15:48:55.319947526Z
+  session_id: 01a246df2a27
 history:
 - id: 01a1e7c6-40ba-7180-99c5-2c906894848b
   author: joe
