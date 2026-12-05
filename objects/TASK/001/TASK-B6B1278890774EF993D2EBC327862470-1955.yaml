@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-05T14:26:04.420485402Z
+modified_at: 2026-12-05T14:41:27.167783915Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -345,6 +345,23 @@ comments:
   content: PR-5053 at 41de0ef7e4bbf3265dce429525e30242a32415a2 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-05T13:45:50.042235135Z
   modified_at: 2026-12-05T13:45:50.042235135Z
+- id: 01a246a7-d25b-7df1-8587-b27e62a97890
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 3262c5dea320bc0c418239a3ba0767b19b4344ee and the pending 40-line native patch. I reviewed the merge-base diff against origin/main, the working-tree diff, and the untracked-file list. The merge includes b13e3ed0d47 and the ratchet inventory is the union of its parents.
+
+    AC1: [evidence: behavioral-test] The binding merge rule makes person: an input alias. The shared parser and bare catalog resolution are in aida-core/src/mailbox_identity.rs:1008 and aida-cli-lib/src/mailbox_resolver.rs:591. Audience construction at aida-core/src/mailbox_logical.rs:275 uses classified keys, with no generated qualified key. The pending aida-cli-lib/src/mailbox_cmd.rs:204 patch removes the redundant lane-only send path. The regression at aida-cli-lib/src/tests/task_4015_mailbox_tests.rs:3 exercises both roster spellings, a pre-existing person_joe watermark, mixed-case input, independent stored qualified envelopes, 122–128-byte delivery, 129-byte refusal, urgent counts, escalation, and cleanup.
+
+    AC2: [evidence: behavioral-test] The no-work alert uses that parser and the normal dispatch/send path at aida-cli-lib/src/lane_result.rs:134 and :1008. The no-work tests retain the actual unseated read and ACK and unenrolled-recipient refusal. The mandate expiry tests cover retry and deduplication at aida-cli-lib/src/gate/tests/story_b6b_166_mandate_renew_tests.rs:427 and :538.
+
+    Probes: Qualified parsing handles case and surrounding whitespace once at resolution. Repeated sends to qualified and bare spellings share the bare recipient. The dispatcher still needs a non-shared observed identity and catalog resolution. Removing the duplicate lane-side filter relies on the resolver omitting both cohort and relay metadata for explicit people. Historical qualified envelopes stay under their original storage keys. The ruling excludes restoring a qualified audience or migrating these envelopes, leaving historical ownership and visibility outside this merge slice. Exact bare keys still share the existing address space with role names.
+
+    Formatting, git diff --check, and the 333-test ratchet inventory passed. Runner jobs for the targeted CLI and core tests and fast gate are still in progress. Host publication is required by the native lane.
+  created_at: 2026-12-05T14:41:27.167783915Z
+  modified_at: 2026-12-05T14:41:27.167783915Z
+  session_id: 01a246989496
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
