@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-05T13:43:34.105483272Z
+modified_at: 2026-12-05T14:06:53.690613711Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -215,6 +215,24 @@ comments:
   content: PR-5072 at c70665e616333109afa860fe5e0d710591243cf1 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-05T13:40:45.995221814Z
   modified_at: 2026-12-05T13:40:45.995221814Z
+- id: 01a24687-7b58-7cd3-893c-5a8e1fc9db93
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c70665e616333109afa860fe5e0d710591243cf1. Reviewed the merge-base diff, the native working diff with the staged main merge, and the untracked-file list. The two edited files account for 94 added and deleted lines against the seat's HEAD, including conflict integration.
+
+    AC1: [evidence: behavioral-test] The origin-aware entry and teardown reads in aida-cli-lib/src/seat_clone.rs:2604 take the shared per-attempt budget when the post-ship worker hands its 10-second setting to session end. The worker's own sweep retains its cap, including the read-only reap observer merged from main. The live fixture in aida-cli-lib/src/tests/task_4023_seat_probe_retry_tests.rs:91 supplies the production handoff value. Two timeouts refuse with the count and seat named and preserve the lease, clone and pin. The successful retry allows all three to be removed. Ordinary remote coverage shares 60 seconds across its reads and origin checks. Origin-only GC retains its 30-second deadline with time reserved for a retry.
+
+    AC2: [evidence: behavioral-test] The same live fixture counts attempts for dispatch and merge-parent verification, reaches the committed-work publication callback, verifies the named dispatch timeout, and checks the ordered attempts from both coverage guards plus the final origin-aware and checkpoint reads. The publication declaration carries the routing inventory. The test covers production probe and session-end entry points with a local remote and stops at the publication callback.
+
+    Adversarial pass. Checked that retries preserve argv and branch/ref identities, that dispatch's shell argument is an operation label, and that exact merge-parent verification requires a commit object. Checked zero, one, and multiple candidate tips and both the initial count and the optional recount against the same deadline. Empty, malformed, and expired evidence stays conservative. The existing host lease and clone identity, remote coverage, and base-pin guards still gate teardown. The timeout retry is limited to read-only operations. This is an implementer self-review of the working tree, with independent review after publication.
+
+    Validation. Final targeted job j20261205T134745094-2-0 executed four tests and passed all four. FAST gate j20261205T134545061-2-0 exited 0. Cargo formatting and Git whitespace checks passed. The original conflict path has no merge markers. The host owns the merge commit and publication.
+  created_at: 2026-12-05T14:06:53.690613711Z
+  modified_at: 2026-12-05T14:06:53.690613711Z
+  session_id: 01a24671cbea
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
