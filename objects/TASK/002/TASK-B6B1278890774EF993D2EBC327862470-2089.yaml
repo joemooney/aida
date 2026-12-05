@@ -1,5 +1,6 @@
 id: 01a24460-0786-7fe1-a839-304eed8fe48c
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2089
+agreed_id: TASK-4276
 title: 'BUG-2806 S1: enforce the review round cap at the single DispatchRework transition in land.rs (conflict and request-changes paths)'
 description: |
   Slice S1 of BUG-2806 (operator decision 2026-12-04 16:58 MST, advisor re-slice of the #5136 r4 request-changes). #5136 stays open as reference only; do not port it wholesale.
@@ -117,6 +118,10 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24630-3e45-7e32-8b9c-9c8338c55bda
+  author: joe
+  timestamp: 2026-12-05T12:31:36.517654894Z
+  changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main

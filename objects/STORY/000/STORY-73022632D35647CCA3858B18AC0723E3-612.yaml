@@ -1,5 +1,6 @@
 id: 01a2455d-3ad2-7dc1-816a-8fc144efa53e
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-612
+agreed_id: STORY-3484
 title: 'Review PR-5164: [AI:codex] fix(admission): retry transient forge lookups once (BUG-2825)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24537`) for branch `bug-b6b1278890774ef993d2ebc327862470-582`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T08:41:25.185412392Z
   session_id: 01a245376804
+  changes: []
+- id: 01a24630-3b09-78d3-983b-e34b9a507f75
+  author: joe
+  timestamp: 2026-12-05T12:31:35.689047534Z
   changes: []
 filed_at:
   code_sha: 2f3b2f06058843e23af9cbf900b901434e91b1af

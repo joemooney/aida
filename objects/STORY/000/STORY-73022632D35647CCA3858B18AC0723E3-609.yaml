@@ -1,5 +1,6 @@
 id: 01a24505-5e7f-7190-af7c-26bdefef0137
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-609
+agreed_id: STORY-3497
 title: 'Review PR-5155: [AI:codex] fix(store): identify lock holders across PID namespaces (TASK-3855)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a244ee`) for branch `task-b6b1278890774ef993d2ebc327862470-1291`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T07:05:20.350854102Z
   session_id: 01a244ee8f86
+  changes: []
+- id: 01a24630-3c41-7bf1-bc53-7189a1c2fa77
+  author: joe
+  timestamp: 2026-12-05T12:31:36.001751116Z
   changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

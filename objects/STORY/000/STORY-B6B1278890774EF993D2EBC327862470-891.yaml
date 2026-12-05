@@ -1,5 +1,6 @@
 id: 01a244ec-537e-76f0-8dba-9763ad0025af
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-891
+agreed_id: STORY-3488
 title: 'Review PR-5153: [AI:codex] fix(doctor): report stalled unreviewed PR heads (TASK-b6b1278890774ef993d2ebc327862470-2090)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2449d`) for branch `task-b6b1278890774ef993d2ebc327862470-2090`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-05T07:14:46.415513298Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24630-3b6f-7c80-ab78-6e746149f89b
+  author: joe
+  timestamp: 2026-12-05T12:31:35.791439031Z
   changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

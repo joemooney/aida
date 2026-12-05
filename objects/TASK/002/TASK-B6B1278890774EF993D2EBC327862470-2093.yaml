@@ -1,5 +1,6 @@
 id: 01a24476-0e05-7863-8bfb-3f8d89ba3ec7
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2093
+agreed_id: TASK-4271
 title: 'TASK-3743 S2: remove per-transport criteria checks; seam guard covers every crate; multi-anchor review-story cover under the lock'
 description: |
   Slice S2 of TASK-3743 (signed-off sketch on TASK-3743; conditions C2, C4). Standard mode, independent review. Starts after S1 lands.
@@ -47,6 +48,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24630-3e2c-7352-a01f-69c94b8912db
+  author: joe
+  timestamp: 2026-12-05T12:31:36.492008219Z
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

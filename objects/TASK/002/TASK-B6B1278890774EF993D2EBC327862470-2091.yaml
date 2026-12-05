@@ -1,5 +1,6 @@
 id: 01a24465-8902-77d0-8374-f0b4530ef3ca
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2091
+agreed_id: TASK-4263
 title: 'BUG-2806 S3: serialize review claims per PR head, exempting the caller''s own marker'
 description: |
   Slice S3 of BUG-2806 (operator decision 2026-12-04 16:58 MST, advisor re-slice of the #5136 r4 request-changes; #5136's p1 finding). #5136 is reference only.
@@ -248,6 +249,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24630-3df7-7230-98f5-42c2cc870cfe
+  author: joe
+  timestamp: 2026-12-05T12:31:36.439260874Z
+  changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main

@@ -1,5 +1,6 @@
 id: 01a242b5-32f4-7930-afad-0beed4502f0e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-885
+agreed_id: STORY-3489
 title: 'Review PR-5146: [AI:claude] fix(merge-hold): resolve change approvals at the live PR head and check both keys before the fallback (TASK-3889)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2425f`) for branch `task-b6b1278890774ef993d2ebc327862470-1383`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-04T20:19:47.326397880Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a24630-3ba0-7db2-ba6c-9bb8e8a643cc
+  author: joe
+  timestamp: 2026-12-05T12:31:35.840229832Z
   changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

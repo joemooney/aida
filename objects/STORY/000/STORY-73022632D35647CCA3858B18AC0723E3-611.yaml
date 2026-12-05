@@ -1,5 +1,6 @@
 id: 01a24523-9bc1-7cc0-a672-5d63cf773097
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-611
+agreed_id: STORY-3479
 title: 'Review PR-5160: [AI:codex] fix(agent): bind launch recovery to attempt evidence (BUG-2721)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24501`) for branch `bug-2721-launch-liveness`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T07:38:20.960982291Z
   session_id: 01a24501b2ec
+  changes: []
+- id: 01a24630-3acc-73f0-bbb3-0db4a0ed2919
+  author: joe
+  timestamp: 2026-12-05T12:31:35.628330157Z
   changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

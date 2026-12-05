@@ -1,5 +1,6 @@
 id: 01a24480-0502-7811-9852-2bac9416156f
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2096
+agreed_id: TASK-4267
 title: 'TASK-3976 S2: verified train merges through land; Forge trait keeps one guarded merge method; merge-transport ratchet'
 description: |
   Child of TASK-3976. The design sketch is signed off (advisor 2026-12-05, conditions Q1-Q3 and D1-D5; read `aida show TASK-3976 --comments`, the last 2 comments). Standard mode: independent review (a different vendor where possible), operator merge, no self-approve (D4). Gate/ trust boundary.
@@ -44,6 +45,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24630-3e12-75f1-986c-ce7f64187f17
+  author: joe
+  timestamp: 2026-12-05T12:31:36.466027695Z
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561

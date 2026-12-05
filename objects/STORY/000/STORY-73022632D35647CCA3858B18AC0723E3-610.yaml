@@ -1,5 +1,6 @@
 id: 01a24510-f2e8-7f70-a120-8949b869cd6d
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-610
+agreed_id: STORY-3486
 title: 'Review PR-5156: [AI:codex] feat(completion): unchecked-criteria veto at the into-Completed seam (TASK-HOME-2092)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a244b5`) for branch `task-b6b1278890774ef993d2ebc327862470-2092`.
@@ -74,6 +75,10 @@ history:
   - field_name: status
     old_value: Rejected
     new_value: Approved
+- id: 01a24630-3b33-73c1-b90a-1ee21f760d48
+  author: joe
+  timestamp: 2026-12-05T12:31:35.731700544Z
+  changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main

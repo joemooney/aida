@@ -1,5 +1,6 @@
 id: 01a24473-7df6-7c40-bb4a-e1d8abf484e8
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2092
+agreed_id: TASK-4262
 title: 'TASK-3743 S1: unchecked-criteria veto at the into-Completed seam with caller-decided authority and one CompletionWithheld per criteria hash'
 description: |
   Slice S1 of TASK-3743 (design sketch on TASK-3743, signed off by the advisor 2026-12-04 21:25 with binding conditions C1-C4). Standard mode, independent review. #5033 is REFERENCE ONLY.
@@ -399,6 +400,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24630-3df0-7c20-9256-98e7a0a302e6
+  author: joe
+  timestamp: 2026-12-05T12:31:36.432170402Z
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

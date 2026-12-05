@@ -1,5 +1,6 @@
 id: 01a244bb-b66e-72a3-93c1-99e6ebf0cc96
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-890
+agreed_id: STORY-3499
 title: 'STORY-2901 S2b: pr state/list show approval head, train pin, holds and a protection flag together'
 description: |
   Child of STORY-2901 (BUG-2618 S2). Slice S2b, per the advisor ruling 2026-12-05 05:30Z (read-only display, drain-eligible). It depends on S2a, the cache. Read `aida show STORY-2901 --full` for the background (#4137 finding 1: pr_list.rs PrListEntry/render_table lack the approved-at-head and train-pin fields; pr_state.rs exposes the verdict head only in JSON).
@@ -44,6 +45,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24630-3c61-7c40-b32a-4092cfb92340
+  author: joe
+  timestamp: 2026-12-05T12:31:36.033733620Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561

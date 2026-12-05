@@ -1,5 +1,6 @@
 id: 01a24567-a935-70c1-b604-e190789b86c4
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-893
+agreed_id: STORY-3495
 title: 'Review PR-5166: [AI:codex] fix(cli): align TOON next command IDs with add output (TASK-4002)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2451c`) for branch `task-73022632d35647cca3858b18ac0723e3-096`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-05T08:56:21.720824285Z
   session_id: 01a2451c07ce
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24630-3c23-78b0-a43a-02a104e3737e
+  author: joe
+  timestamp: 2026-12-05T12:31:35.971141851Z
   changes: []
 filed_at:
   code_sha: 2f3b2f06058843e23af9cbf900b901434e91b1af

@@ -1,5 +1,6 @@
 id: 01a2447b-bfce-7e80-8cdf-99af57f06703
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2095
+agreed_id: TASK-4264
 title: 'TASK-3976 S1: single landing transition land(Attempt) with live-target/retarget guard and Positive/Unavailable refusals'
 description: |
   Child of TASK-3976. The design sketch is signed off (advisor 2026-12-05, conditions Q1-Q3 and D1-D5; read `aida show TASK-3976 --comments`, the last 2 comments). Standard mode: independent review (a different vendor where possible), operator merge, no self-approve (D4). Gate/ trust boundary.
@@ -300,6 +301,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24630-3e01-7350-a9b6-1eaa5938be27
+  author: joe
+  timestamp: 2026-12-05T12:31:36.449350353Z
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561

@@ -1,5 +1,6 @@
 id: 01a2428e-93c1-73d2-9f9e-38dd07eb188c
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-884
+agreed_id: STORY-3498
 title: 'Review PR-5145: [AI:codex] fix(review): resolve advanced risk bases within the verdict deadline (TASK-3874)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2422f`) for branch `task-b6b1278890774ef993d2ebc327862470-1358-2026-12-04`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-04T19:37:35.137659472Z
   session_id: 01a2422fd68a
   harness_version: 2.1.335 (Claude Code)
+  changes: []
+- id: 01a24630-3c5b-7f93-bc80-b2b2ddb43bad
+  author: joe
+  timestamp: 2026-12-05T12:31:36.027770202Z
   changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

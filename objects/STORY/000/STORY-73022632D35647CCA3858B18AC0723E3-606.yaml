@@ -1,5 +1,6 @@
 id: 01a244d8-c12d-71a3-8c4a-c5ad349b3907
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-606
+agreed_id: STORY-3483
 title: 'Review PR-5149: [AI:codex] fix(gate): refuse retargeted landing attempts (Refs TASK-b6b1278890774ef993d2ebc327862470-2095)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a244ad`) for branch `task-b6b1278890774ef993d2ebc327862470-2095`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T06:16:34.923731310Z
   session_id: 01a244adea1b
+  changes: []
+- id: 01a24630-3aef-7343-b555-aafcee3a85b9
+  author: joe
+  timestamp: 2026-12-05T12:31:35.663161593Z
   changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

@@ -1,5 +1,6 @@
 id: 01a244b5-95c4-7a93-989f-a0e176354db7
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-889
+agreed_id: STORY-3494
 title: 'STORY-2901 S2a: pr state/list served from a ≤10s cache with a bounded, labelled cold call'
 description: |
   Child of STORY-2901 (BUG-2618 S2). Slice S2a, per the advisor ruling 2026-12-05 05:30Z (read-only display, drain-eligible). Read `aida show STORY-2901 --full` for the background (#4137 finding 1).
@@ -113,6 +114,10 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Completed
+- id: 01a24630-3c11-7572-a664-8920eee73db4
+  author: joe
+  timestamp: 2026-12-05T12:31:35.953084575Z
+  changes: []
 processing_record:
 - id: 01a2457d-d9a0-7e20-a8c0-e4c700038701
   timestamp: 2026-12-05T09:16:45.344114715Z

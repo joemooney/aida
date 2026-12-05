@@ -1,5 +1,6 @@
 id: 01a24462-2750-7d02-853f-2674af2496c3
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2090
+agreed_id: TASK-4268
 title: 'BUG-2806 S2: doctor reports open PR heads with no verdict and no live reviewer for 60+ min, aged from coverage end'
 description: |
   Slice S2 of BUG-2806 (operator decision 2026-12-04 16:58 MST, advisor re-slice of the #5136 r4 request-changes). #5136 is reference only.
@@ -395,6 +396,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24630-3e1d-7873-8481-1571c17c71db
+  author: joe
+  timestamp: 2026-12-05T12:31:36.477733559Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

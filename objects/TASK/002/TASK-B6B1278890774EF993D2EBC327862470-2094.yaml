@@ -1,5 +1,6 @@
 id: 01a24479-05f5-7a21-9541-7aef9c4d1286
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2094
+agreed_id: TASK-4275
 title: 'TASK-3743 S3: Markdown-structural acceptance parser (tilde/indented code never criteria, continuations joined)'
 description: |
   Slice S3 of TASK-3743 (signed-off sketch; may run in drain mode in parallel with S1). This is the original finding: the criteria parser (aida-cli-lib/src/criteria.rs collect_bulleted_criteria ~313) stops only at backtick fences, so a `~~~` fenced or indented code example inside ## Acceptance counts as an unchecked criterion.
@@ -281,6 +282,10 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Completed
+- id: 01a24630-3e40-7ff0-a6ed-6f0a175bb3a6
+  author: joe
+  timestamp: 2026-12-05T12:31:36.512375306Z
+  changes: []
 processing_record:
 - id: 01a245d4-926a-72b2-bb80-ef45238b0f20
   timestamp: 2026-12-05T10:51:28.746011008Z

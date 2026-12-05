@@ -1,5 +1,6 @@
 id: 01a244e4-8869-7090-85de-34ff8797a2dc
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-607
+agreed_id: STORY-3493
 title: 'Review PR-5152: [AI:codex] fix(review-watch): skip heads with a live foreign reviewer (TASK-b6b1278890774ef993d2ebc327862470-2091)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a244b4`) for branch `task-b6b1278890774ef993d2ebc327862470-2091`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T06:29:27.389736558Z
   session_id: 01a244b4cf02
+  changes: []
+- id: 01a24630-3c00-7380-a8f7-6476393665ea
+  author: joe
+  timestamp: 2026-12-05T12:31:35.936229245Z
   changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

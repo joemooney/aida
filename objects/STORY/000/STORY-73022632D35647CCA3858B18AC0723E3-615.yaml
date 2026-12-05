@@ -1,5 +1,6 @@
 id: 01a245ba-76ad-72b1-a6f1-c1370dd0bca0
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-615
+agreed_id: STORY-3496
 title: 'Review PR-5171: [AI:codex] fix(lane): require reasons for untested publication (Refs BUG-2821)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2458a`) for branch `bug-2821-s2-untested-reason`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T10:23:07.267422163Z
   session_id: 01a2458a43fe
+  changes: []
+- id: 01a24630-3c3b-74b3-976d-ac8dda360242
+  author: joe
+  timestamp: 2026-12-05T12:31:35.995388133Z
   changes: []
 filed_at:
   code_sha: 3ec67cd00ee35fa91d5b3331a4460b2798f59531

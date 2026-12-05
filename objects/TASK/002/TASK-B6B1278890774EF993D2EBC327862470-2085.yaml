@@ -1,5 +1,6 @@
 id: 01a243cb-7644-7a83-bbad-776da65b1270
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2085
+agreed_id: TASK-4273
 title: 'BUG-2786 AC1 slice 2: checked ledger evidence'
 description: |-
   Use the latest landed prerequisite as base and parked PR #4752 only as reference. Limit the merge-base diff to 300 changed lines including tests. Use recognized test fixture scopes and run targeted tests and FAST.
@@ -16,6 +17,11 @@ relationships:
 - rel_type: Child
   target_id: 01a21d95-3a89-73c0-99fd-ea51efd1fe57
   created_at: 2026-12-05T01:22:17.296231806Z
+history:
+- id: 01a24630-3e38-76e2-8171-97156f2e9d6c
+  author: joe
+  timestamp: 2026-12-05T12:31:36.504757577Z
+  changes: []
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: 4bd4ad780c1

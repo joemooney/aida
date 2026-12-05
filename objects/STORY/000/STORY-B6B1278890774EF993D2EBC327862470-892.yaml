@@ -1,5 +1,6 @@
 id: 01a2451e-1382-7a63-8837-faa15a8f0ddf
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-892
+agreed_id: STORY-3491
 title: 'Review PR-5159: [AI:codex] fix: night-shift tick still times out 1-2 times/hour after BUG-2626''s fix (120s budget); per-phase timings needed (BUG-2667)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a244cc`) for branch `bug-b6b1278890774ef993d2ebc327862470-431-2026-12-04`.
@@ -49,6 +50,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a24630-3bb5-73a1-b511-f10e1fc3f59d
+  author: joe
+  timestamp: 2026-12-05T12:31:35.861713756Z
+  changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main

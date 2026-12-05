@@ -1,5 +1,6 @@
 id: 01a243da-0ac6-7f11-a981-03d912c4b09a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-887
+agreed_id: STORY-3482
 title: 'Review PR-4752: [AI:claude] fix(review): a sweep-pending verdict whose reviewer exited is finalized or marked sweep_abandoned [slice 1] (Refs BUG-2786)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a243c4`) for branch `bug-2786-s1-abandoned-sweep`.
@@ -36,6 +37,10 @@ history:
   author: joe
   timestamp: 2026-12-05T01:38:37.370352914Z
   session_id: 01a243c429cb
+  changes: []
+- id: 01a24630-3ae5-7821-b8f7-c76fa073ed9f
+  author: joe
+  timestamp: 2026-12-05T12:31:35.653472858Z
   changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653

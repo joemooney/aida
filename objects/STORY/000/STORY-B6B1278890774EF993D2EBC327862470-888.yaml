@@ -1,5 +1,6 @@
 id: 01a24426-9d44-7291-af90-bb9d478f8d17
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-888
+agreed_id: STORY-3481
 title: 'Review PR-4729: [AI:claude] feat(review-watch): opt-in shadow adversarial review beside each dispatched review [slice 1] (Refs STORY-3183)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a243bd`) for branch `story-3183-s1-shadow`.
@@ -36,6 +37,10 @@ history:
   author: joe
   timestamp: 2026-12-05T03:02:10.513788856Z
   session_id: 01a243bda1ad
+  changes: []
+- id: 01a24630-3adb-79c2-aa3d-ec3c1e186a22
+  author: joe
+  timestamp: 2026-12-05T12:31:35.643658538Z
   changes: []
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
