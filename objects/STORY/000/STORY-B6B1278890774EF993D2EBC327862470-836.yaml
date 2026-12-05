@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-05T01:40:15.943551659Z
+modified_at: 2026-12-05T01:44:35.167621388Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -139,11 +139,13 @@ comments:
 
     Probe sweep covered matching between trusted TOML, the registry and the CLI argv, strict boolean and line-delimited JSON handling, capacity at zero, one and two shadows, and symlink and hardlink targets for the result file. Results now use pinned directories and refuse nonregular, multiply linked or wrongly owned files. Only a successfully dispatched review can reach the production shadow launch, which also checks the trusted knob and pause. It reuses the existing review-prepare runner path. Cancellation targets the owned child process group and visible descendants, including runner sessions. Orderly shutdown can write a cancellation row. A forcibly killed watcher has no cleanup callback.
 
+    The final probe found a test-only lock-order inversion between the exclusive signal fixture and normal signal-handler installation. `forwarded_signals.rs:43` now acquires the test gate before the handler-state mutex. Formatting and whitespace checks passed after that fix.
+
     Merge repair retained both module declarations and the shadow result writer rows alongside the current main inventory. Neither host-recorded path contains conflict markers.
 
-    Validation passed for `make check-ci-fast`, the writer inventory, and diff whitespace. Targeted Rust job `j20261205T012111671-90343-0` is still compiling the frozen working tree.
+    Validation passed for `make check-ci-fast`, the writer inventory, and diff whitespace. Targeted Rust job `j20261205T012111671-90343-0` is still compiling the frozen working tree. Job `j20261205T014337092-2-0` is queued to rerun the story and signal fixture together on the final tree.
   created_at: 2026-12-05T01:40:15.943551659Z
-  modified_at: 2026-12-05T01:40:15.943551659Z
+  modified_at: 2026-12-05T01:44:35.167621316Z
   session_id: 01a243bda1ad
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
@@ -181,6 +183,11 @@ history:
 - id: 01a2273c-9944-7d50-b158-111214d68933
   author: joe
   timestamp: 2026-11-29T12:16:52.548553904Z
+  changes: []
+- id: 01a243e0-cf1d-75a0-a73f-cfd47be08e43
+  author: joe
+  timestamp: 2026-12-05T01:45:36.285295831Z
+  session_id: 01a243bda1ad
   changes: []
 execution_mode: drain
 filed_at:
