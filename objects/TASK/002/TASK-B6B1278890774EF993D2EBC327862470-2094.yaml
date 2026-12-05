@@ -11,12 +11,12 @@ description: |
   - AC2: `Acceptance:` / `AC1. First line` / `  additional constraint` yields one criterion with the joined text; all existing criteria tests pass unmodified.
 
   Size <=200 changed lines. Vendor: codex.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T04:31:51.797399923Z
-modified_at: 2026-12-05T04:31:51.797399923Z
+modified_at: 2026-12-05T05:01:39.819187347Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -29,6 +29,16 @@ history:
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24494-4e6b-72d0-a0e2-9590f304a52d
+  author: joe
+  timestamp: 2026-12-05T05:01:39.819179720Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main
