@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2091",
+  "publishes": [
+    {
+      "at": "2026-12-05T19:51:40.924096602Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T05:36:30.320289827Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2091",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "33 changes are open and the limit is 10; TASK-b6b1278890774ef993d2ebc327862470-2091 is started anyway (--over-wip)",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T05:37:55.092479403Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2091",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-05T08:00:01.683117634Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2091",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-05T08:04:40.585554886Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2091",
+      "kind": {
+        "event": "PuntFiled",
+        "spec": "TASK-b6b1278890774ef993d2ebc327862470-2091"
+      }
+    },
+    {
+      "ts": "2026-12-05T09:00:23.628763968Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2091",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-05T19:51:40.762134152Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2091",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "61556433ad199ba0eeaafcc64118e01ae8622ff7",
+        "pr": 5152,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
