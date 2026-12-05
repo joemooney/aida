@@ -2,15 +2,29 @@ id: 01a2477c-6bcb-7581-9e99-4382617354d0
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-898
 title: One cross-host 'is a lane live for SPEC' query used by every launcher
 description: 'Observed 2026-12-05: four launchers (product seat, integration seat, the advisor loops worker and Joe''s ~/bin/aida-autoland.sh timer) each decide ''is someone already working SPEC'' differently: ps/pgrep on one or both hosts, by hand. Seats mis-attributed lanes (a ''duplicate'' TASK-3923 lane was autoland correctly fixing a red head), raced each other with --force-claim, and twice fooled themselves with pgrep -f matching its own ssh command line. AC1: `aida lane active SPEC [--format json]` reports every live lane for SPEC across configured lane hosts (host, PID, launcher identity such as seat/worker/autoland, start time, PR, round) from substrate evidence, not process-name grep. AC2: queue work admission and the autoland/worker launchers use it, and a refusal names the live lane''s launcher. Related: STORY-HOME-896 (worker lane-host knob).'
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:26.123780108Z
-modified_at: 2026-12-05T19:36:59.516905641Z
+modified_at: 2026-12-05T19:38:35.118669035Z
 req_type: Story
 tags:
 - memory-to-substrate
+comments:
+- id: 01a247b6-f364-72d1-8943-748553db9e5a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8. The merge-base diff against origin/main, the native worktree diff, and untracked additions are empty. No code or help snapshot changes; no implementation checks run.
+
+    AC1 blocked. The shared claim for this very lane carries agent=implementer and process_backed=false. The matching local session and headless record carry a worker PID and timestamps, and the runner record carries its own PID and start identity. None carries the upstream launcher, PR number, or round for this spec-scoped lane. The claim creator PID and foreign claim TTL cannot establish worker liveness. No configured fleet query in the repository provides fresh host-local evidence for all lanes. STORY-HOME-896 is still draft and proposes only the worker host knob. Reusing the role as the launcher would repeat the misattribution this story addresses.
+
+    AC2 in-repo refusal remains pending because it depends on the same query. A complete implementation needs the seat, advisor loops worker, and autoland to supply launch provenance, plus an agreed read-only way to observe the configured hosts. Punt is for missing evidence and the cross-host design dependency.
+  created_at: 2026-12-05T19:38:21.724789171Z
+  modified_at: 2026-12-05T19:38:21.724789171Z
+  session_id: 01a247b49263
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24780-8882-7c91-9611-6d09d0d42293
   author: joe
@@ -40,6 +54,15 @@ history:
   session_id: 01a247b49263
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a247b7-27b5-7ae3-936c-7dfe4da6ece2
+  author: dirtlab
+  timestamp: 2026-12-05T19:38:35.317692090Z
+  session_id: 01a247b49263
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
@@ -50,3 +73,9 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: AC1 cannot be satisfied from current substrate evidence. The shared claim records the implementer role and a non-worker PID; fresh worker liveness is host-local. Session, lane-job and headless records do not distinguish the upstream launcher or bind PR and round for spec-scoped implementer lanes. Reporting every live lane requires a cross-host observation path and provenance from the seat, advisor loops worker and Joe's autoland launcher. The brief excludes transport changes and the external launcher work. Using a claim TTL or the implementer role would misreport liveness or launcher identity.
+  lean: Agree on the read-only fleet observation path and have each launcher emit provenance keyed to the exact lane generation, then reuse the query in the existing admission refusal.
+  raised_by: implementer
+  raised_at: 2026-12-05T19:38:35.118669035Z
