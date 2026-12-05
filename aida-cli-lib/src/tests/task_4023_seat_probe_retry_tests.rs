@@ -66,7 +66,10 @@ os.execv({:?}, [{:?}, *args])
     )
     .unwrap();
     assert_eq!(outcome, crate::ship_from_seat::QueueExitOutcome::Continue);
-    assert!(fx.root.join("published").exists() && take_attempts().matches("aida-seat-unpushed\n").count() == 2);
+    assert!(
+        fx.root.join("published").exists()
+            && take_attempts().matches("aida-seat-unpushed\n").count() == 2
+    );
     git_ok(&clone, &["reset", "--hard", "HEAD^"]);
     assert!(!has_pending_merge(&fx.main, &clone).unwrap());
     assert!(!has_commits_beyond_base(&fx.main, &clone).unwrap());
@@ -79,26 +82,50 @@ os.execv({:?}, [{:?}, *args])
     assert!(error.contains(clone.to_str().unwrap()), "{error}");
     assert_eq!(std::fs::read(fx.root.join("always")).unwrap(), b"xx");
     let error = dispatch_snapshot(&fx.main, &clone).unwrap_err().to_string();
-    assert!(error.contains("dispatch") && error.contains(clone.to_str().unwrap()), "{error}");
+    assert!(
+        error.contains("dispatch") && error.contains(clone.to_str().unwrap()),
+        "{error}"
+    );
     assert_eq!(std::fs::read(fx.root.join("always")).unwrap(), b"xxxx");
     drop(_env);
     let secs = SHIP_CLEANUP_PROBE_BUDGET.as_secs().to_string();
     let _cleanup = crate::test_env::AmbientGuard::hermetic_and(
-        &fx.main, None, &[("PATH", Some(&path)), (SHIP_CLEANUP_PROBE_ENV, Some(&secs))],
+        &fx.main,
+        None,
+        &[("PATH", Some(&path)), (SHIP_CLEANUP_PROBE_ENV, Some(&secs))],
     );
     std::fs::write(fx.root.join("cleanup"), "").unwrap();
+    let pin = pin_ref(&clone).unwrap();
     let error = end_session(id, false).unwrap_err().to_string();
-    assert!(error.contains("unpushed commit count") && error.contains(clone.to_str().unwrap()), "{error}");
+    assert!(
+        error.contains("unpushed commit count") && error.contains(clone.to_str().unwrap()),
+        "{error}"
+    );
     assert_eq!(std::fs::read(fx.root.join("always")).unwrap(), b"xxxxxx");
+    assert!(
+        crate::lease_path(&fx.main, id).exists() && clone.exists() && ref_exists(&fx.main, &pin)
+    );
     std::fs::remove_file(fx.root.join("always")).unwrap();
     std::fs::write(&attempts, "").unwrap();
-    SEAT_PROBE_TEST_BUDGET.set(Some(SHIP_CLEANUP_PROBE_BUDGET + std::time::Duration::from_secs(1)));
-    let pin = pin_ref(&clone).unwrap();
+    SEAT_PROBE_TEST_BUDGET.set(Some(
+        SHIP_CLEANUP_PROBE_BUDGET + std::time::Duration::from_secs(1),
+    ));
     end_session(id, false).unwrap();
     let log = take_attempts();
     let phases: Vec<_> = log.lines().filter(|op| op.starts_with("aida-")).collect();
-    let expected = ["aida-seat-unpushed", "aida-remote-missing", "aida-remote-missing",
-        "aida-seat-unpushed", "aida-seat-checkpoints"];
-    assert!(phases.into_iter().eq(expected.into_iter().flat_map(|op| [op; 2])), "{log}");
+    let expected = [
+        "aida-seat-unpushed",
+        "aida-remote-missing",
+        "aida-remote-missing",
+        "aida-seat-unpushed",
+        "aida-seat-checkpoints",
+    ];
+    assert!(
+        phases
+            .into_iter()
+            .eq(expected.into_iter().flat_map(|op| [op; 2])),
+        "{log}"
+    );
     assert!(!clone.exists() && !ref_exists(&fx.main, &pin));
+    assert!(!crate::lease_path(&fx.main, id).exists());
 }
