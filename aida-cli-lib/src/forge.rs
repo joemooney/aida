@@ -7031,6 +7031,19 @@ pub(crate) fn annotate_fast_gate(
     head: &str,
     marker: &str,
 ) -> Result<()> {
+    update_publication_body(main, pr, branch, head, |body| {
+        Some(fast_gate_body(body, head, marker))
+    })
+}
+
+// trace:BUG-2821 | ai:codex
+pub(crate) fn update_publication_body(
+    main: &Path,
+    pr: u64,
+    branch: &str,
+    head: &str,
+    update: impl FnOnce(&str) -> Option<String>,
+) -> Result<()> {
     let gitlab = resolve_open_change_forge_kind(main) == ForgeKind::GitLab;
     let endpoint = format!("projects/:id/merge_requests/{pr}");
     // Keep the closed forge selection explicit to the launch-site ratchet.
@@ -7081,7 +7094,9 @@ pub(crate) fn annotate_fast_gate(
     let body = value[if gitlab { "description" } else { "body" }]
         .as_str()
         .context("change body unavailable")?;
-    let text = fast_gate_body(body, head, marker);
+    let Some(text) = update(body) else {
+        return Ok(());
+    };
     let file = tempfile::NamedTempFile::new()?;
     std::fs::write(file.path(), &text)?;
     let mut edit = forge_command();
@@ -7375,11 +7390,19 @@ pub(crate) fn pr_state_batch(
     root: &Path,
     timeout: std::time::Duration,
 ) -> Result<Vec<serde_json::Value>> {
+    read_pr_batch(root, timeout, "")
+}
+
+pub(crate) fn read_pr_batch(
+    root: &Path,
+    timeout: std::time::Duration,
+    extra: &str,
+) -> Result<Vec<serde_json::Value>> {
     let (host, project) = pr_state_repository(root)?;
     let mut cmd = Command::new("gh");
     pr_state_pin(&mut cmd, root, &host);
     cmd.args(["pr", "list", "--repo", &format!("{host}/{project}"), "--state", "open", "--limit", "1000", "--json",
-        "number,url,title,state,headRefOid,headRefName,baseRefOid,baseRefName,mergeable,mergeStateStatus,isDraft,labels,statusCheckRollup"]);
+        &format!("number,url,title,state,headRefOid,headRefName,baseRefOid,baseRefName,mergeable,mergeStateStatus,isDraft,labels,statusCheckRollup{extra}")]);
     let out = crate::command_output_with_timeout(cmd, timeout)
         .context("PR state probe failed or timed out")?;
     anyhow::ensure!(
