@@ -16,12 +16,12 @@ description: |
   - AC1: a SKETCH comment, signed off by the advisor, naming the state file, the functions, and exactly what a concurrent review-watch join or a manual train may do in the gap, with a proof that each is safe.
   - AC2: an implementation of (a)-(d) per the sketch.
   - AC3: tests: a deputy job blocks for longer than the deadline and review-watch admits work meanwhile; main moves during the wait → recompute; a member head moves → recompute; recovery keeps its fairness position.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T17:35:29.174799431Z
-modified_at: 2026-12-05T14:05:11.848701804Z
+modified_at: 2026-12-05T14:05:22.510522425Z
 req_type: Task
 tags:
 - admission
@@ -607,6 +607,11 @@ comments:
     A reference merge (commit b13e3ed0d47b, `(Refs TASK-3920)`) landed while this spec was In Progress, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-05T14:05:11.848696832Z
   modified_at: 2026-12-05T14:05:11.848696832Z
+- id: 01a24686-16ce-7d31-bb1c-1debc51f127c
+  author: lane-recovery
+  content: Reference merge `b13e3ed0d47b4b522a7bc9f15764a84ec71434c9` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-05T14:05:22.510517391Z
+  modified_at: 2026-12-05T14:05:22.510517391Z
 history:
 - id: 01a218f0-1d5d-7983-a93f-c3e8f06dcafd
   author: joe
@@ -771,6 +776,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24686-16ce-7d31-bb1c-1dfabf48e092
+  author: lane-recovery
+  timestamp: 2026-12-05T14:05:22.510522365Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: d38eee408f37b69d3ef583ebe7257a3995d6803a
   branch: main
