@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), a PROMOTION HOLD recorded in the store (`aida pr train hold <PR>` / `aida pr train release <PR>`, role-gated to advisor/integration) makes the auto-train skip that PR while the hold is set.
   - AC2: `aida pr train --check <PR>` and the auto-train log say WHY a held PR was deferred (held, by whom, since when). Tests: hold set → the auto-train skips it and admits another eligible PR; released → it trains; knob off → unchanged.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T10:05:51.551806967Z
+modified_at: 2026-12-05T13:38:01.269546453Z
 req_type: Task
 tags:
 - strict
@@ -195,6 +195,11 @@ comments:
   created_at: 2026-12-05T10:05:51.551683804Z
   modified_at: 2026-12-05T10:05:51.551683804Z
   session_id: 01a2457f6890
+- id: 01a2466d-0bb5-7921-be3c-0b4f05ce3107
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: other: Round 2 exceeded the hard 120-line cap (112 insertions, 45 deletions). F6 is still open: automatic-pass hold/release/disabled coverage and the gate-removal run are missing. F3, F5, F9 and F11 have draft edits with no executed validation. Retain the uncommitted diff; do not publish it.. Triage reason: PR-5081 at 44ecc92ed74ce7ebd04bb52fdb95a629acf37ea0 conflicts with the protected base; resolve the conflict before review'
+  created_at: 2026-12-05T13:38:01.269544723Z
+  modified_at: 2026-12-05T13:38:01.269544723Z
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
@@ -292,6 +297,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2466d-0bb5-7921-be3c-0b315a0a3239
+  author: joe
+  timestamp: 2026-12-05T13:38:01.269529546Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
@@ -302,8 +314,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: other
-  detail: 'Round 2 exceeded the hard 120-line cap (112 insertions, 45 deletions). F6 is still open: automatic-pass hold/release/disabled coverage and the gate-removal run are missing. F3, F5, F9 and F11 have draft edits with no executed validation. Retain the uncommitted diff; do not publish it.'
-  raised_by: implementer
-  raised_at: 2026-12-02T03:15:45.287513922Z
