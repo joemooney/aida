@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
 
   Lines 3–52 and maintenance_schedule_tests.rs:2814–2833. The test resets the input cursor to at(11) on every attempt and races callers behind the same test-acquired lock, so it cannot detect a retry lost from persisted scheduler state or exercise independent schedulers contending for the same trip. Wildcard delivery to a synthetic operator inbox masks dropped explicit recipients. The fixture never verifies the job name and trip ID in the delivered message, the actual due route report, or a production-shaped non-Doctor JSON report. Extend the existing regression through these paths, including retry with the original event unavailable, and add AC1, AC2 and applicable AC4 criterion-level traces. The reporting coverage gap overlaps the existing TASK-b6b1278890774ef993d2ebc327862470-1949.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T16:29:49.435321716Z
-modified_at: 2026-12-01T16:29:49.435321716Z
+modified_at: 2026-12-05T05:21:39.803743693Z
 req_type: Task
 tags:
 - carried-from:STORY-3321
@@ -29,6 +29,16 @@ history:
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a244a6-9ddb-7332-9d77-8219f6690b37
+  author: joe
+  timestamp: 2026-12-05T05:21:39.803736299Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
   branch: pr-5042
