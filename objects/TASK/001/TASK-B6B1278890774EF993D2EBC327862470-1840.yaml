@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-05T00:03:07.183249850Z
+modified_at: 2026-12-05T04:15:12.089580403Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -422,6 +422,37 @@ comments:
   modified_at: 2026-12-05T00:03:07.183249850Z
   session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
+- id: 01a2446a-737e-78c0-9880-35516b81bdfa
+  author: joe
+  content: |
+    DESIGN SKETCH (product, 2026-12-04 21:20 MST; operator decision 12-04 16:58). Needs advisor signoff before a lane.
+
+    ## Why per-transport vetoes did not converge
+    #5033 added the unchecked-criteria veto at each transport that carries a completing signal: ship trailer, squash title (pr_service.rs), slice rebase (pr_cmd/slice.rs), live pull with dependents, review-story cover reintroduction, locked-cover anchors (db_reconcile.rs). Every round found one more path. This is the TASK-3976 pattern.
+
+    ## The single transition already exists
+    aida-cli-lib/src/completion.rs is the into-Completed seam (STORY-1418). Every CLI path that sets Completed goes through `mark_completed`, either directly or via `transition_to_completed` / `transition_to_completed_atomically`. `completion_seam_guard_tests` fails on any direct Completed assignment outside the module. Callers: db_reconcile.rs (auto-bump/reconcile flips, 5 sites), pr_cmd/slice.rs, queue_cmd/advance.rs, requirements_cli.rs (`aida edit`/`done`).
+
+    ## Design
+    1. Pure predicate in completion.rs: `fn completion_veto(req: &Requirement) -> Option<Veto>`, where `Veto { unchecked: Vec<String> }` comes from the criteria parser. It is the ONE eligibility rule. The dry-run preview (db_reconcile.rs ~4199) calls the same predicate, so preview and apply cannot disagree (F6).
+    2. The seam takes an authority: `mark_completed(req, Authority::Evidence | Authority::Operator{reason})` -> `Result<RequirementStatus, Veto>`.
+       - Evidence (merge-driven reconcile/auto-bump, slice, queue advance, findings auto-complete): a veto leaves the spec in its prior status (normally Done), writes nothing, and emits one `CompletionWithheld{spec, unchecked}` event plus a doctor line. It never errors the batch: the batch skips that spec and continues.
+       - Operator (`aida edit --status completed`, `aida done`): proceeds, records the override and the unchecked list in history. An explicit human completion is not vetoed.
+       - The atomic variant evaluates the predicate on the copy read UNDER the lock (inside the update closure), so a concurrent checkbox edit is honoured.
+    3. Transports stop judging. Ship trailers, squash titles, slice rebase and pull keep carrying completing signals unchanged. All transport-level veto code from #5033 is NOT ported, and any existing per-transport criteria check on main is removed in the same PR, so a single rule decides.
+    4. Review-story cover / multi-anchor (F e4d132bb): a review story completes when ANY covered spec is (or, under the lock, becomes) Completed. A vetoed anchor is skipped and the next eligible anchor is evaluated under the lock; the SHA comes from the anchor that actually completed.
+    5. Parser (the original finding): derive Acceptance task-list membership from Markdown structure with pulldown-cmark (already a dependency of both crates). Items inside any fenced/indented code block (``` or ~~~) are never criteria; continuation lines of a legacy paragraph criterion stay joined (F5). This is a separate slice.
+
+    ## Slices (each <=300 lines)
+    - S1: predicate + Authority at the seam + guard-test update + event; reconcile batch skips vetoed specs; preview uses the predicate. ACs: an Evidence completion of a spec with an unchecked AC leaves it Done and emits CompletionWithheld (fixture covers reconcile AND slice paths through the seam); an Operator completion succeeds and records the override.
+    - S2: remove the now-redundant per-transport checks; locked-anchor re-evaluation for review stories. AC: the 5 #5033 r-next scenarios each end with the spec NOT Completed, via the seam, with no transport-specific code.
+    - S3: Markdown-structural criteria parser (tilde fences, indented code, continuations). Drain-eligible.
+
+    #5033 stays open as the reference until S2 lands, then closes.
+  created_at: 2026-12-05T04:15:12.089580403Z
+  modified_at: 2026-12-05T04:15:12.089580403Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
   author: joe
