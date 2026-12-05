@@ -9,12 +9,12 @@ description: |
   ## Acceptance
   - AC1: a change retargeted between admission and an attempt (live base != admitted base) is refused before any forge merge call, for each of the five routed callers (a recording-forge test per caller).
   - AC2: a transient metadata or fetch failure inside the guard refuses that attempt with no hold file written, and a later attempt merges once the read recovers. A persistent Unavailable (N attempts or more than 30 min) surfaces in doctor/awaiting (D2).
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-05T10:48:02.019610805Z
+modified_at: 2026-12-05T11:12:05.202153008Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -208,6 +208,22 @@ comments:
   modified_at: 2026-12-05T10:46:11.384373292Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a245e7-42e0-70d1-a5de-417dcd3ee3bf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 64cf9c2a07, plus the uncommitted round-4 patch. The round-3 and round-4 non-test merge-base diffs have stable patch ID `ce6a72a5e977a2dff8c3eed05497aed41bf69332`.
+
+    Round-4 fixture [evidence: behavioral-test]. `story_1917_dispatch_flow_schedule_tests.rs:1587` now supplies Open metadata with the fixture's admitted base when the train tuple is absent. `NativePorts::open` uses the same constant at line 1797. The named regression `story_1917_native_train_authority_lost_after_merge_names_the_cause` passed in both targeted runs, exercising merge and the subsequent authority-loss diagnostic. The retarget and pure-Git boundary test `task_home_2095_landing_bases` also passed. AC2 remains deferred by the advisor ruling.
+
+    Probe findings. The fixture shares its branch spelling and introduces no parsing. The None and Some paths were inspected, including the existing Merged/Closed order for a populated tuple. The change does not alter production gates or test assertions. The forge sweep found no other unimplemented metadata method reachable from landing. The earlier caller admission wiring was inspected across Ship, Drain, Burndown, Release and Train.
+
+    Formatting and the 330-entry ratchet manifest check exited 0. `make check-ci-fast` exited 0 with 48 gates passed. The required Rust run exited 101 on retry, with 473 passed and 3 failed. Two reviewer worktree cleanup fixtures failed because the lane's writer-admission scan could not read a writer process executable. The release PR-flow fixture could not locate its expected CLI binary despite a successful matching CLI build. The regression fix is uncommitted and publication is blocked by the required gate.
+  created_at: 2026-12-05T11:11:53.460020280Z
+  modified_at: 2026-12-05T11:11:53.460020280Z
+  session_id: 01a245d11f6d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
@@ -269,6 +285,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a245e7-712a-7342-ab77-b40b93373244
+  author: dirtlab
+  timestamp: 2026-12-05T11:12:05.418458507Z
+  session_id: 01a245d11f6d
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
@@ -279,3 +304,8 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: 'PR #5149 round 4 fixture is fixed and the reported regression passes. The mandatory targeted Rust retry exited 101 (473 passed, 3 failed). The lane writer-admission scan could not read an AIDA process executable in two reviewer-worktree cleanup fixtures, and the release PR-flow fixture could not locate its matching CLI at the expected path. Host-side validation with readable writer evidence and AIDA_TEST_BIN set to the matching CLI is needed before publication. Formatting, ratchet set, and make check-ci-fast passed. Test-only patch remains uncommitted in the native seat.'
+  raised_by: implementer
+  raised_at: 2026-12-05T11:12:05.202153008Z
