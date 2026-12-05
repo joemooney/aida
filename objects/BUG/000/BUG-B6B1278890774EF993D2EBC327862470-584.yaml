@@ -1,0 +1,31 @@
+id: 01a24565-32fd-72f2-9037-cd3907fcfbd7
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-584
+agreed_id: BUG-2827
+title: native publication refuses a short TASK-HOME-N completing trailer that review record and merge-time completion accept
+description: |
+  Native lane publication (`aida ship --from-seat` / the wrapper's publish step) refuses a short `(TASK-HOME-N)` completing trailer as unresolvable. `aida review record` and merge-time completion accept that same short form, so the lane has no trailer that satisfies both, and the lane punts with gate-green work left uncommitted. The integration seat then has to hand-publish it.
+
+  Occurrences on 2026-12-05:
+  - TASK-HOME-2094 round 2 (dell1 codex lane, PR #5151), punt text: "Native publication refuses the required TASK-HOME-2094 commit trailer as unresolvable. The canonical task ID passes dry-run, but the pickup requires the short trailer. All implementation gates passed; retain the uncommitted rework for authorized publication."
+  - TASK-HOME-2094 round 1 (PR #5151, first publish) also had to be hand-published from an unpublished seat. The exact refusal text from that run was not retained.
+
+  This is not BUG-2365, which covers the opposite case: blind trust of bare legacy IDs.
+
+  AC1: a lane whose spec is TASK-HOME-N publishes successfully with the short `(TASK-HOME-N)` trailer; OR the refusal prints the exact trailer form that publication, review record and merge-time completion will all accept.
+  AC2: a regression test covers a TASK-HOME-N spec publishing with the short trailer.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T08:49:49.821463940Z
+modified_at: 2026-12-05T08:49:49.821463940Z
+req_type: Bug
+filed_at:
+  code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2f3b2f06058
+  vendor: claude
+  session: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
