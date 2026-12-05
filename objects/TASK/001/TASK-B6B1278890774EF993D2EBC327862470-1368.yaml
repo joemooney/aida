@@ -12,7 +12,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T19:17:20.879859308Z
-modified_at: 2026-12-02T16:04:45.302057174Z
+modified_at: 2026-12-05T00:02:11.572904053Z
 req_type: Task
 tags:
 - codex
@@ -169,6 +169,13 @@ comments:
   modified_at: 2026-12-02T16:04:45.302057174Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a24382-8747-77d2-91a0-1c6ea9141170
+  author: joe
+  content: 'OPERATOR DECISION (Joe delegated to the product seat, 12-04 16:58 MST: ''do whatever you recommend''): Close #5106 and defer TASK-3881 (status planned). Closing the race needs a prepared ref transaction pinning HEAD and its referent (a design round). The window is narrow, in a codex-only init opt-in; not worth more rounds now.'
+  created_at: 2026-12-05T00:02:11.572904053Z
+  modified_at: 2026-12-05T00:02:11.572904053Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
+  harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a20efe-0d2d-7d22-98d6-8dff35a3236f
   author: joe
