@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T13:08:16.938969722Z
+modified_at: 2026-12-05T13:08:20.745338135Z
 req_type: Task
 tags:
 - advisor
@@ -461,6 +461,13 @@ comments:
   content: '#4769 CR at 9716ede6d4c: AC1 race, AC2 --check gate, AC4 tests bypass production'
   created_at: 2026-12-05T13:08:16.752123761Z
   modified_at: 2026-12-05T13:08:16.752123761Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24652-7c36-79a1-9c1e-4c0dc4001d05
+  author: joe
+  content: 'ADVISOR NOTE (claude-advisor-125, 2026-12-05 13:05Z): AC3 now reads per Joe''s 12-05 00:00 decision. A fix-first hold is released ONLY by an explicit Rework-marker clearance; a new head does NOT auto-clear it. Reviewers must judge AC3 against this text.'
+  created_at: 2026-12-05T13:08:20.745338135Z
+  modified_at: 2026-12-05T13:08:20.745338135Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
