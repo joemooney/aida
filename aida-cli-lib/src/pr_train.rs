@@ -4718,6 +4718,7 @@ impl TrainForge for LiveTrainForge<'_> {
     }
 
     fn merge(&mut self, change: &crate::forge::ChangeRef, tip: &str) -> Result<()> {
+        let admitted_base = crate::gate::ci_freshness::target_branch(change.id, &change.base);
         self.dispatch_check()?;
         // trace:BUG-2401 | ai:codex — fresh policy, rows and head under the
         // merge lease; no member-hold tolerance survives to the merge call.
@@ -4741,16 +4742,22 @@ impl TrainForge for LiveTrainForge<'_> {
         // every attempt under the landing captured now (promotion 23 review
         // F1); the live train's own path is `merge_verified`, whose context
         // also re-judges every car. trace:STORY-2903 trace:STORY-2905 | ai:claude
-        crate::gate::landing_merge::merge(
-            self.forge,
-            &self.main_worktree,
+        let entry = crate::gate::landing_merge::Entry::capture(&self.main_worktree);
+
+        let attempt = crate::gate::landing_merge::Attempt::new(
             crate::gate::landing_merge::Caller::Train,
-            &crate::gate::landing_merge::Entry::capture(&self.main_worktree),
+            &entry,
             change,
+            admitted_base,
             &[],
             &opts,
-            &mut crate::network_retry::StderrSink,
             &crate::pr_train::pr_head_pin_journals,
+        );
+        crate::gate::landing_merge::land(
+            self.forge,
+            &self.main_worktree,
+            &attempt,
+            &mut crate::network_retry::StderrSink,
         )
         .map(|_| ())
         .map_err(crate::gate::landing_merge::MergeError::into_anyhow)

@@ -1,5 +1,5 @@
 //! STORY-2903 S1c: one production merge boundary. No production code calls
-//! `Forge::merge_change` except `landing_merge::merge`, so a new merge path
+//! `Forge::merge_change` except `landing_merge::land`, so a new merge path
 //! cannot skip the landing checks.
 // trace:STORY-2903 | ai:claude
 
@@ -152,7 +152,7 @@ fn only_the_landing_boundary_calls_merge_change() {
     assert_eq!(callers.len(), 1, "{callers:?}");
     assert!(
         callers[0].starts_with("aida-cli-lib/src/gate/landing_merge.rs:"),
-        "every merge path goes through landing_merge::merge: {callers:?}"
+        "every merge path goes through landing_merge::land: {callers:?}"
     );
 }
 
@@ -281,6 +281,35 @@ fn opts() -> crate::forge::MergeOptions {
         squash_body: None,
         delete_branch: false,
         match_head: None,
+    }
+}
+
+// trace:TASK-HOME-2095.AC1 trace:TASK-3976 | ai:codex
+#[test]
+fn task_3976_retarget_refuses_every_caller() {
+    use super::{land, Attempt, Caller::*, Entry, MergeError};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    forge.metadata_base = "release".into();
+    let merges = forge.merges.insert(Default::default()).clone();
+    let mut attempt = Attempt {
+        caller: Ship,
+        entry: &Entry::capture(root),
+        change: &change(),
+        admitted_base: "main".into(),
+        spec_ids: &[],
+        opts: &opts(),
+        train_pins: &no_pins,
+    };
+    for caller in [Ship, Drain, Burndown, Release, Train] {
+        attempt.caller = caller;
+        let result = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink);
+        let Err(MergeError::Refused(crate::gate::ship::ShipRefusal::Review, why)) = result else {
+            panic!("{caller:?}: {result:?}");
+        };
+        assert!(why.contains("retargeted from main to release"), "{why}");
+        assert!(merges.lock().unwrap().is_empty(), "{caller:?}");
     }
 }
 

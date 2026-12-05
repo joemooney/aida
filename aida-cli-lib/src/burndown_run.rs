@@ -1461,16 +1461,21 @@ pub(crate) fn merge_wave_pr(
         match_head: wave_match_head, // trace:BUG-1918
     };
     // trace:STORY-2903 | ai:claude
-    match crate::gate::landing_merge::merge(
-        forge::forge_for(project_root).as_ref(),
-        project_root,
+
+    let attempt = crate::gate::landing_merge::Attempt::new(
         crate::gate::landing_merge::Caller::Burndown,
         landing_entry,
         &change_ref,
+        lease_target,
         std::slice::from_ref(&pr.spec),
         &opts,
-        &mut sink,
         &crate::pr_train::pr_head_pin_journals,
+    );
+    match crate::gate::landing_merge::land(
+        forge::forge_for(project_root).as_ref(),
+        project_root,
+        &attempt,
+        &mut sink,
     ) {
         Ok(_) => {
             println!(
