@@ -250,3 +250,10 @@
   note: 'manual condition older than 14 days; manual:integration: manual (waiting on integration to decide)'
   added_at: 2026-11-27T04:48:19.917062934Z
   for_role: human
+- user_id: role:human
+  requirement_id: 01a23168-44ae-7a61-8083-12de217a3b3e
+  position: 54000
+  added_by: aida:defer-resurface
+  note: 'operator hold retained; spec:TASK-3701=completed: met (TASK-3701 is completed)'
+  added_at: 2026-12-05T18:24:11.833558162Z
+  for_role: human
