@@ -12,10 +12,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T14:22:15.209050490Z
+modified_at: 2026-12-05T14:54:40.566494681Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
+- deferred-comment:finding-hash:0ac61bcb
+- deferred-comment:finding-hash:17e27117
+- deferred-comment:finding-hash:27f1508b
+- deferred-comment:finding-hash:8e584878
 - finding-hash:125ebcbd
 - from-review:BUG-2686
 relationships:
@@ -360,6 +364,58 @@ comments:
   created_at: 2026-12-05T14:22:15.209045995Z
   modified_at: 2026-12-05T14:22:15.209045995Z
   session_id: 01a2466327b9
+- id: 01a246b1-ee77-7212-abf0-720be9ac7a32
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:27f1508b
+
+    from-review:TASK-3701
+    Reviewed sha: 896b02dea0044e45e41d2614f3df4c3cd462b560
+
+    Deferred follow-up. The regression at lines 25–32 uses contains() to check the failed-append stderr diagnostic. It would pass if the writer printed the message twice, even though the brief calls for one line. Assert exactly one matching diagnostic.
+  created_at: 2026-12-05T14:53:15.767359128Z
+  modified_at: 2026-12-05T14:53:15.767359128Z
+  session_id: 01a246ad9e7a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a246b2-5e70-78f2-8723-6af371f93c29
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8e584878
+
+    from-review:TASK-3701
+    Reviewed sha: 896b02dea0044e45e41d2614f3df4c3cd462b560
+
+    Deferred follow-up per TASK-3701 comment 32. Define durable skip diagnostics for explicit store selection. The --file directory route leaves the event root unset and the AIDA_STORE override supplies no separate configured project root.
+  created_at: 2026-12-05T14:53:44.432061555Z
+  modified_at: 2026-12-05T14:53:44.432061555Z
+  session_id: 01a246ad9e7a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a246b2-cbda-7630-bbc5-6a478f745a15
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:17e27117
+
+    from-review:TASK-3701
+    Reviewed sha: 896b02dea0044e45e41d2614f3df4c3cd462b560
+
+    Deferred follow-up per TASK-3701 comment 32. Cover machine-readable list and search output through explicit and implicit sync with a refused event append.
+  created_at: 2026-12-05T14:54:12.442932944Z
+  modified_at: 2026-12-05T14:54:12.442932944Z
+  session_id: 01a246ad9e7a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a246b3-39b6-75a1-a56d-976089af747a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0ac61bcb
+
+    from-review:TASK-3701
+    Reviewed sha: 896b02dea0044e45e41d2614f3df4c3cd462b560
+
+    Deferred follow-up per TASK-3701 comments 9 and 32. Repeated skips can grow events.jsonl on checkouts that never drain. Bound retention or aggregate the diagnostic without relying on drain startup.
+  created_at: 2026-12-05T14:54:40.566490972Z
+  modified_at: 2026-12-05T14:54:40.566490972Z
+  session_id: 01a246ad9e7a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
