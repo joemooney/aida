@@ -1,0 +1,24 @@
+id: 01a24893-9a36-7fa1-83ec-74b2efbddb96
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-597
+agreed_id: BUG-2840
+title: aida pull can exit with the store worktree mid-rebase, leaving it detached and blocking every AIDA write
+description: 'Observed 2026-12-05 ~16:14-16:22 MST on the iMac primary: `aida pull` (PID 3972996, live binary) ran for ~10 min, then exited while .aida-store was in an interactive rebase onto e2f6f648b5b (7 of 21 picks done, the ''editing a commit'' stop, no conflicted files). Every later write (aida add/comment/edit) refused ''store worktree detached / rebase in progress'' until the product seat ran `git rebase --abort` by hand (backup ref refs/backup/aida-store-pre-abort-16xx). The local branch was 19 ahead / 4 behind with duplicated ''update TASK-…'' commits (the same commit picked repeatedly in the todo). AC1: pull never leaves a rebase in progress on exit (success, error, timeout or signal): it completes or aborts and restores the branch, via an RAII guard. AC2: a stale rebase-merge dir with no live owner is auto-recovered (abort + backup ref) by the next store command, with a logged notice, instead of refusing all writes. AC3: no duplicate picks of the same commit in the rebase todo. SLOW lane (store).'
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T23:39:22.550375970Z
+modified_at: 2026-12-05T23:39:22.550375970Z
+req_type: Bug
+tags:
+- machinery
+- store
+filed_at:
+  code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2a866b9906d
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
