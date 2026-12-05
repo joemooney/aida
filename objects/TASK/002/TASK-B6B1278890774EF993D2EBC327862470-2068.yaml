@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T18:44:49.680998695Z
+modified_at: 2026-12-05T19:23:08.869648864Z
 req_type: Task
 tags:
 - strict
@@ -350,6 +350,21 @@ comments:
   modified_at: 2026-12-05T18:30:38.223110695Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a247aa-01f0-7003-b658-7dd3f3c19ec6
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 718444ac8a09b3704ea091198ab221229eb0533f, including the merge-base diff and the pending native-seat changes for PR #5081.
+
+    AC1: [evidence: behavioral-test] The Round A fixture commits enabled landing policy and a hold for PR 41, then calls the production advisor train handler with forge candidates 41 and 42. The fixture checks that only 42 reaches member admission.
+    AC2: [evidence: behavioral-test] The same fixture asserts the production diagnostic names advisor-123 and the UTC hold timestamp, and checks that both candidates reach member admission after committing release. See aida-cli-lib/src/pr_train_promotion.rs:163 and aida-cli-lib/src/pr_train.rs:5958. The admission recorder stubs later member checks. F5 rollback assertions are intact. Round B findings and knob-off isolation remain deferred under the advisor ruling.
+
+    Probe findings and fixes. The fixture uses matching numerical PR IDs at discovery and in the store, double-quoted forge configuration, and the exact UTC diagnostic. It checks mixed held and eligible candidates in one pass. The older staged-release assertion still checks committed evidence. The recorder is test-only and thread-local in an isolated child. The delta changes no production authority path.
+
+    Validation. Cargo formatting, git diff --check, and make check-ci-fast passed. The initial targeted run timed out after 900 seconds and reported a stale target overlay. The targeted retry is compiling, and the gate-bypass mutation result is pending.
+  created_at: 2026-12-05T19:23:08.869648864Z
+  modified_at: 2026-12-05T19:23:08.869648864Z
+  session_id: 01a2478549a2
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
