@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 13c1d406658f1b15bd8cbb9d993b1a80409e8171
 
   tests/test_containment_conformance.py:1579: run_agy_fixture builds the expected log and sentinel paths from args.output, while run() resolves that path before calling attest_agy_files. A symlinked TMPDIR leaves the alias in the expected paths and makes the spy assertion fail on a correct call. Use args.output.resolve() as the fixture root for these expectations.
-status: Approved
+status: Completed
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-02T08:21:11.715710825Z
-modified_at: 2026-12-05T06:01:06.108421426Z
+modified_at: 2026-12-05T07:44:45.932478467Z
 req_type: Task
 tags:
 - carried-from:TASK-3985
@@ -44,6 +44,19 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24529-a148-7371-80ca-5eb0fdd30b72
+  author: aida-auto-bump
+  timestamp: 2026-12-05T07:44:45.896879233Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a24529-a16c-7ec1-b0ad-c6ef8fefef09
+  timestamp: 2026-12-05T07:44:45.932477026Z
+  agent: aida
+  commit_sha: 2f3b2f06058843e23af9cbf900b901434e91b1af
+  summary: Completed via merge 2f3b2f06
 execution_mode: drain
 filed_at:
   code_sha: 13c1d406658f1b15bd8cbb9d993b1a80409e8171
@@ -54,3 +67,7 @@ filed_at:
   vendor: claude
   session: 01a235d41801
   harness_version: 2.1.331 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-05T07:44:45.896873260Z
+  completion_sha: 2f3b2f06058843e23af9cbf900b901434e91b1af
