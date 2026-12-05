@@ -314,10 +314,8 @@ pub(crate) fn pending_message_check(
     );
     let store = crate::load_store_for_lookup(main);
     let commits = vec![("(pending)".to_string(), subject)];
-    let trailer_ids = trailer_ids_checked(&commits, |id| {
-        crate::trace::resolve_spec_in_store(store.as_ref(), id)
-    })
-    .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
+    let trailer_ids = trailer_ids_checked(&commits, |id| resolve_seat_trailer(store.as_ref(), id))
+        .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
     if let Some(explicit) = explicit_spec {
         explicit_spec_check(store.as_ref(), explicit, &trailer_ids)
             .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
@@ -1939,6 +1937,26 @@ where
     trailer_ids_checked(&commits, resolve)
 }
 
+// trace:BUG-2827 | ai:codex — resolve aliases the same way as merge completion.
+fn resolve_seat_trailer(
+    store: Option<&aida_core::RequirementsStore>,
+    id: &str,
+) -> crate::trace::SpecResolution {
+    use crate::trace::SpecResolution;
+    let Some(store) = store else {
+        return SpecResolution::Live;
+    };
+    // `ship` can dispatch without a positional spec or store initialization.
+    crate::spec_arg::ensure_alias_map();
+    match store.get_requirement_unambiguous(id) {
+        Ok(Some(req)) if req.status == aida_core::RequirementStatus::Rejected => {
+            SpecResolution::Rejected
+        }
+        Ok(Some(_)) => SpecResolution::Live,
+        Ok(None) | Err(_) => SpecResolution::Missing,
+    }
+}
+
 /// [`seat_trailer_check`]'s rules on `(sha, subject)` pairs: some subject
 /// names a spec, and every named ID resolves to a live spec.
 // trace:BUG-HOME-038 trace:BUG-2431 trace:TASK-2712 | ai:claude
@@ -2630,7 +2648,7 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<
     }
     let trailer_ids =
         seat_trailer_check(&staged.repo, &format!("{base_oid}..{quarantine}"), |id| {
-            crate::trace::resolve_spec_in_store(store.as_ref(), id)
+            resolve_seat_trailer(store.as_ref(), id)
         })?;
     if let Some(explicit) = opts.spec.as_deref() {
         explicit_spec_check(store.as_ref(), explicit, &trailer_ids)?;

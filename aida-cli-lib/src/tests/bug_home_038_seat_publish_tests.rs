@@ -1486,6 +1486,88 @@ fn bug_home_038_from_seat_trailer_check_runs_before_push() {
     .unwrap();
 }
 
+// trace:BUG-2827 | ai:codex
+#[test]
+fn bug_2827_from_seat_publishes_short_home_trailers() {
+    use aida_core::node_alias::{install_for_thread, NodeAliasBinding, NodeAliasMap};
+
+    let fx = fixture();
+    let node = "b6b1278890774ef993d2ebc327862470";
+    let _aliases = install_for_thread(NodeAliasMap {
+        bindings: vec![NodeAliasBinding {
+            label: "HOME".into(),
+            node: node.into(),
+            retired: false,
+        }],
+        ..Default::default()
+    });
+    let mut store = aida_core::RequirementsStore::new();
+    let mut task = title_spec("Seat change");
+    task.spec_id = Some(format!("TASK-{node}-2094"));
+    task.agreed_id = Some("TASK-77".into());
+    task.req_type = aida_core::RequirementType::Task;
+    let mut bug = title_spec("Integration change");
+    bug.spec_id = Some(format!("BUG-{node}-036"));
+    let mut rejected = title_spec("Rejected change");
+    rejected.spec_id = Some(format!("BUG-{node}-037"));
+    rejected.status = aida_core::RequirementStatus::Rejected;
+    store.requirements.extend([task, bug, rejected]);
+    aida_core::Storage::new(fx.main.join("requirements.yaml"))
+        .save(&store)
+        .unwrap();
+
+    let branch = "seat-short-trailers";
+    let subject = "fix: seat change (TASK-HOME-2094)";
+    let (clone, _) = seat_with_commit(&fx, "short", "c0ffee002827", branch, subject);
+    let mut options = opts(&clone, false, true);
+    options.spec = Some("TASK-77".into());
+    crate::ship_from_seat::pending_message_check(&fx.main, subject, options.spec.as_deref())
+        .unwrap();
+
+    git_ok(&clone, &["checkout", "-qb", "integration", "HEAD^"]);
+    git_ok(
+        &clone,
+        &[
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "fix: integration (BUG-HOME-36)",
+        ],
+    );
+    git_ok(&clone, &["checkout", "-q", branch]);
+    git_ok(
+        &clone,
+        &["merge", "-q", "--no-ff", "--no-edit", "integration"],
+    );
+
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| panic!("forge reached with --no-pr"),
+        after_open: &|_, _| {},
+    };
+    let published = git_ok(&clone, &["rev-parse", "HEAD"]);
+    let remote_ref = format!("refs/heads/{branch}");
+    crate::ship_from_seat::run_from(&fx.main, options, &deps).unwrap();
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+
+    for (id, reason) in [
+        ("BUG-HOME-37", "resolves to a rejected spec"),
+        ("BUG-HOME-404", "does not exist"),
+    ] {
+        let subject = format!("fix: invalid trailer ({id})");
+        git_ok(&clone, &["commit", "--allow-empty", "-qm", &subject]);
+        let mut options = opts(&clone, false, true);
+        options.spec = Some("TASK-77".into());
+        let err = crate::ship_from_seat::run_from(&fx.main, options, &deps)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(&format!("({id}) {reason}")), "{err}");
+        assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+        git_ok(&clone, &["reset", "--hard", &published]);
+    }
+}
+
 /// BUG-2431: a seat commit whose only spec reference is `(Refs SPEC-ID)` —
 /// a partial slice of a multi-PR spec — is published under the named spec,
 /// its PR titled with the `Refs` subject (which merge-time completion skips),
