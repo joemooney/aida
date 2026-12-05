@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-05T04:34:51.627953632Z
+modified_at: 2026-12-05T04:55:18.646603767Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -936,6 +936,24 @@ comments:
   modified_at: 2026-12-05T04:15:42.919950488Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2448e-7dcf-7421-9e12-ac99a17a744c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 37f61e8cc924a2a84093ad336729e046d6c11431 with the pending r4 diff. Reviewed both the branch's merge-base diff and the native seat's uncommitted changes.
+
+    AC1: [evidence: behavioral-test] PASS. The advanced-target verdict fixtures use a target OID absent from the checkout and verify FASTTRACK and retained patch identity. A real stalled Compare process exercises the 500 ms cap and the deadline reserve (forge.rs:7480, gate/ledger/tests.rs:3144). SSH and plain HTTPS exact-OID fetches both pass, including a helper selected by global includeIf gitdir (review_risk.rs:133, gate/ledger/tests.rs:3136 and :3152).
+
+    AC2: [evidence: behavioral-test] PASS. The stalled gh resolver fixture still records STRICT within the verdict budget (gate/ledger/tests.rs:3259).
+
+    Reviewed full-OID comparisons, NUL-delimited credential records, helper order and resets, and local and fetched graphs with multiple best bases. Mismatched Compare results and ambiguous merge bases still yield STRICT. Credential replay uses the admitted checkout, preserves the credential gate's embedded-token path, and leaves checkout evidence subject to the final fingerprint. Risk remains advisory.
+
+    The first Cargo run found a bug in the test transport's upload-pack invocation. The corrected fixture passed along with all other targeted tests. Final cargo test --profile agent -p aida-cli-lib --lib -- task_3874 passed 4 tests (j20261205T043843271-2-0). Cargo format check and make check-ci-fast passed (48 gates, j20261205T043717093-2-0). The r4 diff changes 118 lines. The shallow-checkout object-view and scratch byte-bound findings remain deferred under the ruling.
+  created_at: 2026-12-05T04:55:18.646603767Z
+  modified_at: 2026-12-05T04:55:18.646603767Z
+  session_id: 01a24479f5e9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
