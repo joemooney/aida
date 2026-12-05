@@ -47,12 +47,19 @@ impl Default for RetryConfig {
     }
 }
 
+thread_local! {
+    pub static SINGLE_ATTEMPT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 impl RetryConfig {
     /// Load `[orchestrator]` overrides from `.aida/config.toml`. Silently
     /// falls back to defaults when the file is missing or malformed — a
     /// broken config must not poison the retry path.
     pub fn load(project_root: &Path) -> Self {
         let mut cfg = Self::default();
+        if SINGLE_ATTEMPT.get() {
+            cfg.max_attempts = 1;
+            return cfg;
+        }
         let path = project_root.join(".aida").join("config.toml");
         let Ok(content) = std::fs::read_to_string(&path) else {
             return cfg;

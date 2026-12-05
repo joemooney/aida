@@ -7,10 +7,10 @@
         "--lib"
       ],
       "scope": "filter",
-      "filter": "task_4014_default_off_matches_pre_pr_launch",
-      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "filter": "bug2807_final_step",
+      "source": "aida-cli-lib/src/tests/bug2807_train_tests.rs",
       "tests": [
-        "task_4014_default_off_matches_pre_pr_launch"
+        "bug2807_final_step"
       ]
     },
     {
@@ -576,6 +576,18 @@
         "task3684_main_watch_labels_forge_calls",
         "task3684_seat_watcher_labels_forge_calls",
         "task3682_forge_call_tracks_launch_and_live_thread_scopes"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "tests": [
+        "task_4014_default_off_matches_pre_pr_launch"
       ]
     },
     {

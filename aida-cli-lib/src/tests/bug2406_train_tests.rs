@@ -55,6 +55,10 @@ if sys.argv[1:]==['--version']:
     print('gh fixture version 1'); sys.exit(0)
 r=pathlib.Path.cwd(); a=sys.argv[1:]; s=json.loads((r/'transport.json').read_text())
 def emit(v): print(json.dumps(v)); sys.exit(0)
+def fault(*modes):
+    if s.get('fault') in modes:
+        mode=s.pop('fault'); (r/'transport.json').write_text(json.dumps(s))
+        return mode
 def meta(n):
     # trace:STORY-2903 | ai:claude — r4: the grant is revoked during a
     # chosen metadata read of PR `revoke_on` (after `revoke_on_skip` reads).
@@ -79,6 +83,9 @@ if a[:2]==['pr','view']:
         if s['fail_labels_after']==0: sys.exit(1)
         s['fail_labels_after']-=1
         (r/'transport.json').write_text(json.dumps(s))
+    if a[2]=='77' and (mode:=fault('metadata','deadline')):
+        if mode=='deadline': __import__('time').sleep(30)
+        print('{'); sys.exit(0)
     v=meta(a[2])
     if '-q' in a or '--jq' in a:
         q=a[a.index('-q')+1] if '-q' in a else a[a.index('--jq')+1]
@@ -106,7 +113,7 @@ if a[:2]==['pr','edit'] and s.get('land_for_real'):
         if flag=='--add-label': v['labels'].extend(dict(name=label) for label in labels)
         if flag=='--remove-label': v['labels']=[l for l in v['labels'] if l['name'] not in labels]
     (r/'transport.json').write_text(json.dumps(s)); sys.exit(0)
-if a[:2]==['pr','comment'] and s.get('land_for_real'): sys.exit(0)
+if a[:2]==['pr','comment'] and s.get('land_for_real'): (r/'transport-calls').open('a').write(sys.stdin.read()+'\n'); sys.exit(0)
 if a[:2]==['pr','close'] and s.get('land_for_real'):
     meta(a[2])['state']='CLOSED'
     (r/'transport.json').write_text(json.dumps(s)); sys.exit(0)
@@ -115,10 +122,14 @@ if a[:2]==['pr','merge']:
     if s.get('retry'):
         s['retry']=False; s['prs']['11']['headRefOid']='f'*40
         (r/'transport.json').write_text(json.dumps(s)); print('error connecting to api.github.com',file=sys.stderr); sys.exit(1)
-    if s.get('land_for_real'):
+    if s.get('fault') in ('actions','missing-id'): raise RuntimeError('Actions fault was not exercised')
+    mode=fault('merge','landed','refused')
+    if mode=='refused': print('gh: HTTP 403',file=sys.stderr); sys.exit(1)
+    if s.get('land_for_real') and mode!='merge':
         v=meta(a[2]); subprocess.run(['git','push','origin',v['headRefOid']+':refs/heads/main'],check=True)
         v['state']='MERGED'
         (r/'transport.json').write_text(json.dumps(s))
+    if mode: print('gh: http 500',file=sys.stderr); sys.exit(1)
     sys.exit(0)
 if a[0]=='api':
     # All-open association examines unrelated riders too. Supply their real
@@ -131,7 +142,12 @@ if a[0]=='api':
             repo['p'+n]=dict(headRefOid=v['headRefOid'],commits=dict(totalCount=1,nodes=[dict(commit=dict(oid=v['headRefOid'],message=message))]))
         emit(dict(data=dict(repository=repo)))
     endpoint=next((x for x in a[1:] if x.startswith('repos/')),a[1])
-    if '/actions/runs?head_sha=' in endpoint: emit(dict(total_count=0, workflow_runs=[]))
+    if '/actions/runs?head_sha=' in endpoint:
+        proofs=(r/'transport-calls').read_text().count('pr checks 77 --required')
+        if proofs and fault('missing-id'): emit(dict(total_count=1, workflow_runs=[dict(head_sha=endpoint.split('head_sha=')[1].split('&')[0])]))
+        if (proofs==2 and fault('actions')) or (proofs and s.get('fault')=='persistent'):
+            print('unexpected end of JSON input' if proofs==2 else 'HTTP 503',file=sys.stderr); sys.exit(1)
+        emit(dict(total_count=0, workflow_runs=[]))
     if '/check-runs' in endpoint:
         # trace:STORY-2905 | ai:claude — a grant lapsing during the CI wait.
         if s.get('revoke_dir') and not s.get('revoke_on'):
@@ -1093,28 +1109,60 @@ fn bug_2474_train_refuses_newer_same_head_spec_refusal_after_pr_approval() {
     );
 }
 
-#[test]
-fn bug2406_retry_refresh_refuses_changed_source_without_second_transport() {
-    if crate::test_env::run_path_isolated_test() {
-        return;
-    }
+#[path = "bug2807_train_tests.rs"]
+mod bug2807;
+fn exercise_merge_fault(mode: &str) {
     let f = Fixture::new(true);
     let forge = GitHubForge::new(f.root());
     let mut live = f.live(&forge);
-    let (train, change) = f.opened(&mut live);
+    let opened = (mode != "persistent").then(|| f.opened(&mut live));
     let mut state: Value =
         serde_json::from_slice(&fs::read(f.root().join("transport.json")).unwrap()).unwrap();
-    state["retry"] = json!(true);
+    state["retry"] = json!(mode == "changed");
+    state["fault"] = json!(mode);
+    state["land_for_real"] = json!(mode != "changed");
+    state["ci"] = json!(if mode == "red" { "failure" } else { "success" });
     save(f.root(), &state);
+    if mode == "persistent" {
+        let dir = f.root().join("journal");
+        let _lock = journal::lock(&dir).unwrap();
+        let members = [11, 12].map(|pr| live.gate(pr).unwrap()).to_vec();
+        let mut rails = ForgeRails::new(&mut live, "bug2807".into()).with_journal(&dir);
+        TRAIN_TEST_MERGE_BUDGET.set(Some(std::time::Duration::from_secs(8)));
+        let outcome = drive(&mut rails, members).unwrap();
+        TRAIN_TEST_MERGE_BUDGET.set(None);
+        let (_, entry) = journal::peek(&dir).unwrap().pop().unwrap();
+        assert!(matches!(entry.step, journal::Step::Merge));
+        assert!(outcome.ejected.is_empty() && calls(f.root()).is_empty());
+        let log = fs::read_to_string(f.root().join("transport-calls")).unwrap();
+        assert!(log.contains("\nTrain paused:") && log.contains("resume from journal"));
+        assert!(log.matches("pr checks 77 --required").count() > 1);
+        let mut saved: Value =
+            serde_json::from_slice(&fs::read(f.root().join("transport.json")).unwrap()).unwrap();
+        assert_eq!(saved["prs"]["77"]["headRefOid"], entry.train.tip);
+        assert_eq!(saved["prs"]["77"]["state"], "OPEN");
+        saved["fault"] = Value::Null;
+        save(f.root(), &saved);
+        drop(rails);
+        let mut rails = ForgeRails::new(&mut live, "resume".into()).with_journal(&dir);
+        assert_eq!(rails.resume().unwrap().landed.len(), 2);
+        assert!(g(f.root(), &["ls-remote", "origin", "main"]).starts_with(&entry.train.tip));
+        return;
+    }
+    let (train, change) = opened.unwrap();
     let lease = live.lease(change.id).unwrap();
-    assert!(live
-        .merge_verified(&change, &train, lease.as_ref())
-        .is_err());
-    assert_eq!(
-        calls(f.root()).len(),
-        1,
-        "failed transport may not retry stale source authority"
-    );
+    let budget = std::time::Duration::from_secs(if mode == "deadline" { 5 } else { 60 });
+    let merge = || live.merge_verified(&change, &train, lease.as_ref());
+    let result = crate::forge_lookup::with_forge_lookup_deadline(budget, merge);
+    match mode {
+        "deadline" => assert!(result.unwrap_err().is::<TrainCiUnavailable>()),
+        "red" => assert!(result.unwrap_err().to_string().contains("not green")),
+        "changed" => assert!(result.is_err()),
+        "refused" => assert!(is_forge_merge_call_error(&result.unwrap_err())),
+        _ => result.unwrap(),
+    }
+    let merges = usize::from(!matches!(mode, "deadline" | "red")) + usize::from(mode == "merge");
+    assert_eq!(calls(f.root()).len(), merges, "{mode}");
 }
 
 fixture_case!(

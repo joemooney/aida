@@ -2170,9 +2170,8 @@ pub(crate) fn github_required_checks(root: &Path, change: &ChangeRef) -> Result<
     // An earlier successful checkpoint cannot cover this nested call.
     // trace:STORY-2401 | ai:codex
     crate::pr_train::before_train_forge_call("GitHub required checks")?;
-    let out = Command::new("gh")
-        .current_dir(root)
-        .args([
+    let out = GitHubForge::new(root)
+        .gh(&[
             "pr",
             "checks",
             &change.id.to_string(),
@@ -2180,7 +2179,7 @@ pub(crate) fn github_required_checks(root: &Path, change: &ChangeRef) -> Result<
             "--json",
             "name,bucket,workflow,link",
         ])
-        .output_retrying_etxtbsy()?;
+        .context("reading required checks")?;
     required_checks_from_output(
         out.status.success(),
         &String::from_utf8_lossy(&out.stdout),
@@ -2205,7 +2204,7 @@ pub(crate) fn required_checks_from_output(
             stderr
                 .to_ascii_lowercase()
                 .contains("no required checks reported"),
-            "train required-check read failed"
+            "train required-check read failed: {stderr}"
         );
         return Ok(Vec::new());
     }
@@ -2304,7 +2303,7 @@ impl GitHubForge {
                     }
                     context
                         .enforce(self, &self.project_root, c, opts)
-                        .map_err(std::io::Error::other)?;
+                        .map_err(|e| std::io::Error::other(e.context("final train proof")))?;
                 }
                 // The caller's per-attempt guard (the merge boundary's landing
                 // recheck), before every attempt. trace:STORY-2903 | ai:claude
@@ -2319,10 +2318,17 @@ impl GitHubForge {
                 let _phase = train
                     .as_ref()
                     .map(|_| crate::pr_train::timing::phase("forge merge call"));
-                cmd.output_retrying_etxtbsy()
+                crate::forge_lookup::deadline_output(cmd, Command::output_retrying_etxtbsy)
             },
         )
         .context("could not invoke `gh pr merge`")?;
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        if !out.status.success()
+            && train.is_some()
+            && crate::forge_observed::stderr_is_transient(&stderr)
+        {
+            return Err(crate::pr_train::TrainCiReadError(anyhow::anyhow!("{stderr}")).into());
+        }
         anyhow::ensure!(
             out.status.success(),
             "gh pr merge failed for #{}: {}",
@@ -6165,8 +6171,9 @@ fn commit_ci_api_read(
         .args(["api", "-X", "GET", endpoint])
         .current_dir(root)
         .stdin(std::process::Stdio::null());
+    let commit_ci_api_timeout = crate::forge_lookup::remaining_call_budget(COMMIT_CI_API_TIMEOUT)?;
     let out =
-        crate::command_output_with_timeout(command, COMMIT_CI_API_TIMEOUT).with_context(|| {
+        crate::command_output_with_timeout(command, commit_ci_api_timeout).with_context(|| {
             format!(
                 "`{} api {endpoint}` timed out or failed to spawn",
                 cli.display()
