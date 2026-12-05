@@ -15,8 +15,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T23:27:53.639677624Z
-modified_at: 2026-12-05T11:22:03.395246131Z
+modified_at: 2026-12-05T13:17:53.094375389Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:efe470e9
 comments:
 - id: 01a22a6f-8419-7e13-86cd-7eb6050911fc
   author: joe
@@ -580,6 +582,19 @@ comments:
   created_at: 2026-12-05T11:22:03.395242979Z
   modified_at: 2026-12-05T11:22:03.395242979Z
   session_id: 01a245d143ad
+- id: 01a2465a-9c46-72a2-af06-a26c03f3bb94
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:efe470e9
+
+    from-review:TASK-3978
+    Reviewed sha: 1c26a489ae34578bfbeb2f099b4b5972f6f43c5e
+
+    Test gap (follow-up): task_3978_mailbox_write_failure_preserves_no_work_exit (aida-cli-lib/src/lane_result.rs:703) never asserts that the mailbox send actually failed. It replaces .aida/mailbox with a file and checks that finish_attempt returns NoChangeWithReason, but it would pass just as well if the send succeeded or wrote elsewhere. Capture or assert the send error, e.g. by calling alert_no_work directly and expecting Err, or by asserting that no message landed in any inbox, so the failure path is proven. Lane-exit reporting code, not gate/sandbox/authority/seat/containment code.
+  created_at: 2026-12-05T13:17:53.094366684Z
+  modified_at: 2026-12-05T13:17:53.094366684Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22c0e-7a07-7c41-b155-f2398e06494d
   author: aida-session-start
