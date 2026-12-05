@@ -9,12 +9,12 @@ description: |
   - AC1: the release PR body stays under GitHub's 65,536-character limit. `gh pr create` failed with 'Body is too long' because the body was the full per-commit tag notes (139 KB). Use a bounded summary in the PR body that points at CHANGELOG.md and the tag notes, and keep the full notes only on the annotated tag.
   - AC2: the regenerated CHANGELOG passes the docs gate. Historical commit subjects quoting doc paths that have since moved or been removed made check-doc-paths fail (13 references). Either exempt CHANGELOG.md history from that check structurally, or have release prep add the counted exceptions, so the release PR doesn't go red on history.
   - Note (not a code change): the protect-release-tags ruleset rightly blocks agents from pushing v* tags. Document in the release skill/runbook that the tag step is always the operator's.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:27:48.364502883Z
-modified_at: 2026-12-05T22:36:21.084415786Z
+modified_at: 2026-12-05T22:53:52.275778911Z
 req_type: Bug
 comments:
 - id: 01a2483f-8c76-7fe2-b9d7-35544cc813e7
@@ -50,6 +50,12 @@ comments:
   modified_at: 2026-12-05T22:36:21.084415786Z
   session_id: 01a24837ad25
   harness_version: codex-cli 0.167.0
+- id: 01a24869-f113-78c0-ac49-7d3da143458e
+  author: aida-publication-done
+  content: Implementer push ad86c7248897 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-05T22:53:52.275778387Z
+  modified_at: 2026-12-05T22:53:52.275778387Z
+  session_id: 01a24837ad25
 history:
 - id: 01a2482e-5919-7dd2-852b-b11ec66d69a8
   author: joe
@@ -73,6 +79,14 @@ history:
   session_id: 01a24837ad25
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24869-f113-78c0-ac49-7d204c8a8c4b
+  author: aida-publication-done
+  timestamp: 2026-12-05T22:53:52.275776930Z
+  session_id: 01a24837ad25
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: dbe14599f883bf1118aac50af6a8cd79cdb79534
   branch: main
