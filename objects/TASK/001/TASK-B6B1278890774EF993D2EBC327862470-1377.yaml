@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:48:18.653463174Z
-modified_at: 2026-12-05T04:17:14.962787482Z
+modified_at: 2026-12-05T04:18:27.734256342Z
 req_type: Task
 tags:
 - gate
@@ -328,6 +328,18 @@ comments:
     Budget ≤40 changed lines. Gates: cargo test -p aida-cli --test contracts for the fork-refusal test, plus the targeted task_3886 lib tests; cargo fmt check; make check-ci-fast. Untested = FAIL: if a targeted run times out, do NOT publish; comment the evidence on TASK-3886.
   created_at: 2026-12-05T04:16:26.270335853Z
   modified_at: 2026-12-05T04:16:26.270335853Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2446c-c09a-7ad2-ad1e-a4e973031ac1
+  author: joe
+  content: |-
+    Advisor ruling: OPERATOR-DELEGATED DECISION (Joe → product seat, 2026-12-04 16:58 MST), dispatched by the advisor 2026-12-05 04:15Z: ONE narrow r5 on #5142 (keep the existing PR branch; head 672fd27a6f5). No r6: after this round, merge or defer.
+    Fix exactly the two r4 blocking findings:
+    (1) data-loss: the new by-number `gh pr view` metadata read FAILS OPEN. Make it fail CLOSED: if the lookup errors, times out, or returns missing/malformed metadata, ship must skip stack retarget/cleanup and branch deletion entirely (log why), never proceed with branch context. Add one test that feeds an erroring or malformed lookup and asserts that no branch deletion and no cleanup happen.
+    (2) the fork-refusal contract test asserts on stderr, but agent mode emits the error on stdout, which turns CI 'contracts' red. Assert on the agent-mode stdout (or on the combined output if the contract allows it). Do NOT weaken what is asserted.
+    Budget ≤40 changed lines. Gates: cargo test -p aida-cli --test contracts for the fork-refusal test, plus the targeted task_3886 lib tests; cargo fmt check; make check-ci-fast. Untested = FAIL: if a targeted run times out, do NOT publish; comment the evidence on TASK-3886.
+  created_at: 2026-12-05T04:18:27.610656725Z
+  modified_at: 2026-12-05T04:18:27.610656725Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
