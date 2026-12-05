@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2646",
+  "publishes": [
+    {
+      "at": "2026-12-05T20:40:22.983162422Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T10:13:54.395305573Z",
+      "spec": "BUG-2646",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "46 changes are open and the limit is 10; BUG-2646 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T14:36:51.380884448Z",
+      "spec": "BUG-2646",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "32 changes are open and the limit is 10; BUG-2646 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-05T20:40:22.705921708Z",
+      "spec": "BUG-2646",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2ce8f42c1b9103bb9162779588355fde89789514",
+        "pr": 5185,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
