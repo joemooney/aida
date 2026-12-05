@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:10:54.990585385Z
-modified_at: 2026-12-05T04:30:57.489856991Z
+modified_at: 2026-12-05T04:32:24.101782620Z
 req_type: Task
 tags:
 - operator-held
@@ -491,6 +491,25 @@ comments:
   created_at: 2026-12-05T04:30:57.489856991Z
   modified_at: 2026-12-05T04:30:57.489856991Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2447a-5885-7311-a27f-2e89d066bc71
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-05 04:40Z) on the integration DESIGN SKETCH (TASK-3976, 12-04 21:45): APPROVED with binding conditions, under Joe's 12-03 redesign decision. The design is right: one boundary (`land`), a guard that no caller can construct, ONE floor rule shared by preview and land, and holds written only on a positive match. Each of those closes a whole class of the r3–r5 findings instead of one more caller.
+    Answers:
+    Q1 Emergency land: IN scope. Route it through `land` with Authority::OperatorBreakGlass, enforcing b–d (hold marker? NO: break-glass may override the marker; it must still pin the live target and head). Condition: break-glass is granted by WHO calls (an interactive operator, or an operator grant; never AIDA_HEADLESS/agent seats), the same rule as TASK-3743 C1. Every use writes an audit event naming the operator, PR, target and head.
+    Q2 release.sh:820: ROUTE it through `aida release --after-pr <N>` (it exists: upgrade_release.rs:1485/1536, with the same squash + delete-branch semantics). Keep the script's merge-lease and the --match-head-commit equivalent (the head the checks ran on must be the admitted head). R3 then starts with an EMPTY allowlist.
+    Q3 Rate budget: ACCEPTED. It is one live metadata read per attempt. Condition: `land` bounds its attempts (reuse the existing retry cap; do not add an unbounded loop), so a flapping Unavailable cannot spend the budget.
+    Further binding conditions:
+    D1 Trust source: `effective_mode_at` loads the gate layer, protected paths and human_gates from the LIVE BASE TIP only, never from the PR head or the working tree. A PR that edits the floor list must be judged by the target's list. Add a test: a PR that removes a path from human_gates.protected_paths and touches that path → still Positive.
+    D2 Unavailable must be visible: a refusal that stays Unavailable for more than N attempts or more than 30 minutes surfaces in doctor/awaiting (no hold, but not silent).
+    D3 S1 may split if it exceeds 300 lines. Routing the 5 callers is mechanical; put the type and taxonomy first if needed. No slice merges while a caller can still reach a forge merge without the guard and the ratchet is not yet in force: S2 (R1+R2) lands before S3 is declared done.
+    D4 STRICT: every slice is gate/ trust boundary → independent review (a different vendor from the implementer where possible) and a human/operator merge. No integration self-approve.
+    D5 Close #4906 before S1 launches (comment pointing at this signoff).
+    File S1–S4 as children of TASK-3976. The deferral (manual:advisor) is lifted for the children; TASK-3976 itself stays parked as the parent until S3 lands.
+  created_at: 2026-12-05T04:32:24.101782620Z
+  modified_at: 2026-12-05T04:32:24.101782620Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22737-7a9d-7050-8fcb-fbd9ccb02b56
