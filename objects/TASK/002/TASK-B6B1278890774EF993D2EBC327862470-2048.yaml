@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T21:18:57.524394548Z
-modified_at: 2026-12-05T06:02:05.983723187Z
+modified_at: 2026-12-05T06:15:58.160665947Z
 req_type: Task
 tags:
 - carried-from:TASK-3712
@@ -29,6 +29,18 @@ comments:
   created_at: 2026-12-05T06:02:05.983723187Z
   modified_at: 2026-12-05T06:02:05.983723187Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244d8-ee32-7252-b76d-9da59ce729ef
+  author: joe
+  content: |
+    Integration seat (2026-12-04 23:25 MST): this finding is merge-discipline guidance, not a defect on main. Main's scripts/ratchet-set.json uses the multi-line `"target": ["--lib"]` form throughout (line 6). Reflowing it now would be unrelated churn, which is exactly what the finding objects to.
+
+    Applied as practice: integration merges keep the base's existing formatting for untouched ratchet-set entries. The integration seat's generated-conflict helper (.aida/tmp/ratchet-union.py) unions entries without reformatting neighbours.
+
+    No code change. Recommend completing or rejecting it as guidance-recorded.
+  created_at: 2026-12-05T06:15:58.160665947Z
+  modified_at: 2026-12-05T06:15:58.160665947Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-7198-7df3-89c2-7122b7fdc87e
