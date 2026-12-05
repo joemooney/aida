@@ -996,6 +996,9 @@ watch_host = "policy" # trace:TASK-3903 | ai:codex
 [keys.trusted.notify]
 command = "command"
 
+[keys.trusted.repair]
+mandate_dead_sweep = "policy" # trace:TASK-3895 | ai:codex
+
 [keys.trusted.pr_rebase]
 smoke_check = "command" # accepted alternate section spelling
 

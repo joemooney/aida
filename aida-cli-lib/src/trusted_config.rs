@@ -97,6 +97,14 @@ pub fn read_trusted_config_toml(project_root: &Path) -> Option<String> {
     read_config_at_sha(project_root, &sha)
 }
 
+/// Read authority-bearing config only from the pinned origin default ref.
+// trace:TASK-3895 | ai:codex
+pub(crate) fn read_origin_default_config(project_root: &Path) -> Option<String> {
+    let reference = origin_head_ref(project_root)?;
+    let sha = exact_commit(project_root, &reference)?;
+    read_config_at_sha(project_root, &sha)
+}
+
 /// Read the default-branch config using only local git refs. This is for
 /// display-only probes on hot paths where asking `gh` for the default branch
 /// on every review would add a network call. It preserves the trusted-config

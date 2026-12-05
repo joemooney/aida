@@ -11,6 +11,20 @@ use std::{
     time::{Duration, Instant},
 };
 
+// trace:TASK-3895 | ai:codex
+pub(crate) fn dead_sweep_mandate(main: &Path) -> Result<crate::gate::mandate::Mandate> {
+    use crate::gate::{dispatch_authority::check_serve_grant, mandate, mandate::Scope::Dispatch};
+    let mandate::MandateState::Active(active) = mandate::current_state() else {
+        anyhow::bail!("repair sweep requires an active mandate");
+    };
+    let grant = check_serve_grant(main, chrono::Utc::now())?;
+    anyhow::ensure!(
+        active.principal.trim() == grant.principal.trim() && active.covers(Dispatch),
+        "repair sweep requires a matching advisor grant and dispatch scope"
+    );
+    Ok(active)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct RepairKey {
     pub repository: PathBuf,
@@ -446,6 +460,7 @@ impl RepairGuard {
     pub(crate) fn release_dead_reservations(
         main: &Path,
         probe: &mut dyn DeadReservationProbe,
+        mandate_id: Option<&str>,
     ) -> Result<Vec<String>> {
         let snapshot = Self::read(main, &main.join(".aida/repair-journal.json"))?;
         let mut lines = Vec::new();
@@ -459,6 +474,10 @@ impl RepairGuard {
             let keep = |why: String| {
                 format!("kept {id}: {why}; release it with --id {id} --attest '<reason>'")
             };
+            if mandate_id.is_some() && entry.spawn == SpawnOutcome::Unknown {
+                lines.push(keep("spawn outcome is unknown".into()));
+                continue;
+            }
             let state = match probe.pr_state(main, pr) {
                 Some(state @ (ChangeState::Closed | ChangeState::Merged)) => state,
                 Some(ChangeState::Open) => {
@@ -500,6 +519,10 @@ impl RepairGuard {
                     }
                 }
             };
+            use crate::gate::{mandate::mandate_dir, relay_parent::authority_lock};
+            let _authority = mandate_id
+                .map(|_| authority_lock(&mandate_dir()?))
+                .transpose()?;
             // Forge reads and salvage ran unlocked; re-prove under the lock.
             let mut guard = Self::lock(main)?;
             let unchanged = guard.journal.reservation(&id).ok() == Some(entry)
@@ -513,7 +536,15 @@ impl RepairGuard {
             let held = guard.entry_mut(&entry.key)?;
             held.validation = None;
             held.spawn = SpawnOutcome::ProvenDead;
-            let audit = format!("PR #{pr} {state}, lane dead (lease {lease}), {salvage}");
+            let mut audit = format!("PR #{pr} {state}, lane dead (lease {lease}), {salvage}");
+            if let Some(id) = mandate_id {
+                let mandate = dead_sweep_mandate(main)?;
+                anyhow::ensure!(
+                    mandate.id == id && mandate.is_active_at(chrono::Utc::now()),
+                    "repair sweep mandate changed or expired"
+                );
+                audit.push_str(&format!("; mandate {id}"));
+            }
             guard.journal.releases.push(ReservationRelease {
                 merge: Some(merge),
                 id: id.clone(),
@@ -1330,6 +1361,75 @@ mod tests {
             .clone()
     }
 
+    // trace:TASK-3895 | ai:codex
+    #[test]
+    fn task_3895_mandate_sweep_uses_protected_config_and_audits_eligible_reservations() {
+        use crate::doctor_cmd::authorize_repair_heal as authorize;
+        use crate::gate::{mandate, review_freshness, seat_authority as seat};
+        use crate::test_env::{EnvVarsGuard, HERMETIC_TEST_USER};
+        use ChangeState::{Closed, Open};
+        let repo = tempfile::tempdir().unwrap();
+        let main = repo.path();
+        let git = |args: &[&str]| review_freshness::git(main, args).unwrap();
+        git(&["init", "-qb", "main"]);
+        let mut env = EnvVarsGuard::set(&[
+            ("AIDA_HOME", main.to_str().unwrap()),
+            ("USER", HERMETIC_TEST_USER),
+            ("AIDA_USER", HERMETIC_TEST_USER),
+            ("AIDA_AGENT_NAME", "task-3895-test"),
+        ]);
+        let grant = seat::test_support::mint_grant_for(main, HERMETIC_TEST_USER, "advisor", &[]);
+        env.set_key(seat::GRANT_ENV, &grant);
+        let authorize = |bare| authorize(main, bare, seat::require_direct_human());
+        let config = "store_path = \".aida-store\"\n[repair]\nmandate_dead_sweep = true\n";
+        std::fs::write(main.join(".aida/config.toml"), config).unwrap();
+        git(&["add", "-f", ".aida/config.toml"]);
+        crate::test_git::commit_fixture(main);
+        let tracking = "refs/remotes/origin/main";
+        git(&["symbolic-ref", "refs/remotes/origin/HEAD", tracking]);
+        let dir = mandate::mandate_dir().unwrap();
+        let active = mandate::start_with_scopes(
+            &dir,
+            &|| Ok(()),
+            HERMETIC_TEST_USER,
+            chrono::Duration::hours(1),
+            None,
+            false,
+            false,
+            [mandate::Scope::Dispatch].into(),
+            chrono::Utc::now(),
+        )
+        .unwrap();
+        assert!(authorize(true)
+            .unwrap_err()
+            .to_string()
+            .contains("requires a human operator"));
+        git(&["update-ref", tracking, "HEAD"]);
+        assert!(authorize(false).is_err());
+        env.set_key(seat::GRANT_ENV, "missing-grant");
+        assert!(authorize(true).is_err());
+        env.set_key(seat::GRANT_ENV, &grant);
+        let id = authorize(true).unwrap().unwrap();
+        assert_eq!(id, active.id);
+        let gone = reserve_pr(main, 1);
+        let open = reserve_pr(main, 2);
+        let mut probe = FakeProbe {
+            states: [(1, Some(Closed)), (2, Some(Open))].into(),
+            failing_tree: None,
+            salvaged: vec![],
+        };
+        RepairGuard::release_dead_reservations(main, &mut probe, Some(&id)).unwrap();
+        assert_eq!(spawn_of(main, &gone), SpawnOutcome::ProvenDead);
+        assert_eq!(spawn_of(main, &open), SpawnOutcome::Started);
+        let releases = RepairGuard::lock(main).unwrap().journal.releases;
+        assert!(releases[0].reason.ends_with(&format!("; mandate {id}")));
+        mandate::stop(&dir, &|| Ok(()), HERMETIC_TEST_USER, chrono::Utc::now()).unwrap();
+        assert!(authorize(true).is_err());
+        probe.states.insert(2, Some(Closed));
+        let stopped = RepairGuard::release_dead_reservations(main, &mut probe, Some(&id));
+        assert!(stopped.is_err() && spawn_of(main, &open) == SpawnOutcome::Started);
+    }
+
     // AC1 + AC2: CLOSED and MERGED PRs with dead lanes release without an
     // attestation, a present tree only after its salvage, each with an audit
     // record. A failed salvage keeps the reservation.
@@ -1353,7 +1453,7 @@ mod tests {
             failing_tree: Some(unsalvageable.tree_path.clone()),
             salvaged: vec![],
         };
-        let lines = RepairGuard::release_dead_reservations(main, &mut probe).unwrap();
+        let lines = RepairGuard::release_dead_reservations(main, &mut probe, None).unwrap();
         let (gone_id, present_id) = (reservation_id(&gone), reservation_id(&present));
         assert_eq!(lines.len(), 3, "{lines:?}");
         assert_eq!(
@@ -1396,7 +1496,7 @@ mod tests {
         assert_eq!(releases[1].0, &present_id);
         assert!(releases[1].1.contains(&salvage.display().to_string()));
         // A second pass leaves released entries alone.
-        let again = RepairGuard::release_dead_reservations(main, &mut probe).unwrap();
+        let again = RepairGuard::release_dead_reservations(main, &mut probe, None).unwrap();
         assert_eq!(again.len(), 1, "{again:?}");
         assert!(again[0].starts_with("kept "));
     }
@@ -1432,7 +1532,7 @@ mod tests {
             failing_tree: None,
             salvaged: vec![],
         };
-        let lines = RepairGuard::release_dead_reservations(main, &mut probe).unwrap();
+        let lines = RepairGuard::release_dead_reservations(main, &mut probe, None).unwrap();
         assert_eq!(lines.len(), 3, "{lines:?}");
         assert!(lines[0].contains("PR #4 is OPEN"), "{}", lines[0]);
         assert!(lines[1].contains("PR #5 state is unknown"), "{}", lines[1]);
@@ -1515,7 +1615,8 @@ mod tests {
             reads.insert(pr, read);
         }
         let lines =
-            RepairGuard::release_dead_reservations(main, &mut ObservedProbe { reads }).unwrap();
+            RepairGuard::release_dead_reservations(main, &mut ObservedProbe { reads }, None)
+                .unwrap();
         assert_eq!(lines.len(), 4, "{lines:?}");
         assert!(lines[0].starts_with("released "), "{}", lines[0]);
         assert_eq!(spawn_of(main, &released), SpawnOutcome::ProvenDead);
