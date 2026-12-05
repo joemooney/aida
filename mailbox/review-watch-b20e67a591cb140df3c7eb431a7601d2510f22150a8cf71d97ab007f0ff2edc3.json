@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-b20e67a591cb140df3c7eb431a7601d2510f22150a8cf71d97ab007f0ff2edc3",
+  "thread_id": "review-watch-b20e67a591cb140df3c7eb431a7601d2510f22150a8cf71d97ab007f0ff2edc3",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1796471921908,
+  "body": "PR-4803 at ab5ccc0bde253ce489cd6e0d7c3e9a3e4d0ff6ec: the review by claude-advisor-125 (claude advisor seat) recorded `request-changes` with 4 finding(s), round 2 of 4. The findings are in `.aida/gate-ledger/PR-4803.jsonl`. Address them and push a new head; the watcher starts its review when it sees the head.",
+  "subject": "PR-4803: review requested changes (round 2 of 4)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
