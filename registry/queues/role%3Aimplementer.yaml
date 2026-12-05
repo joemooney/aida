@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a1e7c6-125f-73c3-beb2-1217a4e4d0a9
+  position: -1873000
+  added_by: role:implementer
+  note: '#5181 CR at e12f1891e6d: two sibling shapes'
+  added_at: 2026-12-05T15:54:22.447044766Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
   position: -1872000
   added_by: role:implementer
