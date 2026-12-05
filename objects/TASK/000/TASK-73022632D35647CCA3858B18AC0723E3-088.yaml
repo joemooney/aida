@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-05T22:42:14.306363174Z
+modified_at: 2026-12-05T22:42:53.499633870Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5a772fdf
@@ -101,6 +101,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #5200 at 24d55f463b2f00486b9bea0ccb3f9f0990c7b31c. TASK-3668 is completing. The generated worksheet had no acceptance section, so the acceptance rows use the three clauses of the advisor ruling on TASK-3668. The 64-addition, 15-deletion merge-base diff and affected call paths were reviewed. The merge base is 61556433ad199ba0eeaafcc64118e01ae8622ff7. Pinned default main is 2a866b9906d5207d2c3cc9a455565c6d79e8c2bb and the PR’s integration base is a2bfcb1d1bf1fbd1cbfcf0ce67e2c9dc02a82fd7 (749 commits ahead of the head). The two changed files at both pinned tips have identical blobs to the merge base. The findings do not depend on any intervening base changes.. No triage reason was given.'
   created_at: 2026-12-05T22:42:14.306358425Z
   modified_at: 2026-12-05T22:42:14.306358425Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2485f-e31f-71d1-a986-e27ef600853e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3668):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 24d55f463b2f
+    Recorded: 2026-12-05T22:21:17.024048936+00:00
+    Findings:
+    1. TASK-3668 AC1 says “SYMLINK changes count as REVIEWED.” A committed range containing only a normal retarget, such as link.rs from old.rs to new.rs, exits 0 under --run-review but reports 100% of zero files, with reviewed_count=0 and total_reviewable=0. review_prepare.rs:421–453 only changes the reason on the excluded row and disables the empty-scope guard. review_engine.rs:1356–1404 never counts that row. A mixed range also omits the link from both counts. Count a successfully inspected retarget as one reviewed file in coverage, with its endpoints as evidence. Merge base and pinned main classified this input as uncovered. The PR introduces an affirmative pass with no reviewed row.
+    2. TASK-3668 AC1 says “Still surface the old→new target in the report.” For a committed link.rs retarget, --html omits both endpoints and the link row. review_prepare.rs:428–445 stores the only endpoint evidence in excluded_files, while review_report.rs:1113–1126 renders neither that list nor a reviewed-link section. The standalone SARIF path at review_prepare.rs:897–948 likewise has no endpoint evidence and changes from an uncovered-file notification to an empty successful-looking run. JSON, Markdown and terminal cards do show the pair. Expose the inspected path and both targets in the supported reports that currently drop the evidence.
+    3. Workspace coverage silently drops symlinks whose targets were never inspected. review_engine.rs:218–224 accepts every symlink kind except Scanned, while review_prepare.rs:421–445 reads endpoints only when both committed endpoints exist, and workspace mode returns neither at review_prepare.rs:1322–1323. Retarget a tracked link or add an untracked link, change a regular file, then verify a workspace coverage ledger with only the regular file marked reviewed. The reviewed head passes and has no NOT REVIEWED row for the link. Pinned main and the merge base retain the link as uncovered and return exit 6. Keep these inputs uncovered until the tool can supply actual target evidence. Full-file scans already retain the refusal.
+    4. The new coverage decision at review_prepare.rs:421–453 and 774–780 has no checked-in CLI regression exercising a real link-only run. The changed CLI test at review_prepare.rs:6373–6423 stops at entry collection and the core test at review_engine.rs:3596–3647 uses synthetic entries. Both tests would miss a reverted empty-scope override, missing endpoint rendering, or a workspace verification pass with uninspected links. Add CLI coverage that asserts the real retarget’s exit, report and coverage counts, and checks that a real gitlink bump still exits 6 with both object IDs and that a workspace link without endpoint evidence remains uncovered. The PR adds these decision paths beyond the pinned base. The implementer’s one-off runs provide evidence for basic committed cases.
+    5. A decorated gitlink row in a real committed submodule-bump report disagrees with the public classifier. review_prepare.rs:443–447 overwrites non_regular:gitlink with prose beginning “submodule pointer”, so ExcludedFile::is_unreviewed at review_engine.rs:218–224 now returns false for that row. The immediate CLI gate still returns 6 because the row was put in unreviewed_files before enrichment. Pinned main kept the label and method consistent. Preserve a stable classification when attaching range text or change the accessor and add a check on the enriched row.
+    6. The new trace at review_engine.rs:217 points to BUG-2832, which resolves to lane launcher process-group isolation. This code implements TASK-3668. Use the TASK-3668 trace or its canonical ID at the changed coverage and endpoint seams so AIDA attributes the implementation to the reviewed spec.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T22:42:53.343207917Z
+  modified_at: 2026-12-05T22:42:53.343207917Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
