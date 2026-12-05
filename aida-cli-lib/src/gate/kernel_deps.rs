@@ -907,19 +907,28 @@ pub(crate) mod review_blocking {
     /// all-block default.
     // trace:STORY-2913 | ai:claude
     pub(crate) fn effective(root: &Path) -> Effective {
+        effective_with_config(root).0
+    }
+
+    // trace:TASK-4014 | ai:codex
+    // Prompt guidance must use the same config snapshot as the blocking classes.
+    pub(crate) fn effective_with_config(root: &Path) -> (Effective, Option<String>) {
         let all_block = |source| Effective {
             policy: Policy::AllBlock,
             source,
         };
         let Some(sha) = crate::trusted_config::local_trusted_default_branch_sha(root) else {
-            return all_block(Source::NoDefaultBranch);
+            return (all_block(Source::NoDefaultBranch), None);
         };
         match crate::trusted_config::read_config_at_sha(root, &sha) {
-            Some(text) => from_config_text(&text),
-            None => match crate::trusted_config::config_present_at_sha(root, &sha) {
-                Some(false) => all_block(Source::Unset),
-                _ => all_block(Source::Unavailable),
-            },
+            Some(text) => (from_config_text(&text), Some(text)),
+            None => {
+                let source = match crate::trusted_config::config_present_at_sha(root, &sha) {
+                    Some(false) => Source::Unset,
+                    _ => Source::Unavailable,
+                };
+                (all_block(source), None)
+            }
         }
     }
 
@@ -1035,6 +1044,17 @@ pub(crate) mod review_blocking {
     /// linked follow-ups). `Result` is kept for callers; it never fails.
     pub(crate) fn enabled(root: &Path) -> Result<bool> {
         Ok(matches!(effective(root).policy, Policy::Tiers(_)))
+    }
+
+    // trace:TASK-4029 | ai:codex
+    pub(crate) fn findings_delivery(root: &Path) -> (bool, bool) {
+        let config = crate::trusted_config::read_trusted_config_toml_local(root)
+            .and_then(|text| toml::from_str::<toml::Value>(&text).ok());
+        let get = |key| config.as_ref()?.get("review")?.get(key);
+        (
+            get("blocking_tiers").is_some_and(|value| parse_value(value).is_ok()),
+            get("deferred_findings").and_then(toml::Value::as_str) == Some("comment"),
+        )
     }
 
     /// Use the existing structured finding format, retaining the finding evidence.

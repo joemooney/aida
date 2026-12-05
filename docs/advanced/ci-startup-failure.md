@@ -67,6 +67,26 @@ may span several passes. If a review observation reports a different head,
 the monitor discards that scan and takes a fresh inventory on a later pass.
 Truncated inventories prevent delivery of a count. PRs may have other blockers.
 
+<!-- trace:BUG-2816 | ai:codex -->
+When a `pull_request_target` run ends in `startup_failure` with zero jobs, first
+check the repository's Actions event policy in **Settings → Actions → Policies**.
+GitHub's `pull_request_target` default policy, enforced starting 2026-12-02,
+blocks this event in public repositories unless an Actions event policy covers
+the affected workflow and allows the event. A policy for an unrelated workflow
+does not lift the default block.
+
+This repository uses Actions policy 20363, “merge-hold-gate: allow
+pull_request_target (owner only)”. It is scoped to
+`.github/workflows/merge-hold-gate.yml` and the `pull_request_target` event, and
+allows only the repository owner. GitHub checks the actor who triggers each new
+run. Runs triggered by anyone other than the repository owner end in
+`startup_failure`, including when a bot or collaborator opens a PR. A later body
+edit or label change by the repository owner starts a normal gate run on the
+same PR. Add an actor to policy 20363 only if that actor's own events must run
+the gate. The gate uses `pull_request_target` because it runs the trusted
+base-branch workflow (TASK-3009). Switching to `pull_request` would let a PR edit
+its own gate.
+
 1. Open the **run URL**, not only the PR checks summary. Read the run page's
    annotations and actual startup error. `gh run view <run-id>` and
    `gh api repos/{owner}/{repo}/actions/runs/<run-id>/jobs` help distinguish
@@ -76,10 +96,12 @@ Truncated inventories prevent delivery of a count. PRs may have other blockers.
    and approval policies. Also check organization policy, runner availability,
    billing/usage limits and GitHub's status page. Inspect only; changes require
    the operator's deliberate decision.
-3. For `merge-hold-gate`, editing the PR body triggers a new evaluation through
-   the `pull_request_target: edited` event. The operator can make a harmless body edit,
-   then follow the new run. Re-running a failed run may also expose the real
-   error. Do not repeatedly change code to repair an external startup incident.
+3. Once the Actions event policy is in place, have the **repository owner**
+   make a harmless PR body edit. This triggers a new `merge-hold-gate` run
+   through the `pull_request_target: edited` event. The owner should inspect
+   the new run before considering any policy change. Re-running a failed run
+   may also expose the real error. Do not repeatedly change code to repair an
+   external startup incident.
 4. While the gate is down, the auto-train worker can stay in its **600-second
    refusal loop** waiting for the required check. This does not establish a
    code failure or justify bypassing the gate. Inspect train status and the

@@ -223,7 +223,7 @@ fn wanted_among(
             Err(crate::pr_train::MemberGateError::Refused(_)) => {
                 refused.0.insert(change.id, (change.head.clone(), now));
             }
-            Ok(()) | Err(crate::pr_train::MemberGateError::Unavailable(_)) => return Ok(true),
+            Ok(()) | Err(_) => return Ok(true),
         }
     }
     Ok(false)
