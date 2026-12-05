@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:28:23.237404248Z
-modified_at: 2026-12-05T22:30:25.812522307Z
+modified_at: 2026-12-05T23:15:50.739762779Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -54,6 +54,22 @@ comments:
   modified_at: 2026-12-05T22:40:48.163806114Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2487e-0fcf-7d30-bce9-23ffc13ec5bc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 714e4e7196a9e93ca4a116993dfb91e600566039. Reviewed the three committed files in `git diff origin/main...HEAD`, the native changes in `git diff HEAD` and all untracked additions (none).
+
+    - AC1: [evidence: behavioral-test] `bug_2834_build_drops_closed_and_already_applied_members` and `bug_2834_member_merging_during_push_never_opens_a_train_pr` exercise the live train build and forge-create boundary. They cover a squash-equivalent diff on a base with unrelated changes, a closed member, and a rider that merges after eligibility during the train branch push. The original composition never calls forge create, the race-created branch is pruned, and the surviving rider can be rebuilt. See `aida-cli-lib/src/pr_train.rs:4549`, `:4651` and `aida-cli-lib/src/gate/ledger/mod.rs:649`.
+    - AC2: [evidence: behavioral-test] `bug_2834_train_rebuilds_then_retires_after_riders_merge`, `pr_train_journal_live_recover_reopens_ambiguity_and_pin_mismatches`, and `bug_2834_next_pass_retires_unjournaled_train_with_all_riders_merged` exercise next-pass discovery, confirmed closure with a reason, and removal of the reservation or branch. The unjournaled fixture checks empty, truncated and mismatched member evidence, unknown and closed-unmerged rider states, and a live merge lease. See `aida-cli-lib/src/pr_train_journal.rs:795` and `aida-cli-lib/src/pr_train.rs:4255`, `:4384`, `:4455`, and `:6824`.
+
+    The adversarial pass checked typed forge states and PR routing, the shared body parser against commit trailers (including abbreviated mixed-case OIDs), empty and multiple riders, and the receipt-loss and moved-ref boundaries. It caught a window between branch push and forge create, fixed by a callback after duplicate discovery, and insufficient authority from mutable train body text, fixed by binding it to the pinned commit chain and checking the same-repository origin branch. Malformed or ambiguous evidence retains the train. Existing entry authority and the journal run lock cover closure and reservation release. Dispatch keeps its requested member scope and rechecks its context before a close. A live or unconfirmed train lease defers cleanup. A merge can still race the forge call after the final read, so the next pass also handles the resulting stale train.
+
+    Validation for native diff SHA-256 97601acbcafa36a096ab9ecdc2cbe70390365ded95be47c22e42b90fe823bc9e. Lane job j20261205T230525208-2-0 ran six targeted tests with zero failures. Lane job j20261205T230537057-3-0 passed all 48 fast gates. The independent Git fixture verified the squash-equivalent tree, pinned trailer and parent chain. Both diff whitespace checks passed. Exact-head hosted CI follows host publication.
+  created_at: 2026-12-05T23:15:50.739762779Z
+  modified_at: 2026-12-05T23:15:50.739762779Z
+  session_id: 01a24852e4c6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247c0-382d-7bb2-8bd5-7be50e585936
   author: joe
