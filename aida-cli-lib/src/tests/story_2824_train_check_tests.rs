@@ -513,6 +513,7 @@ fn task_3792_train_check_bounds_discovery_and_member_subprocesses() {
         return;
     }
     use crate::pr_train::check::{collect_report, CheckOptions};
+    use aida_core::exec_context::Environment as Env;
     use std::time::{Duration, Instant};
 
     let root = repo();
@@ -590,6 +591,7 @@ case "$*" in
     case "$(cat stall)" in
       trains|known-open) exec sleep 20 ;;
       shared) sleep 0.65 ;;
+      rider) echo '[{"number":50,"headRefName":"train/fixture","body":"aida-train-members: 41@aaaaaaa"}]'; exit ;;
     esac
     echo '[]'
     ;;
@@ -617,7 +619,9 @@ esac
         .replace("@S@", &r.display().to_string())
         .replace("@G@", crate::bounded_process::test_hooks::SCOPED_DEADLINE_SPAWN_ENV),
     );
-    let _path = crate::test_env::EnvVarGuard::prepend_path(r);
+    let path = format!("{}:{}", r.display(), Env::capture().var("PATH").unwrap());
+    let _env =
+        crate::test_env::EnvVarsGuard::set(&[("PATH", &path), ("AIDA_TRAIN_CHECK_TIMINGS", "1")]);
     let unmarked = std::cell::RefCell::new(Vec::<String>::new());
     let run = |stall: &str, all_open, timeout| {
         std::fs::write(r.join("stall"), stall).unwrap();
@@ -734,6 +738,9 @@ esac
         "confirm"
     );
     assert!(stopped("confirm"), "confirmation fetch still running");
+    // trace:BUG-2813 | ai:codex
+    let (_, rows) = run("rider", false, Duration::from_secs(1)).unwrap();
+    assert_eq!(rows[0].gate, Some("riding-train"));
     let unmarked = unmarked.into_inner();
     assert!(
         unmarked.is_empty(),

@@ -329,7 +329,12 @@ pub(crate) fn pr_train_check_handler(opts: &CheckOptions<'_>) -> Result<()> {
 }
 
 fn expired() -> bool {
-    crate::forge_lookup::forge_lookup_deadline().is_some_and(|deadline| Instant::now() >= deadline)
+    expired_at(Instant::now())
+}
+
+// trace:BUG-2813 | ai:codex
+fn expired_at(finished: Instant) -> bool {
+    crate::forge_lookup::forge_lookup_deadline().is_some_and(|deadline| finished >= deadline)
 }
 
 // trace:TASK-3792 | ai:codex
@@ -426,13 +431,14 @@ fn advance_discovery(
     phase: &std::cell::Cell<&'static str>,
     started: &std::cell::Cell<Option<Instant>>,
     next: Option<&'static str>,
+    finished: Instant,
     log: impl FnOnce(&str, Duration),
 ) -> Result<()> {
     if let Some(started) = started.take() {
-        log(phase.get(), started.elapsed());
+        log(phase.get(), finished - started);
     }
     if let Some(next) = next {
-        anyhow::ensure!(!expired(), "{} timed out", phase.get());
+        anyhow::ensure!(!expired_at(finished), "{} timed out", phase.get());
         phase.set(next);
         started.set(Some(Instant::now()));
     }
@@ -444,13 +450,32 @@ fn expired_discovery_transition_records_the_default_branch_once() {
     let phase = std::cell::Cell::new("remote default branch");
     let started = std::cell::Cell::new(Some(Instant::now()));
     let mut records = Vec::new();
-    let mut advance =
-        |next| advance_discovery(&phase, &started, next, |n, _| records.push(n.to_owned()));
+    let mut log = |n: &str, _| records.push(n.to_owned());
+    let mut advance = |next| advance_discovery(&phase, &started, next, Instant::now(), &mut log);
     crate::forge_lookup::with_forge_lookup_deadline_at(started.get(), || {
         assert!(advance(Some("live train discovery")).is_err());
         advance(None).unwrap();
     });
     assert_eq!(records, ["remote default branch"]);
+}
+
+// trace:BUG-2813 | ai:codex
+#[test]
+fn discovery_step_excludes_slow_timing_sink() {
+    let phase = std::cell::Cell::new("remote default branch");
+    let finished = Instant::now();
+    let step_time = Duration::from_millis(2);
+    let started = std::cell::Cell::new(Some(finished - step_time));
+    let slow_sink = |name: &str, elapsed| {
+        std::thread::sleep(Duration::from_millis(10));
+        assert!(expired());
+        assert_eq!((name, elapsed), ("remote default branch", step_time));
+    };
+    crate::forge_lookup::with_forge_lookup_deadline_at(Some(finished + step_time), || {
+        let next = Some("live train discovery");
+        advance_discovery(&phase, &started, next, finished, slow_sink).unwrap();
+    });
+    assert_eq!(phase.get(), "live train discovery");
 }
 
 fn collect_before_deadline(
@@ -470,7 +495,7 @@ fn collect_before_deadline(
             records.borrow_mut().push((name.to_owned(), elapsed));
         }
     };
-    let enter = |name| advance_discovery(&phase, &started, Some(name), log);
+    let enter = |name| advance_discovery(&phase, &started, Some(name), Instant::now(), log);
     let mut base = None;
     let mut probes = std::collections::BTreeMap::new();
     let mut candidates = (!opts.all_open).then(|| opts.prs.to_vec());
@@ -509,7 +534,7 @@ fn collect_before_deadline(
         let ids = candidates
             .as_deref()
             .context("open PR discovery is incomplete")?;
-        advance_discovery(&phase, &started, None, log)?;
+        advance_discovery(&phase, &started, None, Instant::now(), log)?;
         let mut rows = check_all(ids, expired, |pr| {
             last_pr = Some(pr);
             phase.set("train ownership");
@@ -518,7 +543,9 @@ fn collect_before_deadline(
             let rider = ownership_rider_refusal(main_worktree, pr, true, forge.as_ref())
                 .map(|own| own.or_else(|| train_rider_refusal(pr, &open_trains, &leased_trains)))
                 .map_err(|e| format!("its train ownership could not be read ({e:#})"));
-            log("train ownership", start.elapsed());
+            // trace:BUG-2813 | ai:codex
+            let ownership_finished = Instant::now();
+            let rider_finished = (!matches!(rider, Ok(None))).then_some(ownership_finished);
             let mut checks = LiveChecks {
                 project_root,
                 main_worktree,
@@ -531,7 +558,8 @@ fn collect_before_deadline(
                 released_member: None,
             };
             let row = check_one(&mut checks, &base, pr, rider);
-            let (gate, timed_out) = finish_check_gate(Instant::now());
+            let (gate, timed_out) = finish_check_gate(rider_finished.unwrap_or_else(Instant::now));
+            log("train ownership", ownership_finished - start);
             if let Some(gate) = gate {
                 phase.set(gate_token(gate));
             }
@@ -555,10 +583,11 @@ fn collect_before_deadline(
         }
         Ok(rows)
     })();
+    let finished = Instant::now();
+    let discovery_expired = result.is_err() && expired_at(finished);
     if result.is_err() {
-        advance_discovery(&phase, &started, None, log)?;
+        advance_discovery(&phase, &started, None, finished, log)?;
     }
-    let discovery_expired = result.is_err() && expired();
     for (name, elapsed) in records.into_inner() {
         eprintln!("train check: {name} {}ms", elapsed.as_millis());
     }
