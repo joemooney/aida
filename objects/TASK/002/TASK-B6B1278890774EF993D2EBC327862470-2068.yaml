@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: behind a per-project setting (default OFF = today's behaviour), a PROMOTION HOLD recorded in the store (`aida pr train hold <PR>` / `aida pr train release <PR>`, role-gated to advisor/integration) makes the auto-train skip that PR while the hold is set.
   - AC2: `aida pr train --check <PR>` and the auto-train log say WHY a held PR was deferred (held, by whom, since when). Tests: hold set → the auto-train skips it and admits another eligible PR; released → it trains; knob off → unchanged.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T16:28:34.849244392Z
+modified_at: 2026-12-05T17:17:59.042060391Z
 req_type: Task
 tags:
 - strict
@@ -454,6 +454,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a24736-6d82-7c30-8b8e-892c76484abb
+  author: aida-session-start
+  timestamp: 2026-12-05T17:17:59.042056362Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 9ce49341eeb1a44f2b4efa80d25a322813c34b1c
