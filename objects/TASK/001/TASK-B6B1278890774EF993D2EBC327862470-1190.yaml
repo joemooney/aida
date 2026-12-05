@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-21T00:31:04.702364545Z
-modified_at: 2026-12-04T22:36:40.848416656Z
+modified_at: 2026-12-04T23:59:14.614587504Z
 req_type: Task
 tags:
 - carried-from:BUG-2703
@@ -512,6 +512,13 @@ comments:
   created_at: 2026-12-04T22:34:45.484356185Z
   modified_at: 2026-12-04T22:34:45.484356185Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a2437f-d8ad-7e30-85b7-e14b4fb23d63
+  author: joe
+  content: 'OPERATOR DECISION (Joe delegated to the product seat, 12-04 16:58 MST: ''do whatever you recommend''): Close #5139. Four rounds of timing work traded sensitivity against flakiness. Keep the tests already on main. If the bug2703 flakes recur, run those tests in a serial CI shard rather than rewriting them. No more lanes on this spec.'
+  created_at: 2026-12-04T23:59:14.614587504Z
+  modified_at: 2026-12-04T23:59:14.614587504Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a1fcf0-ccab-7c51-aaa4-eaba556471cb
