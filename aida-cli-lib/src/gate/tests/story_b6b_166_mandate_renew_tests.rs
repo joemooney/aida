@@ -425,6 +425,11 @@ fn expiry_due_job_is_human_action_for_advisor_and_operator_only() {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-342.ac425dbf | ai:claude
 #[test]
 fn expiry_mail_retries_failed_delivery_and_deduplicates_each_expiry() {
+    // Recipient resolution must not inherit a sibling session environment.
+    // trace:BUG-2623 TASK-4015 | ai:codex
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("mandates");
     let root = tmp.path().join("project");

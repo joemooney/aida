@@ -8,7 +8,7 @@ fn mailbox_person_alert_reaches_unseated_operator() {
     let store = root.join(".aida-store");
     std::fs::create_dir_all(store.join("registry")).unwrap();
     let names: Vec<_> = (122..=129).map(|len| "x".repeat(len)).collect();
-    let mut roster = "[members]\njoe = [\"operator\"]\n".to_owned();
+    let mut roster = "[members]\njoe = [\"operator\"]\n\"person:joe\" = []\n".to_owned();
     for name in &names {
         roster.push_str(&format!("{name} = []\n"));
     }
@@ -23,6 +23,8 @@ fn mailbox_person_alert_reaches_unseated_operator() {
     let send =
         |to: &str, body: &str| handle_mailbox_command(&send_to(to, body, None, false), &store);
     let read = || mailbox_store::read_local_messages(root).unwrap();
+    mailbox_store::set_watermark(root, "person_joe", chrono::Utc::now().timestamp_millis())
+        .unwrap();
     send(" PERSON:Joe ", "You were mentioned on TASK-4015").unwrap();
     let mut alert = read().pop().unwrap();
     alert.timestamp -= 2 * 86_400_000;
@@ -57,6 +59,13 @@ fn mailbox_person_alert_reaches_unseated_operator() {
     mailbox_store::record_seen(root, "joe", &[&alert.id]).unwrap();
     archive_mailbox_older_than(root, &store, None, "1m").unwrap();
     assert!(read().iter().any(|m| m.id == alert.id && m.archived));
+    for (i, spelling) in ["person:joe", "PERSON:Joe"].into_iter().enumerate() {
+        let mut legacy = alert.clone();
+        legacy.id = format!("legacy-literal-inbox-{i}");
+        legacy.to = Recipient::Agent(spelling.into());
+        mailbox_store::write_message(root, &legacy).unwrap();
+    }
+    assert_eq!(read_channel(&facts).unread, 1);
     drop(env);
     for name in &names[..7] {
         send(&format!("person:{name}"), "boundary").unwrap();

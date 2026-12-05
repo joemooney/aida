@@ -130,9 +130,8 @@ impl Attempt {
         let queue_for_role = to.starts_with("seat:");
         // Keep the explicit person address through recipient resolution and
         // give personal alerts a sender distinct from the launching operator.
-        let from = to
-            .starts_with("person:")
-            .then(|| "[aida lane launcher]".to_owned());
+        let from = aida_core::mailbox_identity::person_alias(&to)
+            .map(|_| "[aida lane launcher]".to_owned());
         crate::mailbox_cmd::handle_mailbox_command(
             &crate::cli::MailboxCommand::Send {
                 to: Some(to),
@@ -150,7 +149,7 @@ impl Attempt {
                 allow_second_person: true,
                 queue_for_role,
             },
-            crate::mailbox_cmd::MailboxTarget(&main.join(".aida-store"), true),
+            &main.join(".aida-store"),
         )
         .with_context(recovery)
     }
