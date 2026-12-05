@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
 
   aida-cli-lib/src/pr_train_check.rs:553 and aida-cli-lib/src/pr_train_regen.rs:255 — the newly reachable E2 fallback runs `ls-tree`, `cat-file`, and scratch-index Git commands through `host_git`'s direct `Command::output()`, outside the scoped `--check --timeout` runner. A slow ledger blob/index read can stall past the report deadline. If the fallback later returns a timeout-related error, `stack_eligible` labels it a completed ejection (`Evidence::Read`). Use the scoped runner for these Git calls and report a car interrupted during stacking as `not-checked`; cover expiry inside a ledger fallback.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-05T10:58:48.138334911Z
+modified_at: 2026-12-05T11:00:46.602277348Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -343,6 +343,13 @@ comments:
   modified_at: 2026-12-05T10:57:52.847364273Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a245dd-158a-77b1-9d58-c901f0c574bb
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3724 (completing), round 1 — the train acceptance criteria pass on source and recorded implementer test evidence. Request changes for one ADR-76 test gap on the new carry-over refusal variant.. Triage reason: #5032 test-only round'
+  created_at: 2026-12-05T11:00:46.602275421Z
+  modified_at: 2026-12-05T11:00:46.602275421Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
@@ -515,6 +522,15 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a245dd-158a-77b1-9d58-c8f6df2dbb87
+  author: joe
+  timestamp: 2026-12-05T11:00:46.602267100Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
@@ -524,23 +540,3 @@ filed_at:
   aida_build_sha: 855db7bd928
   vendor: claude
   session: 01a22aa3cc10
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    TASK-3724 (completing), round 1 — the train acceptance criteria pass on source and recorded implementer test evidence. Request changes for one ADR-76 test gap on the new carry-over refusal variant.
-
-    Reviewed all eight files in landed tree 72dbc833590af8a4bc0e1dd321dde626ae5063f7 against pinned main and merge base 7b04ed9fccd9520a88d5c713fefc46d48ad3374b. The landed tree matches the tree of original PR head d34ce3362fd73c814aace3dd69f4450ea722ccc9, and the supplied diff matches that comparison byte for byte. The worksheet has no formal Acceptance or Verify section. The criteria below come from the completing requirement description and its recorded briefs.
-
-    - E2 ledger tree, blob and scratch-index Git calls share the report deadline — verified by the existing scoped runner in pr_train_regen.rs and the stalled cat-file fixture in `cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows`; the pinned base already uses that runner and this change preserves its typed result.
-    - A timeout during E2 eligibility, ledger work or patch verification reports inconclusive evidence — verified by the typed propagation in kernel_deps.rs, review_carryover.rs, pr_train.rs and pr_train_regen.rs, and recorded implementer passes of `cargo test -p aida-cli-lib task3724_patch_diff_preserves_timeout` and `cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows`. The latter recognizes the configured diff invocation, stalls the child with the final clock check held false and checks the JSON not-checked token. The implementer recorded a negative control that yielded Read when the wrapper reached the configured diff without the propagation fix.
-    - Preserve the completed stack prefix and mark the interrupted car and remaining dependent candidates inconclusive — verified by the timeout latch in pr_train_check.rs and the three-car fixture asserting two not-checked rows and no clock checks for the skipped third car.
-    - Successful scoped row merges retain their prior result — verified by the successful two-car case in the same fixture and the unchanged tree construction, membership and patch equality checks.
-
-    The new GitTimedOut branch in the shared carry-over gate has an ADR-76 test gap. The prior Git variant had a non-persistence check. The new variant can lose its equivalent protection without failing the new fixtures or the existing ledger test. The finding identifies the missed assertion and the fixture that can cover it.
-
-    Exact-head fast gates passed and FULL CI was still running with no observed failures at review time. Source and existing evidence only. No local Cargo, build or test commands were run.
-  recovery_hint: address the review findings, move TASK-3724 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-04T13:46:22.589658263Z
