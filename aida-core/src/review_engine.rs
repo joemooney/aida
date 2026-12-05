@@ -274,6 +274,16 @@ pub struct ProjectReviewRulesConfig {
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
     pub follow_up_pass: Option<bool>,
+    /// Optional Pass-0 host-brokered lookup toggle from trusted `.aida/review-rules.toml`
+    /// (defaults to `true`; set `false` to skip the extra low-effort lookup call).
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub pass0_lookup: Option<bool>,
+    /// Maximum number of batches allowed to run Pass-0 lookup per review (clamped to `1..=8`,
+    /// default `4`), read only from the trusted base.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub max_pass0_batches: Option<usize>,
     /// Optional secondary finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto`)
     /// for multi-vendor dual-finder discovery, read only from the trusted base.
     // trace:STORY-3120 | ai:antigravity
@@ -283,6 +293,10 @@ pub struct ProjectReviewRulesConfig {
     // trace:STORY-3120 | ai:antigravity
     #[serde(default)]
     pub second_finder_effort: Option<String>,
+    // Interpret this table only at the author handoff.
+    // trace:TASK-HOME-2100 | ai:codex
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pre_pr_review: Option<toml::Value>,
 }
 
 /// A single path-scoped rule entry in `.aida/review-rules.toml`.
@@ -749,7 +763,7 @@ impl CompiledGlob {
         Ok(Self(Regex::new(&alternatives.join("|"))?))
     }
 
-    fn matches(&self, candidate: &str) -> bool {
+    pub fn matches(&self, candidate: &str) -> bool {
         self.0
             .is_match(&candidate.replace('\\', "/").to_ascii_lowercase())
     }

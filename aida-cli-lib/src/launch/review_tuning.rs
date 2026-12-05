@@ -318,12 +318,26 @@ pub(crate) fn trusted_review_base(
     base: &str,
     head: Option<&str>,
 ) -> Result<TrustedBase> {
+    trusted_review_base_for(root, base, head, false)
+}
+
+// The advisory handoff can review a policy edit using the committed base rules.
+// trace:TASK-HOME-2100 | ai:codex
+pub(crate) fn trusted_review_base_for(
+    root: &Path,
+    base: &str,
+    head: Option<&str>,
+    advisory_handoff: bool,
+) -> Result<TrustedBase> {
     let revs = std::iter::once(base).chain(head);
     for rev in revs.clone() {
         ensure!(!rev.starts_with('-'), "invalid revision {rev:?}");
     }
     let mut diff = vec!["diff", "--name-only", "--no-renames", "--no-ext-diff"];
-    diff.extend(revs.chain(["--", RULES_PATH]).chain(SEAT_PATHS));
+    diff.extend(revs.chain(["--"]).chain(SEAT_PATHS));
+    if !advisory_handoff {
+        diff.push(RULES_PATH);
+    }
     let changed = git(root, &diff)?;
     ensure!(
         changed.is_empty(),
