@@ -11,12 +11,12 @@ description: |
 
   ## Acceptance
   - AC1: each listed finding is fixed with a test, or explicitly closed with evidence that it no longer applies.
-status: NeedsAttention
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-05T12:01:23.765430996Z
+modified_at: 2026-12-05T13:22:29.785337149Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -585,6 +585,19 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2465e-d4f5-7c72-aa7d-a1740fbcc236
+  author: aida-auto-bump
+  timestamp: 2026-12-05T13:22:29.749481588Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a2465e-d519-74b3-9961-85c030309cc8
+  timestamp: 2026-12-05T13:22:29.785335966Z
+  agent: aida
+  commit_sha: d2b76de582e8978364193150491edbc6f5285f1f
+  summary: Completed via merge d2b76de5
 filed_at:
   code_sha: 33a7b137a89cf1fb813b2e7313cfe1de28da7594
   branch: main
@@ -592,6 +605,10 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 2d346c27496
   vendor: claude
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-05T13:22:29.749475576Z
+  completion_sha: d2b76de582e8978364193150491edbc6f5285f1f
 attention_reason:
   category: blocked-dependency
   detail: 'PR #5094 round 4, finding 1 (session reap and hygiene help) is fixed in the native worktree. The mandatory broad test command exited 101: seven regen fixtures cannot write /var/tmp, and the dead-reviewer reap fixture cannot verify an unreadable mail-writer process. The focused run passed 33 tests, the fast gate passed 48 checks, and formatting and ratchets passed. Host-side validation of the broad command is required before publication. Preserve the uncommitted help and snapshot edits on merge ee449ab8d5.'
