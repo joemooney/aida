@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: after a review launcher prints its completion banner, it releases the store write lock and exits within a bounded time (≤60 s). Any post-verdict step that can block (forge calls, store push or pull) runs with a deadline and never holds the store write lock across a network call. Covered by a test that injects a hanging post-verdict forge call and asserts the lock is released and the process exits.
   - AC2: a store-write-lock timeout names the holder's operation, not "operation unknown". The holder records its operation label in the lock's sidecar on acquisition.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-05T23:24:27.202037752Z
+modified_at: 2026-12-05T23:30:15.508352377Z
 req_type: Bug
 comments:
 - id: 01a24867-9fa8-7f73-b670-6ca0c0c0acac
@@ -76,6 +76,13 @@ comments:
   modified_at: 2026-12-05T23:24:27.202037752Z
   session_id: 01a2485e8f6b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2488b-4154-7050-afa9-4bfc5a76b536
+  author: aida-publication-done
+  content: Implementer push a50e761c4214 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-05T23:30:15.508350270Z
+  modified_at: 2026-12-05T23:30:15.508350270Z
+  session_id: 01a2485e8f6b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
   author: joe
@@ -108,6 +115,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2488b-4154-7050-afa9-4be861be7809
+  author: aida-publication-done
+  timestamp: 2026-12-05T23:30:15.508347717Z
+  session_id: 01a2485e8f6b
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
