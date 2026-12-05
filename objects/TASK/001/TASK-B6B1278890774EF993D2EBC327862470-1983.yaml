@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-01T22:50:50.667807100Z
+modified_at: 2026-12-05T02:18:01.935175223Z
 req_type: Task
 relationships:
 - rel_type:
@@ -496,6 +496,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a243ff-a2a4-73e2-963f-51c1a22ab2ec
+  author: joe
+  timestamp: 2026-12-05T02:19:16.516791353Z
+  session_id: 01a243fb5e29
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
@@ -506,6 +511,12 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'Finding 5 confirmed. Published r4 commit 9fcc58f4ad32 changed 227 lines against the 120-line cap. The current merge-base diff at d1c9dc9c0b0 is 340 lines against 280. The staged timestamp and single-trip two-rotation test are already present, but findings 1–4 remain open: later trips can be lost, old writers or store reconciliation can drop pending mail, an orphan sidecar can retain the previous holder, and same-timestamp trips can be skipped. The binding final-round ruling sends this blocker and size miss to Joe. Findings 6–7 remain deferred.'
+  lean: 'Authorize a new scope for durable multi-trip staging and holder-safe publication before resuming PR #5055.'
+  raised_by: implementer
+  raised_at: 2026-12-05T02:18:01.935175223Z
 failure_reason:
   phase: reviewer
   phase_index: 3
