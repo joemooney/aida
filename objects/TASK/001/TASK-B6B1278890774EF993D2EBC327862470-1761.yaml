@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-05T14:26:35.033679934Z
+modified_at: 2026-12-05T15:15:34.304132893Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -432,6 +432,21 @@ comments:
   modified_at: 2026-12-05T13:56:59.647821559Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a246c6-d5a3-7223-8bd2-8a2723e45176
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 93eb2d0ca7157ce73f431688041198a89c9ebfb4. Reviewed the merge-base diff and the working-tree resolution against both merge parents. The host-staged main parent is b13e3ed0d47b4b522a7bc9f15764a84ec71434c9. The only seat edit is aida-cli-lib/src/pr_train_check.rs, blob 96e11afb10ef804b2878ee836488012bc5dd212b.
+
+    Repair behavior [evidence: behavioral-test]. The tuple match at pr_train_check.rs:576–606 preserves #5163's dry ledger probe and unknown-policy classification. Its first arm preserves the typed timeout, marks remaining cars NotChecked, and retains chained error formatting for completed ejections. The stacking fixtures at pr_train_check.rs:941 and :987 exercise ordinary conflicts with unreadable policy, policy-dependent fallback, and Git timeouts with later cars skipped. The carry-over ledger fixture at gate/tests/task_1960_carryover_tests.rs:475 verifies timeout refusals stay out of the ledger.
+
+    Probe findings. The gate and reason strings agree with their render assertions. The repair adds no parser or ref syntax, and Git errors remain typed through classification. The no-eligible, single-car and multi-car paths preserve their existing routing. The FIFO config, real Git stalls and clock callback fixtures retain their assertions. Only an ordinary or authorized ledger car can advance the tip. Timeout and unknown policy evidence cannot grant eligibility, and the fallback probe discards its car. No additional actionable defect found in the repair.
+
+    Validation. Launcher job j20261205T144409927-2-0 ran 71 tests successfully, including 5 stacking, 20 train-check and 46 carry-over tests. The first build reached its 900-second limit on a stale overlay before any tests executed. The retry completed with a longer deadline and the launcher still reported an overlay-stale warning. Launcher job j20261205T142842881-3334459-0 passed 48 FAST gates. cargo fmt --all -- --check and git diff --check passed. The host's exact-tree compile check and independent review remain pending publication.
+  created_at: 2026-12-05T15:15:34.304132893Z
+  modified_at: 2026-12-05T15:15:34.304132893Z
+  session_id: 01a246989658
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
