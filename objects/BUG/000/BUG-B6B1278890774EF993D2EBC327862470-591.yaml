@@ -8,10 +8,27 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:28:23.237404248Z
-modified_at: 2026-12-05T20:43:43.975427603Z
+modified_at: 2026-12-05T21:06:57.666536784Z
 req_type: Bug
 tags:
 - memory-to-substrate
+comments:
+- id: 01a24808-10e2-7d63-bfec-173e2ca8ec89
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2ce8f42c1b9103bb9162779588355fde89789514. The origin/main merge-base diff was empty. Reviewed the native HEAD diff, SHA-256 1b10213b7f1e1cf7812a7fbe733590e260c0f3b7d5de5f117347fb439385bcfc, and checked for untracked additions. HEAD and origin/integration had identical tracked trees.
+
+    - AC1 [evidence: behavioral-test] The forge-fake regression at aida-cli-lib/src/tests/story_1690_train_tests.rs:7555 models a merge after build and verifies that the open is skipped and a rebuild requested. The checks at aida-cli-lib/src/pr_train.rs:4157 and :4308 read live state and compare the Git merge result with the base tree. A separate Git fixture confirmed that a cherry-picked rider leaves the base tree unchanged while an outstanding rider changes it.
+    - AC2 [evidence: behavioral-test] The same test verifies that a subsequent pass with zero candidates retires the journaled PR with a reason and clears the reservation. Recovery at aida-cli-lib/src/pr_train_journal.rs:806 checks merged members before exact candidate filtering, then uses the existing train identity and confirmed retirement path.
+    - Deep pass checked typed forge state and object ID consistency, zero and multiple wave entries, skipped CI slots, ambiguous forge reads, and journal identity. Unavailable member state cannot trigger retirement. The existing retirement path validates train head, base, and branch, confirms closure before ownership release, and compare-deletes only the pinned branch. The fake-open regression proves refusal before publication. Fixed an intermediate syntax error and reran both gates.
+    - PR body remainder for partial publication: extend AC2 to discover and safely retire an all-merged open train when its journal is absent or the create receipt did not record the PR number. This slice retires trains with a recorded PR number.
+
+    Validation on the reviewed diff: targeted Cargo regression passed, 1 passed and 0 failed. Cargo fmt check exited 0. The ratchet manifest matched 343 tests. make check-ci-fast exited 0 with 48 gates passed.
+  created_at: 2026-12-05T21:06:57.666536784Z
+  modified_at: 2026-12-05T21:06:57.666536784Z
+  session_id: 01a247f20eea
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247c0-382d-7bb2-8bd5-7be50e585936
   author: joe
