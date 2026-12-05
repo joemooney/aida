@@ -1,0 +1,32 @@
+id: 01a2483f-7561-7fb0-9651-4558f804c7d8
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-626
+title: 'Review PR-5203: [AI:codex] feat(ship): publish ordered patch series (TASK-4280)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2481f`) for branch `task-home-2099-patch-series-publish`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5203>
+  - Branch: `task-home-2099-patch-series-publish` → `main`
+
+  ## Covers
+
+  - TASK-4280
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5203` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T22:07:28.097306945Z
+modified_at: 2026-12-05T22:07:28.097306945Z
+req_type: Story
+filed_at:
+  code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2ce8f42c1b
+  session: 01a2481f30b7
