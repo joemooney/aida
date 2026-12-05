@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: with an injected forge reader that times out once and then succeeds, admission proceeds, and the log notes one retry. With one that times out twice, admission refuses with "forge lookup timed out (retried once)".
   - AC2: a non-transient forge error (auth failure / not found) is not retried. Tests use the existing forge test seam, with no network.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:38:37.714343511Z
-modified_at: 2026-12-05T07:45:23.129017441Z
+modified_at: 2026-12-05T08:00:07.908187458Z
 req_type: Bug
 comments:
 - id: 01a2452a-f94c-7402-b45b-9232d33c2abf
@@ -35,6 +35,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24537-b2e4-7570-baac-04d7455b4ce0
+  author: aida-session-start
+  timestamp: 2026-12-05T08:00:07.908184951Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
