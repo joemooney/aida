@@ -5,3 +5,9 @@ last_by:
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   vendor: claude
 result: done
+due_since: 2026-12-05T22:18:07.573130598Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-05T22:01:34.025087797Z
+  job: landing-health-guard
+  error: 'exit 124: timed out: doctor check landing-health --fail-on-findings did not complete within 120s (killed)'

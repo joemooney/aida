@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Stalled-review findings are the conveyor PRs (#5186 #5194 #5199 #5200 #5156 #5198 #5193); reviewers dispatched 14:25-14:55 MST.'
+due_since: 2026-12-05T22:18:07.573130598Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-05T22:01:34.025087797Z
+  job: stalled-reviews
+  error: 'exit 1: '
