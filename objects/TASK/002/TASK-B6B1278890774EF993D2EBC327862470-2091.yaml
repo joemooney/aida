@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:10:34.626033126Z
-modified_at: 2026-12-05T06:43:38.010983394Z
+modified_at: 2026-12-05T07:01:55.162402913Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -76,6 +76,22 @@ comments:
   modified_at: 2026-12-05T06:42:54.898863001Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24502-67c3-7323-805f-1591d806d8c2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: a672b4b98f7da6b63150ddca837d57678a65d53f and the pending one-line fix for PR #5152. Reviewed the merge-base diff, the pending diff, and untracked status.
+
+    AC1: [evidence: behavioral-test] PASS. The matching-head foreign reviewer fixture exercises both skip paths and checks the PR key and SHA. It also dispatches for a different head. The phase-three fixture dispatches for the caller-owned marker. See aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:163 and :203.
+    AC2: [evidence: behavioral-test] PASS. The reaped-holder fixture allows dispatch. See aida-cli-lib/src/tests/task_1993_review_watch_tests.rs:218.
+
+    Deep pass covered shared head normalization, marker field parsing and duplicate checks, empty head and missing identity handling, and the subprocess test's exact name and exit assertion. Both watch admission paths use the same marker check, and the refusal fixture at line 231 covers missing identity and invalid UTF-8. The one-line fix uses the shared exact-test executable resolver and adds no authority path. Existing assertions are intact.
+
+    Lane results: resolve_aida_exe_ratchet exit 0 (1 passed, 2400-second timeout); reviewer_marker_admission exit 0 (4 passed); cargo fmt --all -- --check exit 0; make check-ci-fast exit 0 (48 gates passed). Hosted CI for the fixup is pending host publication.
+  created_at: 2026-12-05T07:01:55.162402913Z
+  modified_at: 2026-12-05T07:01:55.162402913Z
+  session_id: 01a244f5a881
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24467-067f-71c3-814e-852a2666969a
   author: joe
