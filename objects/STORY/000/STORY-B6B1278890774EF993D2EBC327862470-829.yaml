@@ -21,9 +21,26 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-12-02T05:16:55.734767085Z
+modified_at: 2026-12-05T21:37:57.367616672Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:2164e63f
+- deferred-comment:finding-hash:3b64f172
+- deferred-comment:finding-hash:3f87e960
+- deferred-comment:finding-hash:4070c39a
+- deferred-comment:finding-hash:60dd9ba8
+- deferred-comment:finding-hash:65cc7493
+- deferred-comment:finding-hash:66770e5b
+- deferred-comment:finding-hash:8914795d
+- deferred-comment:finding-hash:9146990a
+- deferred-comment:finding-hash:9b8f6a1f
+- deferred-comment:finding-hash:b297f9b5
+- deferred-comment:finding-hash:c531adb3
+- deferred-comment:finding-hash:c68f3a17
+- deferred-comment:finding-hash:c6ad0f1c
+- deferred-comment:finding-hash:cec475ec
+- deferred-comment:finding-hash:dc13aa1f
+- deferred-comment:finding-hash:f9641c6c
 - integration
 relationships:
 - rel_type: Parent
@@ -2143,6 +2160,210 @@ comments:
   modified_at: 2026-12-02T05:16:55.734767085Z
   session_id: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+- id: 01a24819-dbf9-7d80-a5e4-59f71e680998
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8914795d
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-core/src/review_engine.rs:1971 emits SARIF fixes for any suggestion, including a failed anchor, an unchallenged result, or a suppressed result. Previously these suggestions were descriptive prose. Require validated fix evidence and eligible disposition before emitting a machine-applicable operation.
+  created_at: 2026-12-05T21:26:23.993255518Z
+  modified_at: 2026-12-05T21:26:23.993255518Z
+  session_id: 01a24810e89b
+- id: 01a2481a-65b0-7aa2-9fd1-7e7a74d724a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9146990a
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-cli-lib/src/review_prepare.rs:1544 exports every imported suggestion carrying a span even when --finding selects different results or the new fix pass could not validate the suggestion. aida-core/src/review_engine.rs:3702 never checks the stored original text against the target blob. Export only the selected replacements that were verified against the pinned content, and preserve untouched SARIF results.
+  created_at: 2026-12-05T21:26:59.248914441Z
+  modified_at: 2026-12-05T21:26:59.248914441Z
+  session_id: 01a24810e89b
+- id: 01a2481a-dd74-72f1-b384-da7cf6bd813c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b297f9b5
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-core/src/review_engine.rs:3294,3311 appends a newline to insertedContent while using deletedRegion with no endColumn and the same inclusive endLine as the finding. SARIF 2.1.0 section 3.30.8 excludes the last line terminator under that default. A consumer inserts an extra newline for normal source and changes the EOF convention for unterminated source. Encode the exact replacement boundary and preserve the intended terminator. https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html
+  created_at: 2026-12-05T21:27:29.908779409Z
+  modified_at: 2026-12-05T21:27:29.908779409Z
+  session_id: 01a24810e89b
+- id: 01a2481b-6b60-7fb2-9bd8-46f9d5759714
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4070c39a
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-core/src/review_engine.rs:3720,3737,3767 normalizes original CRLF with str::lines, omits the missing-final-newline marker, and writes internal display paths verbatim into patch headers. CRLF and unterminated files can produce patches Git refuses, and filenames with tabs, backslashes, or escaped raw bytes are misrepresented. Use Git-compatible byte-preserving hunk and pathname encoding.
+  created_at: 2026-12-05T21:28:06.240938225Z
+  modified_at: 2026-12-05T21:28:06.240938225Z
+  session_id: 01a24810e89b
+- id: 01a2481b-ff24-7812-917f-8fe3908d1ff6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2164e63f
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-core/src/review_engine.rs:2953,3088 reads only the first SARIF artifact/change replacement text, discarding its target artifact and deletedRegion. The patch/workbench then treats that text as a replacement for the finding location. Preserve the entire standard fix or refuse unsupported shapes, and use fix coordinates independently of finding coordinates.
+  created_at: 2026-12-05T21:28:44.068014405Z
+  modified_at: 2026-12-05T21:28:44.068014405Z
+  session_id: 01a24810e89b
+- id: 01a2481c-a4e5-7253-a6d6-9c1adc22d317
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:60dd9ba8
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-core/src/review_engine.rs:3327 returns decoded UTF-8 directly, but read_review_source subsequently decodes the internal Git-path escape syntax. A literal filename containing a backslash escape can resolve to a different tracked path, and non-UTF-8 filenames fail to round-trip. Percent-decode to raw bytes and call encode_path before passing the result to the internal reader.
+  created_at: 2026-12-05T21:29:26.501809633Z
+  modified_at: 2026-12-05T21:29:26.501809633Z
+  session_id: 01a24810e89b
+- id: 01a2481d-533f-7b93-afd9-1e69cb30d944
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:65cc7493
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-core/src/review_engine.rs:2862,3580 retains SARIF rows flagged properties.unchallenged. A partial prepare export sets that marker at aida-cli-lib/src/review_prepare.rs:1216, but post-hoc propose-fixes treats those rows as confirmed. Apply consistent dispositions to inline, explicit, automatic, and telemetry SARIF, and exclude unconfirmed rows from fix proposals.
+  created_at: 2026-12-05T21:30:11.135684377Z
+  modified_at: 2026-12-05T21:30:11.135684377Z
+  session_id: 01a24810e89b
+- id: 01a2481d-f74f-7422-acc2-198afe50bbe2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c68f3a17
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-core/src/review_engine.rs:3478,3495,3548 accepts whitespace-normalized, ambiguous, or distant snippets and can rewrite the original finding location to another part of the same file. Anchor only exact, unambiguous and in-scope excerpts from a pinned target, and retain the diagnostic location separately from fix coordinates.
+  created_at: 2026-12-05T21:30:53.135754607Z
+  modified_at: 2026-12-05T21:30:53.135754607Z
+  session_id: 01a24810e89b
+- id: 01a2481e-93d8-7720-8dfc-35e3f8afa977
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9b8f6a1f
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-cli-lib/src/review_prepare.rs:1486,1528,1546 and :1674,1702 pass moving ref names repeatedly to Git. A branch update between validation and patch rendering can generate deletions against another blob, and the waiver audit can mix revisions. Resolve commit IDs once per operation, retain the reviewed head in saved SARIF, and check that the post-hoc target matches it.
+  created_at: 2026-12-05T21:31:33.207999707Z
+  modified_at: 2026-12-05T21:31:33.207999707Z
+  session_id: 01a24810e89b
+- id: 01a2481f-20d7-75c2-8a09-f9c4e858d105
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3b64f172
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-cli-lib/src/launch/review_propose_fixes.rs:131,143,229 estimates at most 32 KiB per file while rendering all lines in a supplied span and adding line-number prefixes. One chunk can exceed the advertised 48 KiB by the size of a tracked blob. Out-of-range line values from imported SARIF can also overflow the arithmetic. Validate and clamp spans before merging windows and cap the actual rendered prompt, including the first entry.
+  created_at: 2026-12-05T21:32:09.303070108Z
+  modified_at: 2026-12-05T21:32:09.303070108Z
+  session_id: 01a24810e89b
+- id: 01a2481f-ce13-7832-a0f0-67f346ee0afc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cec475ec
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-cli-lib/src/review_prepare.rs:1459,1472 and :7458,7477 separately check a pathname then open it for an unbounded read. The file can change type or grow between calls. Automatic discovery canonicalizes candidates first at :7562, following leaf links before the symlink check, and accepts invalid JSON as a candidate at :7487. Pin and bound the readable regular-file handle, validate SARIF before selection, and enforce the scope of implicit discovery.
+  created_at: 2026-12-05T21:32:53.651034891Z
+  modified_at: 2026-12-05T21:32:53.651034891Z
+  session_id: 01a24810e89b
+- id: 01a24820-8a59-7a73-8d43-32cf7076e646
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f9641c6c
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-cli-lib/src/review_prepare.rs:7304,7332,7430 can write an automatically saved SARIF even when a project rule re-includes it. The --no-index check also cannot establish that a destination is untracked, and raw custom-directory metacharacters change the generated ignore rule. Refuse to auto-save to a tracked or visible path under the default ignore policy and escape literal ignore rules.
+  created_at: 2026-12-05T21:33:41.849730863Z
+  modified_at: 2026-12-05T21:33:41.849730863Z
+  session_id: 01a24810e89b
+- id: 01a24821-224c-7801-b619-a558df649757
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:66770e5b
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-cli-lib/src/review_prepare.rs:1082,1090 and aida-core/src/review_engine.rs:1975,2672 represent accepted in-code waivers as external suppressions and label them dismissed_by_challenger in telemetry SARIF. Preserve a typed waiver disposition and emit an accepted inSource suppression with the waiver location.
+  created_at: 2026-12-05T21:34:20.748495574Z
+  modified_at: 2026-12-05T21:34:20.748495574Z
+  session_id: 01a24810e89b
+- id: 01a24822-0519-7d83-b92f-66baca0cdf18
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3f87e960
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-cli-lib/src/review_prepare.rs:986,1329 and aida-cli-lib/src/review_report.rs:993 allow an inline fix runner failure to exit successfully while the interactive terminal and HTML reports omit the fix-pass status and waiver audit. A new marker can therefore go unflagged in these common views. Surface unavailable or partial proposals and new/malformed waiver status in these projections, with explicit incomplete status for requested outputs.
+  created_at: 2026-12-05T21:35:18.809739966Z
+  modified_at: 2026-12-05T21:35:18.809739966Z
+  session_id: 01a24810e89b
+- id: 01a24822-e19f-7fe2-8397-68e0256e3cf8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc13aa1f
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-cli-lib/src/review_prepare.rs:551 skips the dirty-tracked warning when --from has no committed changes, which is when users with only local changes need it most. Run the warning before the empty-scope branch and cover that CLI flow.
+  created_at: 2026-12-05T21:36:15.263541787Z
+  modified_at: 2026-12-05T21:36:15.263541787Z
+  session_id: 01a24810e89b
+- id: 01a24823-ba6b-7e10-8a9c-ac55ff077a58
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c6ad0f1c
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-core/src/review_engine.rs:3217,3246 rewrites every supplied workbench entry and discards existing fix/suppression data when only a separate entry changed. aida-core/src/review_engine.rs:3612,3654,3663 also leaves an older Suggested fix body and anchorStatus in the enriched result after introducing a different replacement. Apply only changed fields to changed results, preserving independently authored metadata and keeping displayed suggestions consistent.
+  created_at: 2026-12-05T21:37:10.763488523Z
+  modified_at: 2026-12-05T21:37:10.763488523Z
+  session_id: 01a24810e89b
+- id: 01a24824-7077-7351-98c9-92663e0193d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c531adb3
+
+    from-review:STORY-3120
+    Reviewed sha: 699112ffad9cb5af37f1b910a660ab2280225d8b
+
+    aida-cli-lib/src/review_prepare.rs:1274 advertises aida review ui after every automatic save, but that subcommand is absent from ReviewCommand and the generated help at this head. Point to a shipped workflow or defer the message until the UI slice lands.
+  created_at: 2026-12-05T21:37:57.367612429Z
+  modified_at: 2026-12-05T21:37:57.367612429Z
+  session_id: 01a24810e89b
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
   author: joe
