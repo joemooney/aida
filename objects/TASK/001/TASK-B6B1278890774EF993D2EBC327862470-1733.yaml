@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T11:04:14.274125887Z
+modified_at: 2026-12-05T12:20:58.805922760Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -301,6 +301,19 @@ comments:
   created_at: 2026-12-05T10:29:29.355018754Z
   modified_at: 2026-12-05T10:29:29.355018754Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24627-1356-7cc0-8512-38f05ae00255
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 8d140d5822f (PR #5026 round 3). The writer now takes the project root the sync dispatch already resolved (store_path.parent(), the root maintenance uses for host_status and auto-bump) and appends to <root>/.aida/events.jsonl. It no longer rediscovers via find_project_root or WorkspaceManifest. I removed the Git-diagnostics fallback and the --file/globals plumbing. A failed append is reported with eprintln only. Evidence: aida-cli test task_3701_store_gc::bug_2686_gc_low_memory_sync_records_debug_event passes. A workspace nested in an enclosing git checkout logs into ws/.aida/events.jsonl; the enclosing base/.aida stays absent. With a symlinked (unwritable) stream, stderr reports the skip, stdout has nothing, the link target is unchanged, and no aida-store-gc.jsonl or enclosing file is created. Lib tests events/store_sync/task_3701: 144 passed, after skipping bug_2381_unpinned_store_discovery_never_starts_in_the_workspace_checkout. That test fails in the lane sandbox because seat Git metadata is unreadable; the diff does not touch its code. make check-ci-fast exit 0. Ratchet set and store-writer inventory OK.
+    ## Deferred p2 follow-ups (advisor ruling)
+    1. Events.jsonl growth from repeated skips on checkouts that never drain: bound it or aggregate into a counter.
+    2. Explicit --file stores: a root without .aida/ gets a stderr-only report, not a persisted event.
+    3. The Git-diagnostics fallback was removed, so its missing rotation path no longer applies.
+  created_at: 2026-12-05T12:20:58.805922760Z
+  modified_at: 2026-12-05T12:20:58.805922760Z
+  session_id: 01a245f1887d
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
