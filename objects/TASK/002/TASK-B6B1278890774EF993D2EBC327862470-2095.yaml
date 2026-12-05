@@ -144,6 +144,23 @@ comments:
   modified_at: 2026-12-05T08:35:00.398435259Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24558-87f6-7c13-91fb-2d76340266d6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-B6B1278890774EF993D2EBC327862470-2095):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 36bdcbf2b1b2
+    Recorded: 2026-12-05T08:28:21.992070524+00:00
+    Findings:
+    1. gate/landing_merge.rs land(): the new ForgeKind::None (pure-git) branch of the retarget guard is untested and refuses legitimate landings. Drain (phase_driver_trait.rs) and burndown (burndown_run.rs) build change_ref with base "" and pass admitted_base = pr_ship_target_branch(pr), which shells `gh pr view` and falls back to "main" when gh has no such PR (always true for a pure-git forge). land() then normalizes the empty change.base to default_branch_of(root) and uses it as live_base. Scenario: pure-git project whose default branch is `master`, drain merge phase -> admitted "main", live "master" -> every attempt refused "PR-N was retargeted from main to master since admission", with no merge. On main 2f3b2f06058 the same landing proceeded: recheck used target_branch fallback with no origin to be stale against, and the pure-git forge merged into its default branch. RecordingForge reports ForgeKind::GitHub, so no test reaches the local branch (normalization + live_base = change.base). Fix: derive the admitted base for a local forge from the same normalization (or normalize admitted_base alongside change.base), and add a ForgeKind::None test covering both a matching default and a non-`main` default.
+    2. AC1 test task_3976_retarget_refuses_every_caller (story_2903_merge_boundary_tests.rs:289) iterates the Caller enum through land() with a hand-built Attempt. It does not exercise any production caller's admitted-base sourcing (Ship retarget_base, Drain/Burndown pr_ship_target_branch, Release change_ref.base from its earlier metadata read, Train change.base). A caller that passed a freshly read live base as admitted_base would make the guard vacuous, and no test would fail. Follow-up: one wiring assertion per caller (source-scan or recording-forge) that admitted_base comes from the admission-time read.
+    3. landing_merge.rs guard: a transient change_metadata failure (the new live read via `?`) now fails the merge attempt as MergeError::Forge rather than a typed retryable refusal. Before this change the merge would have proceeded with no metadata read. The behavior is fail-closed and AC2 (Unavailable taxonomy, no-hold, bounded retry, doctor surfacing) is explicitly deferred, so this is a follow-up to land with the AC2 slice.
+    4. landing_merge.rs guard: when the live base is empty, the refusal reads "retargeted from main to  since admission", which misdescribes an unreadable or empty base as a retarget. Use a distinct message for an empty live base.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T08:35:59.606466971Z
+  modified_at: 2026-12-05T08:35:59.606466971Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
