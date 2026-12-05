@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T13:06:08.974135316Z
+modified_at: 2026-12-05T13:07:42.311837387Z
 req_type: Task
 tags:
 - advisor
@@ -436,6 +436,24 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 13:05Z), #4769 next round. Keep the branch; merge main in. WAIVED: the AC3 finding (''a new head still carries the FIX-FIRST hold''). Joe''s 12-05 00:00 decision SUPERSEDES AC3''s auto-release with an explicit Rework-marker clearance, so the hold persisting across heads until cleared is the INTENDED behaviour. The reviewer judged against the stale AC3 text, so don''t change that. FIX: (AC1) move the per-head idempotency check INSIDE the place_hold lock, so two concurrent rulings on one head yield exactly one hold, one event and one spec comment, and test it with two racing invocations. (AC2) aida pr train --check must render the fix-first gate, with the ''push the rework as a new head and clear the marker'' remedy, from the PRODUCTION merge-hold ledger record the command writes, not from the cfg(test) sidecar, and must not fall through to the generic merge-hold row. (AC4) delete the cfg(test) train-fix-first.json writer path from the regression tests and drive them through the production ''aida review rule --fix-first'' command. ≤150 lines. Gates: story_1690, story_2824 and review_rule tests, cargo fmt check, make check-ci-fast. Untested = FAIL. Independent review after publish; tell the reviewer AC3 reads per Joe''s decision.'
   created_at: 2026-12-05T13:06:00.104376815Z
   modified_at: 2026-12-05T13:06:00.104376815Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24651-0b2e-7fc0-9a7e-b7934f479620
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4769):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9716ede6d4c7
+    Recorded: 2026-12-05T12:55:38.126818052+00:00
+    Findings:
+    1. TASK-3923 AC3 — A new head still carries the FIX-FIRST hold. AC3 says “a later push (a new head) clears the hold, so the normal review applies to the new head; the ruling never carries over.” Rule on head A, then push an otherwise eligible, freshly approved B. review_rule.rs:103–108 places a normal Rework hold, with no arming verdict, and :182–187 adds PR-wide labels. LiveChecks::hold_marker (pr_train.rs:2630) reads only the PR number, and VerifiedTrainMerge::enforce (pr_train_verified.rs:153–162) likewise refuses the hold without comparing the source head. B remains held pending recorded clearance. Pinned main 642a57c8c6ee has the ordinary PR-wide hold behavior but no FIX-FIRST command creating one in this scenario. Previous head f1c4290784cffede73a465139aa88268b2a2097e: no. Its production writer stored a head-specific sidecar, and fix_first_hold filtered it against the candidate SHA.
+    2. TASK-3923 AC2 — --check reports the wrong gate for a real ruling. The PR claims “reports the PR at a fix-first gate” and “the fix it suggests is to push the rework as a new head.” In a normal no-mandate run, rule on an approved PR and run aida pr train --check for it. The production ledger hold is refused at Gate::Hold by pr_train.rs:2390–2399, and pr_train_check.rs:187 renders merge-hold with the generic hold remedy. The fix-first row at :157–166 requires the test-only sidecar writer's output after the member gate succeeds. Pinned main 642a57c8c6ee has only the ordinary merge-hold result and no FIX-FIRST command. Previous head f1c4290784cffede73a465139aa88268b2a2097e: no. Its production sidecar write reaches the dedicated row on this otherwise eligible PR. The pinned base's concurrent pr_train_check.rs change affects stacked fallback, downstream of this row.
+    3. TASK-3923 AC1 — Concurrent rulings can overwrite the first ruling and produce contradictory spec comments. AC1 says “It is idempotent per head.” If two authorized invocations for the same head with different reasons both read before either places the hold, each passes review_rule.rs:89–103. The lock inside place_hold starts after the idempotency check. Same-kind unarmed Rework composition then replaces the first reason, a second hold event is appended, and note_once at :130–139 accepts both differently worded comments. Pinned main 642a57c8c6ee exposes no per-head FIX-FIRST action. Previous head f1c4290784cffede73a465139aa88268b2a2097e: yes. record_verified_fix_first likewise loaded and checked before an unlocked save, with body-based comment deduplication. Serialize the lookup and placement under the same hold lock and use the persisted ruling for comment delivery.
+    4. TASK-3923 AC4 — The claimed regression tests bypass the production ruling. AC4 requires tests for “a fix-first ruling on an approved head → excluded from the next train; a new head → eligible for review again; --check prints the cause.” story_1690_train_tests.rs:857–898 and story_2824_train_check_tests.rs:1207–1233 seed train-fix-first.json using a cfg(test) writer. The production command only writes the merge-hold ledger, so these tests can pass while AC2 and AC3 fail. Exercise the production ruling writer through the real hold-reading path for admission and --check at both heads. Pinned main 642a57c8c6ee did not have this new feature or its tests. Previous head f1c4290784cffede73a465139aa88268b2a2097e: no for this storage mismatch. The tests then seeded the same sidecar that the production command wrote.
+    5. Deferred follow-up — A partial comment failure can strand the forge hold labels. If the hold commits and a spec comment fails, rule_fix_first_at returns before handle's sync_label at review_rule.rs:182–185. A same-head retry can repair the comments and report success while skipping label sync because recorded is now false. Retry pending label sync from durable hold state so a recovered command also updates the forge hold check.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T13:07:26.126435138Z
+  modified_at: 2026-12-05T13:07:26.126435138Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
