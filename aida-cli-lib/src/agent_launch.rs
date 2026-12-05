@@ -8779,6 +8779,14 @@ fn agent_containment_posture(config: &AgentLaunchConfig) -> &'static str {
             .any(|a| a == "--dangerously-bypass-approvals-and-sandbox")
     {
         "native"
+    } else if crate::vendors::agy_native_launch(config.agent_type)
+        && !config
+            .default_args
+            .iter()
+            .any(|a| a.contains("dangerously-skip-permissions"))
+    {
+        // trace:STORY-HOME-904 | ai:claude
+        "native"
     } else {
         "none"
     }

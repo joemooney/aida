@@ -126,10 +126,11 @@ fn containment_policy_is_explicit_and_vendor_specific() {
         );
         policy(root.path(), &format!("{vendor} = \"native\""));
         let posture = session::containment_posture_in(root.path(), vendor, true);
-        if vendor == "codex" {
+        // trace:STORY-HOME-904 | ai:claude — agy joins codex's native opt-in.
+        if vendor == "codex" || vendor == "agy" {
             assert_eq!(posture.unwrap(), ContainmentPosture::Native);
             assert!(!session::containment_applied(
-                HeadlessVendor::Codex,
+                HeadlessVendor::parse(vendor).unwrap(),
                 true,
                 None
             ));
@@ -457,9 +458,11 @@ fn containment_claude_rejects_native_even_for_generated_explicit_flags() {
 fn containment_agy_refusal_names_supported_vendors_and_stays_closed() {
     let root = tempfile::tempdir().unwrap();
     let _cwd = session::contained_cwd_seam::pin(root.path());
-    let supported = "Supported [contained.vendors] settings: claude = \"aida\" (AIDA containment), codex = \"native\" (explicit opt-in in the trusted default-branch config; native sandbox, not AIDA-contained). Use --vendor claude or AIDA_HEADLESS_VENDOR=claude for AIDA containment.";
+    // trace:STORY-HOME-904 | ai:claude — agy = "native" is now an opt-in
+    // (covered below); every other agy setting keeps the refusal.
+    let supported = "Supported [contained.vendors] settings: claude = \"aida\" (AIDA containment), codex = \"native\" and agy = \"native\" (explicit opt-ins in the trusted default-branch .aida/config.toml; native sandbox, not AIDA-contained). Use --vendor claude or AIDA_HEADLESS_VENDOR=claude for AIDA containment.";
 
-    for setting in ["", "agy = \"aida\"", "agy = \"native\""] {
+    for setting in ["", "agy = \"aida\"", "antigravity = \"aida\""] {
         policy(root.path(), setting);
         let error = session::containment_posture_in(root.path(), "agy", true).unwrap_err();
         let message = error.to_string();
@@ -505,6 +508,65 @@ fn containment_agy_refusal_names_supported_vendors_and_stays_closed() {
         session::require_vendor_containment(HeadlessVendor::Agy, false, "implementer").unwrap();
         session::child_containment_preflight(HeadlessVendor::Agy, false, false, "reviewer")
             .unwrap();
+    }
+}
+
+// The trusted opt-in (either key spelling) yields Native, never AIDA credit;
+// the AIDA-contained agy path and headless admission stay closed.
+// trace:STORY-HOME-904 | ai:claude
+#[test]
+fn story_home_904_agy_trusted_native_opt_in() {
+    let root = tempfile::tempdir().unwrap();
+    let _cwd = session::contained_cwd_seam::pin(root.path());
+    for setting in ["agy = \"native\"", "antigravity = \"native\""] {
+        policy(root.path(), setting);
+        for key in ["agy", "antigravity"] {
+            assert_eq!(
+                session::containment_posture_in(root.path(), key, true).unwrap(),
+                ContainmentPosture::Native,
+                "{setting} / {key}"
+            );
+        }
+        session::require_vendor_containment(HeadlessVendor::Agy, true, "implementer").unwrap();
+        assert!(!session::containment_applied(
+            HeadlessVendor::Agy,
+            true,
+            None
+        ));
+        assert!(crate::vendors::agy_native_launch("antigravity"));
+        assert!(!crate::vendors::agy_native_launch("codex"));
+        assert!(crate::launch::agy::AGY.require_conformance().is_err());
+        assert!(session::preflight_launch_vendor(HeadlessVendor::Agy, false).is_err());
+    }
+    policy(root.path(), "agy = \"aida\"");
+    assert!(!crate::vendors::agy_native_launch("antigravity"));
+    policy(root.path(), "agy = \"native\"\nantigravity = \"aida\"");
+    let error = session::containment_posture_in(root.path(), "agy", true).unwrap_err();
+    assert!(error.to_string().contains("disagree"), "{error:#}");
+}
+
+// A branch-local agy opt-in cannot unlock the native launch.
+// trace:STORY-HOME-904 | ai:claude
+#[test]
+fn story_home_904_agy_branch_local_native_opt_in_is_ignored() {
+    let root = tempfile::tempdir().unwrap();
+    policy(root.path(), "");
+    git(root.path(), &["checkout", "-q", "-b", "untrusted"]);
+    std::fs::write(
+        root.path().join(".aida/config.toml"),
+        "[contained.vendors]\nagy = \"native\"\nantigravity = \"native\"\n",
+    )
+    .unwrap();
+    git(root.path(), &["add", ".aida/config.toml"]);
+    git(root.path(), &["commit", "-q", "-m", "branch opt-in"]);
+    for key in ["agy", "antigravity"] {
+        let error = session::containment_posture_in(root.path(), key, true).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("pending fresh all-tool conformance"),
+            "{error:#}"
+        );
     }
 }
 

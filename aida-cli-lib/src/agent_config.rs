@@ -660,15 +660,27 @@ pub(crate) fn contained_vendor_in_trusted_body(
     } else {
         vendor
     };
-    table
-        .get(key)
-        .map(|value| match value.as_str() {
-            Some(value @ ("aida" | "native")) => Ok(value.to_string()),
+    // A vendor's long-name key is an alias; two spellings that disagree refuse.
+    // trace:STORY-HOME-904 | ai:claude
+    let mut found: Option<String> = None;
+    for name in std::iter::once(key).chain(crate::vendors::contained_vendor_key_alias(key)) {
+        let Some(value) = table.get(name) else {
+            continue;
+        };
+        let value = match value.as_str() {
+            Some(value @ ("aida" | "native")) => value.to_string(),
             _ => anyhow::bail!(
-                "[contained.vendors] {key} in trusted config must be \"aida\" or \"native\""
+                "[contained.vendors] {name} in trusted config must be \"aida\" or \"native\""
             ),
-        })
-        .transpose()
+        };
+        if found.as_ref().is_some_and(|prior| *prior != value) {
+            anyhow::bail!(
+                "[contained.vendors] {key} and {name} disagree in trusted config; keep one"
+            );
+        }
+        found = Some(value);
+    }
+    Ok(found)
 }
 
 // trace:BUG-2510 | ai:codex

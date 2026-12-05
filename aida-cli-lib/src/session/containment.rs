@@ -349,19 +349,28 @@ pub(crate) fn containment_posture_in(
 }
 
 // trace:TASK-3047 | ai:codex
-const SUPPORTED_CONTAINMENT_VENDORS: &str = "Supported [contained.vendors] settings: claude = \"aida\" (AIDA containment), codex = \"native\" (explicit opt-in in the trusted default-branch config; native sandbox, not AIDA-contained). Use --vendor claude or AIDA_HEADLESS_VENDOR=claude for AIDA containment.";
+// trace:STORY-HOME-904 | ai:claude
+const SUPPORTED_CONTAINMENT_VENDORS: &str = "Supported [contained.vendors] settings: claude = \"aida\" (AIDA containment), codex = \"native\" and agy = \"native\" (explicit opt-ins in the trusted default-branch .aida/config.toml; native sandbox, not AIDA-contained). Use --vendor claude or AIDA_HEADLESS_VENDOR=claude for AIDA containment.";
 
 // trace:TASK-2631 | ai:codex
 // trace:TASK-3047 | ai:codex
 fn vendor_containment_posture(vendor: &str, setting: Option<&str>) -> Result<ContainmentPosture> {
+    let parsed = HeadlessVendor::parse(vendor);
     // trace:TASK-3048 | ai:codex
-    if HeadlessVendor::parse(vendor) == Some(HeadlessVendor::Agy) {
+    if parsed == Some(HeadlessVendor::Agy) {
+        // TECH DEBT: Native agy is Joe's interim opt-in (2026-12-05);
+        // AIDA-contained agy still requires the all-tool conformance proof
+        // (TASK-3048); see STORY-HOME-904.
+        // trace:STORY-HOME-904 | ai:claude
+        if setting == Some("native") {
+            return Ok(ContainmentPosture::Native);
+        }
         return crate::launch::agy::AGY
             .require_conformance()
             .map(|()| ContainmentPosture::Aida)
             .map_err(|error| anyhow::anyhow!("{error}. {SUPPORTED_CONTAINMENT_VENDORS}"));
     }
-    match (HeadlessVendor::parse(vendor), setting) {
+    match (parsed, setting) {
         (Some(HeadlessVendor::Claude), None | Some("aida")) => Ok(ContainmentPosture::Aida),
         (Some(HeadlessVendor::Codex), Some("aida")) => Ok(ContainmentPosture::Aida),
         (Some(HeadlessVendor::Codex), Some("native")) => Ok(ContainmentPosture::Native),

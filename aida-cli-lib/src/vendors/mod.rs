@@ -12,6 +12,22 @@ pub(crate) fn recognizes_agent_type(agent_type: &str) -> bool {
     aida_core::vendors::LaunchVendor::parse(agent_type).is_ok()
 }
 
+/// The long-name spelling a `[contained.vendors]` key also accepts.
+// trace:STORY-HOME-904 | ai:claude
+pub(crate) fn contained_vendor_key_alias(key: &str) -> Option<&'static str> {
+    (key == "agy").then_some("antigravity")
+}
+
+/// Whether an agent launch runs under the trusted native opt-in for agy:
+/// agy's own sandbox, never AIDA containment. A bypass argv is refused later
+/// by the launch context, whatever this marker says.
+// trace:STORY-HOME-904 | ai:claude
+pub(crate) fn agy_native_launch(agent_type: &str) -> bool {
+    crate::session::HeadlessVendor::parse(agent_type) == Some(crate::session::HeadlessVendor::Agy)
+        && crate::session::containment_posture(crate::session::HeadlessVendor::Agy, true).ok()
+            == Some(crate::session::ContainmentPosture::Native)
+}
+
 // trace:STORY-2748 | ai:codex
 pub(crate) fn heartbeat_vendor_name(
     raw: &str,

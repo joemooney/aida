@@ -643,7 +643,7 @@ aida-cli-lib/src/session/headless.rs|vendor_can_resume|typed:HeadlessVendor	1
 aida-cli-lib/src/session/containment.rs|vendor_containment_posture|typed:Agy	1
 aida-cli-lib/src/session/containment.rs|vendor_containment_posture|typed:Claude	1
 aida-cli-lib/src/session/containment.rs|vendor_containment_posture|typed:Codex	2
-aida-cli-lib/src/session/containment.rs|vendor_containment_posture|typed:HeadlessVendor	6
+aida-cli-lib/src/session/containment.rs|vendor_containment_posture|typed:HeadlessVendor	5
 aida-cli-lib/src/session_reap.rs|format_next_up_suggestion|typed:HeadlessVendor	1
 aida-cli-lib/src/session_reap.rs|next_up_suggestion|typed:HeadlessVendor	1
 aida-cli-lib/src/session_start.rs|session_start_with_receipt|literal:claude	3
