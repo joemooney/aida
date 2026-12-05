@@ -132,6 +132,18 @@ comments:
   modified_at: 2026-12-05T08:30:55.339227116Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24557-a0ae-7a52-87dd-06652e5be83d
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-05 08:35Z), round 3 of #5149 (TASK-HOME-2095). Keep the branch; ≤80 lines.
+    BLOCKING: gate/landing_merge.rs land(), ForgeKind::None (pure-git). The retarget guard refuses legitimate drain and burndown landings when the default branch is not `main`. Those callers pass admitted_base = pr_ship_target_branch(pr), which falls back to the literal "main" when gh has no PR (always, on a pure-git forge), while land() normalizes the empty change.base to default_branch_of(root). Fix at the SOURCE, not by weakening the guard: on ForgeKind::None, the admitted base for drain and burndown must be the same default_branch_of(root) normalization that land() applies (or both sides normalize "" or None through one shared function). The guard keeps refusing a REAL retarget. Tests (they must fail without the fix): (a) a pure-git repo whose default branch is `trunk` lands a drain change (no refusal); (b) the same repo, where the live base genuinely differs from the admitted base, refuses as Review.
+    IN SCOPE (cosmetic): an empty or unreadable live base gets its own refusal text, not "retargeted from main to  since admission".
+    FOLLOW-UPS (a comment on TASK-3976, not this round): caller-wiring tests for admitted-base sourcing, and the typed retryable metadata-read failure (AC2 slice).
+    Gates: the story_2903 and task_3976 tests; cargo test -p aida-ci-guards --lib; cargo fmt check; make check-ci-fast. Untested = FAIL. Floor scope: different-vendor review, then operator merge (D4).
+  created_at: 2026-12-05T08:35:00.398435259Z
+  modified_at: 2026-12-05T08:35:00.398435259Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
   author: joe
