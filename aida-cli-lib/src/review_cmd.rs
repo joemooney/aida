@@ -115,14 +115,22 @@ fn run_review(
                 Ok(crate::cmdkit::Flow::Continue)
             }
             // Standalone Git repositories without `.aida-store` can also run
-            // `aida review propose-fixes` and `aida review waivers` directly.
+            // `aida review propose-fixes --sarif <PATH>` and `aida review ui --sarif <PATH>` directly.
             // trace:STORY-3120 | ai:antigravity
             Some(crate::ReviewCommand::ProposeFixes(propose_args)) => {
                 crate::review_prepare::handle_review_propose_fixes(propose_args)?;
                 Ok(crate::cmdkit::Flow::Return)
             }
+            Some(crate::ReviewCommand::Ui(ui_args)) => {
+                crate::review_ui::handle_review_ui(ui_args)?;
+                Ok(crate::cmdkit::Flow::Return)
+            }
             Some(crate::ReviewCommand::Waivers(waiver_args)) => {
                 crate::review_prepare::handle_review_waivers(waiver_args)?;
+                Ok(crate::cmdkit::Flow::Return)
+            }
+            Some(crate::ReviewCommand::Sync(sync_args)) => {
+                crate::review_hub::handle_review_sync(sync_args)?;
                 Ok(crate::cmdkit::Flow::Return)
             }
             _ => Ok(crate::cmdkit::Flow::Continue),
@@ -276,7 +284,11 @@ pub(crate) fn handle_review_command(
             crate::review_prepare::handle_review_propose_fixes(args)
         }
         // trace:STORY-3120 | ai:antigravity
+        ReviewCommand::Ui(args) => crate::review_ui::handle_review_ui(args),
+        // trace:STORY-3120 | ai:antigravity
         ReviewCommand::Waivers(args) => crate::review_prepare::handle_review_waivers(args),
+        // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
+        ReviewCommand::Sync(args) => crate::review_hub::handle_review_sync(args),
         // trace:BUG-775 | ai:claude
         ReviewCommand::Record {
             no_carry,
