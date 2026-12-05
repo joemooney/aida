@@ -152,6 +152,11 @@ fn interrupt_train(sig: i32) -> ! {
     // Hold this through exit so no pull can spawn after the cleanup.
     let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
     if let Some(child) = pull.as_mut() {
+        // Hold group ownership through escalation, even if the leader was reaped.
+        // trace:TASK-3717 | ai:codex
+        // SAFETY: the owned child was spawned as its own process group leader.
+        unsafe { libc::killpg(child.id() as libc::pid_t, libc::SIGTERM) };
+        std::thread::sleep(std::time::Duration::from_millis(250));
         stop_pull(child);
     }
     let name = if sig == libc::SIGINT {
@@ -178,9 +183,59 @@ fn interrupt_train(sig: i32) -> ! {
 // before process::exit, even if interrupted during spawn. trace:BUG-2796 | ai:codex
 static PULL: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
 
-fn stop_pull(child: &mut std::process::Child) {
-    crate::kill_process_group(child.id());
-    let _ = child.wait();
+// trace:TASK-3717 | ai:codex
+fn stop_pull(child: &mut std::process::Child) -> bool {
+    let pgid = child.id() as libc::pid_t;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let reap = || {
+        (std::time::Instant::now() < deadline).then(|| {
+            // SAFETY: waitpid only reaps our children in this group.
+            unsafe { libc::waitpid(-pgid, std::ptr::null_mut(), libc::WNOHANG) }
+        })
+    };
+    let stopped = stop_pull_group(reap, |sig| {
+        // SAFETY: the pull was spawned in its own group. Signal 0 only probes.
+        (unsafe { libc::killpg(pgid, sig) }) == -1
+            && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
+    });
+    if !stopped {
+        eprintln!("aida pull group {pgid} still present at cleanup deadline");
+    }
+    stopped
+}
+
+fn stop_pull_group(
+    mut reap: impl FnMut() -> Option<libc::pid_t>,
+    mut signal: impl FnMut(libc::c_int) -> bool,
+) -> bool {
+    while let Some(reaped) = reap() {
+        if reaped > 0 {
+            continue;
+        }
+        if reaped == 0 {
+            signal(libc::SIGKILL);
+        }
+        if signal(0) {
+            return true;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    // The last reap may have emptied the group just as the deadline elapsed.
+    signal(0) || signal(libc::SIGKILL)
+}
+
+#[test]
+fn pr_train_journal_deadline_kills_even_without_a_zero_wait_result() {
+    for status in [42, -1] {
+        let mut waits = [status].into_iter();
+        assert!(stop_pull_group(|| waits.next(), |sig| sig == libc::SIGKILL));
+    }
+}
+
+#[test]
+fn pr_train_journal_deadline_probes_after_the_last_reap() {
+    let mut waits = [42].into_iter();
+    assert!(stop_pull_group(|| waits.next(), |sig| sig == 0));
 }
 
 pub(super) fn post_landing_pull(
@@ -189,11 +244,24 @@ pub(super) fn post_landing_pull(
 ) -> Result<()> {
     use crate::RetryEtxtbsy;
     use std::os::unix::process::CommandExt;
+    struct PullSubreaper;
+    impl Drop for PullSubreaper {
+        fn drop(&mut self) {
+            unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 0, 0, 0, 0) };
+        }
+    }
+    let _subreaper;
     install_signal_checkpoint()?;
     let start = std::time::Instant::now();
     {
         let mut pull = PULL.lock().unwrap_or_else(|p| p.into_inner());
         anyhow::ensure!(pull.is_none(), "a post-landing pull is already running");
+        let mut active: libc::c_int = 0; // PR_GET_CHILD_SUBREAPER writes a c_int.
+        let query = unsafe { libc::prctl(libc::PR_GET_CHILD_SUBREAPER, &mut active, 0, 0, 0) };
+        anyhow::ensure!(query == 0 && active == 0, "subreaper busy");
+        let set = unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) };
+        anyhow::ensure!(set == 0, "cannot enable pull subreaper");
+        _subreaper = PullSubreaper;
         *pull = Some(
             cmd.process_group(0)
                 .stdin(std::process::Stdio::null())
@@ -206,13 +274,14 @@ pub(super) fn post_landing_pull(
             let child = pull.as_mut().expect("pull owned until exit");
             match child.try_wait() {
                 Ok(Some(status)) => {
+                    anyhow::ensure!(stop_pull(child), "aida pull group did not stop");
                     pull.take();
                     anyhow::ensure!(status.success(), "aida pull exited with {status}");
                     return Ok(());
                 }
                 Ok(None) if start.elapsed() < timeout => {}
                 result => {
-                    stop_pull(child);
+                    anyhow::ensure!(stop_pull(child), "aida pull group did not stop");
                     pull.take();
                     result?;
                     anyhow::bail!("aida pull timed out after {timeout:?}");
