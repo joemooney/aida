@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T12:30:27.009246483Z
-modified_at: 2026-12-04T11:05:07.453068297Z
+modified_at: 2026-12-05T00:01:44.628798528Z
 req_type: Bug
 tags:
 - operator-held
@@ -236,6 +236,13 @@ comments:
   created_at: 2026-12-04T11:03:52.358809314Z
   modified_at: 2026-12-04T11:03:52.358809314Z
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
+  harness_version: 2.1.335 (Claude Code)
+- id: 01a24382-1af4-75d2-9d63-8f869c5d4f0b
+  author: joe
+  content: 'OPERATOR DECISION (Joe delegated to the product seat, 12-04 16:58 MST: ''do whatever you recommend''): Adopt the advisor''s redesign. NO automatic deletion of private seat clones. On pickup, a dead seat whose HEAD is exactly published is MOVED aside (renamed to .aida/salvage/<seat>-<ts>, reversible), and its lease is ended through the normal session_end, with the claim released by claim identity. Anything else is refused with the exact recovery command (AC2). GC keeps its existing anchors. Close #5040 as reference. A fresh lane follows this design after the reboot.'
+  created_at: 2026-12-05T00:01:44.628798528Z
+  modified_at: 2026-12-05T00:01:44.628798528Z
+  session_id: 01a23a99-6da0-71b1-9552-22aa49dc2625
   harness_version: 2.1.335 (Claude Code)
 history:
 - id: 01a2319d-7f6f-73f1-827f-196d5e5844ac
