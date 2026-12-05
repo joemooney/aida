@@ -20,38 +20,66 @@ fn story_3095_stalled_review_cases() {
 
 #[test]
 fn story_3095_read_only_scan() {
-    use aida_core::exec_context::{Environment, ExecContext, SystemClock, ToolPaths};
+    read_only_scan(&[60, 70]);
+}
+
+// trace:TASK-HOME-2090.AC1 | ai:codex
+#[test]
+fn story_3095_publication_receipt_sets_age() {
+    read_only_scan(&[83]);
+}
+
+fn read_only_scan(publication_ages: &[i64]) {
+    use aida_core::exec_context::{Clock, Environment, ExecContext, ToolPaths};
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    use std::time::{Duration, SystemTime};
+    struct FixedClock(AtomicU64);
+    impl Clock for FixedClock {
+        fn wall_now(&self) -> SystemTime {
+            SystemTime::UNIX_EPOCH + Duration::from_secs(self.0.load(Relaxed))
+        }
+        fn monotonic_now(&self) -> Duration {
+            Duration::ZERO
+        }
+    }
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let state = root.join(".aida");
     std::fs::create_dir(&state).unwrap();
     let store = root.join(".aida-store");
-    std::fs::create_dir_all(store.join("objects")).unwrap();
+    let object = store.join("objects/STORY/000/STORY-1.yaml");
+    std::fs::create_dir_all(object.parent().unwrap()).unwrap();
     std::fs::write(store.join("metadata.yaml"), "{}").unwrap();
+    let published: DateTime<Utc> = "2020-01-01T12:00:00Z".parse().unwrap();
+    let now = published + TimeDelta::hours(2);
+    let clock = std::sync::Arc::new(FixedClock(AtomicU64::new(0)));
     let exec = ExecContext::new(
         Environment::default(),
         None,
         root.into(),
         root.into(),
         ToolPaths::default(),
-        std::sync::Arc::new(SystemClock::default()),
+        clock.clone(),
     );
     use crate::gate::ledger::{ledger_dir, store::ledger_file, EventBody, GateEvent};
-    let head = "a".repeat(40);
+    let head = aida_testkit::test_git::commit_fixture(root);
     let change = ChangeKey::pr(1);
     let ledger = ledger_file(root, change);
     std::fs::create_dir(ledger_dir(root)).unwrap();
     crate::gate::ledger::bindings::bootstrap(root).unwrap();
     let state_entries = std::fs::read_dir(&state).unwrap().count();
     let ledger_entries = std::fs::read_dir(ledger_dir(root)).unwrap().count();
-    let scan = || {
+    let scan_at = |at: DateTime<Utc>| {
+        clock.0.store(at.timestamp() as u64, Relaxed);
         scan_open(&exec, TimeDelta::minutes(60), |_| {
             Ok(vec![serde_json::json!({
-                "number":1, "headRefOid":head, "headRefName":"fix", "title":"Fix review"
+                "number":1, "headRefOid":head, "headRefName":"fix", "title":"Fix review (STORY-1)",
+                "updatedAt": published - TimeDelta::minutes(30),
             })])
         })
         .unwrap()
     };
+    let scan = || scan_at(now);
     for (age, expected) in [(59, 0), (61, 1)] {
         let record = serde_json::json!({"verdict":"request-changes", "reviewed_sha":head});
         let mut event = GateEvent::new(
@@ -60,7 +88,7 @@ fn story_3095_read_only_scan() {
                 record: record.as_object().unwrap().clone(),
             },
         );
-        event.at = (Utc::now() - TimeDelta::minutes(age)).to_rfc3339();
+        event.at = (now - TimeDelta::minutes(age)).to_rfc3339();
         event.seq = 1;
         let contents = format!("{}\n", serde_json::to_string(&event).unwrap());
         std::fs::write(&ledger, &contents).unwrap();
@@ -90,8 +118,47 @@ active_pid = {}
         Utc::now().to_rfc3339(),
         std::process::id()
     );
-    std::fs::write(sessions.join("running.toml"), lease).unwrap();
+    let path = sessions.join("running.toml");
+    std::fs::write(&path, &lease).unwrap();
     assert!(scan().is_empty());
+    std::fs::remove_file(ledger).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert!(scan()[0].summary.contains("age unknown"));
+    let reviewer = lease
+        .replace("STORY-1", "PR-1")
+        .replace("implementer", "reviewer");
+    std::fs::write(&path, reviewer).unwrap();
+    assert!(scan().is_empty());
+    std::fs::remove_file(path).unwrap();
+
+    let mut spec = aida_core::models::Requirement::new("Fix review".into(), String::new());
+    spec.spec_id = Some("STORY-1".into());
+    let mut receipt = aida_core::models::Comment::new(
+        "aida-publication-done".into(),
+        format!(
+            "Implementer push {} declared this spec complete for its scope; Done until it lands.",
+            &head[..12]
+        ),
+    );
+    receipt.created_at = published;
+    receipt.modified_at = published;
+    spec.add_comment(receipt);
+    std::fs::write(object, serde_yaml::to_string(&spec).unwrap()).unwrap();
+    for &minutes in publication_ages {
+        let findings = scan_at(published + TimeDelta::minutes(minutes));
+        assert_eq!(findings.len(), 1);
+        assert!(findings[0].summary.ends_with(&format!(" {minutes}m")));
+    }
+    let ownership = OwnershipStore::for_project(root).unwrap().unwrap();
+    std::fs::create_dir(ownership.dir()).unwrap();
+    std::fs::write(ownership.dir().join(".lock"), "").unwrap();
+    let release = serde_json::json!({
+        "at": now - TimeDelta::minutes(61), "op":"review_finished",
+        "key":crate::ownership::WorkKey::Review { change: crate::ownership::dual::change(1), head: head.clone() },
+        "from_generation":1, "to_generation":2, "pid":1,
+    });
+    std::fs::write(ownership.journal_path(), format!("{release}\n")).unwrap();
+    assert!(scan()[0].summary.ends_with("waiting 61m"));
 }
 
 #[test]

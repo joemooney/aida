@@ -98,11 +98,11 @@ pub(crate) use slice::{
 fn acquire_merge_lease(
     main_worktree: &std::path::Path,
     pr: u64,
+    target: &str,
 ) -> Result<crate::merge_lock::MergeLease> {
-    let target = pr_ship_target_branch(pr);
     crate::merge_lock::acquire(
         main_worktree,
-        &target,
+        target,
         Some(pr),
         "aida pr ship",
         crate::merge_lock::DEFAULT_WAIT,
@@ -295,6 +295,7 @@ fn ship_preflight_gates(
         project_root,
         &change.branch,
         change.id,
+        &change.base,
         override_stale_check,
     )
     .map_err(|(kind, refusal)| kind.error(refusal))
@@ -1262,7 +1263,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     // PR's base branch, held on the MAIN clone (all mergers resolve here), and
     // released after pull, before cleanup. Bounded-wait-then-refuse on contention.
     // trace:STORY-1171 | ai:claude
-    let merge_lease = acquire_merge_lease(&main_worktree, pr_number)?;
+    let merge_lease = acquire_merge_lease(&main_worktree, pr_number, &retarget_base)?;
     dispatch_ship_checkpoint_ledgered(
         &main_worktree,
         dispatch_ctx,
@@ -2015,19 +2016,25 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // merge: merger authority, and the no-train stacked proof against the
         // target as it is now. trace:STORY-2897 | ai:claude
         let mut merge_sink = crate::network_retry::StderrSink;
-        let merge_attempt = crate::gate::landing_merge::merge(
+        let entry = crate::gate::landing_merge::Entry {
+            policy: landing_entry.clone(),
+            floor: floor_authority,
+        };
+        let ids = mandate_ids();
+        let attempt = crate::gate::landing_merge::Attempt::new(
+            crate::gate::landing_merge::Caller::Ship,
+            &entry,
+            &change_ref,
+            retarget_base.clone(),
+            &ids,
+            &merge_opts,
+            &crate::pr_train::pr_head_pin_journals,
+        );
+        let merge_attempt = crate::gate::landing_merge::land(
             crate::forge::forge_for(&project_root).as_ref(),
             &project_root,
-            crate::gate::landing_merge::Caller::Ship,
-            &crate::gate::landing_merge::Entry {
-                policy: landing_entry.clone(),
-                floor: floor_authority,
-            },
-            &change_ref,
-            &mandate_ids(),
-            &merge_opts,
+            &attempt,
             &mut merge_sink,
-            &crate::pr_train::pr_head_pin_journals,
         );
         if let Err(crate::gate::landing_merge::MergeError::Refused(kind, refusal)) = &merge_attempt
         {
@@ -4722,7 +4729,7 @@ mod story_1663_rebase_ship_tests {
             .find(concat!("require_rebase_head_", "pin("))
             .expect("requires rebase head pin");
         let merge_call = body
-            .find(concat!("landing_merge::", "merge("))
+            .find(concat!("landing_merge::", "land("))
             .expect("invokes merge_change");
         assert!(
             preflight < stale_head

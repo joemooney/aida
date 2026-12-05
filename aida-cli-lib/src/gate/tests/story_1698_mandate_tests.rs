@@ -594,7 +594,7 @@ fn pr_ship_consults_the_mandate_at_every_hold_gate_and_before_the_merge() {
         "the train releases through the shared sequence, not a copy"
     );
     let before_merge = handler
-        .split("landing_merge::merge(")
+        .split("landing_merge::land(")
         .next()
         .expect("merge call");
     assert!(

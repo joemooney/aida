@@ -578,7 +578,7 @@ fn pr_ship_runs_the_trailer_check_before_the_merge() {
         .find("squash_body: sanitized_squash_body")
         .expect("the body reaches the merge options");
     let merge = body
-        .find(concat!("landing_merge::", "merge("))
+        .find(concat!("landing_merge::", "land("))
         .expect("the merge");
     assert!(check < handed && handed < merge);
     // No merge-method condition wraps the check: it sits in the same block
