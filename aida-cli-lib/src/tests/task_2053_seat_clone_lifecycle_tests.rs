@@ -1021,6 +1021,8 @@ fn end_session(id: &str, force: bool) -> anyhow::Result<()> {
     )
 }
 
+include!("task_4023_seat_probe_retry_tests.rs");
+
 /// Review round 2, item 1: untracked names that git would quote (non-ASCII,
 /// a double quote, a backslash, a newline) are salvaged with their content, and an
 /// untracked file that cannot be read fails the salvage, which keeps the clone.
@@ -2786,6 +2788,8 @@ fn bug2454_hanging_sandbox_allows_explicit_lease_release() {
         None,
         &[("PATH", Some(&path)), (SHIP_CLEANUP_PROBE_ENV, Some("1"))],
     );
+    // trace:TASK-4023 | ai:codex
+    SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(1)));
     let end = |force, discard| {
         crate::session_end::session_end_with_discard_unpushed(
             Some(id),
@@ -2821,7 +2825,7 @@ fn bug2454_hanging_sandbox_allows_explicit_lease_release() {
         !canary.exists(),
         "host git must never inspect the unreadable clone"
     );
-    assert_eq!(std::fs::read_to_string(calls).unwrap().lines().count(), 4);
+    assert_eq!(std::fs::read_to_string(calls).unwrap().lines().count(), 8);
 }
 
 fn fixture_pr_history(fx: &Fixture) -> crate::test_env::AmbientGuard {

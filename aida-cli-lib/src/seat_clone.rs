@@ -1101,6 +1101,12 @@ pub(crate) fn seat_build_env(clone: &HostRecordedClone) -> Vec<(&'static str, St
 // trace:TASK-2053 | ai:claude
 const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
+// trace:TASK-4023 | ai:codex
+#[cfg(test)]
+thread_local! {
+    static SEAT_PROBE_TEST_BUDGET: std::cell::Cell<Option<std::time::Duration>> = const { std::cell::Cell::new(None) };
+}
+
 /// What the host learned about a seat clone from [`probe`].
 // trace:TASK-2053 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1520,6 +1526,8 @@ fn run_commit_sandboxed(
     )
 }
 
+/// All seat reads (dispatch, merge state, reachability, coverage, status, refs,
+/// counts and salvage) route here, including session end, ship and fast gate.
 /// The one sandbox runner: the probe sandbox when `commit_identity` is
 /// `None`, the commit sandbox with that identity otherwise.
 // trace:TASK-2053 trace:TASK-2712 | ai:claude
@@ -1532,6 +1540,7 @@ fn run_sandboxed_as(
     deadline: Option<std::time::Instant>,
     commit_identity: Option<&[(&'static str, std::ffi::OsString)]>,
 ) -> std::result::Result<Vec<u8>, SandboxFailure> {
+    use std::time::{Duration, Instant};
     let failed = |why: String| SandboxFailure::Failed(why);
     let repo_config = tempfile::NamedTempFile::new()
         .and_then(|mut file| {
@@ -1548,23 +1557,44 @@ fn run_sandboxed_as(
                 .map_err(|e| failed(format!("{e:#}")))?
         }
     };
-    let timeout = deadline
-        .map(|end| {
-            end.saturating_duration_since(std::time::Instant::now())
-                .min(PROBE_TIMEOUT)
+    let readonly = commit_identity.is_none();
+    let budget = if readonly {
+        Duration::from_secs(180)
+    } else {
+        PROBE_TIMEOUT
+    };
+    #[cfg(test)]
+    let budget = SEAT_PROBE_TEST_BUDGET
+        .get()
+        .filter(|_| readonly)
+        .unwrap_or(budget);
+    // trace:TASK-4023 | ai:codex
+    let backoff = Duration::from_millis(500);
+    let remaining = || {
+        deadline.map_or(budget, |end| {
+            end.saturating_duration_since(Instant::now()).min(budget)
         })
-        .unwrap_or(PROBE_TIMEOUT);
-    if timeout.is_zero() {
-        return Err(failed("the clone scan deadline elapsed".into()));
+    };
+    let run = |limit| {
+        retry_readonly_mount_race(readonly, limit, |remaining| {
+            let mut cmd = std::process::Command::new("bwrap");
+            cmd.args(&sandbox)
+                .arg(program)
+                .args(args)
+                .stdin(std::process::Stdio::null());
+            crate::command_output_with_timeout_capped(cmd, remaining, cap)
+        })
+    };
+    // Let the first attempt use the full command budget the caller can afford.
+    // Retry a read timeout only if the scan still has time after the backoff.
+    let mut limit = remaining();
+    let mut output = run(limit);
+    if readonly && matches!(output, crate::BoundedCommandOutput::TimedOut) && remaining() > backoff
+    {
+        std::thread::sleep(backoff);
+        limit = remaining();
+        output = run(limit);
     }
-    let output = retry_readonly_mount_race(commit_identity.is_none(), timeout, |remaining| {
-        let mut cmd = std::process::Command::new("bwrap");
-        cmd.args(&sandbox)
-            .arg(program)
-            .args(args)
-            .stdin(std::process::Stdio::null());
-        crate::command_output_with_timeout_capped(cmd, remaining, cap)
-    });
     match output {
         crate::BoundedCommandOutput::Completed(mut out) if out.stdout.len() as u64 > cap => {
             out.stdout.truncate(cap as usize);
@@ -1592,9 +1622,14 @@ fn run_sandboxed_as(
         crate::BoundedCommandOutput::SpawnFailed => Err(failed(
             "bwrap is not available to sandbox the probe".to_string(),
         )),
-        crate::BoundedCommandOutput::TimedOut => Err(failed(format!(
-            "the sandboxed {program} did not finish within {timeout:?}"
-        ))),
+        crate::BoundedCommandOutput::TimedOut => {
+            let operation = args.get(if program == "sh" { 2 } else { 0 });
+            let operation = operation.and_then(|arg| arg.to_str()).unwrap_or(program);
+            let seat = clone.display();
+            Err(failed(format!(
+                "seat {seat} {operation} did not finish (deadline elapsed, limit {limit:?})"
+            )))
+        }
     }
 }
 
@@ -1687,9 +1722,9 @@ git status --porcelain=v1 -z --ignored=no --untracked-files=all --ignore-submodu
         clone,
         main,
         "sh",
-        &["-c".as_ref(), script.as_ref()],
+        &["-c".as_ref(), script.as_ref(), "dispatch".as_ref()],
         PROBE_OUTPUT_CAP,
-        Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+        None,
     )
     .map_err(|error| anyhow::anyhow!("{error}"))
 }
@@ -1717,9 +1752,13 @@ pub(crate) fn has_pending_merge(main: &Path, tree: &Path) -> Result<bool> {
             &seat.root,
             &seat.main,
             "sh",
-            &["-c".as_ref(), PENDING_MERGE_PATH.as_ref()],
+            &[
+                "-c".as_ref(),
+                PENDING_MERGE_PATH.as_ref(),
+                "pending-merge".as_ref(),
+            ],
             PROBE_OUTPUT_CAP,
-            Some(std::time::Instant::now() + timeout),
+            None,
         )
         .map_err(|why| anyhow::anyhow!("could not inspect seat merge state: {why}"))?;
         return Ok(!out.is_empty());
@@ -1752,7 +1791,7 @@ pub(crate) fn has_pending_merge(main: &Path, tree: &Path) -> Result<bool> {
 
 /// Read only HEAD reachability for final lane reporting, inside the clone sandbox.
 // trace:BUG-2464 | ai:codex
-pub(crate) fn head_has_unpushed_commits(main: &Path, clone: &Path) -> Option<bool> {
+pub(crate) fn head_has_unpushed_commits(main: &Path, clone: &Path) -> Result<bool> {
     let out = run_sandboxed_until(
         clone,
         main,
@@ -1765,10 +1804,10 @@ pub(crate) fn head_has_unpushed_commits(main: &Path, clone: &Path) -> Option<boo
             "--remotes".as_ref(),
         ],
         PROBE_OUTPUT_CAP,
-        Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+        None,
     )
-    .ok()?;
-    Some(!out.is_empty())
+    .map_err(|why| anyhow::anyhow!("HEAD remote reachability: {why}"))?;
+    Ok(!out.is_empty())
 }
 
 /// Whether the leased branch contains work beyond the host-pinned seat base.
@@ -1810,9 +1849,9 @@ pub(crate) fn branch_has_commits_beyond_base(
             base.as_ref(),
         ],
         PROBE_OUTPUT_CAP,
-        Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+        None,
     )
-    .map_err(|why| anyhow::anyhow!("could not inspect seat commits: {why}"))?;
+    .map_err(|why| anyhow::anyhow!("leased branch reachability: {why}"))?;
     Ok(!out.is_empty())
 }
 
@@ -1861,7 +1900,15 @@ fn remote_missing_commits_via(
     review_head: Option<&str>,
     remotes: &str,
 ) -> Result<u64> {
-    let deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
+    // Keep one deadline across the ref inspection, both counts and host
+    // observations. Ordinary clone coverage gets extra room for its retry.
+    // trace:TASK-4023 | ai:codex
+    let seconds = if is_clone && remotes == "--remotes" {
+        60
+    } else {
+        30
+    };
+    let deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(seconds));
     // A remote tip absent from the clone cannot excuse anything there. Git
     // failures (including a broken HEAD) refuse rather than guessing zero.
     let script = r#"set -eu
@@ -1936,7 +1983,7 @@ EOF
             PROBE_OUTPUT_CAP,
             deadline,
         )
-        .map_err(|error| anyhow::anyhow!("{error}"))?;
+        .map_err(|error| anyhow::anyhow!("remote coverage ref tips: {error}"))?;
         let out = String::from_utf8_lossy(&out);
         let (tips, candidates) = split_tips(&out);
         let remote_tips =
@@ -1949,7 +1996,7 @@ EOF
             ];
             args.extend(tips.iter().map(|s| std::ffi::OsStr::new(s)));
             let out = run_sandboxed_until(seat, main, "sh", &args, PROBE_OUTPUT_CAP, deadline)
-                .map_err(|error| anyhow::anyhow!("{error}"))?;
+                .map_err(|error| anyhow::anyhow!("remote-missing commit count: {error}"))?;
             Ok(String::from_utf8(out)?)
         };
         let first = count_with(&remote_tips)?;
@@ -2076,11 +2123,11 @@ pub(crate) fn probe(main: &Path, clone: &Path) -> Probe {
 /// still counts.
 // trace:TASK-2053 trace:TASK-2110 | ai:claude
 pub(crate) fn probe_with_shipped(main: &Path, clone: &Path, shipped: &[String]) -> Probe {
-    probe_until(main, clone, shipped, None)
+    probe_until(main, clone, shipped, ship_cleanup_deadline(None, clone))
 }
 
-/// Environment variable through which `aida pr ship`'s cleanup worker hands
-/// its per-clone scan budget (whole seconds) to the `aida session end` it runs.
+/// Cleanup worker handoff of the per-clone scan budget in whole seconds.
+/// Origin-aware session-end reads use the ordinary per-attempt budget.
 // trace:BUG-2384 | ai:claude
 pub(crate) const SHIP_CLEANUP_PROBE_ENV: &str = "AIDA_SHIP_CLEANUP_PROBE_SECS";
 
@@ -2137,8 +2184,8 @@ fn ship_cleanup_deadline(
     ship_cleanup_cap(deadline)
 }
 
-// One deadline covers all four sandbox calls and the host git that checks the
-// clone's ref tips against main, rather than a fresh budget per call.
+// An explicit deadline covers the sandbox calls and the host Git checks of the
+// clone's ref tips against main. Without one, each call has its own budget.
 // trace:TASK-2053 | ai:codex
 // trace:BUG-2224 | ai:claude
 // trace:BUG-2454 | ai:codex
@@ -2148,8 +2195,6 @@ pub(crate) fn probe_until(
     shipped: &[String],
     deadline: Option<std::time::Instant>,
 ) -> Probe {
-    // trace:BUG-2384 | ai:claude
-    let deadline = ship_cleanup_deadline(deadline, clone);
     let probe_run = |clone: &Path, main: &Path, args: &[&std::ffi::OsStr], program: &str| {
         run_sandboxed_until(clone, main, program, args, PROBE_OUTPUT_CAP, deadline)
             .map(|out| String::from_utf8_lossy(&out).into_owned())
@@ -2561,6 +2606,14 @@ pub(crate) fn probe_counting_origin(
     shipped: &[String],
     deadline: Option<std::time::Instant>,
 ) -> Probe {
+    // Session end gets the normal per-command retry budget. The in-process
+    // sweep still caps its scans. Explicit caller deadlines also apply.
+    // trace:TASK-4023 | ai:codex
+    let deadline = if SHIP_CLEANUP_SCOPE.load(std::sync::atomic::Ordering::Relaxed) {
+        ship_cleanup_deadline(deadline, clone)
+    } else {
+        deadline
+    };
     probe_origin(main, clone, shipped, deadline, |facts, timeout| {
         let branch = branch.filter(|b| !b.is_empty()).or(facts.branch.as_deref());
         branch.is_some_and(|branch| refresh_origin_branch(main, branch, timeout))
@@ -2570,7 +2623,8 @@ pub(crate) fn probe_counting_origin(
 /// Reap scans can consult origin's advertised heads without fetching.
 /// trace:TASK-3902 | ai:codex
 pub(crate) fn probe_observing_origin(main: &Path, clone: &Path, shipped: &[String]) -> Probe {
-    probe_origin(main, clone, shipped, None, |_, _| false)
+    let deadline = ship_cleanup_deadline(None, clone);
+    probe_origin(main, clone, shipped, deadline, |_, _| false)
 }
 
 fn probe_origin(
@@ -2580,10 +2634,6 @@ fn probe_origin(
     deadline: Option<std::time::Instant>,
     refresh: impl FnOnce(&ProbeFacts, std::time::Duration) -> bool,
 ) -> Probe {
-    // Inside ship cleanup, share the clone budget with an optional origin
-    // refresh and second probe; other callers keep their own deadline.
-    // trace:BUG-2384 | ai:claude
-    let deadline = ship_cleanup_cap(deadline);
     let first = probe_until(main, clone, shipped, deadline);
     let Probe::Known(facts) = &first else {
         return first;
@@ -5889,7 +5939,7 @@ fn commit_pending_with(
                 program,
                 args,
                 PROBE_OUTPUT_CAP,
-                Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+                None, // Each read gets the shared attempt budget.
             )
             .map_err(|why| anyhow::anyhow!("{why}"))
         })

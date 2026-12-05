@@ -2,16 +2,27 @@
   "version": 1,
   "groups": [
     {
-      "package": "aida-cli",
+      "package": "aida-cli-lib",
       "target": [
-        "--test",
-        "task_1717_store_writer_lock"
+        "--lib"
       ],
-      "filter": "bug_2686_gc_low_memory_sync_records_debug_event",
+      "filter": "task_2053_bwrap_task_4023_seat_probe_retries",
+      "source": "aida-cli-lib/src/tests/task_4023_seat_probe_retry_tests.rs",
       "scope": "filter",
-      "source": "aida-cli/tests/support/task_3701_store_gc.rs",
       "tests": [
-        "bug_2686_gc_low_memory_sync_records_debug_event"
+        "task_2053_bwrap_task_4023_seat_probe_retries"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "schedule_done_preserves_host_skipped_watch_identity",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "schedule_done_preserves_host_skipped_watch_identity"
       ]
     },
     {
@@ -36,6 +47,23 @@
       "source": "aida-cli-lib/src/ci_probe.rs",
       "tests": [
         "task3888_throttle_preserves_prior_idle_time"
+      ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_3956_init_first_id"
+      ],
+      "filter": "init_",
+      "scope": "module",
+      "source": "aida-cli/tests/task_3956_init_first_id.rs",
+      "tests": [
+        "local_only_init_names_the_long_id_add_really_issues",
+        "block_allocating_init_promises_no_id_it_cannot_predict",
+        "non_tty_init_scaffold_reminder_clears_after_commit",
+        "init_scaffold_check_explains_escaped_display_paths",
+        "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
       ]
     },
     {
@@ -513,18 +541,6 @@
       "target": [
         "--lib"
       ],
-      "filter": "task_3899_core_budget_reports_without_a_loadable_store",
-      "source": "aida-cli-lib/src/tests/doctor_cmd_task_3899_core_budget_tests.rs",
-      "scope": "filter",
-      "tests": [
-        "task_3899_core_budget_reports_without_a_loadable_store"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
       "filter": "review_report::tests::",
       "source": "aida-cli-lib/src/review_report.rs",
       "tests": [
@@ -539,20 +555,15 @@
       "scope": "module"
     },
     {
-      "package": "aida-cli",
+      "package": "aida-cli-lib",
       "target": [
-        "--test",
-        "task_3956_init_first_id"
+        "--lib"
       ],
-      "filter": "init_",
-      "scope": "module",
-      "source": "aida-cli/tests/task_3956_init_first_id.rs",
+      "filter": "task_3899_core_budget_reports_without_a_loadable_store",
+      "source": "aida-cli-lib/src/tests/doctor_cmd_task_3899_core_budget_tests.rs",
+      "scope": "filter",
       "tests": [
-        "local_only_init_names_the_long_id_add_really_issues",
-        "block_allocating_init_promises_no_id_it_cannot_predict",
-        "non_tty_init_scaffold_reminder_clears_after_commit",
-        "init_scaffold_check_explains_escaped_display_paths",
-        "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
+        "task_3899_core_budget_reports_without_a_loadable_store"
       ]
     },
     {
@@ -560,11 +571,14 @@
       "target": [
         "--lib"
       ],
-      "scope": "filter",
-      "filter": "task_4014_default_off_matches_pre_pr_launch",
-      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "filter": "task_3684_forge_caller_tests::",
+      "scope": "module",
+      "source": "aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs",
       "tests": [
-        "task_4014_default_off_matches_pre_pr_launch"
+        "task3684_standalone_review_watch_labels_forge_calls",
+        "task3684_main_watch_labels_forge_calls",
+        "task3684_seat_watcher_labels_forge_calls",
+        "task3682_forge_call_tracks_launch_and_live_thread_scopes"
       ]
     },
     {
@@ -586,26 +600,11 @@
       "target": [
         "--lib"
       ],
-      "filter": "schedule_done_preserves_host_skipped_watch_identity",
-      "source": "aida-cli-lib/src/tests/maintenance_schedule_done_tests.rs",
       "scope": "filter",
+      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
       "tests": [
-        "schedule_done_preserves_host_skipped_watch_identity"
-      ]
-    },
-    {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
-      "filter": "task_3684_forge_caller_tests::",
-      "scope": "module",
-      "source": "aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs",
-      "tests": [
-        "task3684_standalone_review_watch_labels_forge_calls",
-        "task3684_main_watch_labels_forge_calls",
-        "task3684_seat_watcher_labels_forge_calls",
-        "task3682_forge_call_tracks_launch_and_live_thread_scopes"
+        "task_4014_default_off_matches_pre_pr_launch"
       ]
     },
     {
@@ -767,6 +766,19 @@
         "story_2690_reviewer_route_discards_provisional_capture",
         "story_2690_resolved_head_and_inferred_rework_survive_admission_refusal",
         "story_2690_existing_pr_is_not_a_push_and_explicit_signals_survive_error_finalization"
+      ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_1717_store_writer_lock"
+      ],
+      "filter": "bug_2686_gc_low_memory_sync_records_debug_event",
+      "scope": "filter",
+      "source": "aida-cli/tests/support/task_3701_store_gc.rs",
+      "tests": [
+        "bug_2686_gc_low_memory_sync_records_debug_event"
       ]
     }
   ],
