@@ -11,6 +11,17 @@ modified_at: 2026-12-05T21:49:21.564714296Z
 req_type: Task
 tags:
 - review-adoption
+relationships:
+- rel_type: Child
+  target_id: 01a247ff-23ff-7882-9068-95e7161db068
+  created_at: 2026-12-05T21:51:10.766683648Z
+history:
+- id: 01a24832-4c1d-7e90-b621-a4c142d88bf6
+  author: joe
+  timestamp: 2026-12-05T21:53:05.565817235Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
   branch: main
