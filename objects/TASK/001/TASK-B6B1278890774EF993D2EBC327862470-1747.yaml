@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-05T12:37:58.451807803Z
+modified_at: 2026-12-05T16:43:06.346572913Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -471,6 +471,21 @@ comments:
   created_at: 2026-12-05T12:37:58.451803193Z
   modified_at: 2026-12-05T12:37:58.451803193Z
   session_id: 01a24600c13a
+- id: 01a24717-43ac-73a3-8ada-2a766d8a6ca7
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 58041b52e200 and the native seat's pending diff (Git blob hash 7540409cd466afa173288eb9aaa4f68ef2aefd7f), against origin/main.
+
+    Round 7 [evidence: behavioral-test]. The only pull-group signal call rechecks the captured leader's PID, start ticks, boot ID and PID namespace. The train observes exit with WNOWAIT and holds PULL across cleanup, preserving the leader's PID until signalling is complete. A mismatch or unreadable capture refuses before signalling and records the reason in the local pull-cleanup.log. The reuse fixture supplies a former start time for a real process group and observes the matching leader's termination. The interrupt fixture exercises real TERM/KILL delivery and reaping. The launcher ran 356 train tests with zero failures.
+
+    Probes covered absent or mismatched identity, exited leaders, multiple ready descendants, run-lock ordering and the diagnostic file's separation from recovery entry discovery. The first FAST run passed cargo fmt and found the missing writer inventory classification. The inventory now classifies the fixed diagnostic path as a runtime write outside canonical mutation routing. Reconciliation and all 59 inventory fixtures passed. The launcher is running the final FAST gate on the updated patch.
+
+    Residual scope: the reuse test models the stale receipt with a real group and a changed start tick. It does not require kernel PID wraparound. The advisor performs the independent review after publication.
+  created_at: 2026-12-05T16:43:06.346572913Z
+  modified_at: 2026-12-05T16:43:06.346572913Z
+  session_id: 01a246ee9345
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
