@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:31:51.797399923Z
-modified_at: 2026-12-05T05:40:17.590541332Z
+modified_at: 2026-12-05T05:44:47.358630200Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -51,6 +51,18 @@ comments:
   modified_at: 2026-12-05T05:40:17.590541332Z
   session_id: 01a244a9a9aa
   harness_version: codex-cli 0.167.0
+- id: 01a244bc-8fa4-7e12-928f-e9cafaed1472
+  author: joe
+  content: |
+    CARRY-OVER (product, advisor ruling 12-04 22:38): parser edge cases from the superseded drafts TASK-4006, TASK-4163, TASK-4168 and TASK-4186. Each is a required table-test row for S3.
+    - TASK-4006: the heading variant '## Acceptance Criteria (required)' followed by '- [ ] Validate the result' -> one required unchecked criterion (same section forms as the criteria reader at criteria.rs ~269-288).
+    - TASK-4163: '## Acceptance', a blank line, then '    - [ ] example' (an indented code block) -> NO criterion. Separately, '- [<TAB>] Validate the result' (a literal tab inside the brackets) -> an unchecked criterion, so it cannot escape the veto.
+    - TASK-4168: an indented fenced example ('    ```text' / '    - [ ] example' / '    ```', four spaces each) -> NO criterion, while genuine indented list criteria stay criteria.
+    - TASK-4186: inline 'Acceptance:' followed immediately by '2) Second outcome' -> a numbered criterion (a non-1 start marker in the same paragraph). 'AC1. First line' plus an indented continuation -> one criterion with the full joined text.
+  created_at: 2026-12-05T05:44:47.358630200Z
+  modified_at: 2026-12-05T05:44:47.358630200Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447b-939f-7760-a1f9-cf3e3add319d
   author: joe
