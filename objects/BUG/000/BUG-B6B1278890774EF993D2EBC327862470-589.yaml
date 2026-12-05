@@ -8,10 +8,30 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-05T19:17:19.600093159Z
+modified_at: 2026-12-05T19:43:44.825946436Z
 req_type: Bug
 tags:
 - memory-to-substrate
+comments:
+- id: 01a247bb-e11a-7b80-828a-dc6f2f484b78
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
+    Reviewed the empty origin/main...HEAD range and the three pending files in git diff HEAD. The native checkout is read-only for Git metadata. The pending patch applies cleanly to origin/integration at 8a54474ca2ca1dbd28eb9e2f7b09eb4ba0b2314c using a temporary index. Validation ran in the native checkout.
+
+    AC1: [evidence: behavioral-test] PASS. scripts/lane-run.sh:23 creates a session for a launcher with an inherited group. aida-cli-lib/src/queue_cmd/work.rs:10827 and :10912 isolate direct headless launches before pickup setup while retaining their POSIX session. Existing private groups are accepted on both paths.
+    AC2: [evidence: behavioral-test] PASS. tests/test_lane_run.py:37 and aida-cli-lib/src/queue_cmd/work.rs:10941 start two children from one parent, verify that the targets lead distinct groups, send SIGKILL to the first group, and verify that the sibling survives. The wrapper regression failed on the original script because it never established a private group.
+
+    Deep pass: Checked PID/PGID agreement before signalling, padded ps output, quoted and empty arguments, exit-code propagation, already-isolated and shared-group launches, and the preview/no-launch/list routing. A setpgid error propagates before lane setup. The diff changes process grouping and leaves authority checks in place. Existing tests remain intact. No actionable findings.
+
+    The first fast gate flagged the Rust fixture's direct environment read. I moved it to the existing ExecContext capture API. The standalone environment ratchet then reported 1196 exact sites and zero additions. The targeted Rust rerun exited 0 with 1 passed and 0 failed. The wrapper suite exited 0 with 5 tests passed. Formatting and the ratchet-set manifest check exited 0. Hosted validation at the published head is pending host publication.
+
+    The full fast gate rerun exited 0 with 48 gates passed from the final working tree.
+  created_at: 2026-12-05T19:43:44.825946436Z
+  modified_at: 2026-12-05T19:43:44.825946436Z
+  session_id: 01a247a27e56
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
   author: joe

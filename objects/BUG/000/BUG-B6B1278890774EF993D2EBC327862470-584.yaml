@@ -18,8 +18,24 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-05T19:23:12.334935248Z
+modified_at: 2026-12-05T19:43:56.762301925Z
 req_type: Bug
+comments:
+- id: 01a247bc-0fb5-7d23-94cb-50282fc7a5b5
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8. Reviewed the origin/main merge-base diff, the native working diff (patch ID 49c449bbe1d668fe3e9442cf0e305450c4ded927), and the untracked file list, which was empty.
+
+    - AC1 [evidence: behavioral-test] Both native publication entry points use the merge-time store lookup (ship_from_seat.rs:317, :1941, :2651). The test pushed a seat commit with a short TASK-HOME trailer and a merged-in commit with a short BUG-HOME trailer to a local bare remote.
+    - AC2 [evidence: behavioral-test] bug_2827_from_seat_publishes_short_home_trailers (bug_home_038_seat_publish_tests.rs:1491) passed on final source in lane job j20261205T192656401-2-0. Rejected and unknown IDs each refused before changing the remote tip.
+    - Cross-reference and format probes checked literal-first lookup, alias expansion, case and padding, and the existing trailer grammar. The fix initializes the alias map for early dispatch without a positional spec. The multiplicity probe checked the whole imported range across both merge parents. The refusal probe checked unknown and rejected aliases, and inspection confirmed ambiguous store matches fail closed and publication still requires the existing host admission checks. No existing test changed.
+    - cargo fmt --all -- --check and git diff --check exited 0. The ratchet manifest matched 343 tests. make check-ci-fast exited 0 with 48 gates passed in j20261205T192540583-2-0.
+    - The regression uses a local remote with --no-pr. The native seat is based at origin/main, and both edited files have identical base content at the observed origin/integration tip 8a54474ca2ca1dbd28eb9e2f7b09eb4ba0b2314c. Host publication and PR-head CI are pending.
+  created_at: 2026-12-05T19:43:56.762301925Z
+  modified_at: 2026-12-05T19:43:56.762301925Z
+  session_id: 01a247a84b3c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
