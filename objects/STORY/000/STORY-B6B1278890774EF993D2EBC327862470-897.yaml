@@ -27,7 +27,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T18:00:12.825768391Z
-modified_at: 2026-12-05T19:33:17.597932978Z
+modified_at: 2026-12-05T20:14:01.078032961Z
 req_type: Story
 relationships:
 - rel_type: Parent
@@ -49,6 +49,13 @@ comments:
   created_at: 2026-12-05T19:31:02.733370656Z
   modified_at: 2026-12-05T19:31:02.733370656Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a247d9-458c-7330-92dc-d43e2cf7cf86
+  author: joe
+  content: 'DECOMPOSED (product, 2026-12-05, per advisor slicing): S1 warn-only + trusted policy read (default off), S2 block + audited skip, S3 spec_tags + bounded rework escalation, S4 propose_fixes + adversarial filter. Children: TASK-4031 TASK-4031 TASK-4031 TASK-4031. Each ≤250. Joe: review is the first adoption use case; these get top priority.'
+  created_at: 2026-12-05T20:14:01.078032961Z
+  modified_at: 2026-12-05T20:14:01.078032961Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24770-d104-7523-9c84-89af4158fbd6
