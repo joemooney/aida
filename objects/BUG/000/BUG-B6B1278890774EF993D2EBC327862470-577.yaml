@@ -8,7 +8,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T06:34:22.279262216Z
-modified_at: 2026-12-05T06:16:34.536165452Z
+modified_at: 2026-12-05T06:17:23.569200467Z
 req_type: Bug
 comments:
 - id: 01a244d6-e595-74c0-8ff9-3c910e9b9a8d
@@ -47,6 +47,13 @@ comments:
     Note: the advisor is running a 1s forensic watcher on the iMac primary. On the next occurrence it snapshots the process table and cwds into .aida/forensics-bug2817/ and restores the files. Check there for fresh evidence.
   created_at: 2026-12-05T06:16:34.268906974Z
   modified_at: 2026-12-05T06:16:34.268906974Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244d9-a2a6-7cb1-95fa-2dbcefad4313
+  author: joe
+  content: recurrence 12-04 21:54; top priority
+  created_at: 2026-12-05T06:17:23.366499119Z
+  modified_at: 2026-12-05T06:17:23.366499119Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
