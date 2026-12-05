@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
 
   AC3 says skip and log the repack on low memory. Scheduled and on-demand compaction log the skip (stderr, then .aida/schedule.log), but the sync-path bounded gc --auto skip in maybe_run_store_maintenance (aida-cli-lib/src/store_cmd.rs) is silent by design; a test asserts it is quiet. There is no durable trace of how often sync maintenance is skipped. Follow-up: emit a debug event or doctor counter.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T17:21:18.798630045Z
+modified_at: 2026-12-05T18:17:13.539142589Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -534,6 +534,11 @@ comments:
   modified_at: 2026-12-05T17:21:18.798626514Z
   session_id: 01a24732d841
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2476c-aa1d-7012-b507-73263fa69f1d
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-3701 was In Progress when merge ed8020d27fa7fe5f72f96073b4f95e77ee5029e8 completed it; verify that no active round remains.'
+  created_at: 2026-12-05T18:17:13.501157134Z
+  modified_at: 2026-12-05T18:17:13.501157134Z
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
   author: joe
@@ -681,6 +686,19 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2476c-aa1d-7012-b507-7337f818e852
+  author: aida-auto-bump
+  timestamp: 2026-12-05T18:17:13.501164504Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2476c-aa43-79f3-8742-cdd1fb7314a7
+  timestamp: 2026-12-05T18:17:13.539141115Z
+  agent: aida
+  commit_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
+  summary: Completed via merge ed8020d2
 execution_mode: drain
 filed_at:
   code_sha: ba1cadae4667d6bd4a3f15e4007567f746a691ec
@@ -690,3 +708,7 @@ filed_at:
   aida_build_sha: 00d914b819c
   vendor: claude
   session: 01a228d50bd6
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-05T18:17:13.501161396Z
+  completion_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
