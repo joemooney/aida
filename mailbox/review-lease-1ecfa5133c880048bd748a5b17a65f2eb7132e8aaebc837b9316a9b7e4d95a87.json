@@ -1,0 +1,18 @@
+{
+  "id": "review-lease-1ecfa5133c880048bd748a5b17a65f2eb7132e8aaebc837b9316a9b7e4d95a87",
+  "thread_id": "review-lease-1ecfa5133c880048bd748a5b17a65f2eb7132e8aaebc837b9316a9b7e4d95a87",
+  "from": "review-launch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796446191821,
+  "body": "ownership retained: remote coverage unreadable: the sandboxed sh did not finish within 29.98057585s; inspect `aida session end 01a243fb5e29`",
+  "subject": "Review blocked by retained lease 01a243fb5e29",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
