@@ -96,7 +96,33 @@ fn remote_git_with_env(
     args: &[&str],
     envs: &[(&str, &str)],
 ) -> Result<GitResult> {
-    run_git_result(host_remote_git_command(cwd, remote), args, envs)
+    let cmd = host_remote_git_command(cwd, remote);
+    // A network call under the store write lock is bounded, so a hung remote
+    // cannot pin the lock for every other writer. trace:BUG-2824 | ai:claude
+    if crate::db::any_store_write_lock_held() {
+        return run_git_result_with_deadline(cmd, args, envs, locked_remote::deadline());
+    }
+    run_git_result(cmd, args, envs)
+}
+
+// trace:BUG-2824 | ai:claude
+fn run_git_result_with_deadline(
+    mut cmd: Command,
+    args: &[&str],
+    envs: &[(&str, &str)],
+    limit: std::time::Duration,
+) -> Result<GitResult> {
+    cmd.env("AIDA_STORE_WRITE_GUARD", env!("CARGO_PKG_VERSION"))
+        .envs(envs.iter().copied())
+        .args(args);
+    let what = format!("git {}", args.first().copied().unwrap_or_default());
+    let output = locked_remote::output_with_deadline(cmd, limit, &what)?;
+    Ok(GitResult {
+        success: output.status.success(),
+        stdout: String::from_utf8_lossy(&output.stdout).trim().to_string(),
+        stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        code: output.status.code(),
+    })
 }
 
 fn run_git_result(mut cmd: Command, args: &[&str], envs: &[(&str, &str)]) -> Result<GitResult> {
@@ -2133,6 +2159,8 @@ mod commit_failure;
 // trace:BUG-2211 | ai:claude
 mod config_lock;
 mod evidence;
+// trace:BUG-2824 | ai:claude
+mod locked_remote;
 // trace:BUG-2181 | ai:claude
 mod remote_credentials;
 pub use crate::allocation_conflicts::{is_sync_refusal, AllocationRefusal};
