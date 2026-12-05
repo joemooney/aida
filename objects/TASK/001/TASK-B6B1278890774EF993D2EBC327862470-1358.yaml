@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: (F1, event.rs:283) When the target branch advanced after the review checkout was prepared, review_risk_pr_base must still resolve the merge base correctly: fetch the advanced base OID, or fall back to a bounded remote merge-base, instead of a local-only `git merge-base` that misses it. Test with a base that advanced after preparation.
   - AC2: (F2, forge.rs:6971) The 15-second risk-evidence timeout must cover resolve_gh_binary_for_probe (`gh --version`) too, so a stalled resolver cannot block appending the verdict; the advisory evidence degrades to STRICT on timeout. Test with a stalled resolver.
-status: NeedsAttention
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-05T04:12:43.785079948Z
+modified_at: 2026-12-05T04:14:51.574245902Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -912,6 +912,13 @@ comments:
   modified_at: 2026-12-05T04:11:52.189971721Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24469-74b6-78f2-890e-055472fe3649
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: [Transcribed by the advisor from the independent codex reviewer''s completed draft (seat session 01a2437c9b84, written 2026-12-04 16:59 MST), unrecorded because the iMac reboot killed the launcher.] Round 3 for TASK-3874. Reviewed the complete landing diff from protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 to tree 329963bc2554a94ffc2b8dc886ab96224b03f46e, which matches original PR head 37f61e8cc924a2a84093ad336729e046d6c11431. AC1 FAIL. The new configured-origin path recovers after a prompt HTTP 429 and rejects multiple best common ancestors, but a stalled optional Compare consumes the time needed to use a proven base (F1). A normal Git credential helper scoped to the source gitdir is lost when the fetch switches to scratch (F2). Both scenarios already failed at previous reviewed head 9af0a53761daca3dedb17b68eb311d1d67a4750d. F1 previously stopped at the mandatory Compare timeout before fetching. F2 previously dropped all global Git config. Main used local-only ancestry for both missing-tip inputs. AC2 PASS by source inspection and existing stalled-resolver evidence. The version probe shares the verdict deadline, and the regression checks a started gh --version process, timely STRICT, and preservation of the verdict. The implementer reported that specific regression passed in the earlier focused job, whose overall run exited 101 on the separate advanced-base fixture; corrected focused results were unavailable in this seat. Exact-head CI was pending with the FAST source gates passed. Reviewed without local builds or test runs. Retained the two existing deferred follow-ups on shallow checkout evidence and scratch disk usage. The explicit claim command returned a read-only filesystem error; this verdict uses the standalone draft handoff.. It was punted on: blocked-dependency: F1 and F2 are implemented in the native working tree. Required validation is incomplete within the 2400-second round budget. The first task_3874 run exited 101 from nested environment guards in the new fixtures. The fixture is corrected, and both corrected test filters and the final FAST gate are queued behind the active FAST job. Retain the working diff and veto host publication pending green validation.. Triage reason: r3 independent review CR at 37f61e8 (F1 stalled Compare deadline, F2 includeIf credential helper); r4 FINAL per advisor-124 pre-ruling'
+  created_at: 2026-12-05T04:14:51.574231698Z
+  modified_at: 2026-12-05T04:14:51.574231698Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
@@ -1235,6 +1242,15 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24469-74b6-78f2-890e-054363daf85d
+  author: joe
+  timestamp: 2026-12-05T04:14:51.574209995Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
@@ -1246,16 +1262,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 52f38dc581ff9d426e78b26b457538c65bd97377
-attention_reason:
-  category: blocked-dependency
-  detail: F1 and F2 are implemented in the native working tree. Required validation is incomplete within the 2400-second round budget. The first task_3874 run exited 101 from nested environment guards in the new fixtures. The fixture is corrected, and both corrected test filters and the final FAST gate are queued behind the active FAST job. Retain the working diff and veto host publication pending green validation.
-  raised_by: implementer
-  raised_at: 2026-12-04T23:31:06.255917885Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: '[Transcribed by the advisor from the independent codex reviewer''s completed draft (seat session 01a2437c9b84, written 2026-12-04 16:59 MST), unrecorded because the iMac reboot killed the launcher.] Round 3 for TASK-3874. Reviewed the complete landing diff from protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 to tree 329963bc2554a94ffc2b8dc886ab96224b03f46e, which matches original PR head 37f61e8cc924a2a84093ad336729e046d6c11431. AC1 FAIL. The new configured-origin path recovers after a prompt HTTP 429 and rejects multiple best common ancestors, but a stalled optional Compare consumes the time needed to use a proven base (F1). A normal Git credential helper scoped to the source gitdir is lost when the fetch switches to scratch (F2). Both scenarios already failed at previous reviewed head 9af0a53761daca3dedb17b68eb311d1d67a4750d. F1 previously stopped at the mandatory Compare timeout before fetching. F2 previously dropped all global Git config. Main used local-only ancestry for both missing-tip inputs. AC2 PASS by source inspection and existing stalled-resolver evidence. The version probe shares the verdict deadline, and the regression checks a started gh --version process, timely STRICT, and preservation of the verdict. The implementer reported that specific regression passed in the earlier focused job, whose overall run exited 101 on the separate advanced-base fixture; corrected focused results were unavailable in this seat. Exact-head CI was pending with the FAST source gates passed. Reviewed without local builds or test runs. Retained the two existing deferred follow-ups on shallow checkout evidence and scratch disk usage. The explicit claim command returned a read-only filesystem error; this verdict uses the standalone draft handoff.'
-  recovery_hint: address the review findings, move TASK-3874 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-05T04:09:35.319203865Z
