@@ -21,7 +21,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:42:11.569133Z
-modified_at: 2026-12-05T21:37:57.367616672Z
+modified_at: 2026-12-05T21:39:15.748828380Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:2164e63f
@@ -2363,6 +2363,12 @@ comments:
     aida-cli-lib/src/review_prepare.rs:1274 advertises aida review ui after every automatic save, but that subcommand is absent from ReviewCommand and the generated help at this head. Point to a shipped workflow or defer the message until the UI slice lands.
   created_at: 2026-12-05T21:37:57.367612429Z
   modified_at: 2026-12-05T21:37:57.367612429Z
+  session_id: 01a24810e89b
+- id: 01a24825-a2a4-7032-ae9d-7f7e60ade103
+  author: reviewer:bb949b77-9824-4579-bb74-db4e3606fe89
+  content: CHANGES REQUESTED verdict recorded by reviewer:bb949b77-9824-4579-bb74-db4e3606fe89; not shelved because the spec is already Completed (status left Completed).
+  created_at: 2026-12-05T21:39:15.748793303Z
+  modified_at: 2026-12-05T21:39:15.748793303Z
   session_id: 01a24810e89b
 history:
 - id: 01a211a9-56a6-7a81-8ad2-bc8f76fc04a2
