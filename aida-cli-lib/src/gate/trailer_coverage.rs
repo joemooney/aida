@@ -271,17 +271,60 @@ pub(crate) fn admits(
     }
 }
 
-/// `aida review record <spec> --pr <n>` against PR `n`'s head `branch`: the
-/// refusal when the PR does not cover `spec`.
+/// `aida review record <spec> --pr <n>` against PR `n`'s head `branch` and
+/// forge `title`: `Err(refusal)` when the PR does not cover `spec`, else
+/// `Ok(Some(note))` when the title trailer and the branch name disagree.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
 pub(crate) fn review_record_refusal(
     project_root: &Path,
     branch: &str,
+    title: Option<&str>,
     pr: u64,
     spec: &str,
-) -> Option<String> {
-    let store = crate::load_store_for_lookup(project_root)?;
-    pr_trailer_coverage(project_root, &store, branch, Some(pr))?.record_refusal(&store, spec, pr)
+) -> Result<Option<String>, String> {
+    let Some(store) = crate::load_store_for_lookup(project_root) else {
+        return Ok(None);
+    };
+    let scopes = parse::lease_scopes_for_branch(project_root, branch);
+    review_record_check(&store, branch, &scopes, title, pr, spec)
+}
+
+/// BUG-2826: a PR title's resolving completion trailer replaces the branch
+/// (name and lease) claim, so a slice on a parent-named branch records under
+/// the slice; without one the branch decides. Uncovered specs stay refused.
+// trace:BUG-2826 | ai:claude
+pub(crate) fn review_record_check(
+    store: &RequirementsStore,
+    branch: &str,
+    lease_scopes: &[String],
+    title: Option<&str>,
+    pr: u64,
+    spec: &str,
+) -> Result<Option<String>, String> {
+    let title_ids: Vec<String> =
+        crate::pr_ship::extract_trailing_spec_ids_from_subject(title.unwrap_or_default())
+            .into_iter()
+            .filter(|id| matches!(store.get_requirement_unambiguous(id), Ok(Some(_))))
+            .collect();
+    let branch_cov = TrailerCoverage::for_pr(store, branch, lease_scopes, Some(pr));
+    let title_cov = TrailerCoverage::for_pr(store, "", &title_ids, Some(pr));
+    let Some(cov) = title_cov.as_ref().or(branch_cov.as_ref()) else {
+        return Ok(None);
+    };
+    // A mismatch: the title trailer decides, but the branch claims otherwise.
+    let mismatch = match (&title_cov, &branch_cov) {
+        (Some(t), Some(b)) if t.claimed != b.claimed => Some(format!(
+            "PR-{pr}'s title trailer names {} but its branch names {}; the title trailer \
+             decides which spec this review is recorded under",
+            t.claimed.join(", "),
+            b.claimed.join(", ")
+        )),
+        _ => None,
+    };
+    match (cov.record_refusal(store, spec, pr), mismatch) {
+        (Some(refusal), m) => Err(m.map_or(refusal.clone(), |m| format!("{refusal} ({m})"))),
+        (None, m) => Ok(m.map(|m| format!("note: {m}"))),
+    }
 }
 
 /// The refusal for a rebase/merge ship of PR `pr` whose branch commits

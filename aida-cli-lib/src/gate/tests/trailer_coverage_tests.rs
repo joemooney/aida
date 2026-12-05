@@ -623,3 +623,43 @@ fn a_final_slice_rebase_completes_only_the_covered_spec() {
     );
     assert!(trailer.notes.iter().any(|n| n.contains("TASK-1-114")));
 }
+
+/// BUG-2826 AC1/AC2: the branch names NODE_138 (the parent), the PR title's
+/// completing trailer NODE_140 (the slice). The title wins: NODE_140 records
+/// with the mismatch reported; NODE_138 is refused naming both.
+// trace:BUG-2826 | ai:claude
+#[test]
+fn bug_2826_the_title_trailer_wins_over_the_branch_name() {
+    let store = incident_store();
+    let title = format!("[AI:claude] feat(x): slice ({NODE_140})");
+    let check = |spec| review_record_check(&store, BRANCH, &[], Some(&title), 3159, spec);
+    let note = check(NODE_140)
+        .expect("recorded")
+        .expect("mismatch reported");
+    assert!(note.contains(NODE_140) && note.contains(NODE_138), "{note}");
+    let err = check(NODE_138).expect_err("the branch-name spec is refused");
+    assert!(err.starts_with("refused:"), "{err}");
+    assert!(err.contains(NODE_140) && err.contains(NODE_138), "{err}");
+    // A title agreeing with the branch reports nothing.
+    let title = format!("fix(x): y ({NODE_138})");
+    let ok = review_record_check(&store, BRANCH, &[], Some(&title), 3159, NODE_138);
+    assert_eq!(ok, Ok(None));
+}
+
+/// BUG-2826: with no completing title trailer (none, or `(Refs …)`) the
+/// branch claim decides as before, and nothing is reported.
+// trace:BUG-2826 | ai:claude
+#[test]
+fn bug_2826_the_branch_decides_without_a_title_trailer() {
+    let store = incident_store();
+    let refs = format!("feat(x): slice (Refs {NODE_140})");
+    for title in [None, Some("feat(x): no trailer"), Some(refs.as_str())] {
+        let check = |spec| review_record_check(&store, BRANCH, &[], title, 3159, spec);
+        assert_eq!(check(NODE_138), Ok(None), "{title:?}");
+        let err = check(NODE_140).expect_err("a spec outside the claim is refused");
+        assert!(
+            err.contains(NODE_138) && !err.contains("title trailer"),
+            "{err}"
+        );
+    }
+}

@@ -3236,8 +3236,11 @@ fn handle_review_record_context_with_policy_at(
         // BUG-1918: a PR-keyed review (recorded from anywhere, e.g. main) is
         // about the PR's head branch and the specs it ships — resolved from
         // the forge as the ship gate does, never from the recorder's cwd.
+        let mut pr_title = None; // trace:BUG-2826 | ai:claude
         let (subjects, author_branch) = review_subject(spec, pr, branch.as_deref(), |n| {
-            review_pr_subject_from_forge(&project_root, n)
+            let (subject, title) = review_pr_subject_and_title_from_forge(&project_root, n)?;
+            pr_title = title;
+            Ok(subject)
         })?;
         // BUG-HOME-048: an approval for PR N is recorded only under a spec PR
         // N covers — the same coverage check that decides which title
@@ -3245,10 +3248,16 @@ fn handle_review_record_context_with_policy_at(
         // an approval the ship gate would accept.
         // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
         if let (Some(n), Some(head)) = (review_pr_number(spec, pr), author_branch.as_deref()) {
-            if let Some(refusal) =
-                crate::gate::trailer_coverage::review_record_refusal(&project_root, head, n, spec)
-            {
-                anyhow::bail!(refusal);
+            match crate::gate::trailer_coverage::review_record_refusal(
+                &project_root,
+                head,
+                pr_title.as_deref(),
+                n,
+                spec,
+            ) {
+                Err(refusal) => anyhow::bail!(refusal),
+                Ok(Some(note)) => eprintln!("{note}"),
+                Ok(None) => {}
             }
         }
         let authors = crate::gate::review_author::review_recorder_authors(
@@ -3997,10 +4006,19 @@ pub(crate) fn review_pr_subject_from_forge(
     project_root: &std::path::Path,
     n: u64,
 ) -> Result<ReviewPrSubject> {
+    review_pr_subject_and_title_from_forge(project_root, n).map(|(subject, _)| subject)
+}
+
+/// [`review_pr_subject_from_forge`] plus the PR title (`None` if injected).
+// trace:BUG-2826 | ai:claude
+pub(crate) fn review_pr_subject_and_title_from_forge(
+    project_root: &std::path::Path,
+    n: u64,
+) -> Result<(ReviewPrSubject, Option<String>)> {
     #[cfg(test)]
     {
         if let Some(subject) = TEST_REVIEW_PR_SUBJECT.with(|s| s.borrow().clone()) {
-            return Ok(subject);
+            return Ok((subject, None));
         }
         if !TEST_REVIEW_PR_TRANSPORT.with(|enabled| enabled.get()) {
             return Err(anyhow::anyhow!("no forge under test (PR-{n})"));
@@ -4012,8 +4030,8 @@ pub(crate) fn review_pr_subject_from_forge(
 fn review_pr_subject_from_forge_transport(
     project_root: &std::path::Path,
     n: u64,
-) -> Result<ReviewPrSubject> {
-    let info = crate::pr_cmd::fetch_change_info_via_resolved_forge(
+) -> Result<(ReviewPrSubject, Option<String>)> {
+    let (info, title) = crate::pr_cmd::fetch_change_info_and_title_via_resolved_forge(
         project_root,
         n,
         crate::forge::resolve_open_change_forge_kind(project_root),
@@ -4032,10 +4050,11 @@ fn review_pr_subject_from_forge_transport(
                 })
         })
         .unwrap_or_default();
-    Ok(ReviewPrSubject {
+    let subject = ReviewPrSubject {
         head_ref: info.head_ref,
         commit_subjects,
-    })
+    };
+    Ok((subject, Some(title)))
 }
 
 #[cfg(test)]
