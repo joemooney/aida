@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-05T22:38:38.401335519Z
+modified_at: 2026-12-05T22:39:16.911002408Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -73,6 +73,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR-5195 at 2daf612b7a04cc354afdefa11c4e8e05e7452025. Request changes for the host-store alias mismatch and missing production-path coverage. The ambiguity diagnostic is a nonblocking follow-up.. No triage reason was given.'
   created_at: 2026-12-05T22:38:38.401332359Z
   modified_at: 2026-12-05T22:38:38.401332359Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2485c-9493-7123-ad31-508668e5d8b8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2827):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2daf612b7a04
+    Recorded: 2026-12-05T21:06:25.954955863+00:00
+    Findings:
+    1. BUG-2827 AC1: “a lane whose spec is TASK-HOME-N publishes successfully with the short (TASK-HOME-N) trailer; OR the refusal prints the exact trailer form that publication, review record and merge-time completion will all accept.” In a fresh host process, run ship --from-seat for a host whose store binds HOME to the TASK-HOME-2094 node, with AIDA_STORE still pointing to a usable second project store that has no HOME binding. pending_message_check and check_staged load requirements from the recorded host checkout, but ship_from_seat.rs:1950 initializes aliases via spec_arg::ensure_alias_map, whose store locator prefers AIDA_STORE. The live host task is then reported as nonexistent and the refusal gives no usable trailer. A conflicting HOME binding can also cause the same trailer to be checked against a different live host object. Pinned main 2ce8f42c1b9103bb9162779588355fde89789514 also refuses the short trailer, through literal-only lookup, so the no-binding case is a missed claimed fix. It cannot reinterpret the trailer through the other project’s map. Resolve trailer IDs and explicit spec matching with the alias data from the same host store as the requirements.
+    2. The new production alias initialization is untested. bug_home_038_seat_publish_tests.rs:1491 installs a thread-local map before either publication check, and spec_arg::ensure_alias_map is compiled out in this unit test. Removing the new initialization at ship_from_seat.rs:1950 would leave the regression green while a fresh CLI process can still refuse the reported trailer. The invalid-ID cases also cannot distinguish first-match lookup from rejection of an ambiguous alias, since the fixture contains no conflicting candidates. Add a fresh CLI or equivalent integration fixture that loads the recorded host’s alias registry with no preinstalled map, includes a conflicting ambient store, and checks that an ambiguous alias refuses before publication.
+    3. Deferred follow-up: ship_from_seat.rs:1956 converts AmbiguousIdError into Missing, so a trailer that names two existing host requirements is reported as an ID that does not exist. Preserve the ambiguity diagnostic and the unambiguous handles so the operator can correct the trailer. Keep the fail-closed behavior.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T22:39:16.627385331Z
+  modified_at: 2026-12-05T22:39:16.627385331Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
