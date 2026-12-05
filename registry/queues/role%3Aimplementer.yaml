@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
+  position: -1848000
+  added_by: role:implementer
+  note: '#5072 r3: cleanup probe budget'
+  added_at: 2026-12-05T10:36:40.417752515Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a228d8-23ef-7bd2-a7bc-ddcfb0bdc7da
   position: -1847000
   added_by: role:implementer
@@ -272,13 +279,6 @@
   added_by: role:implementer
   note: 'r2 CR #5076 @ae9f5053 (test-only)'
   added_at: 2026-12-02T03:43:51.026083602Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a233dc-b498-7ed0-a165-8794cb303231
-  position: -1695000
-  added_by: role:implementer
-  note: 'r2 CR #5072 @efbc66bb'
-  added_at: 2026-12-02T03:40:46.631259105Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a23455-e141-73d2-8bbc-e57f9a750f7f
