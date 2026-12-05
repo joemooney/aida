@@ -12,10 +12,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-05T08:38:23.652444159Z
+modified_at: 2026-12-05T09:52:05.953174595Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
+- deferred-comment:finding-hash:11406231
+- deferred-comment:finding-hash:909b3b25
 - finding-hash:4c86fcef
 - from-review:TASK-4029
 relationships:
@@ -70,6 +72,30 @@ comments:
   created_at: 2026-12-05T08:38:23.652440630Z
   modified_at: 2026-12-05T08:38:23.652440630Z
   session_id: 01a2452ce20e
+- id: 01a2459d-c41d-7723-bb34-a7ae372d6cc0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:11406231
+
+    from-review:TASK-4201
+    Reviewed sha: 415335eb72851272b9712e7d5803948daa592c72
+
+    aida-cli-lib/src/gate/kernel_deps.rs:1061–1062 makes explicit deferrals undeliverable in a repository initialized locally on a nonconventional branch such as trunk and without origin/HEAD. The existing finding classifier resolves NoDefaultBranch and permits an explicit rationale-bearing deferral. Pinned main 651f54f98f23047691da8dac70ec635e5aa3c206 delivers it through the findings sweep. This head leaves the approval pending on every retry, even when Git and the store are healthy. Preserve explicit-deferral delivery for the supported no-default-policy case while distinguishing it from unreadable trusted evidence.
+  created_at: 2026-12-05T09:51:36.989509200Z
+  modified_at: 2026-12-05T09:51:36.989509200Z
+  session_id: 01a24598cdbd
+- id: 01a2459e-3541-7880-869c-06e652829e43
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:909b3b25
+
+    from-review:TASK-4201
+    Reviewed sha: 415335eb72851272b9712e7d5803948daa592c72
+
+    aida-cli-lib/src/findings_gate.rs:2121–2124 adds a fallible config read to the legacy completion carry-forward path, but the caller at :2051 only warns and aida-cli-lib/src/db_reconcile.rs:3287–3319 only visits newly completed specs. For a legacy undelivered approved finding, a transient trusted-config read failure during the completion flip now leaves the finding outside the follow-up sink indefinitely. Pinned main 651f54f98f23047691da8dac70ec635e5aa3c206 would have filed it in the legacy sweep in that scenario. Keep the refusal on unreadable policy and persist a retry or provide an explicit replay route. The original verdict remains available for recovery.
+  created_at: 2026-12-05T09:52:05.953171279Z
+  modified_at: 2026-12-05T09:52:05.953171279Z
+  session_id: 01a24598cdbd
 history:
 - id: 01a23f30-7181-7d23-bc8d-f7c55958c0ae
   author: joe
