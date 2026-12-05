@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-05T06:41:51.988193309Z
+modified_at: 2026-12-05T07:27:06.905736724Z
 req_type: Bug
 tags:
 - recovery
@@ -285,6 +285,26 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-b6b1278890774ef993d2ebc327862470-482` at head `b9364510fb871268e5500e28afc5a3959e36cf5d`.'
   created_at: 2026-12-05T04:55:37.436469579Z
   modified_at: 2026-12-05T04:55:37.436469579Z
+- id: 01a24519-78f6-7c00-94c0-6c17f38ce2c3
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 and the 149-line native working diff. The branch equals origin/main and the review found no untracked additions.
+
+    AC1: [evidence: behavioral-test] task_3712_recover_prepared_receipt_releases_scope recovered a dead dispatcher with an unrelated shell still alive in the primary checkout. story_2254_bg_recover_launch_fresh_scan_fails_closed retained the scope for a live bound worker and for ambiguous group evidence. The existing ancestry regression exercised independent token evidence.
+
+    AC2: [evidence: behavioral-test] story_2254_bg_recover_launch_fresh_scan_fails_closed checked the live worker's PID, command name, recorded-start reason, and preserved grant.
+
+    AC3: [evidence: behavioral-test] task_3712_recover_prepared_receipt_releases_scope kept the shell live through successful recovery. AIDA resolves test traces for all three criteria.
+
+    The review covered known-receipt recovery and explicit unknown retirement, including recorded PID namespace, dispatcher and supervisor bindings, malformed or missing attribution, multiple process witnesses, and invocation ancestry. The shared reader retains its existing Alive, Dead and Unknown classification. Ambiguous group or session evidence keeps the scope held. Recovery attribution depends on available identity or token evidence and retaining detectable group or session membership.
+
+    Validation passed. Targeted lane job j20261205T071326356-2-0 returned test result: ok with six passing tests and exit 0. cargo fmt --all -- --check and git diff --check returned 0. Final make check-ci-fast lane job j20261205T071403635-2-0 returned 0.
+  created_at: 2026-12-05T07:27:06.905736724Z
+  modified_at: 2026-12-05T07:27:06.905736724Z
+  session_id: 01a24501b2ec
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2063b-fe70-76a3-b92f-fa82ee901b7f
   author: aida-session-start
