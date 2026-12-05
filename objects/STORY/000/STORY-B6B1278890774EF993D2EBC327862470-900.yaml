@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:42:19.160637867Z
-modified_at: 2026-12-05T22:06:39.352516042Z
+modified_at: 2026-12-05T22:12:34.923389891Z
 req_type: Story
 tags:
 - memory-to-substrate
@@ -31,6 +31,12 @@ comments:
   modified_at: 2026-12-05T22:06:39.352515737Z
   session_id: 01a2482029de
   harness_version: codex-cli 0.167.0
+- id: 01a24844-23eb-7471-8bf4-d9322a95e8ea
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-900-s1-throughput-check` at head `2ce8f42c1b9103bb9162779588355fde89789514`.'
+  created_at: 2026-12-05T22:12:34.923384474Z
+  modified_at: 2026-12-05T22:12:34.923384474Z
+  session_id: 01a2482029de
 history:
 - id: 01a2478a-b814-71b0-9bc1-5d4282ae18e3
   author: joe
