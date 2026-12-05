@@ -127,6 +127,31 @@ comments:
   modified_at: 2026-12-05T08:40:00.002692789Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2455e-f806-7c63-ac81-b8c172b1223c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 346a095058d30e41dae138532d4b1fc56da37a57. Reviewed the origin/main merge-base diff, distinguished the inherited integration changes using origin/integration, and inspected git diff HEAD and the untracked inventory. The rework is one file with 75 changed lines. Working-tree criteria.rs blob b45cf0360754923de48e308885f83f911111c72d.
+
+    - AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/criteria.rs:1548 covers fenced and indented code exclusion, criteria after fences, nested items and tabbed checkboxes. The table includes all six carry-over cases.
+    - AC2: [evidence: behavioral-test] PASS. aida-cli-lib/src/criteria.rs:1548 covers the nested item's joined continuation and the four-space legacy AC1 continuation. The existing legacy paragraph test and accepted two-row fence test pass.
+
+    1. Cross-reference consistency. Both marker forms use the same code-block offset filter and collector. Tabbed and space checkboxes produce identical criterion text for the same payload.
+    2. Format edges. The filter uses full-document offsets to preserve an enclosing list. The inline marker's parser-only heading has the same byte length so CRLF and emphasized Unicode whitespace keep source offsets valid.
+    3. Multiplicity. The fixtures cover zero criteria, single criteria and multiple criteria across nested lists and fences.
+    4. Adversarial inputs. The table covers fake acceptance headings in code, longer and tab-suffixed fences, an unterminated fence, a real heading after code, and Unicode spacing inside emphasis. The deferred findings on trace alias attachment and prose-led lists after a fence remain outside this rework.
+    5. Gates. The parser supplies criterion text to the existing done-gate. The table checks that legitimate nested and tabbed criteria still reach it. The existing criteria_gate::tests::evaluate_refuses_under_refuse_mode passed. The diff adds no authority paths or override behavior.
+
+    The final lane run j20261205T082352915-2-0 exited 0 with 97 executed tests passing. Formatting exited 0 and the source ratchet manifest matched all 330 tests. The published PR head b399abaa0ee1ed37b08a37f478ebc323e26ed3ca had a successful GitHub FAST run 47489071676. That run predates the working-tree rework.
+
+    Native publication dry-run rejected the required TASK-HOME-2094 trailer as unresolvable. The canonical task ID resolved to this lease. Publication is pending resolution of the required trailer.
+
+    FAST gate job j20261205T083447174-2-0 exited 0 with all 48 gates passing.
+  created_at: 2026-12-05T08:43:01.286933494Z
+  modified_at: 2026-12-05T08:43:01.286933494Z
+  session_id: 01a245494231
+  harness_version: codex-cli 0.167.0
 - id: 01a2455f-02ea-7393-9efb-2c1cfdd3df93
   author: joe
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 08:15Z), round 2 of #5151. Keep the branch; ≤100 lines. SCOPE DECISION on blocker 1: AC1''s post-fence behaviour wins. The rewritten fence test asserting 2 rows is ACCEPTED, and AC2''s ''unmodified'' clause is waived for exactly that test; say so in a test comment citing this ruling. FIX: (2) the genuine indented list ''- Parent / Acceptance: / nested - [ ] Validate the result'' must yield ''Validate the result'' (keep the enclosing Markdown context; no standalone suffix reparse); (3) ''- [<TAB>] Validate the result'' is an unchecked criterion with body ''Validate the result''; (4) add table rows for: ''## Acceptance Criteria (required)'' plus one unchecked row; a blank line then a four-space code example; a four-space fenced example; ''Acceptance: / 2) Second outcome''; the tabbed marker; the genuine indented list. Gates: the targeted acceptance_criteria tests, cargo fmt check, make check-ci-fast. Untested = FAIL.'
@@ -169,6 +194,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2455f-3c87-7cf0-abac-95e92b7e5d59
+  author: dirtlab
+  timestamp: 2026-12-05T08:43:19.047276004Z
+  session_id: 01a245494231
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
