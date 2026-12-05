@@ -1,16 +1,16 @@
 - user_id: role:implementer
+  requirement_id: 01a20e45-914e-7902-911a-f8554a9a6a04
+  position: -1833000
+  added_by: role:implementer
+  note: '#5145 r4 fast tier red: launch ratchet, unclassified AIDA_GIT_CREDENTIAL_TOKEN'
+  added_at: 2026-12-05T05:48:44.613833627Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a20f51-08dd-7550-a206-81ef30a8225f
   position: -1832000
   added_by: role:implementer
   note: 'Joe-delegated product decision 12-04 16:58: one narrow r5 on #5142'
   added_at: 2026-12-05T04:20:13.029965088Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20e45-914e-7902-911a-f8554a9a6a04
-  position: -1831000
-  added_by: role:implementer
-  note: r3 independent review CR at 37f61e8 (F1 stalled Compare deadline, F2 includeIf credential helper); r4 FINAL per advisor-124 pre-ruling
-  added_at: 2026-12-05T04:15:45.066825031Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20f8d-b0b7-7760-be7e-1e451d7a6430
