@@ -2,18 +2,6 @@
   "version": 1,
   "groups": [
     {
-      "package": "aida-cli-lib",
-      "target": [
-        "--lib"
-      ],
-      "scope": "filter",
-      "filter": "task_4014_default_off_matches_pre_pr_launch",
-      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
-      "tests": [
-        "task_4014_default_off_matches_pre_pr_launch"
-      ]
-    },
-    {
       "package": "aida-testkit",
       "target": [
         "--lib"
@@ -25,6 +13,18 @@
         "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
         "task_3838_scratch_skips_shared_tmpfs",
         "task_3838_scratch_anchors_relative_target_at_workspace"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_4017_route_mail_",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs",
+      "tests": [
+        "task_4017_route_mail_retries_once_and_isolates_cursors"
       ]
     },
     {
@@ -593,6 +593,18 @@
         "non_tty_init_scaffold_reminder_clears_after_commit",
         "init_scaffold_check_explains_escaped_display_paths",
         "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "tests": [
+        "task_4014_default_off_matches_pre_pr_launch"
       ]
     },
     {

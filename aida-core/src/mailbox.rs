@@ -1221,6 +1221,19 @@ pub fn write_local_message_with_deliveries(
     msg: &Message,
     deliveries: Option<&crate::mailbox_delivery::DeliverySidecar>,
 ) -> std::io::Result<()> {
+    write_local_message_using(project_root, msg, deliveries, |path, bytes| {
+        crate::write_atomic(path, bytes)
+    })
+}
+
+/// Write through a publisher while retaining normal mailbox admission and sidecar ordering.
+// trace:TASK-4017 | ai:codex
+pub fn write_local_message_using(
+    project_root: &Path,
+    msg: &Message,
+    deliveries: Option<&crate::mailbox_delivery::DeliverySidecar>,
+    write: impl Fn(&Path, &[u8]) -> std::io::Result<()>,
+) -> std::io::Result<()> {
     if deliveries.is_some_and(|d| d.message_id != msg.id) {
         return Err(std::io::Error::other(
             "delivery sidecar names a different message",
@@ -1258,9 +1271,9 @@ pub fn write_local_message_with_deliveries(
     #[cfg(all(unix, feature = "native"))]
     let coverage = crate::mailbox_lifecycle::cover_local_write(project_root)?;
     if let Some(sidecar) = deliveries {
-        crate::mailbox_delivery::write_sidecar(project_root, sidecar)?;
+        crate::mailbox_delivery::write_sidecar(project_root, sidecar, &write)?;
     }
-    crate::write_atomic(&path, json.as_bytes())?;
+    write(&path, json.as_bytes())?;
     // The message is written; a row left behind is reaped once this process
     // is proven dead, so a failed release must not report the write failed.
     #[cfg(all(unix, feature = "native"))]

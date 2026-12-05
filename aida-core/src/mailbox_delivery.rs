@@ -417,7 +417,11 @@ pub fn binding_dir_components(anchored: bool) -> &'static [&'static str] {
 /// Write `sidecar` into `project_root`'s local mailbox. The caller writes it
 /// before the message, under the same admission, so a message is never
 /// visible without its ownership.
-pub(crate) fn write_sidecar(project_root: &Path, sidecar: &DeliverySidecar) -> std::io::Result<()> {
+pub(crate) fn write_sidecar(
+    project_root: &Path,
+    sidecar: &DeliverySidecar,
+    write: impl Fn(&Path, &[u8]) -> std::io::Result<()>,
+) -> std::io::Result<()> {
     if !safe_id(&sidecar.message_id) {
         return Err(std::io::Error::other(
             "unsafe message id for a delivery sidecar",
@@ -429,7 +433,7 @@ pub(crate) fn write_sidecar(project_root: &Path, sidecar: &DeliverySidecar) -> s
     real_dir(&dir)?;
     let json = serde_json::to_vec_pretty(sidecar)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-    crate::write_atomic(&dir.join(format!("{}.json", sidecar.message_id)), &json)
+    write(&dir.join(format!("{}.json", sidecar.message_id)), &json)
 }
 
 /// Create `dir` if absent, then require a real directory: a symlink (or any
