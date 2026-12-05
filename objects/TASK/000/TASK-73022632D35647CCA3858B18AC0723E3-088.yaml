@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-05T21:08:04.853362114Z
+modified_at: 2026-12-05T21:10:38.827556673Z
 req_type: Task
 tags:
 - from-implementer:BUG-2793
@@ -41,9 +41,9 @@ comments:
 
     Cross-reference and format probes checked exact reason labels, raw Git path arguments, and escaped multiline link targets. The coverage fixture covers a mixed inventory, and the existing CLI tests exercise all-unreviewed scopes. Full-file scans keep the existing refusal for symlinks because the scan has no comparison endpoints. The preparation code bounds link-blob reads and propagates Git read failures, so unreadable targets cannot turn a range into a pass. No independent reviewer verdict was recorded.
 
-    Validation so far: the targeted BUG-2793 run executed five tests with zero failures. The t3869 run executed one test with zero failures. Formatting, git diff --check, the 343-test ratchet manifest check, and all 48 fast gates passed. The rebuilt-CLI smoke test and the repeat of the core filter after the scan adjustment are still in the lane runner.
+    Validation: the targeted BUG-2793 run executed five tests with zero failures. The t3869 run and the final core rerun each executed one test with zero failures. Formatting, git diff --check, the 343-test ratchet manifest check, and all 48 fast gates passed. The rebuilt CLI exited 0 for the symlink retarget and showed both endpoints in JSON and Markdown. It exited 6 for the submodule bump, full-file symlink scan, and the symlink-to-regular type change. The submodule error named the path and full commit range. The final core job reported a stale overlay at teardown after its test had passed and exited 0.
   created_at: 2026-12-05T21:08:04.853362114Z
-  modified_at: 2026-12-05T21:08:04.853362114Z
+  modified_at: 2026-12-05T21:10:38.827556560Z
   session_id: 01a247ec0ebf
   harness_version: codex-cli 0.167.0
 history:
@@ -73,6 +73,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2480b-9c30-79d1-b309-b41de969cb02
+  author: dirtlab
+  timestamp: 2026-12-05T21:10:50.160890013Z
+  session_id: 01a247ec0ebf
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: b3923d00d78c15fee71d10f0ddc344ef7e7ba46b
