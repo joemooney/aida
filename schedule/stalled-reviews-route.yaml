@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Stalled findings are CR'd conveyor PRs; reworks queued 15:45 MST.
+due_since: 2026-12-05T23:57:48.232666340Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-05T23:41:52.881067829Z
+  job: stalled-reviews
+  error: 'exit 1: '

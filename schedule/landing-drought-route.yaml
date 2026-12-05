@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Resolved: p89 (13:5x) and p90 (15:2x MST) landed.'
+due_since: 2026-12-05T23:57:48.232666340Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-05T23:16:52.509902724Z
+  job: landing-drought
+  error: 'exit 1: '

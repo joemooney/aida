@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Release drift only: GitLab release object for v0.17.0 missing (tag 1003fedd5b15 matches on both hubs). Needs the mirrored tag pipeline rerun on GitLab; reported to Joe.'
+due_since: 2026-12-05T23:57:48.232666340Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-05T23:41:52.881067829Z
+  job: hub-drift-guard
+  error: 'exit 1: '

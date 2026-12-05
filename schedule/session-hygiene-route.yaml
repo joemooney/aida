@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Hygiene kept seats needing salvage; product cleared the dell1 stale seats (-089, -008, -584, 588-2) and 61 ended overlays at 16:0x MST.
+due_since: 2026-12-05T23:57:48.232666340Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-05T23:41:52.881067829Z
+  job: session-hygiene
+  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
