@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T08:28:44.323846663Z
-modified_at: 2026-12-05T07:49:32.462401311Z
+modified_at: 2026-12-05T08:08:11.779004967Z
 req_type: Task
 tags:
 - carried-from:TASK-3871
@@ -30,6 +30,21 @@ comments:
   modified_at: 2026-12-05T06:06:47.587880413Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2453f-1644-7b31-a957-b77065389690
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2f3b2f06058843e23af9cbf900b901434e91b1af (origin/main). Native working-tree diff ef5283bd9cf003d13203f8768cad214f72cebc27. No untracked additions.
+
+    PASS [evidence: behavioral-test] aida-cli-lib/src/pr_train_check.rs:575 runs the ordinary stack with the keyed fallback disabled when config is unreadable. The FIFO config fixture in task3653_stacked_plan_accepts_disjoint_store_writer_rows (line 1124) verifies that the ordinary row remains eligible and the fallback-dependent row is refused with unknown evidence. The ordinary conflict and drift fixture (line 957) verifies that their prior refusals are retained.
+
+    Deep pass: the diagnostic reuses the train's exact path, merge and patch checks. The unreadable config fixture exercises the actual config loader. Ordered stacking advances only on a successful authorized car, including when later cars fail. The dry diagnostic creates only unreferenced Git objects, never advances the tip, and is subject to the report deadline. No gate grants additional authority. The fallback-dependent refusal and deadline tests passed. No actionable findings. Exact-PR-head CI awaits host publication and independent review.
+
+    Validation: the brief's pr_train_check filter exited 0 with zero matches. The actual module filter pr_train::check:: executed 6 tests, all passed, exit 0 (lane job j20261205T075916998-2-0, timeout 2400s). cargo fmt --all -- --check exited 0. make check-ci-fast passed 48 gates, exit 0 (lane job j20261205T075254148-2-0).
+  created_at: 2026-12-05T08:08:11.779004967Z
+  modified_at: 2026-12-05T08:08:11.779004967Z
+  session_id: 01a2452dc3b4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-71b1-7553-895b-5c4f3dfd6c4c
   author: joe
