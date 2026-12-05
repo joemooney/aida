@@ -1430,6 +1430,7 @@ mod tests {
             }),
             nothing_to_review: None,
             resolved_runner_program: None,
+            second_finder_program: None,
             telemetry: None,
         }
     }

@@ -145,6 +145,35 @@ impl RunnerCall<'_> {
         self.find_on_path(agent.program)
     }
 
+    /// Resolve `agent`'s binary on `PATH`, skipping untrusted shims while
+    /// preserving typed resolution errors from a trusted installation (such as
+    /// a Codex npm wrapper whose native platform binary is missing).
+    // trace:TASK-3972 | ai:antigravity
+    pub(crate) fn resolve_vendor_on_path(&self, agent: &ReviewVendor) -> Result<Option<PathBuf>> {
+        let roots = self.forbidden_writable_roots()?;
+        let mut trusted_dir_err = None;
+        for dir in std::env::split_paths(self.var("PATH").unwrap_or_default()) {
+            let candidate = dir.join(agent.program);
+            if !candidate.is_absolute() || !candidate.is_file() {
+                continue;
+            }
+            let dir_untrusted = is_dir_untrusted(&dir, &roots);
+            match self.validate_program_candidate(&candidate) {
+                Ok(real) => return Ok(Some(real)),
+                Err(_) if dir_untrusted => {}
+                Err(e) => {
+                    if trusted_dir_err.is_none() {
+                        trusted_dir_err = Some(e);
+                    }
+                }
+            }
+        }
+        match trusted_dir_err {
+            Some(e) => Err(e),
+            None => Ok(None),
+        }
+    }
+
     fn find_on_path(&self, program: &str) -> Option<PathBuf> {
         std::env::split_paths(self.var("PATH").unwrap_or_default())
             .map(|dir| dir.join(program))
@@ -152,59 +181,90 @@ impl RunnerCall<'_> {
             .find_map(|p| self.validate_program_candidate(&p).ok())
     }
 
+    /// Writable roots that must never host a review runner executable: the
+    /// checkout under review, its git common-dir if linked, and any explicit
+    /// writable lane/temp/cache roots in `parent_env`.
+    // trace:TASK-3972 | ai:antigravity
+    fn forbidden_writable_roots(&self) -> Result<Vec<PathBuf>> {
+        let checkout = self.checkout.canonicalize()?;
+        let mut roots = vec![checkout.clone()];
+        // If `checkout/.git` is a linked-worktree pointer file, forbid its gitdir too.
+        let dot_git = checkout.join(".git");
+        if dot_git.is_file() {
+            if let Ok(raw) = std::fs::read_to_string(&dot_git) {
+                if let Some(rest) = raw.trim().strip_prefix("gitdir:") {
+                    let p = Path::new(rest.trim());
+                    let abs = if p.is_absolute() {
+                        p.to_path_buf()
+                    } else {
+                        checkout.join(p)
+                    };
+                    roots.push(resolved(&abs));
+                }
+            }
+        }
+        for key in [
+            "XDG_RUNTIME_DIR",
+            "XDG_CACHE_HOME",
+            "CARGO_TARGET_DIR",
+            "PWD",
+        ] {
+            if let Some(val) = self.var(key) {
+                let p = Path::new(val);
+                if p.is_absolute() {
+                    let r = resolved(p);
+                    if !roots.contains(&r) {
+                        roots.push(r);
+                    }
+                }
+            }
+        }
+        Ok(roots)
+    }
+
     /// Validate a candidate runner path and resolve any npm `@openai/codex/bin/codex.js`
     /// wrapper to its canonical native ELF executable via `codex_auth::resolve_native_program`.
-    /// Refuses relative paths, non-regular files, world-writable files or parent
-    /// directories, and any path (before or after symlink/wrapper resolution)
-    /// inside the checkout under review.
+    /// Refuses relative paths, non-regular files, group- or world-writable files
+    /// or ancestors (at any depth, allowing only root-owned sticky higher
+    /// ancestors such as `/tmp`), foreign-owned directories/files, and any path
+    /// (before or after symlink/wrapper resolution) inside the checkout or any
+    /// writable lane/temp root.
     // trace:TASK-3972 | ai:antigravity
     fn validate_program_candidate(&self, path: &Path) -> Result<PathBuf> {
         use std::os::unix::fs::MetadataExt;
         ensure!(path.is_absolute(), "{RUNNER_CMD} must be an absolute path");
-        let checkout = self.checkout.canonicalize()?;
-        if let Some(parent) = path.parent() {
+        let roots = self.forbidden_writable_roots()?;
+        let checkout = &roots[0];
+        let check_outside_roots = |candidate: &Path| -> Result<()> {
             ensure!(
-                !resolved(parent).starts_with(&checkout),
+                !candidate.starts_with(checkout),
                 "review runner must live outside the checkout"
             );
-        }
-        let real = path.canonicalize().context("review runner not found")?;
-        ensure!(
-            !real.starts_with(&checkout),
-            "review runner must live outside the checkout"
-        );
-        let orig_md = std::fs::metadata(&real).context("review runner not found")?;
-        ensure!(orig_md.is_file(), "review runner must be a regular file");
-        if let Some(parent) = path.parent() {
-            if let Ok(dir_md) = std::fs::metadata(parent) {
+            for root in roots.iter().skip(1) {
                 ensure!(
-                    dir_md.mode() & 0o002 == 0,
-                    "review runner must not live in a world-writable directory: {}",
-                    parent.display()
+                    !candidate.starts_with(root),
+                    "review runner must live outside writable root: {}",
+                    root.display()
                 );
             }
+            Ok(())
+        };
+        if let Some(parent) = path.parent() {
+            check_outside_roots(&resolved(parent))?;
         }
+        validate_path_ancestors(path)?;
+        let real = path.canonicalize().context("review runner not found")?;
+        check_outside_roots(&real)?;
+        let orig_md = std::fs::metadata(&real).context("review runner not found")?;
+        ensure!(orig_md.is_file(), "review runner must be a regular file");
+        validate_leaf_mode(&real, &orig_md)?;
+        validate_path_ancestors(&real)?;
         let real = codex_auth::resolve_native_program(&real)?;
         let md = std::fs::metadata(&real).context("review runner not found")?;
         ensure!(md.is_file(), "review runner must be a regular file");
-        ensure!(
-            !real.starts_with(&checkout),
-            "review runner must live outside the checkout"
-        );
-        ensure!(
-            md.mode() & 0o002 == 0,
-            "review runner executable must not be world-writable: {}",
-            real.display()
-        );
-        if let Some(parent) = real.parent() {
-            if let Ok(dir_md) = std::fs::metadata(parent) {
-                ensure!(
-                    dir_md.mode() & 0o002 == 0,
-                    "review runner must not live in a world-writable directory: {}",
-                    parent.display()
-                );
-            }
-        }
+        check_outside_roots(&real)?;
+        validate_leaf_mode(&real, &md)?;
+        validate_path_ancestors(&real)?;
         Ok(real)
     }
 
@@ -252,9 +312,10 @@ impl RunnerCall<'_> {
     }
 
     /// Scrub any credential or secret environment value from `self.parent_env`
+    /// plus any staged keyring or auth-file secret values in `extra_secrets`
     /// so vendor stderr or quota messages never leak secrets.
     // trace:TASK-3972 | ai:antigravity
-    fn redact_credentials(&self, text: &str) -> String {
+    fn redact_credentials_with(&self, text: &str, extra_secrets: &[String]) -> String {
         let mut out = text.to_owned();
         for (key, value) in self.parent_env {
             let k = key.to_string_lossy();
@@ -272,12 +333,18 @@ impl RunnerCall<'_> {
                 }
             }
         }
+        for secret in extra_secrets {
+            if secret.len() >= 4 && out.contains(secret.as_str()) {
+                out = out.replace(secret.as_str(), "[REDACTED]");
+            }
+        }
         out
     }
 
     /// Stage a keyring-backed OAuth token into `stage_dir` (`0600`) when the
     /// file-backed token (`files[0]`) is absent on disk and the vendor's desktop
-    /// keyring scope marker exists under `home`.
+    /// keyring scope marker exists under `home`. Returns both the staged file
+    /// path and the raw secret bytes so diagnostics can redact them.
     // trace:TASK-3972 | ai:antigravity
     fn stage_keyring_auth(
         &self,
@@ -286,7 +353,7 @@ impl RunnerCall<'_> {
         source: &Path,
         file: &str,
         stage_dir: &Path,
-    ) -> Option<PathBuf> {
+    ) -> Option<(PathBuf, Vec<u8>)> {
         let (service, username, scope_rel) = auth.keyring_fallback?;
         if auth.files.first().copied() != Some(file) {
             return None;
@@ -298,26 +365,15 @@ impl RunnerCall<'_> {
         if !std::fs::metadata(home.join(scope_rel)).is_ok_and(|m| m.is_file() && m.len() > 0) {
             return None;
         }
-        let script = "import dbus, sys\n\
-            bus = dbus.SessionBus()\n\
-            svc = bus.get_object('org.freedesktop.secrets', '/org/freedesktop/secrets')\n\
-            iface = dbus.Interface(svc, 'org.freedesktop.Secret.Service')\n\
-            _, session = iface.OpenSession('plain', dbus.String('', variant_level=1))\n\
-            unlocked, _ = iface.SearchItems({'service': sys.argv[1], 'username': sys.argv[2]})\n\
-            if not unlocked: sys.exit(1)\n\
-            secrets = iface.GetSecrets(unlocked, session)\n\
-            sys.stdout.buffer.write(bytes(secrets[unlocked[0]][2]))\n";
-        let mut cmd = Command::new("/usr/bin/python3");
-        cmd.env_clear().args(["-c", script, service, username]);
-        for key in ["HOME", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR"] {
-            if let Some(val) = self.var(key) {
-                cmd.env(key, val);
-            }
-        }
-        let out = cmd
-            .output()
-            .ok()
-            .filter(|o| o.status.success() && !o.stdout.is_empty())?;
+        let secret = run_keyring_helper(
+            Path::new("/usr/bin/python3"),
+            stage_dir,
+            self.parent_env,
+            service,
+            username,
+            KEYRING_DEADLINE,
+            KEYRING_SECRET_CAP,
+        )?;
         let staged = stage_dir.join(file);
         use std::os::unix::fs::OpenOptionsExt;
         let mut f = std::fs::OpenOptions::new()
@@ -326,8 +382,8 @@ impl RunnerCall<'_> {
             .mode(0o600)
             .open(&staged)
             .ok()?;
-        f.write_all(&out.stdout).ok()?;
-        Some(staged)
+        f.write_all(&secret).ok()?;
+        Some((staged, secret))
     }
 
     /// The bubblewrap command that runs `program` with an empty tmpfs HOME
@@ -341,6 +397,7 @@ impl RunnerCall<'_> {
         program: &Path,
         executable: &Path,
         stage_dir: Option<&Path>,
+        extra_secrets: &mut Vec<String>,
     ) -> Result<Command> {
         let label = self.label();
         let bwrap = self.find_on_path("bwrap").with_context(|| {
@@ -404,9 +461,20 @@ impl RunnerCall<'_> {
             }
             let target = home.join(auth.dir);
             for file in auth.files {
-                let src = stage_dir
+                let src = if let Some((staged, secret_bytes)) = stage_dir
                     .and_then(|dir| self.stage_keyring_auth(&home, auth, &source, file, dir))
-                    .unwrap_or_else(|| source.join(file));
+                {
+                    collect_secret_tokens_from_bytes(&secret_bytes, extra_secrets);
+                    staged
+                } else {
+                    let disk = source.join(file);
+                    if auth.files.first().copied() == Some(file) {
+                        if let Ok(raw) = read_bounded_file(&disk, KEYRING_SECRET_CAP) {
+                            collect_secret_tokens_from_bytes(&raw, extra_secrets);
+                        }
+                    }
+                    disk
+                };
                 cmd.arg("--ro-bind-try").arg(src).arg(target.join(file));
             }
             if let Some(key) = auth.dir_env {
@@ -499,7 +567,8 @@ impl RunnerCall<'_> {
                 "the sandbox check needs a system-owned probe outside writable directories"
             );
         }
-        let mut cmd = self.confined(None, &probe, path, None)?;
+        let mut ignored_secrets = Vec::new();
+        let mut cmd = self.confined(None, &probe, path, None, &mut ignored_secrets)?;
         cmd.env_clear()
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -533,18 +602,18 @@ impl RunnerCall<'_> {
     }
 
     /// Absolute runner path; refused when relative, missing, not a regular
-    /// file, world-writable, or inside the checkout under review. Walks `PATH`
-    /// skipping any planted checkout-resident or world-writable shim earlier on
-    /// `PATH`, and reuses `codex_auth::resolve_native_program` so an npm
-    /// `@openai/codex/bin/codex.js` wrapper resolves deterministically to its
-    /// bundled native ELF binary before bubblewrap binds it.
+    /// file, group- or world-writable (file or ancestor), or inside the
+    /// checkout or any writable lane/temp root. Walks `PATH` skipping any
+    /// planted checkout-resident or writable shim earlier on `PATH`, and reuses
+    /// `codex_auth::resolve_native_program` so an npm `@openai/codex/bin/codex.js`
+    /// wrapper resolves deterministically to its bundled native ELF binary
+    /// before bubblewrap binds it.
     // trace:TASK-3972 | ai:antigravity
     pub(crate) fn program(&self) -> Result<PathBuf> {
         match (self.var(RUNNER_CMD), self.agent) {
             (Some(cmd), _) => self.validate_program_candidate(Path::new(cmd)),
             (None, Some(agent)) => {
-                use std::os::unix::fs::MetadataExt;
-                let checkout = self.checkout.canonicalize()?;
+                let roots = self.forbidden_writable_roots()?;
                 let mut trusted_dir_err = None;
                 let mut untrusted_dir_err = None;
                 for dir in std::env::split_paths(self.var("PATH").unwrap_or_default()) {
@@ -552,8 +621,7 @@ impl RunnerCall<'_> {
                     if !candidate.is_absolute() || !candidate.is_file() {
                         continue;
                     }
-                    let dir_untrusted = resolved(&dir).starts_with(&checkout)
-                        || std::fs::metadata(&dir).is_ok_and(|m| m.mode() & 0o002 != 0);
+                    let dir_untrusted = is_dir_untrusted(&dir, &roots);
                     match self.validate_program_candidate(&candidate) {
                         Ok(real) => return Ok(real),
                         Err(e) if dir_untrusted => {
@@ -585,17 +653,26 @@ impl RunnerCall<'_> {
         Ok(real)
     }
 
-    /// Run the runner on `prompt` and return its stdout. A spawn failure,
-    /// overrun or non-zero exit is an error. An unread prompt is detected only
-    /// when it exceeds the pipe buffer (about 64 KiB); a runner that exits before
-    /// reading a smaller prompt fails only on its own exit status or output.
+    /// Run the runner on `prompt` and return its stdout. Resolves the admitted
+    /// executable once, carries that exact path into spawn, and records it for
+    /// `run_with_program`. A spawn failure, overrun or non-zero exit is an error.
+    /// An unread prompt is detected only when it exceeds the pipe buffer (about
+    /// 64 KiB); a runner that exits before reading a smaller prompt fails only
+    /// on its own exit status or output.
     pub(crate) fn run(&self, prompt: &str) -> Result<String> {
         let program = self.program()?;
         let vendor = self.vendor();
         let workdir = tempfile::tempdir()?;
         let auth_stage = tempfile::tempdir()?;
+        let mut extra_secrets = Vec::new();
         let mut cmd = match vendor.and_then(|agent| agent.confined_auth.as_ref()) {
-            Some(auth) => self.confined(Some(auth), &program, &program, Some(auth_stage.path()))?,
+            Some(auth) => self.confined(
+                Some(auth),
+                &program,
+                &program,
+                Some(auth_stage.path()),
+                &mut extra_secrets,
+            )?,
             None => Command::new(&program),
         };
         cmd.env_clear().current_dir(workdir.path());
@@ -797,11 +874,16 @@ impl RunnerCall<'_> {
         // trace:STORY-3202 | ai:claude
         // A signed-out claude says so on stdout, with stderr empty; stdout is
         // read only then, so review text cannot pass for a sign-in failure.
-        // trace:TASK-3958 | ai:claude
-        let (stream, raw_said) = runner_said(&stderr, &stdout);
-        let said = self.redact_credentials(&raw_said);
+        // Redact secrets on the full output BEFORE truncating to `STDERR_TAIL`
+        // or extracting bounded quota detail so a secret split across the tail
+        // boundary cannot leak. trace:TASK-3958 TASK-3972 | ai:antigravity
+        let redacted_stderr =
+            self.redact_credentials_with(&String::from_utf8_lossy(&stderr), &extra_secrets);
+        let redacted_stdout =
+            self.redact_credentials_with(&String::from_utf8_lossy(&stdout), &extra_secrets);
+        let (stream, said) = runner_said(redacted_stderr.as_bytes(), redacted_stdout.as_bytes());
         let failed_auth = |a: &&ReviewVendor| {
-            a.auth_failed(&stderr) || (stream == "stdout" && a.auth_failed(raw_said.as_bytes()))
+            a.auth_failed(&stderr) || (stream == "stdout" && a.auth_failed(&stdout))
         };
         if let Some(agent) = vendor.filter(|a| !status.success() && failed_auth(a)) {
             return Err(AuthRequired {
@@ -814,13 +896,13 @@ impl RunnerCall<'_> {
         }
         // trace:TASK-3972 | ai:antigravity
         if let Some((agent, detail)) = vendor.filter(|_| !status.success()).and_then(|a| {
-            a.quota_failed(&stderr)
+            a.quota_failed(redacted_stderr.as_bytes())
                 .or_else(|| {
                     (stream == "stdout")
-                        .then(|| a.quota_failed(&stdout))
+                        .then(|| a.quota_failed(redacted_stdout.as_bytes()))
                         .flatten()
                 })
-                .map(|d| (a, self.redact_credentials(&d)))
+                .map(|d| (a, self.redact_credentials_with(&d, &extra_secrets)))
         }) {
             return Err(QuotaExceeded {
                 vendor: agent.program,
@@ -838,7 +920,21 @@ impl RunnerCall<'_> {
             .into());
         }
         wrote.context("review runner did not read the whole prompt")?;
-        String::from_utf8(stdout).context("review runner output is not UTF-8")
+        let text = String::from_utf8(stdout).context("review runner output is not UTF-8")?;
+        LAST_EXECUTED_PROGRAM.with(|slot| *slot.borrow_mut() = Some(program));
+        Ok(text)
+    }
+
+    /// Run `self.run(prompt)` and return `(stdout, executed_program_path)` from
+    /// the exact executable path passed to `spawn` (TASK-3972 AC2).
+    // trace:TASK-3972 | ai:antigravity
+    pub(crate) fn run_with_program(&self, prompt: &str) -> Result<(String, PathBuf)> {
+        LAST_EXECUTED_PROGRAM.with(|slot| *slot.borrow_mut() = None);
+        let out = self.run(prompt)?;
+        let program = LAST_EXECUTED_PROGRAM
+            .with(|slot| slot.borrow_mut().take())
+            .context("executed runner program path was not recorded")?;
+        Ok((out, program))
     }
 }
 
@@ -909,6 +1005,316 @@ fn pipe_holders(pipes: &[PathBuf]) -> Vec<libc::pid_t> {
     let mut found: Vec<_> = pids.filter(|&pid| pid != me && holds(pid)).collect();
     found.sort_unstable();
     found
+}
+
+/// Wall-clock deadline and stdout cap for the isolated keyring helper.
+// trace:TASK-3972 | ai:antigravity
+const KEYRING_DEADLINE: Duration = Duration::from_secs(5);
+const KEYRING_SECRET_CAP: usize = 64 * 1024;
+
+thread_local! {
+    static LAST_EXECUTED_PROGRAM: std::cell::RefCell<Option<PathBuf>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Current process's user-private primary group id, if and only if the primary
+/// group is named after the current user, has no supplementary members, and no
+/// other local account shares it as a primary group (matching
+/// `aida_core::store_hooks::private_primary_gid`). Computed once per process.
+// trace:TASK-3972 | ai:antigravity
+fn current_private_primary_gid() -> Option<u32> {
+    static CACHED: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
+    *CACHED.get_or_init(|| {
+        use std::ffi::CStr;
+        // SAFETY: geteuid/getegid have no preconditions and cannot fail.
+        let (uid, gid) = unsafe { (libc::geteuid(), libc::getegid()) };
+        let mut pbuf = vec![0 as libc::c_char; 16 * 1024];
+        let mut gbuf = vec![0 as libc::c_char; 64 * 1024];
+        // SAFETY: getpwuid_r/getgrgid_r write into sized buffers;
+        // null output pointers are checked before reading any field.
+        let (user, group, has_members) = unsafe {
+            let mut pw: libc::passwd = std::mem::zeroed();
+            let mut pw_out: *mut libc::passwd = std::ptr::null_mut();
+            if libc::getpwuid_r(uid, &mut pw, pbuf.as_mut_ptr(), pbuf.len(), &mut pw_out) != 0
+                || pw_out.is_null()
+            {
+                return None;
+            }
+            let user = CStr::from_ptr(pw.pw_name).to_string_lossy().into_owned();
+            let mut gr: libc::group = std::mem::zeroed();
+            let mut gr_out: *mut libc::group = std::ptr::null_mut();
+            if libc::getgrgid_r(gid, &mut gr, gbuf.as_mut_ptr(), gbuf.len(), &mut gr_out) != 0
+                || gr_out.is_null()
+            {
+                return None;
+            }
+            let group = CStr::from_ptr(gr.gr_name).to_string_lossy().into_owned();
+            let mut has_members = false;
+            if !gr.gr_mem.is_null() {
+                let mut cur = gr.gr_mem;
+                while !(*cur).is_null() {
+                    let member = CStr::from_ptr(*cur).to_string_lossy();
+                    if member != user {
+                        has_members = true;
+                        break;
+                    }
+                    cur = cur.add(1);
+                }
+            }
+            (user, group, has_members)
+        };
+        if user.is_empty() || user != group || has_members {
+            return None;
+        }
+        static PWENT_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = PWENT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut shared_primary = false;
+        // SAFETY: serialized by PWENT_LOCK; pointers are read before advancing.
+        unsafe {
+            libc::setpwent();
+            loop {
+                let entry = libc::getpwent();
+                if entry.is_null() {
+                    break;
+                }
+                if (*entry).pw_gid == gid && !(*entry).pw_name.is_null() {
+                    let name = CStr::from_ptr((*entry).pw_name).to_string_lossy();
+                    if name != user {
+                        shared_primary = true;
+                        break;
+                    }
+                }
+            }
+            libc::endpwent();
+        }
+        (!shared_primary).then_some(gid)
+    })
+}
+
+/// Pure permission/ownership check for a runner leaf or ancestor directory:
+/// - Owner must be `me` or `system_owner`.
+/// - World-write (`0o002`) is always refused unless `sticky_ancestor_allowed`
+///   and the directory is a root-owned sticky directory (e.g. `/tmp`, `/dev/shm`).
+/// - Group-write (`0o020`) is refused unless it is a root-owned sticky higher
+///   ancestor OR owned by `me` under `me`'s verified single-user private group.
+// trace:TASK-3972 | ai:antigravity
+#[allow(clippy::too_many_arguments)]
+fn check_owner_and_mode(
+    kind: &str,
+    path: &Path,
+    owner: u32,
+    group: u32,
+    mode: u32,
+    me: u32,
+    system_owner: u32,
+    private_gid: Option<u32>,
+    sticky_ancestor_allowed: bool,
+) -> Result<()> {
+    ensure!(
+        owner == me || owner == system_owner,
+        "review runner {kind} has untrusted owner: {}",
+        path.display()
+    );
+    let sticky_system = sticky_ancestor_allowed && owner == system_owner && (mode & 0o1000 != 0);
+    if sticky_system {
+        return Ok(());
+    }
+    ensure!(
+        mode & 0o002 == 0,
+        "review runner {kind} must not be world-writable: {}",
+        path.display()
+    );
+    let user_private_group = owner == me && private_gid == Some(group);
+    ensure!(
+        mode & 0o020 == 0 || user_private_group,
+        "review runner {kind} must not be group-writable: {}",
+        path.display()
+    );
+    Ok(())
+}
+
+/// Validate that a candidate runner file is owned by the caller or system
+/// owner and is neither group-writable (outside a verified user-private group)
+/// nor world-writable.
+// trace:TASK-3972 | ai:antigravity
+fn validate_leaf_mode(path: &Path, md: &std::fs::Metadata) -> Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    // SAFETY: geteuid(2) has no preconditions and cannot fail.
+    let me = unsafe { libc::geteuid() };
+    let system_owner = Path::new("/").metadata()?.uid();
+    check_owner_and_mode(
+        "executable",
+        path,
+        md.uid(),
+        md.gid(),
+        md.mode(),
+        me,
+        system_owner,
+        current_private_primary_gid(),
+        false,
+    )
+}
+
+/// Validate the full ancestor directory chain of `path` up to `/`:
+/// - Every directory must be owned by the caller or system owner.
+/// - The immediate parent must never be world-writable (not even sticky `/tmp`)
+///   or shared-group-writable.
+/// - Every higher ancestor must be neither world-writable nor shared-group-writable,
+///   except a root-owned sticky directory (e.g. `/tmp` or `/dev/shm` mode `1777`).
+// trace:TASK-3972 | ai:antigravity
+fn validate_path_ancestors(path: &Path) -> Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    let Some(parent) = path.parent() else {
+        bail!("review runner has no parent directory: {}", path.display());
+    };
+    // SAFETY: geteuid(2) has no preconditions and cannot fail.
+    let me = unsafe { libc::geteuid() };
+    let system_owner = Path::new("/").metadata()?.uid();
+    let private_gid = current_private_primary_gid();
+    for (depth, anc) in parent.ancestors().enumerate() {
+        let md = std::fs::metadata(anc)
+            .with_context(|| format!("review runner ancestor not readable: {}", anc.display()))?;
+        check_owner_and_mode(
+            "ancestor directory",
+            anc,
+            md.uid(),
+            md.gid(),
+            md.mode(),
+            me,
+            system_owner,
+            private_gid,
+            depth > 0,
+        )?;
+    }
+    Ok(())
+}
+
+/// True when a `PATH` directory itself sits inside a forbidden writable root
+/// or fails ancestor permission validation (so a planted shim in it should be
+/// skipped while continuing to search later `PATH` entries).
+// trace:TASK-3972 | ai:antigravity
+fn is_dir_untrusted(dir: &Path, forbidden_roots: &[PathBuf]) -> bool {
+    let dir_real = resolved(dir);
+    if forbidden_roots.iter().any(|r| dir_real.starts_with(r)) {
+        return true;
+    }
+    validate_path_ancestors(&dir.join("probe")).is_err()
+}
+
+/// Read at most `cap` bytes from a regular file on disk (best-effort, used
+/// only to populate in-memory redaction patterns for bound vendor auth files).
+// trace:TASK-3972 | ai:antigravity
+fn read_bounded_file(path: &Path, cap: usize) -> Result<Vec<u8>> {
+    let f = std::fs::File::open(path)?;
+    let mut buf = Vec::new();
+    f.take(cap as u64).read_to_end(&mut buf)?;
+    Ok(buf)
+}
+
+/// Extract candidate secret tokens (>= 8 bytes) from a staged keyring payload
+/// or vendor auth file so `redact_credentials_with` scrubs them if echoed.
+// trace:TASK-3972 | ai:antigravity
+fn collect_secret_tokens_from_bytes(raw: &[u8], out: &mut Vec<String>) {
+    let Ok(text) = std::str::from_utf8(raw) else {
+        return;
+    };
+    let trimmed = text.trim();
+    if trimmed.len() >= 8 && trimmed.len() <= 4096 && !trimmed.contains('\n') {
+        out.push(trimmed.to_owned());
+    }
+    if let Ok(json) = serde_json::from_str::<serde_json::Value>(trimmed) {
+        fn walk(v: &serde_json::Value, out: &mut Vec<String>) {
+            match v {
+                serde_json::Value::String(s) if s.len() >= 8 && s.len() <= 4096 => {
+                    out.push(s.clone());
+                }
+                serde_json::Value::Array(arr) => {
+                    for item in arr {
+                        walk(item, out);
+                    }
+                }
+                serde_json::Value::Object(map) => {
+                    for val in map.values() {
+                        walk(val, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+        walk(&json, out);
+    }
+}
+
+/// Run the isolated, bounded host keyring lookup helper in `stage_dir` with
+/// Python `-I` (no cwd/PYTHONPATH/user-site imports), an explicit wall-clock
+/// deadline, and a stdout byte cap. Kills the helper's process group on
+/// timeout or cap overrun and returns `None` without partial data.
+// trace:TASK-3972 | ai:antigravity
+fn run_keyring_helper(
+    python_exe: &Path,
+    stage_dir: &Path,
+    parent_env: &[(OsString, OsString)],
+    service: &str,
+    username: &str,
+    deadline: Duration,
+    cap: usize,
+) -> Option<Vec<u8>> {
+    let script = "import dbus, sys\n\
+        bus = dbus.SessionBus()\n\
+        svc = bus.get_object('org.freedesktop.secrets', '/org/freedesktop/secrets')\n\
+        iface = dbus.Interface(svc, 'org.freedesktop.Secret.Service')\n\
+        _, session = iface.OpenSession('plain', dbus.String('', variant_level=1))\n\
+        unlocked, _ = iface.SearchItems({'service': sys.argv[1], 'username': sys.argv[2]})\n\
+        if not unlocked: sys.exit(1)\n\
+        secrets = iface.GetSecrets(unlocked, session)\n\
+        sys.stdout.buffer.write(bytes(secrets[unlocked[0]][2]))\n";
+    let mut cmd = Command::new(python_exe);
+    cmd.env_clear()
+        .current_dir(stage_dir)
+        .args(["-I", "-c", script, service, username])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    for key in ["HOME", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR"] {
+        if let Some((_, val)) = parent_env.iter().find(|(k, v)| k == key && !v.is_empty()) {
+            cmd.env(key, val);
+        }
+    }
+    // SAFETY: setsid(2) is async-signal-safe and isolates the helper in its own process group.
+    unsafe {
+        cmd.pre_exec(|| match libc::setsid() {
+            -1 => Err(std::io::Error::last_os_error()),
+            _ => Ok(()),
+        });
+    }
+    let mut child = cmd.spawn().ok()?;
+    let group = child.id() as libc::pid_t;
+    let stdout_pipe = child.stdout.take()?;
+    let tripped = Arc::new(AtomicBool::new(false));
+    let tripped_clone = Arc::clone(&tripped);
+    let reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        let _ = stdout_pipe.take(cap as u64 + 1).read_to_end(&mut buf);
+        tripped_clone.fetch_or(buf.len() > cap, SeqCst);
+        buf
+    });
+    let end = Instant::now() + deadline;
+    let finished = loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break true,
+            Ok(None) if tripped.load(SeqCst) || Instant::now() >= end => break false,
+            Ok(None) => std::thread::sleep(POLL),
+            Err(_) => break false,
+        }
+    };
+    // SAFETY: kill(2) on the helper's own process group before reaping.
+    unsafe { libc::kill(-group, libc::SIGKILL) };
+    let status = child.wait().ok()?;
+    let out = reader.join().ok()?;
+    if !finished || tripped.load(SeqCst) || !status.success() || out.is_empty() {
+        return None;
+    }
+    Some(out)
 }
 
 /// `path` with symlinks resolved through its nearest existing ancestor, so a
@@ -1881,11 +2287,13 @@ mod tests {
             ..call(checkout.path(), &env)
         };
         // AC1/AC2/AC3: skips both planted shims earlier on PATH, resolves to the
-        // canonical native binary, and attests it in the adversarial receipt.
+        // canonical native binary, leaves challenger_program None until the
+        // challenger actually runs, and returns the exact executed path from
+        // `run_with_program`.
         let resolved_prog = runner.program().unwrap();
         let canonical_native = native_bin.canonicalize().unwrap();
         assert_eq!(resolved_prog, canonical_native);
-        let (_, adv_receipt) = super::super::review_challenger::challenger_call(
+        let (chall_call, adv_receipt) = super::super::review_challenger::challenger_call(
             &RunnerCall {
                 agent: vendor("claude"),
                 ..call(checkout.path(), &env)
@@ -1896,13 +2304,17 @@ mod tests {
             &super::super::review_tuning::TrustedBase::default(),
         )
         .unwrap();
-        assert_eq!(
-            adv_receipt.challenger_program.as_deref(),
-            canonical_native.to_str()
+        assert!(
+            adv_receipt.challenger_program.is_none(),
+            "challenger_program must not be attested before execution: {:?}",
+            adv_receipt.challenger_program
         );
+        let (_, ran_chall_prog) = chall_call.run_with_program("hello").unwrap();
+        assert_eq!(ran_chall_prog, canonical_native);
         // Sign-in check passes when CODEX_API_KEY is present.
         runner.sign_in_check(Duration::from_secs(2)).unwrap();
-        let out = runner.run("hello").unwrap();
+        let (out, ran_prog) = runner.run_with_program("hello").unwrap();
+        assert_eq!(ran_prog, canonical_native);
         assert!(!checkout_marker.exists(), "checkout PATH shim executed");
         assert!(!writable_marker.exists(), "writable PATH shim executed");
         assert!(out.contains("stdin=5"), "{out}");
@@ -1914,6 +2326,140 @@ mod tests {
                 && !bwrap_argv.contains("codex.js"),
             "{bwrap_argv}"
         );
+
+        // AC1/AC3: also refuse shared group-writable directories, replaceable
+        // non-sticky ancestors (0o777 parent above a clean 0o755 child dir), and
+        // owner-writable lane roots outside the checkout (e.g. CARGO_TARGET_DIR).
+        assert!(check_owner_and_mode(
+            "ancestor directory",
+            Path::new("/shared/bin"),
+            1000,
+            100,
+            0o770,
+            1000,
+            0,
+            Some(1000),
+            false,
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("group-writable"));
+        assert!(check_owner_and_mode(
+            "ancestor directory",
+            Path::new("/usr/local/bin"),
+            0,
+            50,
+            0o775,
+            1000,
+            0,
+            Some(1000),
+            true,
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("group-writable"));
+        assert!(check_owner_and_mode(
+            "ancestor directory",
+            Path::new("/sticky-root"),
+            0,
+            0,
+            0o1777,
+            1000,
+            0,
+            Some(1000),
+            false,
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("world-writable"));
+        assert!(check_owner_and_mode(
+            "ancestor directory",
+            Path::new("/sticky-root"),
+            0,
+            0,
+            0o1777,
+            1000,
+            0,
+            Some(1000),
+            true,
+        )
+        .is_ok());
+        assert!(check_owner_and_mode(
+            "ancestor directory",
+            Path::new("/other/bin"),
+            2000,
+            2000,
+            0o755,
+            1000,
+            0,
+            Some(1000),
+            true,
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("untrusted owner"));
+        let bad_ancestor = root.path().join("replaceable-ancestor");
+        let nested_clean = bad_ancestor.join("clean-bin");
+        std::fs::create_dir_all(&nested_clean).unwrap();
+        script(&nested_clean, "codex", "#!/bin/sh\nexit 72\n");
+        std::fs::set_permissions(&nested_clean, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&bad_ancestor, std::fs::Permissions::from_mode(0o777)).unwrap();
+        let lane_root = tempfile::tempdir().unwrap();
+        let lane_bin = lane_root.path().join("bin");
+        std::fs::create_dir_all(&lane_bin).unwrap();
+        script(&lane_bin, "codex", "#!/bin/sh\nexit 73\n");
+        std::fs::set_permissions(&lane_bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let all_bad_then_good_path = format!(
+            "{}:{}:{}:/usr/bin:/bin",
+            nested_clean.display(),
+            lane_bin.display(),
+            bin_dir.display()
+        );
+        let lane_env = vars(&[
+            ("PATH", &all_bad_then_good_path),
+            ("HOME", "/nonexistent"),
+            (
+                "CARGO_TARGET_DIR",
+                lane_root.path().to_str().expect("utf8 lane root"),
+            ),
+        ]);
+        assert_eq!(
+            RunnerCall {
+                agent: vendor("codex"),
+                ..call(checkout.path(), &lane_env)
+            }
+            .program()
+            .unwrap(),
+            canonical_native
+        );
+        for (bad_dir, expected_substr, extra_env) in [
+            (&nested_clean, "world-writable", Vec::new()),
+            (
+                &lane_bin,
+                "writable root",
+                vec![(
+                    "CARGO_TARGET_DIR",
+                    lane_root.path().to_str().expect("utf8 lane root"),
+                )],
+            ),
+        ] {
+            let p = format!("{}:/usr/bin:/bin", bad_dir.display());
+            let mut pairs = vec![("PATH", p.as_str()), ("HOME", "/nonexistent")];
+            pairs.extend(extra_env);
+            let bad_env = vars(&pairs);
+            let err = RunnerCall {
+                agent: vendor("codex"),
+                ..call(checkout.path(), &bad_env)
+            }
+            .program()
+            .unwrap_err()
+            .to_string();
+            assert!(
+                err.contains(expected_substr),
+                "expected {expected_substr:?} in: {err}"
+            );
+        }
 
         // When ONLY a planted shim in checkout or world-writable dir is on PATH, program() fails closed.
         let only_checkout_env = vars(&[
@@ -2178,5 +2724,120 @@ mod tests {
                 }
             }
         }
+
+        // Redaction runs BEFORE STDERR_TAIL truncation (so a secret split across
+        // the 600-byte cut boundary cannot leak), and QuotaExceeded detail is
+        // capped to a bounded length even on a huge stderr line.
+        let pad_after = "x".repeat(STDERR_TAIL - 15);
+        script(
+            &native_dir,
+            "codex",
+            &format!(
+                "#!/bin/sh\ncat >/dev/null\necho 'prefix sentinel-secret-openai-key {pad_after}' >&2\nexit 1\n"
+            ),
+        );
+        let split_err = format!(
+            "{:#}",
+            RunnerCall {
+                agent: vendor("codex"),
+                ..call(checkout.path(), &all_creds_env)
+            }
+            .run("hello")
+            .unwrap_err()
+        );
+        assert!(
+            !split_err.contains("openai-key") && !split_err.contains("sentinel-secret"),
+            "split boundary leaked credential fragment: {split_err}"
+        );
+        assert!(split_err.contains("[REDACTED]"), "{split_err}");
+
+        let huge_tail = "z".repeat(4096);
+        script(
+            &native_dir,
+            "codex",
+            &format!(
+                "#!/bin/sh\ncat >/dev/null\necho 'ERROR: You have hit your usage limit sentinel-secret-openai-key {huge_tail}' >&2\nexit 1\n"
+            ),
+        );
+        let huge_quota_err = RunnerCall {
+            agent: vendor("codex"),
+            ..call(checkout.path(), &all_creds_env)
+        }
+        .run("hello")
+        .unwrap_err();
+        let huge_q = huge_quota_err
+            .downcast_ref::<QuotaExceeded>()
+            .expect("bounded quota error");
+        assert!(
+            huge_q.detail.len() <= 245,
+            "quota detail not bounded: {} bytes",
+            huge_q.detail.len()
+        );
+        assert!(
+            !huge_q.detail.contains("sentinel-secret-openai-key"),
+            "quota detail leaked secret: {}",
+            huge_q.detail
+        );
+
+        // Keyring helper boundary: isolated mode (-I) + private stage_dir cwd,
+        // bounded deadline, and bounded output cap.
+        let stage_dir = tempfile::tempdir().unwrap();
+        let slow_helper = script(
+            &bin_dir,
+            "slow-py",
+            "#!/bin/sh\nsleep 10\necho should-not-stage\n",
+        );
+        assert!(
+            run_keyring_helper(
+                &slow_helper,
+                stage_dir.path(),
+                &[],
+                "svc",
+                "user",
+                Duration::from_millis(120),
+                KEYRING_SECRET_CAP,
+            )
+            .is_none(),
+            "hanging keyring helper must fail closed at deadline"
+        );
+        let huge_helper = script(
+            &bin_dir,
+            "huge-py",
+            "#!/bin/sh\nhead -c 2048 /dev/zero | tr '\\0' 'A'\n",
+        );
+        assert!(
+            run_keyring_helper(
+                &huge_helper,
+                stage_dir.path(),
+                &[],
+                "svc",
+                "user",
+                Duration::from_secs(2),
+                256,
+            )
+            .is_none(),
+            "oversized keyring output must fail closed without staging partial data"
+        );
+        let arg_check_helper = script(
+            &bin_dir,
+            "argcheck-py",
+            "#!/bin/sh\nprintf '%s|%s' \"$1\" \"$PWD\"\n",
+        );
+        let arg_out = run_keyring_helper(
+            &arg_check_helper,
+            stage_dir.path(),
+            &[],
+            "svc",
+            "user",
+            Duration::from_secs(2),
+            1024,
+        )
+        .expect("helper output");
+        let arg_str = String::from_utf8(arg_out).unwrap();
+        assert_eq!(
+            arg_str,
+            format!("-I|{}", stage_dir.path().display()),
+            "keyring helper must pass -I and run in private stage_dir cwd"
+        );
     }
 }

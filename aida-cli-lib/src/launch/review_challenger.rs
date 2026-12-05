@@ -145,9 +145,10 @@ pub(crate) fn challenger_call<'a>(
 ) -> Result<(RunnerCall<'a>, AdversarialSummary)> {
     let (agent, note) = match forced {
         Some(v) if finder.vendor().is_some() => {
-            // Refused before batch 1, in the same plain words as a missing
-            // finder CLI. trace:TASK-3592 | ai:claude
-            let found = finder.on_path(v).is_some();
+            // Refused before batch 1, preserving typed resolution errors (such as
+            // a Codex npm wrapper with a missing native executable) and using the
+            // same plain words for a missing CLI. trace:TASK-3592 TASK-3972 | ai:claude
+            let found = finder.resolve_vendor_on_path(v)?.is_some();
             ensure!(found, "{}", v.missing_message("--challenger-agent"));
             // The finder's own vendor is weaker evidence: say so. trace:STORY-3120 | ai:claude
             let same = finder.vendor().is_some_and(|own| own.program == v.program);
@@ -195,7 +196,8 @@ pub(crate) fn challenger_call<'a>(
     }
     let summary = AdversarialSummary {
         challenger_agent: agent.map(|v| v.program.to_owned()),
-        challenger_program: call.program().ok().map(|p| p.display().to_string()),
+        // Recorded only from the executable path that actually ran (TASK-3972 AC2).
+        challenger_program: None,
         challenger_effort: call.tuning.effort().map(str::to_owned),
         ai_authors: authors.iter().map(|a| (*a).to_owned()).collect(),
         note,

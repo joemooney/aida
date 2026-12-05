@@ -247,11 +247,28 @@ impl ReviewVendor {
         self.auth_failure.iter().any(|m| lower.contains(m))
     }
 
-    /// Extract the clean usage/quota limit line if `output` carries a quota or
-    /// rate-limit failure, stripping unrelated startup noise (such as
-    /// `codex-code-mode-host` warnings).
+    /// Extract a bounded, single-line usage/quota limit diagnostic if `output`
+    /// carries a quota or rate-limit failure, stripping unrelated startup noise
+    /// (such as `codex-code-mode-host` warnings). Callers must redact secrets
+    /// from `output` before calling this method.
     // trace:TASK-3972 | ai:antigravity
     pub(crate) fn quota_failed(&self, output: &[u8]) -> Option<String> {
+        const QUOTA_DETAIL_CAP: usize = 240;
+        let bound_detail = |raw: &str| -> String {
+            let single: String = raw
+                .chars()
+                .map(|c| if c.is_control() { ' ' } else { c })
+                .collect();
+            let trimmed = single.trim();
+            if trimmed.len() <= QUOTA_DETAIL_CAP {
+                return trimmed.to_owned();
+            }
+            let mut end = QUOTA_DETAIL_CAP;
+            while end > 0 && !trimmed.is_char_boundary(end) {
+                end -= 1;
+            }
+            format!("{}...", &trimmed[..end])
+        };
         let text = String::from_utf8_lossy(output);
         let lower = text.to_ascii_lowercase();
         if !QUOTA_MARKERS.iter().any(|m| lower.contains(m)) {
@@ -283,12 +300,12 @@ impl ReviewVendor {
                         .unwrap_or(msg)
                         .trim();
                     if !msg.is_empty() {
-                        return msg.to_owned();
+                        return bound_detail(msg);
                     }
                 }
-                cleaned.to_owned()
+                bound_detail(cleaned)
             });
-        matching_line.or_else(|| Some(text.trim().to_owned()))
+        matching_line.or_else(|| Some(bound_detail(text.trim())))
     }
 }
 

@@ -291,6 +291,10 @@ pub struct ReviewPreparationBundle {
     // trace:TASK-3972 | ai:antigravity
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolved_runner_program: Option<String>,
+    /// Canonical resolved binary path executed for the secondary finder pass (`--second-finder`).
+    // trace:TASK-3972 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_finder_program: Option<String>,
     /// Set when no file is in scope: why there was nothing to review.
     // trace:TASK-3953 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -550,6 +554,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
     let mut runner_metrics = RunnerExecutionMetrics::default();
     let mut finder_agent_name = None;
     let mut finder_program_path = None;
+    let mut second_finder_program_path = None;
     let mut finder_model_name = None;
     let mut finder_effort_name = None;
     // Producers of the findings that could read local files, by name: they
@@ -600,7 +605,6 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         let flags = (args.effort.as_deref(), args.model.as_deref());
         call.tuning = resolve_for_run(call.vendor(), &parent_env, flags, trusted)?;
         finder_agent_name = Some(call.label().to_owned());
-        finder_program_path = Some(call.program()?.display().to_string());
         finder_model_name = call.tuning.model().map(str::to_owned);
         finder_effort_name = call.tuning.effort().map(str::to_owned);
         let renames = rename_sources(&inventory, &excludes);
@@ -758,6 +762,9 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
                     .len(),
             );
         }
+        finder_program_path = metrics.finder_program.clone();
+        second_finder_program_path = metrics.second_finder_program.clone();
+        let executed_challenger_program = metrics.challenger_program.clone();
         runner_metrics = metrics;
         // Count the challenger even when it gave up partway: it may already
         // have read a file on an earlier batch. trace:BUG-2783 | ai:claude
@@ -796,6 +803,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         }
         adversarial = match challenge {
             Some((_, summary)) => Some(AdversarialSummary {
+                challenger_program: executed_challenger_program,
                 refuted,
                 challenger_unavailable: unchallenged.cause,
                 unchallenged: anchor_review_findings(&unchallenged.rows),
@@ -852,6 +860,7 @@ fn review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
         anchored_findings,
         adversarial,
         resolved_runner_program: finder_program_path.clone(),
+        second_finder_program: second_finder_program_path.clone(),
         nothing_to_review,
         telemetry: None,
     };
@@ -1901,6 +1910,8 @@ fn collect_same_dir_callee_definitions(
         OsStr::new("-n"),
         OsStr::new("-I"),
         OsStr::new("-F"),
+        OsStr::new("-m"),
+        OsStr::new("3"),
     ];
     for pat in &patterns {
         args.push(OsStr::new("-e"));
@@ -1911,7 +1922,8 @@ fn collect_same_dir_callee_definitions(
     for d in &dirs {
         args.push(OsStr::new(d));
     }
-    let Ok(bytes) = git_bytes(root, &args) else {
+    let Ok((bytes, _)) = git_bytes_bounded(root, &args, LOOKUP_GREP_BYTES_CAP, LOOKUP_GIT_TIMEOUT)
+    else {
         return String::new();
     };
     let stdout = String::from_utf8_lossy(&bytes);
@@ -1966,9 +1978,13 @@ fn collect_same_dir_callee_definitions(
         if total_bytes >= MAX_TOTAL_BYTES {
             break;
         }
-        let Ok(Some(text)) =
-            read_file_at_revision(root, Some(target_rev), path.as_bytes(), excludes)
-        else {
+        let Ok(Some(text)) = read_file_at_revision_bounded(
+            root,
+            Some(target_rev),
+            path.as_bytes(),
+            excludes,
+            LOOKUP_BLOB_BYTES_CAP,
+        ) else {
             continue;
         };
         if text.trim().is_empty() {
@@ -2449,13 +2465,17 @@ fn runner_failure(call: &RunnerCall<'_>, batch: &str, e: anyhow::Error) -> anyho
     anyhow::anyhow!("{who} {pass} pass, {batch}: {e:#}{hint}")
 }
 
-/// Refuse, before any review runs, a vendor CLI that is not on PATH.
-// trace:TASK-3958 | ai:claude
+/// Refuse, before any review runs, a vendor CLI that is not on PATH,
+/// preserving typed resolution errors from trusted installations (for example
+/// a Codex npm wrapper whose native platform binary is missing, TASK-3972 AC3).
+// trace:TASK-3958 TASK-3972 | ai:antigravity
 fn ensure_agent_installed(call: &RunnerCall<'_>) -> Result<()> {
-    match call.vendor().filter(|a| call.on_path(a).is_none()) {
-        Some(agent) => anyhow::bail!(agent.missing_message("--agent")),
-        None => Ok(()),
+    if let Some(agent) = call.vendor() {
+        if call.resolve_vendor_on_path(agent)?.is_none() {
+            anyhow::bail!(agent.missing_message("--agent"));
+        }
     }
+    Ok(())
 }
 
 /// `--post-comment` publishes runner output. A vendor whose tool confinement
@@ -2553,6 +2573,10 @@ struct RunnerExecutionMetrics {
     finder_response_bytes: usize,
     challenger_prompt_bytes: usize,
     challenger_response_bytes: usize,
+    /// Canonical executable paths returned from actual executed passes (TASK-3972 AC2).
+    finder_program: Option<String>,
+    second_finder_program: Option<String>,
+    challenger_program: Option<String>,
 }
 
 /// Returns true only for transient non-zero runner exits (e.g. brief upstream
@@ -2588,11 +2612,11 @@ fn is_transient_runner_error(err: &anyhow::Error) -> bool {
 }
 
 /// Run a single batch pass with at most one short-backoff retry on transient
-/// non-zero runner exits.
-// trace:STORY-3120 | ai:antigravity
-fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<String> {
-    match call.run(prompt) {
-        Ok(out) => Ok(out),
+/// non-zero runner exits, returning `(stdout, executed_program_path)`.
+// trace:STORY-3120 TASK-3972 | ai:antigravity
+fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<(String, PathBuf)> {
+    match call.run_with_program(prompt) {
+        Ok(res) => Ok(res),
         Err(err) if is_transient_runner_error(&err) => {
             let delay = if cfg!(test) {
                 std::time::Duration::from_millis(25)
@@ -2600,7 +2624,7 @@ fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<Strin
                 std::time::Duration::from_millis(1500)
             };
             std::thread::sleep(delay);
-            call.run(prompt)
+            call.run_with_program(prompt)
         }
         Err(err) => Err(err),
     }
@@ -2809,9 +2833,13 @@ fn fulfill_pass0_lookup_request(
         {
             continue;
         }
-        let Ok(Some(text)) =
-            read_file_at_revision(root, Some(target_rev), path.as_bytes(), excludes)
-        else {
+        let Ok(Some(text)) = read_file_at_revision_bounded(
+            root,
+            Some(target_rev),
+            path.as_bytes(),
+            excludes,
+            LOOKUP_BLOB_BYTES_CAP,
+        ) else {
             continue;
         };
         if text.trim().is_empty() {
@@ -2863,13 +2891,15 @@ fn fulfill_pass0_lookup_request(
             OsStr::new(query),
             OsStr::new(target_rev),
         ];
-        let Ok(output) = git_command(root, &args).output() else {
+        let Ok((bytes, _)) =
+            git_bytes_bounded(root, &args, LOOKUP_GREP_BYTES_CAP, LOOKUP_GIT_TIMEOUT)
+        else {
             continue;
         };
-        if !output.status.success() {
+        if bytes.is_empty() {
             continue;
         }
-        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stdout = String::from_utf8_lossy(&bytes);
         let rev_prefix = format!("{target_rev}:");
         let mut candidates: Vec<(bool, bool, String, usize)> = Vec::new();
         let mut seen_hit_files: BTreeSet<String> = BTreeSet::new();
@@ -2908,9 +2938,13 @@ fn fulfill_pass0_lookup_request(
             if total_bytes >= MAX_TOTAL_BYTES {
                 break;
             }
-            let Ok(Some(text)) =
-                read_file_at_revision(root, Some(target_rev), path.as_bytes(), excludes)
-            else {
+            let Ok(Some(text)) = read_file_at_revision_bounded(
+                root,
+                Some(target_rev),
+                path.as_bytes(),
+                excludes,
+                LOOKUP_BLOB_BYTES_CAP,
+            ) else {
                 continue;
             };
             let lines: Vec<&str> = text.lines().collect();
@@ -3249,9 +3283,13 @@ fn resolve_relative_import_at_rev(
         {
             continue;
         }
-        if let Ok(Some(text)) =
-            read_file_at_revision(root, Some(target_rev), safe.as_bytes(), excludes)
-        {
+        if let Ok(Some(text)) = read_file_at_revision_bounded(
+            root,
+            Some(target_rev),
+            safe.as_bytes(),
+            excludes,
+            LOOKUP_BLOB_BYTES_CAP,
+        ) {
             if !text.trim().is_empty() {
                 return Some((safe, text));
             }
@@ -3446,11 +3484,12 @@ fn collect_batch_cross_file_conventions(
                         )
                         .is_none()
                     {
-                        if let Ok(Some(prog_text)) = read_file_at_revision(
+                        if let Ok(Some(prog_text)) = read_file_at_revision_bounded(
                             root,
                             Some(target_rev),
                             prog_rel.as_bytes(),
                             excludes,
+                            LOOKUP_BLOB_BYTES_CAP,
                         ) {
                             if !prog_text.trim().is_empty() {
                                 resolved_all.push((prog_rel, prog_text));
@@ -4097,8 +4136,8 @@ fn review_batches(
     for chunk in indexed.chunks(finder_chunk_size) {
         let finder_start = std::time::Instant::now();
         let (finder_outputs, second_outputs): (
-            Vec<Result<(String, usize)>>,
-            Vec<Option<Result<(String, usize)>>>,
+            Vec<Result<(String, PathBuf, usize)>>,
+            Vec<Option<Result<(String, PathBuf, usize)>>>,
         ) = std::thread::scope(|s| {
             let primary_handles: Vec<_> = chunk
                 .iter()
@@ -4109,9 +4148,9 @@ fn review_batches(
                         };
                         let full_prompt = format!("{PROMPT_HEAD}{context}");
                         let prompt_bytes = full_prompt.len();
-                        let out = run_with_transient_retry(call, &full_prompt)
+                        let (out, prog) = run_with_transient_retry(call, &full_prompt)
                             .map_err(|e| fail(call, "review batch", e))?;
-                        Ok((out, prompt_bytes))
+                        Ok((out, prog, prompt_bytes))
                     })
                 })
                 .collect();
@@ -4125,9 +4164,9 @@ fn review_batches(
                             };
                             let full_prompt = format!("{PROMPT_HEAD}{context}");
                             let prompt_bytes = full_prompt.len();
-                            let out = run_with_transient_retry(sf, &full_prompt)
+                            let (out, prog) = run_with_transient_retry(sf, &full_prompt)
                                 .map_err(|e| fail(sf, "review batch", e))?;
-                            Ok((out, prompt_bytes))
+                            Ok((out, prog, prompt_bytes))
                         })
                     })
                 })
@@ -4161,7 +4200,10 @@ fn review_batches(
             let fail = |pass: &RunnerCall<'_>, what: &str, e: anyhow::Error| {
                 runner_failure(pass, &format!("{what} {}", i + 1), e)
             };
-            let (out, prompt_bytes) = finder_res?;
+            let (out, prog, prompt_bytes) = finder_res?;
+            metrics
+                .finder_program
+                .get_or_insert_with(|| prog.display().to_string());
             metrics.finder_prompt_bytes += prompt_bytes;
             metrics.finder_response_bytes += out.len();
             let (mut rows, mut files) = aida_core::review_engine::parse_runner_findings_json(&out)
@@ -4219,7 +4261,10 @@ fn review_batches(
             }
             if let (Some(sf), Some(sec_res)) = (second_finder, second_res) {
                 match sec_res {
-                    Ok((sec_out, sec_prompt_bytes)) => {
+                    Ok((sec_out, sec_prog, sec_prompt_bytes)) => {
+                        metrics
+                            .second_finder_program
+                            .get_or_insert_with(|| sec_prog.display().to_string());
                         metrics.finder_prompt_bytes += sec_prompt_bytes;
                         metrics.finder_response_bytes += sec_out.len();
                         match aida_core::review_engine::parse_runner_findings_json(&sec_out) {
@@ -4320,11 +4365,11 @@ fn review_batches(
                             runner_failure(pass, &format!("challenge batch {}", i + 1), e)
                         };
                         let res = run_with_transient_retry(pass, chall_prompt)
-                            .and_then(|out| {
+                            .and_then(|(out, prog)| {
                                 let resp_bytes = out.len();
                                 let applied = challenger::apply_verdicts(rows.clone(), &out)
                                     .context("runner output rejected")?;
-                                Ok((applied, resp_bytes))
+                                Ok((applied, prog, resp_bytes))
                             })
                             .map_err(fail);
                         (rows, res)
@@ -4338,8 +4383,11 @@ fn review_batches(
                         let (orig_rows, res) = run_one_challenge(i, rows, &chall_prompt);
                         metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
                         match res {
-                            Ok(((kept, dropped), resp_bytes)) => {
+                            Ok(((kept, dropped), prog, resp_bytes)) => {
                                 challenger_verified = true;
+                                metrics
+                                    .challenger_program
+                                    .get_or_insert_with(|| prog.display().to_string());
                                 metrics.challenger_response_bytes += resp_bytes;
                                 refuted.extend(dropped);
                                 found.extend(kept);
@@ -4366,7 +4414,7 @@ fn review_batches(
                     let chall_start = std::time::Instant::now();
                     let chall_results: Vec<(
                         Vec<RawReviewFinding>,
-                        Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), usize)>,
+                        Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), PathBuf, usize)>,
                     )> = std::thread::scope(|s| {
                         let handles: Vec<_> = rest_chunk
                             .iter()
@@ -4392,7 +4440,10 @@ fn review_batches(
                     metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
                     for (orig_rows, res) in chall_results {
                         match res {
-                            Ok(((kept, dropped), resp_bytes)) => {
+                            Ok(((kept, dropped), prog, resp_bytes)) => {
+                                metrics
+                                    .challenger_program
+                                    .get_or_insert_with(|| prog.display().to_string());
                                 metrics.challenger_response_bytes += resp_bytes;
                                 refuted.extend(dropped);
                                 found.extend(kept);
@@ -4694,7 +4745,7 @@ fn run_sibling_followup_pass(
                 s.spawn(move || {
                     let full_prompt = format!("{PROMPT_HEAD}{}", task.context);
                     let prompt_bytes = full_prompt.len();
-                    let out = run_with_transient_retry(call, &full_prompt).ok()?;
+                    let (out, _) = run_with_transient_retry(call, &full_prompt).ok()?;
                     Some((idx, out, prompt_bytes))
                 })
             })
@@ -4776,18 +4827,20 @@ fn run_sibling_followup_pass(
         let chall_start = std::time::Instant::now();
         let results: Vec<(
             Vec<RawReviewFinding>,
-            Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), usize)>,
+            Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), PathBuf, usize)>,
         )> = std::thread::scope(|s| {
             let handles: Vec<_> = pending_challenges
                 .into_iter()
                 .map(|(_, rows, chall_prompt)| {
                     s.spawn(move || {
-                        let res = run_with_transient_retry(pass, &chall_prompt).and_then(|out| {
-                            let resp_bytes = out.len();
-                            let applied = challenger::apply_verdicts(rows.clone(), &out)
-                                .context("runner output rejected")?;
-                            Ok((applied, resp_bytes))
-                        });
+                        let res = run_with_transient_retry(pass, &chall_prompt).and_then(
+                            |(out, prog)| {
+                                let resp_bytes = out.len();
+                                let applied = challenger::apply_verdicts(rows.clone(), &out)
+                                    .context("runner output rejected")?;
+                                Ok((applied, prog, resp_bytes))
+                            },
+                        );
                         (rows, res)
                     })
                 })
@@ -4806,7 +4859,10 @@ fn run_sibling_followup_pass(
         });
         metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
         for (_, res) in results {
-            if let Ok(((kept, dropped), resp_bytes)) = res {
+            if let Ok(((kept, dropped), prog, resp_bytes)) = res {
+                metrics
+                    .challenger_program
+                    .get_or_insert_with(|| prog.display().to_string());
                 metrics.challenger_response_bytes += resp_bytes;
                 refuted.extend(dropped);
                 found.extend(kept);
@@ -5353,6 +5409,107 @@ fn read_cited_file(root: &Path, uri: &str, excludes: &[(&str, CompiledGlob)]) ->
 
 /// `path` is raw bytes, opened as given: no escape is decoded here. Reviewed
 /// content goes through `read_review_source`. trace:TASK-3869 | ai:claude
+/// Subprocess byte/time bounds for host-side Pass-0 and deterministic lookup
+/// helpers so large repositories or blobs cannot exhaust memory or stall review.
+// trace:STORY-3120 | ai:antigravity
+const LOOKUP_GREP_BYTES_CAP: usize = 128 * 1024;
+const LOOKUP_BLOB_BYTES_CAP: usize = 64 * 1024;
+const LOOKUP_GIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Run `git_command(root, args)` through AIDA's shared bounded-process runner
+/// with a hard stdout byte cap and wall-clock deadline (killing the whole
+/// process group if either limit is exceeded). Returns `(stdout_bytes, truncated)`.
+// trace:STORY-3120 | ai:antigravity
+fn git_bytes_bounded(
+    root: &Path,
+    args: &[&OsStr],
+    max_bytes: usize,
+    timeout: std::time::Duration,
+) -> Result<(Vec<u8>, bool)> {
+    use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
+    let mut cmd = git_command(root, args);
+    cmd.stdin(std::process::Stdio::null());
+    match command_output_with_timeout_capped(cmd, timeout, max_bytes as u64) {
+        BoundedCommandOutput::Completed(out) => {
+            if out.stdout.len() > max_bytes {
+                let slice = &out.stdout[..max_bytes];
+                let clipped = match slice.iter().rposition(|&b| b == b'\n') {
+                    Some(pos) => slice[..=pos].to_vec(),
+                    None => slice.to_vec(),
+                };
+                return Ok((clipped, true));
+            }
+            if !out.status.success() {
+                anyhow::bail!("git exited with {}", out.status);
+            }
+            Ok((out.stdout, false))
+        }
+        BoundedCommandOutput::TimedOut => {
+            anyhow::bail!("git lookup timed out after {}s", timeout.as_secs())
+        }
+        BoundedCommandOutput::SpawnFailed => anyhow::bail!("failed to spawn git lookup"),
+    }
+}
+
+/// Read at most `max_bytes` from a git-tracked blob at `rev` (or the workspace),
+/// applying the byte and time cap at the subprocess boundary before decoding.
+// trace:STORY-3120 | ai:antigravity
+fn read_file_at_revision_bounded(
+    root: &Path,
+    rev: Option<&str>,
+    path: &[u8],
+    excludes: &[(&str, CompiledGlob)],
+    max_bytes: usize,
+) -> Result<Option<String>> {
+    use std::os::unix::ffi::OsStrExt;
+    if let Some(rev) = rev {
+        if raw_review_path_excluded(path, excludes) {
+            return Ok(None);
+        }
+        let (row, _) = git_bytes_bounded(
+            root,
+            &[
+                "ls-tree".as_ref(),
+                "-z".as_ref(),
+                "--full-tree".as_ref(),
+                "--end-of-options".as_ref(),
+                rev.as_ref(),
+                "--".as_ref(),
+                OsStr::from_bytes(path),
+            ],
+            8 * 1024,
+            LOOKUP_GIT_TIMEOUT,
+        )?;
+        let Some(tab) = row.iter().position(|&b| b == b'\t') else {
+            return Ok(None);
+        };
+        if row[tab + 1..].strip_suffix(&[0]) != Some(path) {
+            return Ok(None);
+        }
+        let mut meta = std::str::from_utf8(&row[..tab])?.split(' ');
+        if !matches!(meta.next(), Some("100644" | "100755")) || meta.next() != Some("blob") {
+            return Ok(None);
+        }
+        let oid = meta.next().context("missing ls-tree blob id")?;
+        let (bytes, _) = git_bytes_bounded(
+            root,
+            &["cat-file".as_ref(), "blob".as_ref(), oid.as_ref()],
+            max_bytes,
+            LOOKUP_GIT_TIMEOUT,
+        )?;
+        let text = match String::from_utf8(bytes) {
+            Ok(s) => s,
+            Err(err) => {
+                let valid = err.utf8_error().valid_up_to();
+                let raw = err.into_bytes();
+                String::from_utf8(raw[..valid].to_vec())?
+            }
+        };
+        return Ok(Some(text));
+    }
+    read_file_at_revision(root, None, path, excludes)
+}
+
 fn read_file_at_revision(
     root: &Path,
     rev: Option<&str>,
@@ -5859,6 +6016,12 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
     }
     if let Some(prog) = &bundle.resolved_runner_program {
         out.push_str(&format!("- **Resolved runner**: {}\n", code_span(prog)));
+    }
+    if let Some(sec_prog) = &bundle.second_finder_program {
+        out.push_str(&format!(
+            "- **Second finder runner**: {}\n",
+            code_span(sec_prog)
+        ));
     }
     out.push_str(&format!(
         "- **Inventory SHA-256**: `{}`\n",
@@ -10410,6 +10573,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
                 ..Default::default()
             }),
             resolved_runner_program: None,
+            second_finder_program: None,
             nothing_to_review: None,
             telemetry: None,
         };
@@ -10509,6 +10673,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             anchored_findings: Some((0..150).map(|i| finding(i, message(i))).collect()),
             adversarial: None,
             resolved_runner_program: None,
+            second_finder_program: None,
             nothing_to_review: None,
             telemetry: None,
         };
@@ -11865,10 +12030,9 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             stderr_cap: STDERR_CAP,
             tuning: Default::default(),
         };
-        assert_eq!(
-            run_with_transient_retry(&call, "ping").unwrap(),
-            "ok-on-retry\n"
-        );
+        let (out, prog) = run_with_transient_retry(&call, "ping").unwrap();
+        assert_eq!(out, "ok-on-retry\n");
+        assert_eq!(prog, runner.canonicalize().unwrap());
         assert!(marker.exists());
 
         // Multi-batch prompt includes other modified files; single-file prompt omits the section.
@@ -12368,5 +12532,64 @@ func (e *Engine) generateStatisticalSummary() string {
         assert_eq!(merged.len(), 2);
         assert_eq!(merged[0].severity, "high");
         assert!(merged[1].message.contains("Unbounded allocation"));
+
+        // 4. Bounded lookup reader caps large blobs at the subprocess boundary
+        //    without pulling unbounded output into memory.
+        let big_line = "x".repeat(200);
+        let big_blob = format!("{}\n", vec![big_line; 1000].join("\n")); // ~200 KiB
+        std::fs::write(root.join("src/Huge.txt"), &big_blob).unwrap();
+        let _ = git(&["add", "src/Huge.txt"]);
+        let _ = git(&["commit", "-m", "add large blob"]);
+        let bounded = read_file_at_revision_bounded(root, Some("HEAD"), b"src/Huge.txt", &[], 4096)
+            .unwrap()
+            .expect("bounded blob read");
+        assert!(
+            bounded.len() <= 4096 && !bounded.is_empty(),
+            "expected bounded <= 4096 bytes, got {}",
+            bounded.len()
+        );
+
+        // 5. TASK-3972 AC3 public preflight route: ensure_agent_installed must
+        //    preserve the typed Codex npm-wrapper missing-native-binary recovery
+        //    diagnostic instead of replacing it with the generic missing-CLI error.
+        let wrapper_root = tempfile::tempdir().unwrap();
+        let bin_dir = wrapper_root.path().join("bin");
+        let pkg_bin = wrapper_root
+            .path()
+            .join("lib/node_modules/@openai/codex/bin");
+        std::fs::create_dir_all(&bin_dir).unwrap();
+        std::fs::create_dir_all(&pkg_bin).unwrap();
+        let wrapper_js = pkg_bin.join("codex.js");
+        std::fs::write(&wrapper_js, "#!/usr/bin/env node\n").unwrap();
+        std::os::unix::fs::symlink(&wrapper_js, bin_dir.join("codex")).unwrap();
+        let env = vec![
+            (
+                std::ffi::OsString::from("PATH"),
+                std::ffi::OsString::from(format!("{}:/usr/bin:/bin", bin_dir.display())),
+            ),
+            (
+                std::ffi::OsString::from("HOME"),
+                std::ffi::OsString::from("/nonexistent"),
+            ),
+        ];
+        let broken_codex_call = RunnerCall {
+            agent: Some(crate::vendors::review_runner::review_vendor("codex").unwrap()),
+            checkout: root,
+            parent_env: &env,
+            pass: "finder",
+            deadline: std::time::Duration::from_secs(5),
+            stdout_cap: STDOUT_CAP,
+            stderr_cap: STDERR_CAP,
+            tuning: Default::default(),
+        };
+        let err = format!(
+            "{:#}",
+            ensure_agent_installed(&broken_codex_call).unwrap_err()
+        );
+        assert!(
+            err.contains("native executable missing")
+                && err.contains("reinstall the Codex package"),
+            "ensure_agent_installed must preserve reinstall diagnostic, got: {err}"
+        );
     }
 }
