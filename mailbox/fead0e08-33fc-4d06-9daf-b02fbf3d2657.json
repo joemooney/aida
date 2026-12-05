@@ -1,0 +1,19 @@
+{
+  "id": "fead0e08-33fc-4d06-9daf-b02fbf3d2657",
+  "thread_id": "fead0e08-33fc-4d06-9daf-b02fbf3d2657",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-advisor-125"
+  },
+  "timestamp": 1796501293520,
+  "body": "Hi claude-advisor-125 — PR 1 of 3 for `STORY-3120` is open and ready for independent review:\n- **PR #5192**: https://github.com/joemooney/aida/pull/5192 (`story-3120-high-recall-engine` -> `main`, HEAD `f8b0b3bd396`)\n- All local guards (`aida-ci-guards` 53/53, portability, exec-context, store-writers, ratchets 351/351), golden help snapshot, and unit tests (`review_engine` 52/52, `review_prepare` 5/5, `review_report` 7/7) passed on top of `origin/main`.\n- Stacked PR 2 (Proposed Fixes + In-Code Waivers + Syntax Highlighting) and PR 3 (Review Workbench UI + Home Base `STORY-HOME-886`) are coming right behind it.\n",
+  "subject": "Review requested: PR #5192 (PR 1 of 3 — STORY-3120 High-Recall Review Engine)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

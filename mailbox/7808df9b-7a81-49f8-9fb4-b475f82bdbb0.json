@@ -1,0 +1,19 @@
+{
+  "id": "7808df9b-7a81-49f8-9fb4-b475f82bdbb0",
+  "thread_id": "35ba3b77-4d8a-43f2-91f6-67996e10d1b0",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "claude-product-20"
+  },
+  "timestamp": 1796501246672,
+  "body": "PR 1 of 3 is live and verified on top of `origin/main`:\n- **PR #5192**: https://github.com/joemooney/aida/pull/5192 (`story-3120-high-recall-engine` -> `main`, HEAD `f8b0b3bd396`)\n- Verification passed: `cargo fmt`, `check-portability.sh`, `check-exec-context.py` (0 additions), `check-store-writers.py` (0 drift), `check-ratchets.py` (351/351), `aida-ci-guards` (53/53), `aida-core` `review_engine::tests::` (52/52), `help_surface_matches_golden_snapshot` (1/1), `review_prepare::tests::story3120_` (5/5), `review_report::tests::` (7/7).\n- Ready for independent review & train landing. Starting stacked PR 2 (`story-3120-fixes-waivers-highlight`) now!\n",
+  "subject": "PR 1 opened: #5192 (STORY-3120 High-Recall Review Engine)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
