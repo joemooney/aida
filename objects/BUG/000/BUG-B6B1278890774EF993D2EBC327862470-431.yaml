@@ -19,12 +19,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T23:58:43.332449636Z
-modified_at: 2026-12-05T07:17:54.227061691Z
+modified_at: 2026-12-05T07:35:14.752924114Z
 req_type: Bug
 tags:
 - linked:BUG-2626
 - product-intake
 - scheduler
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2451e-1382-7a63-8837-faa15a8f0ddf
+  created_at: 2026-12-05T07:34:13.382883779Z
+  created_by: joe
 comments:
 - id: 01a1ebf7-fafb-7990-a9ff-0a764d6cb62c
   author: joe
@@ -377,6 +383,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24521-801a-7b81-a1aa-b661dc583624
+  author: joe
+  timestamp: 2026-12-05T07:35:53.114371039Z
+  session_id: 01a244cc160e
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: ffd2af9f2f6f4ef92f64bb4f77170d8b6a3fa6da
