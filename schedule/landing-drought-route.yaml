@@ -9,6 +9,6 @@ note: 'advisor-123 04:58: drought since p70 (01:41) confirmed. Causes: #5021 red
 due_since: 2026-12-01T12:16:56.456326527Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-05T00:36:46.389499880Z
+  trip_id: landing-drought@2026-12-05T05:10:08.827487102Z
   job: landing-drought
   error: 'exit 1: '
