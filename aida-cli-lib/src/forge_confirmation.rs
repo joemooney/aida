@@ -126,7 +126,7 @@ impl Drop for Sweep {
     }
 }
 
-fn base_tip(root: &Path, base: &str) -> Observed<String> {
+pub(crate) fn base_tip(root: &Path, base: &str) -> Observed<String> {
     let key = (root.to_path_buf(), base.to_string());
     if let Some(tip) = TIPS.with(|tips| tips.borrow().as_ref().and_then(|t| t.get(&key).cloned())) {
         return tip;

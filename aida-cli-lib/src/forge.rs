@@ -6720,6 +6720,8 @@ pub(crate) mod fake {
     use super::*;
     use std::sync::{Arc, Mutex};
 
+    type MetadataScript = Arc<dyn Fn(u64, &mut ChangeMetadata) -> Result<()> + Send + Sync>;
+
     #[derive(Clone)]
     pub(crate) struct RecordingForge {
         pub(crate) open_for_branch: ChangeLookup,
@@ -6742,6 +6744,8 @@ pub(crate) mod fake {
         /// unreadable-forge path of the retraction ownership probe.
         // trace:TASK-1552 | ai:claude
         pub(crate) metadata_error: Option<String>,
+        // trace:BUG-2834 | ai:codex
+        pub(crate) metadata_script: Option<MetadataScript>,
         /// When set, `close_change` fails with this message after recording
         /// the attempt.
         // trace:TASK-1552 | ai:claude
@@ -6792,6 +6796,7 @@ pub(crate) mod fake {
                 metadata_branch: "codex/task".into(),
                 metadata_base: "main".into(),
                 metadata_error: None,
+                metadata_script: None,
                 close_error: None,
                 closed: Arc::new(Mutex::new(Vec::new())),
                 commented: Arc::new(Mutex::new(Vec::new())),
@@ -6900,13 +6905,13 @@ pub(crate) mod fake {
 
         fn change_metadata(
             &self,
-            _: u64,
+            id: u64,
             _: &mut dyn crate::network_retry::RetrySink,
         ) -> Result<ChangeMetadata> {
             if let Some(msg) = &self.metadata_error {
                 anyhow::bail!("RecordingForge: {msg}");
             }
-            Ok(ChangeMetadata {
+            let mut meta = ChangeMetadata {
                 state: self.metadata_state,
                 title: "fake change".into(),
                 author: self.author.clone(),
@@ -6917,7 +6922,11 @@ pub(crate) mod fake {
                 is_draft: self.is_draft,
                 is_cross_repository: false,
                 head_repo: None,
-            })
+            };
+            if let Some(script) = &self.metadata_script {
+                script(id, &mut meta)?;
+            }
+            Ok(meta)
         }
         fn change_commit_headlines(
             &self,

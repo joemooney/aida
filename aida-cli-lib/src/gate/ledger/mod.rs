@@ -595,7 +595,7 @@ pub(crate) fn open_change_bound(
     req: crate::forge::OpenChange,
     specs: &[String],
 ) -> anyhow::Result<crate::forge::ChangeRef> {
-    open_change_bound_with_riders(forge, start, req, specs, &[], &mut |_| Ok(()))
+    open_change_bound_with_riders(forge, start, req, specs, &[], || Ok(()), &mut |_| Ok(()))
 }
 
 // trace:BUG-2451 | ai:codex — train riders remain open until the train lands.
@@ -605,6 +605,9 @@ pub(crate) fn open_change_bound_with_riders(
     req: crate::forge::OpenChange,
     specs: &[String],
     riders: &[u64],
+    // Recheck train riders after duplicate discovery, immediately before create.
+    // trace:BUG-2834 | ai:codex
+    before_create: impl FnOnce() -> anyhow::Result<()>,
     // Runs once the change exists, before the binding calls below touch the
     // forge, so a caller can make the opened number durable first.
     // trace:BUG-2789 | ai:claude
@@ -646,7 +649,10 @@ pub(crate) fn open_change_bound_with_riders(
     }
     let change = match existing {
         Some(change) => change,
-        None => forge.open_change(req)?,
+        None => {
+            before_create()?;
+            forge.open_change(req)?
+        }
     };
     let recorded = on_opened(&change);
     if change.id != 0 {

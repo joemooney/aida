@@ -860,6 +860,16 @@ branch retains the recovery entry and branch. Dispatch train fallback defers
 journal-lock contention to a later serve pass without recording a ship failure.
 Legacy trains without journals retain their confirmed owner-liveness cleanup.
 
+Before assembly and again at PR creation, the train drops merged or closed
+members and approved changes already on the base. A change after assembly
+forces a rebuild, and an empty train never opens a PR. A later driver pass
+closes an open train whose members are all confirmed merged and leaves an
+explanatory comment. Recovery can find the train by its journaled branch if
+the PR number was lost. Without a journal, the driver checks the remote
+branch and matches the body’s member list to the pinned car commits before
+closing the PR. A live train merge lease defers cleanup.
+<!-- trace:BUG-2834 | ai:codex -->
+
 CI evidence in the live train proof is keyed by the pinned head SHA and workflow
 content digest, and refreshed before each merge attempt. GitHub uses the Git tree
 identity of `.github/workflows`; GitLab uses the `.gitlab-ci.yml` blob identity.

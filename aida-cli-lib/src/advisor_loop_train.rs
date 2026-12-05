@@ -157,17 +157,26 @@ fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
         return Ok(true);
     }
     let repo = forge::Repository::load(&main)?;
-    let changes: Vec<forge::Change> = repo
-        .discover(&main)?
-        .into_iter()
-        .filter(|c| {
-            !c.head_branch
-                .as_deref()
-                .is_some_and(|b| b.starts_with(crate::pr_train::BRANCH_PREFIX))
-        })
-        .collect();
-    // Loaded only when a change must be judged: it lists the live trains.
-    let mut prescan: Option<Option<AutomaticPrescan>> = None;
+    let mut changes = repo.discover(&main)?;
+    let discovered = changes.len();
+    changes.retain(|c| {
+        !c.head_branch
+            .as_deref()
+            .is_some_and(|b| b.starts_with(crate::pr_train::BRANCH_PREFIX))
+    });
+    // A train with no open riders can still need a pass to release admission.
+    // trace:BUG-2834 | ai:codex
+    let mut prescan = if changes.len() < discovered {
+        let scan = AutomaticPrescan::load(root)?;
+        if let Some(scan) = &scan {
+            if scan.has_obsolete_train()? {
+                return Ok(true);
+            }
+        }
+        Some(scan)
+    } else {
+        None
+    };
     wanted_among(&changes, refused, REJUDGE, |change| {
         if prescan.is_none() {
             prescan = Some(AutomaticPrescan::load(root)?);

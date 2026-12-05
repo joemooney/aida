@@ -199,6 +199,17 @@ pub(crate) const TRAIN_LEASE_NOTE: &str = "aida pr train";
 /// Two sub-trains test at once while bisecting.
 const PARALLEL_SUB_TRAINS: usize = 2;
 
+const ALL_RIDERS_MERGED: &str = "All member PRs are already merged. Closing this train.";
+
+// trace:BUG-2834 | ai:codex
+fn all_train_members_merged(
+    prs: impl IntoIterator<Item = u64>,
+    mut state: impl FnMut(u64) -> Result<ChangeState>,
+) -> bool {
+    let mut prs = prs.into_iter().peekable();
+    prs.peek().is_some() && prs.all(|pr| matches!(state(pr), Ok(ChangeState::Merged)))
+}
+
 /// One PR the train may land: its number, the head its approval covers, and
 /// the commit message `aida pr ship` would have given its squash merge.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -3367,7 +3378,7 @@ fn live_trains(
 ) -> Result<(
     Vec<(u64, Option<Vec<(u64, String)>>)>,
     Vec<(u64, Option<Vec<(u64, String)>>)>,
-    Vec<(u64, String, crate::ownership::Ownership)>,
+    Vec<AbandonedTrain>,
 )> {
     #[derive(serde::Deserialize)]
     struct Row {
@@ -3398,7 +3409,7 @@ fn live_trains(
         .filter(|holder| holder.note == TRAIN_LEASE_NOTE && holder.pr.is_some())
         .collect();
     let mut open: Vec<(u64, Option<Vec<(u64, String)>>)> = Vec::new();
-    let mut abandoned: Vec<(u64, String, crate::ownership::Ownership)> = Vec::new();
+    let mut abandoned = Vec::new();
     for r in rows
         .into_iter()
         .filter(|r| r.head_ref.starts_with(BRANCH_PREFIX))
@@ -3420,7 +3431,12 @@ fn live_trains(
                 )
         });
         if ended && !leases.iter().any(|h| h.pr == Some(r.number)) {
-            abandoned.push((r.number, r.head_ref, record.unwrap()));
+            abandoned.push(AbandonedTrain {
+                pr: r.number,
+                branch: r.head_ref,
+                owner: record.unwrap(),
+                members: parse_members_line(&r.body),
+            });
         } else {
             open.push((r.number, parse_members_line(&r.body)));
         }
@@ -3456,6 +3472,14 @@ fn live_trains(
         leased.push((train, parse_members_line(&body)));
     }
     Ok((open, leased, abandoned))
+}
+
+#[derive(Debug)]
+struct AbandonedTrain {
+    pr: u64,
+    branch: String,
+    owner: crate::ownership::Ownership,
+    members: Option<Vec<(u64, String)>>,
 }
 
 /// Why an abandoned train PR is closed, as its closing comment says.
@@ -3745,7 +3769,7 @@ pub(crate) fn judge_merge_error(
     }
 }
 
-// trace:BUG-2832 | ai:codex
+// trace:BUG-2834 | ai:codex
 #[derive(Debug)]
 struct ObsoleteTrain;
 impl std::fmt::Display for ObsoleteTrain {
@@ -3760,6 +3784,11 @@ impl std::fmt::Display for ObsoleteTrain {
 pub(crate) trait TrainForge {
     fn member_state(&self, _pr: u64) -> Result<ChangeState> {
         anyhow::bail!("member state unavailable")
+    }
+    // A dispatch context authorizes recovery only for its requested riders.
+    // trace:BUG-2834 | ai:codex
+    fn may_retire_unrequested(&self) -> bool {
+        false
     }
     /// Fetch the base and return its tip.
     fn fetch_main(&mut self) -> Result<String>;
@@ -3856,10 +3885,14 @@ pub(crate) trait TrainForge {
         self.retire(change, why);
         Ok(())
     }
+    fn retire_obsolete(&mut self, change: &crate::forge::ChangeRef, train: &Built) -> Result<()> {
+        self.retire_checked(change, train, ALL_RIDERS_MERGED)
+    }
     fn recover_change(
         &mut self,
         _entry: &journal::Entry,
-    ) -> Result<(crate::forge::ChangeRef, crate::forge::ChangeState)> {
+        _allow_open: bool,
+    ) -> Result<Option<(crate::forge::ChangeRef, ChangeState)>> {
         anyhow::bail!("this train port cannot recover a journal")
     }
     fn member_landed_checked(
@@ -4155,25 +4188,15 @@ impl LiveTrainForge<'_> {
     }
 
     fn obsolete_member(&self, base: &str, member: &Member) -> Result<Option<Ejected>> {
-        use crate::forge::ChangeState::*;
         let reason = match self.member_state(member.pr)? {
-            Merged => "already merged",
-            Closed => "already closed",
-            Open => {
-                let repo = &self.main_worktree;
-                let args = [
-                    "merge-tree",
-                    "--write-tree",
-                    "--no-messages",
-                    base,
-                    &member.head,
-                ];
-                let tree = git(repo, &["rev-parse", &format!("{base}^{{tree}}")])?;
-                if !git(repo, &args).is_ok_and(|merged| merged == tree) {
-                    return Ok(None);
-                }
+            ChangeState::Merged => "already merged",
+            ChangeState::Closed => "already closed",
+            ChangeState::Open
+                if approved_diff_on_base(&self.main_worktree, base, &member.head)? =>
+            {
                 "approved diff already on the base"
             }
+            ChangeState::Open => return Ok(None),
         };
         println!("  #{}: {reason}; omitting from train", member.pr);
         Ok(Some(Ejected {
@@ -4181,13 +4204,329 @@ impl LiveTrainForge<'_> {
             reason: reason.into(),
         }))
     }
+
+    // trace:BUG-2834 | ai:codex
+    fn check_open_members(&self, base: &str, train: &Built) -> Result<()> {
+        let mut obsolete = false;
+        for car in &train.cars {
+            obsolete |= self.obsolete_member(base, &car.member)?.is_some();
+        }
+        if obsolete {
+            return Err(anyhow::Error::msg(ObsoleteTrain));
+        }
+        Ok(())
+    }
+
+    // An open stray train can have the same tree as the base. That proves
+    // redundant content, but it does not make the train PR itself merged.
+    // For all-merged cleanup, use the independently established rider states
+    // and stable forge identity instead of the ordinary negative landing gate.
+    // trace:BUG-2834 | ai:codex
+    fn retirement_metadata(
+        &self,
+        id: u64,
+        obsolete: bool,
+    ) -> crate::forge_observed::Observed<crate::forge::ChangeMetadata> {
+        use crate::forge_observed::{confirm_snapshot, Observed};
+        let mut sink = crate::network_retry::NoopSink;
+        if !obsolete {
+            return crate::forge_confirmation::metadata_for(
+                &self.main_worktree,
+                self.forge,
+                id,
+                &mut sink,
+                |_| true,
+            );
+        }
+        confirm_snapshot(
+            || {
+                self.forge
+                    .observe_change_metadata(id, &mut sink)
+                    .and_then(|result| match result {
+                        Ok(meta) => Observed::Known(meta),
+                        Err(why) => Observed::Pending(why),
+                    })
+            },
+            |_| Observed::Known(true),
+            crate::forge_confirmation::backoff,
+        )
+    }
+
+    fn retire_train(
+        &mut self,
+        change: &crate::forge::ChangeRef,
+        tip: &str,
+        riders: &[u64],
+        why: &str,
+        obsolete: bool,
+    ) -> Result<()> {
+        journal::before("read retirement state")?;
+        let meta = self.retirement_metadata(change.id, obsolete);
+        let crate::forge_observed::Observed::Known(meta) = meta else {
+            anyhow::bail!("train retirement state unavailable")
+        };
+        anyhow::ensure!(
+            meta.head_sha == tip
+                && meta.head_ref == change.branch
+                && meta.base_ref == change.base
+                && (!obsolete || !meta.is_cross_repository),
+            "train identity changed"
+        );
+        match meta.state {
+            crate::forge::ChangeState::Open => {
+                if obsolete {
+                    anyhow::ensure!(
+                        crate::merge_lock::observed_train_running(&self.main_worktree)
+                            == Some(false),
+                        "train PR #{} merge lease is active or unconfirmed; cleanup deferred",
+                        change.id
+                    );
+                    self.dispatch_check()?;
+                }
+                journal::before("close retired train")?;
+                self.forge.close_change(change, why)?;
+            }
+            crate::forge::ChangeState::Closed => {}
+            _ => anyhow::bail!("train landed during retirement; reconcile before retrying"),
+        }
+        // Confirm the close before branch cleanup, including the close/receipt
+        // crash window. A successful close command alone is not confirmation.
+        // trace:STORY-2401 | ai:codex
+        journal::before("confirm retired train closed")?;
+        let closed = self.retirement_metadata(change.id, obsolete);
+        anyhow::ensure!(
+            matches!(closed, crate::forge_observed::Observed::Known(ref m)
+                if m.state == crate::forge::ChangeState::Closed
+                    && m.head_sha == tip
+                    && m.head_ref == change.branch
+                    && m.base_ref == change.base
+                    && (!obsolete || !m.is_cross_repository)),
+            "retired train closure unavailable or identity changed"
+        );
+        // Release before branch deletion, which can fail after the PR closed.
+        // trace:BUG-2537 | ai:codex
+        crate::ownership::dual::train_retired(&self.main_worktree, change.id, riders, why)?;
+        self.delete_train_branch(&change.branch, tip)
+    }
+
+    // trace:BUG-2834 | ai:codex
+    fn retire_open_obsolete_train(&mut self, pr: u64, members: &[(u64, String)]) -> Result<bool> {
+        let Some((change, tip)) =
+            find_obsolete_train(&self.main_worktree, self.forge, &self.base, pr, members)?
+        else {
+            return Ok(false);
+        };
+        let riders: Vec<_> = members.iter().map(|(pr, _)| *pr).collect();
+        self.retire_train(&change, &tip, &riders, ALL_RIDERS_MERGED, true)?;
+        println!("  closed train PR #{pr}: {ALL_RIDERS_MERGED}");
+        Ok(true)
+    }
+
+    fn delete_train_branch(&self, branch: &str, tip: &str) -> Result<()> {
+        let reference = format!("refs/heads/{branch}");
+        journal::before("read retired train branch")?;
+        if origin_git(
+            &self.main_worktree,
+            &["ls-remote", "--refs", "origin", &reference],
+        )?
+        .is_empty()
+        {
+            // A previous deletion may have completed before its receipt.
+            return Ok(());
+        }
+        journal::before("delete retired train branch")?;
+        // The explicit expected tip never borrows a tracking ref. A branch
+        // moved by another actor survives, even after confirmed PR closure.
+        origin_git(
+            &self.main_worktree,
+            &[
+                "push",
+                "--quiet",
+                &format!("--force-with-lease={reference}:{tip}"),
+                "origin",
+                &format!(":{reference}"),
+            ],
+        )?;
+        Ok(())
+    }
+}
+
+// trace:BUG-2834 | ai:codex
+fn approved_diff_on_base(repo: &Path, base: &str, head: &str) -> Result<bool> {
+    let tree = git(repo, &["rev-parse", &format!("{base}^{{tree}}")])?;
+    let merge = git_raw(
+        repo,
+        &["merge-tree", "--write-tree", "--no-messages", base, head],
+    )?;
+    if merge.status.code() == Some(1) {
+        return Ok(false); // Git reports a merge conflict.
+    }
+    anyhow::ensure!(
+        merge.status.success(),
+        "could not compare approved train diff with the base: {}",
+        String::from_utf8_lossy(&merge.stderr).trim()
+    );
+    Ok(std::str::from_utf8(&merge.stdout)?.trim() == tree)
+}
+
+// Unknown or partial metadata cannot count as an open or merged member.
+// trace:BUG-2834 | ai:codex
+fn read_train_member_state(forge: &dyn crate::forge::Forge, pr: u64) -> Result<ChangeState> {
+    match forge.observe_change_metadata(pr, &mut crate::network_retry::NoopSink) {
+        crate::forge_observed::Observed::Known(Ok(meta)) => Ok(meta.state),
+        observation => anyhow::bail!("train member PR #{pr} state unavailable: {observation:?}"),
+    }
+}
+
+// The body is editable. Before using it to close a journal-less train,
+// match the whole list against the car trailers in the pinned commit chain.
+// trace:BUG-2834 | ai:codex
+fn train_commits_match_members(
+    repo: &Path,
+    base: &str,
+    tip: &str,
+    members: &[(u64, String)],
+) -> Result<bool> {
+    let mut numbers = std::collections::BTreeSet::new();
+    if members.is_empty() || members.iter().any(|(pr, _)| !numbers.insert(pr)) {
+        return Ok(false);
+    }
+    let chain = git(
+        repo,
+        &[
+            "rev-list",
+            "--first-parent",
+            "--parents",
+            "--reverse",
+            &format!("--max-count={}", members.len() + 2),
+            &format!("{base}..{tip}"),
+        ],
+    )?;
+    let commits: Vec<_> = chain.lines().collect();
+    if !(members.len()..=members.len() + 1).contains(&commits.len()) {
+        return Ok(false);
+    }
+    for (index, row) in commits.into_iter().enumerate() {
+        let fields: Vec<_> = row.split_ascii_whitespace().collect();
+        let [commit, parent] = fields.as_slice() else {
+            return Ok(false);
+        };
+        if index == 0
+            && !git_raw(repo, &["merge-base", "--is-ancestor", parent, base])?
+                .status
+                .success()
+        {
+            return Ok(false);
+        }
+        let message = git(
+            repo,
+            &[
+                "show",
+                "-s",
+                "--format=%s%n%(trailers:key=Aida-Train-Member,valueonly)",
+                commit,
+            ],
+        )?;
+        let matches = match members.get(index) {
+            Some((pr, head)) => message.split_once('\n').is_some_and(|(subject, trailer)| {
+                subject.ends_with(&format!("(#{pr})"))
+                    && trailer
+                        .strip_prefix(&format!("#{pr} at "))
+                        .is_some_and(|pin| {
+                            matches!(pin.len(), 40 | 64)
+                                && pin.bytes().all(|b| b.is_ascii_hexdigit())
+                                && pin
+                                    .get(..head.len())
+                                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case(head))
+                        })
+            }),
+            None => message == crate::gate::train_generated::REGEN_SUBJECT,
+        };
+        if !matches {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+// Run this in the read-only pre-scan as well as under the driver's run
+// lock. Only the driver can act on the returned change and pinned tip.
+// trace:BUG-2834 | ai:codex
+fn find_obsolete_train(
+    repo: &Path,
+    forge: &dyn crate::forge::Forge,
+    base: &str,
+    pr: u64,
+    members: &[(u64, String)],
+) -> Result<Option<(crate::forge::ChangeRef, String)>> {
+    if crate::merge_lock::observed_train_running(repo) != Some(false)
+        || !all_train_members_merged(members.iter().map(|(pr, _)| *pr), |pr| {
+            read_train_member_state(forge, pr)
+        })
+    {
+        return Ok(None);
+    }
+    let crate::forge_observed::Observed::Known(Ok(meta)) =
+        forge.observe_change_metadata(pr, &mut crate::network_retry::NoopSink)
+    else {
+        return Ok(None);
+    };
+    if meta.state != ChangeState::Open
+        || meta.base_ref != base
+        || meta.is_cross_repository
+        || !meta.head_ref.starts_with(BRANCH_PREFIX)
+        || !matches!(meta.head_sha.len(), 40 | 64)
+        || !meta.head_sha.bytes().all(|byte| byte.is_ascii_hexdigit())
+    {
+        return Ok(None);
+    }
+    let source = format!("refs/heads/{}", meta.head_ref);
+    git(repo, &["check-ref-format", &source])?;
+    if origin_git(repo, &["ls-remote", "--refs", "origin", &source])?
+        != format!("{}\t{source}", meta.head_sha)
+    {
+        return Ok(None);
+    }
+    if rev_parse(repo, &meta.head_sha).is_err() {
+        origin_git(
+            repo,
+            &[
+                "fetch",
+                "--no-tags",
+                "--no-write-fetch-head",
+                "--refmap=",
+                "origin",
+                &source,
+            ],
+        )?;
+    }
+    let tip = rev_parse(repo, &meta.head_sha)?;
+    let base_tip = crate::forge_confirmation::base_tip(repo, base);
+    let base_tip = base_tip
+        .as_known()
+        .with_context(|| format!("could not pin the train base: {base_tip:?}"))?;
+    if !train_commits_match_members(repo, base_tip, &tip, members)? {
+        return Ok(None);
+    }
+    Ok(Some((
+        crate::forge::ChangeRef {
+            id: pr,
+            url: String::new(),
+            branch: meta.head_ref,
+            base: meta.base_ref,
+            title: Some(meta.title),
+        },
+        tip,
+    )))
 }
 
 impl TrainForge for LiveTrainForge<'_> {
     fn member_state(&self, pr: u64) -> Result<ChangeState> {
-        self.forge
-            .change_metadata(pr, &mut crate::network_retry::NoopSink)
-            .map(|m| m.state)
+        read_train_member_state(self.forge, pr)
+    }
+
+    fn may_retire_unrequested(&self) -> bool {
+        self.dispatch_ctx.is_none()
     }
 
     fn fetch_main(&mut self) -> Result<String> {
@@ -4233,7 +4572,11 @@ impl TrainForge for LiveTrainForge<'_> {
         }
         let mut train = build_with(&self.main_worktree, base, &accepted, ledger)?;
         train.dropped.extend(dropped);
-        regen::regenerate(&self.main_worktree, &self.project_root, &mut train);
+        if train.cars.is_empty() {
+            println!("  no members remain for this train; skipping publication");
+        } else {
+            regen::regenerate(&self.main_worktree, &self.project_root, &mut train);
+        }
         Ok(train)
     }
 
@@ -4310,13 +4653,7 @@ impl TrainForge for LiveTrainForge<'_> {
         // trace:BUG-2538 | ai:codex — refresh the budget before any publication.
         verified::preflight(self, train, branch)?;
         let base = self.fetch_main()?;
-        let mut obsolete = false;
-        for car in &train.cars {
-            obsolete |= self.obsolete_member(&base, &car.member)?.is_some();
-        }
-        if obsolete {
-            return Err(anyhow::Error::msg(ObsoleteTrain));
-        }
+        self.check_open_members(&base, train)?;
         origin_git(
             &self.main_worktree,
             &[
@@ -4339,9 +4676,10 @@ impl TrainForge for LiveTrainForge<'_> {
             .flat_map(|c| crate::pr_ship::extract_trailing_spec_ids_from_subject(&c.member.subject))
             .collect();
         journal::before("open train PR")?;
-        crate::gate::ledger::open_change_bound_with_riders(
+        let main_worktree = self.main_worktree.clone();
+        let opened = crate::gate::ledger::open_change_bound_with_riders(
             self.forge,
-            &self.main_worktree,
+            &main_worktree,
             crate::forge::OpenChange {
                 branch: branch.to_string(),
                 base: self.base.clone(),
@@ -4353,6 +4691,12 @@ impl TrainForge for LiveTrainForge<'_> {
             },
             &specs,
             &train.cars.iter().map(|c| c.member.pr).collect::<Vec<_>>(),
+            || {
+                // The push and duplicate lookup can outlast a hand merge.
+                // trace:BUG-2834 | ai:codex
+                let base = self.fetch_main()?;
+                self.check_open_members(&base, train)
+            },
             // The number is durable before the binding calls reach the forge,
             // so a killed driver leaves `train PR #N open`. trace:BUG-2789 | ai:claude
             &mut |change| journal::opened(change.id),
@@ -4361,7 +4705,11 @@ impl TrainForge for LiveTrainForge<'_> {
             // Dual-write: each rider's change record names the train. // trace:STORY-2325 | ai:claude
             let riders: Vec<u64> = train.cars.iter().map(|c| c.member.pr).collect();
             crate::ownership::dual::train_opened(&self.main_worktree, change.id, &riders);
-        })
+        });
+        if matches!(&opened, Err(error) if error.is::<ObsoleteTrain>()) {
+            self.delete_train_branch(branch, &train.tip)?;
+        }
+        opened
     }
 
     fn wait_ci(&mut self, change: &crate::forge::ChangeRef, train: &Built) -> Result<CiVerdict> {
@@ -4505,85 +4853,20 @@ impl TrainForge for LiveTrainForge<'_> {
         train: &Built,
         why: &str,
     ) -> Result<()> {
-        journal::before("read retirement state")?;
-        let meta = crate::forge_confirmation::metadata_for(
-            &self.main_worktree,
-            self.forge,
-            change.id,
-            &mut crate::network_retry::NoopSink,
-            |_| true,
-        );
-        let crate::forge_observed::Observed::Known(meta) = meta else {
-            anyhow::bail!("train retirement state unavailable")
-        };
-        anyhow::ensure!(
-            meta.head_sha == train.tip
-                && meta.head_ref == change.branch
-                && meta.base_ref == change.base,
-            "train identity changed"
-        );
-        match meta.state {
-            crate::forge::ChangeState::Open => {
-                journal::before("close retired train")?;
-                self.forge.close_change(change, why)?;
-            }
-            crate::forge::ChangeState::Closed => {}
-            _ => anyhow::bail!("train landed during retirement; reconcile before retrying"),
-        }
-        // Confirm the close before branch cleanup, including the close/receipt
-        // crash window. A successful close command alone is not confirmation.
-        // trace:STORY-2401 | ai:codex
-        journal::before("confirm retired train closed")?;
-        let closed = crate::forge_confirmation::metadata_for(
-            &self.main_worktree,
-            self.forge,
-            change.id,
-            &mut crate::network_retry::NoopSink,
-            |_| true,
-        );
-        anyhow::ensure!(
-            matches!(closed, crate::forge_observed::Observed::Known(ref m)
-                if m.state == crate::forge::ChangeState::Closed
-                    && m.head_sha == train.tip
-                    && m.head_ref == change.branch
-                    && m.base_ref == change.base),
-            "retired train closure unavailable or identity changed"
-        );
-        // Release before branch deletion, which can fail after the PR closed.
-        // trace:BUG-2537 | ai:codex
         let riders: Vec<_> = train.cars.iter().map(|car| car.member.pr).collect();
-        crate::ownership::dual::train_retired(&self.main_worktree, change.id, &riders, why)?;
-        let reference = format!("refs/heads/{}", change.branch);
-        journal::before("read retired train branch")?;
-        if origin_git(
-            &self.main_worktree,
-            &["ls-remote", "--refs", "origin", &reference],
-        )?
-        .is_empty()
-        {
-            // A previous deletion may have completed before its receipt.
-            return Ok(());
-        }
-        journal::before("delete retired train branch")?;
-        // The explicit expected tip never borrows a tracking ref. A branch
-        // moved by another actor survives, even after confirmed PR closure.
-        origin_git(
-            &self.main_worktree,
-            &[
-                "push",
-                "--quiet",
-                &format!("--force-with-lease={reference}:{}", train.tip),
-                "origin",
-                &format!(":{reference}"),
-            ],
-        )?;
-        Ok(())
+        self.retire_train(change, &train.tip, &riders, why, false)
+    }
+
+    fn retire_obsolete(&mut self, change: &crate::forge::ChangeRef, train: &Built) -> Result<()> {
+        let riders: Vec<_> = train.cars.iter().map(|car| car.member.pr).collect();
+        self.retire_train(change, &train.tip, &riders, ALL_RIDERS_MERGED, true)
     }
 
     fn recover_change(
         &mut self,
         entry: &journal::Entry,
-    ) -> Result<(crate::forge::ChangeRef, crate::forge::ChangeState)> {
+        allow_open: bool,
+    ) -> Result<Option<(crate::forge::ChangeRef, ChangeState)>> {
         let id = if let Some(id) = entry.change_id {
             id
         } else {
@@ -4629,13 +4912,26 @@ impl TrainForge for LiveTrainForge<'_> {
                 )?;
                 rows = serde_json::from_str(&raw)?;
                 if rows.is_empty() {
+                    if !allow_open {
+                        self.delete_train_branch(&entry.branch, &entry.train.tip)?;
+                        return Ok(None);
+                    }
                     journal::before("resume unopened train")?;
-                    return self
-                        .open(&entry.train, &entry.branch)
-                        .map(|change| (change, crate::forge::ChangeState::Open));
+                    return match self.open(&entry.train, &entry.branch) {
+                        Ok(change) => Ok(Some((change, ChangeState::Open))),
+                        Err(error) if error.is::<ObsoleteTrain>() => {
+                            self.delete_train_branch(&entry.branch, &entry.train.tip)?;
+                            Ok(None)
+                        }
+                        Err(error) => Err(error),
+                    };
                 }
             }
-            anyhow::ensure!(rows.len() == 1, "journaled branch `{}` has no unique forge change; retain journal and inspect before retrying", entry.branch);
+            anyhow::ensure!(
+                rows.len() == 1,
+                "journaled branch `{}` has no unique forge change; retain journal and inspect before retrying",
+                entry.branch
+            );
             rows[0].number
         };
         let change = crate::forge::ChangeRef {
@@ -4646,13 +4942,7 @@ impl TrainForge for LiveTrainForge<'_> {
             title: None,
         };
         journal::before("confirm journaled train metadata")?;
-        let meta = crate::forge_confirmation::metadata_for(
-            &self.main_worktree,
-            self.forge,
-            change.id,
-            &mut crate::network_retry::NoopSink,
-            |_| true,
-        );
+        let meta = self.retirement_metadata(change.id, !allow_open);
         let crate::forge_observed::Observed::Known(meta) = meta else {
             anyhow::bail!("journaled train metadata unconfirmed; members retained")
         };
@@ -4662,7 +4952,7 @@ impl TrainForge for LiveTrainForge<'_> {
                 && meta.base_ref == self.base,
             "journaled train head/base changed; members retained"
         );
-        Ok((change, meta.state))
+        Ok(Some((change, meta.state)))
     }
 
     fn member_landed_checked(
@@ -5985,6 +6275,45 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     } else {
         Outcome::default()
     };
+    // Inspect open trains even when the last member has left the candidate
+    // list. Keep the low-budget backoff free of forge calls.
+    // trace:BUG-2834 | ai:codex
+    let (mut open_trains, leased_trains, mut abandoned) = if backoff.is_some() {
+        (Vec::new(), Vec::new(), Vec::new())
+    } else {
+        live_trains(&main_worktree)?
+    };
+    if !opts.dry_run && dispatch_ctx.is_none() && (!open_trains.is_empty() || !abandoned.is_empty())
+    {
+        let _cleanup_lock = journal::lock(&journal_dir)?;
+        let _snapshots = crate::forge_confirmation::Sweep::new();
+        let mut ports = LiveTrainForge {
+            project_root: project_root.clone(),
+            main_worktree: main_worktree.clone(),
+            base: base.clone(),
+            forge: forge.as_ref(),
+            named: false,
+            dispatch_ctx,
+            dispatch_abort: None,
+        };
+        let mut retired = std::collections::BTreeSet::new();
+        for (pr, members) in open_trains
+            .iter()
+            .map(|(pr, members)| (*pr, members.as_deref()))
+            .chain(
+                abandoned
+                    .iter()
+                    .map(|train| (train.pr, train.members.as_deref())),
+            )
+        {
+            let Some(members) = members else { continue };
+            if ports.retire_open_obsolete_train(pr, members)? {
+                retired.insert(pr);
+            }
+        }
+        open_trains.retain(|(pr, _)| !retired.contains(pr));
+        abandoned.retain(|train| !retired.contains(&train.pr));
+    }
     if report_automatic_idle(
         opts.all_ready,
         &candidates,
@@ -6002,16 +6331,15 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         candidates.len(),
         if opts.dry_run { " (dry run)" } else { "" }
     );
-    // BUG-2220: the merge lease serializes landings but never stopped a
-    // second train from carrying a PR already riding a live one — wasted CI
-    // and a confused "who landed it". Read the live trains once and refuse
-    // such candidates, naming the other train. trace:BUG-2220 | ai:claude
-    let (open_trains, leased_trains, abandoned) = live_trains(&main_worktree)?;
-    // BUG-2412: a train PR whose owning process died (a killed or timed-out
-    // `aida pr train`) would otherwise block its riders forever. Close it so
-    // its members ride this train. trace:BUG-2412 | ai:claude
-    for (train, branch, owner) in &abandoned {
-        close_abandoned_train(&main_worktree, *train, branch, owner, opts.dry_run)?;
+    // trace:BUG-2412 | ai:claude
+    for train in &abandoned {
+        close_abandoned_train(
+            &main_worktree,
+            train.pr,
+            &train.branch,
+            &train.owner,
+            opts.dry_run,
+        )?;
     }
     let mut members = Vec::new();
     let mut refused = Vec::new();
@@ -6465,6 +6793,7 @@ pub(crate) struct AutomaticPrescan {
     forge: Box<dyn crate::forge::Forge>,
     open: Vec<(u64, Option<Vec<(u64, String)>>)>,
     leased: Vec<(u64, Option<Vec<(u64, String)>>)>,
+    abandoned_trains: Vec<AbandonedTrain>,
     /// Abandoned trains the pass would close, freeing their riders.
     pub abandoned: bool,
 }
@@ -6487,7 +6816,38 @@ impl AutomaticPrescan {
             open,
             leased,
             abandoned: !abandoned.is_empty(),
+            abandoned_trains: abandoned,
         }))
+    }
+
+    // trace:BUG-2834 | ai:codex
+    pub(crate) fn has_obsolete_train(&self) -> Result<bool> {
+        let _snapshots = crate::forge_confirmation::Sweep::new();
+        for (pr, members) in self
+            .open
+            .iter()
+            .map(|(pr, members)| (*pr, members.as_deref()))
+            .chain(
+                self.abandoned_trains
+                    .iter()
+                    .map(|train| (train.pr, train.members.as_deref())),
+            )
+        {
+            if let Some(members) = members {
+                if find_obsolete_train(
+                    &self.main_worktree,
+                    self.forge.as_ref(),
+                    &self.base,
+                    pr,
+                    members,
+                )?
+                .is_some()
+                {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 
     pub(crate) fn base(&self) -> &str {

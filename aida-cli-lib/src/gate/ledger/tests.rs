@@ -2424,16 +2424,25 @@ fn bug_2451_train_publication_accepts_only_its_listed_riders() {
         req.clone(),
         &specs,
         &[41],
+        || Ok(()),
         &mut |_| Ok(())
     )
     .is_err());
     assert!(forge.opened.lock().unwrap().is_empty());
     // trace:BUG-2789 | ai:claude — the caller learns the number at once.
     let mut seen = None;
-    let train = super::open_change_bound_with_riders(&forge, &root, req, &specs, &[42], &mut |c| {
-        seen = Some(c.id);
-        Ok(())
-    })
+    let train = super::open_change_bound_with_riders(
+        &forge,
+        &root,
+        req,
+        &specs,
+        &[42],
+        || Ok(()),
+        &mut |c| {
+            seen = Some(c.id);
+            Ok(())
+        },
+    )
     .unwrap();
     assert_eq!(train.id, 99);
     assert_eq!(seen, Some(99));

@@ -802,31 +802,36 @@ impl ForgeRails<'_> {
                 continue;
             }
             // Merged riders disappear from the candidate set before recovery.
-            // trace:BUG-2832 | ai:codex
-            let obsolete = entry.change_id.is_some()
-                && entry.train.cars.iter().all(|car| {
-                    matches!(
-                        self.ports.member_state(car.member.pr),
-                        Ok(ChangeState::Merged)
-                    )
-                });
+            // trace:BUG-2834 | ai:codex
             let mismatched = requested.is_some_and(|prs| !entry.matches(prs));
+            let obsolete = (!mismatched || self.ports.may_retire_unrequested())
+                && all_train_members_merged(
+                    entry.train.cars.iter().map(|car| car.member.pr),
+                    |pr| self.ports.member_state(pr),
+                );
             if mismatched && !obsolete {
-                eprintln!("Skipping retained train journal {}: member PR set differs from requested PRs; starting fresh. Use `aida pr train --abandon {}` to discard it.", entry.path(&dir).display(), entry.path(&dir).file_name().unwrap().to_string_lossy());
+                eprintln!(
+                    "Skipping retained train journal {}: member PR set differs from requested PRs; starting fresh. Use `aida pr train --abandon {}` to discard it.",
+                    entry.path(&dir).display(),
+                    entry.path(&dir).file_name().unwrap().to_string_lossy()
+                );
                 continue;
             }
             activate(&dir, entry.clone())?;
             before("recover train")?;
-            let recovered = self.ports.recover_change(&entry);
-            if matches!(&recovered, Err(error) if error.is::<ObsoleteTrain>()) {
+            let Some((change, state)) = self.ports.recover_change(&entry, !obsolete)? else {
                 skip_open()?;
+                println!(
+                    "  no train PR opened for `{}`; its composition is obsolete",
+                    entry.branch
+                );
                 continue;
-            }
-            let (change, state) = recovered?;
+            };
             if obsolete && state != ChangeState::Merged {
-                let why = "All member PRs are already merged. Closing this train.";
-                self.ports.retire_checked(&change, &entry.train, why)?;
+                self.intent(&change, &entry.train, None)?;
+                self.ports.retire_obsolete(&change, &entry.train)?;
                 self.intent(&change, &entry.train, Some(Step::Done))?;
+                println!("  closed train PR #{}: {ALL_RIDERS_MERGED}", change.id);
                 continue;
             }
             if mismatched {

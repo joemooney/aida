@@ -1981,11 +1981,15 @@ impl TrainForge for FakeForge {
             ChangeState::Open
         })
     }
+    fn may_retire_unrequested(&self) -> bool {
+        true
+    }
     fn recover_change(
         &mut self,
         entry: &journal::Entry,
-    ) -> Result<(crate::forge::ChangeRef, crate::forge::ChangeState)> {
-        Ok((
+        _allow_open: bool,
+    ) -> Result<Option<(crate::forge::ChangeRef, ChangeState)>> {
+        Ok(Some((
             crate::forge::ChangeRef {
                 id: entry.change_id.unwrap_or(901),
                 url: String::new(),
@@ -1998,7 +2002,7 @@ impl TrainForge for FakeForge {
             } else {
                 crate::forge::ChangeState::Open
             },
-        ))
+        )))
     }
     fn fetch_main(&mut self) -> Result<String> {
         Ok(if self.mains.len() > 1 {
@@ -4312,10 +4316,10 @@ fn story_2401_abandoned_cleanup_unknown_blocks_new_train() {
     )
     .unwrap();
     let (open, leased, abandoned) = live_trains(&root).unwrap();
-    assert_eq!(
-        abandoned,
-        vec![(3248, "train/killed-1".to_string(), ended.clone())]
-    );
+    assert_eq!(abandoned.len(), 1);
+    assert_eq!(abandoned[0].pr, 3248);
+    assert_eq!(abandoned[0].branch, "train/killed-1");
+    assert_eq!(abandoned[0].owner, ended);
     assert_eq!(
         open,
         vec![
@@ -4895,7 +4899,12 @@ fn pr_train_journal_killed_merge_and_eject_resume_without_replay() {
             assert_eq!(out.landed.len(), 1);
             assert!(out.ejected.is_empty());
             assert_eq!(
-                rails.ports.recover_change(&entries[0]).unwrap().1,
+                rails
+                    .ports
+                    .recover_change(&entries[0], true)
+                    .unwrap()
+                    .unwrap()
+                    .1,
                 crate::forge::ChangeState::Merged
             );
         } else {
@@ -5332,6 +5341,7 @@ esac
         ("PATH", &path),
         ("AIDA_TEST_GH_BINARY", gh.to_str().unwrap()),
     ]);
+    git(r, &["push", "--quiet", "origin", "main"]);
     let base = git(r, &["rev-parse", "HEAD"]);
     let source = pr_branch(r, "source/task-9001", |r| write(r, "rider", "reviewed\n"));
     let train = build(r, &base, &[member(1, &source, "fix: rider (TASK-9001)")]).unwrap();
@@ -5344,7 +5354,7 @@ esac
     forge.metadata_head = tip.clone();
     forge.metadata_branch = entry.branch.clone();
     write(r, "rows.json", "[]");
-    let run = |forge: &crate::forge::fake::RecordingForge| {
+    let run = |forge: &crate::forge::fake::RecordingForge, allow_open| {
         let mut host = LiveTrainForge {
             project_root: r.into(),
             main_worktree: r.into(),
@@ -5354,9 +5364,9 @@ esac
             dispatch_ctx: None,
             dispatch_abort: None,
         };
-        host.recover_change(&entry)
+        host.recover_change(&entry, allow_open)
     };
-    let (change, state) = run(&forge).unwrap();
+    let (change, state) = run(&forge, true).unwrap().unwrap();
     assert_eq!(change.id, 901);
     assert_eq!(state, crate::forge::ChangeState::Open);
     assert_eq!(
@@ -5372,26 +5382,28 @@ esac
         tip
     );
     write(r, "rows.json", r#"[{"number":901},{"number":902}]"#);
-    assert!(run(&forge)
+    assert!(run(&forge, true)
         .unwrap_err()
         .to_string()
         .contains("no unique forge change"));
     write(r, "rows.json", r#"[{"number":901}]"#);
-    assert!(run(&forge).is_ok());
+    let (found, state) = run(&forge, false).unwrap().unwrap();
+    assert_eq!((found.id, state), (901, ChangeState::Open));
+    assert_eq!(forge.opened.lock().unwrap().len(), 1);
     forge.metadata_head = "different-head".into();
-    assert!(run(&forge)
+    assert!(run(&forge, true)
         .unwrap_err()
         .to_string()
         .contains("head/base changed"));
     forge.metadata_head = tip;
     forge.metadata_base = "other-base".into();
-    assert!(run(&forge)
+    assert!(run(&forge, true)
         .unwrap_err()
         .to_string()
         .contains("head/base changed"));
     forge.metadata_base = "main".into();
     forge.metadata_branch = "other-branch".into();
-    assert!(run(&forge)
+    assert!(run(&forge, true)
         .unwrap_err()
         .to_string()
         .contains("head/base changed"));
@@ -7550,7 +7562,7 @@ fn train_sigterm_after_open_checkpoints_and_releases_lock() {
     assert!(!journal::lock_held(tmp.path()).unwrap());
 }
 
-// trace:BUG-2832 | ai:codex
+// trace:BUG-2834 | ai:codex
 #[test]
 fn bug_2834_train_rebuilds_then_retires_after_riders_merge() {
     let dir = tempfile::tempdir().unwrap();
@@ -7563,11 +7575,219 @@ fn bug_2834_train_rebuilds_then_retires_after_riders_merge() {
         [CiVerdict::Rebuild]
     );
     assert!(rails.opened.is_empty());
-    let mut entry = journal::Entry::new(train, "train/older".into());
-    entry.change_id = Some(901);
-    journal::activate(dir.path(), entry).unwrap();
+    let mut numbered = journal::Entry::new(train.clone(), "train/numbered".into());
+    numbered.change_id = Some(900);
+    journal::activate(dir.path(), numbered).unwrap();
+    journal::activate(dir.path(), journal::Entry::new(train, "train/older".into())).unwrap();
     rails.resume_for(Some(&[])).unwrap();
     assert!(journal::entries(dir.path()).unwrap().is_empty());
-    assert_eq!(forge.retired[0].0, 901);
-    assert!(forge.retired[0].1.contains("already merged"));
+    assert_eq!(
+        forge.retired,
+        [
+            (900, ALL_RIDERS_MERGED.into()),
+            (901, ALL_RIDERS_MERGED.into())
+        ]
+    );
+}
+
+// trace:BUG-2834 | ai:codex
+#[test]
+fn bug_2834_member_merging_during_push_never_opens_a_train_pr() {
+    let root = repo_with_specs(&["TASK-9001", "TASK-9002"]);
+    let r = root.path();
+    write(r, ".git/info/exclude", ".aida-store/\n.aida/\n");
+    write(r, ".aida/config.toml", "store_path = \".aida-store\"\n");
+    let remote = tempfile::tempdir().unwrap();
+    git(remote.path(), &["init", "--quiet", "--bare"]);
+    git(
+        r,
+        &["remote", "add", "origin", remote.path().to_str().unwrap()],
+    );
+    git(r, &["push", "--quiet", "origin", "main"]);
+    let base = git(r, &["rev-parse", "HEAD"]);
+    let head = pr_branch(r, "source/task-9001", |r| write(r, "rider", "reviewed\n"));
+    let racer = member(1, &head, "fix: rider (TASK-9001)");
+    let other_head = pr_branch(r, "other", |r| write(r, "other", "still open\n"));
+    let other = member(2, &other_head, "fix: another rider (TASK-9002)");
+    let branch = "train/race-1";
+    let published = remote.path().join("refs/heads").join(branch);
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    forge.opens_as = Some(901);
+    let racer_merged = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let observed = racer_merged.clone();
+    forge.metadata_script = Some(std::sync::Arc::new(move |pr, meta| {
+        use std::sync::atomic::Ordering;
+        if published.exists() {
+            observed.store(true, Ordering::Relaxed);
+        }
+        if pr == 1 && observed.load(Ordering::Relaxed) {
+            meta.state = ChangeState::Merged;
+        }
+        Ok(())
+    }));
+    let mut ports = LiveTrainForge {
+        project_root: r.into(),
+        main_worktree: r.into(),
+        base: "main".into(),
+        forge: &forge,
+        named: false,
+        dispatch_ctx: None,
+        dispatch_abort: None,
+    };
+    let members = [racer, other];
+    let train = ports.build(&base, &members).unwrap();
+    assert_eq!(train.cars.len(), 2);
+    assert!(ports
+        .open(&train, branch)
+        .unwrap_err()
+        .is::<ObsoleteTrain>());
+    assert!(racer_merged.load(std::sync::atomic::Ordering::Relaxed));
+    assert!(forge.opened.lock().unwrap().is_empty());
+    assert!(git(r, &["ls-remote", "origin", &format!("refs/heads/{branch}")]).is_empty());
+    let replacement = ports.build(&base, &members).unwrap();
+    assert_eq!(replacement.members(), members[1..]);
+    assert_eq!(replacement.dropped[0].reason, "already merged");
+}
+
+// trace:BUG-2834 | ai:codex
+#[test]
+fn bug_2834_build_drops_closed_and_already_applied_members() {
+    let root = repo();
+    let r = root.path();
+    let head = pr_branch(r, "applied", |r| write(r, "rider", "reviewed\n"));
+    write(r, "rider", "reviewed\n");
+    write(r, "unrelated", "preserved\n");
+    let base = commit(r, "same change by another head");
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    forge.metadata_script = Some(std::sync::Arc::new(|pr, meta| {
+        if pr == 2 {
+            meta.state = ChangeState::Closed;
+        }
+        Ok(())
+    }));
+    let mut ports = LiveTrainForge {
+        project_root: r.into(),
+        main_worktree: r.into(),
+        base: "main".into(),
+        forge: &forge,
+        named: false,
+        dispatch_ctx: None,
+        dispatch_abort: None,
+    };
+    let train = ports
+        .build(
+            &base,
+            &[member(1, &head, "applied"), member(2, &head, "closed")],
+        )
+        .unwrap();
+    assert!(train.cars.is_empty());
+    assert_eq!(train.dropped[0].reason, "approved diff already on the base");
+    assert_eq!(train.dropped[1].reason, "already closed");
+    assert!(forge.opened.lock().unwrap().is_empty());
+}
+
+// trace:BUG-2834 | ai:codex
+#[test]
+fn bug_2834_next_pass_retires_unjournaled_train_with_all_riders_merged() {
+    let root = repo();
+    let r = root.path();
+    let remote = tempfile::tempdir().unwrap();
+    git(remote.path(), &["init", "--quiet", "--bare"]);
+    git(
+        r,
+        &["remote", "add", "origin", remote.path().to_str().unwrap()],
+    );
+    let base = git(r, &["rev-parse", "HEAD"]);
+    let head = pr_branch(r, "source", |r| write(r, "rider", "reviewed\n"));
+    let other = pr_branch(r, "other", |r| write(r, "other", "also reviewed\n"));
+    let train = build(
+        r,
+        &base,
+        &[
+            member(1, &head, "fix: rider"),
+            member(2, &other, "fix: other rider"),
+        ],
+    )
+    .unwrap();
+    let branch = "train/stray-1";
+    write(r, "rider", "reviewed\n");
+    write(r, "other", "also reviewed\n");
+    commit(r, "hand-merged both riders");
+    git(
+        r,
+        &[
+            "push",
+            "--quiet",
+            "origin",
+            "main",
+            &format!("{}:refs/heads/{branch}", train.tip),
+        ],
+    );
+
+    let mut forge = crate::forge::fake::RecordingForge::new();
+    let closed = forge.closed.clone();
+    let rider_state = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let state = rider_state.clone();
+    forge.metadata_head = train.tip.clone();
+    forge.metadata_branch = branch.into();
+    forge.metadata_script = Some(std::sync::Arc::new(move |pr, meta| {
+        if pr == 1 {
+            meta.state = ChangeState::Merged;
+        } else if pr == 2 {
+            meta.state = state.lock().unwrap().context("member state unavailable")?;
+        } else {
+            meta.title = "Edited train title".into();
+            if !closed.lock().unwrap().is_empty() {
+                meta.state = ChangeState::Closed;
+            }
+        }
+        Ok(())
+    }));
+    let mut ports = LiveTrainForge {
+        project_root: r.into(),
+        main_worktree: r.into(),
+        base: "main".into(),
+        forge: &forge,
+        named: false,
+        dispatch_ctx: None,
+        dispatch_abort: None,
+    };
+    let members = parse_members_line(&train_pr_body(&train)).unwrap();
+    let prescan = AutomaticPrescan {
+        project_root: r.into(),
+        main_worktree: r.into(),
+        base: "main".into(),
+        forge: Box::new(forge.clone()),
+        open: vec![(901, Some(members.clone()))],
+        leased: Vec::new(),
+        abandoned_trains: Vec::new(),
+        abandoned: false,
+    };
+    assert!(!prescan.has_obsolete_train().unwrap());
+    assert!(!ports.retire_open_obsolete_train(901, &members).unwrap());
+    *rider_state.lock().unwrap() = Some(ChangeState::Closed);
+    assert!(!ports.retire_open_obsolete_train(901, &members).unwrap());
+    *rider_state.lock().unwrap() = Some(ChangeState::Merged);
+    assert!(!ports.retire_open_obsolete_train(901, &[]).unwrap());
+    assert!(!ports
+        .retire_open_obsolete_train(901, &members[..1])
+        .unwrap());
+    assert!(!ports.retire_open_obsolete_train(901, &[(1, base)]).unwrap());
+    let lease = crate::merge_lock::acquire(
+        r,
+        "main",
+        Some(901),
+        TRAIN_LEASE_NOTE,
+        std::time::Duration::ZERO,
+    )
+    .unwrap();
+    assert!(!ports.retire_open_obsolete_train(901, &members).unwrap());
+    drop(lease);
+    assert!(forge.closed().is_empty());
+    assert!(prescan.has_obsolete_train().unwrap());
+    let mut short_pins = members;
+    short_pins[0].1 = short_pins[0].1[..7].to_ascii_uppercase();
+    assert!(ports.retire_open_obsolete_train(901, &short_pins).unwrap());
+    assert_eq!(forge.closed(), [(901, ALL_RIDERS_MERGED.into())]);
+    assert!(git(r, &["ls-remote", "origin", &format!("refs/heads/{branch}")]).is_empty());
 }
