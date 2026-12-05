@@ -7,7 +7,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T21:02:36.298052932Z
-modified_at: 2026-12-05T21:37:21.012788395Z
+modified_at: 2026-12-05T22:30:44.798370856Z
 req_type: Task
 tags:
 - review-adoption
@@ -15,6 +15,14 @@ relationships:
 - rel_type: Child
   target_id: 01a247ff-23ff-7882-9068-95e7161db068
   created_at: 2026-12-05T21:06:15.880487946Z
+comments:
+- id: 01a24855-34fe-73b3-92f0-4dea2bbfcbb3
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-05 22:35Z): SUPERSEDED by agy''s live stack #5192 (story-3120-high-recall-engine), which contains this content. Do not lane. Kept as a REVIEW CHECKLIST for #5192: trusted-base guidance (9b77309d), never drop a finding on challenger error (050bca8d), bounded Pass-0 cost (fe3f4f82). Close when #5192 lands.'
+  created_at: 2026-12-05T22:30:44.798370856Z
+  modified_at: 2026-12-05T22:30:44.798370856Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24808-45f1-7ce2-93b6-c0abb9bed8f0
   author: joe
