@@ -780,11 +780,16 @@ pub enum SessionCommand {
     /// agent that exited when its work landed doesn't leave a stranded
     /// worktree behind for someone to clean up by hand.
     ///
-    /// A session is reaped only when ALL of these hold: its spec is Done or
-    /// Completed, its branch is merged (an ancestor of the default branch, or
-    /// a merged PR for the squash case, with zero unique unmerged commits),
-    /// and its process has EXITED. Everything else is reported and left
-    /// exactly as it is.
+    /// The session process must have exited. Implementer worktrees also need
+    /// a Done or Completed spec and evidence the branch landed. Private seat
+    /// clones need a Done or Completed spec, a merged PR on their branch, and
+    /// commit coverage. An open PR can coexist with qualifying evidence
+    /// from a historical merge. A closed-unmerged PR at the clone's exact
+    /// tip or unverified PR history keeps the clone.
+    ///
+    /// An attested reviewer worktree can qualify on a merged or closed PR,
+    /// including one closed without merging, if the recorded review head or
+    /// origin covers its branch.
     ///
     /// Reads substrate state only — spec status, branch-merged-ness, process
     /// liveness. It never inspects terminal output to guess whether an agent
@@ -804,6 +809,7 @@ pub enum SessionCommand {
     /// always keeps the lease.
     // trace:TASK-1177 | ai:claude
     // trace:BUG-2197 | ai:claude
+    // trace:TASK-3902 | ai:codex
     Reap {
         /// Show what would be reaped and what is left in place without
         /// touching anything.
@@ -825,12 +831,10 @@ pub enum SessionCommand {
         release_unknown_owner: bool,
     },
 
-    /// One unattended cleanup pass: reap finished sessions (spec finished,
-    /// branch merged, process exited), prune dead agent-registry rows, and
-    /// delete worktree build caches idle for at least `--idle-hours`. Every
-    /// safety rail of `session reap`, `agent gc` and `worktree reclaim`
-    /// stays on: uncommitted work, live leases, open PRs, protected checkouts
-    /// and processes in another pid namespace are never touched.
+    /// One unattended cleanup pass. Reap eligible worktrees and clones per
+    /// `session reap --help`, keep protected-checkout leases, prune dead agent
+    /// registry rows, and reclaim worktree build caches idle for at least
+    /// `--idle-hours`.
     ///
     /// Exits 0 unless it kept something someone must act on: salvageable
     /// work idle past the threshold, a reap refused because mail retention
@@ -838,6 +842,7 @@ pub enum SessionCommand {
     /// its last stderr line names each item and the act it needs, which is
     /// what the hourly `session-hygiene` scheduled job routes to the advisor.
     // trace:STORY-2351 | ai:claude
+    // trace:TASK-3902 | ai:codex
     Hygiene {
         /// Report what the pass would do without touching anything.
         #[clap(long)]
