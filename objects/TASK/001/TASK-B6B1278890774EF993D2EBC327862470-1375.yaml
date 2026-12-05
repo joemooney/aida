@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T20:35:18.671247Z
-modified_at: 2026-12-02T06:44:59.584587193Z
+modified_at: 2026-12-05T06:20:53.424116424Z
 req_type: Task
 tags:
 - lanes
@@ -653,6 +653,15 @@ comments:
   modified_at: 2026-12-02T06:44:59.584587193Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a244dd-56a1-7932-b8c6-c4f91fb24f73
+  author: joe
+  content: |
+    FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 1 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.
+    - TASK-4011 (finding-hash:7aa011bc, reviewed 4d561bc): Conventional title alignment can silently discard a descriptive author title and rewrite sibling completion claims. At pr_ship.rs:858–865, aligning `fix: selected changes (Refs BUG-1) after verification (TASK-2)` with a completing tip `fix: follow-up (BUG-1, T
+  created_at: 2026-12-05T06:20:53.424116424Z
+  modified_at: 2026-12-05T06:20:53.424116424Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20f45-a2a8-74e0-89f1-2e2b04991b4d
   author: joe
