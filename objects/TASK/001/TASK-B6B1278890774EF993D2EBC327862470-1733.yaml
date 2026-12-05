@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T19:46:23.343550376Z
-modified_at: 2026-12-05T14:05:29.634671185Z
+modified_at: 2026-12-05T14:22:15.209050490Z
 req_type: Task
 tags:
 - carried-from:BUG-2686
@@ -353,6 +353,12 @@ comments:
     Validation passed with 20 store_locate tests, 6 bug_2686 CLI tests, cargo fmt --all -- --check, 48 make check-ci-fast gates on the final patch, and the monitor contract verifier (12 surfaces). Simulated host reconciliation against PR head eb139d8629f6 using the trusted JSON merge driver. Its merged tree differs from that head only by the same 60-line patch. Hosted CI and independent review follow host publication.
   created_at: 2026-12-05T14:05:29.634671185Z
   modified_at: 2026-12-05T14:05:29.634671185Z
+  session_id: 01a2466327b9
+- id: 01a24695-8aa9-7b23-9803-1522ae538982
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-3701-gc-skip-event` at head `808a9faff14ab3221d285d94721baf7b3d66d29f`.'
+  created_at: 2026-12-05T14:22:15.209045995Z
+  modified_at: 2026-12-05T14:22:15.209045995Z
   session_id: 01a2466327b9
 history:
 - id: 01a22904-7645-7ae2-accc-62a60d1d85b0
