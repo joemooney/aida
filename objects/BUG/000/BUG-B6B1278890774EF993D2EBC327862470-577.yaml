@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T06:34:22.279262216Z
-modified_at: 2026-12-05T06:18:53.301897515Z
+modified_at: 2026-12-05T06:25:03.842013356Z
 req_type: Bug
 comments:
 - id: 01a244d6-e595-74c0-8ff9-3c910e9b9a8d
@@ -55,6 +55,19 @@ comments:
   created_at: 2026-12-05T06:17:23.366499119Z
   modified_at: 2026-12-05T06:17:23.366499119Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244e1-6002-76e2-b53f-4ea91a2280bf
+  author: joe
+  content: |
+    ROOT CAUSE, highly likely (product, 2026-12-04 23:28 MST). This is the operator's /tmp/train trigger loop, not an AIDA cron job:
+        cd /tmp/train; while true; do x=$(ls); [ "$x" != "" ] && rm $x && echo aida pr train $x && aida pr train $x; sleep 60; date; done
+    /tmp is cleared at reboot. If the loop is started from ~/ai/aida while /tmp/train does not exist, the `cd` fails, the loop keeps running in the project root, `x=$(ls)` lists the root entries, and `rm $x` deletes every regular non-dot file. Directories survive because rm has no -r. That is exactly the BUG-2817 signature.
+    Evidence, 12-04: the deletion was at 21:54:07; /tmp/train was created at 21:54:15 (stat birth time), 8 s later; the loop's terminal shell (pid 954508) has been open since 20:52; the iMac rebooted at 17:58; Joe reported starting the loop around 21:53. The loop now runs with cwd=/tmp/train, so it is currently harmless.
+    Evidence, 12-02: the iMac rebooted at 21:34 (`last -x`), and the deletion was at 23:27:28. Same pattern.
+    Fix (operator side, no AIDA code needed): `mkdir -p /tmp/train && cd /tmp/train || exit 1` before the loop, and `rm -- ./$x` inside it. Better: put the trigger dir outside /tmp, or use `aida pr train` triggers with an absolute path. The advisor's laned AIDA fix should be re-scoped or dropped: AIDA cron jobs are not the culprit.
+  created_at: 2026-12-05T06:25:03.842013356Z
+  modified_at: 2026-12-05T06:25:03.842013356Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23ab3-88c7-7a80-bdc2-2bd5aa4d11ec
