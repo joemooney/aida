@@ -4930,6 +4930,7 @@ fn admit_change(
     // Fast reviews need no branch update. Probe a synthetic merge and route
     // actual textual conflicts before reserving a reviewer or spending a round.
     // trace:STORY-2763 | ai:codex
+    let live = ready::Live { root, repo };
     let fast = fast_freshness(root, &change);
     if fast {
         // Preserve the existing active-review and exact-head reservation
@@ -4953,6 +4954,9 @@ fn admit_change(
                 |c| forge::Repository::probe(repo, root, c).context("base evidence refused"),
                 |c| refused_fast_conflict(root, c),
             )? {
+                if let Err(error) = report(root, store, &change, &live) {
+                    eprintln!("{key}: conflict report failed: {error:#}");
+                }
                 record_skip(
                     store,
                     &change,
@@ -4965,9 +4969,6 @@ fn admit_change(
         // A fast change skips the branch update, so a conflict is still
         // routed before any reviewer reservation.
     }
-    // A reviewed head is reported on, and needs no base probe to be skipped.
-    // trace:TASK-1945 | ai:claude
-    let live = ready::Live { root, repo };
     // A notified stale head whose author is gone gets its branch updated, or
     // is routed to the advisor, instead of waiting forever.
     // trace:BUG-2426 | ai:claude
@@ -5018,6 +5019,9 @@ fn admit_change(
     // textual conflict is routed to implementer rework instead of being
     // notified or having its branch updated.
     if refused_fast_conflict(root, &change)? {
+        if let Err(error) = report(root, store, &change, &live) {
+            eprintln!("{key}: conflict report failed: {error:#}");
+        }
         crate::review_launch::route_rework(root, change.id, &change.head, &base_tip)?;
         record_skip(
             store,
@@ -5337,7 +5341,11 @@ fn report(
         }
         // Not throttled: a failed delivery is retried on the next pass, and
         // never stops the readiness report.
-        if let Err(error) = notice::send(root, store, change, history, evidence) {
+        // trace:TASK-4022 | ai:codex
+        let blocked = entry
+            .and_then(|e| e.skipped.as_ref())
+            .is_some_and(|r| r.head == change.head);
+        if let Err(error) = notice::send(root, store, change, history, evidence, blocked) {
             eprintln!("{key}: review notice not delivered; retried next pass: {error:#}");
         }
     }
