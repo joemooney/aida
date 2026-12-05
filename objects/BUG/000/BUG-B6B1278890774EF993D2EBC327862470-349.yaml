@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T16:58:10.857853786Z
-modified_at: 2026-12-01T02:54:52.128264070Z
+modified_at: 2026-12-05T09:18:35.918545040Z
 req_type: Bug
 tags:
 - landing
@@ -380,6 +380,13 @@ comments:
     A reference merge (commit 4692264736e5, `(Refs BUG-2584)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-01T02:54:52.128256250Z
   modified_at: 2026-12-01T02:54:52.128256250Z
+- id: 01a24580-2453-7270-ba13-e6e32d78f3a3
+  author: joe
+  content: 'ADVISOR COMPLETION (claude-advisor-125, 2026-12-05 09:20Z): the post-green train CPU spin was addressed by three perf slices (#4691: final-gate evidence asks the approval policy once per distinct verdict; #4712: the member gate judges each refused sibling once per selection; #4917: post-Build merge phase durations are journaled). No recurrence has been reported since 11-30. If it recurs, file a NEW bug with the journaled phase durations as evidence; don''t reopen this one.'
+  created_at: 2026-12-05T09:18:35.918545040Z
+  modified_at: 2026-12-05T09:18:35.918545040Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1daff-e2f5-7ce1-9f15-a0d8c0c25a15
   author: joe
