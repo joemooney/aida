@@ -9,12 +9,12 @@ description: |
   - AC1: recover-launch judges an attempt alive only from evidence bound to that attempt (its recorded launcher/worker PID plus start identity, or a process whose cmdline/env carries the attempt token), not from any process whose cwd is the attempt's path, and never from cwd alone when that path is the primary checkout.
   - AC2: When it refuses, it names the PID, command and why that PID was treated as the attempt's holder.
   - AC3: A regression test: a dead launcher's attempt whose recorded worktree is the primary, with an unrelated live shell in the primary, is recoverable.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-05T04:55:37.436472776Z
+modified_at: 2026-12-05T06:41:51.988193309Z
 req_type: Bug
 tags:
 - recovery
@@ -419,6 +419,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a244f0-0bd5-79a1-849e-6ba0600b37df
+  author: dirtlab
+  timestamp: 2026-12-05T06:41:52.085242839Z
+  session_id: 01a244eeb5bc
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 215313b8d3a8089240cc87b0210136d9d5831fb1
   branch: main
@@ -426,6 +435,11 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 215313b8d3a
   vendor: claude
+attention_reason:
+  category: blocked-dependency
+  detail: 'Fresh-base pickup required. The store records the iMac disk-fix reboot in BUG-2823, and BUG-2715 (#5141) is on origin/main at 4bd4ad780c. This native seat was provisioned on retained PR #4402 branch bug-b6b1278890774ef993d2ebc327862470-482 at b9364510fb, 281 commits behind and 5 ahead of origin/main, with a 663-line existing diff. Git metadata is read-only in the seat. Relaunch Codex from origin/main with a new branch name and the authorized --over-wip. No source changes, validation runs, or publication declaration in this seat.'
+  raised_by: implementer
+  raised_at: 2026-12-05T06:41:51.988193309Z
 failure_reason:
   phase: reviewer
   phase_index: 3
