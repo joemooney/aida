@@ -252,11 +252,11 @@ impl RunnerCall<'_> {
         if let Some(parent) = path.parent() {
             check_outside_roots(&resolved(parent))?;
         }
-        validate_path_ancestors(path)?;
         let real = path.canonicalize().context("review runner not found")?;
         check_outside_roots(&real)?;
         let orig_md = std::fs::metadata(&real).context("review runner not found")?;
         ensure!(orig_md.is_file(), "review runner must be a regular file");
+        validate_path_ancestors(path)?;
         validate_leaf_mode(&real, &orig_md)?;
         validate_path_ancestors(&real)?;
         let real = codex_auth::resolve_native_program(&real)?;
