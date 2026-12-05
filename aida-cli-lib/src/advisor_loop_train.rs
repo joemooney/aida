@@ -168,7 +168,7 @@ fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
         .collect();
     // Loaded only when a change must be judged: it lists the live trains.
     let mut prescan: Option<Option<AutomaticPrescan>> = None;
-    wanted_among(&changes, refused, REJUDGE, |change| {
+    let wanted = wanted_among(&changes, refused, REJUDGE, |change| {
         if prescan.is_none() {
             prescan = Some(AutomaticPrescan::load(root)?);
         }
@@ -178,18 +178,37 @@ fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
             Some(p) if p.base() != change.base => Err(Refused("another base".into())),
             Some(p) => p.admits(change.id),
         })
-    })
+    })?;
+    record_refusals(&main, refused);
+    Ok(wanted)
+}
+
+/// Persist why each refused PR stays off the auto-train, for `train-status`
+/// (a supervised PR the mandate cover does not let it land, among others).
+/// A failed write is logged: the record is a report, never a gate.
+// trace:BUG-2833 | ai:claude
+fn record_refusals(root: &Path, refused: &Refusals) {
+    let mut skips: Vec<(u64, String, String)> = refused
+        .0
+        .iter()
+        .map(|(pr, (head, _, reason))| (*pr, head.clone(), reason.clone()))
+        .collect();
+    skips.sort();
+    if let Err(error) = crate::admission_owner::record_skips(root, &skips) {
+        eprintln!("auto-train: could not record skipped PRs: {error:#}");
+    }
 }
 
 /// A refused change is judged again after this, or when its head moves.
 const REJUDGE: std::time::Duration = std::time::Duration::from_secs(600);
 
-/// The worker's pre-scan refusals: change id to the head refused and when.
+/// The worker's pre-scan refusals: change id to the head refused, when, and
+/// why (BUG-2833).
 /// An idle poll whose open changes are all refused at their heads spends one
 /// discovery listing on the shared forge budget, not a member gate per change.
 /// Unreadable evidence is never kept. trace:TASK-3917 | ai:claude
 #[derive(Default)]
-pub(super) struct Refusals(std::collections::HashMap<u64, (String, std::time::Instant)>);
+pub(super) struct Refusals(std::collections::HashMap<u64, (String, std::time::Instant, String)>);
 
 /// Whether `judge` admits any change (or cannot read its evidence), asking
 /// only about changes with no refusal at their head within `window`.
@@ -203,7 +222,7 @@ fn wanted_among(
     ) -> Result<std::result::Result<(), crate::pr_train::MemberGateError>>,
 ) -> Result<bool> {
     let now = std::time::Instant::now();
-    refused.0.retain(|id, (head, at)| {
+    refused.0.retain(|id, (head, at, _)| {
         now.duration_since(*at) < window && changes.iter().any(|c| c.id == *id && c.head == *head)
     });
     for change in changes {
@@ -211,8 +230,8 @@ fn wanted_among(
             continue;
         }
         match judge(change)? {
-            Err(crate::pr_train::MemberGateError::Refused(_)) => {
-                refused.0.insert(change.id, (change.head.clone(), now));
+            Err(crate::pr_train::MemberGateError::Refused(why)) => {
+                refused.0.insert(change.id, (change.head.clone(), now, why));
             }
             Ok(()) | Err(_) => return Ok(true),
         }
@@ -364,6 +383,15 @@ pub(super) fn run_passes(
             // Never kill a running train on rotation. It owns its journal and
             // merge leases until it returns; the next pass observes the new binding.
             Ok(Ok(())) => train_service::record_failure(root, None)?,
+            // trace:BUG-2833 | ai:claude
+            Ok(Err(error))
+                if error
+                    .downcast_ref::<crate::admission_owner::AssemblyYield>()
+                    .is_some() =>
+            {
+                eprintln!("auto-train: not running: {error:#}");
+                train_service::record_failure(root, None)?;
+            }
             Ok(Err(error))
                 if error
                     .downcast_ref::<crate::pr_train::TrainJournalBusy>()
@@ -796,6 +824,97 @@ mod bug2769_idle_admission_tests {
             assert!(wanted_among(&changes, &mut refused, REJUDGE, &mut unreadable).unwrap());
         }
         assert_eq!(*asked.borrow(), [1, 1], "unreadable evidence is not kept");
+    }
+
+    /// BUG-2833 AC1 through the real worker loop: a pass that holds the claim
+    /// while it gates member after member (no car in flight), for far longer
+    /// than a manual train's bound, yields to a manual train that starts
+    /// waiting; the manual train is admitted inside its bound.
+    // trace:BUG-2833 trace:BUG-2833.AC1 | ai:claude
+    #[test]
+    fn bug2833_assembling_auto_train_yields_to_a_waiting_manual_train_within_its_bound() {
+        let (_temp, root) = ci_gated_repo();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let bound = Duration::from_secs(10);
+        std::fs::write(
+            root.join(".aida/config.toml"),
+            format!("[admission]\nwait_secs = {}\n", bound.as_secs()),
+        )
+        .unwrap();
+        let (gated, passes) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let worker = {
+            let (root, gated, passes) = (root.clone(), gated.clone(), passes.clone());
+            std::thread::spawn(move || {
+                let pass_root = root.clone();
+                run_passes(
+                    &root,
+                    1,
+                    || Ok(true),
+                    move || {
+                        passes.fetch_add(1, Ordering::SeqCst);
+                        let until = Instant::now() + Duration::from_secs(60);
+                        while Instant::now() < until {
+                            crate::admission_owner::assembly_checkpoint(&pass_root)?;
+                            gated.fetch_add(1, Ordering::SeqCst);
+                            std::thread::sleep(Duration::from_millis(50));
+                        }
+                        Ok(())
+                    },
+                )
+            })
+        };
+        wait_for("the pass gates members under the claim", || {
+            gated.load(Ordering::SeqCst) >= 3
+                && claims(&root).iter().any(|p| p == ADMISSION_PURPOSE)
+        });
+        let started = Instant::now();
+        let manual = crate::admission_owner::manual_train_admission(&root, false, &[5152, 5156])
+            .unwrap()
+            .expect("the manual train takes its own claim");
+        assert!(started.elapsed() < bound, "{:?}", started.elapsed());
+        assert!(crate::admission_owner::manual_waiters(&root).is_empty());
+        assert_eq!(
+            passes.load(Ordering::SeqCst),
+            1,
+            "no pass beside the manual train"
+        );
+        drop(manual);
+
+        crate::review_watch::stop_test_loops(&root);
+        assert!(worker.join().unwrap().is_err(), "stopped by the fixture");
+    }
+
+    /// BUG-2833 AC2: the pre-scan records why each PR it refuses stays off
+    /// the auto-train (a supervised PR: the gate's own refusal, verbatim) and
+    /// records nothing for a PR it would board; once a refused PR's new head
+    /// is admitted, its skip goes.
+    // trace:BUG-2833 trace:BUG-2833.AC2 | ai:claude
+    #[test]
+    fn bug2833_prescan_records_why_each_refused_pr_is_skipped_and_not_a_boarded_one() {
+        use crate::pr_train::MemberGateError::Refused;
+        type Verdict = Result<std::result::Result<(), crate::pr_train::MemberGateError>>;
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let supervised = crate::pr_train::auto_train_supervised_refusal(root).unwrap();
+        let mut refused = Refusals::default();
+        let changes = [change(5152, "aaaaaaaaaaaa"), change(5156, "bbbbbbbbbbbb")];
+        let judge = |c: &forge::Change| -> Verdict {
+            Ok(match c.id {
+                5152 => Err(Refused(supervised.clone())),
+                _ => Ok(()),
+            })
+        };
+        assert!(wanted_among(&changes, &mut refused, REJUDGE, judge).unwrap());
+        record_refusals(root, &refused);
+        assert_eq!(
+            crate::admission_owner::skip_lines(root),
+            [format!("auto-train skips #5152 at aaaaaaaa: {supervised}")]
+        );
+        let moved = [change(5152, "cccccccccccc"), change(5156, "bbbbbbbbbbbb")];
+        let admit = |_: &forge::Change| -> Verdict { Ok(Ok(())) };
+        assert!(wanted_among(&moved, &mut refused, REJUDGE, admit).unwrap());
+        record_refusals(root, &refused);
+        assert!(crate::admission_owner::skip_lines(root).is_empty());
     }
 
     /// BUG-2771 AC1-AC3 through the real worker loop: a manual train that

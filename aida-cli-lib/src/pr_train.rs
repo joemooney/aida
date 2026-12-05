@@ -5942,8 +5942,18 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     }
     let mut members = Vec::new();
     let mut refused = Vec::new();
+    // No car is in flight while members are gated: the auto-train yields to
+    // a waiting manual train, land or ship here, not only between passes.
+    // trace:BUG-2833 | ai:claude
+    let assembly_checkpoint = || -> Result<()> {
+        if ADVISOR_LOOP.with(std::cell::Cell::get) && !opts.dry_run {
+            crate::admission_owner::assembly_checkpoint(&main_worktree)?;
+        }
+        Ok(())
+    };
     for pr in candidates {
         crate::gate::dispatch_auth::checkpoint(dispatch_ctx, "pr train")?;
+        assembly_checkpoint()?;
         let mut checks = LiveChecks {
             project_root: &project_root,
             main_worktree: &main_worktree,
@@ -6018,7 +6028,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             list.join(", ")
         );
     }
-    // trace:STORY-2857 | ai:codex
+    assembly_checkpoint()?; // trace:BUG-2833 | ai:claude
+                            // trace:STORY-2857 | ai:codex
     let journal_lock = if opts.dry_run || members.is_empty() {
         None
     } else {

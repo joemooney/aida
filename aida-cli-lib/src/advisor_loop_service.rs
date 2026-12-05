@@ -527,6 +527,8 @@ fn status_value(
         // A manual train the auto-train yields its next train to. trace:BUG-2771 | ai:claude
         // Every queued waiter, first in line first. trace:TASK-3924 | ai:claude
         value["manual_waiters"] = serde_json::json!(crate::admission_owner::waiter_lines(root));
+        // Why each open PR stays off the auto-train. trace:BUG-2833 | ai:claude
+        value["auto_train_skips"] = serde_json::json!(crate::admission_owner::skip_lines(root));
     }
     // trace:BUG-2703 | ai:claude
     let admission = admission_status(root, state, Utc::now());
@@ -559,6 +561,9 @@ fn status_lines(
     }
     for line in value["manual_waiters"].as_array().into_iter().flatten() {
         lines.push(format!("{NAME}: {}", line.as_str().unwrap_or_default())); // trace:BUG-2771 TASK-3924 | ai:claude
+    }
+    for line in value["auto_train_skips"].as_array().into_iter().flatten() {
+        lines.push(format!("{NAME}: {}", line.as_str().unwrap_or_default())); // trace:BUG-2833 | ai:claude
     }
     // trace:BUG-2674 | ai:claude
     if let Some(pass) = pass {
@@ -4235,5 +4240,29 @@ mod task3924_waiter_status_tests {
         let lines = status_lines("running", &value, None, &[]);
         assert_eq!(lines.iter().filter(|l| l.contains("waiting since")).count(), 1);
         assert!(crate::admission_owner::release_waiter(root, &first).is_err());
+    }
+
+    /// BUG-2833 AC2: `train-status` names each PR the auto-train skips, at
+    /// its head, with the reason; with none recorded, no skip line.
+    // trace:BUG-2833 trace:BUG-2833.AC2 | ai:claude
+    #[test]
+    fn bug2833_train_status_lists_each_auto_train_skip_with_its_reason() {
+        if !TRAIN {
+            return;
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor"]);
+        let why = "a human ships it";
+        crate::admission_owner::record_skips(root, &[(5152, "aaaaaaaaaaaa".into(), why.into())])
+            .unwrap();
+        let value = status_value(root, "running", None, &[], None, &[]).unwrap();
+        let lines = status_lines("running", &value, None, &[]);
+        let line = format!("{NAME}: auto-train skips #5152 at aaaaaaaa: {why}");
+        assert!(lines.contains(&line), "{lines:?}");
+        crate::admission_owner::record_skips(root, &[]).unwrap();
+        let value = status_value(root, "running", None, &[], None, &[]).unwrap();
+        let lines = status_lines("running", &value, None, &[]);
+        assert!(!lines.iter().any(|l| l.contains("auto-train skips")), "{lines:?}");
     }
 }

@@ -1167,6 +1167,57 @@ pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<String> {
     }
 }
 
+/// The auto-train gave its claim up while assembling, before boarding any
+/// car, to the waiting land, ship, manual train or drain named.
+// trace:BUG-2833 | ai:claude
+#[derive(Debug)]
+pub(crate) struct AssemblyYield(pub(crate) String);
+impl std::fmt::Display for AssemblyYield {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "yielded admission before boarding a car to {}", self.0)
+    }
+}
+impl std::error::Error for AssemblyYield {}
+
+/// Between member gates of an automatic pass (no car in flight): yield to
+/// anyone the auto-train would yield to between passes. A long assembly
+/// over many open PRs otherwise outlasts a manual train's wait bound.
+// trace:BUG-2833 | ai:claude
+pub(crate) fn assembly_checkpoint(root: &Path) -> Result<()> {
+    match yield_reason(root, "legacy auto-train") {
+        Some(reason) => Err(AssemblyYield(reason).into()),
+        None => Ok(()),
+    }
+}
+
+fn skips_file(root: &Path) -> PathBuf {
+    directory(root).join("auto-train.skips")
+}
+
+/// Record why the auto-train's latest poll left each PR (number, head,
+/// reason) off its train, replacing the previous record.
+// trace:BUG-2833 | ai:claude
+pub(crate) fn record_skips(root: &Path, skips: &[(u64, String, String)]) -> Result<()> {
+    std::fs::create_dir_all(directory(root))?;
+    write_atomic(&skips_file(root), &serde_json::to_vec(skips)?)
+}
+
+/// `auto-train skips #N at <head>: <reason>`, one per recorded skip. An
+/// unreadable record shows nothing: it is a report, never a gate.
+// trace:BUG-2833 | ai:claude
+pub(crate) fn skip_lines(root: &Path) -> Vec<String> {
+    let rows: Vec<(u64, String, String)> = std::fs::read_to_string(skips_file(root))
+        .ok()
+        .and_then(|body| serde_json::from_str(&body).ok())
+        .unwrap_or_default();
+    rows.iter()
+        .map(|(pr, head, reason)| {
+            let head = head.get(..8).unwrap_or(head);
+            format!("auto-train skips #{pr} at {head}: {reason}")
+        })
+        .collect()
+}
+
 /// One admission claim or waiting intent, for status display. Read-only.
 // trace:BUG-2703 | ai:claude
 #[derive(Debug, Clone, Serialize)]
