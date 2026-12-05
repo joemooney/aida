@@ -2,15 +2,25 @@ id: 01a2478e-1ba3-7513-bc0f-2f10cdace15a
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2099
 title: 'Publisher accepts a patch series: a lane can publish N ordered non-merge commits'
 description: 'Observed 2026-12-05: TASK-4027 Round A implemented and tested F5 and F6, then punted because the native seat''s publisher creates exactly one pending commit while the ruling asked for separate commits. Product had to hand-publish (apply 01-f5.patch and 02-f6.patch as two commits, verify tree identity, fast-forward push). AC1: a lane can declare an ordered patch series (or keep its own non-merge commits), and the publisher commits and pushes them in order, verifying the final tree equals the tested tree. AC2: a test publishes a 2-patch series and asserts two commits, their order and tree identity; the single-commit path is unchanged.'
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T18:53:45.251968934Z
-modified_at: 2026-12-05T18:53:45.251968934Z
+modified_at: 2026-12-05T19:05:28.777547669Z
 req_type: Task
 tags:
 - memory-to-substrate
+history:
+- id: 01a24798-d7c9-7243-8caa-fb9aaba2bfe2
+  author: joe
+  timestamp: 2026-12-05T19:05:28.777543545Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
