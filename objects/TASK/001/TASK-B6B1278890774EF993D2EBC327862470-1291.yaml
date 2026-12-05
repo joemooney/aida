@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-05T04:19:40.215422013Z
+modified_at: 2026-12-05T04:19:54.476439712Z
 req_type: Task
 tags:
 - diagnostics
@@ -58,6 +58,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-b6b1278890774ef993d2ebc327862470-1291` at head `4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653`.'
   created_at: 2026-12-05T04:19:40.215418198Z
   modified_at: 2026-12-05T04:19:40.215418198Z
+  session_id: 01a2446cf4a6
+- id: 01a2446e-13ec-73a0-95d1-422fa9c8b161
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-b6b1278890774ef993d2ebc327862470-1291` at head `4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653`.'
+  created_at: 2026-12-05T04:19:54.476436531Z
+  modified_at: 2026-12-05T04:19:54.476436531Z
   session_id: 01a2446cf4a6
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
