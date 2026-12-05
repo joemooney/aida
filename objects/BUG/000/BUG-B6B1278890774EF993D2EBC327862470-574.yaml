@@ -10,12 +10,12 @@ description: |
   - AC2: set it to imac + dell1 in THIS project.
   - AC3: an operator path to release a lease held by a disallowed host (e.g. `aida session end <lease> --force` from an allowed host succeeds with a recorded reason), so blocked specs can be reclaimed.
   - Tests: an allowed host picks up; a disallowed host is refused; the default allows any host.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-05T12:38:15.224404653Z
+modified_at: 2026-12-05T13:00:09.376356698Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -398,6 +398,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2464a-6120-7f23-bdb1-e585389522c5
+  author: aida-pr-open
+  timestamp: 2026-12-05T13:00:09.376354463Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
