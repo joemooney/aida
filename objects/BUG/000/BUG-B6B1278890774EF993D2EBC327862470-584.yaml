@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-05T23:07:48.188745408Z
+modified_at: 2026-12-05T23:39:00.453260892Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -97,6 +97,24 @@ comments:
   modified_at: 2026-12-05T22:39:16.627385331Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24893-4467-7193-8fab-b419f0aeabac
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 12c0d274b8f9b74e283bb55169a4d54e724c8df3
+    Reviewed the merge-base diff against origin/main and the native working diff. The working diff SHA-256 is ae78fb47a8eb4cbcc8fda03b880a70d9b7cb0d523afe314914bcdd8c54e3f534. No untracked additions.
+
+    AC1: [evidence: behavioral-test] The recorded host resolves TASK-HOME-2094 through its own alias registry, matches the agreed ID TASK-77, and pushes the seat tip to a local bare origin. The fixture checks ambient AIDA_STORE with no HOME binding, a conflicting binding, and a previously installed conflicting map. See aida-cli-lib/src/ship_from_seat.rs:1942 and aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1491.
+    AC2: [evidence: behavioral-test] The regression runs in a fresh child and loads real host store files through the same path as production. It verifies the pushed ref and the pending and staged refusals for ambiguous completing and Refs trailers, including both candidate handles in compact CLI output. It verifies quarantine cleanup and that the suggested spec IDs pass pending validation.
+
+    Probe findings and fixes. The shared ship parser expanded explicit IDs before resolving the recorded host, so from-seat now defers that lookup. Case and padding use shared ID identity and literal IDs retain precedence. Store selection uses the path from the successful requirement load. The ID collision fixture exercises multiple candidates and missing and rejected IDs remain refusals. Compact output previously dropped ambiguity details after the first line. The summary carries candidate handles and seat errors omit the force suggestion. The recorded clone and lease, branch ownership, punt and hold, and fast-gate checks still control publication. The executed refusal tests include bug_2827_from_seat_publishes_short_home_trailers, bug_home_038_from_seat_explicit_spec_must_match_trailers, and bug2618_from_seat_guard_refusal_cleans_only_its_import.
+
+    Validation. The lane runner executed 25 from_seat tests with zero failures or skips. make check-ci-fast passed all 48 gates. git diff --check passed. The fixture uses a local bare origin and the real host publication checks, with a fixture bundle callback. Forge CI for the host's new commit follows publication.
+  created_at: 2026-12-05T23:39:00.453260892Z
+  modified_at: 2026-12-05T23:39:00.453260892Z
+  session_id: 01a2487f747c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
