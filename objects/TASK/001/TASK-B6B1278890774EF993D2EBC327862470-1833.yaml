@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T13:25:20.688735760Z
-modified_at: 2026-12-05T05:10:59.044522786Z
+modified_at: 2026-12-05T05:11:31.681935671Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -22,6 +22,14 @@ relationships:
 - rel_type: References
   target_id: 01a20f45-220f-7280-9a5c-9c028f3ce08b
   created_at: 2026-11-30T13:25:41.225101441Z
+comments:
+- id: 01a2449d-f1c5-7b13-af42-bba38ed67cf2
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-05 05:10Z): SUPERSEDED by TASK-HOME-2092/2093 (TASK-3743 S1/S2: the veto moves to the completion seam; per-transport findings are moot). Product carries any unique edge case to TASK-HOME-2092/2093 (TASK-3743 S1/S2: the veto moves to the completion seam; per-transport findings are moot) as a comment.'
+  created_at: 2026-12-05T05:11:31.681935671Z
+  modified_at: 2026-12-05T05:11:31.681935671Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a230ad-a88a-7000-8023-eab696bfe74d
   author: joe
