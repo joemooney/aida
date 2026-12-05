@@ -162,6 +162,8 @@ pub(crate) struct Item {
     pub age_mins: Option<i64>,
     pub summary: String,
     pub action: String,
+    #[serde(skip)]
+    conclusive: bool,
 }
 
 /// Why a check is red on an approved head.
@@ -581,6 +583,7 @@ pub(crate) struct RedVerdict {
     pub reasons: Vec<String>,
     /// The failed checks that are red on the base too.
     pub base_red: Vec<String>,
+    conclusive: bool,
 }
 
 /// Every failed check is judged on its own: a check that is red on the base
@@ -590,6 +593,7 @@ pub(crate) fn red_cause(red: &RedFact) -> RedVerdict {
         cause: RedCause::Undetermined,
         reasons: vec![reason],
         base_red: Vec::new(),
+        conclusive: false,
     };
     if let Some(why) = &red.unread {
         return undetermined(format!("the failed jobs were not examined ({why})"));
@@ -614,6 +618,12 @@ pub(crate) fn red_cause(red: &RedFact) -> RedVerdict {
     };
     RedVerdict {
         cause,
+        // An unread base can change the remedy even for a PR-caused failure.
+        conclusive: !has(RedCause::Undetermined)
+            && red
+                .checks
+                .iter()
+                .all(|check| !matches!(check.base, BaseCheck::Unknown(_))),
         base_red: red
             .checks
             .iter()
@@ -646,6 +656,7 @@ fn pr_item(
         age_mins: mins_since(fact.since, now),
         summary,
         action,
+        conclusive: class != Class::StuckMergeRed,
     }
 }
 
@@ -719,7 +730,7 @@ fn merge_red_item(fact: &PrFact, names: &str, waited: &str, now: DateTime<Utc>) 
             ),
         }
     };
-    pr_item(
+    let mut item = pr_item(
         Class::StuckMergeRed,
         fact,
         &suffix,
@@ -729,7 +740,9 @@ fn merge_red_item(fact: &PrFact, names: &str, waited: &str, now: DateTime<Utc>) 
             verdict.reasons.join("; ")
         ),
         action,
-    )
+    );
+    item.conclusive = verdict.conclusive;
+    item
 }
 
 /// The stall one change is in, or `None` while it is moving.
@@ -878,6 +891,8 @@ pub(crate) struct HostLine {
 pub(crate) struct PrLine {
     pub pr: u64,
     pub class: Class,
+    #[serde(skip)]
+    conclusive: bool,
     pub state: &'static str,
     pub head: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -953,6 +968,10 @@ fn rerun_key(pr: u64, head: &str) -> String {
     format!("PR-{pr}@{}", short(head))
 }
 
+fn pr_key_number(key: &str) -> Option<u64> {
+    key.strip_prefix("PR-")?.split_once('@')?.0.parse().ok()
+}
+
 /// The inputs of one report, gathered from production records or a test.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Facts {
@@ -999,6 +1018,11 @@ pub(crate) fn build_report(
         }
         changes.push(PrLine {
             pr: fact.number,
+            conclusive: match fact.standing {
+                Standing::Unknown(_) => false,
+                Standing::Landing | Standing::Reviewing(_) => true,
+                _ => fact.since.is_some() && item.as_ref().is_none_or(|item| item.conclusive),
+            },
             class: item.as_ref().map_or(Class::Moving, |item| item.class),
             state: fact.state.label(),
             head: short(&fact.head).to_string(),
@@ -1076,10 +1100,10 @@ fn snapshot_line(run: &RunSnapshot) -> String {
             .map_or("unknown".to_string(), |n| n.to_string()),
         run.landings.window_mins,
         run.changes,
-        run.partial.as_ref().map_or("open", |_| "covered"),
+        run.partial.as_ref().map_or("open", |_| "reported"),
         run.stuck,
         if hosts.is_empty() {
-            "no lanes".to_string()
+            "lane coverage unknown".to_string()
         } else {
             hosts
         },
@@ -1268,6 +1292,24 @@ fn base_check(
     }
 }
 
+// trace:TASK-3875 | ai:codex
+fn prune_red_detail(memory: &mut Memory, changes: &[super::Pr], facts: &[PrFact], cut: bool) {
+    if cut {
+        return;
+    }
+    let inventory: BTreeMap<_, _> = changes.iter().map(|pr| (pr.id, &pr.head)).collect();
+    let ineligible: BTreeSet<_> = facts
+        .iter()
+        .filter(|fact| !matches!(fact.standing, Standing::Unknown(_)) && !fact.wants_red_detail())
+        .map(|fact| fact.number)
+        .collect();
+    memory.red_detail.retain(|key, _| {
+        pr_key_number(key)
+            .and_then(|pr| inventory.get(&pr).map(|head| (pr, head)))
+            .is_some_and(|(pr, head)| *key == rerun_key(pr, head) && !ineligible.contains(&pr))
+    });
+}
+
 /// Read the failed checks of each red head in `heads` (`PR-<n>@<head>` key,
 /// head commit), within `budget` and `max_red_logs`.
 ///
@@ -1286,9 +1328,6 @@ pub(crate) fn read_red_details(
     now: DateTime<Utc>,
 ) -> BTreeMap<String, (Vec<FailedCheck>, Option<String>)> {
     let mut out = BTreeMap::new();
-    memory
-        .red_detail
-        .retain(|key, _| heads.iter().any(|(head_key, _)| head_key == key));
     if heads.is_empty() {
         return out;
     }
@@ -1551,7 +1590,14 @@ fn observe(
     let started = Instant::now();
     let end = started + run_budget;
     let mut setup_time = StdDuration::ZERO;
-    let (pass, (mut prs, partial)) = crate::forge_lookup::with_forge_lookup_deadline(
+    let print_timings = |setup: StdDuration, observed: Instant| {
+        eprintln!(
+            "throughput-guard timings: setup={setup:?} observations={:?} details/report={:?}",
+            observed.duration_since(started).saturating_sub(setup),
+            observed.elapsed()
+        );
+    };
+    let pass = crate::forge_lookup::with_forge_lookup_deadline(
         end.saturating_duration_since(Instant::now()),
         || {
             super::live_pass_with(start, |changes, evidence| {
@@ -1563,18 +1609,35 @@ fn observe(
                 })
             })
         },
-    )?;
-    // Discovery cut by the deadline keeps the pages read; the rest is unknown.
+    );
+    let (pass, (mut prs, partial)) = match pass {
+        Ok(pass) => pass,
+        Err(err) => {
+            let timeout = err.downcast::<crate::forge::OpenChangeListingTimeout>()?;
+            let observed = Instant::now();
+            let facts = Facts {
+                unknown: vec![timeout.to_string()],
+                ..Facts::default()
+            };
+            let mut report = build_report(&facts, policy, &mut Memory::default(), now);
+            report.partial =
+                Some("PARTIAL: covered PRs []; changes past the discovery deadline unknown".into());
+            let root = timeout.0;
+            print_timings(observed.duration_since(started), observed);
+            return Ok((report, load_memory(&root), root, Reruns::new()));
+        }
+    };
     // trace:BUG-2730 | ai:claude
-    let partial = match (partial, pass.discovery_cut) {
-        (partial, false) => partial,
-        (partial, true) => Some(format!(
-            "{}; changes past the discovery deadline unknown",
-            partial.unwrap_or_else(|| format!(
-                "PARTIAL: covered PRs {:?}",
-                prs.iter().map(|fact| fact.number).collect::<Vec<_>>()
-            ))
-        )),
+    let partial = if pass.discovery_cut {
+        let listed: Vec<_> = pass.changes.iter().map(|pr| pr.id).collect();
+        let covered: Vec<_> = prs
+            .iter()
+            .filter(|fact| !matches!(fact.standing, Standing::Unknown(_)))
+            .map(|fact| fact.number)
+            .collect();
+        Some(format!("PARTIAL: covered PRs {covered:?}, listed PRs {listed:?}; changes outside the discovery coverage unknown"))
+    } else {
+        partial
     };
     let observed = Instant::now();
     let elapsed = || observed.elapsed();
@@ -1584,6 +1647,7 @@ fn observe(
     };
     let root = pass.root.clone();
     let mut memory = load_memory(&root);
+    prune_red_detail(&mut memory, &pass.changes, &prs, pass.discovery_cut);
     let mut unknown = pass.warnings.clone();
     let branch = crate::forge_lookup::with_forge_lookup_deadline(
         end.saturating_duration_since(Instant::now()),
@@ -1668,11 +1732,8 @@ fn observe(
     let mut proposed = Memory::default();
     let mut report = build_report(&facts, policy, &mut proposed, now);
     report.partial = partial;
-    eprintln!(
-        "throughput-guard timings: setup={setup_time:?} observations={:?} details/report={:?}",
-        observed.duration_since(started).saturating_sub(setup_time),
-        observed.elapsed()
-    );
+    reconcile_routes(&report, &pass.changes, !pass.discovery_cut, &mut memory);
+    print_timings(setup_time, observed);
     Ok((report, memory, root, proposed.reruns))
 }
 
@@ -1866,6 +1927,19 @@ pub(crate) fn plan_routes(
 ) -> RoutePlan {
     let mut seats: BTreeMap<String, SeatPlan> = BTreeMap::new();
     for item in &report.stuck {
+        // trace:TASK-3875 | ai:codex
+        if !item.conclusive
+            && !memory.routed.contains_key(&item.key)
+            && item.key.rsplit_once(':').is_some_and(|(head, remedy)| {
+                remedy.starts_with("rework")
+                    && memory
+                        .routed
+                        .keys()
+                        .any(|key| key.rsplit_once(':').is_some_and(|(prior, _)| prior == head))
+            })
+        {
+            continue;
+        }
         let plan = seats.entry(item.seat.clone()).or_default();
         plan.all.push(item.clone());
         if !memory.routed.contains_key(&item.key) {
@@ -1888,6 +1962,33 @@ fn route(root: &Path, report: &Report, memory: &mut Memory, policy: &Policy, now
     });
 }
 
+// trace:TASK-3875 | ai:codex
+fn reconcile_routes(report: &Report, changes: &[super::Pr], complete: bool, memory: &mut Memory) {
+    let inventory: BTreeMap<_, _> = changes.iter().map(|pr| (pr.id, &pr.head)).collect();
+    let observed: BTreeMap<_, _> = report
+        .changes
+        .iter()
+        .map(|line| (line.pr, line.conclusive))
+        .collect();
+    let keep = |key: &str, active: bool| {
+        let head = pr_key_number(key).and_then(|pr| inventory.get(&pr).map(|head| (pr, head)));
+        match head {
+            Some((pr, head)) if key == rerun_key(pr, head) => {
+                active || observed.get(&pr) != Some(&true)
+            }
+            _ => !complete,
+        }
+    };
+    let current = |key: &String| {
+        key.split(':')
+            .nth(1)
+            .is_some_and(|pr| keep(pr, report.stuck.iter().any(|item| &item.key == key)))
+    };
+    memory.routed.retain(|key, _| current(key));
+    memory.mail_pending.retain(current);
+    memory.reruns.retain(|key, _| keep(key, true));
+}
+
 pub(crate) fn route_with(
     root: &Path,
     report: &Report,
@@ -1898,17 +1999,7 @@ pub(crate) fn route_with(
 ) {
     let store =
         crate::detect_distributed_store_from(root).unwrap_or_else(|| root.join(".aida-store"));
-    // A stall that is gone is forgotten, so its return routes again.
-    let current = |key: &String| report.stuck.iter().any(|item| &item.key == key);
-    memory.routed.retain(|key, _| current(key));
-    memory.mail_pending.retain(current);
     let plan = plan_routes(report, memory, policy, now);
-    let open: BTreeSet<String> = report
-        .changes
-        .iter()
-        .map(|line| format!("PR-{}@{}", line.pr, line.head))
-        .collect();
-    memory.reruns.retain(|key, _| open.contains(key));
     for (seat, plan) in &plan.seats {
         // The due job is raised for a new stall only; a failed mail alone
         // never raises it a second time.
@@ -2022,9 +2113,7 @@ fn scan_with_budgets(
         if let Some(run) = memory.runs.last() {
             eprintln!("throughput-guard: {}", snapshot_line(run));
         }
-        // A partial pass only persists its snapshot: routing commits to the
-        // store (an unbounded signer) and needs the whole inventory, so new
-        // stalls stay eligible for the next complete tick.
+        // Store-backed routing needs the whole inventory.
         // trace:BUG-2730 | ai:claude
         if report.partial.is_some()
             || run_budget.saturating_sub(started.elapsed()) <= std::time::Duration::from_secs(5)

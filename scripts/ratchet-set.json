@@ -6,25 +6,11 @@
       "target": [
         "--lib"
       ],
+      "filter": "task_3875_partial_routing_reconciles_covered_prs",
       "scope": "filter",
-      "filter": "task_4014_default_off_matches_pre_pr_launch",
-      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "source": "aida-cli-lib/src/tests/task_3875_throughput_guard_tests.rs",
       "tests": [
-        "task_4014_default_off_matches_pre_pr_launch"
-      ]
-    },
-    {
-      "package": "aida-testkit",
-      "target": [
-        "--lib"
-      ],
-      "scope": "filter",
-      "filter": "task_3838_",
-      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
-      "tests": [
-        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
-        "task_3838_scratch_skips_shared_tmpfs",
-        "task_3838_scratch_anchors_relative_target_at_workspace"
+        "task_3875_partial_routing_reconciles_covered_prs"
       ]
     },
     {
@@ -561,6 +547,32 @@
       "scope": "filter",
       "tests": [
         "schedule_done_preserves_host_skipped_watch_identity"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "tests": [
+        "task_4014_default_off_matches_pre_pr_launch"
+      ]
+    },
+    {
+      "package": "aida-testkit",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3838_",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "tests": [
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+        "task_3838_scratch_skips_shared_tmpfs",
+        "task_3838_scratch_anchors_relative_target_at_workspace"
       ]
     },
     {

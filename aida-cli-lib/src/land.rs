@@ -1635,13 +1635,14 @@ type GitHubChecks = BTreeMap<u64, serde_json::Value>;
 fn discover_rich(
     root: &Path,
     repo: &crate::review_watch::forge::Repository,
-) -> Result<Option<(Vec<Pr>, GitHubChecks)>> {
+) -> Result<Option<(Vec<Pr>, GitHubChecks, bool)>> {
     let Some(slug) = repo.github_slug() else {
         return Ok(None);
     };
     let rows = crate::forge::github_open_changes_detailed(root, &slug, &|command| {
         repo.pin_command(command)
     })?;
+    let saturated = rows.len() >= crate::forge::GITHUB_OPEN_CHANGE_LIMIT;
     let text = |row: &serde_json::Value, key: &str| -> Result<String> {
         row.get(key)
             .and_then(|v| v.as_str())
@@ -1686,7 +1687,7 @@ fn discover_rich(
             ci: None,
         });
     }
-    Ok(Some((changes, checks)))
+    Ok(Some((changes, checks, saturated)))
 }
 
 /// Everything one pass derived, with the facts the snapshot is built from.
@@ -1708,7 +1709,7 @@ pub(crate) struct Pass {
     pub notes: Vec<String>,
     /// What the pass could not read and so does not show.
     pub warnings: Vec<String>,
-    /// Discovery stopped at the read deadline: changes past it are unknown.
+    /// Discovery stopped at its deadline or listing limit.
     /// trace:BUG-2730 | ai:claude
     pub discovery_cut: bool,
 }
@@ -1728,14 +1729,17 @@ pub(crate) fn open_change_count(start: &Path) -> Result<usize> {
     let root = crate::review_watch::forge::main_root(start)?;
     let repo = crate::review_watch::forge::Repository::load(&root)?;
     Ok(match discover_rich(&root, &repo)? {
-        Some((changes, _)) => changes.len(),
+        Some((changes, _, _)) => changes.len(),
         None => repo.discover(&root)?.len(),
     })
 }
 
 /// Discover the open changes and derive a row for each.
 pub(crate) fn live_pass(start: &Path) -> Result<Pass> {
-    live_pass_with(start, |changes, evidence| (pass(changes, evidence), ())).map(|(pass, ())| pass)
+    let (pass, ()) = live_pass_with(start, |changes, evidence| (pass(changes, evidence), ()))?;
+    // trace:TASK-3875 | ai:codex
+    anyhow::ensure!(!pass.discovery_cut, "open change inventory is incomplete");
+    Ok(pass)
 }
 
 /// Discover changes once and derive rows and optional observations from shared evidence.
@@ -1754,7 +1758,7 @@ pub(crate) fn live_pass_with<T>(
     let root = crate::review_watch::forge::main_root(start)?;
     let repo = crate::review_watch::forge::Repository::load(&root)?;
     let (changes, github_checks, discovery_cut) = match discover_rich(&root, &repo)? {
-        Some((changes, checks)) => (changes, checks, false),
+        Some(listing) => listing,
         None => {
             let (changes, cut) = repo.discover_with(&root, |change, row| {
                 let title = row["title"]
@@ -1778,11 +1782,18 @@ pub(crate) fn live_pass_with<T>(
         &crate::coordination::hostname(),
     );
     let mut book = run::Book::read(&root)?;
-    let notes = book.settle(&changes, &run::alive, &run::log_tail);
+    let mut notes = Vec::new();
+    if !discovery_cut {
+        notes = book.settle(&changes, &run::alive, &run::log_tail);
+    }
     let live = Live {
         book,
         merge_trees: Default::default(),
-        pins: fetch(&root, &repo, &changes, gitlab).map_err(|e| format!("{e:#}")),
+        pins: if discovery_cut {
+            Err("open change inventory is incomplete".into())
+        } else {
+            fetch(&root, &repo, &changes, gitlab).map_err(|e| format!("{e:#}"))
+        },
         gitlab,
         repo,
         github_checks,

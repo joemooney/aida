@@ -55,6 +55,100 @@ fn child(kind: Kind, pr: u64, minutes_ago: i64) -> Child {
     }
 }
 
+// trace:TASK-3875 | ai:codex
+#[test]
+fn task_3875_saturated_listing_refuses_landing_and_wait_supervision() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let git = |args: &[&str]| {
+        assert!(crate::test_git::git_command()
+            .current_dir(root)
+            .args(args)
+            .status()
+            .unwrap()
+            .success())
+    };
+    git(&["init", "-qb", "main"]);
+    git(&[
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/example/example",
+    ]);
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    let config = "[land]\nhousekeeping_auto_release = true\n";
+    std::fs::write(root.join(".aida/config.toml"), config).unwrap();
+    git(&["add", ".aida/config.toml"]);
+    git(&["commit", "-qm", "fixture"]);
+    git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    git(&[
+        "symbolic-ref",
+        "refs/remotes/origin/HEAD",
+        "refs/remotes/origin/main",
+    ]);
+    crate::test_exec::write_executable(&root.join("gh"), "#!/bin/sh\ncat rows\n");
+    crate::test_exec::write_executable(
+        &root.join("git"),
+        "#!/bin/sh\ncase \" $* \" in *\" fetch \"*) exit 0 ;; esac\nexec /usr/bin/git \"$@\"\n",
+    );
+    let path = format!("{}:/usr/bin:/bin", root.display());
+    let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
+    std::fs::write(
+        root.join("rows"),
+        serde_json::to_vec(&vec![
+            serde_json::json!({"isDraft":true});
+            crate::forge::GITHUB_OPEN_CHANGE_LIMIT
+        ])
+        .unwrap(),
+    )
+    .unwrap();
+    let mut reviewer = child(Kind::Review, 44, 0);
+    reviewer.identity = ProcIdentity::capture(std::process::id()).unwrap();
+    let mark = Mark {
+        pr: 44,
+        head: HEAD.into(),
+        count: 1,
+        reason: "previous refusal".into(),
+    };
+    let book = Book {
+        children: vec![reviewer],
+        timeouts: vec![mark.clone()],
+        stops: vec![mark],
+    };
+    book.write(root).unwrap();
+    let (partial, ()) = super::super::live_pass_with(root, |_, _| (Vec::new(), ())).unwrap();
+    assert!(partial.discovery_cut && partial.changes.is_empty());
+    assert_eq!(partial.book, book);
+    let orphan = super::super::housekeeping::Orphan {
+        spec: "STORY-44".into(),
+        ..Default::default()
+    };
+    assert!(
+        super::super::housekeeping::plan(vec![], vec![orphan.clone()], &[change(44, "main")])
+            .is_empty()
+    );
+    assert!(matches!(
+        super::super::housekeeping::plan(vec![], vec![orphan], &partial.changes)[..],
+        [super::super::housekeeping::Step::Reset { .. }]
+    ));
+    let args = crate::land::land_args::RunArgs {
+        once: true,
+        interval: 30,
+        dry_run: true,
+        vendor: None,
+    };
+    assert_eq!(
+        run(root, &args).unwrap_err().to_string(),
+        "open change inventory is incomplete"
+    );
+    assert!(wait_inventory(root).is_none());
+    assert_eq!(Book::read(root).unwrap(), book);
+    assert!(alive(&book.children[0]));
+}
+
 /// Records every side effect a pass asks for.
 #[derive(Default)]
 struct Fake {

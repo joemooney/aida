@@ -114,7 +114,7 @@ fn scan_open(
     let root = exec.project_root();
     let prs = list(root)?;
     ensure!(
-        prs.len() < 1000,
+        prs.len() < crate::forge::GITHUB_OPEN_CHANGE_LIMIT,
         "open PR listing reached the 1000-row limit"
     );
     use aida_core::DatabaseBackend;
