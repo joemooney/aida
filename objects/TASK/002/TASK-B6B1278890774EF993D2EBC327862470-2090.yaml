@@ -13,12 +13,12 @@ description: |
   - AC2: a head with a live reviewer, or with a verdict at that SHA, is not reported.
 
   Size: <=200 changed lines. Vendor: codex. Read-only: doctor must not dispatch or mutate anything.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:06:53.008544954Z
-modified_at: 2026-12-05T06:48:02.952324282Z
+modified_at: 2026-12-05T07:46:47.316465322Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -70,6 +70,13 @@ comments:
   modified_at: 2026-12-05T06:48:02.948899150Z
   session_id: 01a2449d26c1
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2452b-7cb7-7141-bc08-f8c17e3f8c3e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-05T07:46:47.607093793Z
+  modified_at: 2026-12-05T07:46:47.607093793Z
+  session_id: 01a24524793f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24464-73f9-7f60-9a92-b3bc867f5886
   author: joe
@@ -110,6 +117,15 @@ history:
   session_id: 01a2449d26c1
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2452b-7cb7-7141-bc08-f8bae4b3648f
+  author: aida-orchestrator
+  timestamp: 2026-12-05T07:46:47.607090839Z
+  session_id: 01a24524793f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -120,3 +136,11 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'Round 1 at 986152f45089 (stale base: 723 commits behind; reader.rs, review_marker.rs, leases.rs, stalled_reviews.rs and store-writers.toml also changed on base). AC1 PARTIAL: the warning shape and the 60/70-minute two-run fixture are verified (stalled_reviews_tests.rs:161), but the age is taken from the commit''s committer date (labeled ''head push'') with a PR updatedAt fallback, not from the head-push timestamp; the last-reviewer-end path has no test. AC2 verified for live/unreadable markers and verdict-at-SHA (case-insensitive, old SHA still reported); live-lease suppression is untested. Blocking: (1) CI (fast compile) ''Ratchet set'' fails at this head (exit 101) while main 4bd4ad7 and sibling PRs pass; log download was blocked by the sandbox, so the failing test is not identified; (2) AC1 age source; (3) the PR switches the shared LeaseReader::record and the gate''s review_ownership_ended to read-only ownership handles, so host readers no longer recover a pending ownership batch, an untested change in seat/gate code. Non-blocking follow-ups: silent suppression when timing evidence is unreadable, carry-over approvals after update-branch flagged as stalls, missing reviewer-end/lease tests. CI was red at review time.'
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2090 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T07:46:47.316465322Z
