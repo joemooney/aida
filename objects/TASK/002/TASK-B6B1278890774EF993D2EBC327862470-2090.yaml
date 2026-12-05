@@ -151,6 +151,13 @@ comments:
   created_at: 2026-12-05T08:53:16.301976325Z
   modified_at: 2026-12-05T08:53:16.301976325Z
   session_id: 01a2453ddcda
+- id: 01a24568-b215-78e1-8787-0c592c34e956
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 08:55Z), round 3 of #5153 (TASK-HOME-2090). Option (b) with salvage: START FROM dell1:~/salvage/2090r2.patch on top of the integration merge, do not re-derive it. KEEP: the round-2 blockers (AC1 age from head-push time plus last-reviewer-end, with the reviewer-end test; the Ratchet set fix; the revert of the shared LeaseReader::record and gate review_ownership_ended switch, so gate/ and lease readers end byte-identical to origin/integration except for a NEW narrow read-only helper used only by stalled_reviews.rs), plus finding 4 (fail loud with ''age unknown'' when timing evidence is unreadable), which item 1 already required. DROP: finding 5 (the approval carry-over) entirely, including all of publication_completion.rs and the carry-over parts of ownership/store.rs. Carry-over of an approval is gate authority, has no spec slice and no design signoff, and stays out of S2; file it as a comment on BUG-2806. CAP: ≤160 lines beyond the merge. Verify with ''git diff origin/integration -- aida-cli-lib/src/gate/ aida-cli-lib/src/publication_completion.rs'' showing nothing beyond the reverted lines. Gates: the stalled_reviews and lease tests; cargo test -p aida-ci-guards --lib; cargo fmt check; make check-ci-fast. Untested = FAIL. Then a floor-scope Claude review.'
+  created_at: 2026-12-05T08:53:38.965180763Z
+  modified_at: 2026-12-05T08:53:38.965180763Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24464-73f9-7f60-9a92-b3bc867f5886
   author: joe
