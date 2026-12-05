@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T15:17:28.841464752Z
-modified_at: 2026-12-05T01:21:25.823515376Z
+modified_at: 2026-12-05T01:40:15.537787660Z
 req_type: Bug
 relationships:
 - rel_type: Supersedes
@@ -199,6 +199,12 @@ comments:
     Finding 4 is the design fork for the parked branch. The existing per-slot finalizer cannot be retained as a publication boundary. It can publish an approval for the entire bound spec set while another slot still has undelivered findings. Do not send the existing branch back through review while these prerequisites are unresolved.
   created_at: 2026-12-05T01:20:50.933192026Z
   modified_at: 2026-12-05T01:20:50.933192026Z
+  session_id: 01a243c429cb
+- id: 01a243db-ea31-72d3-8935-fc2115a931a8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2786-s1-abandoned-sweep` at head `82c7b768ec1587e9e9176e4daa0a505c12eb5217`.'
+  created_at: 2026-12-05T01:40:15.537781491Z
+  modified_at: 2026-12-05T01:40:15.537781491Z
   session_id: 01a243c429cb
 history:
 - id: 01a21d95-9bce-7210-a003-d78cbc07dd29
