@@ -8,10 +8,29 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:42:19.160637867Z
-modified_at: 2026-12-05T21:56:44.109775431Z
+modified_at: 2026-12-05T21:57:08.137201480Z
 req_type: Story
 tags:
 - memory-to-substrate
+comments:
+- id: 01a24836-010a-7dd2-8d8b-04e875826c6e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 2ce8f42c1b9103bb9162779588355fde89789514. This native seat begins at origin/main. I reviewed the merge-base diff, the pending tracked diff, and the untracked throughput module for the AC1 slice.
+
+    AC1: [evidence: behavioral-test] throughput.rs:13 assembles the default-branch age, pinned approval and required-CI evidence, train member refusals, admission liveness, and stalled reviews. throughput.rs:123 covers required CI and requested exit behavior. admission_owner.rs:1718 adds a stale-receipt fixture. The final Cargo job also targets the existing stalled-review and read-only train fixtures. Per-host lane counts are omitted because the shared cross-host claim readings cannot verify process liveness.
+
+    Deep pass covered exact SHA comparison, required-check name normalization, malformed refspec metadata, empty and multiple PR sets, repeated PR IDs, moving heads, and dead or unreadable admission evidence. I rejected refspec operators in read-only train fetches, pinned the required-check query to the forge repository, and reused the gate ledger discovery. The read-only member probe grants no admission or merge authority. A local Git fixture fetched the head object and preserved all refs and FETCH_HEAD. There is no new end-to-end CLI fixture or dedicated malformed-refspec test.
+
+    Validation so far: Cargo throughput filter exited 0 with 13 tests on the first revision. Formatting and whitespace checks exited 0 on the final worktree. The first fast gate reported a missing reader inventory entry. I reconciled the inventory and the retry exited 0. Final Cargo job j20261205T214607705-2-0 and final fast gate j20261205T215619621-2-0 were submitted after the shared-reader corrections.
+
+    Publication veto: the final native diff is 301 changed lines including tests and inventory, above the 250-line limit. I preserved the worktree and punted the item to Needs Attention.
+  created_at: 2026-12-05T21:57:08.137201480Z
+  modified_at: 2026-12-05T21:57:08.137201480Z
+  session_id: 01a2482029de
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2478a-b814-71b0-9bc1-5d4282ae18e3
   author: joe
