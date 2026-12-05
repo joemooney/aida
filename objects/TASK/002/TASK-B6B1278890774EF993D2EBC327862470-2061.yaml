@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-05T16:57:36.524460018Z
+modified_at: 2026-12-05T17:17:42.427930024Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -260,6 +260,12 @@ comments:
     Validation. Lane job j20261205T163303072-2-0 executed four tests, with four passes, zero failures, zero ignored tests, and no Bubblewrap skip. The earlier 900-second broad and focused jobs timed out during compilation on the stale overlay. The 1800-second retry compiled in 21m33s and the tests ran in 159.34s. Cargo formatting, Git whitespace checks and all 48 fast gates passed (fast job j20261205T155537053-3996038-0). Origin main still resolves to the second parent of the merge.
   created_at: 2026-12-05T16:57:36.524460018Z
   modified_at: 2026-12-05T16:57:36.524460018Z
+  session_id: 01a246e74676
+- id: 01a24736-2c9b-7eb3-8f76-912f166f63e3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-b6b1278890774ef993d2ebc327862470-2061` at head `21c3344c02649b8c78d947022f8ae45564d63547`.'
+  created_at: 2026-12-05T17:17:42.427925232Z
+  modified_at: 2026-12-05T17:17:42.427925232Z
   session_id: 01a246e74676
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
