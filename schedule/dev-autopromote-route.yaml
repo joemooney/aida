@@ -9,6 +9,6 @@ note: lost the live-dir lock to a concurrent dev build (BUG-2628, already filed)
 due_since: 2026-12-05T05:34:28.120179385Z
 due_reason: on CronJobFailed:dev-autopromote
 due_failure:
-  trip_id: dev-autopromote@2026-12-05T05:10:08.827487102Z
+  trip_id: dev-autopromote@2026-12-05T05:35:38.830934765Z
   job: dev-autopromote
   error: 'exit 1: '
