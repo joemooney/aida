@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-05T01:41:45.816058098Z
+modified_at: 2026-12-05T06:17:19.201523129Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -521,6 +521,15 @@ comments:
   created_at: 2026-12-05T01:41:45.816054253Z
   modified_at: 2026-12-05T01:41:45.816054253Z
   session_id: 01a243b60fa0
+- id: 01a244da-1516-7162-a5c1-36a3cf38ed3d
+  author: joe
+  content: |
+    FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 1 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.
+    - TASK-4221 (finding-hash:5760b930, reviewed 2b6430d): aida-cli-lib/src/leases.rs:384 adds an unbounded second file read in the refusal formatter. Even after the strict scan has successfully read a small, valid blocker, replacing that path with a large regular file before formatting can make the command allocate a
+  created_at: 2026-12-05T06:17:19.201523129Z
+  modified_at: 2026-12-05T06:17:19.201523129Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
