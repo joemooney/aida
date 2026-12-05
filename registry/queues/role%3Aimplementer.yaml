@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a210f2-2c2e-7730-b276-d9e8d2555732
+  position: -1877000
+  added_by: role:implementer
+  note: '#5182 CR: fail-open liveness on mandate path; red CI bug_2722'
+  added_at: 2026-12-05T16:47:12.969904924Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a23455-e141-73d2-8bbc-e57f9a750f7f
   position: -1876000
   added_by: role:implementer
@@ -885,12 +892,6 @@
   position: -1275000
   added_by: role:implementer
   added_at: 2026-11-25T16:14:16.075693586Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a210f2-2c2e-7730-b276-d9e8d2555732
-  position: -1266000
-  added_by: role:implementer
-  added_at: 2026-11-25T11:54:20.541279310Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a20f1e-62b5-7ab2-a411-c2901671838a
