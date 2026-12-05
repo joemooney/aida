@@ -1,0 +1,22 @@
+id: 01a247bb-ed5a-7c52-95f3-9347c894bdd7
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2100
+title: 'STORY-HOME-897 S1: pre-PR review pass, warn-only, policy read from the trusted base (default off)'
+description: 'Slice 1 of STORY-HOME-897 (advisor slicing 2026-12-05). ≤250 changed lines. AC1: [pre_pr_review] in .aida/review-rules.toml is read ONLY from the trusted base branch via committed_review_rules (never the PR head), with keys mode (off|warn|block; default off), fail_on (default high), paths (globs) and min_changed_lines. A head-side edit to the policy has no effect (test). AC2: with mode=warn, when base..HEAD touches a configured path and meets min_changed_lines, aida ship / PR handoff runs `aida review prepare --from <base> --run-review`, archives SARIF under .aida/reviews/ and PRINTS findings at or above fail_on without blocking. mode=off (the default) changes nothing (test). Trust boundary: never grants independent approval or settles review claims, and never weakens post-PR merge gates (BUG-2517). Block mode, spec_tags, rework escalation and adversarial are OUT of scope (S2-S4).'
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T19:43:48.058183317Z
+modified_at: 2026-12-05T19:43:48.058183317Z
+req_type: Task
+tags:
+- review-adoption
+filed_at:
+  code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ed8020d27fa
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
