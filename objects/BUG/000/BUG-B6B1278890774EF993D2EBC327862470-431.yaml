@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T23:58:43.332449636Z
-modified_at: 2026-12-05T05:05:46.327499183Z
+modified_at: 2026-12-05T05:06:17.080156874Z
 req_type: Bug
 tags:
 - linked:BUG-2626
@@ -248,6 +248,13 @@ comments:
     A reference merge (commit 9d456a50ebb5, `(Refs BUG-2667)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-11-19T21:45:11.554853478Z
   modified_at: 2026-11-19T21:45:11.554853478Z
+- id: 01a24498-f5f4-7890-9459-3c044f4dfe6b
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-05 05:00Z): RE-APPROVED (the date deferral expired; the ''need data first'' reason is circular, because AC1 produces the data). Next lane: AC1 per-phase timings in the tick''s terminal record, plus AC3 a bound on the identified (reap) phase with a test. AC2 (the 24h <1/50 evidence) is verified after landing. Because reap touches session/lease cleanup, the reap-bound part gets an INDEPENDENT review (no integration self-approve); the bound must skip or defer the remaining reap work, never force-reap. Every tick timed out tonight, so this is the top operational item.'
+  created_at: 2026-12-05T05:06:17.080156874Z
+  modified_at: 2026-12-05T05:06:17.080156874Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ebf7-4f19-7dc0-beeb-d67d7e9a2239
   author: joe
