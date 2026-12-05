@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-590
 agreed_id: BUG-2833
 title: Train admission starves manual/supervised trains behind a live auto-train worker (BUG-2771 regression)
 description: 'Observed 2026-12-05 11:13-11:29 MST: a cooperative manual train for approved supervised PRs #5152/#5156 (green full CI, active mandate covering ship-held and supervised) failed 3/3 attempts with ''admission busy: PID 990218 … purpose legacy auto-train; gave up after waiting 180s''. 990218 was a LIVE `aida advisor loops train-worker` (not the BUG-2830 zombie) holding admission for 20+ min without boarding those PRs or yielding. BUG-2771 (yield to a manual train that gave up waiting) is completed but didn''t prevent this. AC1: an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound. AC2: a worker whose mandate covers supervised/ship-held specs boards approved, green, supervised PRs itself, or reports why each one is skipped. Related: BUG-2830, BUG-2771.'
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052559Z
-modified_at: 2026-12-05T22:47:09.005092474Z
+modified_at: 2026-12-05T23:09:39.897171138Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -188,6 +188,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a24878-66b9-7b82-b453-8bb6c00edee1
+  author: aida-session-start
+  timestamp: 2026-12-05T23:09:39.897168439Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
