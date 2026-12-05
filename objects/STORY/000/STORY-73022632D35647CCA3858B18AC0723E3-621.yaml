@@ -1,0 +1,32 @@
+id: 01a247d4-ad67-7c52-a682-8727b2b6b701
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-621
+title: 'Review PR-5193: [AI:codex] fix(seats): reap redundant private clones at pickup (BUG-2831)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a247ad`) for branch `bug-2831-reap-redundant-seats`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5193>
+  - Branch: `bug-2831-reap-redundant-seats` → `main`
+
+  ## Covers
+
+  - BUG-2831
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5193` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T20:10:50.087728673Z
+modified_at: 2026-12-05T20:10:50.087728673Z
+req_type: Story
+filed_at:
+  code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ed8020d27f
+  session: 01a247ad2dda
