@@ -3,12 +3,12 @@ spec_id: BUG-73022632d35647cca3858b18ac0723e3-006
 agreed_id: BUG-2820
 title: Full init with --commit-scaffold leaves its newly generated root README.md untracked
 description: Observed during STORY-2838 S4b PTY validation. Initialize a new Git repo with no README, then run full init with --commit-scaffold. Both accepted sandbox writes are committed, but git status --porcelain reports ?? README.md. The generated root README is absent from the scaffold commit candidate set. Include a README newly created by this invocation without staging a pre-existing user-owned README. Cover both paths.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T13:04:33.919514224Z
-modified_at: 2026-12-05T07:09:17.698469301Z
+modified_at: 2026-12-05T09:16:38.465827623Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -102,6 +102,19 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2457d-be9d-7c52-abd9-8bc89f18f607
+  author: aida-auto-bump
+  timestamp: 2026-12-05T09:16:38.429589791Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a2457d-bec1-7481-9767-8a580e56cad4
+  timestamp: 2026-12-05T09:16:38.465825962Z
+  agent: aida
+  commit_sha: 651f54f98f23047691da8dac70ec635e5aa3c206
+  summary: Completed via merge 651f54f9
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
@@ -109,6 +122,10 @@ filed_at:
   vendor: codex
   session: 01a22c74bf46
   harness_version: codex-cli 0.167.0
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-05T09:16:38.429584277Z
+  completion_sha: 651f54f98f23047691da8dac70ec635e5aa3c206
 attention_reason:
   category: blocked-dependency
   detail: Mandatory init test gate exited 101. All BUG-2820 regressions passed, but the existing adoption test needs a writable non-temporary Git fixture outside a private seat path. The lane freezes its source read-only and rejects host-style Git in its writable target. Run the required filter in a compatible host checkout before publication.
