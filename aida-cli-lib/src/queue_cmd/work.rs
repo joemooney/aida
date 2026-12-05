@@ -9865,13 +9865,13 @@ pub(super) fn handle_queue_command(
             let no_human = &drain_resolution.no_human;
             // trace:STORY-2642 | ai:codex
             // Check before queue/lease/worktree mutations, including drain routes.
-            let preflight_vendor = if crate::lane_host::needs_preflight(
+            let launches_headless = crate::lane_host::needs_preflight(
                 no_human.is_some(),
                 *dry_run,
                 *no_launch,
                 *list_sessions,
-            ) && resume.is_none()
-            {
+            );
+            let preflight_vendor = if launches_headless && resume.is_none() {
                 let root = main_worktree_root_from(&find_project_root()?);
                 let lane_vendor = session::resolve_enabled_headless_vendor(&root)?;
                 crate::lane_host::preflight(&root, lane_vendor.as_str(), *sandbox)?;
@@ -10824,6 +10824,9 @@ pub(super) fn handle_queue_command(
                 // trace:TASK-1053 | ai:claude
                 effective_id.map(|s| s.to_string())
             };
+            if launches_headless {
+                isolate_headless_lane_process_group()?;
+            }
             handle_queue_work(
                 storage,
                 preflight_vendor,
@@ -10901,6 +10904,81 @@ pub(super) fn handle_queue_command(
         _ => unreachable!("dispatcher selected another queue subcommand"),
     }
     Ok(())
+}
+
+// trace:BUG-2832 | ai:codex
+// Put the launcher and its children in one lane-specific group while retaining
+// the caller's session. A wrapper or a job-control shell may already isolate it.
+fn isolate_headless_lane_process_group() -> Result<()> {
+    // SAFETY: these calls only inspect or change this process's own group.
+    unsafe {
+        if libc::getpgrp() != libc::getpid() && libc::setpgid(0, 0) != 0 {
+            return Err(std::io::Error::last_os_error())
+                .context("failed to create a process group for the headless queue lane");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod bug_2832_tests {
+    use super::isolate_headless_lane_process_group;
+    use aida_core::exec_context::Environment;
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{Child, Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    struct Lane(Child);
+
+    impl Drop for Lane {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    #[test]
+    fn group_kill_leaves_sibling_running() {
+        const CHILD: &str = "AIDA_BUG_2832_GROUP_TEST_CHILD";
+        if Environment::capture().get(CHILD).is_some() {
+            isolate_headless_lane_process_group().unwrap();
+            std::io::copy(&mut std::io::stdin(), &mut std::io::sink()).unwrap();
+            return;
+        }
+
+        let module = module_path!().split_once("::").unwrap().1;
+        let test = format!("{module}::group_kill_leaves_sibling_running");
+        let spawn = || {
+            Lane(
+                Command::new(std::env::current_exe().unwrap())
+                    .args(["--exact", &test])
+                    .env(CHILD, "1")
+                    .stdin(Stdio::piped())
+                    .spawn()
+                    .unwrap(),
+            )
+        };
+        let mut first = spawn();
+        let mut second = spawn();
+        for lane in [&mut first, &mut second] {
+            let pid = lane.0.id() as libc::pid_t;
+            let deadline = Instant::now() + Duration::from_secs(5);
+            // SAFETY: the child is retained and queried by its positive PID.
+            while unsafe { libc::getpgid(pid) } != pid {
+                assert_eq!(lane.0.try_wait().unwrap(), None);
+                assert!(Instant::now() < deadline, "lane never created its group");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+        // SAFETY: the check above verified that this child leads its group.
+        assert_eq!(
+            unsafe { libc::killpg(first.0.id() as libc::pid_t, libc::SIGKILL) },
+            0
+        );
+        assert_eq!(first.0.wait().unwrap().signal(), Some(libc::SIGKILL));
+        assert!(second.0.try_wait().unwrap().is_none());
+        assert!(second.0.wait().unwrap().success());
+    }
 }
 
 // trace:BUG-2557 | ai:claude

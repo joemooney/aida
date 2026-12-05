@@ -20,4 +20,10 @@ if [ "${AIDA_LANE_ALLOW_STALE:-0}" != 1 ]; then
     echo "lane-run: warning: binary freshness check unavailable (exit $rc); continuing" >&2
   fi
 fi
-exec aida queue work "$@"
+# trace:BUG-2832 | ai:codex
+# A job-control shell may already have given this lane its own group and TTY.
+pgid=$(ps -o pgid= -p "$$")
+if [[ ${pgid//[[:space:]]/} == "$$" ]]; then
+  exec aida queue work "$@"
+fi
+exec setsid --wait aida queue work "$@"
