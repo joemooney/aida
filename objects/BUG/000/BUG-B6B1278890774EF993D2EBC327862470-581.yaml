@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-05T23:31:40.683307153Z
+modified_at: 2026-12-05T23:42:42.410438125Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -89,6 +89,12 @@ comments:
   modified_at: 2026-12-05T23:30:15.508350270Z
   session_id: 01a2485e8f6b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24896-a6ea-7293-9233-c98b18c2209a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2824-store-lock-scope` at head `a50e761c42148ae72612c78318c48f3836d74644`.'
+  created_at: 2026-12-05T23:42:42.410434312Z
+  modified_at: 2026-12-05T23:42:42.410434312Z
+  session_id: 01a2485e8f6b
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
   author: joe
