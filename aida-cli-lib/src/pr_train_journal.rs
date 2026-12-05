@@ -599,8 +599,11 @@ fn v1_record_valid(record: &Parked, now: Time) -> bool {
         .branch
         .strip_prefix(BRANCH_PREFIX)
         .unwrap_or_default();
+    let owner = &record.owner;
+    let mut members = std::collections::HashSet::new();
     record.version == PARKED_VERSION
-        && uuid::Uuid::parse_str(&record.token).is_ok()
+        && uuid::Uuid::parse_str(&record.token).is_ok_and(|id| !id.is_nil())
+        && record.change_id.is_some_and(|id| id != 0)
         && record.step == Step::Ci.label()
         && !suffix.is_empty()
         && suffix
@@ -609,7 +612,16 @@ fn v1_record_valid(record: &Parked, now: Time) -> bool {
         && commit_sha(&record.tip)
         && commit_sha(&record.expected_main)
         && !record.member_heads.is_empty()
-        && record.member_heads.iter().all(|(_, head)| commit_sha(head))
+        && record
+            .member_heads
+            .iter()
+            .all(|(id, head)| *id != 0 && members.insert(*id) && commit_sha(head))
+        && owner.pid != 0
+        && owner.pid <= i32::MAX as u32
+        && owner.pidns_inode != 0
+        && owner.starttime != 0
+        && uuid::Uuid::parse_str(&owner.boot_id)
+            .is_ok_and(|id| !id.is_nil() && id.hyphenated().to_string() == owner.boot_id)
         && (record.parked_at..=record.deadline).contains(&now)
         && coherent_park_times(record)
 }
@@ -660,9 +672,7 @@ fn read_parked(path: &Path) -> Result<Option<String>> {
 /// The parked recovery in effect at `now`: unexpired, its owner not dead,
 /// and no more than the lifetime left. With `prune` (under the admission
 /// serializer) an expired or dead owner's record is removed. Malformed records
-/// withhold nothing and are pruned after 30 s. A parsed
-/// record with an unsupported version also withholds nothing and follows the
-/// ordinary expiry/dead-owner cleanup. Read errors other than NotFound
+/// refuse admission and are pruned after 30 s. Read errors other than NotFound
 /// propagate to train admission. trace:TASK-3920 | ai:codex
 #[cfg_attr(not(test), allow(dead_code))] // S1b admission reader
 pub(super) fn parked(dir: &Path, now: Time, prune: bool) -> Result<Option<Parked>> {
@@ -672,12 +682,7 @@ pub(super) fn parked(dir: &Path, now: Time, prune: bool) -> Result<Option<Parked
     };
     let row = serde_json::from_str::<Parked>(&body).ok().filter(|r| {
         // Validate the saved deadline at park time so re-acquire grace still applies.
-        r.parked_at <= now
-            && if r.version == PARKED_VERSION {
-                v1_record_valid(r, r.parked_at)
-            } else {
-                coherent_park_times(r)
-            }
+        r.parked_at <= now && v1_record_valid(r, r.parked_at)
     });
     let stale = row.as_ref().map_or_else(
         || {
@@ -695,7 +700,8 @@ pub(super) fn parked(dir: &Path, now: Time, prune: bool) -> Result<Option<Parked
             _ => {}
         }
     }
-    Ok(row.filter(|row| row.version == PARKED_VERSION && !stale))
+    row.context("invalid parked recovery checkpoint")
+        .map(|row| (!stale).then_some(row))
 }
 
 /// Persist durably (temporary file, fsync, rename, directory fsync), or
@@ -1217,12 +1223,12 @@ mod task3920_parked_tests {
             ),
         ] {
             std::fs::write(&path, body).unwrap();
-            assert_eq!(parked(dir, row.parked_at, true).unwrap(), None, "{case}");
+            assert!(parked(dir, row.parked_at, true).is_err(), "{case}");
             File::open(&path)
                 .unwrap()
                 .set_modified(std::time::SystemTime::UNIX_EPOCH)
                 .unwrap();
-            assert_eq!(parked(dir, row.parked_at, true).unwrap(), None, "{case}");
+            assert!(parked(dir, row.parked_at, true).is_err(), "{case}");
             assert!(!path.exists(), "{case}");
         }
         std::fs::create_dir(&path).unwrap();
@@ -1247,7 +1253,7 @@ mod task3920_parked_tests {
 
         let body = serde_json::to_vec(&malformed).unwrap();
         std::fs::write(&path, &body).unwrap();
-        assert_eq!(parked(dir, now, true).unwrap(), None);
+        assert!(parked(dir, now, true).is_err());
         assert!(!park(dir, None, &malformed.token).unwrap());
         assert_eq!(std::fs::read(&path).unwrap(), body);
 
@@ -1255,10 +1261,64 @@ mod task3920_parked_tests {
             .unwrap()
             .set_modified(std::time::SystemTime::UNIX_EPOCH)
             .unwrap();
-        assert_eq!(parked(dir, now, false).unwrap(), None);
+        assert!(parked(dir, now, false).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), body);
-        assert_eq!(parked(dir, now, true).unwrap(), None);
+        assert!(parked(dir, now, true).is_err());
         assert!(!path.exists());
+    }
+
+    // trace:TASK-3920 | ai:codex
+    #[test]
+    fn invalid_checkpoint_field_values_refuse_all_paths() {
+        use serde_json::{json, Value};
+        for (field, value) in [
+            ("/change_id", Value::Null),
+            ("/change_id", json!(0)),
+            ("/member_heads/1/0", json!(0)),
+            ("/member_heads/1/0", json!(11)),
+            ("/owner/pid", json!(0)),
+            ("/owner/pid", json!(u32::MAX)),
+            ("/owner/pidns_inode", json!(0)),
+            ("/owner/starttime", json!(0)),
+            ("/owner/boot_id", json!("0")),
+            ("/owner/boot_id", json!(uuid::Uuid::nil().to_string())),
+            ("/token", json!(uuid::Uuid::nil().to_string())),
+        ] {
+            assert_malformed_checkpoint(|row| {
+                let mut body = serde_json::to_value(&*row).unwrap();
+                *body.pointer_mut(field).unwrap() = value;
+                *row = serde_json::from_value(body).unwrap();
+            });
+        }
+    }
+
+    // trace:TASK-3920 | ai:codex
+    #[test]
+    fn missing_or_unparseable_checkpoint_fields_refuse_admission() {
+        let temp = tempfile::tempdir().unwrap();
+        let row = live();
+        let body = serde_json::to_value(&row).unwrap();
+        for parent in ["", "/owner"] {
+            for field in body.pointer(parent).unwrap().as_object().unwrap().keys() {
+                let mut missing = body.clone();
+                missing
+                    .pointer_mut(parent)
+                    .unwrap()
+                    .as_object_mut()
+                    .unwrap()
+                    .remove(field);
+                let mut invalid = body.clone();
+                *invalid.pointer_mut(&format!("{parent}/{field}")).unwrap() =
+                    serde_json::Value::Null;
+                for record in [missing, invalid] {
+                    std::fs::write(temp.path().join(PARKED), record.to_string()).unwrap();
+                    assert!(
+                        parked(temp.path(), row.parked_at, false).is_err(),
+                        "{parent}/{field}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
@@ -1298,7 +1358,7 @@ mod task3920_parked_tests {
     }
 
     #[test]
-    fn live_future_version_is_ignored_on_read_only_probe() {
+    fn live_future_version_refuses_read_only_probe() {
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path();
         let path = dir.join(PARKED);
@@ -1316,7 +1376,7 @@ mod task3920_parked_tests {
 
         let body = serde_json::to_vec(&row).unwrap();
         std::fs::write(&path, &body).unwrap();
-        assert_eq!(parked(dir, row.parked_at, false).unwrap(), None);
+        assert!(parked(dir, row.parked_at, false).is_err());
         assert!(!park(dir, None, &row.token).unwrap());
         assert_eq!(std::fs::read(&path).unwrap(), body);
     }
