@@ -3,12 +3,12 @@ spec_id: BUG-73022632d35647cca3858b18ac0723e3-006
 agreed_id: BUG-2820
 title: Full init with --commit-scaffold leaves its newly generated root README.md untracked
 description: Observed during STORY-2838 S4b PTY validation. Initialize a new Git repo with no README, then run full init with --commit-scaffold. Both accepted sandbox writes are committed, but git status --porcelain reports ?? README.md. The generated root README is absent from the scaffold commit candidate set. Include a README newly created by this invocation without staging a pre-existing user-owned README. Cover both paths.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T13:04:33.919514224Z
-modified_at: 2026-12-05T06:31:21.767287565Z
+modified_at: 2026-12-05T07:01:01.759386371Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -30,6 +30,24 @@ comments:
   modified_at: 2026-12-05T05:28:32.590301284Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24501-70d2-7123-8d34-420aa4a4906f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 plus the native seat's uncommitted diff. The merge-base commit diff is empty, and there are no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. `first_init_with_commit_flag_commits_scaffolding` at `aida-cli-lib/src/tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs:1032` parses the alias, runs full scaffolding, verifies `HEAD:README.md` and checks clean porcelain status for the file.
+    - AC2: [evidence: behavioral-test] PASS. `init_scaffold_commit_leaves_existing_readme_untracked` at `aida-cli-lib/src/tests/init_cmd_task_631_init_self_commit_tests_inline_tests.rs:1061` verifies that the scaffold commit advances HEAD while README retains its original bytes and reports `?? README.md`.
+    - AC3: [evidence: behavioral-test] PASS. The Minimal allow-list test at line 51 excludes an on-disk README and preserves its exact two paths. The MemoryLane footprint test at line 76 confirms README is absent and the manifest test at `aida-cli-lib/src/tests/init_cmd_task_1503_memory_lane_manifest_tests_inline_tests.rs:45` confirms the delivered manifests are commit candidates.
+
+    Deep pass: the literal root path matches the generated artifact and Git path spelling. No parsing or normalization changed. The ownership decision combines the initial metadata snapshot with a successful exclusive write, so missing artifacts, failed or skipped writes, dangling symlinks and a concurrent creator cannot add a staging candidate through that path. Full uses the existing Git ignore rules and commit decision. Minimal and MemoryLane pass false. The two new sink inventory rows classify fixed project-file writes without store mutation authority. The regression tests assert both commit inclusion and exclusion and exercise the normal shared scaffolding routine after parsing the CLI alias.
+
+    Validation: targeted lane job j20261205T063356678-2-0 exited 101 with 100 passed and one failure. The unchanged `run_init_adoption_precedes_local_choices` test tries to create its fixture in the runner's read-only source checkout at `aida-cli-lib/src/tests/init_cmd_bug_2513_run_init_tests_inline_tests.rs:39`. The writable target experiment encountered the private-seat Git refusal and was reverted. Formatting passed, the CI guard suite passed all 53 tests under the required agent profile, and make check-ci-fast job j20261205T065419590-2-0 passed all 48 gates. The mandatory targeted gate requires rerun in a checkout that can create a non-temporary adoption fixture before publication.
+  created_at: 2026-12-05T07:00:51.845247149Z
+  modified_at: 2026-12-05T07:00:51.845247149Z
+  session_id: 01a244e63192
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23256-79d2-7430-80cb-ed06d4402db6
   author: joe
@@ -57,6 +75,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24501-979d-7fb1-b1d3-fa745d5d04a4
+  author: dirtlab
+  timestamp: 2026-12-05T07:01:01.981572005Z
+  session_id: 01a244e63192
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   aida_version: 0.16.0
@@ -64,3 +91,8 @@ filed_at:
   vendor: codex
   session: 01a22c74bf46
   harness_version: codex-cli 0.167.0
+attention_reason:
+  category: blocked-dependency
+  detail: Mandatory init test gate exited 101. All BUG-2820 regressions passed, but the existing adoption test needs a writable non-temporary Git fixture outside a private seat path. The lane freezes its source read-only and rejects host-style Git in its writable target. Run the required filter in a compatible host checkout before publication.
+  raised_by: implementer
+  raised_at: 2026-12-05T07:01:01.759386371Z
