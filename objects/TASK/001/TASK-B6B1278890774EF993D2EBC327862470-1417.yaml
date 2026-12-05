@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T07:33:41.675331742Z
-modified_at: 2026-12-05T02:53:54.585045797Z
+modified_at: 2026-12-05T06:21:28.269605867Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0f1444e4
@@ -388,6 +388,13 @@ comments:
   created_at: 2026-12-05T02:53:54.585041610Z
   modified_at: 2026-12-05T02:53:54.585041610Z
   session_id: 01a243d0e064
+- id: 01a244de-00de-7ae3-8be2-b03fb98f7156
+  author: joe
+  content: "FOLDED REVIEW FOLLOW-UPS (product, advisor fold policy 2026-12-04 23:12): 2 draft follow-up(s) reviewed this spec's unlanded code. The drafts are rejected as folded; carry these findings into this spec's next round, and drop any the rework already made moot.\n- TASK-4193 (finding-hash:590c5508, reviewed f2c9a58): The newly used reap advertisement path has a time limit but no output byte limit (seat_clone.rs:2604-2605 and :2676-2701, bounded_process.rs:42-46). origin_oids buffers both streams and sorts all parsed OIDs before it applies the 5,000 unique-OID limit. It is \n- TASK-4195 (finding-hash:352cb6e6, reviewed f2c9a58): The shared read-only proof causes applied cleanup to skip a previously reapable, fully published seat when origin advanced to a descendant the seat and host have not fetched (seat_clone.rs:2563-2564, :2604-2609 and :2947-2949, session_reap.rs:1364-1369 and :26\n"
+  created_at: 2026-12-05T06:21:28.269605867Z
+  modified_at: 2026-12-05T06:21:28.269605867Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a211a0-ba3f-72b2-a7ad-c5880d7f53d5
   author: joe
