@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: Holder diagnostics work across PID namespaces (a lock holder inside a lane sandbox/bwrap is named correctly from the host and vice versa), or explicitly say "holder in another PID namespace: <ns id>".
   - AC2: When the holder's /proc/<pid>/cmdline can't be read, fall back to the comm/exe name, or "holder unavailable" with the PID. Tests for both.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-05T05:23:05.349428337Z
+modified_at: 2026-12-05T05:23:37.921373356Z
 req_type: Task
 tags:
 - diagnostics
@@ -137,6 +137,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a244a8-6ba4-7893-86c5-f0830a2b0ee0
+  author: dirtlab
+  timestamp: 2026-12-05T05:23:38.020759907Z
+  session_id: 01a244a79ce5
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: e5e3711c9f9fdd4617a00cefb897e8b493269c47
@@ -145,3 +154,8 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: e5e3711c9f9
   vendor: claude
+attention_reason:
+  category: blocked-dependency
+  detail: The 05:04 UTC binding brief requires dell1, but this native implementer session reports disrad-dvp98b3puw (hostname and uname -n), and aida node list identifies the current checkout as a work node. Relaunch TASK-3855 on dell1. No source edits or validation runs were made.
+  raised_by: implementer
+  raised_at: 2026-12-05T05:23:37.921373356Z
