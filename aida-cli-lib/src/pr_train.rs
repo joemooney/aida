@@ -4718,7 +4718,8 @@ impl TrainForge for LiveTrainForge<'_> {
     }
 
     fn merge(&mut self, change: &crate::forge::ChangeRef, tip: &str) -> Result<()> {
-        let admitted_base = crate::gate::ci_freshness::target_branch(change.id, &change.base);
+        let admitted_base =
+            crate::gate::ci_freshness::target_branch(&self.project_root, &change.base);
         self.dispatch_check()?;
         // trace:BUG-2401 | ai:codex — fresh policy, rows and head under the
         // merge lease; no member-hold tolerance survives to the merge call.

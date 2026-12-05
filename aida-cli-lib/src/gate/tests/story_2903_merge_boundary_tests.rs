@@ -286,7 +286,7 @@ fn opts() -> crate::forge::MergeOptions {
 
 // trace:TASK-HOME-2095.AC1 trace:TASK-3976 | ai:codex
 #[test]
-fn task_3976_retarget_refuses_every_caller() {
+fn task_home_2095_landing_bases() {
     use super::{land, Attempt, Caller::*, Entry, MergeError};
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
@@ -297,7 +297,7 @@ fn task_3976_retarget_refuses_every_caller() {
         caller: Ship,
         entry: &Entry::capture(root),
         change: &change(),
-        admitted_base: "main".into(),
+        admitted_base: "trunk".into(),
         spec_ids: &[],
         opts: &opts(),
         train_pins: &no_pins,
@@ -308,9 +308,34 @@ fn task_3976_retarget_refuses_every_caller() {
         let Err(MergeError::Refused(crate::gate::ship::ShipRefusal::Review, why)) = result else {
             panic!("{caller:?}: {result:?}");
         };
-        assert!(why.contains("retargeted from main to release"), "{why}");
+        assert!(why.contains("retargeted from trunk to release"), "{why}");
         assert!(merges.lock().unwrap().is_empty(), "{caller:?}");
     }
+
+    forge.metadata_base.clear();
+    let error = land(&forge, root, &attempt, &mut crate::network_retry::NoopSink).unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("live base is unreadable/empty; refusing"));
+    assert!(merges.lock().unwrap().is_empty());
+
+    let (_temp, repo, _) = repo_and_policy_pusher();
+    git(&repo, &["branch", "-m", "trunk"]);
+    git(&repo, &["switch", "feat"]);
+    std::fs::write(repo.join("a.txt"), "landed").unwrap();
+    git(&repo, &["commit", "-am", "feature"]);
+    git(&repo, &["push", "origin", "trunk", "feat"]);
+    git(&repo, &["remote", "set-head", "origin", "trunk"]);
+    let local = crate::forge::PureGitForge::new(&repo);
+    let mut local_change = change();
+    local_change.base.clear();
+    attempt.caller = Drain;
+    attempt.change = &local_change;
+    attempt.admitted_base = super::admit_base(&repo, &local, local_change.id);
+    assert_eq!(attempt.admitted_base, "trunk");
+    let landed = land(&local, &repo, &attempt, &mut crate::network_retry::NoopSink).unwrap();
+    assert!(landed.merged);
+    git(&repo, &["diff", "--exit-code", "feat", "trunk"]);
 }
 
 /// Every non-train caller is refused at the boundary when the policy

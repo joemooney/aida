@@ -2799,7 +2799,11 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 "internal: PR number not resolved before the merge phase",
             )
         })?;
-        let lease_target = crate::gate::ci_freshness::target_branch(pr as u64, "");
+        let lease_target = crate::gate::landing_merge::admit_base(
+            &self.project_root,
+            self.lifecycle_forge().as_ref(),
+            pr as u64,
+        );
         // STORY-1690: the drain's merge honours the same behind-base refusal
         // as `aida pr ship` (BUG-1468 only warned here): a head missing any
         // commit on its base was never tested with them, so it lands through

@@ -132,11 +132,11 @@ pub(crate) fn fetch_refs(
     crate::pr_cmd::fetch_ship_refs(project_root, base_branch, ship_branch)
 }
 
-/// The base branch change `pr` targets, as the ship flow resolves it.
-// trace:STORY-2903 | ai:claude
-pub(crate) fn target_branch(pr: u64, observed: &str) -> String {
+/// Resolve an admitted or local landing target.
+// trace:STORY-2903 trace:TASK-HOME-2095 | ai:codex
+pub(crate) fn target_branch(root: &std::path::Path, observed: &str) -> String {
     if observed.is_empty() {
-        pr_ship_target_branch(pr)
+        crate::forge::default_branch_of(root)
     } else {
         observed.to_owned()
     }

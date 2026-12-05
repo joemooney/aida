@@ -160,6 +160,15 @@ impl<'a> Attempt<'a> {
         }
     }
 }
+
+// trace:TASK-HOME-2095 | ai:codex
+pub(crate) fn admit_base(root: &std::path::Path, forge: &dyn Forge, id: u64) -> String {
+    let metadata = forge
+        .change_metadata(id, &mut crate::network_retry::NoopSink)
+        .ok();
+    super::ci_freshness::target_branch(root, metadata.as_ref().map_or("", |m| m.base_ref.as_str()))
+}
+
 pub(crate) fn land(
     forge: &dyn Forge,
     root: &std::path::Path,
@@ -177,7 +186,7 @@ pub(crate) fn land(
     } = *attempt;
     let local = forge.kind() == crate::forge::ForgeKind::None;
     let normalized = (local && change.base.is_empty()).then(|| ChangeRef {
-        base: crate::forge::default_branch_of(root),
+        base: super::ci_freshness::target_branch(root, &change.base),
         ..change.clone()
     });
     let change = normalized.as_ref().unwrap_or(change);
@@ -220,10 +229,11 @@ pub(crate) fn land(
                     .base_ref
             };
             if live_base.is_empty() || live_base != *admitted_base {
-                let why = format!(
-                    "PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing",
-                    change.id
-                );
+                let why = if live_base.is_empty() {
+                    format!("PR-{} live base is unreadable/empty; refusing", change.id)
+                } else {
+                    format!("PR-{} was retargeted from {admitted_base} to {live_base} since admission; refusing", change.id)
+                };
                 refusal = Some((ShipRefusal::Review, why.clone()));
                 anyhow::bail!("{why}");
             }

@@ -1580,8 +1580,7 @@ pub(crate) fn handle_release(
                 .unwrap_or_default(),
             title: metadata.as_ref().map(|m| m.title.clone()),
         };
-        let admitted_base =
-            crate::gate::ci_freshness::target_branch(change_ref.id, &change_ref.base);
+        let admitted_base = crate::gate::ci_freshness::target_branch(&merge_root, &change_ref.base);
         let change_noun = crate::forge::resolve_forge_kind(&merge_root).change_noun();
 
         println!(

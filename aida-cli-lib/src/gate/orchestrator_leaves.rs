@@ -153,6 +153,8 @@ pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
         "ship freshness: reads the ship refs and the stale-definition check from pr_cmd and the crate root",
         &[
             "crate::StaleCheckWarning",
+            // Resolve the repository target when admission has no observed base.
+            "crate::forge::default_branch_of",
             "crate::pr_cmd::fetch_ship_refs",
             "crate::pr_cmd::pr_ship_target_branch",
             "crate::pr_stale_check",
