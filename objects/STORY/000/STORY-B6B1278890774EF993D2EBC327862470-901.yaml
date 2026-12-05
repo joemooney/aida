@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-05T22:40:40.240968257Z
+modified_at: 2026-12-05T22:42:41.133810822Z
 req_type: Story
 tags:
 - memory-to-substrate
@@ -51,6 +51,12 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `story-home-901-s1-brief-rework` at head `unavailable`.'
   created_at: 2026-12-05T22:40:40.240964714Z
   modified_at: 2026-12-05T22:40:40.240964714Z
+  session_id: 01a2483124b9
+- id: 01a2485f-b36d-7b32-9fc2-40e39f5bc5fa
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-901-s1-brief-rework` at head `5bf4a90b301b53b408abdd8cc8c0407e2fbcb248`.'
+  created_at: 2026-12-05T22:42:41.133807427Z
+  modified_at: 2026-12-05T22:42:41.133807427Z
   session_id: 01a2483124b9
 history:
 - id: 01a24798-146d-7b60-8aef-58d490d11038
