@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T14:37:09.854010476Z
-modified_at: 2026-12-05T04:15:12.089580403Z
+modified_at: 2026-12-05T04:22:30.619387284Z
 req_type: Task
 tags:
 - carried-from:TASK-3885
@@ -452,6 +452,20 @@ comments:
   created_at: 2026-12-05T04:15:12.089580403Z
   modified_at: 2026-12-05T04:15:12.089580403Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24472-2cf8-7562-9ba8-b5bd7f352867
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (2026-12-05 04:30Z) on the product DESIGN SKETCH of 12-04 21:20: APPROVED with 4 binding conditions. The design is right. completion.rs is already the single into-Completed seam, with a guard test, so moving the veto there converges where the per-transport vetoes did not (the TASK-3976 lesson). The shared predicate also closes the preview-vs-apply gap.
+    Conditions (carry them into the S1/S2 ACs):
+    C1. Operator authority is decided by WHO calls, not by WHICH command. `aida edit --status completed` / `aida done` from a lane, reviewer, or any non-operator seat (AIDA_HEADLESS, an agent session, or no operator grant) must get Authority::Evidence. Otherwise every lane can bypass the veto with one CLI call. S1 AC: the same command run from an agent seat on a spec with an unchecked AC is withheld; the operator override records who overrode it and the unchecked list.
+    C2. The guard test must cover every crate that can write Completed (aida-cli-lib, aida-cli, aida-mcp/aida-server, and the landing reconciler), not only completion.rs's own module. A status arriving by cross-node store pull is out of scope (another node's seam judged it). State that explicitly in the module doc.
+    C3. CompletionWithheld is emitted once per (spec, criteria-content hash), not on every reconcile pass, so the event log and doctor do not spam. A withheld spec must surface in `aida awaiting` for the operator.
+    C4. Until S2 lands, the existing main-side publication check (publication_completion.rs, TASK-3885) stays. S1 only ADDS the seam veto. S2 removes the transport checks in the same PR that proves all 5 #5033 r-next scenarios end not-Completed via the seam.
+    Slices: S1 and S2 are standard mode (they are gate-adjacent: independent review, no self-approve). S3 (parser) may be drain. Order: S1 → S2 → S3. S3 can run in parallel with S1 because the files are disjoint. File S1–S3 as children.
+  created_at: 2026-12-05T04:22:30.619387284Z
+  modified_at: 2026-12-05T04:22:30.619387284Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2302f-6774-76f1-a12f-c863bde50d12
