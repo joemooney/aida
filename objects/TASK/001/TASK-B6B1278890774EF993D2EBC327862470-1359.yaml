@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-05T03:05:27.669142604Z
+modified_at: 2026-12-05T03:37:29.089748412Z
 req_type: Task
 tags:
 - small
@@ -261,9 +261,9 @@ comments:
 
     Adversarial review walked the booking, supervision and housekeeping boundaries, then the watcher's typed timeout and pagination boundary, the guard's routing and cached detail, and the existing stalled-review caller and ratchet selection. Checked empty and saturated listings, exact count and count mismatch, omitted and ordinary rows, hard origin failure versus scoped timeout, and same-head remedy aliases. Both landing paths require the complete-pass result before any inventory-dependent settlement or action. Remaining limits are the bounded inventories and the deferred AC2 items. Exact PR-head CI is pending host publication.
 
-    Validation at comment time: changed-file rustfmt --check and git diff --check passed. The lane runner has the targeted test and fast gate jobs. Executed test results are pending.
+    Validation on the final working tree passed. The lane runner executed 3 focused TASK-3875 tests and 28 throughput-guard tests, including the GitLab deadline and GitHub timeout fixtures. make check-ci-fast passed all 48 gates. Changed-file rustfmt --check and git diff --check passed.
   created_at: 2026-12-05T03:05:27.669142604Z
-  modified_at: 2026-12-05T03:05:27.669142604Z
+  modified_at: 2026-12-05T03:37:29.089748337Z
   session_id: 01a2441a743f
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
@@ -329,6 +329,11 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24447-a5bf-7d83-a31c-a9c5fb13444e
+  author: joe
+  timestamp: 2026-12-05T03:37:55.903027297Z
+  session_id: 01a2441a743f
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: ea4cace77f021f44f0adedbbaf9a5c46803f00c7
