@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-05T20:41:04.925798028Z
+modified_at: 2026-12-05T20:59:02.353422404Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -70,6 +70,12 @@ comments:
   modified_at: 2026-12-05T20:41:04.925798028Z
   session_id: 01a247dab910
   harness_version: codex-cli 0.167.0
+- id: 01a24800-cf51-7a33-842b-cf07e0b36c77
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2832-s1` at head `864bab4e08bdc46b292d772260e252f60ba68ef5`.'
+  created_at: 2026-12-05T20:59:02.353418853Z
+  modified_at: 2026-12-05T20:59:02.353418853Z
+  session_id: 01a247dab910
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
   author: joe
