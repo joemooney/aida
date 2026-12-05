@@ -13,8 +13,29 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-05T22:41:56.442531835Z
+modified_at: 2026-12-05T22:51:20.360025509Z
 req_type: Bug
+comments:
+- id: 01a24867-9fa8-7f73-b670-6ca0c0c0acac
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (unit, aida-core):** root cause traced: post-verdict publication/sync paths call `git_ops::pull_rebase` (fetch via `remote_git`) *inside* an outer `with_store_write_lock` (e.g. review publication retry, `pull_rebase_store_retry`, `maybe_sync_pull`), and `run_git_result` uses a bare `.output()` with no deadline, so a hung remote pins the lock indefinitely. Fix: every remote git call made while this thread holds a store write lock runs in its own process group with a deadline (default 60s, `AIDA_LOCKED_REMOTE_TIMEOUT_SECS`), killed on expiry, returning an error so the guard unwinds and releases. Test `bug_2824_hung_remote_under_store_lock_times_out_and_releases`: a remote whose upload-pack hangs, called under the store lock; asserts the call fails within the deadline and another thread then acquires the lock. Unlocked remote calls keep their existing behaviour. The gate-side caller (aida-cli-lib/src/gate/) is out of scope per brief, so the lock is bounded rather than released around the fetch there.
+    - **AC2 (unit, aida-core):** `describe_observed_holder` now uses the sidecar operation when the recorded pid+process identity matches the observed flock holder; extend `bug_2740_reused_pid_and_holder_change` to assert `operation=aida add`.
+
+    ### Expected files
+    - `aida-core/src/git_ops.rs` (run remote git with deadline under lock)
+    - `aida-core/src/git_ops/locked_remote.rs` (new: deadline runner + test)
+    - `aida-core/src/db/store_lock.rs` (AC2)
+
+    ### Ambiguities / conflicts as questions
+    - The launcher process exits once its post-verdict steps return; no code after the banner takes the lock, so bounding lock-held network calls is what bounds the post-banner hold. Is a process-level exit watchdog also wanted? (Not implemented: outside 250-line budget.)
+  created_at: 2026-12-05T22:51:20.360025509Z
+  modified_at: 2026-12-05T22:51:20.360025509Z
+  session_id: 01a2485e8f6b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
   author: joe
