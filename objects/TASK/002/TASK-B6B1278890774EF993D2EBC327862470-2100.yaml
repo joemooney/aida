@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:43:48.058183317Z
-modified_at: 2026-12-05T21:20:13.662698679Z
+modified_at: 2026-12-05T21:21:20.796954761Z
 req_type: Task
 tags:
 - review-adoption
@@ -45,6 +45,12 @@ comments:
   content: Implementer push 3feb586695fd declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-05T21:19:21.393725918Z
   modified_at: 2026-12-05T21:19:21.393725918Z
+  session_id: 01a247e77128
+- id: 01a24815-3b9c-7431-b408-6ee6e4102d78
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2100-pre-pr-review-s1` at head `3feb586695fd97950a12ecc64b4f8286be0e322a`.'
+  created_at: 2026-12-05T21:21:20.796951168Z
+  modified_at: 2026-12-05T21:21:20.796951168Z
   session_id: 01a247e77128
 history:
 - id: 01a247c1-a13c-7592-92f7-eaa710e76e53
