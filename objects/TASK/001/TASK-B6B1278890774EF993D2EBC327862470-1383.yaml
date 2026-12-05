@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-05T06:27:38.174848692Z
+modified_at: 2026-12-05T06:28:46.375888689Z
 req_type: Task
 tags:
 - merge-hold
@@ -228,6 +228,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 review of PR 5146 head f24cf11a6a619cf3db29dc4206b8cc0a5da6c2da against protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 and landed tree 5449295dd2c0c88f4082d630dce158641a47c9e9. TASK-3889 AC1 PARTIAL. The change-key publication lookup is pinned to the forge head and the stale-current-body fixture exercises release, but retained refusal evidence cannot answer if the current arming body is absent. AC2 PARTIAL. The local-file reverse-key fixture exercises release, but a stale signed publication can still mask the covered spec''s live approval. Both source-walk findings block as unmet claimed acceptance. Hosted full CI run 47484903496 passed at the exact head. The merge-hold gate was pending recorded clearance. The review claim write was refused by the read-only filesystem.. Triage reason: #5146 r2 CR: 2 fail-closed unmet-AC findings (archive-only arming; stale signed publication masks live spec approval)'
   created_at: 2026-12-05T06:27:38.174846251Z
   modified_at: 2026-12-05T06:27:38.174846251Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a244e4-0d7f-79d2-8c44-68a9b0f3827a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3889):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f24cf11a6a61
+    Recorded: 2026-12-05T06:22:44.989207461+00:00
+    Findings:
+    1. TASK-3889 AC1, “so an approval at the live head releases the hold.” In aida-cli-lib/src/gate/rework_hold_release.rs:1335–1358, the supposedly unconditional lookup still requires read_body on the arming key to succeed. Take a spec-key Rework hold armed by a local refusal at H0. Keep the exact refusal in the per-commit archive, remove the replaceable current spec verdict file, and record a newer valid change-only approval for forge head H1 with no publication or spec-bound event. The spec reader returns “arming verdict … is missing” before the code reads the retained refusal or evaluates the H1 approval. Expected: use the retained refusal and evaluate the authorized change approval at H1, then release if the remaining gates pass. Pinned main 4bd4ad780c1a also bails on the missing current body. The merge-base diff changes candidate discovery to address the claimed live-head release but leaves this prerequisite in place. The new stale-refusal fixture always supplies a current body. Distinguish a genuinely absent current body from refused evidence, preserve the delivery barrier, and cover archive-only arming with a live change-key approval.
+    2. TASK-3889 AC2, “Both approval key names are checked BEFORE the wrong-head fallback, so a valid approval recorded under either key releases the hold.” The new covered-spec loop at aida-cli-lib/src/gate/rework_hold_release.rs:1379–1388 calls read_arming_body, which uses the branch-resolved publication reader at lines 725–742. Take a PR-key Rework hold at H0 with retained arming history, a synced signed refusal at H0 covering spec S, and a stale local tracking ref still at H0. At forge head H1 the only approval is a newer, independently authorized local verdict file under S with a valid release grant, with no local change-ledger verdict. The exact-head merge candidate reader discards the H0 publication and can use the H1 local verdict. The hold's change lookup has no ledger approval, and the new spec loop reads the H0 signed refusal in preference to S's live local file and drops it. The fallback checks the H0 projection and leaves the hold open. Expected: evaluate S's authorized H1 approval before the wrong-head fallback. Pinned main 4bd4ad780c1a also leaves the hold open because it has no reverse spec lookup. The merge-base diff adds that lookup but still resolves it against the stale local ref. The new reverse-key fixture uses only local files. Add coverage for the stale publication masking a live local spec approval, while retaining refusal precedence at H1.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T06:28:46.079903273Z
+  modified_at: 2026-12-05T06:28:46.079903273Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
