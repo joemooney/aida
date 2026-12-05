@@ -1,0 +1,27 @@
+id: 01a24480-0502-7811-9852-2bac9416156f
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2096
+title: 'TASK-3976 S2: verified train merges through land; Forge trait keeps one guarded merge method; merge-transport ratchet'
+description: |
+  Child of TASK-3976. The design sketch is signed off (advisor 2026-12-05, conditions Q1-Q3 and D1-D5; read `aida show TASK-3976 --comments`, the last 2 comments). Standard mode: independent review (a different vendor where possible), operator merge, no self-approve (D4). Gate/ trust boundary.
+
+  S2: fold the verified train into `land` and narrow the Forge trait. `pr_train_verified.rs` merges through `land` with `Attempt { train: Some(ctx) }`; `VerifiedTrainMerge::enforce` runs as guard step g. The Forge trait keeps ONE mutating merge method, which takes a `LandingGuard` whose constructor is `pub(in crate::gate::landing_merge)` (R1, compile-time). `merge_change` and `merge_train_change` are deleted from the trait. Each forge (GitHub, GitLab, pure-git, test fakes) calls the guard inside its own retry loop. R2: extend `story_2903_merge_boundary_tests` to fail on any production merge transport outside the forge transport bodies and landing_merge.rs (guarded method calls, `"pr","merge"`/`"mr","merge"` argv, `pulls/.../merge` and `merge_requests/.../merge` API paths), and register it in the ratchet set. D3: this ratchet must land before S3 counts as done.
+
+  ## Acceptance
+  - AC1: a verified train retargeted after its target observation is refused at the attempt; no merge call is sent.
+  - AC2: the R2 scan fails on a planted unguarded merge call or raw merge argv in production source, and passes on main.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T04:39:30.306255780Z
+modified_at: 2026-12-05T04:39:30.306255780Z
+req_type: Task
+filed_at:
+  code_sha: 3b293c09d2d78b13cc307f01b8a103b202887561
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4bd4ad780c1
+  vendor: claude
+  session: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
