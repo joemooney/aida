@@ -1,0 +1,31 @@
+id: 01a24584-1561-7203-907f-83ac696ff634
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-613
+title: 'Review PR-5156: [AI:codex] feat(completion): unchecked-criteria veto at the into-Completed seam (TASK-HOME-2092)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a2454a`) for branch `task-b6b1278890774ef993d2ebc327862470-2092`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5156>
+  - Branch: `task-b6b1278890774ef993d2ebc327862470-2092` → `main`
+
+  ## Covers
+
+  - TASK-b6b1278890774ef993d2ebc327862470-2092
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5156` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T09:23:33.857033130Z
+modified_at: 2026-12-05T09:23:33.857033130Z
+req_type: Story
+filed_at:
+  code_sha: 651f54f98f23047691da8dac70ec635e5aa3c206
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 2f3b2f0605
