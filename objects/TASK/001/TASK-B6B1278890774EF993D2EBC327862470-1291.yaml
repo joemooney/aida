@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: Holder diagnostics work across PID namespaces (a lock holder inside a lane sandbox/bwrap is named correctly from the host and vice versa), or explicitly say "holder in another PID namespace: <ns id>".
   - AC2: When the holder's /proc/<pid>/cmdline can't be read, fall back to the comm/exe name, or "holder unavailable" with the PID. Tests for both.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-04T22:32:31.388885575Z
+modified_at: 2026-12-05T04:18:55.635180764Z
 req_type: Task
 tags:
 - diagnostics
@@ -72,6 +72,13 @@ history:
   - field_name: priority
     old_value: Medium
     new_value: Low
+- id: 01a2446d-2e13-7b22-8406-0ab17d4fffb3
+  author: aida-session-start
+  timestamp: 2026-12-05T04:18:55.635178164Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: e5e3711c9f9fdd4617a00cefb897e8b493269c47
