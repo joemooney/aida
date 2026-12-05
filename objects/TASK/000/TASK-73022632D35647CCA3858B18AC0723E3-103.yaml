@@ -1,0 +1,31 @@
+id: 01a248a5-d1d6-7b52-86ad-b1b6a0d268b9
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-103
+title: Native agy opt-in covers agent new only; headless agy lanes stay closed
+description: |
+  STORY-HOME-904's brief named "(and headless agy lanes)". The posture resolver now returns Native for a trusted agy = "native", but headless agy admission is unchanged:
+  - session/headless.rs preflight_launch_vendor still calls AGY.require_conformance() unconditionally for agy;
+  - aida-core/src/vendors/headless.rs builds agy headless argv with --dangerously-skip-permissions, which LaunchContext refuses without an applied receipt (TASK-3048).
+  A native headless agy lane needs a non-bypass headless argv that agy can actually run unattended (unverified: agy -p without skip-permissions may stall or deny tools), plus a posture-aware preflight. That is a design decision, not a mechanical change, so it was left closed (fail closed). Interactive `aida agent new antigravity` is unlocked.
+
+  Raised by the implementer while working STORY-HOME-904.
+  Branch: story-home-904-agy-native  ·  Commit: c1b615cbac
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-05T23:59:16.438737431Z
+modified_at: 2026-12-05T23:59:16.438737431Z
+req_type: Task
+tags:
+- from-implementer:STORY-HOME-904
+- kind:deviation
+- severity:minor
+filed_at:
+  code_sha: c1b615cbac71b88770d8e24b365f5ebc77df7d2e
+  branch: story-home-904-agy-native
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 002b885e5b
+  vendor: claude
+  session: 01a24898956e
+  harness_version: 2.1.337 (Claude Code)
