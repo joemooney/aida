@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-05T09:44:26.269302759Z
+modified_at: 2026-12-05T09:47:07.275282019Z
 req_type: Story
 tags:
 - agents
@@ -453,6 +453,12 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `story-3134-s2-outage-review-launch` at head `9305129c30e4fb348c2fd4f499bd00a14d993c63`.'
   created_at: 2026-12-05T09:44:26.269299426Z
   modified_at: 2026-12-05T09:44:26.269299426Z
+  session_id: 01a24580244d
+- id: 01a24599-a68b-7f53-8517-5e133b4b5529
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-3134-s2-outage-review-launch` at head `unavailable`.'
+  created_at: 2026-12-05T09:47:07.275275604Z
+  modified_at: 2026-12-05T09:47:07.275275604Z
   session_id: 01a24580244d
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
