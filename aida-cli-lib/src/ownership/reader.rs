@@ -307,7 +307,10 @@ impl<'a> LeaseReader<'a> {
 
     fn record(&self, lease: &crate::SessionLease) -> Result<Option<Ownership>> {
         match self.key(lease)? {
-            Some(key) => load(self.root, &key),
+            Some(key) => match super::store::OwnershipStore::for_project_read_only(self.root)? {
+                Some(store) => store.load(&key),
+                None => Ok(None),
+            },
             None => Ok(None),
         }
     }

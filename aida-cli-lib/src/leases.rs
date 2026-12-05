@@ -2414,7 +2414,7 @@ fn list_leases_strict_inner(
     any_unparseable_is_unknown: bool,
 ) -> Result<Vec<(std::path::PathBuf, SessionLease)>, String> {
     let dir = leases_dir(project_root);
-    if !dir.exists() {
+    if !dir.try_exists().map_err(|e| e.to_string())? {
         return Ok(Vec::new());
     }
     let entries = std::fs::read_dir(&dir)
@@ -2445,7 +2445,7 @@ fn list_leases_strict_inner(
             LeaseFileRead::Lease(lease) => out.push((p.clone(), *lease)),
             LeaseFileRead::OtherScope if !any_unparseable_is_unknown => {}
             LeaseFileRead::OtherScope => {
-                if !p.exists() {
+                if !p.try_exists().map_err(|e| e.to_string())? {
                     continue;
                 }
                 return Err(format!("the lease {label} does not parse"));
@@ -2453,7 +2453,7 @@ fn list_leases_strict_inner(
             LeaseFileRead::Unknown(why) => {
                 // A lease removed between the listing and the read is gone,
                 // not unknown.
-                if !p.exists() {
+                if !p.try_exists().map_err(|e| e.to_string())? {
                     continue;
                 }
                 return Err(why);

@@ -2,7 +2,8 @@
 // trace:STORY-3095 | ai:codex
 use crate::doctor_root::DoctorFinding;
 use crate::gate::ledger::{project, ChangeKey};
-use crate::gate::review_verdict::{parse_ledger_record, VerdictKind};
+use crate::gate::review_verdict::{parse_ledger_record, VerdictKind, SHA_KEYS};
+use crate::ownership::store::OwnershipStore;
 use anyhow::{ensure, Context, Result};
 use chrono::{DateTime, TimeDelta, Utc};
 use std::collections::HashSet;
@@ -106,6 +107,19 @@ pub(crate) fn open_prs(root: &Path) -> Result<Vec<serde_json::Value>> {
     crate::forge::github_open_changes_detailed(root, &slug, &|cmd| repo.pin_command(cmd))
 }
 
+// trace:TASK-HOME-2090 trace:BUG-2806 | ai:codex
+fn head_since(root: &Path, sha: &str, updated: &str) -> Option<(DateTime<Utc>, &'static str)> {
+    let mut cmd = aida_core::git_ops::host_fetch_git_command(root);
+    cmd.env("GIT_NO_LAZY_FETCH", "1")
+        .args(["show", "-s", "--format=%cI", sha, "--"]);
+    crate::command_output_with_timeout(cmd, std::time::Duration::from_secs(2))
+        .filter(|out| out.status.success())
+        .and_then(|out| {
+            let text = std::str::from_utf8(&out.stdout).ok()?;
+            Some((text.trim().parse().ok()?, "head push"))
+        })
+        .or_else(|| Some((updated.parse().ok()?, "PR updatedAt")))
+}
 fn scan_open(
     exec: &aida_core::exec_context::ExecContext,
     threshold: TimeDelta,
@@ -122,6 +136,32 @@ fn scan_open(
     let store = storage.load_for_read()?;
     let lanes = ReworkLanes::load(root, &storage, &store)?;
     let now = DateTime::<Utc>::from(exec.clock().wall_now());
+    let (leases, review_ends) = (std::cell::OnceCell::new(), std::cell::OnceCell::new());
+    let uncovered_age = |number, head: &str, updated: &str| {
+        let marker = crate::gate::review_marker::live_description_checked(root, number, Some(head));
+        let scope = format!("PR-{number}");
+        let leases = leases.get_or_init(|| crate::status_prs::live_owned_leases_strict(root));
+        if marker.ok()?.is_some()
+            || leases
+                .as_ref()
+                .ok()?
+                .iter()
+                .any(|l| l.scope.eq_ignore_ascii_case(&scope))
+        {
+            return None;
+        }
+        let (at, source) = head_since(root, &head.to_ascii_lowercase(), updated)?;
+        let ends = review_ends
+            .get_or_init(|| OwnershipStore::review_ends(root))
+            .as_ref()
+            .ok()?;
+        let (since, source) = ends
+            .get(&number)
+            .filter(|&&end| end > at)
+            .map_or((at, source), |&end| (end, "last reviewer end"));
+        let age = now.signed_duration_since(since);
+        (age >= threshold).then_some((age.num_minutes(), source))
+    };
     let mut findings = Vec::new();
     for pr in prs {
         let number = pr["number"].as_u64().context("PR number missing")?;
@@ -131,23 +171,49 @@ fn scan_open(
             .context("invalid PR head")?;
         let records = project::change_verdicts_checked(root, ChangeKey::pr(number))
             .map_err(anyhow::Error::msg)?;
+        let at_head = records.iter().any(|(_, record)| {
+            SHA_KEYS
+                .iter()
+                .find_map(|key| {
+                    let sha = record.get(*key)?.as_str()?.trim();
+                    (!sha.is_empty()).then_some(sha)
+                })
+                .is_some_and(|sha| sha.eq_ignore_ascii_case(head))
+        });
         let latest = records
             .into_iter()
             .map(|(at, record)| Ok((DateTime::parse_from_rfc3339(&at)?, record)))
             .collect::<Result<Vec<_>>>()?
             .into_iter()
             .max_by_key(|(at, _)| *at);
-        let Some((at, record)) = latest else { continue };
-        let verdict = parse_ledger_record(&record).context("invalid ledger verdict")?;
-        if verdict.is_closed() {
-            continue;
-        }
         let branch = pr["headRefName"].as_str().context("PR branch missing")?;
         let title = pr["title"].as_str().context("PR title missing")?;
         let mut specs = crate::pr_ship::extract_pr_spec_ids(branch, title);
         specs.retain(|s| store.get_requirement_by_spec_id(s).is_some());
         if specs.is_empty() {
             specs.push("unknown spec".into());
+        }
+        if !at_head {
+            if specs.iter().any(|spec| lanes.covers(&store, spec, branch)) {
+                continue;
+            }
+            let updated = pr["updatedAt"].as_str().unwrap_or_default();
+            if let Some((age, source)) = uncovered_age(number, head, updated) {
+                let spec = &specs[0];
+                findings.push(DoctorFinding {
+                    category: "stalled-reviews".into(),
+                    id: format!("PR-{number}/{spec}"),
+                    summary: format!("PR-{number} {spec}: no verdict at head {}, no live reviewer, waiting {age}m (since {source})", &head[..9]),
+                    action: "Inspect the review and landing status".into(),
+                    safe_heal: false,
+                });
+            }
+            continue;
+        }
+        let Some((at, record)) = latest else { continue };
+        let verdict = parse_ledger_record(&record).context("invalid ledger verdict")?;
+        if verdict.is_closed() {
+            continue;
         }
         let age = now.signed_duration_since(at);
         let approved = verdict.kind == VerdictKind::Approved;

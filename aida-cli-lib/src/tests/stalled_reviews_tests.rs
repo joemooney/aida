@@ -156,3 +156,63 @@ fn story_3131_rework_lanes_cover_queued_or_leased_work() {
     };
     assert!(!none.covers(&store, "STORY-1", "story-3-work"));
 }
+
+#[test]
+fn no_verdict_stall_ages_from_coverage_and_requires_known_absence() {
+    use aida_core::exec_context::{Clock, ExecContext};
+    use std::time::{Duration, SystemTime};
+    struct ClockAt(u64);
+    impl Clock for ClockAt {
+        fn wall_now(&self) -> SystemTime {
+            SystemTime::UNIX_EPOCH + Duration::from_secs(self.0)
+        }
+        fn monotonic_now(&self) -> Duration {
+            Duration::ZERO
+        }
+    }
+    use crate::gate::{ledger::store::ledger_file, review_marker};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let store = root.join(".aida-store");
+    std::fs::create_dir_all(store.join("objects")).unwrap();
+    std::fs::write(store.join("metadata.yaml"), "{}").unwrap();
+    let ledger = ledger_file(root, ChangeKey::pr(1));
+    std::fs::create_dir_all(ledger.parent().unwrap()).unwrap();
+    crate::gate::ledger::bindings::bootstrap(root).unwrap();
+    let head = aida_testkit::test_git::commit_fixture(root);
+    let pushed = crate::doc_cmd::git_ref_commit_time(root, &head)
+        .unwrap()
+        .timestamp() as u64;
+    let pr = serde_json::json!({
+        "number":1, "headRefOid":head, "headRefName":"fix", "title":"Fix review",
+        "updatedAt":"1970-01-01T00:01:00Z",
+    });
+    let scan = |minute: u64| {
+        let clock = std::sync::Arc::new(ClockAt(pushed + minute * 60));
+        let (env, tools) = (Default::default(), Default::default());
+        let exec = ExecContext::new(env, None, root.into(), root.into(), tools, clock);
+        scan_open(&exec, TimeDelta::minutes(60), |_| Ok(vec![pr.clone()])).unwrap()
+    };
+    for (minute, age) in [(60, 60), (70, 70)] {
+        let findings = scan(minute);
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].summary, format!(
+            "PR-1 unknown spec: no verdict at head {}, no live reviewer, waiting {age}m (since head push)", &head[..9]
+        ));
+    }
+    let marker = review_marker::Marker::for_this_process(1, Some(&head), None, "fixture");
+    let path = review_marker::write(root, &marker).unwrap();
+    assert!(scan(71).is_empty());
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    assert!(scan(71).is_empty());
+    std::fs::remove_dir(path).unwrap();
+    for (sha, expected) in [("b".repeat(40), 1), (head.to_ascii_uppercase(), 0)] {
+        let event = serde_json::json!({
+            "v": 2, "seq": 1, "at": "1970-01-01T00:03:00Z", "change": "PR-1",
+            "kind": "verdict", "record": {"verdict":"waiting", "reviewed_sha":sha},
+        });
+        std::fs::write(&ledger, format!("{event}\n")).unwrap();
+        assert_eq!(scan(71).len(), expected);
+    }
+}
