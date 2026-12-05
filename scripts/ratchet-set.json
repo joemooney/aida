@@ -560,11 +560,12 @@
       "target": [
         "--lib"
       ],
-      "scope": "filter",
-      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "scope": "module",
+      "filter": "review_launch::tests::task_40",
       "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
       "tests": [
-        "task_4014_default_off_matches_pre_pr_launch"
+        "task_4014_default_off_matches_pre_pr_launch",
+        "task_4021_direct_reviewer_uses_ledger_timestamp_and_round"
       ]
     },
     {
