@@ -235,6 +235,16 @@ fn break_ownership_discovery(root: &Path) {
 // trace:BUG-2646 | ai:codex
 #[test]
 fn bug_2646_rework_refuses_wait_beside_unverified_approval() {
+    rework_refuses_wait_beside_unverified_approval(false);
+}
+
+// trace:BUG-2646 | ai:codex
+#[test]
+fn bug_2646_rework_refuses_bound_wait_without_index() {
+    rework_refuses_wait_beside_unverified_approval(true);
+}
+
+fn rework_refuses_wait_beside_unverified_approval(remove_hint: bool) {
     let (_tmp, root) = root();
     let _env = uncontained();
     let change = ChangeKey::pr(TARGET_PR);
@@ -248,6 +258,9 @@ fn bug_2646_rework_refuses_wait_beside_unverified_approval() {
     assert_eq!(current.verdict_record(), Some(&wait));
 
     break_ownership_discovery(&root);
+    if remove_hint {
+        std::fs::remove_file(ledger_dir(&root).join(format!("by-spec/{TARGET}.json"))).unwrap();
+    }
     let result = resolve_rework_review(&root, TARGET, "BUG-9001", None);
     assert!(matches!(result.unwrap_err(), ReworkReviewError::Waiting(_)));
 }
@@ -268,6 +281,32 @@ fn bug_2646_rework_does_not_revive_closed_ledger_wait() {
         .is_closed());
 
     break_ownership_discovery(&root);
+    let result = resolve_rework_review(&root, TARGET, "BUG-9001", None);
+    assert_eq!(result.unwrap(), ReviewResult::Unavailable);
+}
+
+// trace:BUG-2646 | ai:codex
+#[test]
+fn bug_2646_rework_does_not_revive_wait_closed_on_degraded_duplicate() {
+    let (_tmp, root) = root();
+    let _env = uncontained();
+    let change = ChangeKey::pr(TARGET_PR);
+    let key = change.as_key();
+    let mut wait = record("waiting", &ts(0));
+    wait.insert("release_grant".into(), serde_json::json!({}));
+    append_rework_review(&root, change, &wait);
+    wait.remove("release_grant");
+    wait.insert("mode".into(), project::PHASE3_MODE.into());
+    append_rework_review(&root, change, &wait);
+
+    break_ownership_discovery(&root);
+    let source = rv::current_verdict(&root, &key).unwrap();
+    assert_eq!(serde_json::from_str::<JsonObj>(&source.body).unwrap(), wait);
+    assert!(rv::close_terminal_wait(&root, &key, change, &source).unwrap());
+    let closed = rv::current_verdict(&root, &key).unwrap();
+    assert!(rv::parse_recorded_verdict(&closed.body)
+        .unwrap()
+        .is_closed());
     let result = resolve_rework_review(&root, TARGET, "BUG-9001", None);
     assert_eq!(result.unwrap(), ReviewResult::Unavailable);
 }
