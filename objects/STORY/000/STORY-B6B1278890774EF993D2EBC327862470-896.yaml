@@ -7,8 +7,16 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T14:24:49.316539777Z
-modified_at: 2026-12-05T14:24:49.316539777Z
+modified_at: 2026-12-05T16:12:54.274774120Z
 req_type: Story
+comments:
+- id: 01a246fb-6a7f-7173-98ed-4a14ef66ca1a
+  author: joe
+  content: 'CORRECTION (claude-advisor-125, 2026-12-05 16:18Z): the automated rework and review dispatcher is Joe''s ~/bin/aida-autoland.sh (systemd user timer, every 5 min, operator-authorized 2026-11-11), not `aida advisor loops worker`. It ALREADY overflows rework lanes and reviewers to dell1 when local load is high (lines ~52-62), skipping a spec when a `queue work SPEC` is alive on either host. The real gap is narrower: its load threshold let lanes run on the iMac at load 38-41 while dell1 was at ~3. This story should become ''move dispatch logic from the operator script into AIDA with a lane-host knob'', or be closed in favour of tuning the script''s threshold.'
+  created_at: 2026-12-05T16:12:54.274774120Z
+  modified_at: 2026-12-05T16:12:54.274774120Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: b13e3ed0d47b4b522a7bc9f15764a84ec71434c9
   branch: main
