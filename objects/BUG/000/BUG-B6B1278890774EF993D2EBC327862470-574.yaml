@@ -10,12 +10,12 @@ description: |
   - AC2: set it to imac + dell1 in THIS project.
   - AC3: an operator path to release a lease held by a disallowed host (e.g. `aida session end <lease> --force` from an allowed host succeeds with a recorded reason), so blocked specs can be reclaimed.
   - Tests: an allowed host picks up; a disallowed host is refused; the default allows any host.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T19:24:46.098643274Z
-modified_at: 2026-12-05T12:33:57.603198566Z
+modified_at: 2026-12-05T12:35:45.014397575Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:007acb9c
@@ -249,6 +249,13 @@ comments:
   modified_at: 2026-12-05T12:33:57.430714487Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24634-08f6-7841-b875-87f6868841e4
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Joe’s 2026-12-04 22:33 UTC advisor brief confirms the one-time release in a21a54f1641 and reserves the #5113 S1 re-scope for Joe’s ruling. The pending decision is whether S1 should be a minimal operator-only release for one named host explicitly declared idle. That would replace the older findings 4 and 5 policy assumptions (pickup allow-list eligibility and automatic heartbeat freshness). PR #5113 remains under its existing merge hold. Store history confirms that the cleanup reduced matching claims from 144 to zero. The current local store tip contains three later matching claim records; they were left untouched.. Triage reason: #5113 re-scope per Joe 12-05 05:28 (option b)'
+  created_at: 2026-12-05T12:35:45.014391977Z
+  modified_at: 2026-12-05T12:35:45.014391977Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2383b-2a33-7372-bd7c-00dd41ae4abc
   author: joe
@@ -355,6 +362,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24634-08f6-7841-b875-87e07ff989fc
+  author: joe
+  timestamp: 2026-12-05T12:35:45.014372169Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: e8033d657259ec9b74865045e6b2df10e36cfe2c
@@ -365,8 +381,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'Joe’s 2026-12-04 22:33 UTC advisor brief confirms the one-time release in a21a54f1641 and reserves the #5113 S1 re-scope for Joe’s ruling. The pending decision is whether S1 should be a minimal operator-only release for one named host explicitly declared idle. That would replace the older findings 4 and 5 policy assumptions (pickup allow-list eligibility and automatic heartbeat freshness). PR #5113 remains under its existing merge hold. Store history confirms that the cleanup reduced matching claims from 144 to zero. The current local store tip contains three later matching claim records; they were left untouched.'
-  raised_by: implementer
-  raised_at: 2026-12-05T01:08:20.882878838Z
