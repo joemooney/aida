@@ -1094,7 +1094,7 @@ pub(crate) fn collect_pending_brief_counts(project_root: &std::path::Path) -> Ve
 const PICKUP_BRIEF_LIMIT: usize = 64 * 1024;
 
 pub(crate) struct PickupBrief {
-    path: std::path::PathBuf,
+    pub(crate) path: std::path::PathBuf,
     body: String,
     consume: bool,
 }

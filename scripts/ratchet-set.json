@@ -65,7 +65,12 @@
         "ab_arm_adversarial_requires_exact_arm_name",
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
+        "snippetless_identifier_matches_require_boundaries",
+        "snippetless_issue_reference_cannot_match_a_longer_number",
         "snippetless_doc_finding_falls_back_to_first_heading_outside_fences",
+        "snippetless_doc_finding_tracks_opening_fence",
+        "snippetless_doc_finding_limits_fence_indentation",
+        "first_markdown_heading_requires_zero_to_three_leading_spaces",
         "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not",
         "consolidate_keeps_higher_severity_primary_regardless_of_order"
       ]
@@ -128,6 +133,7 @@
         "t3869_window_heading_quotes_encoded_filename",
         "t3869_sparse_scan_omits_absent_regular_files",
         "telemetry_report_keeps_default_branch_exclusions",
+        "telemetry_counts_effective_severity_of_promoted_doc_findings",
         "t3869_unborn_scan_telemetry_report",
         "task3969_zero_init_repo_never_shows_review_telemetry",
         "task3969_initialised_repo_never_shows_review_telemetry",
@@ -139,7 +145,14 @@
         "markdown_target_overrides_global_json",
         "promoted_doc_severity_counts_once_in_fail_on_diagnostic",
         "task3670_unstartable_sandbox_refuses_before_any_batch",
-        "bug2793_packs_whole_hunks_then_splits_large_hunks"
+        "bug2793_packs_whole_hunks_then_splits_large_hunks",
+        "task3774_over_cap_patch_preserves_separate_hunks",
+        "task3774_workspace_splits_over_cap_untracked_file",
+        "bug_2802_ac1_ops_follow_the_pinned_handle_inside_the_repo",
+        "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
+        "bug_2802_ac1_write_error_after_partial_write_reports_confinement",
+        "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
+        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step"
       ],
       "scope": "module"
     },
@@ -535,6 +548,180 @@
       "tests": [
         "schedule_done_preserves_host_skipped_watch_identity"
       ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
+      "tests": [
+        "task_4014_default_off_matches_pre_pr_launch"
+      ]
+    },
+    {
+      "package": "aida-testkit",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3838_",
+      "source": "aida-testkit/src/test_env/bwrap_scratch_tests.rs",
+      "tests": [
+        "task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers",
+        "task_3838_scratch_skips_shared_tmpfs",
+        "task_3838_scratch_anchors_relative_target_at_workspace"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_3684_forge_caller_tests::",
+      "scope": "module",
+      "source": "aida-cli-lib/src/tests/task_3684_forge_caller_tests.rs",
+      "tests": [
+        "task3684_standalone_review_watch_labels_forge_calls",
+        "task3684_main_watch_labels_forge_calls",
+        "task3684_seat_watcher_labels_forge_calls",
+        "task3682_forge_call_tracks_launch_and_live_thread_scopes"
+      ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_3956_init_first_id"
+      ],
+      "filter": "init_",
+      "scope": "module",
+      "source": "aida-cli/tests/task_3956_init_first_id.rs",
+      "tests": [
+        "local_only_init_names_the_long_id_add_really_issues",
+        "block_allocating_init_promises_no_id_it_cannot_predict",
+        "non_tty_init_scaffold_reminder_clears_after_commit",
+        "init_scaffold_check_explains_escaped_display_paths",
+        "init_scaffold_check_ignores_git_overrides_from_a_linked_worktree"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "module",
+      "filter": "bug_2698_lease_refusal_tests",
+      "source": "aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs",
+      "tests": [
+        "bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds",
+        "bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command",
+        "bug_2698_refusal_uses_singular_for_one_lease",
+        "task_3678_claim_refusal_suggests_only_mcp_release"
+      ]
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "task_3694_first_run_next_ids"
+      ],
+      "filter": "first_run_next_commands_use_the_added_id_verbatim",
+      "source": "aida-cli/tests/task_3694_first_run_next_ids.rs",
+      "tests": [
+        "first_run_next_commands_use_the_added_id_verbatim"
+      ],
+      "scope": "filter"
+    },
+    {
+      "package": "aida-cli",
+      "target": [
+        "--test",
+        "output_format_json"
+      ],
+      "scope": "filter",
+      "filter": "format",
+      "source": "aida-cli/tests/output_format_json.rs",
+      "tests": [
+        "bug_2808_review_prepare_write_format",
+        "unsupported_format_json_on_focus_errors_instead_of_silent_fallback"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_3712_recover_prepared_receipt_releases_scope",
+      "source": "aida-cli-lib/src/tests/task_3712_prepared_receipt_recovery_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task_3712_recover_prepared_receipt_releases_scope"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task3720_multiline_hold_renders_one_pass_row",
+      "source": "aida-cli-lib/src/tests/task_3720_review_watch_summary_tests.rs",
+      "tests": [
+        "task3720_multiline_hold_renders_one_pass_row"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task3691_review_watch_admit_change_reprobes_moved_base",
+      "source": "aida-cli-lib/src/tests/task_3691_review_watch_admission_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task3691_review_watch_admit_change_reprobes_moved_base"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "filter": "task_3683_candidate_keys_",
+      "source": "aida-cli-lib/src/gate/ledger/candidate_keys_tests.rs",
+      "scope": "filter",
+      "tests": [
+        "task_3683_candidate_keys_refuse_malformed_bindings",
+        "task_3683_candidate_keys_require_the_marker",
+        "task_3683_candidate_keys_use_certified_bindings"
+      ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger",
+      "source": "aida-cli-lib/src/tests/queue_rework_other_track_tests.rs",
+      "tests": [
+        "task_3688_queue_rework_refuses_other_track_before_reading_gate_ledger"
+      ]
+    },
+    {
+      "package": "aida-core",
+      "target": [
+        "--lib"
+      ],
+      "filter": "git_ops::store_gc_tests::",
+      "scope": "module",
+      "source": "aida-core/src/git_ops/store_gc_tests.rs",
+      "tests": [
+        "store_gc_project_limits_respect_host_ceilings"
+      ]
     }
   ],
   "shared_modules": {
@@ -566,10 +753,12 @@
       "story_2326_profile_and_grant_issuance_have_one_owner"
     ],
     "aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs": [
+      "drain_exits_flush_forge_calls",
       "story_2401_no_new_raw_gh_reads_outside_forge",
       "story_2401_ratchet_catches_new_train_helper_callers_and_aliases",
       "story_2401_ratchet_fails_up_down_new_and_stale",
-      "story_2401_raw_gh_scanner_counts_spawns_and_skips_tests_comments_and_escapes"
+      "story_2401_raw_gh_scanner_counts_spawns_and_skips_tests_comments_and_escapes",
+      "task3682_forge_command_allowlist"
     ],
     "aida-cli-lib/src/tests/story_2539_vendor_literal_ratchet_tests.rs": [
       "story_2539_test_only_attributes_are_excluded",

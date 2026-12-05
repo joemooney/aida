@@ -84,6 +84,84 @@
     "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
   },
   {
+    "source": "CHANGELOG.md",
+    "target": "docs/architecture/autonomy-and-escalation.md",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/architecture/roles-seats-and-personas.md",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/autonomous-drain.md",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/competitive-analysis/marketplace-roster.md",
+    "count": 3,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/flow-smoke.md",
+    "count": 5,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/forge-providers.md",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/git-verb-surface.md",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/multi-node.md",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/positioning/vs-claude-code-subagents.md",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/slideshow.html",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/solo-mode.md",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/spikes/2026-10-28-private-core-split.md",
+    "count": 2,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
+    "source": "CHANGELOG.md",
+    "target": "docs/testing/task-2705-rework.md",
+    "count": 1,
+    "reason": "Historical proposal or snapshot; records a proposed/retired path, not a current repository link."
+  },
+  {
     "source": "aida-cli-lib/src/advisor_code_gate.rs",
     "target": "docs/plans/x.md",
     "count": 1,

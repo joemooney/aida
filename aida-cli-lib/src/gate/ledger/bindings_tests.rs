@@ -80,6 +80,9 @@ fn len(path: &Path) -> u64 {
     std::fs::metadata(path).map(|m| m.len()).unwrap_or(0)
 }
 
+#[path = "candidate_keys_tests.rs"]
+mod candidate_keys_tests;
+
 #[test]
 fn bug_2531_fresh_writer_binds_and_certifies_an_empty_ledger() {
     let (_tmp, root) = root();

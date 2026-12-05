@@ -2,59 +2,154 @@
 //! account-wide core budget; this local log records which AIDA poller spent
 //! it, so `aida doctor` can name the seat starving the train.
 //!
-//! Every `gh` resolution (and review-watch's pinned PATH spawn) appends one
-//! `<unix-seconds> <caller>` line to `~/.aida/forge-calls.log`. The caller is
-//! a process-wide label that poller entrypoints set; anything else is `cli`.
+//! Tracked GitHub CLI launches append `<unix-seconds> <caller>` lines to
+//! `~/.aida/forge-calls.log`. Availability probes are excluded. Pollers
+//! label their calling thread, which defaults to `cli`.
 //! Recording is best effort: an unwritable log never fails the forge call.
 // trace:BUG-2735 | ai:claude
 
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{mpsc, OnceLock};
 
-static CALLER: Mutex<&str> = Mutex::new("cli");
+// trace:TASK-3682 | ai:codex
+thread_local! {
+    static CALLER: Cell<&'static str> = const { Cell::new("cli") };
+    static SCOPES: RefCell<Vec<Rc<&'static str>>> = const { RefCell::new(Vec::new()) };
+}
 const LOG: &str = "forge-calls.log";
 /// Rotate to `<log>.1` past this size; ~50k lines, well over an hour of calls.
 const ROTATE_BYTES: u64 = 1 << 20;
 const WINDOW_SECS: i64 = 3600;
 
-fn swap(label: &'static str) -> &'static str {
-    let mut caller = CALLER.lock().unwrap_or_else(|e| e.into_inner());
-    std::mem::replace(&mut *caller, label)
-}
-
-/// Label this process's forge calls for the rest of its life.
+/// Label this thread's unscoped forge calls.
 pub(crate) fn set_caller(label: &'static str) {
-    swap(label);
+    CALLER.set(label);
 }
 
-/// Restores the previous caller label when dropped.
-pub(crate) struct CallerScope(&'static str);
+/// Removes only its own scope on drop. The guard stays on its creating thread.
+pub(crate) struct CallerScope(Rc<&'static str>);
 
 impl Drop for CallerScope {
     fn drop(&mut self) {
-        swap(self.0);
+        let retain = |active: &Rc<_>| !Rc::ptr_eq(active, &self.0);
+        let _ = SCOPES.try_with(|scopes| scopes.borrow_mut().retain(retain));
     }
 }
 
-/// Label forge calls made until the returned guard drops.
+/// Label forge calls on this thread until the returned guard drops.
 pub(crate) fn scope(label: &'static str) -> CallerScope {
-    CallerScope(swap(label))
+    let label = Rc::new(label);
+    SCOPES.with_borrow_mut(|scopes| scopes.push(Rc::clone(&label)));
+    CallerScope(label)
 }
 
 pub(crate) fn log_path() -> Option<PathBuf> {
     Some(crate::kernel::aida_home_dir()?.join(".aida").join(LOG))
 }
 
-/// Append one call for the current caller.
+/// Attribute a successful launch in a shared process runner.
+pub(crate) fn record_command(cmd: &std::process::Command) {
+    if tracks(cmd) {
+        record();
+    }
+}
+
+pub(crate) fn tracks(cmd: &std::process::Command) -> bool {
+    let exe = cmd.get_program();
+    let named_gh = Path::new(exe).file_name().is_some_and(|name| name == "gh");
+    !cmd.get_args().eq(["--version"])
+        && (named_gh
+            || aida_core::exec_context::Environment::capture()
+                .var("AIDA_TEST_GH_BINARY")
+                .is_ok_and(|path| exe == path))
+}
+
+type AppendJob = Box<dyn FnOnce() + Send>;
+static APPENDS: OnceLock<mpsc::Sender<AppendJob>> = OnceLock::new();
+static PENDING: AtomicU64 = AtomicU64::new(0);
+#[cfg(test)]
+static EXIT_FLUSH_STARTED: OnceLock<()> = OnceLock::new();
+
+fn appends() -> &'static mpsc::Sender<AppendJob> {
+    APPENDS.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<AppendJob>();
+        let _ = std::thread::Builder::new().spawn(move || rx.into_iter().for_each(|job| job()));
+        tx
+    })
+}
+
+/// Queue a launch without waiting for the log filesystem.
 pub(crate) fn record() {
-    let caller = *CALLER.lock().unwrap_or_else(|e| e.into_inner());
-    let Some(path) = log_path() else { return };
-    let _ = append(&path, chrono::Utc::now().timestamp(), caller);
+    // Bound append admission while leaving room to enqueue the flush marker.
+    if PENDING
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+            (n < 257).then_some(n + 1)
+        })
+        .is_err()
+    {
+        return;
+    }
+    let caller = SCOPES
+        .with_borrow(|scopes| scopes.last().map(|label| **label))
+        .unwrap_or_else(|| CALLER.get());
+    let at = chrono::Utc::now().timestamp();
+    let job = move || {
+        if let Some(path) = log_path() {
+            let _ = append(&path, at, caller);
+        }
+        PENDING.fetch_sub(1, Ordering::Relaxed);
+    };
+    if appends().send(Box::new(job)).is_err() {
+        PENDING.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+// trace:BUG-2812 | ai:codex
+pub(crate) fn flush_on_exit() {
+    #[cfg(test)]
+    EXIT_FLUSH_STARTED.get_or_init(|| ());
+    let Some(appends) = APPENDS.get() else {
+        return;
+    };
+    let (done, wait) = mpsc::channel();
+    // The worker acknowledges only after finishing the preceding append jobs.
+    let ack = move || {
+        let _ = done.send(());
+    };
+    let result = appends
+        .send(Box::new(ack))
+        .map_err(|_| mpsc::RecvTimeoutError::Disconnected)
+        .and_then(|()| wait.recv_timeout(std::time::Duration::from_secs(5)));
+    if let Err(error) = result {
+        eprintln!(
+            "Error flushing forge-call records: {error} ({} undelivered)",
+            PENDING.load(Ordering::Relaxed)
+        );
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn flush_for_tests() {
+    let (done, wait) = std::sync::mpsc::channel();
+    let ack = move || {
+        let _ = done.send(());
+    };
+    assert!(appends().send(Box::new(ack)).is_ok());
+    wait.recv_timeout(std::time::Duration::from_secs(5))
+        .unwrap();
 }
 
 pub(crate) fn append(path: &Path, at: i64, caller: &str) -> std::io::Result<()> {
+    // Keep the subprocess fixture's record pending until its exit flush starts.
+    #[cfg(test)]
+    if caller == "resume-exit-test" {
+        EXIT_FLUSH_STARTED.wait();
+    }
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -80,7 +175,12 @@ pub(crate) fn append(path: &Path, at: i64, caller: &str) -> std::io::Result<()> 
     // Keep the lock inode stable across rotation and hold it through the write.
     // trace:TASK-3692 | ai:codex
     let (lock, _) = open_regular(&path.with_extension("log.lock"))?;
-    fs2::FileExt::lock_exclusive(&lock)?;
+    #[cfg(test)]
+    if caller == "stalled-log" {
+        fs2::FileExt::lock_exclusive(&lock)?;
+    }
+    let try_lock = || fs2::FileExt::try_lock_exclusive(&lock);
+    try_lock().or_else(|_| try_lock())?;
     let (mut log, metadata) = open_regular(path)?;
     if metadata.len() > ROTATE_BYTES {
         std::fs::rename(path, path.with_extension("log.1"))?;
@@ -207,7 +307,10 @@ mod tests {
                 scope.spawn(move || {
                     let caller = writer.to_string();
                     start.wait();
-                    append(path, 200, &caller).unwrap();
+                    assert!((0..100).any(|_| {
+                        std::thread::sleep(std::time::Duration::from_millis(1));
+                        append(path, 200, &caller).is_ok()
+                    }));
                 });
             }
         });
