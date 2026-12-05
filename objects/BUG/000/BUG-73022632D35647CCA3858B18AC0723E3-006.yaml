@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T13:04:33.919514224Z
-modified_at: 2026-12-05T07:07:01.742170549Z
+modified_at: 2026-12-05T07:09:17.698469301Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -59,6 +59,12 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-73022632d35647cca3858b18ac0723e3-006` at head `4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653`.'
   created_at: 2026-12-05T07:07:01.742164224Z
   modified_at: 2026-12-05T07:07:01.742164224Z
+  session_id: 01a244e63192
+- id: 01a24509-2802-7092-9820-2ccd6b593076
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-73022632d35647cca3858b18ac0723e3-006` at head `unavailable`.'
+  created_at: 2026-12-05T07:09:17.698463211Z
+  modified_at: 2026-12-05T07:09:17.698463211Z
   session_id: 01a244e63192
 history:
 - id: 01a23256-79d2-7430-80cb-ed06d4402db6
