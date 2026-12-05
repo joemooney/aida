@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-05T04:17:38.201701678Z
+modified_at: 2026-12-05T04:43:36.606280137Z
 req_type: Task
 tags:
 - merge-hold
@@ -177,6 +177,22 @@ comments:
   modified_at: 2026-12-05T04:10:29.361803100Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24483-c7f1-7a91-8bbc-847feedfc0c0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d0d890dd877a13ba195cbb34095de681fc33b80c. Reviewed the merge-base diff against origin/main and the pending native-seat fixup for PR #5146.
+
+    - AC1 [evidence: behavioral-test] `task_3889_change_approval_selects_the_publication_at_the_live_head` verifies selection and candidate identity with a stale tracking ref. `task_3889_stale_local_refusal_does_not_skip_live_change_approval` verifies release with a stale refusal projection.
+    - AC2 [evidence: behavioral-test] `task_3889_spec_key_approval_answers_pr_key_hold_with_stale_pr_approval` verifies the reverse-key release. `task_3889_stale_change_approval_never_releases_and_spec_key_still_does` verifies stale-head refusal and subsequent live-head release.
+    - The pre-fix BUG-2186 regression printed the full chain `refusal under PR-41, approval under TASK-41: approval is not strictly newer than the arming refusal` and confirmed the hold was open. The fixup returns the candidate's original error so Display surfaces the cause. The unchanged regression now passes.
+    - Reviewed key and label matching, candidate ordering and multiplicity, malformed and stale evidence, and the grant, attestation and retained-refusal checks. The fixup changes the first failed candidate's diagnostic only. The BUG-2186 and BUG-2718 tests cover refusal for a later retained round and a selected approval without its own authority.
+    - All 45 tests matching `bug_2186 task_3889 bug_2718 bug_2403` passed. `cargo fmt --all -- --check` passed and `make check-ci-fast` passed 48 gates. Exact-head hosted CI for the resulting commit remains to run.
+  created_at: 2026-12-05T04:43:36.606280137Z
+  modified_at: 2026-12-05T04:43:36.606280137Z
+  session_id: 01a2447344fa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
   author: joe
