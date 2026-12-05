@@ -2354,6 +2354,14 @@ fn typed_gate_member_with(
             "its head could not be read from the forge; failing closed".to_string(),
         ));
     }
+    // Live pre-land and verified merge refreshes both pass through this gate.
+    // The read-only report classifies sidecar refusals separately.
+    // trace:TASK-3923 | ai:codex
+    if !checks.read_only() {
+        if let Some(why) = culprit::fix_first_hold(checks.marker_root(), pr, &head) {
+            return Err(MemberGateError::Refused(why));
+        }
+    }
     // Apply at the typed gate too: recovery and pre-land confirmations use it
     // directly. Compare the authoritative evidence with this metadata snapshot.
     // trace:STORY-2691 | ai:codex
@@ -6182,7 +6190,10 @@ pub(crate) fn complete_landed_specs(main_worktree: &Path, landed: &[(u64, String
 // trace:BUG-2767 | ai:claude
 fn culprit_admission(root: &Path, opts: &TrainOptions, m: &Member) -> Result<Option<String>> {
     // Naming a drifted head does not clear it: print the route. trace:BUG-2777 | ai:claude
-    if let Some(why) = culprit::drift_hold(root, m.pr, &m.head) {
+    // Nor a fix-first ruling: only a new head clears it. trace:TASK-3923 | ai:claude
+    if let Some(why) = culprit::drift_hold(root, m.pr, &m.head)
+        .or_else(|| culprit::fix_first_hold(root, m.pr, &m.head))
+    {
         return Ok(Some(why));
     }
     if !prs_named_on_command_line(opts) {
