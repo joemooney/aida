@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-05T16:20:07.305239720Z
+modified_at: 2026-12-05T16:37:17.580738667Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -351,6 +351,26 @@ comments:
   created_at: 2026-12-05T16:10:38.655407565Z
   modified_at: 2026-12-05T16:10:38.655407565Z
   session_id: 01a246f01c6b
+- id: 01a24711-2d1f-7fd3-b91d-59e86dc7e271
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 74a9d3591229b3c901a05e1a59fcbb9845f91645 and native working diff 5c89ee3a8a5c7549bd9131ff0d370054a95a04eb. I checked the merge-base diff, working diff, and untracked files.
+
+    - AC1: [evidence: behavioral-test] PARTIAL. doctor_cmd.rs:29, :41 and :427 keep the direct-human gate on journal mutations and refuse even a bound advisor with protected opt-in and an active dispatch mandate. trusted_config.rs:102 pins the exact origin default tracking commit. Findings 1–3 block positive release on current leases. Finding 5's stop/expiry race and the deferred finding about losing audit output have no mandate mutation path in this patch. Actual S6 release still requires authority → journal → K locking and exact reservation, owner generation and inode evidence.
+    - AC2: [evidence: behavioral-test] PARTIAL. repair_journal.rs:1336 covers protected off/on, local-only opt-in with a missing tracking ref, absent and stopped mandates, wrong scope, rejected grant, and refusal with a live shell exporting the lane ID after exec and after that shell exits. It checks unchanged journal bytes and tree retention. The terminal fixture at repair_journal.rs:1167 covers the existing attestation path. Audited mandate success remains blocked on S1/S2.
+
+    The adversarial pass checked exact ref resolution, TOML booleans and inline comments, absent and replaced lease evidence, and multiple reservations. The direct TTY/integrity check is the only route to the legacy sweep, and the former mandate loop and its success assertion were replaced with the refusal path. The patch keeps the existing journal and lease schemas and preserves the terminal attestation protocol.
+
+    The first FAST pass flagged the shell regression as platform-specific. Adding the Linux condition made the focused portability ratchet pass.
+
+    Validation on the final patch ran 13 repair-journal tests with zero failures. Formatting, diff validation, the execution-context ratchet and both portability checks passed.
+    The final make check-ci-fast run passed all 48 checks. The blocked-dependency punt keeps the native working diff out of publication.
+  created_at: 2026-12-05T16:37:17.580738667Z
+  modified_at: 2026-12-05T16:37:17.580738667Z
+  session_id: 01a246fdcd71
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
