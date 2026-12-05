@@ -10,12 +10,12 @@ description: |
   - AC2: exactly-once and isolation. Each (trip, seat) delivery is idempotent: a stable message id, or a sent marker written atomically with the mail, so a crash between write and marker never double-sends or loses mail. A failed delivery for one job never withholds another job's event cursor.
   - Tests: a two-seat route delivers to both; a delivery failure followed by events.jsonl rotation still retries from the ledger; a crash after write but before marker sends once; one failing job leaves an unrelated job's cursor advancing.
   - PR title is Refs-only for STORY-3321 (the story does not complete with this slice).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-05T06:23:27.969619889Z
+modified_at: 2026-12-05T13:42:29.488925851Z
 req_type: Task
 relationships:
 - rel_type:
@@ -387,6 +387,11 @@ comments:
   modified_at: 2026-12-05T06:23:27.969619889Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24671-2370-7941-9169-a69d26752169
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for TASK-4017 (TASK-b6b1278890774ef993d2ebc327862470-1983). Reviewed the full landing diff at tree 8147a87aa753eddc409d829463374bfc17bf12ca against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b and verified it matches the reconstructed Git diff. The attested head is 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da.. It was punted on: design-fork: Finding 5 confirmed. Published r4 commit 9fcc58f4ad32 changed 227 lines against the 120-line cap. The current merge-base diff at d1c9dc9c0b0 is 340 lines against 280. The staged timestamp and single-trip two-rotation test are already present, but findings 1–4 remain open: later trips can be lost, old writers or store reconciliation can drop pending mail, an orphan sidecar can retain the previous holder, and same-timestamp trips can be skipped. The binding final-round ruling sends this blocker and size miss to Joe. Findings 6–7 remain deferred.. Triage reason: PR-5055 at d1c9dc9c0b079dccbd12e0720bded16208eb1f30 conflicts with the protected base; resolve the conflict before review'
+  created_at: 2026-12-05T13:42:29.488924192Z
+  modified_at: 2026-12-05T13:42:29.488924192Z
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
@@ -532,6 +537,13 @@ history:
   timestamp: 2026-12-05T02:19:16.516791353Z
   session_id: 01a243fb5e29
   changes: []
+- id: 01a24671-2370-7941-9169-a68cb69fc30c
+  author: joe
+  timestamp: 2026-12-05T13:42:29.488902959Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
@@ -542,22 +554,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'Finding 5 confirmed. Published r4 commit 9fcc58f4ad32 changed 227 lines against the 120-line cap. The current merge-base diff at d1c9dc9c0b0 is 340 lines against 280. The staged timestamp and single-trip two-rotation test are already present, but findings 1–4 remain open: later trips can be lost, old writers or store reconciliation can drop pending mail, an orphan sidecar can retain the previous holder, and same-timestamp trips can be skipped. The binding final-round ruling sends this blocker and size miss to Joe. Findings 6–7 remain deferred.'
-  lean: 'Authorize a new scope for durable multi-trip staging and holder-safe publication before resuming PR #5055.'
-  raised_by: implementer
-  raised_at: 2026-12-05T02:18:01.935175223Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Request changes for TASK-4017 (TASK-b6b1278890774ef993d2ebc327862470-1983). Reviewed the full landing diff at tree 8147a87aa753eddc409d829463374bfc17bf12ca against pinned main 81ae99c362f2470a2d5c6f48040ec20e5b0c2e5b and verified it matches the reconstructed Git diff. The attested head is 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da.
-
-    AC1 FAIL. The code stages the exact timestamp and bounded body before sending and attempts all recipients, but the single staged trip and the existing store writers leave undelivered trips vulnerable to rotation. AC2 FAIL. The stable key, no-clobber publication, and separate job cursors help, but partial sidecar publication and same-timestamp events can leave mail undelivered after the cursor passes it. Tests PARTIAL. The new regression exercises two seats, canonical spellings, concurrent mailbox creation, preservation of archived mail, isolated cursors, and a single staged trip after two rotations. It leaves the multi-trip and partial sidecar failure paths uncovered. Scope PASS for STORY-3321 reference-only metadata. Scope FAIL for the binding r4 line caps.
-
-    GitHub FAST source gates, compile, and Build (ubuntu-latest) passed at the attested head. The merge-hold status was pending. No local tests or builds were run. The standalone claim attempt was refused by a read-only filesystem.
-  recovery_hint: address the review findings, move TASK-4017 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-01T22:50:50.667807100Z
