@@ -164,6 +164,13 @@ comments:
   created_at: 2026-12-05T08:55:04.943067941Z
   modified_at: 2026-12-05T08:55:04.943067941Z
   session_id: 01a2453ddcda
+- id: 01a2456a-6fb4-7ab1-b7d2-953305e43a94
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: other: The validated Round 2 candidate is 233 changed lines beyond the launcher merge, exceeding the binding 80-line cap. This includes the fail-loud observation path in finding 4 and recorded approval carry-over in finding 5. Finding 5 describes a legacy stale-SHA approved report, but integration requires the latest verdict to match the head. The candidate handles recorded carry-over separately. All binding local gates passed. The native-seat edits remain uncommitted and publication was not declared.. Triage reason: #5153 r2 punt: scope trimmed, finding-5 carry-over dropped'
+  created_at: 2026-12-05T08:55:33.044050322Z
+  modified_at: 2026-12-05T08:55:33.044050322Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24464-73f9-7f60-9a92-b3bc867f5886
   author: joe
@@ -238,6 +245,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2456a-6fb4-7ab1-b7d2-95220990f54d
+  author: joe
+  timestamp: 2026-12-05T08:55:33.044030670Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
