@@ -6,12 +6,12 @@ description: |
   Follow-up to TASK-HOME-2091 and PR #5152. Dispatch admission uses a bounded, non-symlink raw read for field validation and the existing gate marker reader for the parsed value. The gate reader opens the marker path a second time. If a concurrent replacement changes the file type, the second open can block while review-watch is holding its admission lock. The field consistency checks run after that open.
 
   Expose or reuse a checked marker read that supplies the parsed marker and any dispatch metadata from one bounded regular-file snapshot. Keep dispatch liveness separate from the merge verdict. Add a targeted test for replacement between marker reads that proves admission returns promptly and conservatively.
-status: InProgress
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T09:09:05.535822174Z
-modified_at: 2026-12-05T22:20:53.600096940Z
+modified_at: 2026-12-05T22:21:19.353428112Z
 req_type: Bug
 history:
 - id: 01a24630-414b-7a70-8ae4-b1de740b0ea9
@@ -61,6 +61,15 @@ history:
   session_id: 01a2484aeb11
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a2484c-24fa-7480-9560-8cd61a025823
+  author: dirtlab
+  timestamp: 2026-12-05T22:21:19.482019086Z
+  session_id: 01a2484aeb11
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   aida_version: 0.17.0
@@ -68,3 +77,8 @@ filed_at:
   vendor: codex
   session: 01a2456e8863
   harness_version: codex-cli 0.167.0
+attention_reason:
+  category: blocked-dependency
+  detail: Single-snapshot review-watch admission needs a callable marker parser. On origin/integration, aida-cli-lib/src/gate/review_marker.rs:168 defines parse(pr, body) privately, and the exposed read at line 381 reopens marker_path with std::fs::read_to_string. The bounded reader returns bytes only. The pickup brief prohibits gate/ edits and permits an outside-gate implementation using the existing public parser, which is absent. The advisor would need to authorize exposing the existing parser or providing a checked snapshot API in gate/ before this implementation and its FIFO regression can proceed.
+  raised_by: implementer
+  raised_at: 2026-12-05T22:21:19.353428112Z
