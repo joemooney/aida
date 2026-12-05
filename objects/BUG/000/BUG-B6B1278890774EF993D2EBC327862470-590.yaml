@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-590
 agreed_id: BUG-2833
 title: Train admission starves manual/supervised trains behind a live auto-train worker (BUG-2771 regression)
 description: 'Observed 2026-12-05 11:13-11:29 MST: a cooperative manual train for approved supervised PRs #5152/#5156 (green full CI, active mandate covering ship-held and supervised) failed 3/3 attempts with ''admission busy: PID 990218 … purpose legacy auto-train; gave up after waiting 180s''. 990218 was a LIVE `aida advisor loops train-worker` (not the BUG-2830 zombie) holding admission for 20+ min without boarding those PRs or yielding. BUG-2771 (yield to a manual train that gave up waiting) is completed but didn''t prevent this. AC1: an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound. AC2: a worker whose mandate covers supervised/ship-held specs boards approved, green, supervised PRs itself, or reports why each one is skipped. Related: BUG-2830, BUG-2771.'
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052559Z
-modified_at: 2026-12-05T22:25:24.081629518Z
+modified_at: 2026-12-05T22:25:46.160874217Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -105,6 +105,13 @@ comments:
   modified_at: 2026-12-05T22:25:24.081625641Z
   session_id: 01a248494caa
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24850-4af3-7f33-b126-efdeecb11b47
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-05T22:25:51.347066430Z
+  modified_at: 2026-12-05T22:25:51.347066430Z
+  session_id: 01a248494caa
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
@@ -135,6 +142,15 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T19:16:26.185175067Z
   changes: []
+- id: 01a24850-4af3-7f33-b126-efc1c2881594
+  author: aida-orchestrator
+  timestamp: 2026-12-05T22:25:51.347064431Z
+  session_id: 01a248494caa
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -148,3 +164,16 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-05T19:10:59.803775297Z
   implemented_by: dirtlab
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full-sweep review of PR #5186. Attested head c3953da75433b1b3559cae2bac30857c3ba6172b. Reviewed the complete pinned landing diff from protected main 2a866b9906d5207d2c3cc9a455565c6d79e8c2bb to tree 584d05fc7eeb0cd41ddcd481824c033d401752bb and used merge base ed8020d27fa7fe5f72f96073b4f95e77ee5029e8 to attribute changes. The generated worksheet links completing BUG-2833 under its origin ID BUG-b6b1278890774ef993d2ebc327862470-590. Its two criteria are inline in the spec description.
+    BUG-2833.AC1 — unverified. The worker-loop fixture verifies a short cooperative checkpoint interval, but the real handler can remain in pre-boarding operations beyond the manual wait bound, and the worker retains the claim during bookkeeping after the yield.
+    BUG-2833.AC2 — unverified. The skip-reason alternative applies because the existing supervised policy refuses boarding. The tests verify serialization and display for a refusal seen before an admissible PR. The first-admit short-circuit and uncaptured full-pass refusals can omit eligible supervised PRs from train-status.
+    FULL CI run 47568236731 passed on the exact PR head, as did merge-hold-gate. Reviewed source and existing CI evidence. No local builds or tests were run. The PR is three commits behind the pinned base. The overlapping base edits are in scripts/store-writers.toml, where the landed diff preserves the base's entries and moves an existing row without changing its data. None of the findings depends on the intervening base changes.
+    Request changes for four unmet claimed acceptance findings. The findings also include the recovery completion regression and three skip-report follow-ups.
+  recovery_hint: address the review findings, move BUG-2833 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-05T22:25:46.160874217Z
