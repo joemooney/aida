@@ -312,7 +312,7 @@ pub(crate) fn pending_message_check(
         !subject.is_empty(),
         "refusing to commit the seat's pending work with an empty message"
     );
-    let store = crate::load_store_for_lookup(main);
+    let (store, _aliases) = host_trailer_store(main);
     let commits = vec![("(pending)".to_string(), subject)];
     let trailer_ids = trailer_ids_checked(&commits, |id| resolve_seat_trailer(store.as_ref(), id))
         .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
@@ -1937,6 +1937,37 @@ where
     trailer_ids_checked(&commits, resolve)
 }
 
+/// Scope trailer parsing and lookup to the store that supplied the host graph.
+// trace:BUG-2827 | ai:codex
+fn host_trailer_store(
+    main: &Path,
+) -> (
+    Option<aida_core::RequirementsStore>,
+    aida_core::node_alias::ThreadMapGuard,
+) {
+    use aida_core::node_alias::{install_for_thread_with_literals, NodeAliasMap};
+
+    let Some((store, path)) = crate::gate::dispatch_deps::load_store_for_lookup_with_path(main)
+    else {
+        return (
+            None,
+            aida_core::node_alias::install_for_thread(NodeAliasMap::default()),
+        );
+    };
+    let map = path.as_deref().map(NodeAliasMap::load).unwrap_or_default();
+    let literals: std::collections::HashSet<_> = store
+        .requirements
+        .iter()
+        .flat_map(|req| [req.spec_id.as_deref(), req.agreed_id.as_deref()])
+        .flatten()
+        .map(aida_core::id_identity::id_key)
+        .collect();
+    let aliases = install_for_thread_with_literals(map, move |id| {
+        literals.contains(&aida_core::id_identity::id_key(id))
+    });
+    (Some(store), aliases)
+}
+
 // trace:BUG-2827 | ai:codex — resolve aliases the same way as merge completion.
 fn resolve_seat_trailer(
     store: Option<&aida_core::RequirementsStore>,
@@ -1946,14 +1977,13 @@ fn resolve_seat_trailer(
     let Some(store) = store else {
         return SpecResolution::Live;
     };
-    // `ship` can dispatch without a positional spec or store initialization.
-    crate::spec_arg::ensure_alias_map();
     match store.get_requirement_unambiguous(id) {
         Ok(Some(req)) if req.status == aida_core::RequirementStatus::Rejected => {
             SpecResolution::Rejected
         }
         Ok(Some(_)) => SpecResolution::Live,
-        Ok(None) | Err(_) => SpecResolution::Missing,
+        Ok(None) => SpecResolution::Missing,
+        Err(error) => SpecResolution::Ambiguous(error),
     }
 }
 
@@ -1969,10 +1999,9 @@ where
     for (sha, subject) in commits {
         let completing = crate::extract_spec_ids_from_commit(subject);
         for id in crate::pr_ship::extract_authorship_spec_ids_from_subject(subject) {
-            if !completing
-                .iter()
-                .any(|c| aida_core::id_identity::same_id(c, &id))
-            {
+            if !completing.iter().any(|c| {
+                aida_core::id_identity::same_id(&aida_core::node_alias::expand_or_keep(c), &id)
+            }) {
                 trailer_ids.push(id.clone());
                 refs_only.push((sha, subject, id));
             }
@@ -1990,10 +2019,8 @@ where
     // The STORY-469 guard reads completing trailers only; a `Refs` ID must
     // name a live spec too. // trace:BUG-2431 | ai:claude
     for (sha, subject, id) in refs_only {
-        let verdict = match resolve(&id) {
-            crate::trace::SpecResolution::Live => continue,
-            crate::trace::SpecResolution::Rejected => crate::trace::TrailerVerdict::Rejected,
-            crate::trace::SpecResolution::Missing => crate::trace::TrailerVerdict::Nonexistent,
+        let Some(verdict) = resolve(&id).violation() else {
+            continue;
         };
         violations.push(crate::trace::TrailerViolation {
             sha: sha.clone(),
@@ -2003,10 +2030,9 @@ where
         });
     }
     if !violations.is_empty() {
-        anyhow::bail!(
-            "{}",
-            crate::trace::format_trailer_guard_refusal("ship --from-seat", &violations).join("\n")
-        );
+        let lines =
+            crate::trace::format_trailer_guard_refusal("ship --from-seat", &violations, false);
+        anyhow::bail!("{}", lines.join("\n"));
     }
     Ok(trailer_ids)
 }
@@ -2024,10 +2050,25 @@ pub(crate) fn explicit_spec_check(
     trailer_ids: &[String],
 ) -> Result<()> {
     // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude — numeric identity.
-    let canonical = |id: &str| aida_core::id_identity::id_key(&canonical_trailer_spec(store, id));
-    let want = canonical(explicit);
-    if trailer_ids.iter().any(|id| canonical(id) == want) {
-        return Ok(());
+    let resolve = |id: &str| {
+        store
+            .map(|store| store.get_requirement_unambiguous(id))
+            .transpose()
+            .map(|found| found.flatten().map(|req| req.id))
+    };
+    let want = resolve(explicit)?;
+    for id in trailer_ids {
+        let found = resolve(id)?;
+        if match (want, found) {
+            (Some(want), Some(found)) => want == found,
+            (None, None) => aida_core::id_identity::same_id(
+                &aida_core::node_alias::expand_or_keep(explicit),
+                &aida_core::node_alias::expand_or_keep(id),
+            ),
+            _ => false,
+        } {
+            return Ok(());
+        }
     }
     let mut named: Vec<String> = trailer_ids
         .iter()
@@ -2208,6 +2249,10 @@ pub(crate) fn run_from_with_reconciliation(
             )
         },
     )?;
+    let spec = {
+        let (_store, _aliases) = host_trailer_store(&main);
+        aida_core::node_alias::expand_or_keep(&spec)
+    };
     // trace:BUG-2648 | ai:codex — before pruning, committing, bundling or pushing.
     refuse_publication_veto(&main, &seat.root, &scope)?;
     refuse_publication_veto(&main, &seat.root, &spec)?;
@@ -2260,7 +2305,9 @@ pub(crate) fn run_from_with_reconciliation(
     }
     let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
-    let checked = check_staged(&main, &staged, &opts);
+    let (store, _aliases) = host_trailer_store(&main);
+    let checked = check_staged(&main, &staged, &opts, store.as_ref());
+    drop(store);
     drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
     // A plain publish never writes the seat unless the pinned remote head is
     // missing from its committed history. Live/dirty seats remain publishable
@@ -2298,7 +2345,8 @@ pub(crate) fn run_from_with_reconciliation(
                 merged = true;
                 let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
                 staged = stage_bundle(&main, &branch, &bytes, false)?;
-                check_staged(&main, &staged, &opts)?;
+                let (store, _aliases) = host_trailer_store(&main);
+                check_staged(&main, &staged, &opts, store.as_ref())?;
             }
             Ok(())
         })();
@@ -2614,7 +2662,12 @@ pub(crate) fn publication_subject_since(
 /// diff stat against the default branch, the STORY-469 trailer check and an
 /// explicit spec's match. A refusal here deletes the quarantine ref.
 // trace:BUG-HOME-038 trace:TASK-B6B1278890774EF993D2EBC327862470-138 | ai:claude
-fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<()> {
+fn check_staged(
+    main: &Path,
+    staged: &Staged,
+    opts: &FromSeatOptions,
+    store: Option<&aida_core::RequirementsStore>,
+) -> Result<()> {
     let (quarantine, tip) = (&staged.reference, &staged.tip);
     eprintln!(
         "  {} bundle verified ({tip}){}",
@@ -2638,7 +2691,6 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<
     for line in stat.lines() {
         eprintln!("    {line}");
     }
-    let store = crate::load_store_for_lookup(main);
     if store.is_none() {
         eprintln!(
             "{} ship --from-seat: no requirement store reachable; trailer spec-IDs are not \
@@ -2648,10 +2700,10 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<
     }
     let trailer_ids =
         seat_trailer_check(&staged.repo, &format!("{base_oid}..{quarantine}"), |id| {
-            resolve_seat_trailer(store.as_ref(), id)
+            resolve_seat_trailer(store, id)
         })?;
     if let Some(explicit) = opts.spec.as_deref() {
-        explicit_spec_check(store.as_ref(), explicit, &trailer_ids)?;
+        explicit_spec_check(store, explicit, &trailer_ids)?;
     }
     Ok(())
 }
