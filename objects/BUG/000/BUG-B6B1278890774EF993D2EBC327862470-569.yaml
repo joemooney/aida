@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:27:48.364502883Z
-modified_at: 2026-12-05T22:07:33.087728300Z
+modified_at: 2026-12-05T22:24:30.346791385Z
 req_type: Bug
 comments:
 - id: 01a2483f-8c76-7fe2-b9d7-35544cc813e7
@@ -30,6 +30,15 @@ comments:
     Deep pass: Checked the PR body and recovery text for agreement, literal shell quoting, empty and long histories, and root versus nested changelog paths. The test compares the oversized note by file to stay within the process argument limit. Both new regressions failed on the original integration files and passed with the patch. The release fixture's existing refusal cases passed with the installed CLI. The change adds no authority or bypass path and updates no workflow. Residual coverage: the release fixture uses a local bare remote and fake gh. PR-head CI becomes available after host publication.
   created_at: 2026-12-05T22:07:33.087728300Z
   modified_at: 2026-12-05T22:07:33.087728300Z
+  session_id: 01a24837ad25
+  harness_version: codex-cli 0.167.0
+- id: 01a2484f-0f63-7160-9971-b2787d734b2b
+  author: dirtlab
+  content: |-
+    ### Implementer self-review validation update
+    Reviewed HEAD: 2ce8f42c1b9103bb9162779588355fde89789514, plus the native worktree and the sole untracked addition aida-cli/tests/bug_2809_release.rs. The original library wrapper reported "Build aida first (or set AIDA_TEST_BIN)" in the frozen lane. The new integration entry point supplies Cargo's built CLI through the shell fixture's existing AIDA_TEST_BIN contract. The lane integration run executed bug_2809_long_release_pr_flow and reported test result: ok. 1 passed; 0 failed. The Python docs suite passed all 15 tests. Formatting and the 343-test ratchet manifest passed. The first fast gate passed all 48 checks.
+  created_at: 2026-12-05T22:24:30.346791385Z
+  modified_at: 2026-12-05T22:24:30.346791385Z
   session_id: 01a24837ad25
   harness_version: codex-cli 0.167.0
 history:
