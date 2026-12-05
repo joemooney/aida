@@ -576,7 +576,7 @@ pub(crate) fn review_ownership_ended(
     if m.pid == 0 {
         return None;
     }
-    let store = match OwnershipStore::for_project_read_only(root) {
+    let store = match OwnershipStore::for_project(root) {
         Ok(Some(store)) => store,
         Ok(None) => return None,
         Err(_) => return Some(None),

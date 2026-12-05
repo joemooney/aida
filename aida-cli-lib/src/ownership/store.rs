@@ -18,7 +18,6 @@ use anyhow::{bail, Context, Result};
 use chrono::{DateTime, Utc};
 use fs2::FileExt;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -112,7 +111,6 @@ pub(crate) struct Committed {
 // trace:STORY-2325 | ai:claude
 pub(crate) struct OwnershipStore {
     dir: PathBuf,
-    read_only: bool,
 }
 
 impl OwnershipStore {
@@ -124,20 +122,9 @@ impl OwnershipStore {
             .map(|root| Self::at(root.join(".aida").join(DIR))))
     }
 
-    // trace:TASK-HOME-2090 trace:BUG-2806 | ai:codex
-    pub(crate) fn for_project_read_only(start: &Path) -> Result<Option<Self>> {
-        Ok(Self::for_project(start)?.map(|mut store| {
-            store.read_only = true;
-            store
-        }))
-    }
-
     /// A store at an explicit directory (tests).
     pub(crate) fn at(dir: impl Into<PathBuf>) -> Self {
-        OwnershipStore {
-            dir: dir.into(),
-            read_only: false,
-        }
+        OwnershipStore { dir: dir.into() }
     }
 
     pub(crate) fn dir(&self) -> &Path {
@@ -386,32 +373,6 @@ impl OwnershipStore {
             .collect()
     }
 
-    pub(crate) fn review_ends(root: &Path) -> Result<HashMap<u64, DateTime<Utc>>> {
-        let mut ends = HashMap::new();
-        let Some(store) = Self::for_project_read_only(root)? else {
-            return Ok(ends);
-        };
-        let path = store.journal_path();
-        if !path.try_exists()? {
-            return Ok(ends);
-        }
-        let _lock = store.read_lock()?;
-        let limit = 64 * 1024 * 1024;
-        let body = aida_core::seat_clone_detect::read_regular_file_result_with_limit(&path, limit)?;
-        for line in body.lines() {
-            let entry: JournalEntry = serde_json::from_str(line)?;
-            if let (WorkKey::Review { change, .. }, "release" | "review_finished") =
-                (entry.key, entry.op.as_str())
-            {
-                if change == super::dual::change(change.n) {
-                    let end = ends.entry(change.n).or_insert(entry.at);
-                    *end = (*end).max(entry.at);
-                }
-            }
-        }
-        Ok(ends)
-    }
-
     /// Replay only under the ownership lock. A committed batch is retained on
     /// any error so readers refuse instead of seeing a partially applied state.
     // trace:STORY-2325 | ai:codex
@@ -422,7 +383,7 @@ impl OwnershipStore {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             Err(e) => return Err(e).context("reading pending ownership batch"),
         };
-        if self.read_only || crate::session::process_contained() {
+        if crate::session::process_contained() {
             bail!("ownership recovery requires the host; records retained");
         }
         let batch: PendingBatch = serde_json::from_slice(&body)?;
@@ -460,7 +421,7 @@ impl OwnershipStore {
     // seat. Existing permanent locks serialize reads with host writers.
     // trace:STORY-2325 | ai:codex
     fn read_lock(&self) -> Result<File> {
-        let contained = self.read_only || crate::session::process_contained();
+        let contained = crate::session::process_contained();
         let file = OpenOptions::new()
             .read(true)
             .write(!contained)

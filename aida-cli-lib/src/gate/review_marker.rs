@@ -546,8 +546,7 @@ pub(crate) fn live_description_checked(
     pr: u64,
     current_head: Option<&str>,
 ) -> std::io::Result<Option<String>> {
-    let body = match aida_core::seat_clone_detect::read_regular_file_result(&marker_path(root, pr))
-    {
+    let body = match std::fs::read_to_string(marker_path(root, pr)) {
         Ok(body) => body,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error),
