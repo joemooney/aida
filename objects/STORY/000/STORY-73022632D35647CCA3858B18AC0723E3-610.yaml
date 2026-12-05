@@ -21,7 +21,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T07:17:48.392396804Z
-modified_at: 2026-12-05T07:37:12.654966683Z
+modified_at: 2026-12-05T09:24:53.027009070Z
 req_type: Story
 relationships:
 - rel_type:
@@ -43,6 +43,13 @@ comments:
   created_at: 2026-12-05T07:35:32.495842201Z
   modified_at: 2026-12-05T07:35:32.495842201Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24585-b968-7633-8cfc-4e893bbdf968
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-05 09:30Z): reopened for the round-2 review of #5156 at e94f6af40c5, run as a CLAUDE reviewer (different vendor from the codex implementer). The codex hint is superseded.'
+  created_at: 2026-12-05T09:24:53.027009070Z
+  modified_at: 2026-12-05T09:24:53.027009070Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24511-2c18-7393-9d31-158ab321f206
