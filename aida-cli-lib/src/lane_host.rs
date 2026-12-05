@@ -335,8 +335,19 @@ pub(crate) fn needs_preflight(
 }
 
 pub(crate) fn preflight(root: &Path, vendor: &str, sandbox: bool) -> Result<()> {
-    // A vendor past its usage limit is refused before any lease. trace:STORY-3134 | ai:claude
-    crate::vendor_outage::refuse_launch(root, vendor)?;
+    preflight_at(root, vendor, sandbox, chrono::Utc::now())
+}
+
+// A vendor past its usage limit is refused before any lease.
+// trace:STORY-3134 | ai:claude
+// trace:STORY-3134 | ai:codex
+pub(crate) fn preflight_at(
+    root: &Path,
+    vendor: &str,
+    sandbox: bool,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<()> {
+    crate::vendor_outage::refuse_launch_at(root, vendor, now)?;
     crate::session::aida_contained_env()?;
     preflight_with(crate::session::process_contained(), || {
         containment_checks(root, vendor, sandbox)
