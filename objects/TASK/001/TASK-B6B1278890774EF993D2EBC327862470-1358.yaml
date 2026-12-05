@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:09.934312389Z
-modified_at: 2026-12-05T05:09:47.004433464Z
+modified_at: 2026-12-05T05:39:10.432513072Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:882beb34
@@ -966,6 +966,24 @@ comments:
   created_at: 2026-12-05T05:09:47.004430463Z
   modified_at: 2026-12-05T05:09:47.004430463Z
   session_id: 01a24479f5e9
+- id: 01a244b6-a63e-74c1-b4ca-66ef893b581f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a6b74821993739d469835d30ab9ab926602c48ae plus the pending change in aida-core/src/launch_env_keys.rs. Reviewed the merge-base diff against origin/main, the native working diff, and untracked status. Final r4 size is 119 changed lines against 37f61e8cc924.
+
+    AC1: [evidence: behavioral-test] PASS. forge.rs:7478 limits optional Compare to 500 ms and reserves two seconds of the verdict budget for the local diff and final fingerprint. gate/ledger/tests.rs:3144 starts a stalled Compare child and verifies FASTTRACK with patch identity preserved. review_risk.rs:133 resolves Git credential configuration in the admitted source checkout before switching to scratch. gate/ledger/tests.rs:3136 and :3152 verify the configured SSH and gitdir-scoped HTTPS transports. The exact-OID fetch and the offline unique-base check keep missing or ambiguous evidence at STRICT. The final fingerprint still guards checkout evidence.
+
+    AC2: [evidence: behavioral-test] PASS. gate/ledger/tests.rs:3259 stalls the gh version resolver, checks it actually starts, and verifies that the bounded result retains the verdict and reports STRICT.
+
+    GitHub FAST at a6b748219937 failed because the launch ratchet found an unclassified AIDA_GIT_CREDENTIAL_TOKEN reference in the F2 implementation (run 47482274691). The pending correction lists that process-local token as non-inherited at launch_env_keys.rs:270. It changes no lookup, authority, or credential transport behavior. Reviewed full OID matching, NUL-delimited Git config, credential URL scoping and reset order, multiple merge bases, Compare disagreement, timeout behavior, and checkout refusal. Shallow checkout evidence and scratch bytes remain deferred by the ruling.
+
+    Final pending tree validation passed. The task_3874 filter ran four tests (j20261205T052345678-2-0). The previously failing launch ratchet ran one test (j20261205T052345676-2-0). make check-ci-fast passed 48 gates (j20261205T052250361-2-0), and cargo fmt --all -- --check and git diff --check passed. Hosted CI for the pending correction follows host publication.
+  created_at: 2026-12-05T05:39:10.432513072Z
+  modified_at: 2026-12-05T05:39:10.432513072Z
+  session_id: 01a244a6cb35
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20e46-2692-71e1-aae2-dea35b28f635
   author: joe
