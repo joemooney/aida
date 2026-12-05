@@ -87,6 +87,7 @@ pub(crate) fn gate_token(gate: Gate) -> &'static str {
         Gate::Message => "commit-message",
         Gate::SpecPolicy => "spec-policy",
         Gate::Mandate => "mandate",
+        Gate::CulpritHold => "culprit-hold",
     }
 }
 
@@ -126,6 +127,7 @@ pub(crate) fn remedy(gate: Gate, pr: u64) -> String {
         Gate::Mandate => {
             format!("address the reported mandate refusal, then rerun `aida pr train --check {pr}`")
         }
+        Gate::CulpritHold => format!("push a new head, or name it: `aida pr train {pr}`"),
     }
 }
 
@@ -157,7 +159,7 @@ pub(crate) fn check_one(
         Ok(Some(reason)) => return refused(pr, Gate::Riding, reason, Evidence::Read),
         Err(why) => return refused(pr, Gate::Riding, why, Evidence::Unavailable),
     }
-    match typed_gate_member_with(checks, base, pr) {
+    match typed_gate_member_with(checks, base, pr).inspect(|_| at_gate(Gate::CulpritHold)) {
         // A red train's culprit at an unchanged head. trace:BUG-2767 | ai:claude
         Ok(member) => match culprit::hold(checks.marker_root(), pr, &member.head) {
             // trace:TASK-3923 | ai:claude
@@ -174,9 +176,9 @@ pub(crate) fn check_one(
                 pr,
                 eligible: false,
                 head: None,
-                gate: Some("culprit-hold"),
+                gate: Some(gate_token(Gate::CulpritHold)),
                 reason: Some(why),
-                remedy: Some(format!("push a new head, or name it: `aida pr train {pr}`")),
+                remedy: Some(remedy(Gate::CulpritHold, pr)),
                 evidence: Evidence::Read,
             },
             None => Row {
@@ -216,7 +218,7 @@ fn not_checked(pr: u64) -> Row {
 pub(crate) fn check_all(
     prs: &[u64],
     mut expired: impl FnMut() -> bool,
-    mut one: impl FnMut(u64) -> Row,
+    mut one: impl FnMut(u64) -> (Row, bool),
 ) -> Vec<Row> {
     let mut seen = std::collections::BTreeSet::new();
     let mut out_of_time = false;
@@ -228,8 +230,8 @@ pub(crate) fn check_all(
             if out_of_time {
                 return not_checked(pr);
             }
-            let row = one(pr);
-            out_of_time = expired();
+            let (row, timed_out) = one(pr);
+            out_of_time = timed_out;
             if out_of_time {
                 not_checked(pr)
             } else {
@@ -342,7 +344,12 @@ pub(crate) fn pr_train_check_handler(opts: &CheckOptions<'_>) -> Result<()> {
 }
 
 fn expired() -> bool {
-    crate::forge_lookup::forge_lookup_deadline().is_some_and(|deadline| Instant::now() >= deadline)
+    expired_at(Instant::now())
+}
+
+// trace:BUG-2813 | ai:codex
+fn expired_at(finished: Instant) -> bool {
+    crate::forge_lookup::forge_lookup_deadline().is_some_and(|deadline| finished >= deadline)
 }
 
 // trace:TASK-3792 | ai:codex
@@ -434,14 +441,81 @@ fn collect_checks(
     })
 }
 
+// trace:BUG-2813 | ai:codex
+fn advance_discovery(
+    phase: &std::cell::Cell<&'static str>,
+    started: &std::cell::Cell<Option<Instant>>,
+    next: Option<&'static str>,
+    finished: Instant,
+    log: impl FnOnce(&str, Duration),
+) -> Result<()> {
+    if let Some(started) = started.take() {
+        log(phase.get(), finished - started);
+    }
+    if let Some(next) = next {
+        anyhow::ensure!(!expired_at(finished), "{} timed out", phase.get());
+        phase.set(next);
+        started.set(Some(Instant::now()));
+    }
+    Ok(())
+}
+
+#[test]
+fn expired_discovery_transition_records_the_default_branch_once() {
+    let phase = std::cell::Cell::new("remote default branch");
+    let started = std::cell::Cell::new(Some(Instant::now()));
+    let mut records = Vec::new();
+    let mut log = |n: &str, _| records.push(n.to_owned());
+    let mut advance = |next| advance_discovery(&phase, &started, next, Instant::now(), &mut log);
+    crate::forge_lookup::with_forge_lookup_deadline_at(started.get(), || {
+        assert!(advance(Some("live train discovery")).is_err());
+        advance(None).unwrap();
+    });
+    assert_eq!(records, ["remote default branch"]);
+}
+
+// trace:BUG-2813 | ai:codex
+#[test]
+fn discovery_step_excludes_slow_timing_sink() {
+    let phase = std::cell::Cell::new("remote default branch");
+    let finished = Instant::now();
+    let step_time = Duration::from_millis(2);
+    let started = std::cell::Cell::new(Some(finished - step_time));
+    let slow_sink = |name: &str, elapsed| {
+        std::thread::sleep(Duration::from_millis(10));
+        assert!(expired());
+        assert_eq!((name, elapsed), ("remote default branch", step_time));
+    };
+    crate::forge_lookup::with_forge_lookup_deadline_at(Some(finished + step_time), || {
+        let next = Some("live train discovery");
+        advance_discovery(&phase, &started, next, finished, slow_sink).unwrap();
+    });
+    assert_eq!(phase.get(), "live train discovery");
+}
+
 fn collect_before_deadline(
     opts: &CheckOptions<'_>,
     roots: impl FnOnce() -> Result<(PathBuf, PathBuf)>,
     observe_actors: bool,
 ) -> Result<Checks> {
+    // trace:BUG-2813 | ai:codex
+    let timings = aida_core::exec_context::Environment::capture()
+        .var("AIDA_TRAIN_CHECK_TIMINGS")
+        .is_ok_and(|value| value == "1");
+    let phase = std::cell::Cell::new("worktree discovery");
+    let started = std::cell::Cell::new(Some(Instant::now()));
+    let records = std::cell::RefCell::new(Vec::new());
+    let log = |name: &str, elapsed: Duration| {
+        if timings {
+            records.borrow_mut().push((name.to_owned(), elapsed));
+        }
+    };
+    let enter = |name| advance_discovery(&phase, &started, Some(name), Instant::now(), log);
     let mut base = None;
     let mut probes = std::collections::BTreeMap::new();
     let mut candidates = (!opts.all_open).then(|| opts.prs.to_vec());
+    let mut last_pr = None;
+    let mut stack_started = false;
     let result: Result<Vec<Row>> = (|| {
         anyhow::ensure!(!expired(), "train discovery timed out");
         let (project_root, main_worktree) = roots()?;
@@ -450,31 +524,43 @@ fn collect_before_deadline(
         // trace:TASK-3792 | ai:claude
         anyhow::ensure!(!expired(), "worktree discovery timed out");
         let (project_root, main_worktree) = (project_root.as_path(), main_worktree.as_path());
+        enter("forge discovery")?;
         let kind = crate::forge::peek_forge_kind(project_root);
         anyhow::ensure!(!expired(), "forge discovery timed out");
         if let Some(why) = forge_refusal(kind) {
             anyhow::bail!(why);
         }
         let forge = crate::forge::forge_for_kind(project_root, kind);
+        enter("remote default branch")?;
         let protected =
             crate::gate::review_carryover::protected_base(main_worktree).map_err(|e| {
                 anyhow::anyhow!("could not read origin's default branch: {}", e.reason())
             })?;
         let base = base.insert(protected).as_str();
         if opts.all_open {
+            enter("open PR discovery")?;
             let ids = all_open_candidates(project_root, base)?;
             anyhow::ensure!(!expired(), "open PR discovery timed out");
             candidates = Some(ids);
         }
+        enter("live train discovery")?;
         let (open_trains, leased_trains, _abandoned) = live_trains(main_worktree)?;
         anyhow::ensure!(!expired(), "live train discovery timed out");
         let ids = candidates
             .as_deref()
             .context("open PR discovery is incomplete")?;
+        advance_discovery(&phase, &started, None, Instant::now(), log)?;
         let mut rows = check_all(ids, expired, |pr| {
+            last_pr = Some(pr);
+            phase.set("train ownership");
+            let start = Instant::now();
+            reset_gate_steps();
             let rider = ownership_rider_refusal(main_worktree, pr, true, forge.as_ref())
                 .map(|own| own.or_else(|| train_rider_refusal(pr, &open_trains, &leased_trains)))
                 .map_err(|e| format!("its train ownership could not be read ({e:#})"));
+            // trace:BUG-2813 | ai:codex
+            let ownership_finished = Instant::now();
+            let rider_finished = (!matches!(rider, Ok(None))).then_some(ownership_finished);
             let mut checks = LiveChecks {
                 project_root,
                 main_worktree,
@@ -487,31 +573,68 @@ fn collect_before_deadline(
                 released_member: None,
             };
             let row = check_one(&mut checks, &base, pr, rider);
+            let (gate, timed_out) = finish_check_gate(rider_finished.unwrap_or_else(Instant::now));
+            log("train ownership", ownership_finished - start);
+            if let Some(gate) = gate {
+                phase.set(gate_token(gate));
+            }
+            if timings {
+                for (gate, elapsed) in gate_step_times() {
+                    log(&format!("#{pr} {}", gate_token(gate)), elapsed);
+                }
+            }
             if let Some(probe) = checks.actor_probe {
                 probes.insert(pr, probe);
             }
-            row
+            (row, timed_out)
         });
         // The report stacks; the next-actor probe judges each PR alone.
         // trace:TASK-3964 | ai:claude
-        if !observe_actors {
+        if !observe_actors && !expired() {
+            stack_started = true;
+            let start = Instant::now();
             stack_report(main_worktree, base, &mut rows, load_human_gates_at);
+            log("git stack build", start.elapsed());
         }
         Ok(rows)
     })();
-    let rows = match result {
-        Err(error) if expired() => {
+    let finished = Instant::now();
+    let discovery_expired = result.is_err() && expired_at(finished);
+    if result.is_err() {
+        advance_discovery(&phase, &started, None, finished, log)?;
+    }
+    for (name, elapsed) in records.into_inner() {
+        eprintln!("train check: {name} {}ms", elapsed.as_millis());
+    }
+    let mut rows = match result {
+        Err(error) if discovery_expired => {
             let ids = candidates.with_context(|| {
-                format!("train check timed out before open PR discovery completed: {error:#}")
+                format!("train check timed out during {}: {error:#}", phase.get())
             })?;
             anyhow::ensure!(
                 !ids.is_empty(),
-                "train check discovery timed out: {error:#}"
+                "train check timed out during {}: {error:#}",
+                phase.get()
             );
-            check_all(&ids, || true, not_checked)
+            check_all(&ids, || true, |pr| (not_checked(pr), true))
         }
         other => other?,
     };
+    for row in &mut rows {
+        if !observe_actors && !stack_started && row.eligible {
+            let why = "not stacked: budget exhausted before git stack build".into();
+            *row = stacked_row(row.pr, why, Evidence::NotChecked);
+        } else if row.evidence == Evidence::NotChecked {
+            if row.gate.is_none() && !discovery_expired && last_pr != Some(row.pr) {
+                row.reason = Some("not checked: budget exhausted before this PR".into());
+                continue;
+            }
+            let step = row.gate.map_or(phase.get(), |_| "git stack build");
+            if let Some(reason) = &mut row.reason {
+                reason.push_str(&format!(" during {step}"));
+            }
+        }
+    }
     Ok((base, rows, probes))
 }
 
