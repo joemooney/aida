@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-22T21:25:08.663864382Z
-modified_at: 2026-12-02T17:04:53.070401330Z
+modified_at: 2026-12-05T10:16:33.901516250Z
 req_type: Task
 tags:
 - containment
@@ -495,6 +495,25 @@ comments:
   modified_at: 2026-12-02T17:04:53.070401330Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a245b5-9010-7762-83f3-40c0346fc8fd
+  author: joe
+  content: |+
+    Deferred from closed PR #5108 (branch `task-3838-symlink-parent`, head preserved on origin), closed 2026-12-05 per advisor ruling. Its blocking review findings are recorded here for a future re-slice. A re-slice needs a sketch first; findings are not new tasks.
+
+    1. TASK-b6b1278890774ef993d2ebc327862470-1220.AC2 / PR claim D1. aida-testkit/src/test_env/bwrap_scratch_tests.rs:72 calls tempdir_in(CARGO_MANIFEST_DIR). A read-only source checkout with a writable build target and scratch location fails at this unwrap before either refusal assertion. The PR explicitly claims the test no longer needs writable sources. Use writable temporary storage independent of the checkout and keep the direct target-empty and alias assertions.
+
+    2. TASK-b6b1278890774ef993d2ebc327862470-1220.AC1/AC2. aida-testkit/src/test_env.rs:144-155,168-171,199-214. A dangling symlink is treated as an ordinary missing component. If CARGO_TARGET_DIR is <root>/alias, a symlink pointing to an absent <root>/real, and <root>/real is the only fallback, the target resolves to <root>/alias and the fallback to <root>/real. The prefix check misses, mkdir makes the alias live, and the fixture is allocated in the configured target even with CI=true. Resolve the dangling link or refuse ambiguous target paths before any write. Add a regression for a link whose destination is missing. The current alias regression points at an existing directory and appends a missing child.
+
+    3. TASK-b6b1278890774ef993d2ebc327862470-1220.AC1/AC2. aida-testkit/src/test_env.rs:44-60,134-146. The workspace-only join for relative CARGO_TARGET_DIR assumes Cargo was invoked at the workspace root. Cargo can be invoked from a third directory with --manifest-path and CARGO_TARGET_DIR=cache, in which case an AIDA_TEST_SCRATCH inside that invocation directory's cache passes the allocator's target comparison. This previously identified case remains open and the regression only exercises the workspace invocation. Preserve the resolved build target across the invocation boundary or refuse when it cannot be established. Cover an external invocation and the public helper's selection.
+
+    4. TASK-b6b1278890774ef993d2ebc327862470-1220.AC3. aida-testkit/src/test_env.rs:97-123 recursively opens every directory in the shared target tree and turns an unrelated EACCES into a teardown panic. When an external build cache is active and the other parents are unusable, fixtures can use the legacy workspace target. A parallel BUG-2383 overlay fixture in that tree can have a mode-000 work directory until its own Drop cleans it at aida-cli-lib/src/tests/bug_2383_seat_target_overlay_tests.rs:1033-1040. The first fixture can fail even after cleaning up successfully and without leaving any directory of its own. Coordinate the scan with live sibling fixture lifetimes or avoid traversing subtrees demonstrably owned by a different live fixture. Keep recursive detection of this fixture's own leftovers and add parallel or unreadable-sibling coverage.
+
+    5. TASK-b6b1278890774ef993d2ebc327862470-1220.AC1. aida-testkit/src/test_env.rs:42-60,174-195 allows the legacy fallback under /tmp once the preferred parents are exhausted. The BUG-2383 caller supplies no override at aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:735. In a checkout under a disk-backed /tmp with a separate Cargo cache, the workspace target fallback can be accepted even with CI=true. The nested sandbox masks /tmp before rebinding the test seat and target, leaving their sibling mock Cargo home hidden. The test -f control at aida-cli-lib/src/tests/bug_2383_lane_job_tests.rs:795 then exits 3 before the denial assertion. Keep BUG-2383's fixture outside the masked /tmp or restore the required read-only fixture path in its harness, preserving the documented BUG-2169 fallback. Exercise the positive visibility control with preferred parents unavailable.
+
+  created_at: 2026-12-05T10:16:33.901516250Z
+  modified_at: 2026-12-05T10:16:33.901516250Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2052c-0908-7240-9211-47e82adf9e5e
   author: joe
