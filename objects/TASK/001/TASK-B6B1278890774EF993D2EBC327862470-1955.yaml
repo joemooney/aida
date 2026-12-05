@@ -9,12 +9,12 @@ description: |
   - AC1: ONE shared person-address normaliser is used by every mailbox reader and classifier: mailbox_logical.rs (address length bounds consistent with lane_result.rs and mailbox_resolver.rs), status_awaiting.rs (awaiting and whoami counts include the person:<user> key), mailbox_cmd.rs (stranded or unknown recipient classification), shift.rs (unread-mail escalation), and mailbox archive --read-only --older-than (inbox_identities includes the authorised person key).
   - AC2: a regression sends a person-addressed alert to an unseated operator and checks every surface above sees it consistently.
   - Deferred from the #4954 rounds, included here: lane-result receipt robustness (non-UTF-8 brief paths, aborting the doctor scan on a malformed/oversized receipt, the cutoff applied after enumeration, labelling legacy no-work receipts) and the unbounded terminal-quote log scan (16 MiB per event, full-log capture).
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T15:47:17.855992125Z
-modified_at: 2026-12-05T03:43:26.402979768Z
+modified_at: 2026-12-05T13:45:10.101871728Z
 req_type: Task
 relationships:
 - rel_type: References
@@ -335,6 +335,11 @@ comments:
   created_at: 2026-12-05T03:43:26.402976125Z
   modified_at: 2026-12-05T03:43:26.402976125Z
   session_id: 01a2443036f1
+- id: 01a24673-96d5-7da3-a5b0-ee66385c15f7
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Advisor stop rule for PR #5053. With the signed bare routing resolution and only the stored-form expectation adjusted, #4954 task_3978_unseated_enrolled_operator_sees_unread_alert fails at lane_result.rs:732: person:advisor resolves to roster key Advisor while the unseated reader has aDviSor and direct matching is verbatim. Preserving the original behavior needs a reader-identity policy decision, including isolation when a bare username and role share a key. The same run also failed the mandate expiry retry test at line 445 (zero messages, expected two). The TASK-4015 mailbox regression passed.. Triage reason: PR-5053 at 41de0ef7e4bbf3265dce429525e30242a32415a2 conflicts with the protected base; resolve the conflict before review'
+  created_at: 2026-12-05T13:45:10.101866128Z
+  modified_at: 2026-12-05T13:45:10.101866128Z
 history:
 - id: 01a2324b-241e-7422-933e-7809b4132bc8
   author: joe
@@ -447,6 +452,13 @@ history:
   timestamp: 2026-12-05T03:42:22.451040556Z
   session_id: 01a2443036f1
   changes: []
+- id: 01a24673-96d5-7da3-a5b0-ee543861675e
+  author: joe
+  timestamp: 2026-12-05T13:45:10.101852559Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
@@ -457,8 +469,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'Advisor stop rule for PR #5053. With the signed bare routing resolution and only the stored-form expectation adjusted, #4954 task_3978_unseated_enrolled_operator_sees_unread_alert fails at lane_result.rs:732: person:advisor resolves to roster key Advisor while the unseated reader has aDviSor and direct matching is verbatim. Preserving the original behavior needs a reader-identity policy decision, including isolation when a bare username and role share a key. The same run also failed the mandate expiry retry test at line 445 (zero messages, expected two). The TASK-4015 mailbox regression passed.'
-  raised_by: implementer
-  raised_at: 2026-12-01T21:31:16.914346686Z
