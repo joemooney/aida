@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: Holder diagnostics work across PID namespaces (a lock holder inside a lane sandbox/bwrap is named correctly from the host and vice versa), or explicitly say "holder in another PID namespace: <ns id>".
   - AC2: When the holder's /proc/<pid>/cmdline can't be read, fall back to the comm/exe name, or "holder unavailable" with the PID. Tests for both.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-05T06:48:38.592146496Z
+modified_at: 2026-12-05T07:04:44.295411076Z
 req_type: Task
 tags:
 - diagnostics
@@ -107,6 +107,12 @@ comments:
   modified_at: 2026-12-05T06:48:38.592146496Z
   session_id: 01a244ee8f86
   harness_version: codex-cli 0.167.0
+- id: 01a24504-fc07-7e32-bd3c-2211bc7dd64c
+  author: aida-publication-done
+  content: Implementer push a23409e7d2f9 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-05T07:04:44.295410457Z
+  modified_at: 2026-12-05T07:04:44.295410457Z
+  session_id: 01a244ee8f86
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
   author: joe
@@ -183,6 +189,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24504-fc07-7e32-bd3c-220fc937f6da
+  author: aida-publication-done
+  timestamp: 2026-12-05T07:04:44.295408540Z
+  session_id: 01a244ee8f86
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: e5e3711c9f9fdd4617a00cefb897e8b493269c47
