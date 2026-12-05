@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: eb8113b2e394ca4d2f46673105c3e95d584be6a3
 
   aida-cli-lib/src/pr_train_check.rs:662 — An unreadable config makes every previously eligible row fail before even attempting the ordinary stack. The live train disables only the optional keyed ledger merge on the same error (aida-cli-lib/src/pr_train_regen.rs:145), and add_car_with_ledger tries the ordinary car first (aida-cli-lib/src/pr_train.rs:490). As a result --check now gives false negatives even for clean, non-mandate PRs requiring no ledger merge. Preserve ordinary stacking and report evidence=unknown when unreadable policy prevents deciding an otherwise applicable ledger fallback. The current two-row fixture can assert the first ordinary car stays eligible and the second row that needs the fallback is unknown.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T08:28:44.323846663Z
-modified_at: 2026-12-05T08:28:34.704095227Z
+modified_at: 2026-12-05T12:27:49.976957792Z
 req_type: Task
 tags:
 - carried-from:TASK-3871
@@ -69,6 +69,11 @@ comments:
   created_at: 2026-12-05T08:28:34.704090066Z
   modified_at: 2026-12-05T08:28:34.704090066Z
   session_id: 01a2452dc3b4
+- id: 01a2462c-c814-7703-b235-d7cee71cd8be
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-4223 was In Progress when merge 642a57c8c6ee73eca5bd79b54cdce918b9cd1290 completed it; verify that no active round remains.'
+  created_at: 2026-12-05T12:27:49.652745721Z
+  modified_at: 2026-12-05T12:27:49.652745721Z
 history:
 - id: 01a23f30-71b1-7553-895b-5c4f3dfd6c4c
   author: joe
@@ -90,6 +95,19 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2462c-c814-7703-b235-d7de14087ea6
+  author: aida-auto-bump
+  timestamp: 2026-12-05T12:27:49.652757836Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a2462c-c958-7d02-8672-bad85acdb7f6
+  timestamp: 2026-12-05T12:27:49.976954813Z
+  agent: aida
+  commit_sha: 642a57c8c6ee73eca5bd79b54cdce918b9cd1290
+  summary: Completed via merge 642a57c8
 execution_mode: drive
 filed_at:
   code_sha: eb8113b2e394ca4d2f46673105c3e95d584be6a3
@@ -100,3 +118,7 @@ filed_at:
   vendor: claude
   session: 01a235dbe23d
   harness_version: 2.1.331 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-05T12:27:49.652752816Z
+  completion_sha: 642a57c8c6ee73eca5bd79b54cdce918b9cd1290
