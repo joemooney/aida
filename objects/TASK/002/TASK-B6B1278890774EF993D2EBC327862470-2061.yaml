@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-02T03:51:40.636754859Z
+modified_at: 2026-12-05T10:30:11.554657879Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -165,6 +165,13 @@ comments:
   created_at: 2026-12-02T03:51:40.636751457Z
   modified_at: 2026-12-02T03:51:40.636751457Z
   session_id: 01a234d91517
+- id: 01a245c1-14a3-7a33-9ffc-5a42b0e2adca
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 10:30Z), #5072 round 3 (final). Keep the branch; merge main in. AC1: session end during post-ship cleanup must not refuse on one slow sandboxed read. The cleanup path''s probe_counting_origin call gets the same loaded-host budget and single retry as the main seat probe, not the 10s cleanup budget. Test: a slow first read followed by a successful retry ends the session cleanly, and a read that fails twice still refuses with the probe named. ≤120 lines beyond the merge. Independent review happens AFTER publish, by the advisor; never inside the seat. Gates: targeted tests for the touched module, cargo fmt check, make check-ci-fast. Untested = FAIL.'
+  created_at: 2026-12-05T10:30:11.363604397Z
+  modified_at: 2026-12-05T10:30:11.363604397Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
