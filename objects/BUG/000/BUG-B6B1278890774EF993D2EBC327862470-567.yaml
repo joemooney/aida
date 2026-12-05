@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T14:49:40.581541630Z
-modified_at: 2026-12-02T16:11:48.815919573Z
+modified_at: 2026-12-05T01:47:53.381370564Z
 req_type: Bug
 tags:
 - strict
@@ -658,6 +658,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a243e3-c563-7752-943c-bad5f627a86d
+  author: joe
+  timestamp: 2026-12-05T01:48:50.403539116Z
+  session_id: 01a243df9cda
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 3d5ec663795cf86a809e3e5405fd9acd1df3c1f1
@@ -670,7 +675,7 @@ filed_at:
   harness_version: 2.1.333 (Claude Code)
 attention_reason:
   category: design-fork
-  detail: 'Joe triage per r4. The uncommitted draft exceeds the 120-line limit. AC1 also still needs a decision on the merge transport: gh pr merge can return a nonzero exit with only human-readable stderr and exposes no JSON output flag. In that case machine evidence alone cannot distinguish a malformed API reply from a definitive refusal. Nested member/advisor adapters also still need typed propagation.'
-  lean: Keep the exact-head pin and reconciliation, and authorize a structured merge API response or an explicit policy for ambiguous gh pr merge failures.
+  detail: 'Round 6, finding 2 (AC1/AC2) and the binding all-call r4 requirement: I dispute that the existing gh CLI boundary supplies the typed evidence this fix assumes. Installed gh 2.105.0 pr view and pr merge expose generic failure status and stderr for internal response decode errors, and pr merge has no structured result option. The same observable exit with no HTTP code or JSON body can represent a truncated response or a settled merge refusal. A post-merge read can prove landing or non-landing but cannot recover that failure class. Under the no-prose rule I cannot implement the required distinction on that transport. Findings 1, 3 and 4 are confirmed. The prior r4 draft also exceeded 120 changed lines and left nested member gates unclassified. Escalating to Joe per the ruling.'
+  lean: Authorize a scoped structured GitHub transport for final proof and pinned rebase merge, with a revised line budget and regression coverage for the nested member gates.
   raised_by: implementer
-  raised_at: 2026-12-01T23:03:11.229449680Z
+  raised_at: 2026-12-05T01:47:53.381370564Z
