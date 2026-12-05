@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-05T23:22:48.306578762Z
+modified_at: 2026-12-05T23:24:27.202037752Z
 req_type: Bug
 comments:
 - id: 01a24867-9fa8-7f73-b670-6ca0c0c0acac
@@ -48,6 +48,32 @@ comments:
   content: Commit 9d7c3f7209 references this requirement
   created_at: 2026-12-05T23:22:48.306578762Z
   modified_at: 2026-12-05T23:22:48.306578762Z
+  session_id: 01a2485e8f6b
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24885-f0c2-7853-a2be-fb9d98d97c58
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 9d7c3f7209 (diff origin/main...HEAD: 3 files, ~225 lines incl. tests)
+
+    **Acceptance evidence**
+    - AC1 [behavioral-test]: `git_ops::locked_remote::tests::bug_2824_hung_remote_under_store_lock_times_out_and_releases`: a remote whose upload-pack blocks (`sleep 30; git-upload-pack`) is fetched through `remote_git` while the thread holds the store write lock; the call fails at the deadline (test override 1s, production 60s), the process group is terminated, and another thread then acquires the lock. Wiring: `aida-core/src/git_ops.rs` `remote_git_with_env` routes to `run_git_result_with_deadline` whenever `any_store_write_lock_held()`. This covers the post-verdict fetches that run under an outer lock (review publication retry, `pull_rebase_store_retry`, `maybe_sync_pull`, `probe_remote_branch`). Pushes already refuse under the lock (`push_exact_outcome`).
+    - AC2 [behavioral-test]: `db::store_lock::bug_2740_reused_pid_and_holder_change` now asserts `holder pid=<pid> starttime=<t>; operation=aida add` when the /proc/locks holder matches the sidecar pid and identity. A refused sidecar (symlink) or a reused pid still reports `operation unknown`.
+
+    **Probe findings**
+    - Cross-reference: the operation is shown only when pid and full process identity both match the observed holder. A stale sidecar cannot mislabel.
+    - Multiplicity: with N observed holders, only the matching one gets a label.
+    - Fail-open: a timeout returns Err, so the transaction aborts rather than continuing. SIGTERM goes first so git removes its `.lock` files, then SIGKILL after 2s.
+    - Ratchets hit and fixed: portability (unix-gated fixtures), git auto-maintenance (`-c maintenance.auto=false` in the fixture), ExecContext (no new env read; fixed 60s), store-writer inventory (no `create_dir_all` in the fixture).
+
+    **Residual risks / not done**
+    - The publication retry in `aida-cli-lib/src/gate/review_publication.rs` still fetches inside its own lock; it is now bounded, not released (gate/ was out of scope). Follow-up: fetch before taking the lock there.
+    - Remote git spawned without going through `remote_git` (a direct `host_remote_git_command` caller) is not covered.
+    - A legitimate fetch under the lock that takes more than 60s now fails, and the command must be retried.
+    - Lock-held git children run in their own process group, so Ctrl-C does not reach them; the deadline still stops them.
+    - I found no code that takes the lock after the completion banner; the observed hold fits a hung lock-held fetch. No process-exit watchdog was added.
+  created_at: 2026-12-05T23:24:27.202037752Z
+  modified_at: 2026-12-05T23:24:27.202037752Z
   session_id: 01a2485e8f6b
   harness_version: 2.1.337 (Claude Code)
 history:
