@@ -15089,11 +15089,9 @@ Commands:
                  lease, and delete the branch, in one pass, so a headless agent that exited when its
                  work landed doesn't leave a stranded worktree behind for someone to clean up by
                  hand
-  hygiene        One unattended cleanup pass: reap finished sessions (spec finished, branch merged,
-                 process exited), prune dead agent-registry rows, and delete worktree build caches
-                 idle for at least `--idle-hours`. Every safety rail of `session reap`, `agent gc`
-                 and `worktree reclaim` stays on: uncommitted work, live leases, open PRs, protected
-                 checkouts and processes in another pid namespace are never touched
+  hygiene        One unattended cleanup pass. Reap eligible worktrees and clones per `session reap
+                 --help`, keep protected-checkout leases, prune dead agent registry rows, and
+                 reclaim worktree build caches idle for at least `--idle-hours`
   help           Print this message or the help of the given subcommand(s)
 
 Options:
@@ -16224,9 +16222,13 @@ Reap sessions that have genuinely FINISHED — remove the worktree, release the 
 branch, in one pass, so a headless agent that exited when its work landed doesn't leave a stranded
 worktree behind for someone to clean up by hand.
 
-A session is reaped only when ALL of these hold: its spec is Done or Completed, its branch is merged
-(an ancestor of the default branch, or a merged PR for the squash case, with zero unique unmerged
-commits), and its process has EXITED. Everything else is reported and left exactly as it is.
+The session process must have exited. Implementer worktrees also need a Done or Completed spec and
+evidence the branch landed. Private seat clones need a Done or Completed spec, a merged PR on their
+branch, and commit coverage. An open PR can coexist with qualifying evidence from a historical
+merge. A closed-unmerged PR at the clone's exact tip or unverified PR history keeps the clone.
+
+An attested reviewer worktree can qualify on a merged or closed PR, including one closed without
+merging, if the recorded review head or origin covers its branch.
 
 Reads substrate state only — spec status, branch-merged-ness, process liveness. It never inspects
 terminal output to guess whether an agent is finished, and it NEVER closes a running agent: a
@@ -16274,10 +16276,9 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 ===== aida session hygiene
-One unattended cleanup pass: reap finished sessions (spec finished, branch merged, process exited),
-prune dead agent-registry rows, and delete worktree build caches idle for at least `--idle-hours`.
-Every safety rail of `session reap`, `agent gc` and `worktree reclaim` stays on: uncommitted work,
-live leases, open PRs, protected checkouts and processes in another pid namespace are never touched.
+One unattended cleanup pass. Reap eligible worktrees and clones per `session reap --help`, keep
+protected-checkout leases, prune dead agent registry rows, and reclaim worktree build caches idle
+for at least `--idle-hours`.
 
 Exits 0 unless it kept something someone must act on: salvageable work idle past the threshold, a
 reap refused because mail retention is not activated, or a step that failed. Then it exits non-zero
@@ -49733,7 +49734,7 @@ Working on aida itself
       "session",
       "hygiene"
     ],
-    "about": "One unattended cleanup pass: reap finished sessions (spec finished, branch merged, process exited), prune dead agent-registry rows, and delete worktree build caches idle for at least `--idle-hours`. Every safety rail of `session reap`, `agent gc` and `worktree reclaim` stays on: uncommitted work, live leases, open PRs, protected checkouts and processes in another pid namespace are never touched",
+    "about": "One unattended cleanup pass. Reap eligible worktrees and clones per `session reap --help`, keep protected-checkout leases, prune dead agent registry rows, and reclaim worktree build caches idle for at least `--idle-hours`",
     "flags": [
       {
         "name": "canonical-ids",
