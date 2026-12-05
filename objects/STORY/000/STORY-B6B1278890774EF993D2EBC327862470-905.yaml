@@ -7,11 +7,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T23:30:34.701207614Z
-modified_at: 2026-12-05T23:30:34.701207614Z
+modified_at: 2026-12-05T23:38:51.940608639Z
 req_type: Story
 tags:
 - spec-hygiene
 - user-facing
+comments:
+- id: 01a24893-946f-7bc0-9b51-79e1e76823c1
+  author: joe
+  content: 'Evidence 2026-12-05 16:35: priority has only high/medium/low (`aida edit --priority critical` is refused), so Joe''s user-facing blocker (BUG-2838, STORY-HOME-904) can only tie with every other ''high'' spec. The hierarchy needs a rank above high (or a tag-derived sort key) so user-facing blockers sort first.'
+  created_at: 2026-12-05T23:38:51.940608639Z
+  modified_at: 2026-12-05T23:38:51.940608639Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
