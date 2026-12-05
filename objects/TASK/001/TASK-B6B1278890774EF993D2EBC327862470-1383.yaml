@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: The merge-hold gate resolves change approvals against the LIVE PR head (from the forge), not the local branch tip, so an approval at the live head releases the hold. Test.
   - AC2: Both approval key names are checked BEFORE the wrong-head fallback, so a valid approval recorded under either key releases the hold. Test.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-05T04:08:46.351904552Z
+modified_at: 2026-12-05T04:10:29.361804936Z
 req_type: Task
 tags:
 - merge-hold
@@ -170,6 +170,13 @@ comments:
   modified_at: 2026-12-05T04:08:29.733079725Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24465-7471-7402-92dc-f8b2b2018158
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. Triage reason: ci:full red on #5146 @d0d890dd877: existing gate test bug_2186 regressed'
+  created_at: 2026-12-05T04:10:29.361803100Z
+  modified_at: 2026-12-05T04:10:29.361803100Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
   author: joe
@@ -251,6 +258,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24465-7471-7402-92dc-f8a0eeaddf45
+  author: joe
+  timestamp: 2026-12-05T04:10:29.361796370Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 841efeba1bc48f093c15d9ef5f362b0b5027f738
