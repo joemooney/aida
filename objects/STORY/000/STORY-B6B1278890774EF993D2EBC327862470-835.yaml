@@ -15,9 +15,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:15:41.002272518Z
-modified_at: 2026-11-29T12:18:31.151231825Z
+modified_at: 2026-12-05T11:29:24.811914085Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:48c549af
+- deferred-comment:finding-hash:cc8ca5af
 - landing
 - mandate
 - process-policy
@@ -276,6 +278,32 @@ comments:
   created_at: 2026-11-28T08:42:35.824092052Z
   modified_at: 2026-11-28T08:42:35.824092052Z
   session_id: 01a2213a2b37
+- id: 01a245f6-a77e-7160-8ca1-fefaf9c3c9ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cc8ca5af
+
+    from-review:STORY-3181
+    Reviewed sha: ab5ccc0bde253ce489cd6e0d7c3e9a3e4d0ff6ec
+
+    The PR body describes an immediate pre-merge recheck as implemented. The landed wiring reads each member's mandate inside collect (lines 380–424), then continues through source evidence, later cars, a base fetch, and VerifiedTrainMerge::enforce's corpus, forge head, and final authority checks (lines 55–146). A stop or renewal after the last mandate read can therefore escape this refresh once S4 opens the lane. The current tree still refuses activation. Correct the PR description to match the exact-head self-review's S4 deferral, and carry the final near-transport mandate recheck and post-release refusal/re-arm test into S4. Pinned main d0f141de also refuses automatic activation.
+  created_at: 2026-12-05T11:28:42.366594023Z
+  modified_at: 2026-12-05T11:28:42.366594023Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245f7-4d4b-7ca0-a2a9-43c66eb92d1a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:48c549af
+
+    from-review:STORY-3181
+    Reviewed sha: ab5ccc0bde253ce489cd6e0d7c3e9a3e4d0ff6ec
+
+    advisor_train_eligible (landed tree lines 5723–5730) resolves the main worktree and reads/parses the default-branch config on every automatic candidate, including ordinary unheld candidates and the deliberately inert knob-on/off cases. The pinned main d0f141de proceeds directly to train::eligible on that path. On the pinned base, the new call entails git worktree list and multiple trusted-config Git reads per candidate in pre-scan and the pass. Evaluate the lane policy lazily for held candidates, or reuse the already resolved main-worktree/policy inputs where freshness permits.
+  created_at: 2026-12-05T11:29:24.811902105Z
+  modified_at: 2026-12-05T11:29:24.811902105Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21873-34ec-7e40-815b-1570489bba5e
   author: joe
