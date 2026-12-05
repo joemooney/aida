@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T04:31:20.159152225Z
-modified_at: 2026-12-05T15:49:21.168993967Z
+modified_at: 2026-12-05T15:52:20.682039343Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:804471fe
@@ -114,6 +114,13 @@ comments:
   created_at: 2026-12-05T15:49:21.926293880Z
   modified_at: 2026-12-05T15:49:21.926293880Z
   session_id: 01a246df2a27
+- id: 01a246e8-04da-72f3-bc10-6ecf5599d66c
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 15:55Z), #5181 round 2, ≤100 lines, reproduce-first as before. (AC1) The same waiting PR must not be skipped when its derived hint is absent but a write-ahead binding survives: treat the surviving binding as the live wait. (AC2) Recovery must not revive a closure whose exact source was the phase-3 duplicate visible under degraded discovery: the terminal closure stays closed. Write a failing regression for EACH shape first, then fix it in queue_cmd/work.rs, failing closed. The gate/ledger/checked.rs exposure stays as is; don''t widen it. Out of scope (P2 follow-up, a comment on BUG-2646, not this PR): the phase-3 RequestChanges precedence regression. Gates: bug_2646 tests, cargo fmt check, make check-ci-fast. Untested = FAIL. Floor scope: the re-review is a different vendor (Claude) after publish.'
+  created_at: 2026-12-05T15:52:20.442957048Z
+  modified_at: 2026-12-05T15:52:20.442957048Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e7c6-40ba-7180-99c5-2c906894848b
   author: joe
