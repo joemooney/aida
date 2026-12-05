@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-05T11:00:46.602277348Z
+modified_at: 2026-12-05T11:01:49.806744185Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -348,6 +348,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3724 (completing), round 1 — the train acceptance criteria pass on source and recorded implementer test evidence. Request changes for one ADR-76 test gap on the new carry-over refusal variant.. Triage reason: #5032 test-only round'
   created_at: 2026-12-05T11:00:46.602275421Z
   modified_at: 2026-12-05T11:00:46.602275421Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a245dd-eab5-77e1-9b8b-c6fe31b478bb
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3724):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d34ce3362fd7
+    Recorded: 2026-12-04T13:46:16.892249968+00:00
+    Findings:
+    1. aida-cli-lib/src/gate/review_carryover.rs:202–210 — The new GitTimedOut refusal has no regression assertion at the carry-over ledger boundary. On protected base 7b04ed9fccd9520a88d5c713fefc46d48ad3374b, Git transport errors used the Git variant, whose non-persistence the existing a_content_change_drops_the_approval_and_the_ledger_says_why fixture exercises. This head splits timeouts into a new variant. Removing its exclusion from is_deterministic would let append_answer persist a transient refusal whenever the base ref is readable, and stored_answer could reuse it for that same reviewed head and base. The new timeout tests only check the returned variant and train rows, and the existing ledger fixture still supplies only the old Git variant. Extend the ledger fixture to assert that a GitTimedOut refusal creates no event for a resolvable base.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-05T11:01:41.173975028Z
+  modified_at: 2026-12-05T11:01:41.173975028Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
