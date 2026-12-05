@@ -2,15 +2,25 @@ id: 01a2478d-a8b8-7122-a212-8ba48c5f2739
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-901
 title: 'aida brief rework SPEC: generate rework/conflict/narrow-round briefs from findings and the ruling'
 description: 'Observed 2026-12-05: most rework rounds lost time to hand-written briefs. Seats wrote each brief from memory rules (never name the host, existing branch vs fresh, cap, merge-main-doesn''t-count, gates with ''a timeout is a fail'', trace and trailer style, ''review happens after publish''), and a wording slip (''separate commits'') made a finished TASK-4027 round punt. AC1: `aida brief rework SPEC [--kind rework|conflict|narrow|fresh] [--cap N] [--out PATH]` renders a brief from the spec''s ACs, the latest REVIEW FINDINGS, the latest advisor ruling or queue-item --ruling, the PR branch and base, and project knobs (cap default, gate commands, trace format), with host-neutral wording. Deferred findings are listed as explicitly out of scope. AC2: queue rework / lane launch use the generated brief when no --brief is given, and a template lives in aida-core/templates so other projects get it. A test renders each kind from a fixture spec.'
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T18:53:15.832972009Z
-modified_at: 2026-12-05T18:53:15.832972009Z
+modified_at: 2026-12-05T19:04:38.765813294Z
 req_type: Story
 tags:
 - memory-to-substrate
+history:
+- id: 01a24798-146d-7b60-8aef-58d490d11038
+  author: joe
+  timestamp: 2026-12-05T19:04:38.765804213Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
