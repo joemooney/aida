@@ -8,8 +8,33 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T15:34:50.289872866Z
-modified_at: 2026-12-06T07:53:37.661590416Z
+modified_at: 2026-12-06T08:25:38.924267101Z
 req_type: Bug
+comments:
+- id: 01a24a75-6b6c-78b2-995c-a0bdf5474d7e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d9e5b65636
+
+    Acceptance evidence
+    - AC1: [evidence: behavioral-test] review_watch::service::tests::bug2830_tick_reaps_exited_worker_without_a_handle (3 iterations, no handle, exit code recorded, waitpid proves no child remains) and deputy_shell::tests::bug2830_reap_inherited_reaps_only_our_zombie (live child untouched, wrong start time refused, second reap a no-op). Code: deputy_shell/runner.rs reap_inherited; advisor_loop_service.rs handle-less branch of tick_with_launcher.
+    - AC2, AC3: [evidence: behavioral-test] admission_owner::tests::bug2830_zombie_holder_is_dead_and_reclaimed (child kept unreaped; holders() omits it; the next manual train claims and the receipt is removed). No production change: proc_identity::observe already returned Dead(Exited) for state Z.
+
+    Probe findings
+    - Root cause of the defunct children: the deputy re-execs onto the live build (runner.rs live_reexec), which keeps the PID and its children and drops every Child handle; the tick then saw the worker as dead and replaced it without waiting on it.
+    - Authority: reaping grants nothing. Only a state-Z process whose ppid is this process and whose start time matches the recorded worker is waited on; a thread-group leader with live threads is not waitable under WNOHANG and is left.
+    - No existing test weakened or removed.
+
+    Residual risks
+    - The stuck admission receipt in the incident is not explained by zombie state; filed TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-003 (foreign PID namespace hypothesis).
+    - Only the worker recorded in service state is reaped. Zombies already present under a running deputy, and any child never recorded, stay until that deputy restarts.
+    - last_exit is now set from the reaped status in the handle-less path (it was stale before).
+    - deputy::tests::worker_fixtures is flaky under the brief's filter in this lane (3 of 3 runs, one with the new tests skipped); filed TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-004. Clean run used --skip deputy::tests::worker_fixtures: 238 passed, 0 failed. make check-ci-fast rc=0 (48 gates).
+  created_at: 2026-12-06T08:25:38.924267101Z
+  modified_at: 2026-12-06T08:25:38.924267101Z
+  session_id: 01a24a57b8b5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a246d9-b8bc-72e1-8ac2-6176ce9a48cb
   author: joe
