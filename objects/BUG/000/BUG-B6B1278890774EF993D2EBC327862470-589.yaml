@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-06T20:20:28.652537101Z
+modified_at: 2026-12-06T20:20:50.215768735Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:63046d4b
@@ -354,6 +354,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a24d04-f09a-78f0-bdba-06a3c26cda3d
+  author: joe
+  timestamp: 2026-12-06T20:21:39.098182462Z
+  session_id: 01a24cfb18f9
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
@@ -364,3 +370,20 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 3 reviewed PR-5190 at 905b7168084f8815101362d6231ed92facf35dd7. Reviewed all three files in the integration merge-base diff (32d0b649bad84b98f7875e32a572ff3a5c0bdd2e). TASK-4197's deferred-finding copy and tests already exist on the integration merge base and current main. The pinned integration tip 7b6e45b9b7a7c7ea29460608a013cb02e41a9faa is five commits ahead of the review base. Those changes leave the cited launcher, dispatch and parser paths untouched. Trusted default main was pinned at a0e19da1119b545a74317d8ebb11f0c220daa6c4. FULL CI succeeded at the reviewed SHA (run 47687855788). No local tests were run.
+
+    BUG-2832 AC1 — unverified. Source inspection confirms the wrapper's setsid branch and the normal standalone and fully headless drain isolation calls. Three direct CLI combinations can launch a live drain with the inherited PGID, as detailed below.
+
+    BUG-2832 AC2 — verified by the exact-head FULL CI gates job 146203810914. Its Python discovery log shows test_group_kill_leaves_sibling_lane_running passing. The test starts both wrapper children from one Bash parent, verifies distinct SID/PGID values, kills the first group, and checks the second is still alive. The Rust helper regression supplies complementary source evidence.
+
+    Request changes for three AC1 cases. At 864bab4e08bdc46b292d772260e252f60ba68ef5 all three already failed at the equivalent guard. Deferred follow-ups cover interactive terminal handling, the headless plan prelude's group ownership, and behavioral dispatch coverage.
+
+    Separate pre-existing dispatch-authority follow-up filed as Draft BUG-2867. The preview exemption is keyed to a raw flag before the router proves the selected path is read-only (work.rs:10287–10307 and :3854–3860). Pinned main and the reviewed head behave the same at that gate. BUG-2867 covers this existing authority issue independently of the PR's unmet process-group criterion.
+  recovery_hint: address the review findings, move BUG-2832 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T20:20:50.215768735Z
