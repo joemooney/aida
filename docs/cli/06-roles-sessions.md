@@ -997,7 +997,7 @@ opening a PR. AIDA reads the policy at the merge base with the target branch.
 
 ```toml
 [pre_pr_review]
-mode = "warn" # off by default; block currently behaves like warn
+mode = "warn" # off by default; use block to refuse handoff
 fail_on = "high" # default; accepts critical, high, medium, low
 paths = ["**/auth/**", "**/migrations/**"] # any matching path triggers
 min_changed_lines = 20 # additions plus deletions across the diff; default 0
@@ -1005,7 +1005,9 @@ min_changed_lines = 20 # additions plus deletions across the diff; default 0
 
 An empty path list disables the trigger. AIDA prints findings at or above
 `fail_on` and saves the full SARIF report under `.aida/reviews/`. Findings
-and review errors are advisory. Independent approval and merge gates still apply.
+block PR creation in `block` mode. Review errors remain advisory. Independent approval and merge gates still apply.
+Use `aida ship --skip-pre-pr-review --reason "…"` (on the host for `--from-seat`) to override.
+AIDA records the author, time, reason and head on the spec and notes the skip in the PR body.
 If Git ignores `.aida/`, allowlist the policy file and keep the archive ignored.
 
 ## Declaring acceptance scope for a Refs-only review

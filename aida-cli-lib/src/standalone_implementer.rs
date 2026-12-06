@@ -2081,6 +2081,7 @@ fn run(
                             no_pr: false,
                             dry_run: false,
                             commit_pending: None,
+                            pre_pr_skip: None,
                         },
                     )?;
                     publish_failed.set(false);

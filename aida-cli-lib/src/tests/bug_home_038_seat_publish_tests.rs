@@ -441,6 +441,7 @@ pub(crate) fn opts(
         no_pr,
         dry_run,
         commit_pending: None,
+        pre_pr_skip: None,
     }
 }
 

@@ -49,7 +49,7 @@ use std::process::Command;
 
 #[path = "review_pre_pr.rs"]
 mod pre_pr;
-pub(crate) use pre_pr::pre_pr_review;
+pub(crate) use pre_pr::{pre_pr_review, pre_pr_skip_reason, PrePrSkip};
 
 /// Long help for `aida review prepare`: what it does in one line, then the
 /// three invocations a new user needs. trace:TASK-3959 | ai:claude
@@ -307,7 +307,7 @@ fn review_prepare(
     args: &ReviewPrepareArgs,
     storage: &Storage,
     project_root: PathBuf,
-    advisory: Option<(u8, &mut dyn std::io::Write)>,
+    advisory: Option<(u8, bool, &mut dyn std::io::Write)>,
 ) -> Result<()> {
     // clap's `requires` alone lets `--from` through. trace:STORY-3120 | ai:claude
     anyhow::ensure!(
@@ -848,12 +848,16 @@ fn review_prepare(
                 dismissal_reason: why.clone(),
             })
             .collect();
-        persist_review_telemetry_and_sarif(
+        let telemetry = persist_review_telemetry_and_sarif(
             &project_root,
             &reported,
             &dismissed_rows,
             &mut telemetry_rec,
-        )?;
+        );
+        if let Err(err) = telemetry {
+            anyhow::ensure!(advisory.is_some(), err);
+            eprintln!("  warning: pre-PR review telemetry could not be saved ({err:#})");
+        }
         bundle.telemetry = Some(telemetry_rec.clone());
     } else if args.record_telemetry || args.ab_arm.is_some() {
         bundle.telemetry = Some(telemetry_rec.clone());
@@ -881,7 +885,7 @@ fn review_prepare(
         println!("{rendered}");
     }
 
-    if let Some(path) = &args.sarif {
+    let archive = if let Some(path) = &args.sarif {
         let mut report = aida_core::review_engine::findings_to_sarif_json_with_suppressed(
             &reported,
             &suppressed,
@@ -932,20 +936,37 @@ fn review_prepare(
                 serde_json::json!({ "filesNotReviewed": unreviewed.len() });
         }
         write_output(&project_root, path, &serde_json::to_string_pretty(&report)?)
-            .with_context(|| format!("write SARIF {}", path.display()))?;
-    }
-    if let Some((rank, output)) = advisory {
+            .with_context(|| format!("write SARIF {}", path.display()))
+    } else {
+        Ok(())
+    };
+    if let Some((rank, block, output)) = advisory {
+        let mut matched = false;
+        use std::fmt::Write;
+        let mut summary = String::new();
         for finding in &reported {
             if effective_severity_rank(finding) >= rank {
                 let (path, message) = (&finding.path, &finding.message);
                 let severity = finding.severity.escape_debug();
-                writeln!(output, "  pre-PR review [{severity}] {path:?}: {message:?}")?;
+                matched = true;
+                writeln!(summary, "  [{severity}] {path:?}: {message:?}")?;
             }
         }
         if let Some(path) = &args.sarif {
-            writeln!(output, "  pre-PR review SARIF: {}", path.display())?;
+            writeln!(summary, "  pre-PR review SARIF: {}", path.display())?;
+        }
+        if block && matched {
+            let refusal = pre_pr::Blocked(summary);
+            return Err(match archive {
+                Ok(()) => anyhow::Error::msg(refusal),
+                Err(err) => err.context(refusal),
+            });
+        }
+        if archive.is_ok() {
+            output.write_all(summary.as_bytes())?;
         }
     }
+    archive?;
     if let Some(html_path) = &args.html {
         let html_report = render_bundle_html(&bundle, args.sarif.is_some());
         write_output(&project_root, html_path, &html_report)

@@ -3431,7 +3431,7 @@ pub(crate) static PR: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
 /// after a successful merge.
 ///
 /// Before opening a PR, trusted base-branch `[pre_pr_review]` policy can run
-/// an advisory review (default off) and save SARIF under `.aida/reviews/`.
+/// a review (default off) and save SARIF under `.aida/reviews/`.
 #[derive(clap::Parser, Debug)]
 #[clap(name = "ship")]
 pub(crate) struct ShipArgs {
@@ -3516,6 +3516,15 @@ pub(crate) struct ShipArgs {
     // trace:BUG-2696 | ai:claude — plain `//` keeps the marker out of `--help`.
     #[clap(long)]
     pub partial_slice: bool,
+
+    /// Skip the pre-PR review and record the override on the spec.
+    // trace:TASK-4278 | ai:codex
+    #[clap(long, requires = "reason", conflicts_with = "no_pr")]
+    pub skip_pre_pr_review: bool,
+
+    /// Reason for skipping pre-PR review.
+    #[clap(long, value_name = "TEXT", requires = "skip_pre_pr_review", value_parser = crate::review_prepare::pre_pr_skip_reason)]
+    pub reason: Option<String>,
 }
 
 // trace:BUG-2493 | ai:codex
@@ -3586,9 +3595,15 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
         commit_pending: _,
         commit_body_file: _,
         partial_slice,
+        skip_pre_pr_review: _,
+        reason,
     } = &args;
     // trace:BUG-2493 | ai:codex
     let native = std::env::var("AIDA_CONTAINMENT_POSTURE").as_deref() == Ok("native");
+    anyhow::ensure!(
+        !native || reason.is_none(),
+        "use --skip-pre-pr-review on the host with aida ship --from-seat"
+    );
     let (publication_message, pending_message) = ship_messages(&args, native)?;
     // trace:BUG-HOME-038 | ai:claude
     if let Some(clone) = from_seat {
@@ -3599,6 +3614,7 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             dry_run: *dry_run,
             // trace:TASK-2712 | ai:claude
             commit_pending: pending_message,
+            pre_pr_skip: reason.clone(),
         });
     }
     // trace:TASK-2902 | ai:codex
@@ -3639,6 +3655,7 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
         keep_worktree: *keep_worktree,
         dry_run: *dry_run,
         no_trailer_check: *no_trailer_check,
+        pre_pr_skip: reason.clone(),
     });
 }
 
