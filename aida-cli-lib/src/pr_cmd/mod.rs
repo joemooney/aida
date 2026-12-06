@@ -520,7 +520,7 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
     let pr_number = match opts.pr_number {
         Some(explicit) => {
             eprintln!("  step 1: using explicit PR-{}", explicit);
-            target_change = open_change_by_number(&project_root, explicit);
+            target_change = open_change_by_number(&project_root, explicit).transpose()?;
             // BUG-574: an explicit PR-N that is already merged is "already
             // shipped" — not a failure. Detect now so the merge step is skipped.
             if !dry_run {

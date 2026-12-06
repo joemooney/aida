@@ -881,23 +881,20 @@ pub(crate) fn open_child_prs(project_root: &std::path::Path, branch: &str) -> Ve
 
 /// BUG-733: best-effort metadata lookup for an explicit ship target. `aida pr
 /// ship <N>` can be invoked from `main`; the branch deletion guard still needs
-/// PR-N's head branch, not the current checkout branch. The existing forge list
-/// call returns head/base for open changes on GitHub and GitLab; failures and
-/// already-merged changes degrade to the pre-fix current-branch behavior.
+/// PR-N's head branch. GitHub refuses if its numbered lookup fails.
 // trace:BUG-733 | ai:codex
 pub(crate) fn open_change_by_number(
     project_root: &std::path::Path,
     number: u64,
-) -> Option<crate::forge::ChangeRef> {
-    let filter = crate::forge::ChangeFilter {
-        base: None,
-        open_only: true,
-    };
-    crate::forge::forge_for(project_root)
-        .list_changes(filter)
-        .ok()?
-        .into_iter()
-        .find(|c| c.id == number)
+) -> Option<anyhow::Result<crate::forge::ChangeRef>> {
+    let forge = crate::forge::forge_for(project_root);
+    let timeout = std::time::Duration::from_secs(15);
+    if forge.kind() != crate::forge::ForgeKind::GitHub {
+        return forge.open_change_by_number(number);
+    }
+    let invalid = || anyhow::anyhow!("PR-{number} metadata unavailable or invalid");
+    crate::forge_lookup::with_forge_lookup_deadline(timeout, || forge.open_change_by_number(number))
+        .or_else(|| Some(Err(invalid())))
 }
 
 pub(crate) fn branch_in_sibling_worktree(

@@ -2710,6 +2710,16 @@ struct NativeShip {
 
 fn native_ship(pr: u64, held: bool) -> NativeShip {
     let mut f = native_fixture(true);
+    if !held {
+        // trace:TASK-3886 | ai:codex
+        // The by-number lookup resolves TASK-100's branch. Let the unheld
+        // ship reach the dispatch checkpoints without a supervised hold.
+        let mut task = plain_req("TASK-100");
+        task.execution_mode = Some(aida_core::ExecutionMode::Drain);
+        write_spec(&f.store, "TASK-100", &task);
+        git(&f.store, &["add", "-A"]);
+        git(&f.store, &["commit", "-qm", "drain-mode TASK-100"]);
+    }
     std::fs::write(
         f.root.join(".aida/config.toml"),
         "store_path = \".aida-store\"\n\n[forge]\nprovider = \"github\"\n",
@@ -2742,7 +2752,7 @@ fn native_ship(pr: u64, held: bool) -> NativeShip {
     let doc = serde_json::json!({
         "number": pr,
         "url": format!("https://github.com/fixture/project/pull/{pr}"),
-        "state": "OPEN", "isDraft": false, "mergedAt": null,
+        "state": "OPEN", "isDraft": false, "mergedAt": null, "isCrossRepository": false,
         "headRefOid": head, "headRefName": branch, "baseRefName": "main",
         "title": subject, "body": "", "labels": [],
         "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",
@@ -3312,7 +3322,7 @@ sys.exit(1)
             let doc = serde_json::json!({
                 "number": PR,
                 "url": format!("https://github.com/fixture/project/pull/{PR}"),
-                "state": "OPEN", "isDraft": false, "mergedAt": null,
+                "state": "OPEN", "isDraft": false, "mergedAt": null, "isCrossRepository": false,
                 "headRefOid": head, "headRefName": BRANCH, "baseRefName": "main",
                 "title": SUBJECT, "body": "", "labels": [],
                 "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",

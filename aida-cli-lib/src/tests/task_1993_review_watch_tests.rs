@@ -5315,7 +5315,7 @@ fn bug2703_real_worker_loops_yield_to_the_real_ship_handler() {
         serde_json::json!({
             "number": 4324,
             "url": "https://github.com/owner/repo/pull/4324",
-            "state": "OPEN", "isDraft": false, "mergedAt": null,
+            "state": "OPEN", "isDraft": false, "mergedAt": null, "isCrossRepository": false,
             "headRefOid": approved_head, "headRefName": "claude/bug-4324",
             "baseRefName": "main", "title": "fix(x): change", "body": "",
             "labels": [], "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",

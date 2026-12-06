@@ -69,6 +69,50 @@ fn explicit_plain_pr_based_on_main_does_not_count_itself_as_child() {
     assert!(should_delete_branch(false, 0, child_prs.len(), false));
 }
 
+// trace:TASK-3886.AC2 | ai:codex
+#[test]
+fn task_3886_open_change_by_number_finds_pr_past_first_page() {
+    use crate::pr_cmd::open_change_by_number;
+
+    let repo = tempfile::tempdir().unwrap();
+    let root = repo.path();
+    std::fs::create_dir(root.join(".aida")).unwrap();
+    std::fs::write(
+        root.join(".aida/config.toml"),
+        "[forge]\nprovider = \"github\"\n",
+    )
+    .unwrap();
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(
+        &gh,
+        r#"#!/bin/sh
+case "$*" in
+    "pr list "*)
+        n=1
+        while [ "$n" -le 30 ]; do
+            printf '%s\thttps://example.test/pull/%s\tbranch-%s\tmain\n' "$n" "$n" "$n"
+            n=$((n + 1))
+        done ;;
+    "pr view 31 --json number,state,url,headRefName,baseRefName,isCrossRepository")
+        printf '%s\n' '{"number":31,"state":"OPEN","url":"https://example.test/pull/31","headRefName":"task-42-work","baseRefName":"main","isCrossRepository":false}' ;;
+    "pr view 32 --json number,state,url,headRefName,baseRefName,isCrossRepository")
+        printf '%s\n' '{"number":32,"state":"CLOSED","url":"https://example.test/pull/32","headRefName":"closed","baseRefName":"main","isCrossRepository":false}' ;;
+    *) exit 1 ;;
+esac
+"#,
+    );
+    let _env = crate::test_env::EnvVarsGuard::set(&[("AIDA_TEST_GH_BINARY", gh.to_str().unwrap())]);
+
+    let change = open_change_by_number(root, 31).unwrap().unwrap();
+    assert_eq!(change.id, 31);
+    assert_eq!(change.branch, "task-42-work");
+    assert_eq!(change.base, "main");
+    assert_eq!(change.url, "https://example.test/pull/31");
+    let closed = open_change_by_number(root, 32).unwrap().unwrap();
+    assert_eq!(closed.branch, "closed");
+    assert!(open_change_by_number(root, 33).unwrap().is_err());
+}
+
 // BUG-1953: step 5 looks the lease up on `ship_branch`, so it must fall
 // back to the cwd branch only when no PR head branch resolved.
 // trace:BUG-1953 | ai:claude
