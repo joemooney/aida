@@ -8,9 +8,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T08:12:20.527934358Z
+modified_at: 2026-12-06T08:41:23.669325558Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:5a2ec8ea
 - gate
 - machinery
 - review
@@ -54,6 +55,18 @@ comments:
   created_at: 2026-12-06T08:12:20.527930429Z
   modified_at: 2026-12-06T08:12:20.527930429Z
   session_id: 01a24a493c0c
+- id: 01a24a83-d5d5-7bf2-ae18-1732ea414769
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5a2ec8ea
+
+    from-review:BUG-2846
+    Reviewed sha: 60937d1aeb0a589d21d2eb75c03016f991cd6e40
+
+    Deferred follow-up for BUG-2846. At aida-cli-lib/src/gate/review_publication.rs:969, branch_tip discards rev-parse command errors when a caller supplies no expected head. If valid unsuperseded publications name two heads and all branch-tip probes time out, select_effective returns an empty selection as though the branch were unfetched. The option-shaped caller can then fall back to a cached local verdict at gate/review_verdict.rs:1859. Preserve command deadline and I/O failures separately from a genuinely absent ref in head inference, with a two-head fixture.
+  created_at: 2026-12-06T08:41:23.669321532Z
+  modified_at: 2026-12-06T08:41:23.669321532Z
+  session_id: 01a24a7bdac8
 history:
 - id: 01a2498d-9696-7180-a7ac-20a98af32962
   author: joe
