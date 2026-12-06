@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T14:40:20.277331049Z
+modified_at: 2026-12-06T14:42:26.312758429Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -222,6 +222,14 @@ comments:
   content: PR-5237 at 0118106999e3cbeab2e41d00f33e1eabf83e8c09 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-06T14:28:12.286862340Z
   modified_at: 2026-12-06T14:28:12.286862340Z
+- id: 01a24bce-e601-7cb3-ab9b-57fd8aa13bc1
+  author: joe
+  content: |-
+    ## Round 2 line-cap variance
+    Commit 43665f1f3b9618e50ce1623cf866e92f898e8162 changed 253 lines against parent 924c29c20a3 (199 additions and 54 deletions). The preceding base sync is excluded. The round-2 ruling capped total changed lines at 200, so the fix exceeded the cap by 53 lines.
+  created_at: 2026-12-06T14:42:26.312758429Z
+  modified_at: 2026-12-06T14:42:26.312758429Z
+  session_id: 01a24bc9eafd
 history:
 - id: 01a2498d-9696-7180-a7ac-20a98af32962
   author: joe
