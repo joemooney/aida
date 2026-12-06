@@ -3585,7 +3585,10 @@ fn bug2830_reap_inherited_reaps_only_our_zombie() {
         .arg("60")
         .spawn()
         .unwrap();
-    assert_eq!(runner::reap_inherited(live.id(), ticks(live.id()).1), None);
+    assert_eq!(
+        runner::reap_inherited(live.id(), ticks(live.id()).1),
+        runner::Reap::NotOurs
+    );
     assert!(
         live.try_wait().unwrap().is_none(),
         "a live child is untouched"
@@ -3603,9 +3606,10 @@ fn bug2830_reap_inherited_reaps_only_our_zombie() {
             std::thread::sleep(Duration::from_millis(10));
         }
         let start = ticks(pid).1;
-        assert_eq!(runner::reap_inherited(pid, start + 1), None, "recycled PID");
-        assert_eq!(runner::reap_inherited(pid, start), Some(Some(7)));
-        assert_eq!(runner::reap_inherited(pid, start), None, "already reaped");
+        use runner::Reap;
+        assert_eq!(runner::reap_inherited(pid, start + 1), Reap::NotOurs);
+        assert_eq!(runner::reap_inherited(pid, start), Reap::Reaped(Some(7)));
+        assert_eq!(runner::reap_inherited(pid, start), Reap::NotOurs);
         let mut status = 0;
         let gone = unsafe { libc::waitpid(pid as libc::pid_t, &mut status, libc::WNOHANG) };
         assert_eq!(gone, -1, "no defunct child remains");

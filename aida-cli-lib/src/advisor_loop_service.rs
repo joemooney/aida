@@ -1121,6 +1121,21 @@ fn tick_with_launcher(
     child: &mut Option<Child>,
     launch: impl FnOnce(&Path, &SeatGrant, Option<&SeatGrant>) -> Result<(SeatGrant, Command)>,
 ) -> Result<Option<u32>> {
+    let reap = crate::deputy_shell::runner::reap_inherited;
+    tick_with(root, deputy, host_valid, child, launch, reap)
+}
+
+/// [`tick_with_launcher`] over an injected reaper for a worker this process
+/// holds no handle for (given its PID and start ticks).
+// trace:BUG-2830 | ai:claude
+fn tick_with(
+    root: &Path,
+    deputy: &str,
+    host_valid: bool,
+    child: &mut Option<Child>,
+    launch: impl FnOnce(&Path, &SeatGrant, Option<&SeatGrant>) -> Result<(SeatGrant, Command)>,
+    reap: impl FnOnce(u32, u64) -> crate::deputy_shell::runner::Reap,
+) -> Result<Option<u32>> {
     let Some(dir) = directory(root, false)? else {
         return Ok(None);
     };
@@ -1152,13 +1167,23 @@ fn tick_with_launcher(
         // A deputy re-exec keeps this PID and its children but drops every
         // handle: reap the recorded worker here, or it stays defunct for the
         // deputy's lifetime. trace:BUG-2830 | ai:claude
-        if let Some(code) = state.worker.as_ref().filter(|_| dead).and_then(|worker| {
-            let ticks = worker.start.strip_prefix("linux-starttime:")?.parse().ok()?;
-            crate::deputy_shell::runner::reap_inherited(worker.pid, ticks)
-        }) {
-            state.last_exit = code;
+        use crate::deputy_shell::runner::Reap;
+        let ticks = |worker: &Identity| -> Option<u64> {
+            worker.start.strip_prefix("linux-starttime:")?.parse().ok()
+        };
+        match state.worker.as_ref().filter(|_| dead) {
+            Some(worker) => match ticks(worker).map(|ticks| reap(worker.pid, ticks)) {
+                Some(Reap::Reaped(code)) => {
+                    state.last_exit = code;
+                    true
+                }
+                // Not collected: keep the recorded identity (and its grant)
+                // so the next tick retries, rather than leaving it defunct.
+                Some(Reap::Pending) => false,
+                Some(Reap::NotOurs) | None => true,
+            },
+            None => dead,
         }
-        dead
     };
     // A live worker on a superseded image loses the heartbeat, so it yields
     // at its next idle check or admission boundary (an active train or review
