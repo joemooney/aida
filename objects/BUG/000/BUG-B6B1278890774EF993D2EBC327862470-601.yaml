@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T23:23:06.425645054Z
+modified_at: 2026-12-06T23:25:12.553199338Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -271,6 +271,18 @@ comments:
     F1 and F7 are already corrected in the PR title and text. F4 and F6 are follow-ups on this spec. The independent review, limited to these points, happens after publish.
   created_at: 2026-12-06T23:23:06.425645054Z
   modified_at: 2026-12-06T23:23:06.425645054Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dac-fcfe-7e42-a0fe-8c89a56faece
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 16:25 MST): PR #5294 (part A) at a89f24204f1 gets its ONE fix round. Codex lane, at most 150 changed lines, trailer (Refs BUG-2844), only these points:
+    1. F2, DATA LOSS: a malformed USER or USERNAME (with a slash, or not valid UTF-8) must not fall back to the shared default folder. The no-path destroy, reset and forced create refuse and delete nothing. An explicit --path keeps working as on main. Test all three commands through the real default-path lookup.
+    2. F3: tests with a readable but wrong marker, a copied marker and a moved .git folder. All three commands leave the folder alone.
+    3. F5: test the protected-root check with a valid marker, for the project, the home folder and a parent of either, including through a symlink, plus one allowed case.
+    F1 and F7 are already corrected in the PR title and text. F4 and F6 are follow-ups on this spec. The independent review, limited to these points, happens after publish.
+  created_at: 2026-12-06T23:25:12.318094267Z
+  modified_at: 2026-12-06T23:25:12.318094267Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
