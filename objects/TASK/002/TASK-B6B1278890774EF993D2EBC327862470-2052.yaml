@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
 
   Deferred follow-up — the writer inventory drops the sidecar write routes from CLI mailbox send, CLI statusline, and MCP send_message even though these entry points still write sidecars through mailbox.rs:1224 and :1274. The scheduler operation also needs its new publication edge represented. Preserve the real reachable sidecar sinks in scripts/store-writers.toml with a traceable publisher seam.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:50:07.402138069Z
-modified_at: 2026-12-06T02:40:33.171997153Z
+modified_at: 2026-12-06T02:41:35.035346914Z
 req_type: Task
 tags:
 - carried-from:TASK-4017
@@ -49,6 +49,21 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2493a-1adc-7aa1-a2e2-1825991bb0ce
+  author: dirtlab
+  timestamp: 2026-12-06T02:41:14.460421522Z
+  session_id: 01a249391818
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a2493a-6baa-7dc2-b9a5-79f273c2be72
+  author: dirtlab
+  timestamp: 2026-12-06T02:41:35.146336142Z
+  session_id: 01a249391818
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
@@ -58,3 +73,8 @@ filed_at:
   aida_build_sha: 81ae99c362f
   vendor: claude
   session: 01a233c8ec31
+attention_reason:
+  category: other
+  detail: 'stale: origin/integration aida-core/src/mailbox.rs:1261 sends delivery sidecars to aida-core/src/mailbox_delivery.rs:420. The cited aida-cli-lib/src/mailbox.rs is absent, and scripts/store-writers.toml:4128, :4228, and :4300 already map the CLI mailbox send, CLI statusline, and MCP send_message routes to the current sidecar sinks.'
+  raised_by: implementer
+  raised_at: 2026-12-06T02:41:35.035346914Z
