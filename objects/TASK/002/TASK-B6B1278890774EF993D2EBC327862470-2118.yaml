@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-06T13:22:22.568274261Z
+modified_at: 2026-12-06T13:24:16.078526270Z
 req_type: Task
 tags:
 - floor
@@ -24,6 +24,29 @@ relationships:
 - rel_type: Child
   target_id: 01a1e468-9ec1-7bf2-95cf-266f585c1c6d
   created_at: 2026-12-06T13:09:35.166478918Z
+comments:
+- id: 01a24b86-d04e-7961-b2be-b4c6afbc2832
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (unit):** `credential_mode_*` tests in `aida-cli-lib/src/launch/credential_posture.rs` prove `[lanes] credential_mode` parses ambient|warn|host-only, defaults to ambient when the table/key is absent, and returns a typed `CredentialModeError` (never ambient) for an unknown value, a non-string value, or a non-table `[lanes]`.
+    - **AC2 (unit):** `posture_matrix_*` walks every AgentSeat x ContainmentPosture (vehicle) x mode cell: implementer + warn|host-only => env removals (GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN, GITHUB_ENTERPRISE_TOKEN, GIT_ASKPASS, SSH_ASKPASS, SSH_AUTH_SOCK, GIT_SSH_COMMAND, GIT_SSH, AIDA_GITHUB_TOKEN, AIDA_GITLAB_TOKEN, GIT_CONFIG_PARAMETERS), overrides (GIT_TERMINAL_PROMPT=0, GIT_CONFIG_COUNT/KEY_0/VALUE_0 resetting credential.helper) and home-relative masks (.config/gh, .ssh, .git-credentials, .netrc); ambient or any non-implementer role => empty.
+    - **AC3 (diff inspection):** no launch wiring, no template change; the module is dead code until S2c/S2d.
+    - **AC4:** diff stat <= 300.
+
+    ### Expected files
+    - `aida-cli-lib/src/launch/credential_posture.rs` (new)
+    - `aida-cli-lib/src/launch/mod.rs` (module registration)
+
+    ### Ambiguities / conflicts as questions
+    - The sketch's warn mode kept credentials present (sensor only); this brief/AC2 say warn also strips. Following the brief; S2b/S2c may want to revisit whether warn should strip.
+    - Masks apply for every vehicle (posture is what the lane should have); a native vehicle cannot mount them, which S2d must handle (sketch residual risk 1). Vehicle is kept in the signature for that wiring.
+  created_at: 2026-12-06T13:24:16.078526270Z
+  modified_at: 2026-12-06T13:24:16.078526270Z
+  session_id: 01a24b84bd89
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
