@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-06T15:51:08.256447966Z
+modified_at: 2026-12-06T15:52:00.724659251Z
 req_type: Story
 tags:
 - linked:BUG-2618
@@ -78,6 +78,12 @@ comments:
   content: Implementer push d6a3a1fc3a18 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T15:50:38.422693886Z
   modified_at: 2026-12-06T15:50:38.422693886Z
+  session_id: 01a24be63121
+- id: 01a24c0e-13d4-7e92-8721-a34db9bab38c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2901-pr-state-protection-view` at head `d6a3a1fc3a18d90025059328f5f2ff5f6a553b97`.'
+  created_at: 2026-12-06T15:52:00.724656148Z
+  modified_at: 2026-12-06T15:52:00.724656148Z
   session_id: 01a24be63121
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
