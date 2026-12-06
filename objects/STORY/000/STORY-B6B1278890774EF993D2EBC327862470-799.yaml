@@ -16,12 +16,12 @@ description: |
   3. A protected PR (approved at its head, or train-pinned) is visibly marked as protected even when its classification is Held, BehindBase or InFlight. The protection flag is never hidden by the classification.
   4. Tests: cache hit within the TTL, refresh after it, the cold-cache bound, a protected+held PR shows both, and a train-pinned PR shows the train owner.
   Out of scope: refusing head moves (S1) and the shared coordination boundary / raw-head invalidation (S3).
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-05T07:56:00.988891839Z
+modified_at: 2026-12-06T15:08:41.405166641Z
 req_type: Story
 tags:
 - linked:BUG-2618
@@ -82,6 +82,13 @@ history:
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24be6-6a3d-7ad2-a7f0-b17e203e4e92
+  author: aida-session-start
+  timestamp: 2026-12-06T15:08:41.405164499Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
