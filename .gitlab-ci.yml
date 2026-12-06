@@ -246,6 +246,16 @@ mirror-linux-assets:
           echo "GitHub release $CI_COMMIT_TAG: unexpected or duplicate members in $file" >&2
           exit 1
         fi
+        tar -xzOf "$file" aida > embedded # trace:TASK-4301 | ai:codex
+        LC_ALL=C grep -aoE '[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.+-]*:[0-9a-f]{7,}:[0-9]+' embedded > builds || [ "$?" -eq 1 ]
+        matched=
+        while IFS=: read -r built_version built_sha _; do
+          [ "$built_version" = "$version" ] || continue
+          case "${CI_COMMIT_SHA:-}" in "$built_sha"*) matched=1; break ;; esac
+        done < builds
+        [ -n "$matched" ] || {
+          echo "GitHub release $CI_COMMIT_TAG: no matching embedded build identity in $file" >&2; exit 1
+        }
       done
       for package_version in "$CI_COMMIT_TAG" latest; do
         for file in $assets; do
