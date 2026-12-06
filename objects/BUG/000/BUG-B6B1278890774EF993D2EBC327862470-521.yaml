@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-06T16:09:31.127754642Z
+modified_at: 2026-12-06T17:22:24.207773127Z
 req_type: Bug
 tags:
 - data-loss
@@ -174,6 +174,29 @@ comments:
   created_at: 2026-12-06T15:22:23.780775640Z
   modified_at: 2026-12-06T15:22:23.780775640Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c60-d54f-7cc2-9821-46ba53144a9c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2a7812e40dc3f80249f947a9009a2fb2533f462a (PR #5272, S1 only; the spec stays open for S2 and S3)
+
+    Acceptance evidence (aida-core/src/worktree_quarantine_tests.rs, hooks only, no sleeps): T1, T1b, T2, T3 and T6 as sketched, plus the required test that missing-registration retirement declines while a removal holds index.lock (with a control showing it would clear once the lock is gone).
+
+    Gates at this head: aida-core worktree + mailbox_lifecycle rc=0 (325 passed); aida-cli-lib removal callers rc=0 (609 passed, --skip bug_home_149_init_side_channel); fmt rc=0; make check-ci-fast rc=0 (48 gates).
+
+    Found and fixed: untested locked, split-index, submodule and foreign-repository refusals (test added); a direct environment read the ExecContext ratchet forbids (now Environment::capture).
+
+    Departures from the sketch: the registration removal runs without --force; the recheck strips GIT_* instead of clearing the whole environment, so global ignores and filters still apply.
+
+    Residual risks:
+    - About 535 changed lines, over the 300 limit.
+    - Until S3, a process killed mid-removal leaves the checkout at its quarantine path with the journal and index.lock; restoring it is manual.
+    - A leftover index.lock or a split index now refuses removal even with force.
+    - NOT verified locally, needs CI: 4 tests that reach this path are blocked earlier by the mail-writer scan on this host, including both story_1917 reviewer-hold cleanup tests. 6 shell SIGINT-trap tests fail in this lane even alone; cause not found. No baseline run on main was made.
+  created_at: 2026-12-06T17:22:24.207773127Z
+  modified_at: 2026-12-06T17:22:24.207773127Z
+  session_id: 01a24c1dd7cd
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
