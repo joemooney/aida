@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4094",
+  "publishes": [
+    {
+      "at": "2026-12-06T04:48:23.798805645Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T04:48:20.102882788Z",
+      "spec": "TASK-4094",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "4f650133a474c1fa96ab202a70bc3923d1d760fa",
+        "pr": 5225,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
