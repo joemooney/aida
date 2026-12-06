@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:49:03.645314238Z
-modified_at: 2026-12-06T21:44:43.882302073Z
+modified_at: 2026-12-06T22:00:58.493220556Z
 req_type: Task
 tags:
 - ci
@@ -175,6 +175,13 @@ comments:
   created_at: 2026-12-06T21:44:48.260194484Z
   modified_at: 2026-12-06T21:44:48.260194484Z
   session_id: 01a24d48f265
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d5e-ec59-70d1-bd78-fc93f696eb7c
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:52 MST): one CODEX round on #5280 from head 29220f64c34. DOCS ONLY, no cargo: for this round the gate is make check-ci-fast alone. Fix the one blocking finding: the install prompt in docs/getting-started.md (line 18) sends an arm64 machine to a source build, including when there is no checkout yet, and never to the release binary. Regenerate the showcase files that embed that text. All seven deferred findings stay deferred. install.sh refusing an arm64 archive passed with --archive is ACCEPTED: there is no supported arm64 binary, so an old one should not be installed by this script. Say so in one line of the PR description. Cap 40 changed lines outside docs/showcase. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:59:56.249435648Z
+  modified_at: 2026-12-06T21:59:56.249435648Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c88-2de4-7581-8507-d97d216196eb
