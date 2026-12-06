@@ -16,11 +16,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T22:05:12.681989271Z
+modified_at: 2026-12-06T22:27:53.926418117Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ab357af
 - deferred-comment:finding-hash:3c71f47c
+- deferred-comment:finding-hash:67234671
 - deferred-comment:finding-hash:d568a8c3
 - fast-lane
 - usability
@@ -268,6 +269,19 @@ comments:
   created_at: 2026-12-06T22:05:12.681985857Z
   modified_at: 2026-12-06T22:05:12.681985857Z
   session_id: 01a24d31d867
+- id: 01a24d78-85c6-7d00-a634-b8e1e8a5e690
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:67234671
+
+    from-review:BUG-2838
+    Reviewed sha: d8337411957540a85811e3124fdf875884c93c75
+
+    Extend the unsupported-option CLI matrix to cover --no-mail-wake, --branch and --base on both Claude and Antigravity. Those flags were unavailable on these vendors in pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19. They now parse, and deleting any one of the new predicates at aida-cli-lib/src/vendors/mod.rs:77-86 would silently drop that request with the current matrix still passing. Use separate cases so each named diagnostic and refusal is tested independently.
+  created_at: 2026-12-06T22:27:53.926414542Z
+  modified_at: 2026-12-06T22:27:53.926414542Z
+  session_id: 01a24d73dacc
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
