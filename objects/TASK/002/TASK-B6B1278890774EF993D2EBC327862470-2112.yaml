@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T12:34:24.430878325Z
+modified_at: 2026-12-06T12:36:23.060461113Z
 req_type: Task
 tags:
 - crate-extraction
@@ -25,6 +25,29 @@ relationships:
 - rel_type: Child
   target_id: 01a24857-6964-7153-a2f1-524d50c35de9
   created_at: 2026-12-06T11:52:08.019651062Z
+comments:
+- id: 01a24b5a-f994-7e11-8207-3368d7a478ed
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (build):** `cargo build --profile agent -p aida-review` and `cargo test --profile agent -p aida-review` through the lane job runner; `lib.rs` holds only `pub use` lines for the sketch §2 names.
+    - **AC2 (guard, fixture layer):** `scripts/check-review-crate-direction.py` (no cargo: Cargo.toml path-dependency closure plus an `aida_review` token scan of aida-core and `aida-cli-lib/src/gate/`), run as a fast-tier CI step so `make check-ci-fast` executes it.
+    - **AC3 (negative test, unit layer):** `tests/test_review_crate_direction.py` builds disposable trees: a gate file importing `aida_review` is rejected, an aida-core import is rejected, an aida-review -> aida-cli-lib dependency (direct, transitive, renamed) is rejected; the real tree passes.
+    - **AC4:** `git diff --stat origin/main...HEAD`; no path under `aida-cli-lib/src/gate/`.
+
+    ### Expected files
+    - `aida-review/Cargo.toml`, `aida-review/src/lib.rs`, root `Cargo.toml`, `Cargo.lock`
+    - `scripts/check-review-crate-direction.py`, `tests/test_review_crate_direction.py`
+    - `.github/workflows/ci.yml`, `scripts/ci-gate-tiers.toml`
+
+    ### Ambiguities / conflicts as questions
+    - None
+  created_at: 2026-12-06T12:36:23.060461113Z
+  modified_at: 2026-12-06T12:36:23.060461113Z
+  session_id: 01a24b58d029
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
   author: joe
