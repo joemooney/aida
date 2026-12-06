@@ -6049,7 +6049,10 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     let report = ADVISOR_LOOP.with(std::cell::Cell::get) && !opts.dry_run && backoff.is_none();
     let mut skips = crate::admission_owner::SkipReport::new(report.then_some(&*main_worktree));
     for pr in candidates {
-        skips.judging(pr); // trace:BUG-2833 | ai:claude
+        // A pass that lost its claim judges (and requests CI for) no more.
+        // trace:BUG-2833 | ai:claude
+        skips.judging(pr);
+        crate::admission_owner::still_claimed().map_err(&yielded)?;
         crate::gate::dispatch_auth::checkpoint(dispatch_ctx, "pr train")?;
         let mut checks = LiveChecks {
             project_root: &project_root,

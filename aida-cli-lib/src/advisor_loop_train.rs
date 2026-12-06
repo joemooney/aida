@@ -951,7 +951,7 @@ mod bug2769_idle_admission_tests {
         let error = owner::board().err().unwrap();
         assert!(error.is::<owner::AssemblyYield>() && !held() && !pass.held());
         let manual = owner::cooperative_train(root, false).unwrap();
-        assert!(manual.is_some() && owner::board().is_err());
+        assert!(manual.is_some() && owner::board().is_err() && owner::still_claimed().is_err());
     }
 
     /// BUG-2833 AC2: every judgment is reported. A pre-scan that refuses a

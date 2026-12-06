@@ -1228,6 +1228,16 @@ pub(crate) fn pass_scoped() -> bool {
     PASS.with(|p| p.borrow().is_some())
 }
 
+/// `Err` once this thread's pass has lost its claim. Not a yield point (the
+/// claim is already released): it only stops work nobody will board.
+// trace:BUG-2833 | ai:claude
+pub(crate) fn still_claimed() -> Result<()> {
+    if PASS.with(|p| p.borrow().as_ref().is_some_and(|pass| !pass.held())) {
+        return Err(AssemblyYield("a waiter earlier in this pass".into()).into());
+    }
+    Ok(())
+}
+
 /// The one boarding transition: under the claim's lock, a waiter (or an
 /// earlier revocation) wins and the claim is released before this returns;
 /// otherwise the claim is kept until the guard drops. Outside a worker pass,
@@ -1245,7 +1255,7 @@ pub(crate) fn board() -> Result<impl Drop> {
     if let Some(pass) = &pass {
         let mut state = pass.state();
         if state.1.is_none() {
-            return Err(AssemblyYield("a waiter that arrived earlier in this pass".into()).into());
+            return Err(AssemblyYield("a waiter earlier in this pass".into()).into());
         }
         if let Some(why) = yield_reason(&pass.1, "legacy auto-train") {
             state.1 = None;
