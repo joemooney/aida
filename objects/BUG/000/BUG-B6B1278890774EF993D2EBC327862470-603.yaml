@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T13:18:51.455361363Z
+modified_at: 2026-12-06T13:20:28.084286259Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -16,6 +16,12 @@ tags:
 - gate
 - machinery
 - review
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a24b83-2699-7f03-8521-f160f8a2f3cb
+  created_at: 2026-12-06T13:20:28.084250864Z
+  created_by: dirtlab
 comments:
 - id: 01a24a5a-f392-7430-92b7-5a311569eca1
   author: dirtlab
@@ -301,6 +307,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24b83-5f6b-7c71-8476-a0cf88b689ea
+  author: dirtlab
+  timestamp: 2026-12-06T13:20:30.571072846Z
+  changes: []
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
