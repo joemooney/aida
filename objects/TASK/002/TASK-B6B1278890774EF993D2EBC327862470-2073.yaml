@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-06T18:34:42.881481955Z
+modified_at: 2026-12-06T18:35:26.700298420Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -114,6 +114,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #5165 at 415335eb72851272b9712e7d5803948daa592c72. TASK-4201 is completing. Its generated worksheet has no formal Acceptance or Verify section. The two rows below cover its description and the checks identified in the implementer self-review.. No triage reason was given.'
   created_at: 2026-12-06T18:34:42.881479182Z
   modified_at: 2026-12-06T18:34:42.881479182Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ca3-b36b-7681-90ff-4cc5aa1db70a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4201):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 415335eb7285
+    Recorded: 2026-12-05T09:50:55.541039840+00:00
+    Findings:
+    1. ADR-76 coverage gap in aida-cli-lib/src/gate/ledger/mod.rs:227–299 and :439–524. The new test invokes the policy resolver and the direct completion emitter. It never drives a policy change or read failure through either ledger writer. At pinned main 651f54f98f23047691da8dac70ec635e5aa3c206 the collector already passed one tuple to the sink, while this PR introduces a fallible verdict-boundary decision in both writers and snapshot forwarding in the local writer. A mutation that rereads the policy at the local sink or discards the writer’s configuration error still passes the added test. Add a behavioral regression at the writer boundaries that changes or fails the config read after the decision, checks the chosen sink, and checks durable retry evidence and successful retry after an initial read failure.
+    2. aida-cli-lib/src/gate/kernel_deps.rs:1061–1062 makes explicit deferrals undeliverable in a repository initialized locally on a nonconventional branch such as trunk and without origin/HEAD. The existing finding classifier resolves NoDefaultBranch and permits an explicit rationale-bearing deferral. Pinned main 651f54f98f23047691da8dac70ec635e5aa3c206 delivers it through the findings sweep. This head leaves the approval pending on every retry, even when Git and the store are healthy. Preserve explicit-deferral delivery for the supported no-default-policy case while distinguishing it from unreadable trusted evidence.
+    3. aida-cli-lib/src/findings_gate.rs:2121–2124 adds a fallible config read to the legacy completion carry-forward path, but the caller at :2051 only warns and aida-cli-lib/src/db_reconcile.rs:3287–3319 only visits newly completed specs. For a legacy undelivered approved finding, a transient trusted-config read failure during the completion flip now leaves the finding outside the follow-up sink indefinitely. Pinned main 651f54f98f23047691da8dac70ec635e5aa3c206 would have filed it in the legacy sweep in that scenario. Keep the refusal on unreadable policy and persist a retry or provide an explicit replay route. The original verdict remains available for recovery.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T18:35:26.443712103Z
+  modified_at: 2026-12-06T18:35:26.443712103Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
