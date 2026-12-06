@@ -477,6 +477,15 @@ fn describe(ek: &EventKind) -> (&'static str, String) {
                     .map_or_else(|| "unread".to_string(), |a| a.join(", "))
             ),
         ),
+        // trace:TASK-HOME-2111 | ai:claude
+        EventKind::UncontainedLaunch {
+            vendor,
+            operator,
+            cwd,
+        } => (
+            "uncontained-launch",
+            format!("{operator} launched {vendor} uncontained in {cwd}"),
+        ),
         // trace:TASK-1945 | ai:claude
         EventKind::ReviewWatchReady {
             pr,

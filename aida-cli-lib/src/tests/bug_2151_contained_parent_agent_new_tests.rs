@@ -776,12 +776,15 @@ fn task_1781_codex_and_agy_refuse_before_the_role_picker() {
         Option<String>,
         Option<String>,
     ) -> anyhow::Result<()>;
+    // trace:TASK-HOME-2111 | ai:claude — agy without `--uncontained`.
+    let agy: Launch = |r, s, f, c, b, x, t, n, p, v, m, u, o, a, d| {
+        crate::agent_launch::agent_new_antigravity(
+            r, s, f, c, b, false, x, t, n, p, v, m, u, o, a, d,
+        )
+    };
     for (tool, launch) in [
         ("codex", crate::agent_launch::agent_new_codex as Launch),
-        (
-            "antigravity",
-            crate::agent_launch::agent_new_antigravity as Launch,
-        ),
+        ("antigravity", agy),
     ] {
         let err = launch(
             None,
