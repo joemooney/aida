@@ -30,7 +30,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:50:58.509741760Z
-modified_at: 2026-12-06T13:31:44.889257776Z
+modified_at: 2026-12-06T13:43:49.158991254Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:23d441d5
@@ -100,6 +100,13 @@ comments:
   created_at: 2026-12-06T13:31:44.889253225Z
   modified_at: 2026-12-06T13:31:44.889253225Z
   session_id: 01a24b84d36c
+- id: 01a24b98-b5f9-7f03-81ee-72a9b744fe04
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 06:42 MST): CI-only round on #5255 at its current head, ≤30 lines, no behaviour change: the STORY-2401 gh-read ratchet counts 1 new raw gh site in review_work_items.rs. Route it through crate::forge. Run make check-ci-fast BEFORE push. Opus/codex lane, not Fable.'
+  created_at: 2026-12-06T13:43:48.985036627Z
+  modified_at: 2026-12-06T13:43:48.985036627Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b3d-55e3-7753-9e3a-3de08d814c07
   author: joe
