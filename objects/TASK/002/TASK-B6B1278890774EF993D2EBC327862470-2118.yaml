@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-06T13:51:05.149996560Z
+modified_at: 2026-12-06T13:51:47.683800989Z
 req_type: Task
 tags:
 - floor
@@ -76,6 +76,12 @@ comments:
   content: Implementer push 2f9f1bc4100e declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T13:51:05.149996038Z
   modified_at: 2026-12-06T13:51:05.149996038Z
+  session_id: 01a24b84bd89
+- id: 01a24ba0-03e3-7222-a347-c97c51199454
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2118-lane-credential-posture` at head `2f9f1bc4100e2e03a76a5a9835f1d6c093cf780d`.'
+  created_at: 2026-12-06T13:51:47.683797633Z
+  modified_at: 2026-12-06T13:51:47.683797633Z
   session_id: 01a24b84bd89
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
