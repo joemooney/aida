@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:28:23.237404248Z
-modified_at: 2026-12-06T01:06:33.677350596Z
+modified_at: 2026-12-06T01:37:41.251660374Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -83,6 +83,27 @@ comments:
   modified_at: 2026-12-06T00:48:32.239548186Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a248ff-ebd5-73d2-9805-e76f9c1373a5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f39ff67c2e4a67a1a2db62d584c3b5e4e663d4bf. Reviewed the merge-base diff from origin/main and the native HEAD diff (SHA-256 012746fc8010468068e006cf3d363130c63541a5e078b3d93fa7e445488a5d0c). The merge-base diff includes inherited release and reviewer-arm changes. The round changes 149 lines across three train files. Both diff whitespace checks and rustfmt passed. The untracked-file list was empty.
+
+    - AC1: [evidence: behavioral-test] The live Git and forge fixture at aida-cli-lib/src/tests/story_1690_train_tests.rs:5358 exercises the production open path with both Merged and Closed member states, asserts the unopened branch is pruned, and confirms that an Open member still produces a PR. The regression at aida-cli-lib/src/tests/story_1690_train_tests.rs:7562 also checks that an entirely dropped composition opens zero PRs and runs zero CI. The opening guard at aida-cli-lib/src/pr_train.rs:4322 returns the dropped riders so the driver can requeue survivors.
+    - AC2: [evidence: behavioral-test] The latter regression exercises aida-cli-lib/src/pr_train_journal.rs:826 and shows that a pass with no requested riders closes journaled PR 901 after its sole rider merges, gives the close an explanation, and clears the intent. Partial scope: the all-merged retirement requires a journal with a recorded train PR ID. Discovery for a missing journal or missing create receipt remains open.
+
+    The review compile error is fixed by ending the rails borrow before reading the fake forge. The three affected traces use BUG-2834. The journal reports how to recover or abandon a mismatched receipt if its train has already merged. The rebuild verdict documents that the skipped composition incurs no CI run. Per the advisor ruling, the build-time filtering and already-on-base merge-tree assertions from finding 3 are outside this round. The proposed build-time fallback and pre-push fetch error from finding 5 no longer apply after removal of the added build-time state read and the extra base fetch. A failed final state read defers PR creation and retains the journal for retry.
+
+    The deep pass checked typed state and exact ref consistency, Git ref handling, empty and mixed compositions, and moved refs, unreadable states and mismatched journal evidence. A local Git fixture confirmed deletion of an unchanged branch and refusal after its tip moved. Retirement goes through the authorized driver under the journal lock and existing head, branch and base checks. The live close and post-read publication paths recheck dispatch authority where applicable. A member can still merge after the last forge read and before forge create. Receipt-backed recovery handles the resulting all-merged train on a later eligible pass.
+
+    Fast validation: lane job j20261206T011448401-2-0 passed all 48 fast CI gates. Hosted lib-0 evidence is pending the host-published revision.
+
+    Targeted validation: lane job j20261206T011552099-2-0 executed 519 tests selected by the train filter on the reviewed patch. All 519 passed, including both BUG-2834 regressions.
+  created_at: 2026-12-06T01:37:41.251660374Z
+  modified_at: 2026-12-06T01:37:41.251660374Z
+  session_id: 01a248e51689
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247c0-382d-7bb2-8bd5-7be50e585936
   author: joe
