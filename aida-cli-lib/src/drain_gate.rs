@@ -1483,15 +1483,6 @@ pub(crate) fn run_auto_complete(
     // testing; this earlier check is what keeps the queue side-effect-free.
     // trace:BUG-657 | ai:claude
     if resume.is_none() {
-        let precode = storage.load().and_then(|store| {
-            store
-                .get_requirement_by_spec_id(spec)
-                .map_or(Ok(()), crate::gate::precode::check)
-        });
-        if let Err(err) = precode {
-            eprintln!("{err:#}");
-            return auto_complete::OrchestrationResult::failed(auto_complete::Phase::Implementer);
-        }
         if let Some(mode) = guarded_execution_mode_for_drain(storage, spec) {
             eprintln!("{}", guarded_execution_mode_drain_message(spec, mode));
             return auto_complete::OrchestrationResult::failed(auto_complete::Phase::Implementer);
@@ -1519,6 +1510,17 @@ pub(crate) fn run_auto_complete(
             if let Some(status) = terminal {
                 return auto_complete::finish_noop(spec, status, json, &std::time::Instant::now());
             }
+        }
+        // A terminal no-op has no implementation phase to preflight.
+        // trace:STORY-2862 | ai:codex
+        let precode = storage.load().and_then(|store| {
+            store
+                .get_requirement_by_spec_id(spec)
+                .map_or(Ok(()), crate::gate::precode::check)
+        });
+        if let Err(err) = precode {
+            eprintln!("{err:#}");
+            return auto_complete::OrchestrationResult::failed(auto_complete::Phase::Implementer);
         }
     }
     // BUG-2139: every headless phase runs under its own child grant, so a

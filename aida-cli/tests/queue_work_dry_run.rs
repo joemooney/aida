@@ -1845,10 +1845,48 @@ fn story_2862_precode_refuses_before_a_lease_and_clearance_allows_pickup() {
                 .output()
                 .unwrap()
         };
+        let list = |filters: &[&str]| {
+            let output = aida(&repo, &home)
+                .args([
+                    "list", "--status", "approved", "--type", "bug", "--short", "--format", "human",
+                ])
+                .args(filters)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            String::from_utf8(output.stdout)
+                .unwrap()
+                .lines()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
         if let Some(condition) = condition {
             advisor_edit(&["--status", "approved", "--precode", condition]);
         }
         if condition == Some("sketch-signoff") {
+            assert_eq!(list(&[]), [spec.clone()]);
+            assert!(list(&["--launch-ready"]).is_empty());
+            let add_ready = aida(&repo, &home)
+                .env("AIDA_SESSION_GRANT", &grant)
+                .args([
+                    "add",
+                    "--type",
+                    "bug",
+                    "--status",
+                    "approved",
+                    "--title",
+                    "Ready bug",
+                ])
+                .output()
+                .unwrap();
+            assert!(add_ready.status.success(), "{add_ready:?}");
+            let approved = list(&["--sort", "id"]);
+            assert_eq!(approved.len(), 2);
+            assert_eq!(approved[0], spec);
+            assert_eq!(
+                list(&["--launch-ready", "--sort", "id", "--limit", "1"]),
+                approved[1..]
+            );
             let denied = pickup();
             let message = format!(
                 "{}{}",
@@ -1874,6 +1912,7 @@ fn story_2862_precode_refuses_before_a_lease_and_clearance_allows_pickup() {
             assert!(String::from_utf8_lossy(&message).contains("advisor seat grant"));
             advisor_edit(&["--precode", "cleared"]);
         }
+        assert!(list(&["--launch-ready"]).contains(&spec));
         let ready = pickup();
         assert!(ready.status.success(), "{condition:?}: {ready:?}");
     }

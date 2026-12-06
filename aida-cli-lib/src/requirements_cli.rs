@@ -4494,6 +4494,11 @@ pub(crate) struct ListArgs {
     // trace:STORY-1645 | ai:claude — plain `//` keeps the marker out of `--help`.
     #[clap(long)]
     pub topics: bool,
+
+    /// Only show Approved specs whose pre-code prerequisite is satisfied.
+    // trace:STORY-2862 | ai:codex
+    #[clap(long, conflicts_with_all = ["topics", "human"])]
+    pub launch_ready: bool,
 }
 
 fn run_list(
@@ -4510,6 +4515,9 @@ fn run_list(
                 ..
             } = &args
             {
+                if args.launch_ready && matches!(s.as_str(), "pr" | "mr" | "review") {
+                    anyhow::bail!("--launch-ready requires a spec listing");
+                }
                 if s == "pr" || s == "mr" {
                     return crate::cmdkit::returned(pr_list_handler(*json, false));
                 }
@@ -4568,6 +4576,7 @@ fn run_list(
                     fields,
                     // trace:STORY-1645 | ai:claude
                     topics,
+                    launch_ready,
                     ..
                 } => {
                     // STORY-764: the global `--format json` pin reaches list the same way
@@ -4628,6 +4637,7 @@ fn run_list(
                             .map(|s| s.eq_ignore_ascii_case("human"))
                             .unwrap_or(false);
                     if want_human {
+                        anyhow::ensure!(!launch_ready, "--launch-ready requires a spec listing");
                         if let Some(s) = status.as_deref() {
                             anyhow::bail!(
                                 "`aida list human` is the human-attention view, not a status \
@@ -5265,6 +5275,23 @@ fn run_list(
                     );
                     let accepted_decisions_hidden =
                         before_accepted_decisions_hidden - scoped_len(&reqs);
+
+                    // Read the gate from the canonical objects. Missing objects
+                    // and malformed gate data cannot qualify a cached row.
+                    // trace:STORY-2862 | ai:codex
+                    if *launch_ready {
+                        let read_requirement = backend.requirement_reader();
+                        let mut ready = Vec::with_capacity(reqs.len());
+                        for row in reqs {
+                            if read_requirement(&row.id)?.is_some_and(|req| {
+                                req.status == aida_core::RequirementStatus::Approved
+                                    && crate::gate::precode::check(&req).is_ok()
+                            }) {
+                                ready.push(row);
+                            }
+                        }
+                        reqs = ready;
+                    }
 
                     // TASK-900: cap the result at the first N rows AFTER the sort
                     // (list_summaries already ordered by --sort; default is
@@ -6268,6 +6295,10 @@ fn run_list(
             storage,
             requirements_path,
         }) => {
+            anyhow::ensure!(
+                !args.launch_ready,
+                "--launch-ready requires the git-canonical store"
+            );
             let (storage, requirements_path) = (*storage, *requirements_path);
             match &args {
                 ListArgs {
