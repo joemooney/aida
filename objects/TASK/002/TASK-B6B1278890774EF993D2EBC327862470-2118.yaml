@@ -10,12 +10,12 @@ description: |-
   2. One pure function `lane_credential_posture(role, vehicle, mode)` returning env removals (GH_TOKEN, GITHUB_TOKEN, GIT_ASKPASS, credential helper vars…), env overrides and mask paths (~/.config/gh, ~/.ssh, ~/.git-credentials, ~/.netrc) for an implementer lane in warn or host-only; ambient returns empty.
   3. Unit tests only. NO launch wiring (S2c and S2d wire it), NO brief template change (S2f).
   4. ≤300 changed lines.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-06T13:52:02.233260369Z
+modified_at: 2026-12-06T21:31:39.897325486Z
 req_type: Task
 tags:
 - floor
@@ -90,6 +90,12 @@ comments:
   created_at: 2026-12-06T13:52:02.233254952Z
   modified_at: 2026-12-06T13:52:02.233254952Z
   session_id: 01a24b84bd89
+- id: 01a24d45-0b62-7150-b4c3-dd9da642d6e0
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T21:31:40.258936187Z
+  modified_at: 2026-12-06T21:31:40.258936187Z
+  session_id: 01a24d40a9d8
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
@@ -125,6 +131,14 @@ history:
   author: joe
   timestamp: 2026-12-06T14:15:46.516960265Z
   changes: []
+- id: 01a24d45-0b62-7150-b4c3-dd8547db2725
+  author: aida-orchestrator
+  timestamp: 2026-12-06T21:31:40.258934310Z
+  session_id: 01a24d40a9d8
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
   branch: main
@@ -134,3 +148,23 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 request changes for PR #5259 at original head 2f9f1bc4100e2e03a76a5a9835f1d6c093cf780d. Reviewed the complete landed diff on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19 (landed tree 41ee99da51c02ebad02c6a03d869b913a8b0324a). The PR completes the S2a task and references BUG-2633 for the parent work.
+
+    TASK-b6b1278890774ef993d2ebc327862470-2118.acc3c0d4 — verified by the two credential_mode unit tests for TOML values, defaults and typed errors, plus source inspection showing no launch use. The later 48-hour warn period and operator approval are outside S2a.
+    TASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874 — unverified. The 54-cell unit-test matrix covers role, vehicle and mode selection and the four named masks. The returned credential posture misses three in-scope routes, and the matrix leaves part of the advertised output unchecked.
+    TASK-b6b1278890774ef993d2ebc327862470-2118.ac9dfcbf — verified by the full landed diff. The production change consists of the pure policy module and its declaration. All added tests are unit tests. Launch wiring and the brief template are outside the change.
+    TASK-b6b1278890774ef993d2ebc327862470-2118.ac26743c — verified by git diff --numstat on the pinned landed tree and the merge-base diff. Each shows 282 added lines across two files.
+
+    Findings: inherited GitLab token, GitHub CLI config directory override, configured Git askpass, and incomplete mutation coverage for the returned policy.
+
+    Calibration: pinned main has no S2a policy and already has ambient credentials. The three credential omissions are gaps in the slice's claimed pure return value. The matrix gap concerns new policy assertions. None of these findings depends on changes in the six intervening base commits. Production launch still has no policy caller. For the advisor's BUG-2633 follow-up scope, AIDA also reads GitLab's on-disk glab-cli/config.yml and that additional mask is outside S2a's four explicitly named paths.
+
+    Evidence: GitHub FAST gates, FAST compile, required Build and merge-hold status succeeded at the exact head. FAST skipped the full shards. The implementer reports three focused unit tests passed. Review used source inspection and existing evidence.
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2118 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T21:31:39.897325486Z
