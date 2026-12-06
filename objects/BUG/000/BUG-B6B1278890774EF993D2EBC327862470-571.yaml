@@ -9,12 +9,12 @@ description: |
   - AC1: in ship_from_seat.rs (~:2241-2255), a TRANSIENT branch lookup, a failed metadata read or unusable metadata no longer silently takes the launcher-track fallback used for a confirmed 'no open PR'. Use a typed lookup error: retry with a bounded backoff, then REFUSE with a clear message; only a confirmed absence uses the fallback.
   - AC2: before the trailer walk (~:2611-2626), fetch the resolved base ref so the local origin tracking tip is current; a seat that merged a base newer than the host's stale tracking tip doesn't revalidate inherited trailers.
   - Tests: a transient lookup error → retried, then refused (not a fallback); a stale local tracking tip behind a base already merged into the seat → ship succeeds after the fetch.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-06T14:51:24.817807313Z
+modified_at: 2026-12-06T14:54:46.015221565Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -54,6 +54,103 @@ comments:
   created_at: 2026-12-06T14:39:54.268884910Z
   modified_at: 2026-12-06T14:39:54.268884910Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24bd9-9cca-7343-97e5-9733730c4ad7
+  author: dirtlab
+  content: |
+    # SKETCH (for advisor signoff): rework-base redesign (BUG-2804 + BUG-2811)
+
+    Paths are under `aida-cli-lib/src/`, lines at origin/main 73d10d701c. Design only: no code changed, no cargo run. I checked the walk in section 2 on a scratch Git graph of the F1 case.
+
+    **Proposal:** record the lane's launch commit once per PR branch, and record each base tip the host merges before it merges it. At ship, walk the seat's commits from the tip and do not cross a merge into a proven base tip. Never subtract "everything reachable from the base".
+
+    ## 1. Problem today
+    - `check_staged` (ship_from_seat.rs:2599) takes its base from `detect_default_branch_ref` (worktree_gc.rs:1146), so it is always the default branch, at whatever the local tracking ref holds. It validates `base_oid..quarantine` (:2610-2634) and does not fetch first.
+    - **BUG-2804 symptom:** an integration lane's range includes every integration commit not on main, so their trailers are judged as seat work. Salvage has the same range and is stricter, since every commit needs a trailer (lane_salvage.rs:348-374).
+    - The resolver compares ID strings (trace.rs:2151), so a differently padded origin-form ID fails. The refusal puts the IDs below its first line (trace.rs:2477); a caller that shows only that line would give the reported "empty list" (inferred, not traced).
+    - **Stale tip (2811 AC2):** a seat that merged a newer base than the host's tracking ref has those commits re-validated.
+    - **F1 (fail-open):** subtracting a base tip also drops a seat commit that reached that base independently. Main has this for origin/main; #5039 extended it to the PR base.
+    - **F2 (fail-closed):** the host merges base tip B into a rework, then the ref is rewound or deleted, or the PR is retargeted. Nothing then proves B was inherited.
+    - The PR's base is chosen separately, from `AIDA_TRACK` at ship time (ship_from_seat.rs:2888).
+
+    ## 2. One authoritative base: recorded, not recomputed
+    Host-owned refs in main, keyed by PR branch so they survive a replacement seat:
+    - `refs/aida/lane-base/<hex(branch)>/launch`: the launch commit L. Create-only, written when a fresh branch is seated, next to the existing seat pin (seat_clone.rs:466).
+    - `refs/aida/lane-base/<hex(branch)>/seen/<sha>`: each base tip the host fetched for a rework. Append-only, written after `fetch_rework_heads` (:3437) and **before** either merge (:4330, :4371).
+    - New lease field `publish_base`: the target branch name, resolved from the track once at launch.
+
+    The seat pin alone is not enough. A replacement seat is cloned from the PR branch (session_start.rs:2875), so its pin is the old PR head, not the lane base.
+
+    **Walk:** read `rev-list --parents tip ^L` and traverse from the tip. At a merge, skip a non-first parent only if it is (a) a `seen` tip, or (b) an ancestor of the freshly fetched target. Validate every non-merge commit visited.
+    - F1: the seat's commit is still reached through the first parent, so it is validated. In the scratch graph, `^B` dropped the bad seat commit; the walk kept it and skipped the inherited one.
+    - F2: `seen` proves B whatever later happens to the ref or the PR's target.
+    - Interrupted write: a `seen` ref with no merge exempts nothing. Retargeting adds a ref and overwrites none.
+    - The host merge must use `--no-ff`. Both calls can fast-forward today, which leaves no merge to inspect.
+
+    **Difference from the 12-04 ruling:** it suggested `origin/<base>..HEAD` minus the launch base. I keep the immutable launch base but not the `origin/<base>` subtraction, because that subtraction is F1. See D1.
+
+    **Residual of (b):** a seat could merge its own commit as a second parent, but only if that commit is already on the target branch. No new trailer gets in.
+
+    ## 3. Typed lookup
+    `enum BaseLookup<T> { Found(T), ConfirmedAbsent, Transient(String), Unusable(String) }`, used for both the local record and the PR's target.
+
+    | Result | Local record | Open PR and its metadata | Action |
+    |---|---|---|---|
+    | Found | L resolves to a commit | `Found`, head matches, base name valid | use it |
+    | ConfirmedAbsent | ref listing succeeds and is empty | `NoChange` | fall back |
+    | Transient | Git timeout or lock | `Unreachable`, `Pending`, `Transient` | 3 tries (1s, 3s), then refuse |
+    | Unusable | object missing or not a commit | `CliMissing`, `CliFailed`, `Known(Err)`, head mismatch, bad base name | refuse at once |
+
+    The forge types already separate these (forge.rs:446, forge_observed.rs:25); `rework_base_from_metadata` (seat_clone.rs:3364) flattens them into one error.
+
+    **Why only ConfirmedAbsent falls back:** the other failures mean a record or PR may exist that we could not read. Guessing then can select the wrong base and change which commits are checked.
+
+    **Fallbacks:**
+    - No PR: use the lease's `publish_base`; for an older lease, the launcher track, passed in as an argument.
+    - No launch record (older lane, or launched on another host): fetch the target and use `merge-base --all <seat pin> <target>` as L. That cannot pass the seat's launch point, so nothing committed in this seat is exempted. Residual: a commit from an earlier round that was already on the target at launch is not rechecked.
+    - A missing seat pin still refuses, as now (seat_clone.rs:1799).
+
+    ## 4. Fetch before the walk
+    - Fetch the target when the range has a merge whose second parent is not in `seen`, or when the launch-record fallback applies. Otherwise the result does not depend on the remote, so a narrow refspec or missing tracking ref cannot block a fresh lane (TASK-4238).
+    - Fetch into a private ref, as `fetch_explicit_base` does (seat_clone.rs:308), not the shared tracking ref. Resolve once per ship and reuse it for the second check after reconciliation (ship_from_seat.rs, `run_from_with_reconciliation`).
+    - Failure: retry as Transient, then refuse: "could not fetch origin/<base> to tell inherited commits from this seat's; nothing pushed; retry". Drop the quarantine ref. Never use the stale tip.
+    - `--dry-run` stays local, with no forge and no fetch. It uses the same records and walk. If it would need a fetch, it names the merge and says "not previewed" instead of reporting a pass (TASK-4210, TASK-4254).
+
+    ## 5. #5039: keep and drop
+    - **Keep:** resolver via `get_requirement_unambiguous`; SHA, ID and reason in the refusal's first line (TASK-4033); track passed as an argument; tests that panic if a dry run reaches the forge; its integration fixture.
+    - **Drop:** the single overwritten rework pin, written after the merge; `^pin` and `^tracking-tip` exclusions; silent track fallback on a failed lookup; tests calling the private `rework_pin_ref`.
+
+    ## 6. Slices (each <=300 lines with tests, each from main after the previous one lands)
+    1. **Resolver and refusal text** (~150): BUG-2804 AC2, AC3. Independent.
+    2. **Records, no reader** (~280): new `lane_base.rs` with the enum, `launch`/`seen` writes, `--no-ff`, cleanup. Must check that empty-rework detection tolerates the extra merge commit.
+    3. **Walk and fetch** (~290): `check_staged` and salvage share it; BUG-2804 AC1, AC4; BUG-2811 AC2; F1, F2. With no launch record it keeps today's check.
+    4. **Typed target and fallback** (~250): BUG-2811 AC1; `publish_base`; `open_seat_pr` stops reading `AIDA_TRACK`.
+
+    No slice edits `gate/`, so none is floor by path. Slices 3 and 4 decide what may be published, so I recommend the strict review tier. If one turns out to need a `gate/` edit, split that out as a floor slice.
+
+    **Migration:** no backfill. Older lanes have no launch record and use the fallback once slice 4 lands; until then they behave as today. A rework under new code adds `seen` refs even without a launch record. Cleanup removes a branch's refs only when no lease names it and it is confirmed absent locally and on origin. Seating a fresh branch under a reused name replaces them under the same test. Rolling back leaves unused refs.
+
+    ## 7. Tests
+    - One regression through the real pickup, rework and ship path, on main and integration: an inherited unresolvable origin-form trailer publishes; the seat's own bad trailer refuses with SHA and ID.
+    - F1: the target contains a seat commit with a bad trailer, plus a later good commit: refused, with and without a rework merge.
+    - F2: after preparation, delete the ref, rewind it, and retarget the PR: each publishes.
+    - Crash between the `seen` write and the merge, then retry: publishes. A `seen` ref with no merge exempts nothing.
+    - Base already contains the seat head: the host still creates a merge commit.
+    - Stale tracking tip behind a base the seat merged: publishes after the fetch. Fetch fails: retried, refused, origin and quarantine refs unchanged.
+    - Each lookup result: Transient then Found succeeds; persistent Transient refuses after 3 tries; Unusable refuses with no retry; only ConfirmedAbsent falls back.
+    - Replacement seat with and without a launch record; branch name reuse; cleanup keeps a live branch's refs.
+    - Dry run and live visit the same commits; dry run never reaches the forge or origin.
+    - Track is injected. No test sets `AIDA_TRACK` process-wide (BUG-2819); convert `bug_2604_seat_publication_selects_track_base`.
+
+    ## Decisions needed
+    - **D1:** approve the merge-aware walk with `launch` and `seen` records in place of `origin/<base>..HEAD` minus the launch base? Recommend yes; the simpler range keeps F1, and F2 after a rework.
+    - **D2:** a seat that fast-forwards or rebases onto a newer base leaves no merge, so inherited commits look like its own. Recommend checking them. The cost is a regression: such a lane ships today if its base is on main, and would be refused if an inherited trailer does not resolve (in salvage, also if one is missing). The alternative, exempting anything already on the target, reopens F1 for these lanes.
+    - **D3:** approve the four slices in this order, all under BUG-2811, with BUG-2804 closed by slice 3?
+
+    ADVISOR SIGNOFF NEEDED
+  created_at: 2026-12-06T14:54:42.378000782Z
+  modified_at: 2026-12-06T14:54:42.378000782Z
+  session_id: 01a24bd66338
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
@@ -103,6 +200,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24bd9-aaff-7291-9fa3-29ca52589fc7
+  author: dirtlab
+  timestamp: 2026-12-06T14:54:46.015817118Z
+  session_id: 01a24bd66338
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
@@ -113,3 +219,9 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: sketch posted for advisor signoff
+  lean: Approve D1 (merge-aware walk with recorded launch and seen base tips), D2 (check inherited commits when a seat fast-forwards or rebases), D3 (four serial slices)
+  raised_by: implementer
+  raised_at: 2026-12-06T14:54:46.015221565Z
