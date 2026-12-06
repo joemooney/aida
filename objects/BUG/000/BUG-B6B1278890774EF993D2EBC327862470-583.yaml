@@ -14,6 +14,9 @@ feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
 modified_at: 2026-12-06T01:16:44.748453975Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3deaeab8
+- deferred-comment:finding-hash:cedce517
 relationships:
 - rel_type:
     custom: implemented-by
@@ -94,6 +97,30 @@ comments:
   modified_at: 2026-12-06T01:16:44.748453975Z
   session_id: 01a248c41561
   harness_version: codex-cli 0.167.0
+- id: 01a248ed-c629-7bf2-bb6b-e6d6ece3d0ff
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cedce517
+
+    from-review:BUG-2826
+    Reviewed sha: 1d0151da93259358920052be2f6f618e6830a8ed
+
+    The new title_completion_ids at trailer_coverage.rs:29–30 promotes B for a title ending in '(Refs B) (B)'. The trailing syntax parser extracts B, while the existing completion decision in pr_ship.rs:383–402 withholds IDs also marked Refs. On branch A, main keeps the recorder's branch claim, whereas this patch replaces it even though B was declared reference-only. Use the existing Refs exclusion for review title claims and cover the repeated-ID form.
+  created_at: 2026-12-06T01:17:52.041619817Z
+  modified_at: 2026-12-06T01:17:52.041619817Z
+  session_id: 01a248e88f92
+- id: 01a248ee-3494-7d21-b1b7-4696b092ce71
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3deaeab8
+
+    from-review:BUG-2826
+    Reviewed sha: 1d0151da93259358920052be2f6f618e6830a8ed
+
+    The new mismatch note at gate/trailer_coverage.rs:308–319 treats claim order and lease-only IDs as branch-name disagreements. For branch A, lease B and title '(A)', it says the branch names A and B. The same members in reversed order also produce a mismatch. Main emits no such false note. Compare the resolved branch-name and title memberships without regard to order, and keep lease scopes in the fallback coverage calculation.
+  created_at: 2026-12-06T01:18:20.308684676Z
+  modified_at: 2026-12-06T01:18:20.308684676Z
+  session_id: 01a248e88f92
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
