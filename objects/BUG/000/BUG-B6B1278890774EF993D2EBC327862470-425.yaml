@@ -15,9 +15,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:44:45.755994732Z
-modified_at: 2026-12-06T15:23:21.666231189Z
+modified_at: 2026-12-06T17:22:33.352380046Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:a97db3e5
 - from-advisor:BUG-2585
 - linked:BUG-2585
 - linked:TASK-3119
@@ -72,6 +73,19 @@ comments:
   created_at: 2026-12-06T15:20:58.841290487Z
   modified_at: 2026-12-06T15:20:58.841290487Z
   session_id: 01a24bd72abf
+- id: 01a24c60-f908-7b50-8940-c19027801a15
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a97db3e5
+
+    from-review:BUG-2661
+    Reviewed sha: bd883143b56b484af32c16a81a25e67690a697cd
+
+    Non-blocking: the PR body says the seat's own expiry warning now clears for a mandate replacement (covering()/seat_life, aida-cli-lib/src/relay_grant.rs), but no test uses a replacement on that path; a_supervised_seat_reports_its_relays_grant covers only a role-enter renewal. This is display only and the code reads correctly. A short seat_life assertion in the first bug_2661 test would cover it.
+  created_at: 2026-12-06T17:22:33.352371453Z
+  modified_at: 2026-12-06T17:22:33.352371453Z
+  session_id: 01a24c54c5a2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ebd7-c084-7293-af4f-5b7d27e30dbc
   author: joe
