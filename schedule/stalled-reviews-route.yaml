@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-06T12:59:03.701905429Z
+last_run: 2026-12-06T13:07:52.881899694Z
 last_by:
   seat: advisor
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: 'Advisor 05:58: recurring; #5240 on train #5251; Fable winding down; BUG-2833 escalated to Joe.'
-due_since: 2026-12-06T13:03:08.134215700Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-06T12:47:12.670056729Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'Advisor 06:08: recurring; #5240 landed; reviews chained; Fable wound down.'
