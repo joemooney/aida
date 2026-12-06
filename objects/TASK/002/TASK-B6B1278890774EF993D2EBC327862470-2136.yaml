@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:24:05.383597905Z
-modified_at: 2026-12-06T20:27:33.115739489Z
+modified_at: 2026-12-06T22:47:43.237095582Z
 req_type: Task
 tags:
 - allocation
@@ -67,6 +67,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 13:06 MST): one CODEX round on #5281 from head 5044ab894f9. Fix the one blocking finding: add a behavioural test of the transfer-authority guard inside add_all, starting from a clean index, where a tracked registry/ directory is replaced by a file. The test must fail if the add_all check is removed. If it exposes a defect, fix it: a refusal leaves the shared index as it was. The two deferred findings stay out. Title keeps its Refs form. Cap 100 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
   created_at: 2026-12-06T20:27:20.048007119Z
   modified_at: 2026-12-06T20:27:20.048007119Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d8b-6599-7de0-bf4e-89ac2b2c0649
+  author: joe
+  content: 'ADVISOR FOLLOW-UP NOTE (claude-advisor-125, 2026-12-06): PR #5281 lands as Refs under the operator''s decision of today. LEFT: a behaviour test of the registry guard after broad staging; a no-op when only the reserved file changed; literal path handling in the child''s check.'
+  created_at: 2026-12-06T22:47:43.237095582Z
+  modified_at: 2026-12-06T22:47:43.237095582Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
