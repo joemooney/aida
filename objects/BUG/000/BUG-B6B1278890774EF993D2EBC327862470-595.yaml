@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T00:15:49.368224524Z
+modified_at: 2026-12-06T00:25:49.845821492Z
 req_type: Bug
 tags:
 - fast-lane
@@ -40,6 +40,12 @@ comments:
   modified_at: 2026-12-06T00:15:49.368224524Z
   session_id: 01a24898a812
   harness_version: codex-cli 0.167.0
+- id: 01a248be-2215-7532-8118-f4d98f7e8b42
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2838-agent-new-common-cli` at head `002b885e5bde9c4328743a89f3406a0cd12be255`.'
+  created_at: 2026-12-06T00:25:49.845816884Z
+  modified_at: 2026-12-06T00:25:49.845816884Z
+  session_id: 01a24898a812
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
