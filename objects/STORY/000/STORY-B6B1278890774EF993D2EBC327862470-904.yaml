@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-904
 agreed_id: STORY-3525
 title: 'Let Joe run agy as an AIDA agent: explicit native (uncontained) opt-in for antigravity, like codex = native'
 description: 'Joe 2026-12-05: `aida agent new antigravity --role advisor --no-resume` refuses: ''agy shared AIDA boundary is pending fresh all-tool conformance for its outer-only posture; raw Git/store writes are denied and require mediated host operations; auth/refresh host inventory is incomplete; refusing to launch. Supported [contained.vendors] settings: claude = "aida", codex = "native" (explicit opt-in in the trusted default-branch config) …''. So Joe runs agy by hand, outside AIDA: no handle, no addressable mailbox, no lease or grant tracking. That''s strictly worse for safety and coordination than a registered native session. SLOW LANE (containment and trust boundary; launch/agy.rs, the contained.vendors policy); needs a sketch and advisor signoff, and Joe''s decision on posture. Proposal: AC1: `[contained.vendors] antigravity = "native"` in the TRUSTED default-branch config (the same opt-in rule as codex) lets `aida agent new agy` launch a registered, native-sandbox (not AIDA-contained) session, with a visible posture marker in `aida agent list` and its receipt. Without the opt-in, the refusal stays. AC2: the refusal message names the exact opt-in line and where it goes, instead of steering to --vendor claude. AC3: native agy sessions get a handle, mailbox identity, lease and grant like codex native.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:26:57.564877606Z
-modified_at: 2026-12-06T05:06:27.536848641Z
+modified_at: 2026-12-06T05:07:33.704753331Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:571ed4c1
@@ -163,6 +163,13 @@ comments:
   modified_at: 2026-12-06T05:06:27.536848641Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a249c0-10c8-73a2-9e59-4a81ebd92533
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Round-2 findings cannot be met within the 150-line cap, and finding 1 needs a scope decision before any code. F1 (disputed as implementable here): agy has NO native sandbox. tool_contained_flags (agent_launch.rs:2316) falls through to an empty vector for antigravity, and the checked-in capability row says native=none. So the trusted opt-in can''t honestly be called ''native''. An advisor must choose: (a) amend STORY-HOME-904 so the opt-in becomes an explicitly UNCONTAINED posture (a new posture value/label, not Native), or (b) scope a real agy native sandbox (a separate, larger story). Every other finding depends on that choice. F5 (ship selects the Codex clone/publication path), F6 (headless harvest/CI-fix pass the early gate) and F7 (permissions show reports Native/codex) all come from reusing ContainmentPosture::Native. A distinct uncontained posture, scoped to interactive agent new, fixes all three together. Size estimate if (a): F1+F5+F6+F7 posture split and interactive-only scoping ~120-180 lines; F2 resolving against the target project and carrying it through preview/launch/bookkeeping ~60-90; F3 persisting the posture in SpawnedRow/registry, the receipt and the agent list/JSON column ~80-120; F4 project-specific interactive refusal text while keeping the headless guidance ~30-40; F8 end-to-end fake-executable fixture through agent new (eligible, wrong-root, branch-local, contained-parent) ~200-250. Total ~500-700 changed lines, which needs a cap of about 700 or a split into 2-3 slices (posture+scoping+refusal; target-project+receipt/list; e2e fixture). F9 is pre-existing and should be tracked separately, not fixed in this PR.. No triage reason was given.'
+  created_at: 2026-12-06T05:07:33.704749511Z
+  modified_at: 2026-12-06T05:07:33.704749511Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-5fd8-7ca2-bb75-86a753c2ed14
   author: joe
@@ -249,6 +256,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a249c0-10c8-73a2-9e59-4a76180aa17e
+  author: joe
+  timestamp: 2026-12-06T05:07:33.704726305Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
@@ -258,9 +274,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'Round-2 findings cannot be met within the 150-line cap, and finding 1 needs a scope decision before any code. F1 (disputed as implementable here): agy has NO native sandbox. tool_contained_flags (agent_launch.rs:2316) falls through to an empty vector for antigravity, and the checked-in capability row says native=none. So the trusted opt-in can''t honestly be called ''native''. An advisor must choose: (a) amend STORY-HOME-904 so the opt-in becomes an explicitly UNCONTAINED posture (a new posture value/label, not Native), or (b) scope a real agy native sandbox (a separate, larger story). Every other finding depends on that choice. F5 (ship selects the Codex clone/publication path), F6 (headless harvest/CI-fix pass the early gate) and F7 (permissions show reports Native/codex) all come from reusing ContainmentPosture::Native. A distinct uncontained posture, scoped to interactive agent new, fixes all three together. Size estimate if (a): F1+F5+F6+F7 posture split and interactive-only scoping ~120-180 lines; F2 resolving against the target project and carrying it through preview/launch/bookkeeping ~60-90; F3 persisting the posture in SpawnedRow/registry, the receipt and the agent list/JSON column ~80-120; F4 project-specific interactive refusal text while keeping the headless guidance ~30-40; F8 end-to-end fake-executable fixture through agent new (eligible, wrong-root, branch-local, contained-parent) ~200-250. Total ~500-700 changed lines, which needs a cap of about 700 or a split into 2-3 slices (posture+scoping+refusal; target-project+receipt/list; e2e fixture). F9 is pre-existing and should be tracked separately, not fixed in this PR.'
-  lean: '(a) amend scope: add an explicit uncontained posture for trusted interactive agy, keep headless agy closed, split into 2-3 slices'
-  raised_by: implementer
-  raised_at: 2026-12-06T04:10:09.621605539Z
