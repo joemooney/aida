@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T09:58:39.543075210Z
+modified_at: 2026-12-06T09:59:20.625190383Z
 req_type: Bug
 tags:
 - lanes
@@ -791,6 +791,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2761-s1-sketch` at head `b86ccafa2463c08423c69e8ce94a8ee131d628d8`.'
   created_at: 2026-12-06T09:58:39.543068944Z
   modified_at: 2026-12-06T09:58:39.543068944Z
+  session_id: 01a24ac43635
+- id: 01a24acb-3331-7c42-971d-ab0e86bce42d
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2761-s1-sketch` at head `b86ccafa2463c08423c69e8ce94a8ee131d628d8`.'
+  created_at: 2026-12-06T09:59:20.625185407Z
+  modified_at: 2026-12-06T09:59:20.625185407Z
   session_id: 01a24ac43635
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
