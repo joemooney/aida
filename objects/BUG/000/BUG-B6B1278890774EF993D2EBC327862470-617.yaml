@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T21:44:54.625380493Z
+modified_at: 2026-12-06T21:46:23.560549167Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -140,6 +140,23 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:45 MST): one CODEX round on #5274 from head 59ebbf6dcde. TOP PRIORITY. Fix the one blocking finding of the second independent review (draft at 2026-12-06T21:31Z; the launcher could not save its text, so it is repeated here). On a store with no Git HEAD: refresh A loads the objects and pauses before its SQLite transaction; a spec is added; refresh B projects it and stamps the empty HEAD; A then resumes, refresh_head_reached (cache.rs:626) rejects B''s empty stamp, and A''s full refill (cache.rs:2366-2411) replaces B''s rows with the older copy and marks it fresh. Main skips that refill, so this is a regression. FIX: keep a projection generation in the cache database, increased in the SAME SQLite transaction as every upsert, delete, invalidation and refill. A refill reads it BEFORE loading objects and compares it inside its own transaction; if it changed, roll back and reload, with a small retry limit, and at the limit leave the cache marked stale, never fresh. Don''t special-case an empty HEAD. TEST: one deterministic barrier test of exactly that order, on an unborn store and on one with commits, with a healthy schema and with the missing author_id column; it must fail at 59ebbf6dcde. The three deferred findings (store-sized scans in delete_one_uncommitted, schema repair on delete, invalidation lost under SQLite contention) stay out; list them in a comment on BUG-2861. Stays (Refs BUG-2861). Cap 150 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
   created_at: 2026-12-06T21:44:18.768977758Z
   modified_at: 2026-12-06T21:44:18.768977758Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d52-84d3-7d21-98fc-0c8748e40a31
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5274):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 59ebbf6dcde0
+    Recorded: 2026-12-06T21:31:52.949631813+00:00
+    Findings:
+    1. Fence delayed cache rebuilds before they can erase a newer projection on an unborn store. BUG-2861 AC1 says “Cache or index refresh happens after the lock is released, or incrementally for the one object.” This slice expressly claims the next refresh repairs a failed projection, including when Git has no HEAD. In a HOME store with auto-commit disabled, start with an unset source stamp and an already-open cache whose hierarchy_edges lacks author_id. Pause strict refresh A after its object load and before its SQLite transaction. Add a Draft spec. The canonical YAML succeeds and the failed upsert marks the projection invalid. Let strict refresh B finish and verify it projects the new row and stamps the empty HEAD. Resume A. The changed refresh_head_reached at aida-core/src/db/cache.rs:626 rejects B's empty stamp, and A's full refill at lines 2366–2411 clears B's rows and publishes the older copy with a fresh empty stamp. Future strict reads omit the canonical spec while reporting a current cache. At pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19, the add repairs the schema inline and A's empty-stamp equality skips the stale refill. The same race also reproduces with a healthy schema and a successful incremental add between A and B. Bind reload/publication to a generation that detects intervening projection changes even without a Git commit. Add a deterministic barrier regression covering the delayed A, successful write, completed B ordering. The prior same-head deferred comment on BUG-2861 documents the healthy-schema ordering. This review also traced the claimed schema-drift repair through that interleaving.
+    2. Make the healthy one-row cache path avoid store-sized scans under the writer flock. Every upsert, including an ordinary Draft add with a previously unseen UUID, calls delete_one_uncommitted. It searches requirements_fts by its UNINDEXED id column and hierarchy_edges by author_id with no leading author index (aida-core/src/db/cache.rs:3936 and aida-core/src/db/cache_schema.sql:118). The 200-row regression counts row insertions and cannot detect these scans. Target FTS by indexed rowid and hierarchy by indexed author, and measure work as projection size grows.
+    3. Apply deferred schema repair to single-spec deletion. CachedGitBackend::delete_requirement at aida-core/src/db/cached_git_backend.rs:2177 still calls delete_requirement_with_schema_retry while holding the store flock. An already-open cache missing hierarchy_edges.author_id will therefore rebuild every cache row before the delete releases the flock. Preserve the cache transaction and defer its repair on the delete path too.
+    4. Make dirty-state publication survive SQLite writer contention when HEAD stays fixed. For a healthy projection stamped at an unborn HEAD, disable cache retries and hold an independent SQLite write transaction through both attempts in project_written_requirement (aida-core/src/db/cached_git_backend.rs:1791). The canonical add succeeds, but both upsert and invalidate_source_head fail on the same SQLite lock. Once that holder releases, strict refresh still sees the old empty stamp as current and silently omits the add despite the warning promising refresh. Persist or check a write generation outside the contended connection and add a regression for failed invalidation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T21:46:23.315701518Z
+  modified_at: 2026-12-06T21:46:23.315701518Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
