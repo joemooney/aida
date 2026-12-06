@@ -1146,9 +1146,19 @@ fn tick_with_launcher(
             false
         }
     } else {
-        state.worker.as_ref().is_some_and(|worker| {
+        let dead = state.worker.as_ref().is_some_and(|worker| {
             matches!(worker.verdict(), aida_core::proc_identity::Verdict::Dead(_))
-        })
+        });
+        // A deputy re-exec keeps this PID and its children but drops every
+        // handle: reap the recorded worker here, or it stays defunct for the
+        // deputy's lifetime. trace:BUG-2830 | ai:claude
+        if let Some(code) = state.worker.as_ref().filter(|_| dead).and_then(|worker| {
+            let ticks = worker.start.strip_prefix("linux-starttime:")?.parse().ok()?;
+            crate::deputy_shell::runner::reap_inherited(worker.pid, ticks)
+        }) {
+            state.last_exit = code;
+        }
+        dead
     };
     // A live worker on a superseded image loses the heartbeat, so it yields
     // at its next idle check or admission boundary (an active train or review

@@ -206,6 +206,31 @@ pub(crate) struct Outcome {
     pub state: JobState,
 }
 
+/// Reap an exited child this process parents without a `Child` handle. A
+/// re-exec keeps the PID and its children and drops every handle, so a loop
+/// worker started before it would stay defunct for the deputy's lifetime.
+/// Only a zombie whose parent is this process and whose start time is
+/// `start_ticks` is waited on (a zombie's PID is not reused before its parent
+/// reaps it); a live process, another parent's child or an absent PID is left
+/// alone. Returns the exit code (`None` inside when a signal ended it).
+// trace:BUG-2830 | ai:claude
+pub(crate) fn reap_inherited(pid: u32, start_ticks: u64) -> Option<Option<i32>> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    // After the comm: [0]=state, [1]=ppid, [19]=starttime.
+    let fields: Vec<&str> = stat
+        .get(stat.rfind(')')? + 1..)?
+        .split_whitespace()
+        .collect();
+    let ours = fields.first() == Some(&"Z")
+        && fields.get(1)?.parse() == Ok(std::process::id())
+        && fields.get(19)?.parse() == Ok(start_ticks);
+    let pid = libc::pid_t::try_from(pid).ok().filter(|_| ours)?;
+    let mut status = 0;
+    // SAFETY: waitpid on one verified child PID with a valid status pointer.
+    let reaped = unsafe { libc::waitpid(pid, &mut status, libc::WNOHANG) };
+    (reaped == pid).then(|| libc::WIFEXITED(status).then(|| libc::WEXITSTATUS(status)))
+}
+
 /// Run the loop until `stop` is set, the grant or mandate ends, or a test
 /// limit is reached. Returns how many jobs it handled.
 pub(crate) fn run(q: &Queue, cfg: &RunnerConfig, stop: &AtomicBool) -> Result<usize> {
