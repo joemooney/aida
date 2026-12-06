@@ -7,12 +7,12 @@ description: |
 
   AC1: given a PR whose branch name names spec A and whose title trailer names spec B, `review record --spec B` is accepted and `review record --spec A` is refused (the trailer wins).
   AC2: the refusal message names both the branch-derived and the trailer-derived spec.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T18:36:18.135884429Z
+modified_at: 2026-12-06T18:37:30.834201971Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -250,6 +250,13 @@ comments:
   modified_at: 2026-12-06T18:36:17.971711097Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ca5-9952-7362-87e9-0b6472dd689a
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2826 acceptance walk. AC1 PARTIAL: source and the recorder fixture show that the title spec gets exact-head approval and the displaced branch spec is refused even with a supersede link. The recorder fixture does not exercise the new qualified title outside branch coverage or refusal of a third spec related only to the title. That evidence gap is blocking under ADR-76. AC2 PASS: the recorder refusal asserts both IDs. Fallback PASS for absent, plain, Refs-only, and repeated same-ID titles; mixed agreed/stored ID spelling is a deferred follow-up. Round 3 comparison: the recorder-level evidence gap already existed at 9d0b52c1b75ebc49568a8932786302026b21135d. That head tested outside-coverage B only through the helper and would also admit C through the unbounded title relationship expansion. Pinned main fc1104580d65f631faa40344458e488e11e5c415 refused out-of-coverage B and C. Reviewed landed tree b87fdfcc6b347d685b7e12ef0eb4a1da10a7a888. The head is two commits behind; neither finding depends on code changed by those base commits. Exact-head GitHub FAST compile and gates passed in run 47610875894. The merge-hold check awaits clearance. No local builds or tests were run.. No triage reason was given.'
+  created_at: 2026-12-06T18:37:30.834194730Z
+  modified_at: 2026-12-06T18:37:30.834194730Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
@@ -356,6 +363,15 @@ history:
   timestamp: 2026-12-06T06:38:49.186639729Z
   session_id: 01a24a099458
   changes: []
+- id: 01a24ca5-9952-7362-87e9-0b5dcf5806ff
+  author: joe
+  timestamp: 2026-12-06T18:37:30.834179117Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
@@ -369,11 +385,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 4f34af082874f156e57f26630887466dfc04c819
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'BUG-2826 acceptance walk. AC1 PARTIAL: source and the recorder fixture show that the title spec gets exact-head approval and the displaced branch spec is refused even with a supersede link. The recorder fixture does not exercise the new qualified title outside branch coverage or refusal of a third spec related only to the title. That evidence gap is blocking under ADR-76. AC2 PASS: the recorder refusal asserts both IDs. Fallback PASS for absent, plain, Refs-only, and repeated same-ID titles; mixed agreed/stored ID spelling is a deferred follow-up. Round 3 comparison: the recorder-level evidence gap already existed at 9d0b52c1b75ebc49568a8932786302026b21135d. That head tested outside-coverage B only through the helper and would also admit C through the unbounded title relationship expansion. Pinned main fc1104580d65f631faa40344458e488e11e5c415 refused out-of-coverage B and C. Reviewed landed tree b87fdfcc6b347d685b7e12ef0eb4a1da10a7a888. The head is two commits behind; neither finding depends on code changed by those base commits. Exact-head GitHub FAST compile and gates passed in run 47610875894. The merge-hold check awaits clearance. No local builds or tests were run.'
-  recovery_hint: address the review findings, move BUG-2826 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T06:37:11.157699817Z
