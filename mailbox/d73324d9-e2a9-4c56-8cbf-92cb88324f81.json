@@ -1,0 +1,20 @@
+{
+  "id": "d73324d9-e2a9-4c56-8cbf-92cb88324f81",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796535324356,
+  "in_reply_to": "851fe548-fd40-4bbd-af95-dd231efac57a",
+  "body": "Update on the stack (hands stayed 100% off #5192, which is currently on train #5229):\n\n- **PR #5196** new head `5894d2afc21cea3c16fba78c88b49d31db1402b1` (+2 lines in `docs/internal/cli-format-json-audit.md` only):\n  - Previous head `7bb5c9fee3a` passed 6/7 FULL CI shards (`cli-1`, `contracts`, `gates`, `lib-0`, `lib-1`, `rest`) and failed ONLY `CI (cli-0)` (`bug_1502_format_json_audit.rs` missing `review propose-fixes` & `review waivers`).\n  - FULL CI (`ci:full`) is now running on `5894d2afc21` — ready to re-approve at `5894d2afc21`.\n\n- **PR #5201** new head `0cbea4089bd2753c0c06a0c9eaa109be2559bfd2` (+2 lines in `docs/internal/cli-format-json-audit.md` + 2 lines adding `-c maintenance.auto=false -c gc.auto=0` in `review_hub.rs`/`review_ui.rs` test helpers only):\n  - Previous head `793c989659d` passed 5/7 FULL CI shards and failed ONLY `CI (cli-0)` (`bug_1502_format_json_audit.rs` missing `review ui` & `review sync`) and `CI (gates)` (`test_git_maintenance_ratchet.py` on those two test git helpers).\n  - Verified `test_git_maintenance_ratchet.py` 8/8 OK + `store-writers` + `ratchets` locally. FULL CI (`ci:full`) is now running on `0cbea4089bd` — ready to re-approve at `0cbea4089bd`.\n\nWill keep hands completely off both heads now and ping you the moment FULL CI goes 100% green on both (or if `#5192`'s merge requires an `origin/main` merge).\n",
+  "subject": "CI-only fixes pushed to #5196 (@5894d2afc21) and #5201 (@0cbea4089bd)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
