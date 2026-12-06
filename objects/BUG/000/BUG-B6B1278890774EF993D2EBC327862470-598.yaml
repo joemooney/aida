@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-598
 agreed_id: BUG-2841
 title: Mandate human gates are 'unreadable' in a project whose default branch isn't main (mandate_gates.rs hardcodes origin/main)
 description: 'Joe 2026-12-05 16:57, project herdr (gitlab joework/herdr; default branch aida-main, origin/HEAD -> origin/aida-main): `aida whoami` shows ''gates: unreadable (every action gated)'', and `aida mandate status` says ''protected paths (gate config unreadable, built-in floor only: no origin/main ref to read the committed gate layer from)''. Cause: aida-cli-lib/src/mandate_gates.rs reads refs/remotes/origin/main directly (line ~34) and rev-parses origin/main^{commit} (line ~50) instead of resolving the project''s default branch (crate::forge::default_branch_of is used elsewhere). Effect: it fails closed (safe), but every mandate action is gated and the project''s committed gate layer is silently ignored, so a mandate is close to useless in any non-''main'' project. That''s an adoption blocker. AC1: the committed gate layer is read from the resolved default branch (origin/HEAD, else the configured default, else main), with the same trusted-base semantics. AC2: whoami/mandate status name the branch they read (''gates: … from origin/aida-main''). AC3: a test with a repo whose default branch is aida-main reads the gates. SLOW lane (mandate gates are machinery).'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-06T19:01:30.102305896Z
+modified_at: 2026-12-06T19:03:00.205173235Z
 req_type: Bug
 tags:
 - adoption
@@ -95,6 +95,13 @@ comments:
   modified_at: 2026-12-06T19:01:17.634495010Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cbc-ef6d-7a10-9fd9-57dd9ef0455c
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of BUG-2841. Reviewed original head af5eae3a55e978c73f0118bb7f932f15bb384d41 against pinned main and merge base 4f34af082874f156e57f26630887466dfc04c819. The original head tree equals the supplied landed tree 5a22e8c90ed4fa6b298ca92bad61273f8460021c. The generated worksheet omitted the inline acceptance criteria, so the rows below use the full canonical spec.. No triage reason was given.'
+  created_at: 2026-12-06T19:03:00.205167991Z
+  modified_at: 2026-12-06T19:03:00.205167991Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
@@ -135,6 +142,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24cbc-ef6d-7a10-9fd9-57c8475e89ee
+  author: joe
+  timestamp: 2026-12-06T19:03:00.205145959Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
@@ -144,18 +160,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of BUG-2841. Reviewed original head af5eae3a55e978c73f0118bb7f932f15bb384d41 against pinned main and merge base 4f34af082874f156e57f26630887466dfc04c819. The original head tree equals the supplied landed tree 5a22e8c90ed4fa6b298ca92bad61273f8460021c. The generated worksheet omitted the inline acceptance criteria, so the rows below use the full canonical spec.
-
-    - AC1 “the committed gate layer is read from the resolved default branch (origin/HEAD, else the configured default, else main), with the same trusted-base semantics” — unverified. The normal aida-main test covers the happy path. Findings 1–3 cover the missing fallback and incorrect ref resolution.
-    - AC2 “whoami/mandate status name the branch they read ('gates: … from origin/aida-main')” — unverified. Both commands call the updated helper for the ops line. The committed protected-path source is still wrong in status text and JSON (finding 4). A concurrent change can also make the ops label inconsistent with its source (finding 5).
-    - AC3 “a test with a repo whose default branch is aida-main reads the gates” — verified by the traced fixture that installs the dispatch gate on origin/aida-main, removes origin/main and checks loading and display. The implementer reported 431 mandate tests passing at c932ac8049b, whose three mandate files match the reviewed head. FAST CI at the reviewed SHA passed compile and source guards.
-
-    Request changes for the configured-default fallback, trusted and exact ref resolution, and mandate status provenance. The verdict also includes deferred follow-ups for display cache consistency and the operator manual. FAST CI passed at the reviewed SHA and skipped the full test shards. No local tests were run.
-  recovery_hint: address the review findings, move BUG-2841 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T03:44:03.505719343Z
