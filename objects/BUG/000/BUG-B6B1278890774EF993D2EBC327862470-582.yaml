@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:38:37.714343511Z
-modified_at: 2026-12-06T19:58:46.049233749Z
+modified_at: 2026-12-06T20:20:11.329260541Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -95,6 +95,24 @@ comments:
   modified_at: 2026-12-06T18:56:58.286958942Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d03-9a1e-7eb3-9dc6-b282fdb3001d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cf7841bb2cf46efd197ebc5b672b21de0cf305d4, with the native working-tree edits. Reviewed the PR merge-base diff against origin/main, the full diff against HEAD, and the untracked-file list. This round changes 118 lines across the two blocking findings.
+
+    AC1: [evidence: behavioral-test] PASS. The Done pickup fixture at aida-cli-lib/src/tests/queue_work_tests.rs:1061 stalls the first GitHub list past its attempt deadline, then admits the verified open branch. The retry reserves time for backoff and live head confirmation within the original 15-second caller deadline at aida-cli-lib/src/session_start.rs:504. The existing retry test at aida-cli-lib/src/tests/auto_branch_tests.rs:129 checks the retry notice, success, and the repeated-timeout refusal.
+
+    AC2: [evidence: behavioral-test] PASS. The GitLab CLI fixture at aida-cli-lib/src/tests/auto_branch_tests.rs:169 returns raw HTTP 404 with 503 in the hostname. The pickup returns the 404 after one CLI call. The classifier at aida-cli-lib/src/forge.rs:5323 reads the status field before matching exact transport diagnostics. The existing injected auth and not-found refusals also pass.
+
+    Deep pass. The parser trims and ASCII-normalizes the diagnostic for matching, while retaining the original failure for reporting. URL digits, percent-encoded project paths, and embedded colons do not supply the HTTP status. The zero, one, and multiple open-change cases still require their existing association and head checks. The Done pickup tests still refuse a merged or mismatched head, and the timeout and HTTP fixtures still require positive open-branch evidence to admit. Unrecognized diagnostic formats remain refusals. Both regression cases use local temporary fixtures.
+
+    Validation. The targeted CLI run, including the gate-path and command-registry suites, passed 79 tests in lane job j20261206T200126138-2-0. The fast gate passed 48 checks in j20261206T200108627-2-0. Formatting and whitespace checks passed. The earlier CI-guards run passed 53 tests in j20261206T195959125-2-0. A final CI-guards rerun on the completed edits is queued as j20261206T200235151-2-0. Independent review follows host publication.
+  created_at: 2026-12-06T20:20:11.329260541Z
+  modified_at: 2026-12-06T20:20:11.329260541Z
+  session_id: 01a24cef99ff
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2452a-1a3b-7d30-8d9e-6e89787bfca1
   author: joe
