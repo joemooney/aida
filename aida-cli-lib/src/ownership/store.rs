@@ -154,6 +154,14 @@ impl OwnershipStore {
         read_record(&self.path_for(key))
     }
 
+    /// Advisory snapshot of a single atomic record, without recovery or lock creation.
+    // trace:STORY-2901 | ai:codex
+    pub(crate) fn peek(&self, key: &WorkKey) -> Option<Ownership> {
+        let body = aida_core::seat_clone_detect::read_regular_file(&self.path_for(key))?;
+        let record: Ownership = serde_json::from_str(&body).ok()?;
+        (record.key == *key).then_some(record)
+    }
+
     /// Read exactly the operator's kind/file-stem, without scanning unrelated records.
     // trace:STORY-2325 | ai:codex
     pub(crate) fn load_named(&self, name: &str) -> Result<Option<Ownership>> {

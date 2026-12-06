@@ -60,7 +60,7 @@ fn set(f: &mut PrFacts, state: PrState) {
     }
 }
 #[test]
-fn story3499_protection_survives_classification() {
+fn pr_state_protection_survives_classification() {
     use PrState::*;
     for state in [Held, BehindBase, InFlight] {
         let mut f = facts();
@@ -407,24 +407,74 @@ fn pr_state_display_cache_refreshes_and_labels_failed_reads() {
     let path = dir.path().join("batch.json");
     let start = std::time::Instant::now();
     let now = Utc::now().timestamp_millis();
-    for (secs, fail, kind, age) in [
-        (0, true, "unavailable", None),
-        (0, false, "live", Some(0)),
-        (4, false, "cache", Some(4)),
-        (10, false, "live", Some(0)),
-        (30, true, "stale_cache", Some(20)),
+    for (secs, kind, age, reason) in [
+        (0, "unavailable", None, Some("timeout")),
+        (0, "live", Some(0), None),
+        (4, "cache", Some(4), None),
+        (10, "stale_cache", Some(10), Some("refresh scheduled")),
+        (10, "live", Some(0), None),
+        (30, "stale_cache", Some(20), Some("timeout")),
     ] {
         let clock = || now + secs * 1000;
-        let (rows, source) = cached_batch_with(&path, Duration::from_secs(10), clock, |budget| {
-            assert_eq!(budget, Duration::from_secs(2));
-            assert_ne!(secs, 4, "cache hit must skip the forge");
-            anyhow::ensure!(!fail, "timeout");
-            Ok(vec![row(secs as u64)])
-        });
+        let refresh: Option<fn() -> Result<()>> =
+            (reason == Some("refresh scheduled")).then_some(|| Ok(()));
+        let (rows, source) =
+            cached_batch_with(&path, Duration::from_secs(10), clock, refresh, |budget| {
+                assert_eq!(budget, Duration::from_secs(2));
+                assert_ne!(kind, "cache", "cache hit must skip the forge");
+                assert!(refresh.is_none(), "refresh must run in the background");
+                if kind == "unavailable" {
+                    let mut child = std::process::Command::new("/bin/sleep");
+                    child.arg("30");
+                    assert!(crate::command_output_with_timeout(child, budget).is_none());
+                }
+                anyhow::ensure!(reason.is_none(), "timeout");
+                Ok(vec![row(secs as u64)])
+            });
         assert_eq!(source["kind"], kind);
         assert_eq!(source["age_secs"].as_u64(), age);
-        assert_eq!(source["reason"].as_str(), fail.then_some("timeout"));
+        assert_eq!(source["reason"].as_str(), reason);
+        let printed = print_batch(&source, &rows, true);
+        assert_eq!(printed.is_ok(), age.is_some());
+        let report = render_batch(&source, &rows, true).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&report).unwrap()["source"],
+            source
+        );
+        assert_eq!(
+            render_batch(&source, &rows, false).unwrap(),
+            format!("forge data: {}", source["description"].as_str().unwrap())
+        );
         assert_eq!(rows.len(), usize::from(age.is_some()));
     }
-    assert!(start.elapsed() < Duration::from_secs(2));
+    assert!(start.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
+fn pr_state_display_reads_train_owner_and_hold() {
+    use crate::ownership::{dual, store, WorkKey};
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let train_dir = root.join(".aida/train");
+    std::fs::create_dir_all(&train_dir).unwrap();
+    let train = dual::change(8);
+    let key = WorkKey::Train {
+        train: train.clone(),
+    };
+    let owner = store::OwnershipStore::at(root.join(".aida").join(store::DIR)).path_for(&key);
+    std::fs::create_dir_all(owner.parent().unwrap()).unwrap();
+    let receipt = serde_json::json!({"key":key,"generation":1,"phase":{"phase":"training","train":train},"holder":{"seat":"integrator-7","role":"train","session":"run-2","tree":null,"witnesses":[]}});
+    std::fs::write(owner, receipt.to_string()).unwrap();
+    let journal = serde_json::json!({"version":1,"branch":"train/example","change_id":8,"step":"Ci","completed_members":[],"rejected":[],"call":"","train":{"base":"a","tip":"b","dropped":[],"cars":[{"commit":"b","patch_id":"c","member":{"pr":1,"head":"a","subject":"s","body":""}}]}});
+    std::fs::write(train_dir.join("example.json"), journal.to_string()).unwrap();
+    let mut pr = row(1);
+    pr["labels"] = serde_json::json!([{"name":"aida:merge-hold"}]);
+    let evidence = serde_json::to_value(&display_rows(root, &[pr], true)[&1]).unwrap();
+    assert!(!root.join(".aida/ownership/.lock").exists());
+    assert_eq!(evidence["protected"], true);
+    assert_eq!(evidence["active_holds"][0], "merge hold (forge label)");
+    assert_eq!(
+        evidence["train_pins"][0],
+        "train/example (PR #8), owner integrator-7 (run-2)"
+    );
 }
