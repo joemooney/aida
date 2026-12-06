@@ -13,8 +13,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-05T23:42:42.410438125Z
+modified_at: 2026-12-06T00:31:03.014388181Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:df98291a
 relationships:
 - rel_type:
     custom: implemented-by
@@ -95,6 +97,18 @@ comments:
   created_at: 2026-12-05T23:42:42.410434312Z
   modified_at: 2026-12-05T23:42:42.410434312Z
   session_id: 01a2485e8f6b
+- id: 01a248c2-e966-7541-b8db-5dd11f73636c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df98291a
+
+    from-review:BUG-2824
+    Reviewed sha: a50e761c42148ae72612c78318c48f3836d74644
+
+    aida-core/src/git_ops/locked_remote.rs:38–45 moves locked remote Git calls out of the terminal's foreground process group. On pinned main, the default Command::output() child inherited the CLI's group, so terminal Ctrl-C also reached Git. With this patch, Ctrl-C can terminate the CLI while Git and its helper continue and the deadline controller is gone. Ensure cancellation reaches or tears down the new process group, and cover cancellation from a foreground store command.
+  created_at: 2026-12-06T00:31:03.014384070Z
+  modified_at: 2026-12-06T00:31:03.014384070Z
+  session_id: 01a248bd3384
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
   author: joe
