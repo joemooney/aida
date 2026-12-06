@@ -502,3 +502,11 @@
   added_by: dirtlab
   added_at: 2026-12-06T06:09:38.484498516Z
   for_role: implementer
+- user_id: dirtlab
+  requirement_id: 01a24a18-0feb-7f13-aff0-f9a0c9416362
+  position: 2502000
+  added_by: dirtlab
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-06T06:46:32.144143014Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
