@@ -5,15 +5,71 @@
     {
       "at": "2026-12-06T04:48:23.798805645Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-06T04:49:23.876540629Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
+    {
+      "ts": "2026-12-06T03:41:57.353813351Z",
+      "spec": "TASK-4094",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5221,
+        "verdict": "APPROVED",
+        "reviewed_sha": "10178b309e767a6fd6f4f9e69def39d53030d13d"
+      }
+    },
+    {
+      "ts": "2026-12-06T03:45:50.057131191Z",
+      "spec": "TASK-4094",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5221,
+        "verdict": "APPROVED",
+        "reviewed_sha": "10178b309e767a6fd6f4f9e69def39d53030d13d"
+      }
+    },
+    {
+      "ts": "2026-12-06T03:52:09.624580900Z",
+      "spec": "TASK-4094",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5225,
+        "verdict": "APPROVED",
+        "reviewed_sha": "3025a40815e49b6998b55bd4e30b6fa39460421a"
+      }
+    },
+    {
+      "ts": "2026-12-06T04:43:23.996980736Z",
+      "spec": "TASK-4094",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5225
+      }
+    },
     {
       "ts": "2026-12-06T04:48:20.102882788Z",
       "spec": "TASK-4094",
       "kind": {
         "event": "SpecCompleted",
         "commit": "4f650133a474c1fa96ab202a70bc3923d1d760fa",
+        "pr": 5225,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-06T04:49:23.206972955Z",
+      "spec": "TASK-4094",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "fed947cafd7d1f3372e067689ee05b2ed3e57b63",
         "pr": 5225,
         "closed_by": "auto-bump"
       }
