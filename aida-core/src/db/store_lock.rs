@@ -71,7 +71,7 @@ pub fn store_write_lock_contended_for(root: &Path) -> usize {
 #[must_use = "the store write lock is released when the guard is dropped"]
 pub(crate) struct StoreWriteGuard {
     key: PathBuf,
-    file: Option<File>,
+    file: Option<(File, Instant)>,
 }
 
 impl Drop for StoreWriteGuard {
@@ -85,14 +85,16 @@ impl Drop for StoreWriteGuard {
                 }
             }
         });
-        if let Some(file) = self.file.take() {
+        if let Some((file, acquired_at)) = self.file.take() {
             use fs2::FileExt;
             let _ = std::fs::remove_file(holder_path(&self.key));
             let _ = FileExt::unlock(&file);
             drop(file);
+            let held_for = acquired_at.elapsed();
             // Canonical permits dropped inside the transaction release now,
             // outside every Store-held region. trace:STORY-1843 | ai:claude
             crate::mailbox_lifecycle::release_deferred_permits();
+            report_hold(&self.key, held_for);
         }
     }
 }
@@ -107,6 +109,38 @@ fn timeout() -> Duration {
         .and_then(|v| v.parse::<u64>().ok())
         .unwrap_or(DEFAULT_TIMEOUT_SECS);
     Duration::from_secs(secs)
+}
+
+// trace:BUG-2861 | ai:codex
+fn report_hold(root: &Path, elapsed: Duration) {
+    use std::io::Write;
+    static SETTINGS: std::sync::OnceLock<(Duration, bool)> = std::sync::OnceLock::new();
+    let &(threshold, trace) = SETTINGS.get_or_init(|| {
+        let env = crate::exec_context::Environment::capture();
+        let secs = env
+            .var("AIDA_STORE_LOCK_WARN_SECS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(10);
+        (
+            Duration::from_secs(secs),
+            env.var("AIDA_STORE_LOCK_TRACE") == Ok("1"),
+        )
+    });
+    let slow = elapsed > threshold;
+    if slow || trace {
+        let operation = WRITER_OPERATION
+            .get()
+            .map_or("unknown operation", String::as_str);
+        let prefix = if slow { "warning" } else { "trace" };
+        let _ = writeln!(
+            std::io::stderr().lock(),
+            "{prefix}: store write lock held {} ms by {operation} (pid {}, {})",
+            elapsed.as_millis(),
+            std::process::id(),
+            root.display(),
+        );
+    }
 }
 
 /// Store roots whose lock exclusion is already confirmed in this process.
@@ -461,11 +495,12 @@ fn acquire_until(
         }
     }
 
+    let acquired_at = Instant::now();
     let _ = record_holder(root);
     HELD.with(|held| held.borrow_mut().insert(key.clone(), 1));
     let guard = StoreWriteGuard {
         key,
-        file: Some(file),
+        file: Some((file, acquired_at)),
     };
     super::redo::recover(root)?;
     Ok(guard)
@@ -600,6 +635,40 @@ mod tests {
         assert!(held_by_this_thread(dir.path()));
         drop(outer);
         assert!(!held_by_this_thread(dir.path()));
+    }
+
+    // trace:BUG-2861 | ai:codex
+    #[test]
+    fn bug2861_hold_warning_reports_one_outermost_release() {
+        let dir = tempfile::tempdir().unwrap();
+        const FIXTURE: &str = "AIDA_TEST_BUG2861_LOCK_ROOT";
+        let env = crate::exec_context::Environment::capture();
+        if let Some(root) = env.get(FIXTURE) {
+            let root = Path::new(root);
+            set_store_writer_operation("add", None);
+            let outer = acquire(root).unwrap();
+            drop(acquire(root).unwrap());
+            std::thread::sleep(Duration::from_millis(2));
+            drop(outer);
+            return;
+        }
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "db::store_lock::tests::bug2861_hold_warning_reports_one_outermost_release",
+            ])
+            .env(FIXTURE, dir.path())
+            .env("AIDA_STORE_LOCK_WARN_SECS", "0")
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(
+            stderr.matches("warning: store write lock held ").count(),
+            1,
+            "{stderr}"
+        );
+        assert!(stderr.contains(" ms by aida add (pid "), "{stderr}");
     }
 
     // trace:BUG-1677 | ai:claude — the store is a linked worktree of the
@@ -903,7 +972,7 @@ mod tests {
 fn bug_2740_reused_pid_and_holder_change() {
     let root = tempfile::tempdir().unwrap();
     let guard = acquire(root.path()).unwrap();
-    let file = guard.file.as_ref().unwrap();
+    let (file, _) = guard.file.as_ref().unwrap();
     let meta = file.metadata().unwrap();
     let mut record = recorded_holder(root.path()).unwrap();
     let pid = record.pid;

@@ -2324,7 +2324,6 @@ impl Cache {
         }
         let count = {
             let conn = self.conn();
-            let migration_pending = self.migration_pending();
             with_cache_write(
                 &self.path,
                 &self.lock_info_path,
@@ -2361,16 +2360,14 @@ impl Cache {
                             )?);
                         }
                     }
-                    let drop_first =
-                        force_drop || (migration_pending && schema_migration_needed(&tx));
+                    let drop_first = force_drop || schema_migration_needed(&tx);
                     if drop_first {
-                        tx.execute_batch(DROP_PROJECTION_SQL).context(
-                            if force_drop && !(migration_pending && schema_migration_needed(&tx)) {
+                        tx.execute_batch(DROP_PROJECTION_SQL)
+                            .context(if force_drop {
                                 "Failed to drop cache tables for forced rebuild"
                             } else {
                                 "Failed to drop cache tables for schema migration"
-                            },
-                        )?;
+                            })?;
                     }
                     // BUG-757: apply the idempotent (`IF NOT EXISTS`) schema before
                     // the DELETEs so `aida cache rebuild` is always a valid
@@ -2563,7 +2560,15 @@ impl Cache {
             &self.lock_info_path,
             "upsert cached requirement",
             self.read_only,
-            || upsert_requirement_on(&conn, req),
+            || {
+                // One commit for the row, its FTS entry and hierarchy edges.
+                // A failed projection leaves the previous row available to
+                // stale readers until it can be refreshed. trace:BUG-2861 | ai:codex
+                let tx = Transaction::new_unchecked(&conn, TransactionBehavior::Immediate)?;
+                upsert_requirement_on(&tx, req)?;
+                tx.commit()?;
+                Ok(())
+            },
         )?;
         Ok(())
     }
@@ -3280,7 +3285,13 @@ fn schema_stamp_is_older(stamp: Option<&str>) -> bool {
 /// or a partial table set all need a drop + re-apply.
 // trace:TASK-1515 | ai:claude
 fn schema_structurally_drifted(conn: &Connection) -> bool {
-    fts_schema_drifted(conn) || cache_schema_drifted(conn) || cache_tables_partial(conn)
+    fts_schema_drifted(conn)
+        || cache_schema_drifted(conn)
+        || cache_tables_partial(conn)
+        || (cache_tables_present(conn)
+            && conn
+                .prepare("SELECT author_id FROM hierarchy_edges LIMIT 0")
+                .is_err_and(|error| is_cache_schema_drift_error(&error.into())))
 }
 
 /// The same migration decision `Cache::open` makes, re-evaluated on `conn`
@@ -3587,6 +3598,10 @@ fn insert_one(
     blocked: bool,
     status_override: Option<&str>,
 ) -> Result<()> {
+    #[cfg(test)]
+    if super::store_lock::holding_write() {
+        super::cache_refresh::test_count("locked_cache_row_insert");
+    }
     let yaml_path = yaml_path_for(req);
     let tags_json = serde_json::to_string(&req.tags).unwrap_or_else(|_| "[]".into());
     let archived = if req.archived { 1 } else { 0 };

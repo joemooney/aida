@@ -69,15 +69,7 @@ impl CachedGitBackend {
             .inner
             .add_requirement_with_origin_prompt(requirement, prompt)?;
         let post_write_head = self.current_head_sha();
-        if let Err(e) = self.upsert_requirement_with_schema_retry(&added) {
-            // Cache write failure is non-fatal — mark stale by clearing the
-            // recorded SHA so the next read triggers a rebuild.
-            let _ = self.cache.set_source_head_sha("");
-            eprintln!("warning: cache upsert failed, cache marked stale: {}", e);
-        } else {
-            // BUG-626: a new child shifts its parent epic's rollup status.
-            self.refresh_epics_then_restamp(&[&added], &pre_write_head, &post_write_head);
-        }
+        self.project_written_requirement(&added, &pre_write_head, &post_write_head);
         Ok(added)
     }
 
@@ -1798,6 +1790,24 @@ impl CachedGitBackend {
         }
     }
 
+    // Keep the incremental projection and its HEAD stamp serialized with the
+    // canonical write. A failed upsert leaves the next read to repair the cache,
+    // including when an outer allocation transaction still holds the lock.
+    // trace:BUG-2861 | ai:codex
+    fn project_written_requirement(
+        &self,
+        req: &Requirement,
+        pre_write_head: &str,
+        post_write_head: &str,
+    ) {
+        if let Err(err) = self.cache.upsert_requirement(req) {
+            let _ = self.cache.set_source_head_sha("");
+            eprintln!("warning: cache upsert failed; cache will refresh on the next read: {err}");
+        } else {
+            self.refresh_epics_then_restamp(&[req], pre_write_head, post_write_head);
+        }
+    }
+
     /// BUG-1929: refuse a store write up front when this handle's cache is
     /// read-only. Writing the YAML first and failing on the cache afterwards
     /// printed an error for a change that had in fact persisted; refusing
@@ -1946,12 +1956,7 @@ impl CachedGitBackend {
             return Ok(None);
         };
         let post_write_head = self.current_head_sha();
-        if let Err(e) = self.upsert_requirement_with_schema_retry(&updated) {
-            let _ = self.cache.set_source_head_sha("");
-            eprintln!("warning: cache upsert failed, cache marked stale: {}", e);
-        } else {
-            self.refresh_epics_then_restamp(&[&updated], &pre_write_head, &post_write_head);
-        }
+        self.project_written_requirement(&updated, &pre_write_head, &post_write_head);
         Ok(Some(updated))
     }
 }
@@ -2159,14 +2164,7 @@ impl DatabaseBackend for CachedGitBackend {
         let pre_write_head = self.current_head_sha();
         self.inner.update_requirement(requirement)?;
         let post_write_head = self.current_head_sha();
-        if let Err(e) = self.upsert_requirement_with_schema_retry(requirement) {
-            let _ = self.cache.set_source_head_sha("");
-            eprintln!("warning: cache upsert failed, cache marked stale: {}", e);
-        } else {
-            // BUG-626: a child's status (or hierarchy edge) change shifts its
-            // parent epic's rollup status — refresh the parent epic's row.
-            self.refresh_epics_then_restamp(&[requirement], &pre_write_head, &post_write_head);
-        }
+        self.project_written_requirement(requirement, &pre_write_head, &post_write_head);
         Ok(())
     }
 
@@ -2183,13 +2181,7 @@ impl DatabaseBackend for CachedGitBackend {
         let result = self.inner.update_requirement_versioned(requirement)?;
         let post_write_head = self.current_head_sha();
         if matches!(result, UpdateResult::Success) {
-            if let Err(e) = self.upsert_requirement_with_schema_retry(requirement) {
-                let _ = self.cache.set_source_head_sha("");
-                eprintln!("warning: cache upsert failed, cache marked stale: {}", e);
-            } else {
-                // BUG-626: refresh the parent epic's rollup status. trace:BUG-626
-                self.refresh_epics_then_restamp(&[requirement], &pre_write_head, &post_write_head);
-            }
+            self.project_written_requirement(requirement, &pre_write_head, &post_write_head);
         }
         Ok(result)
     }
@@ -3047,6 +3039,49 @@ mod tests {
         assert_eq!(backend.cache().requirement_count().unwrap(), 0);
     }
 
+    // trace:BUG-2861 | ai:codex
+    #[test]
+    fn bug2861_single_add_projects_at_most_one_object_under_the_store_lock() {
+        use super::super::cache_refresh::test_counts;
+        let dir = tempdir().unwrap();
+        let root = dir.path().join("store");
+        let cache = dir.path().join("cache.db");
+        let backend = home_fixture_cached(&root, &cache).unwrap();
+        let mut store = backend.load().unwrap();
+        store
+            .requirements
+            .extend((1..=200).map(|i| sample_req(&format!("TASK-{i}"), "fixture")));
+        backend.save(&store).unwrap();
+        assert_eq!(backend.cache().requirement_count().unwrap(), 200);
+
+        for (id, expected_cache_writes) in [("TASK-201", 1), ("TASK-202", 0)] {
+            if expected_cache_writes == 0 {
+                rusqlite::Connection::open(&cache)
+                    .unwrap()
+                    .execute_batch(
+                        "DROP TABLE hierarchy_edges;
+                         CREATE TABLE hierarchy_edges (parent_id TEXT, child_id TEXT);",
+                    )
+                    .unwrap();
+            }
+            test_counts();
+            crate::db::with_store_write_lock(&root, || {
+                backend.add_requirement(sample_req(id, "measured add"))
+            })
+            .unwrap();
+            let counts = test_counts();
+            eprintln!("{id} under store lock: {counts:?}");
+            assert_eq!(counts.get("locked_object_write"), Some(&1));
+            assert_eq!(
+                counts.get("locked_cache_row_insert").copied().unwrap_or(0),
+                expected_cache_writes
+            );
+        }
+        backend.ensure_cache_fresh_with_schema_retry().unwrap();
+        assert_eq!(backend.cache().requirement_count().unwrap(), 202);
+        assert!(!test_counts().contains_key("locked_cache_row_insert"));
+    }
+
     #[test]
     fn write_path_rebuilds_and_retries_after_open_cache_schema_drift() {
         use crate::models::{Relationship, RelationshipType, RequirementType};
@@ -3090,9 +3125,8 @@ mod tests {
         edited.title = "child edited through drifted cache".into();
 
         // The old hierarchy_edges table is missing author_id, so the first
-        // cache upsert fails inside delete_one_uncommitted. The backend must
-        // drop+rebuild the projection and retry in-process; the authoritative
-        // git write must not surface as a raw sqlite error.
+        // cache upsert fails inside delete_one_uncommitted. The authoritative
+        // git write succeeds, and the next cache read repairs the projection.
         // trace:BUG-1097 | ai:codex
         backend.update_requirement(&edited).unwrap();
 
