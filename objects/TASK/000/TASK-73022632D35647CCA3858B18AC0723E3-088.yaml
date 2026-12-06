@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2793.
   Branch: bug-2793-review-prepare-oversize  ·  Commit: b3923d00d7  ·  PR #4864
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T13:49:13.137761560Z
+modified_at: 2026-12-06T13:50:44.729235738Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03509ce4
@@ -273,6 +273,13 @@ comments:
   modified_at: 2026-12-06T13:49:01.368203738Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b9f-0df9-7cc2-94c5-da664b02d5e9
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 full-sweep review of PR #5200 at d52a26d98068c29a655c797107b1a477995849f2. TASK-3668 is completing. The generated worksheet has no formal acceptance section, so these rows use the TASK-3668 advisor ruling, including its narrower round 3 instruction. I inspected the entire 3-file merge-base diff and affected rendering and verification paths. The PR merge base is bfec21b401c4bdb40d9396715a2d68b0c5fdbd9f. Pinned default main is 377410625f00673b0e6fb4da2f3ce006cd947fc0. Pinned origin/integration is 0e80061850f7953f35c1330745659b16fa230525, four commits ahead of the reviewed head on the base side. All three reviewed files have identical blobs at the merge base, pinned main, and current integration tip. No finding depends on intervening base changes.. No triage reason was given.'
+  created_at: 2026-12-06T13:50:44.729230197Z
+  modified_at: 2026-12-06T13:50:44.729230197Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
@@ -365,6 +372,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24b9f-0df9-7cc2-94c5-da5456c79137
+  author: joe
+  timestamp: 2026-12-06T13:50:44.729210708Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: b3923d00d78c15fee71d10f0ddc344ef7e7ba46b
@@ -375,11 +391,3 @@ filed_at:
   vendor: claude
   session: 01a22744075c
   harness_version: 2.1.319 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: "Round 3 full-sweep review of PR #5200 at d52a26d98068c29a655c797107b1a477995849f2. TASK-3668 is completing. The generated worksheet has no formal acceptance section, so these rows use the TASK-3668 advisor ruling, including its narrower round 3 instruction. I inspected the entire 3-file merge-base diff and affected rendering and verification paths. The PR merge base is bfec21b401c4bdb40d9396715a2d68b0c5fdbd9f. Pinned default main is 377410625f00673b0e6fb4da2f3ce006cd947fc0. Pinned origin/integration is 0e80061850f7953f35c1330745659b16fa230525, four commits ahead of the reviewed head on the base side. All three reviewed files have identical blobs at the merge base, pinned main, and current integration tip. No finding depends on intervening base changes.\n\nAcceptance\n- AC1 — Count a committed symlink retarget as reviewed and show the old and new targets in the reports — unverified. The ordinary retarget verifies at one reviewed file of one and the HTML, explicit --sarif, and default SARIF archive paths show both endpoints. The separate telemetry SARIF archive still omits those endpoints. See finding 1.\n- AC2 — Keep a gitlink bump NOT REVIEWED with exit 6, name the submodule and full old..new SHAs, and direct the reader to review that range — verified by the source walk and the exact-head implementer evidence for `cargo test -p aida-cli-lib bug2793_unreviewed_files_are_never_a_pass_in_any_output`, including its real gitlink fixture and enriched row classification.\n- AC3 — Keep non_regular:other NOT REVIEWED — verified by the classifier and coverage source, the type-change fixture, and the exact-head implementer evidence for `cargo test -p aida-core bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not`, which asserts Other is uncovered and included in the failed denominator.\n\nThe previous head's zero-file pass, omitted HTML/explicit SARIF evidence, and uninspected workspace-link pass are addressed in the ordinary output paths. The expanded CLI fixture now checks the workspace case and both requested report formats. The exact-head implementer reports that the focused CLI and core runs passed. Hosted FAST gates, compilation, and Build (ubuntu-latest) passed at the reviewed SHA, the FULL test shard was skipped, and the merge-hold status was pending in the PR rollup. I ran no local Cargo or build commands. The explicit review claim was refused because its shared marker path is read-only in this lane. \n\nChanges requested for one claimed acceptance gap in the telemetry SARIF output. The same archive scenario already failed at previous reviewed head 59e9270f3e6e86d79402d629c09223fa588fd8d4 because the archive also used the findings-and-telemetry-only serializer. Deferred findings cover contradictory inventory labels, endpoint-read diagnostics for synthetic blobs above the cap, and newly misattributed traces."
-  recovery_hint: address the review findings, move TASK-3668 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T13:39:05.703543336Z
