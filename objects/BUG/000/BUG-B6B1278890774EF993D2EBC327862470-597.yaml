@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-06T02:37:56.861435960Z
+modified_at: 2026-12-06T02:39:00.708608782Z
 req_type: Bug
 tags:
 - machinery
@@ -72,6 +72,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24938-15ad-7493-b069-356e7fb8d4b2
+  author: dirtlab
+  timestamp: 2026-12-06T02:39:02.061630553Z
+  session_id: 01a24919ec28
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main

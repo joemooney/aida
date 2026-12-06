@@ -1,0 +1,32 @@
+id: 01a24938-39f0-7b22-a716-338cad187004
+spec_id: TASK-73022632d35647cca3858b18ac0723e3-104
+title: 'BUG-2840 AC3 (dedupe store rebase todo) deferred: reproduce duplicate picks first'
+description: |
+  BUG-2840 AC3 ("no duplicate picks of the same commit in the rebase todo") was marked "if it fits" and was not implemented.
+
+  Why: the store pull runs a non-interactive `git rebase --end-of-options <target>` (aida-core/src/git_ops.rs, rebase_auto_merge_onto). Git builds that todo from rev-list, so each commit appears once, and it drops patches already upstream. The duplicated 'update TASK-…' commits in the 2026-12-05 incident were probably distinct SHAs with the same content, left by repeated partial rebases. AC1 (abort guard) and AC2 (stale-rebase recovery) now prevent those partial rebases.
+
+  Suggested follow-up: reproduce the duplicate-pick todo from the incident's backup ref (refs/backup/aida-store-pre-abort-16xx on the iMac primary) before changing rebase behavior.
+
+  Raised by the implementer while working BUG-2840.
+  Branch: bug-2840-pull-rebase-guard  ·  Commit: 30c0cd18cf  ·  PR #5223
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T02:39:11.344437902Z
+modified_at: 2026-12-06T02:39:11.344437902Z
+req_type: Task
+tags:
+- from-implementer:BUG-2840
+- kind:deviation
+- severity:minor
+filed_at:
+  code_sha: 30c0cd18cfc04fd5b84345cc8e07d4ace06a667d
+  branch: bug-2840-pull-rebase-guard
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d623cf29a3
+  vendor: claude
+  session: 01a24919ec28
+  harness_version: 2.1.337 (Claude Code)
