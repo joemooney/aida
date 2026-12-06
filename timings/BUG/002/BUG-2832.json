@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2832",
+  "publishes": [
+    {
+      "at": "2026-12-06T23:48:42.888762933Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T21:25:32.624163763Z",
+      "spec": "BUG-2832",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5190,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "5ec87f8f86261f00571b1255a64f1c9d891685ea"
+      }
+    },
+    {
+      "ts": "2026-12-06T16:38:03.402573391Z",
+      "spec": "BUG-2832",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5190,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "864bab4e08bdc46b292d772260e252f60ba68ef5"
+      }
+    },
+    {
+      "ts": "2026-12-06T20:20:32.228745849Z",
+      "spec": "BUG-2832",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5190,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "905b7168084f8815101362d6231ed92facf35dd7"
+      }
+    },
+    {
+      "ts": "2026-12-06T20:21:41.440152499Z",
+      "spec": "BUG-2832",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 3 reviewed PR-5190 at 905b7168084f8815101362d6231ed92facf35dd7. Reviewed all three files in the integration merge-base diff (32d0b649bad84b98f7875e32a572ff3a5c0bdd2e). TASK-4197's deferred-finding copy and tests already exist on the integration merge base and current main. The pinned integration tip 7b6e45b9b7a7c7ea29460608a013cb02e41a9faa is five commits ahead of the review base. Those changes leave the cited launcher, dispatch and parser paths untouched. Trusted default main was pinned at a0e19da1119b545a74317d8ebb11f0c220daa6c4. FULL CI succeeded at the reviewed SHA (run 47687855788). No local tests were run.\n\nBUG-2832 AC1 — unverified. Source inspection confirms the wrapper's setsid branch and the normal standalone and fully headless drain isolation calls. Three direct CLI combinations can launch a live drain with the inherited PGID, as detailed below.\n\nBUG-2832 AC2 — verified by the exact-head FULL CI gates job 146203810914. Its Python discovery log shows test_group_kill_leaves_sibling_lane_running passing. The test starts both wrapper children from one Bash parent, verifies distinct SID/PGID values, kills the first group, and checks the second is still alive. The Rust helper regression supplies complementary source evidence.\n\nRequest changes for three AC1 cases. At 864bab4e08bdc46b292d772260e252f60ba68ef5 all three already failed at the equivalent guard. Deferred follow-ups cover interactive terminal handling, the headless plan prelude's group ownership, and behavioral dispatch coverage.\n\nSeparate pre-existing dispatch-authority follow-up filed as Draft BUG-2867. The preview exemption is keyed to a raw flag before the router proves the selected path is read-only (work.rs:10287–10307 and :3854–3860). Pinned main and the reviewed head behave the same at that gate. BUG-2867 covers this existing authority issue independently of the PR's unmet process-group criterion.",
+        "recovery_hint": "address the review findings, move BUG-2832 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:48:42.498742295Z",
+      "spec": "BUG-2832",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "41a677af62d3c892fb16099a2f3949414ae35fd9",
+        "pr": 5296,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
