@@ -14,12 +14,12 @@ description: |
   5. Tests cover all three refusals.
 
   Limits: at most 150 changed lines; strict review. Start only after #5233 has landed.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-06T23:44:12.544253776Z
+modified_at: 2026-12-06T23:59:44.741577339Z
 req_type: Task
 tags:
 - machinery
@@ -56,6 +56,12 @@ comments:
   modified_at: 2026-12-06T23:44:12.544253776Z
   session_id: 01a24da35297
   harness_version: codex-cli 0.167.0
+- id: 01a24dcc-9c65-74b0-b5ea-6029c762cbc0
+  author: aida-publication-done
+  content: Implementer push a9186267a1f4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T23:59:44.741576661Z
+  modified_at: 2026-12-06T23:59:44.741576661Z
+  session_id: 01a24da35297
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
   author: dirtlab
@@ -77,6 +83,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24dcc-9c65-74b0-b5ea-601507ca9f4c
+  author: aida-publication-done
+  timestamp: 2026-12-06T23:59:44.741574819Z
+  session_id: 01a24da35297
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
