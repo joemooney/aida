@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
 
   findings_gate.rs:2140-2151 reads the trusted branch twice for one routing decision. If the second read becomes unavailable after the first confirmed active tiers, the Boolean silently selects spec mode even though the trusted config selected comment, creating lasting follow-up drafts. Resolve tiers and delivery mode from the same pinned config body and use that decision for delivery.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-06T22:33:09.765307753Z
+modified_at: 2026-12-06T22:38:03.378433425Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -280,6 +280,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d81-d2bf-7033-acc3-9c9f491e9772
+  author: dirtlab
+  timestamp: 2026-12-06T22:38:03.455918203Z
+  session_id: 01a24d7d01cf
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
@@ -289,3 +298,8 @@ filed_at:
   aida_build_sha: a1c7bf67586
   vendor: claude
   session: 01a23550eccd
+attention_reason:
+  category: blocked-dependency
+  detail: 'PR #5165 generated-audit round. The advisor-directed generator added the findings replay row, but its unmodified output also moves and reorders land/now and post-ship rows and rewrites three unrelated dispositions. The exact diff is +16/-15, over the 10-line cap. The checked-out host-staged HEAD 2f68e44b81 has published head 1771bdb4b19 and origin/main ccd40f136b6 as parents. The audit and generator match the published head. The generated output was rejected before editing the tracked audit. Publication needs an advisor decision on the unrelated generator drift.'
+  raised_by: implementer
+  raised_at: 2026-12-06T22:38:03.378433425Z
