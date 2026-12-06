@@ -15,12 +15,12 @@ description: |-
   3. The automatic clean-up never prunes objects or expires reflogs that Git's own defaults would keep.
   4. A test with a slow fake gc shows a second pull finishing while the first one's clean-up is still running.
   Related: BUG-2861 (the write-lock convoy), BUG-2686 (bounded sync GC).
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-06T22:58:08.693745611Z
+modified_at: 2026-12-06T23:32:18.835930355Z
 req_type: Bug
 comments:
 - id: 01a24d7a-99f3-7d82-8843-da19d1aac4d8
@@ -58,6 +58,12 @@ comments:
   modified_at: 2026-12-06T22:58:08.693745611Z
   session_id: 01a24d81a417
   harness_version: codex-cli 0.167.0
+- id: 01a24db3-7f13-7333-9e32-606a37229e2b
+  author: aida-publication-done
+  content: Implementer push b5b1021720b4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T23:32:18.835929065Z
+  modified_at: 2026-12-06T23:32:18.835929065Z
+  session_id: 01a24d81a417
 history:
 - id: 01a24d0e-73c4-78f2-a56a-509b071e7bd9
   author: joe
@@ -79,6 +85,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24db3-7f13-7333-9e32-6058e88d2f72
+  author: aida-publication-done
+  timestamp: 2026-12-06T23:32:18.835926624Z
+  session_id: 01a24d81a417
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
