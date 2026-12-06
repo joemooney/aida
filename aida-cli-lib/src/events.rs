@@ -61,6 +61,9 @@ fn default_phase_attempt() -> u32 {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "event")]
 pub enum EventKind {
+    /// Debug observation of a sync skipping automatic GC due to low memory.
+    // trace:TASK-3701 | ai:codex
+    StoreGcSkippedLowMemory,
     /// Local vendor hook observation. Silent and independent of liveness.
     // trace:STORY-2748 | ai:codex
     ActivityHeartbeat {
@@ -261,7 +264,9 @@ pub enum EventKind {
     },
     /// Local audit mirror of a mandate-backed relay parent replacement.
     // trace:TASK-3119 | ai:codex
-    RelayParentGrantRenewal { receipt: serde_json::Value },
+    RelayParentGrantRenewal {
+        receipt: serde_json::Value,
+    },
     /// A fire-fighting mandate was started (`active: true`) or stopped
     /// (`active: false`) by a human at a terminal — the audit copy of the
     /// authority record in the user's AIDA home. **Actionable.**
@@ -339,6 +344,9 @@ pub enum EventKind {
         pr: Option<u64>,
         /// Transition path, e.g. `auto-bump` or `reconcile-status`.
         closed_by: String,
+    },
+    CompletionWithheld {
+        unchecked: Vec<String>,
     },
     /// A spec's drain run completed the post-merge pull and build phases.
     /// This records run completion; spec terminality does not depend on its
@@ -668,7 +676,8 @@ impl EventKind {
             | EventKind::ShipBatchStep { .. }
             // STORY-1436: a correct refusal is recorded for counting, not a wake.
             | EventKind::GateHeld { .. }
-            | EventKind::ActivityHeartbeat { .. } => false,
+            | EventKind::ActivityHeartbeat { .. }
+            | EventKind::StoreGcSkippedLowMemory => false,
             // STORY-1218: a tick wakes only for what needs a human.
             EventKind::ShiftTick {
                 breaker,
@@ -693,6 +702,7 @@ impl EventKind {
             | EventKind::ReviewVerdictRecorded { .. }
             | EventKind::DispositionChanged { .. }
             | EventKind::ExecutionModeChanged { .. }
+            | EventKind::CompletionWithheld { .. }
             | EventKind::SpecCompleted { .. }
             | EventKind::RunCompleted { .. }
             | EventKind::QueueDrained { .. }
@@ -732,6 +742,7 @@ impl EventKind {
     // trace:STORY-1226 | ai:claude
     pub fn name(&self) -> &'static str {
         match self {
+            EventKind::StoreGcSkippedLowMemory => "StoreGcSkippedLowMemory",
             EventKind::ActivityHeartbeat { .. } => "ActivityHeartbeat",
             EventKind::RunStarted => "RunStarted",
             EventKind::PhaseEntered { .. } => "PhaseEntered",
@@ -753,6 +764,7 @@ impl EventKind {
             EventKind::DispositionChanged { .. } => "DispositionChanged",
             EventKind::ExecutionModeChanged { .. } => "ExecutionModeChanged",
             EventKind::SpecCompleted { .. } => "SpecCompleted",
+            EventKind::CompletionWithheld { .. } => "CompletionWithheld",
             EventKind::RunCompleted { .. } => "RunCompleted",
             EventKind::QueueDrained { .. } => "QueueDrained",
             EventKind::UnreadMail => "UnreadMail",
@@ -778,6 +790,7 @@ impl EventKind {
     // trace:STORY-1226 | ai:claude
     pub fn known_names() -> &'static [&'static str] {
         &[
+            "StoreGcSkippedLowMemory",
             "ActivityHeartbeat",
             "RunStarted",
             "PhaseEntered",
@@ -792,6 +805,7 @@ impl EventKind {
             "AdvisorEscalated",
             "PrMerged",
             "SpecCompleted",
+            "CompletionWithheld",
             "RunCompleted",
             "QueueDrained",
             "UnreadMail",
@@ -1223,6 +1237,52 @@ pub fn emit(project_root: &Path, ev: &Event) {
     let _ = try_emit(project_root, ev);
 }
 
+// Record into the project root the sync dispatch resolved, never a rediscovered
+// or Git-metadata location; a failed append goes to stderr so `--json` stays parseable.
+// trace:TASK-3701 | ai:claude
+pub(crate) fn emit_store_gc_low_memory(project_root: &Path) {
+    use std::os::fd::{AsRawFd, FromRawFd};
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    if events_disabled() {
+        return;
+    }
+    let append = || -> anyhow::Result<()> {
+        let dir = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(project_root.join(".aida"))?;
+        let flags = libc::O_WRONLY
+            | libc::O_APPEND
+            | libc::O_CREAT
+            | libc::O_CLOEXEC
+            | libc::O_NOFOLLOW
+            | libc::O_NONBLOCK;
+        // SAFETY: the directory handle and NUL-terminated name are live for openat.
+        let fd = unsafe { libc::openat(dir.as_raw_fd(), c"events.jsonl".as_ptr(), flags, 0o600) };
+        if fd < 0 {
+            return Err(std::io::Error::last_os_error().into());
+        }
+        // SAFETY: successful openat returned a new, owned descriptor.
+        let file = unsafe { std::fs::File::from_raw_fd(fd) };
+        let metadata = file.metadata()?;
+        anyhow::ensure!(
+            metadata.is_file() && metadata.nlink() == 1,
+            "unsafe event file"
+        );
+        append_event(
+            file,
+            &Event::new(None, "", EventKind::StoreGcSkippedLowMemory),
+        )?;
+        Ok(())
+    };
+    if let Err(err) = append() {
+        let _ = writeln!(
+            std::io::stderr(),
+            "Could not record low-memory store GC skip: {err:#}"
+        );
+    }
+}
+
 /// Append one event and REPORT whether it landed: the fail-closed sibling of
 /// [`emit`] for a record a safety cap is counted from (the ADR-26 re-drive
 /// attempt). `Err` with the reason when events are disabled in this process
@@ -1258,9 +1318,29 @@ fn try_emit(project_root: &Path, ev: &Event) -> std::io::Result<()> {
 }
 
 pub(crate) fn append_event(mut file: std::fs::File, ev: &Event) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+
     let mut line = serde_json::to_string(ev)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     line.push('\n');
+    // Limit this diagnostic even on checkouts that never reach RunStarted.
+    // A nonblocking inode lock serializes its size check and append across syncs.
+    // trace:TASK-4094 | ai:codex
+    // trace:TASK-4094 | ai:codex
+    if matches!(ev.kind, EventKind::StoreGcSkippedLowMemory) {
+        // SAFETY: file owns a live descriptor and dropping it releases the lock.
+        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+            let err = std::io::Error::last_os_error();
+            if err.kind() == std::io::ErrorKind::WouldBlock {
+                return Ok(());
+            }
+            return Err(err);
+        }
+        let available = events_max_bytes().saturating_sub(file.metadata()?.len());
+        if line.len() as u64 > available {
+            return Ok(());
+        }
+    }
     file.write_all(line.as_bytes())?;
     Ok(())
 }
@@ -2420,6 +2500,43 @@ mod tests {
         emit(&file_as_root, &Event::new(None, "", EventKind::RunStarted));
         // And nothing was written (the path was unwritable).
         assert!(!events_path(&file_as_root).exists());
+    }
+
+    #[test]
+    fn store_gc_low_memory_diagnostic_bounds_live_stream_without_rotation() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let _env = crate::test_env::EnvVarsGuard::set(&[
+            ("AIDA_EVENTS_MAX_BYTES", "1024"),
+            (EVENTS_DISABLE_ENV, "0"),
+        ]);
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let path = events_path(root);
+        emit(root, &Event::new(None, "old-run", EventKind::RunStarted));
+        let existing = std::fs::read_to_string(&path).unwrap();
+
+        // The first diagnostic still lands. Repeated writers share one budget.
+        emit_store_gc_low_memory(root);
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..64 {
+                        emit_store_gc_low_memory(root);
+                    }
+                });
+            }
+        });
+        let body = std::fs::read_to_string(&path).unwrap();
+        assert!(body.len() <= 1024);
+        let diagnostics = body.strip_prefix(&existing).unwrap();
+        assert!(!diagnostics.is_empty());
+        for line in diagnostics.lines() {
+            let event: Event = serde_json::from_str(line).unwrap();
+            assert!(matches!(event.kind, EventKind::StoreGcSkippedLowMemory));
+        }
+        assert!(!events_archive_path(root).exists());
     }
 
     #[test]
