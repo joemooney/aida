@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T23:03:06.921162240Z
+modified_at: 2026-12-06T23:29:50.899414316Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -377,6 +377,44 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-2827-s1` at head `db3ad07949bce9549ec4796c76467a262519ef80`.'
   created_at: 2026-12-06T23:02:15.142354361Z
   modified_at: 2026-12-06T23:02:15.142354361Z
+- id: 01a24db1-3d9c-7de0-9338-86b599428bcc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e2a925149ce1d6dae1dc78567dfb744e7713fb44. Reviewed the origin/main merge-base diff, the native working diff (stable patch ID e25843b3910b9ca84a53aa26d4b65a534ee5bfb2), and the empty untracked file list. This checkout is based on origin/integration at the same SHA. The slice changes 120 lines across the two designated files.
+
+    - AC1: [evidence: behavioral-test] Partial slice. The advisor's two findings about recorded short HOME lease scopes remain deferred. PR #5195, already on integration at 4b0f9f9ce0, carries its own Round 5 veto regression.
+    - AC2: [evidence: behavioral-test] The inherited short HOME publication test passed on this working tree in lane job j20261206T231349502-2-0. See aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1491.
+    - Bundled trailers: [evidence: behavioral-test] At aida-cli-lib/src/ship_from_seat.rs:2363 and :2401, both staged checks load the graph and alias scope through the same checked loader as early admission. The test at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:2015 rejects the spec in the bundle callback and verifies the rejection and unchanged fixture origin tip.
+    - PR titles: [evidence: behavioral-test] At aida-cli-lib/src/ship_from_seat.rs:3049, generic title derivation uses the shared unambiguous requirement lookup. The normal initial PR-open fixture at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:2120 resolves a padded node-local ID, asserts the owning spec's title, and still exercises retitle and handoff behavior.
+
+    Probes covered case and numeric padding through shared ID lookup, unchanged completing and Refs trailer syntax, and missing, single, and ambiguous requirement matches. A configured store with an unavailable graph uses the same refusal in early and staged checks. The alias guard spans both trailer and explicit-spec matching in each staged check. Recorded-clone and lease admission, raw and persisted-key vetoes, branch checks, and the existing push checks still control the host publication path. No grants, bypasses, ignored tests, or removed refusal assertions were introduced.
+
+    Unchanged production code, lane job j20261206T230428004-2-0, exit 101:
+    ```text
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_2827_slice_2
+    test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 15536 filtered out
+    ```
+    The stale graph advanced the fixture origin after rejection. The padded ID case pushed the fixture branch and failed to derive a title because “the owning spec is unavailable.” The latter case was consolidated into the existing PR-open and title-repair fixture for the final patch.
+
+    Final source, lane job j20261206T231349502-2-0, exit 0:
+    ```text
+    AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- bug_2827_ task_2891_
+    test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 15530 filtered out
+    ```
+
+    `cargo fmt --all -- --check` and `git diff --check` exited 0. The ratchet manifest matched 364 tests.
+
+    The final FAST gate exited 0 in j20261206T231401036-2-0:
+    ```text
+    check-ci-gates: 48 gate(s) passed (fast tier).
+    ```
+    The first CI guard run exited 0 with 55 passed. Its final-tree rerun and the gate-path and command-registry tests were queued separately.
+  created_at: 2026-12-06T23:29:50.899414316Z
+  modified_at: 2026-12-06T23:29:50.899414316Z
+  session_id: 01a24d983636
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
