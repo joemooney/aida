@@ -19,10 +19,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-06T21:08:53.565226033Z
+modified_at: 2026-12-06T22:42:25.405059447Z
 req_type: Task
 tags:
 - decomposed
+- deferred-comment:finding-hash:3dc9f334
+- deferred-comment:finding-hash:af15358a
 relationships:
 - rel_type: Child
   target_id: 01a1cad4-2d59-7ec3-aafa-5c9c9f23373b
@@ -134,6 +136,30 @@ comments:
   created_at: 2026-12-06T21:08:53.565225085Z
   modified_at: 2026-12-06T21:08:53.565225085Z
   session_id: 01a24d07fbe5
+- id: 01a24d85-039b-7d70-94cc-d4832274d257
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:af15358a
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2119
+    Reviewed sha: 7f9578b5794577803ae0fdb59004aaefcef0d525
+
+    TASK-b6b1278890774ef993d2ebc327862470-2119.acdf8d63 — The supplied untraced-criteria list still has a coverage gap. gc_cmd.rs:123–130 asserts internal JSON eligible counts, a dirty reason and one session ID, while the registry test only parses flags. Add traced coverage for human and CLI JSON parity, the kept reasons and per-item budget deferral, plus known and incomplete byte totals. The legacy collector tests do not assert the new report's contract.
+  created_at: 2026-12-06T22:41:32.571821893Z
+  modified_at: 2026-12-06T22:41:32.571821893Z
+  session_id: 01a24d7eacbe
+- id: 01a24d85-d1fd-7ae1-94d4-e80a7ed684ae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3dc9f334
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2119
+    Reviewed sha: 7f9578b5794577803ae0fdb59004aaefcef0d525
+
+    TASK-b6b1278890774ef993d2ebc327862470-2119.acc4b827 — The supplied untraced-criteria list still has a coverage gap. The fixture at gc_cmd.rs:98–132 directly calls report and checks directory survival and exact lease contents. It bypasses CLI exit telemetry, uses an ordinary completed-spec lease in place of a terminal reviewer lease, and never compares the legacy worktree GC output. Add a traced end-to-end fixture covering the no-write paths, including refs and objects, and a reproducible legacy output check.
+  created_at: 2026-12-06T22:42:25.405054927Z
+  modified_at: 2026-12-06T22:42:25.405054927Z
+  session_id: 01a24d7eacbe
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
