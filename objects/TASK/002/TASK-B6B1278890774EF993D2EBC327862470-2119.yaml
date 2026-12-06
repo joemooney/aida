@@ -22,6 +22,17 @@ modified_at: 2026-12-06T15:25:19.949565320Z
 req_type: Task
 tags:
 - decomposed
+relationships:
+- rel_type: Child
+  target_id: 01a1cad4-2d59-7ec3-aafa-5c9c9f23373b
+  created_at: 2026-12-06T15:27:10.490975217Z
+history:
+- id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
+  author: joe
+  timestamp: 2026-12-06T15:32:00.106952572Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

@@ -10,6 +10,10 @@ feature: Uncategorized
 created_at: 2026-11-11T13:37:45.305550937Z
 modified_at: 2026-11-29T12:08:57.609358487Z
 req_type: Story
+relationships:
+- rel_type: Parent
+  target_id: 01a24bf5-a6cd-7451-bc0a-f8706452a2ad
+  created_at: 2026-12-06T15:27:10.490975217Z
 comments:
 - id: 01a1cb99-fd47-7380-a6d2-0b77e43e90db
   author: joe
@@ -122,6 +126,12 @@ history:
 - id: 01a22735-4c87-7040-8f50-30e995910b4b
   author: joe
   timestamp: 2026-11-29T12:08:54.151124981Z
+  changes: []
+- id: 01a24bfd-c883-78d1-b28c-def8923680d3
+  author: joe
+  timestamp: 2026-12-06T15:34:12.867698985Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
   changes: []
 execution_mode: drive
 filed_at:
