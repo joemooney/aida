@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-06T10:31:57.401070928Z
+modified_at: 2026-12-06T15:20:14.220637819Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -159,6 +159,20 @@ comments:
   created_at: 2026-12-05T03:03:39.346058131Z
   modified_at: 2026-12-05T03:03:39.346058131Z
   session_id: 01a243bda1ad
+- id: 01a24bf0-f87a-71b3-959d-b2777a3c776a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #4729):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f71adb9d331f
+    Recorded: 2026-11-27T13:49:36.635647527+00:00
+    Findings:
+    1. AC1 behavioral evidence missing for the review-watch wiring (aida-cli-lib/src/review_watch.rs admit_change -> launch_shadow, and review_shadow::launch's knob-on branch). Every positive-path test calls review_shadow::start directly; the only test of launch() is knob-off in a non-git tempdir (read_trusted_config_toml_local returns None). Deleting the launch_shadow call in admit_change, or the Ok(true) => start(...) arm in launch(), fails no test. The brief required: with the knob on, a DISPATCHED review spawns a shadow run (stub runner) that writes nothing to the gate ledger, merge holds or forge, and a shadow failure does not affect the normal review. Fix: add a test that commits [review] shadow_adversarial = true on a git tempdir's default branch and asserts launch() spawns the stub with the expected args, plus a review-watch dispatch test (existing program-stub seam) asserting a shadow row appears and admission still returns Admitted when the shadow stub fails. Note the current ledger/hold assertions are near-tautological (a stub cannot write the ledger); the real no-forge guarantee is the arg list lacking --post-comment, which the test does assert.
+    2. Shadows are counted only at shadow launch (real_active + shadows < max_concurrent); real admission (select_with_coverage) never counts shadows, so a real review admitted while shadows run puts total reviewer agents at up to max_concurrent + 2. The Scope says shadows run 'inside the existing review concurrency budget'. The implementer flagged this as an interpretation (never delay real reviews); docs/cli/07-project-setup.md should state that total concurrency may briefly exceed max_concurrent, or a later slice should make shadows yield.
+    3. Shadow children (aida review prepare --run-review, an LLM run) are spawned via Command::output() in a detached thread, not in a tracked process group: a watcher exit, controller stop or review-watch pause does not stop them, the orphaned run keeps consuming tokens, and its row is lost. There is also no shadow-specific wall cap beyond the runner deadline. Track/kill shadow children on watcher shutdown and pause in a follow-up.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T15:20:13.178055416Z
+  modified_at: 2026-12-06T15:20:13.178055416Z
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
   author: joe
