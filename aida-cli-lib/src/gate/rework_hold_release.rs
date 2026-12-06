@@ -665,7 +665,7 @@ struct AutoReleaseIo<'a> {
     live_head: &'a dyn Fn() -> Result<Option<mh::PinnedChange>>,
     read_hold: &'a dyn Fn() -> Option<mh::MergeHoldRecord>,
     covered_specs: &'a dyn Fn() -> Result<(Vec<String>, aida_core::RequirementsStore)>,
-    change_key: Option<crate::gate::ledger::ChangeKey>,
+    change_key: Option<(crate::gate::ledger::ChangeKey, &'a Path)>,
     read_body: &'a dyn Fn(&str) -> Result<Value>,
     /// The archived round history beside the arming verdict.
     // trace:BUG-2186 | ai:claude
@@ -721,7 +721,9 @@ pub(crate) fn with_proved_labels(root: &Path, ids: Vec<String>) -> Vec<String> {
 /// The arming key's current verdict body, selected once across
 /// [`arming_labels`]. Ambiguous or refused evidence refuses the release; it
 /// never reads as a missing verdict or falls back to an older approval.
+/// A missing arming view is returned as JSON null.
 // trace:BUG-2403 | ai:claude
+// trace:TASK-3889 | ai:codex
 pub(crate) fn read_arming_body(root: &Path, project: &Path, key: &str) -> Result<Value> {
     use crate::gate::review_alias::{AliasSelection, Selector};
     let labels = arming_labels(root, key);
@@ -729,17 +731,52 @@ pub(crate) fn read_arming_body(root: &Path, project: &Path, key: &str) -> Result
         let ids: Vec<&str> = labels.iter().map(String::as_str).collect();
         return match Selector::new(root).select(&ids) {
             AliasSelection::Selected(s) => Ok(serde_json::from_str(&s.body)?),
-            AliasSelection::Absent => bail!("arming verdict {key} is missing"),
+            AliasSelection::Absent => {
+                for id in ids {
+                    let file = rv::checked_legacy_verdict_body(&rv::verdict_path(root, id))?;
+                    ensure!(file.is_none(), "arming verdict {id} changed");
+                }
+                Ok(Value::Null)
+            }
             other => bail!(
                 "arming verdict {key} cannot be selected across its labels: {}",
                 other.unavailable_reason().unwrap_or_default()
             ),
         };
     }
-    let current = rv::current_verdict(root, key)
-        .or_else(|| rv::current_verdict(project, key))
-        .with_context(|| format!("arming verdict {key} is missing"))?;
-    Ok(serde_json::from_str(&current.body)?)
+    for path in [root, project] {
+        let file = rv::checked_legacy_verdict_body(&rv::verdict_path(path, key))?;
+        if let Some(body) = rv::current_verdict_body(path, key, file) {
+            return Ok(serde_json::from_str(&body)?);
+        }
+    }
+    Ok(Value::Null)
+}
+
+// trace:TASK-3889 | ai:codex
+fn arms(round: &Value, reference: &mh::VerdictRef) -> bool {
+    let sha = round["reviewed_sha"].as_str().unwrap_or_default();
+    let kind = rv::VerdictKind::parse(round["verdict"].as_str().unwrap_or_default());
+    kind.requires_changes()
+        && rv::same_reviewed_sha(sha, reference.reviewed_sha.as_deref().unwrap_or_default())
+        && reference
+            .recorded_by
+            .as_deref()
+            .is_none_or(|by| round["recorded_by"] == by)
+}
+
+// trace:TASK-3889 | ai:codex
+pub(super) fn live_spec_approval(
+    root: &Path,
+    project: &Path,
+    key: &str,
+    head: &str,
+) -> Option<(Value, rv::RecordedVerdict)> {
+    let current = rv::current_verdict_at_head(root, key, head)
+        .or_else(|| rv::current_verdict_at_head(project, key, head))?;
+    let selected = rv::parse_recorded_verdict(&current.body)?;
+    (selected.reviewed_sha.as_deref() == Some(head) && selected.kind.approves())
+        .then_some((serde_json::from_str(&current.body).ok()?, selected))
 }
 
 // trace:BUG-2718 | ai:codex
@@ -1002,7 +1039,7 @@ fn with_live_io<T>(
         &root,
         &hold,
         AutoReleaseIo {
-            change_key: Some(change),
+            change_key: Some((change, project)),
             live_head: &live_head,
             read_hold: &|| mh::read_hold_record(&root, pr),
             covered_specs: &|| {
@@ -1339,6 +1376,11 @@ fn auto_release_steps(
                         .pointer("/recorder_attestation/receipt_id")
                         .and_then(Value::as_str)
                         .is_some_and(|id| id.starts_with("publication:"));
+                    ensure!(
+                        !body.is_null() || history.archived.iter().any(|round| arms(round, r)),
+                        "arming verdict {} is missing",
+                        r.key
+                    );
                     let pr_key = crate::gate::ledger::ChangeKey::parse(&r.key).is_some();
                     let mut stale: Option<String> = None;
                     let mut live: Vec<(String, Value, Option<rv::RecordedVerdict>)> = Vec::new();
@@ -1347,7 +1389,7 @@ fn auto_release_steps(
                     // still requires the arming refusal. A pending delivery barrier
                     // keeps the hold (fail closed). trace:TASK-3889 | ai:claude
                     let barrier = rv::delivery_pending(&body);
-                    if let Some(change) = io.change_key.filter(|_| !barrier) {
+                    if let Some((change, _)) = io.change_key.filter(|_| !barrier) {
                         // A signed projection may represent the very same spec-bound act.
                         // In the cross-key case only a change-only event may answer.
                         let allowed_specs = match (published, pr_key) {
@@ -1380,16 +1422,15 @@ fn auto_release_steps(
                     // head answers it before the wrong-head fallback. trace:TASK-3889 | ai:claude
                     if pr_key && !barrier {
                         live.extend(ids.iter().filter_map(|id| {
-                            let approval = (io.read_body)(id).ok()?;
-                            (approval["verdict"].as_str().map(rv::VerdictKind::parse)
-                                == Some(rv::VerdictKind::Approved)
-                                && approval["reviewed_sha"].as_str() == Some(head.as_str()))
-                            .then(|| (id.clone(), approval, None))
+                            let project = io.change_key.map_or(root, |(_, project)| project);
+                            let (body, selected) = live_spec_approval(root, project, id, &head)?;
+                            Some((id.clone(), body, Some(selected)))
                         }));
                     }
                     let mut answered = history.clone();
                     answered.archived.extend_from_slice(retained_rounds(&body)?);
-                    answered.archived.push(body.clone());
+                    let current_round = (!body.is_null()).then(|| body.clone());
+                    answered.archived.extend(current_round);
                     let mut miss: Option<anyhow::Error> = None;
                     for (key, approval, selected) in live {
                         match check(&armed, &approval, selected.as_ref(), &answered, ids, store) {

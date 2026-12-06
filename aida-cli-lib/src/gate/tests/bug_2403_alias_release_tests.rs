@@ -162,7 +162,7 @@ fn release(root: &Path, io: Io<'_>) -> (Result<Outcome>, Vec<String>) {
         root,
         &hold,
         AutoReleaseIo {
-            change_key: Some(crate::gate::ledger::ChangeKey::pr(PR)),
+            change_key: Some((crate::gate::ledger::ChangeKey::pr(PR), root)),
             coverage: &|_| Ok(None),
             live_head: &|| {
                 (io.on_read)(reads.get());
@@ -539,14 +539,31 @@ fn task_3889_stale_change_approval_never_releases_and_spec_key_still_does() {
 /// head, yet the change-key approval at the live head still releases.
 // trace:TASK-3889 | ai:claude
 #[test]
-fn task_3889_stale_local_refusal_does_not_skip_live_change_approval() {
+fn task_3889_live_change_approval_releases_stale_and_archive_only_spec_holds() {
+    live_change_approval_releases_spec_hold(false);
+    live_change_approval_releases_spec_hold(true);
+}
+
+fn live_change_approval_releases_spec_hold(archive_only: bool) {
     use crate::gate::ledger::{self, ChangeKey, EventBody, GateEvent};
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().canonicalize().unwrap();
     let _env = AmbientGuard::hermetic_with_seat(&root, "reviewer", &[]);
     commit_snapshot(&root);
-    arm(&root);
-    record(&root, FRIENDLY, "request-changes", MOVED);
+    let path = rv::verdict_path(&root, FRIENDLY);
+    if archive_only {
+        let archive = rv::verdict_archive_dir(&path).unwrap();
+        std::fs::create_dir_all(&archive).unwrap();
+        let refusal = serde_json::json!({
+            "verdict": "request-changes", "reviewed_sha": OLD, "recorded_by": REVIEWER,
+            "recorded_at": "2025-01-01T00:00:00Z",
+        });
+        std::fs::write(archive.join(format!("{OLD}.json")), refusal.to_string()).unwrap();
+        mh::place_hold(&root, &rework(FRIENDLY)).unwrap();
+    } else {
+        arm(&root);
+        record(&root, FRIENDLY, "request-changes", MOVED);
+    }
     let change = ChangeKey::pr(PR);
     let mut approval = rv::build_verdict_object(
         &root,
@@ -563,6 +580,12 @@ fn task_3889_stale_local_refusal_does_not_skip_live_change_approval() {
     let mut event = GateEvent::new(change, EventBody::Verdict { record: approval });
     event.head = Some(HEAD.into());
     ledger::store::append(&ledger::store_root(&root).unwrap(), change, vec![event]).unwrap();
+    if archive_only {
+        std::fs::write(&path, "null").unwrap();
+        assert!(release(&root, lawful(&[HEAD])).0.is_err());
+        assert!(mh::hold_is_open(&root, PR) && !has_clearance(&root));
+        std::fs::remove_file(path).unwrap();
+    }
     let (result, _) = release(&root, lawful(&[HEAD]));
     assert_eq!(result.unwrap(), Outcome::Released { mandate: None });
     let clearance = Value::Object(mh::recorded_clearance(&root, PR).unwrap());

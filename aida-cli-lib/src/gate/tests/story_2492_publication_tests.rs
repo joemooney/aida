@@ -1459,7 +1459,7 @@ fn bug_2718_signed_projection_matches_only_its_local_approval() {
 // trace:TASK-3889 | ai:claude
 #[test]
 fn task_3889_change_approval_selects_the_publication_at_the_live_head() {
-    use crate::gate::rework_hold_release::{change_approval, ChangeApproval};
+    use crate::gate::rework_hold_release::{change_approval, live_spec_approval, ChangeApproval};
     let f = Fixture::new();
     let _env = env(&f.temp.path().join("home-b"));
     write(&f.b, ".aida/review-authorship.jsonl", "");
@@ -1474,8 +1474,22 @@ fn task_3889_change_approval_selects_the_publication_at_the_live_head() {
         ledger::store::append(&ledger::store_root(&f.b).unwrap(), change, vec![event]).unwrap();
         publish(&f.b, change, &record, &[]).unwrap();
     };
-    approve(&f.sha);
+    let refuse = |sha| {
+        let record = f.record_at("request-changes", "refuser", sha);
+        publish(&f.b, change, &record, &[]).unwrap();
+    };
+    refuse(&f.sha);
     let live = f.rework();
+    let local = f.record_at("approved", "reviewer-session", &live);
+    let path = ".aida/review-verdicts/STORY-1.json";
+    write(&f.b, path, serde_json::to_vec(&local).unwrap());
+    let candidate = || live_spec_approval(&f.b, &f.b, "STORY-1", &live);
+    let (_, selected) = candidate().unwrap();
+    assert!(f.candidates(&f.b, &live).contains(&selected));
+    refuse(&live);
+    assert!(candidate().is_none());
+    std::fs::remove_file(f.b.join(path)).unwrap();
+    approve(&f.sha);
     git_ok(&f.b, &["fetch", "-q", "origin"]);
     approve(&live);
     git_ok(&f.b, &["update-ref", "refs/remotes/origin/main", &f.sha]);

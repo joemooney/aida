@@ -1795,7 +1795,7 @@ fn verdict_history_with_archive(
 /// nothing (not even a dangling link) is there; an unreadable or
 /// unparseable file is an error, never absence.
 // trace:STORY-2691 | ai:codex
-fn checked_legacy_verdict_body(path: &Path) -> std::io::Result<Option<String>> {
+pub(super) fn checked_legacy_verdict_body(path: &Path) -> std::io::Result<Option<String>> {
     match read_verdict_body(path) {
         Ok(body) if parse_recorded_verdict(&body).is_none() => Err(std::io::Error::new(
             std::io::ErrorKind::InvalidData,
