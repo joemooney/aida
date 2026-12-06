@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-06T19:12:43.125815301Z
+modified_at: 2026-12-06T21:11:51.120074549Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -89,6 +89,13 @@ comments:
   modified_at: 2026-12-06T19:12:43.125815301Z
   session_id: 01a24cb6d120
   harness_version: codex-cli 0.167.0
+- id: 01a24d32-e528-7c72-b4e5-141a262c4657
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:13 MST): one CODEX round on #5180 from head 87115683c8a. Highest priority: finished reviews are being lost to this now. Start from the saved merge with main (dell1 lease 01a24cb6d120, backup ~/salvage/BUG-2829-20261206), bring it up to current main, and do not wait for #5165. (1) A verdict of EITHER kind on a Refs-only PR delivers its deferred findings as comments to the one canonical spec its title references, else the one its commits reference. (2) With several or no matching specs, refuse: name the candidate specs, keep the draft, and make the same collection retryable. Remove the unlinked sweep fallback. (3) Retrying never files a finding twice. (4) One test drives the launcher''s collection path (record_collected_verdict) for a Refs-only PR with one deferred finding, for an approval and for a request-changes, and fails on main. A reviewer''s blocking finding must never be downgraded by any of this. Cap 180 changed lines for the round, not counting the merge. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:11:50.824831330Z
+  modified_at: 2026-12-06T21:11:50.824831330Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
