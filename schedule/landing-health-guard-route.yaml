@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-06T23:07:58.119942624Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2026-12-06T22:55:28.847044488Z
+  trip_id: landing-health-guard@2026-12-06T23:16:41.626062120Z
   job: landing-health-guard
-  error: "exit 1: landing-health: probable infrastructure or base cause: 9 open PRs fail check Build (ubuntu-latest), step Require every CI lane; error: Build (ubuntu-latest)\tRequire every CI lane\t2026-12-06T22:35:57.1260560Z ##[error]Process completed with exit code 1.; PRs {5211, 5235, 5244, 5255, 5259, 5271, 5279, 5281, 5290}; probable infrastructure or base cause: 3 open PRs fail check CI (fast compile), step Ratchet set; error: CI (fast compile)\tRatchet set\t2026-12-06T22:18:29.0948373Z ^[[1m^[[92m   Compiling^[[0m thiserror-impl v2.0.18; PRs {5235, 5271, 5279}"
+  error: "exit 1: landing-health: probable infrastructure or base cause: 7 open PRs fail check Build (ubuntu-latest), step Require every CI lane; error: Build (ubuntu-latest)\tRequire every CI lane\t2026-12-06T22:35:57.1260560Z ##[error]Process completed with exit code 1.; PRs {5165, 5180, 5211, 5235, 5259, 5271, 5290}"
