@@ -1,0 +1,43 @@
+id: 01a24d09-257b-7fa0-98a6-a72937e54de1
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-009
+title: An interrupted session end removes the seat folder but keeps the lease, and every relaunch is then refused
+description: |
+  A finished lane's `session end` can stop after it has removed the seat folder but before it removes the lease. Every relaunch of that spec is then refused, and retrying never helps.
+
+  ## What happened (dell1, 2026-12-06, BUG-2849 S1, PR #5279, lease 01a24c76da47)
+  - 11:52:22 the lane handed off. At 11:53:12 AIDA wrote a complete salvage copy of the seat (HEAD 78fd4f48ef7, already on origin, nothing uncommitted or untracked).
+  - 13:17 the relaunch printed "lease 01a24c76's session has exited and its seat ... is clean and fully covered by origin - ending it", then refused: "ownership reclaim could not end lease 01a24c76da47 ... has no .git directory of its own".
+  - When checked at 13:22, the seat folder was missing. The cargo target, the pin refs/aida/seats/<seat> and the lease were all still there.
+  - It took a manual `session end --force --discard-unpushed` to clear it. That kept the pin and the cargo target.
+
+  ## Confirmed from code
+  - The two checks disagree about a missing folder. `pr_lease_takeover::read_seat` returns `SeatReading::Missing` ("nothing to lose"), which counts as safe to end, so pickup prints that the seat is clean. The unforced `session_end` it then calls refuses the same missing folder as unreadable.
+  - `standalone_implementer::end_finished_lease` runs `session end` with a 45 s limit. On timeout it always says "tree retained", without checking.
+  - `seat_clone::destroy` removes the folder, then the cargo target, then the pin. The caller releases the lease last.
+
+  ## Inferred, not reproduced
+  The 45 s limit probably stopped `session end` between removing the folder and the next step: the salvage files were written about 50 s after the handoff. dell1's own wrapper also runs ~/end-finished.sh after a lane, which calls `session end --force --discard-unpushed`, so an interruption there isn't ruled out. The relaunch overwrote that lane's log, so its timeout line is lost.
+  TASK-4201 and BUG-2826 also hit the 45 s limit on 2026-12-06. They are evidence of the limit being hit only; their folders weren't reported missing.
+
+  ## Acceptance
+  1. An interrupted end can be resumed, by the next launch or the next `session end`, when the seat folder is gone and a complete salvage copy exists. It finishes the remaining steps (cargo target, pin, lease) without --discard-unpushed.
+  2. The messages report what was actually removed and what remains. "tree retained" and "clean and fully covered by origin" are never printed for a folder that is missing.
+  3. Resuming needs proof that the salvage is complete: its recorded HEAD and refs, and uncommitted and untracked sections that are empty or captured. Without that proof it refuses and says what is missing.
+  4. A test interrupts the end after each step (folder, cargo target, pin) and shows that the next launch or end recovers.
+
+  Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
+
+  This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T20:26:14.779276861Z
+modified_at: 2026-12-06T20:26:14.779276861Z
+req_type: Bug
+filed_at:
+  code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a0e19da111
