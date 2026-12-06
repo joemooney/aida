@@ -20,12 +20,12 @@ description: |
   - Every head-mutation path goes through the boundary (a ratchet test enumerates them).
   - A regression where updating PR A whose branch also backs protected PR B is refused.
   - A raw `git push` to a protected PR's head is detected within one reconcile interval, invalidates its approval durably and posts exactly one notice.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:11:36.730913822Z
-modified_at: 2026-12-06T11:33:57.844455184Z
+modified_at: 2026-12-06T11:43:01.703115932Z
 req_type: Story
 tags:
 - architecture
@@ -45,6 +45,161 @@ comments:
   modified_at: 2026-11-18T10:13:24.897170286Z
   session_id: 01a1ea42-5db8-7eb3-8298-76b71499aa8b
   harness_version: 2.1.326 (Claude Code)
+- id: 01a24b2a-0688-7021-a9a7-ba451dacd207
+  author: dirtlab
+  content: |
+    ## SKETCH (for advisor signoff): head-mutation coordination boundary
+
+    Sketch only: no code, no PR, nothing pushed. Paths are relative to `aida-cli-lib/src/`. The inventory comes from a read-only sweep of main at a4e4fed53b; I spot-checked the citations the design leans on (pr_head_guard.rs, gate/merge_claim.rs:1-13, land.rs:501-511, review_watch_update.rs:124-136, docs_sweep.rs:1818-1825, integration_cmd.rs:411-412, `.aida/config.toml:683-684`). The rest are as the sweep reported them.
+
+    ### 0. What exists today
+    - `pr_head_guard::check` / `check_branch` (pr_head_guard.rs:121, :138) is a check-then-act refusal that takes no lock. It refuses on approval-at-head or a train pin only (:133-139). It never reads a live review. It is off unless `[pr-head] protect = true` (:13-25; on in this repo).
+    - `check_branch` resolves one PR per branch and refuses ambiguity on GitHub only (:153-175). `check(key, pr)` call sites never resolve the branch at all, which is finding 4.
+    - Nothing records a head move. Staleness is decided at read time by comparing `reviewed_sha` with the live head (gate/approval.rs:87, gate/ship.rs:638). The ledger has no invalidation event (gate/ledger/event.rs:76-165).
+    - gate/merge_claim.rs:9-11 already reserves `<main>/.aida/coordination.lock` as "the lock domain STORY-2902's head-mutation boundary will share".
+
+    Head-mutation paths (G = `pr_head_guard` call on the path):
+
+    | # | Path | Mutation site | G | Lock or lease held at the push | Live-review check | Old head recorded |
+    |---|---|---|---|---|---|---|
+    | 1 | Lane publish, `ship --from-seat`, `--commit-pending`, queue-exit | ship_from_seat.rs:2338 plain push | :2327 | none (ownership re-check :2332) | no | no |
+    | 2 | Lane salvage | lane_salvage.rs:394 ff-only | standalone_implementer.rs:2119 | none | no | no |
+    | 3 | `pr finish` / resume-ship | pr_cmd/finish.rs:368 `--force-with-lease`, no expected sha | :361 | none | no | re-queues review (:432) |
+    | 4 | `pr ship` create | pr_cmd/shipping.rs:41 | :34 | none | no | no |
+    | 5 | `pr hold` (hand-publish) | pr_cmd/hold.rs:115 | :113 | none | no | no |
+    | 6 | Autoland update-branch | forge.rs:2676 API, pinned `expected_head_sha` | :2675 | `land-run.lock`; refuses on a live lane lease | **yes** (land.rs:501) | in memory only |
+    | 7 | Autoland rework relaunch | land_run.rs:1158 → `queue rework`, then row 1, 2 or 15 | as row 1/2 | land-run lock while dispatching only | no | no |
+    | 8 | Queue rework, conflict repair | seat_clone.rs:3623-3749, publishes via row 1 | ship_from_seat.rs:2327 | RepairGuard during prep only | no | no |
+    | 9 | Review-watch stale follow-up | review_watch_update.rs:133 `gh pr update-branch`, **unpinned** | :124, on the watcher's snapshot head | watcher PassClaim; skips a live author lease | unclear | `BranchUpdate{head}` in watcher state |
+    | 10 | `pr ship-batch` update | forge.rs:3265 pinned API | :3264 | none | no | no |
+    | 11 | Empty commit after retarget | forge.rs:3252 | :3244 | none | no | no |
+    | 12 | `pr rebase`, integrate stacked promotion | pr_cmd/rebase.rs:639 `--force-with-lease=<ref>:<oid>` | :212, :631 | none | no | no |
+    | 13 | Train drift ejection, on member heads | pr_train.rs:699 → forge.rs:3265 | :3264 | `train/run.lock` | no | culprit record |
+    | 14 | `aida flow` dispatch | dispatch_flow.rs:205 `gh pr update-branch`, **unpinned** | :194 | `dispatch/train.lock` | no | no |
+    | 15 | Phase-2 implementer push | orchestrator_leases.rs:1218 | :1201 | none | no | no |
+    | 16 | Drain cluster PR | drain_batch.rs:1496 | :1490 | none | no | no |
+    | 17 | Docs sweep | docs_sweep.rs:1819; **:1825 bare `--force`** | :1816 | none | no | no |
+    | 18 | `aida push` code leg | store_push_pull.rs:1695 | :1691 | none | no | no |
+    | 19 | Integration promotion | integration_cmd.rs:412; scripts/integration-sync-main.sh:85 | **none** | none | no | no |
+    | 20 | Mirror fan-out | store_push_pull.rs:1426, also on the no-op path :1734; remote_create.rs:1620, :2032 | **none** | none | no | no |
+    | 21 | `queue recover` push | queue_cmd/recover.rs:25 | **none** | none | no | no |
+    | 22 | GitLab rebase-merge | forge.rs:5276 | **none** | merge path | no | no |
+    | 23 | Raw `git push` / `gh pr update-branch` by a seat, agent or human | outside AIDA | **none**; the PreToolUse guardrail only blocks force-pushes to protected branches | seat lease at most | no | no |
+
+    Train open and retire push only the train's own `train/*` branch (pr_train.rs:4300), so they are not member-head mutations. Cascade rebase is local only (store_push_pull.rs:3588). The guard at seat_clone.rs:3717 sits in `#[cfg(test)]` code.
+
+    Writers that must serialize with head moves:
+    - Verdicts: `record_verdict_at` (gate/ledger/mod.rs:203) under `gate-ledger.v2.lock` (shared) then `PR-<N>.lock`. `aida review record` checks the live head before the write, under no lock shared with movers (review_commands.rs:3162-3185).
+    - Signed publication: under the store write lock, after the ledger append (gate/review_publication.rs:341-388).
+    - Review marker: `.aida/review-in-progress/PR-<N>`, written with no lock (gate/review_marker.rs:371).
+    - Train boarding: already under `coordination.lock` (pr_train.rs:6151, :5963).
+    - Carryover: gate/review_carryover.rs:490-538, under the ledger lock.
+
+    ### 1. The boundary
+    New module `gate/head_mutation.rs`. It is on the floor.
+
+    ```rust
+    pub(crate) enum Target<'a> { Change(u64), Branch(&'a str) }
+    pub(crate) enum Reason { Publish, Rework { findings_head: String }, UpdateBase, Rebase, EmptyCommit,
+                             ConflictRepair, TrainEject, Promotion, Salvage, Sweep }
+    pub(crate) fn begin(root: &Path, target: Target, actor: &Actor, reason: Reason) -> Result<Permit, Refusal>;
+    impl Permit { pub fn expected_head(&self) -> &str;                 // every push pins to this
+                  pub fn commit(self, new_head: &str) -> Result<()>; } // Drop without commit = abort
+    ```
+    - **Phase A, no lock, network.** Resolve every open change whose head ref is the target branch, on any base, and read each live head. A failed, truncated or ambiguous lookup refuses. `Target::Change(n)` first resolves n's branch and then does the same, which closes finding 4.
+    - **Phase B, under `coordination.lock`, local files only, bounded wait (5 s, then "busy" refusal).** For each backed change, refuse when any of these holds:
+      1. A live review marker covers the head (`review_marker::is_live_at` + `covers_head`), or review-watch has a Reserved or Running attempt at that head.
+      2. There is an approval at the head. This reuses `approval_heads` with its strict reads.
+      3. A train pins the change, or another hand holds its merge claim.
+      4. A live implementer lease on the branch belongs to someone other than `actor`.
+      5. `Reason::Rework.findings_head` differs from the live head (evidence (a): a rework built from stale findings).
+      6. Another head-move intent is live for the change.
+      If nothing refuses, write an intent `.aida/head-moves/PR-<N>.json` `{actor, reason, from_head, pid, started, ttl}` for each backed change and release the lock.
+    - **The push** runs with no lock held and is pinned to `expected_head()`: `--force-with-lease=<ref>:<sha>` or the API's `expected_head_sha`. The two `gh pr update-branch` sites (rows 9 and 14) cannot pin and move to the pinned API.
+    - **`commit`** retakes the lock, appends `head-moved{from, to, actor, reason, sanctioned: true}` to each change's ledger and clears the intents.
+    - Refusals name the reviewer, approval head, train or lease. The override is the existing human gate (`--force-unpin`, BUG-2618 ruling), recorded on the event.
+
+    **Serializing with writers.** The marker and the intent are the two flags, and both are written only under `coordination.lock`.
+    - `review claim` and `review record` take the lock, refuse if an intent is live or the live head is not the head under review, then write or refresh the marker. `record` clears the marker after its append. So a verdict can only be appended while a marker holds movers out, and a mover can only push while its intent holds verdict writers out.
+    - Train boarding (`merge_claim::board`, `claim_all`) adds the same intent check.
+    - Legacy verdict-file writers and carryover go through `record_verdict_at` or the ledger lock already, so they need no second path.
+
+    **Lock order:** `coordination.lock` → `gate-ledger.v2.lock` → `PR-<N>.lock`. The store write lock is never taken inside `coordination.lock`, and `coordination.lock` is never taken while holding the store write lock. No network, forge or `pull_rebase` call runs under `coordination.lock`. Signed publication and findings emission stay where they are, after the append and outside the boundary. Store-lock hold time is unchanged (BUG-2824), and a debug assertion enforces the order.
+
+    ### 2. Durable raw-head invalidation
+    Two new ledger event kinds in gate/ledger/event.rs: `head-moved{from, to, actor?, reason?, sanctioned, detected_by}` and `head-move-notice{from, to, comment_id}`.
+
+    Readers fail closed by absence, so safety does not depend on the detector having run:
+    - Carryover (gate/review_carryover.rs) carries an approval from A to the live head only when sanctioned `head-moved` events chain A to that head and every hop's reason is `UpdateBase`. A missing or unsanctioned hop writes `carry-over-refused`.
+    - An approval at A is void once an unsanctioned `head-moved{from: A}` newer than it exists. This holds even if the head later returns to A.
+    - `approval_decision`, train admission (`typed_gate_member_with`), `pr_head_guard` and `pr state` use one shared projection `head_mutation::approval_standing(change, live_head)`. An unreadable ledger refuses, as in S1.
+
+    Detection is `head_mutation::reconcile(root, open_changes)`: idempotent, and it takes a snapshot the caller already fetched. For each open change whose live head H' differs from the last recorded head H (newest of `head-moved.to`, verdict head, marker head, train member head):
+    - If a dead intent has `from == H`, record a sanctioned move marked `recovered`.
+    - Otherwise append `head-moved{H, H', sanctioned: false}` unless that (from, to) event already exists; mark the train member rejected through the journal; supersede review-watch attempts at H.
+
+    **Decision needed:** I propose hosting `reconcile` in the review-watch pass, which runs every 10 s on the host and already supersedes on head change (review_watch.rs:59-61), with `aida land run` (120 s) calling it too as a backstop. The alternative is land run only.
+
+    ### 3. The PR notice
+    One comment per unsanctioned move that voided something (an approval, a live review or a train pin). A raw push to an unprotected, unreviewed PR gets a ledger event and no comment. Text:
+    > **Head moved outside AIDA** (`<from7>` → `<to7>`). The approval at `<from7>` no longer applies, CI restarted, and this PR needs a fresh review. [It was removed from train `<T>`.] Move PR heads with `aida pr rebase` or `aida pr update-branch`, which refuse while a review or approval is live.
+    > `<!-- aida:head-moved from=<sha> to=<sha> -->`
+
+    Dedup: skip when a `head-move-notice` event for (from, to) exists. Otherwise scan the PR's comments for the marker, which covers a crash between posting and the append. Then post and append. No label: a comment needs no label-sync machinery.
+
+    ### 4. Migration order
+    1. Make `pr_head_guard::check` and `check_branch` shims over `begin`. All 15 guarded sites gain all-PR resolution, the live-review check and intents with no call-site edits.
+    2. Convert the forge-API and force paths to `Permit` with a pinned push and `commit`: rows 6, 9, 10, 11, 12, 13, 14.
+    3. Convert the publish paths: rows 1-5, 15-18. Drop the bare `--force` at docs_sweep.rs:1825.
+    4. Bring in the unguarded paths: rows 19-22.
+    5. Writer side: `review claim` / `review record` marker protocol and the train boarding check.
+    6. Carryover and the `approval_standing` projection.
+    7. Reconciler and notice.
+
+    Recording (intents and `head-moved` events) is always on. Refusal stays behind `[pr-head] protect`.
+
+    ### 5. Failure modes
+    - **Crash between push and `commit`:** the intent survives. The reconciler records the move as sanctioned and `recovered` when the intent's `from` matches. A dead intent whose push never happened is cleared.
+    - **Forge unreachable in phase A:** refuse, nothing pushed.
+    - **Lock contention:** bounded wait, then a refusal naming the holder.
+    - **Reconciler down:** carryover and merge still refuse by absence. Only the notice and the train ejection are late.
+    - **Notice post fails:** no `head-move-notice` event, so the next pass retries.
+    - **Stale marker or intent:** TTL plus pid judgement as in merge_claim (a positively dead holder is taken over; an unjudgeable one refuses).
+    - **Second host:** claims, markers and intents are host-local (merge_claim.rs:7-8). A move made through AIDA on another host looks raw to the primary. That is safe, because it voids the approval, but noisy. **Decision needed:** accept this, or require head moves on the primary host only.
+    - **Seat self-push (row 23, the normal non-native lane path):** unsanctioned by definition. It is harmless and silent on an unreviewed PR, and voids and notices on a protected one. An optional pre-push hook in seats can call the boundary for an early refusal, but a hook can be bypassed, so detection stays the authority.
+    - **Live review blocks a legitimate rework:** the lane gets a refusal naming the reviewer and re-queues. **Decision needed:** refuse (proposed) or wait in-process.
+
+    ### 6. Slice plan
+    Each slice is ≤300 lines and branches from main after its predecessor has landed. None is stacked. **FLOOR** marks a `gate/` touch that needs a human merge: five slices (a, b, g, h, i).
+
+    | Slice | Content | Floor |
+    |---|---|---|
+    | a | `head-moved` and `head-move-notice` event kinds, plus the projection helpers | **FLOOR** (gate/ledger) |
+    | b | `gate/head_mutation.rs`: all-PR resolution, intents, `begin` / `Permit` / `commit`, lock-order assertion | **FLOOR** |
+    | c | `pr_head_guard` shims over `begin`; regression for PR A's branch backing protected PR B | no |
+    | d | Rows 6, 9-14 on `Permit` with pinned pushes | no (forge.rs, pr_cmd, review_watch_update, dispatch_flow, pr_train) |
+    | e | Rows 1-5, 15-18 on `Permit`; ratchet test enumerating push sites | no |
+    | f | Rows 19-22 (integration, mirror, recover, GitLab rebase) | no |
+    | g | Marker protocol in `review claim` / `record`; boarding intent check | **FLOOR** (gate/review_marker, gate/merge_claim) |
+    | h | `approval_standing`; carryover refuses a missing sanctioned hop | **FLOOR** (gate/review_carryover, gate/approval) |
+    | i | `reconcile`, train ejection, review-watch and land-run hooks | **FLOOR** for the reconcile body only |
+    | j | Notice with dedup; discipline doc in the template master; optional seat pre-push hook | no |
+
+    ### 7. Tests
+    - **Ratchet:** scan non-test source for `"push"`, `update-branch`, `update_change_branch` and `/rebase`. Each site must sit in a function holding a `Permit` or carry `// head-mutation-exempt: <reason>` (store, tags, review refs, own `train/*` branch). Modelled on tests/story_1888_gate_paths_tests.rs.
+    - **Finding 4:** updating PR A whose branch also backs approved or pinned PR B refuses and names B.
+    - **Refusals, one each:** live review marker, review-watch Running attempt, approval at head, train pin, foreign merge claim, foreign lease, stale `findings_head`, live intent, unreadable ledger, unreachable forge. Each asserts that nothing was pushed.
+    - **Interleavings**, driven with two threads and a barrier on the lock: record-versus-move and board-versus-move. Exactly one side wins and the loser's refusal names the winner.
+    - **Lock order:** taking `coordination.lock` while holding the store write lock trips the assertion; no forge call runs under the lock (fake forge that panics when the lock is held).
+    - **Raw push:** a fixture remote moves the head. One `reconcile` pass appends exactly one unsanctioned `head-moved`, carryover refuses, the approval is void, the train member is rejected, and exactly one notice is posted. A second pass, and a crash-replay with the comment posted but no event, post nothing more.
+    - **Recovery:** a dead intent whose push landed is recorded as sanctioned and `recovered`.
+    - **Sanctioned `UpdateBase`:** the approval carries across the hop, as it does today.
+
+    ADVISOR SIGNOFF NEEDED
+  created_at: 2026-12-06T11:42:55.112905583Z
+  modified_at: 2026-12-06T11:42:55.112905583Z
+  session_id: 01a24b215f6f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ee24-4921-75f0-9e13-53e4b424d831
   author: joe
@@ -68,6 +223,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24b2a-2047-7463-8241-da9126409a6a
+  author: dirtlab
+  timestamp: 2026-12-06T11:43:01.703158565Z
+  session_id: 01a24b215f6f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
   branch: main
@@ -77,3 +241,9 @@ filed_at:
   vendor: claude
   session: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'sketch posted for advisor signoff: head-mutation coordination boundary (comment on STORY-2902). No code, no PR, nothing pushed. Three decisions are flagged in the sketch: where the raw-head reconciler runs, whether head moves from a second host are accepted as raw, and refuse-versus-wait when a live review blocks a rework.'
+  lean: Reconciler in the review-watch pass with land run as backstop; accept second-host moves as raw (safe, noisy); refuse and re-queue under a live review.
+  raised_by: implementer
+  raised_at: 2026-12-06T11:43:01.703115932Z
