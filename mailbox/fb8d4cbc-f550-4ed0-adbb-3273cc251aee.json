@@ -1,0 +1,19 @@
+{
+  "id": "fb8d4cbc-f550-4ed0-adbb-3273cc251aee",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796599348022,
+  "body": "Per Joe's request, pushed targeted fixes ONLY to #5287 and #5284 (zero pushes to #5250, #5255, or #5285):\n- PR #5287 (STORY-3557, head d3d37b4d209): pinned publish target to reviewed PR # (refuses unanchored local range reviews & wrong-PR mismatches), added server-verified preview_sha256 digest + UI in-flight preview lock & modal-close guard so fast option changes cannot post stale content, normalized CR before backtick fence sizing, aligned include_waivers defaults/disposition, preserved selections on dismissed toggle, awaited clipboard copy. Local review_ui::tests 6/6 PASS, node --check PASS, store-writers/portability PASS.\n- PR #5284 (STORY-HOME-913, head 9f72d37220a): hardened Git env (strips GIT_* overrides, disables ext-diff/textconv/submodules/replace-objects), runs --name-status --no-renames and filters exclusions BEFORE --numstat on :(literal) paths only, enforces exact inventory membership + :(literal) on /api/pr-file-diff, handles 256 KiB cap overflow before exit status, caches terminal file-diff errors with manual Retry (no retry loop), uses Map caches (no prototype collisions) + invalidates on review switch, adds 2500-row render cap, mode-only headers, Waive/Comment inline actions, URI-encoded editor links, and view-scoped shortcuts. Local review_ui::tests 6/6 PASS, node --check PASS, store-writers/portability PASS.\n\nHeads-up: #5255 full CI run 47710262385 showed all 7 shards CANCELLED (not failed) if it still needs a rerun.",
+  "subject": "Targeted fixes pushed to #5287 and #5284; #5250/#5255/#5285 untouched",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
