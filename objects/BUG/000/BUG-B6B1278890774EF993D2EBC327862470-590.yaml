@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T19:41:11.250810197Z
+modified_at: 2026-12-06T21:30:44.968537078Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -782,6 +782,13 @@ comments:
   created_at: 2026-12-06T19:41:11.250807587Z
   modified_at: 2026-12-06T19:41:11.250807587Z
   session_id: 01a24cbedd1a
+- id: 01a24d44-2aa0-7b62-8134-53fec85202e0
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:25 MST): one CODEX round on #5286 from head d3396dcea04. Slice 1 stays as signed; fix F1-F6. (F1) If the waiter file can''t be read, for size or any other reason, never write it: keep the bytes, refuse with the path and the recovery command, and still admit a valid old-format queue over 1 MiB through a bounded migration or an explicit recovery. release-waiter follows the same rule. (F2) Planned boarding keeps refusing on an invalid epoch. ORDINARY acquisition recovers by itself while holding the serializer: keep a copy of the invalid file, then write a fresh epoch that no earlier plan can match (a new random generation, not a counter reset), and print what it did. One corrupt small file must never stop every landing. (F3-F6) TESTS: the competing update happens while the planned caller is waiting for the serializer; unreadable waiter evidence at the auto-train check; the 250 ms bound under contention and both two-second bounds have an upper limit and a watchdog; a symlink and a FIFO as coordination.lock are refused with no claim written. F7 stays deferred to slice 2; record it there. Stays (Refs BUG-2833). Cap 280 changed lines; if the tests need more, publish F1 and F2 with their own tests and punt the rest. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:30:42.720540304Z
+  modified_at: 2026-12-06T21:30:42.720540304Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
