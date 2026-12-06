@@ -18624,7 +18624,8 @@ Usage: aida agent new [OPTIONS] [COMMAND]
 Commands:
   claude       Spawn Claude Code with project-correct cwd/env and registry tracking
   codex        Spawn Codex CLI with project-correct cwd/env and registry tracking
-  antigravity  Spawn Antigravity CLI with project-correct cwd/env and registry tracking
+  antigravity  Spawn Antigravity CLI with project-correct cwd/env and registry tracking [aliases:
+               agy]
   help         Print this message or the help of the given subcommand(s)
 
 Options:
@@ -18684,13 +18685,10 @@ Options:
           AIDA project root or descendant used as the launch base
 
       --permission-mode <PERMISSION_MODE>
-          Claude Code permission mode passed through to `claude`. When omitted, no
-          `--permission-mode` is injected — Claude uses its native posture (the faithful default;
-          turn on bypass fleet-wide with `[agents] bypass = true` in agents.toml)
+          Claude permission mode. Other vendors warn and ignore it
 
-      --model <MODEL>
-          Opaque Claude model name passed through as `claude --model`. Overrides `[agents.claude]
-          model`; AIDA does not validate it
+      --rotate
+          Relaunch Claude or Codex after a fresh seat handoff
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -18702,13 +18700,17 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --sandbox
-          Launch Claude in contained mode: strict Bash sandboxing, no unsandboxed fallback,
-          destructive-command deny rules, and project-relative edit auto-allow only
+      --model <MODEL>
+          Opaque Claude model name passed through as `claude --model`. Overrides `[agents.claude]
+          model`; AIDA does not validate it
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --sandbox
+          Launch Claude in contained mode: strict Bash sandboxing, no unsandboxed fallback,
+          destructive-command deny rules, and project-relative edit auto-allow only
 
       --no-context
           Do not write/inject the AIDA launch-context snapshot
@@ -18801,13 +18803,6 @@ Options:
           agent new claude --bg --role implementer --spec <ID> --cwd <WORKTREE> --prompt-file <FILE>
           --no-resume --permission-mode bypassPermissions`. An explicit owning cwd reuses its
           inactive same-role lease; it never takes over a live agent
-
-      --rotate
-          Supervise the session across context rotations: when it exits after writing a fresh seat
-          handoff, relaunch it in the same worktree under the same handle and lease with the handoff
-          loaded (a 5s countdown; Ctrl-C stops it). `aida session handoff --write --final`, or an
-          exit without a fresh handoff, ends it for real. Default: `[agents.claude] rotate` in
-          agents.toml, else off
 
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is
@@ -18955,14 +18950,6 @@ Options:
           Do not wake this session's thread when its inbox has mail (default: `[agents.codex]
           mail_wake` in agents.toml, else on)
 
-      --rotate
-          Supervise the session across context rotations: when it exits after writing a fresh seat
-          handoff, relaunch it in the same worktree under the same handle and lease with the handoff
-          loaded (a 5s countdown; Ctrl-C stops it). A handoff counts once it carries this session's
-          thread id, or, before the thread is known, was written after the launch under this handle.
-          `aida session handoff --write --final`, or an exit without a fresh handoff, ends it for
-          real. Default: `[agents.codex] rotate` in agents.toml, else off
-
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is
           `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
@@ -18983,6 +18970,12 @@ Options:
       --base <REF>
           Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch).
           Ignored when BRANCH already exists
+
+      --permission-mode <PERMISSION_MODE>
+          Claude permission mode. Other vendors warn and ignore it
+
+      --rotate
+          Relaunch Claude or Codex after a fresh seat handoff
 
   -h, --help
           Print help (see a summary with '-h')
@@ -19110,6 +19103,15 @@ Options:
           - no:   Never offer it; refuse with the recovery command
           
           [default: auto]
+
+      --model <MODEL>
+          Antigravity warns and ignores this model override
+
+      --permission-mode <PERMISSION_MODE>
+          Claude permission mode. Other vendors warn and ignore it
+
+      --rotate
+          Relaunch Claude or Codex after a fresh seat handoff
 
   -h, --help
           Print help (see a summary with '-h')
@@ -52109,7 +52111,7 @@ Working on aida itself
       {
         "name": "permission-mode",
         "takes_value": true,
-        "help": "Claude Code permission mode passed through to `claude`. When omitted, no `--permission-mode` is injected — Claude uses its native posture (the faithful default; turn on bypass fleet-wide with `[agents] bypass = true` in agents.toml)"
+        "help": "Claude permission mode. Other vendors warn and ignore it"
       },
       {
         "name": "prompt",
@@ -52134,7 +52136,7 @@ Working on aida itself
       {
         "name": "rotate",
         "takes_value": false,
-        "help": "Supervise the session across context rotations: when it exits after writing a fresh seat handoff, relaunch it in the same worktree under the same handle and lease with the handoff loaded (a 5s countdown; Ctrl-C stops it). `aida session handoff --write --final`, or an exit without a fresh handoff, ends it for real. Default: `[agents.claude] rotate` in agents.toml, else off"
+        "help": "Relaunch Claude or Codex after a fresh seat handoff"
       },
       {
         "name": "sandbox",
@@ -52304,6 +52306,11 @@ Working on aida itself
         "help": "Do not set the terminal/tab title for this launch"
       },
       {
+        "name": "permission-mode",
+        "takes_value": true,
+        "help": "Claude permission mode. Other vendors warn and ignore it"
+      },
+      {
         "name": "prompt",
         "takes_value": true,
         "help": "Initial message to pass to the spawned Codex session"
@@ -52326,7 +52333,7 @@ Working on aida itself
       {
         "name": "rotate",
         "takes_value": false,
-        "help": "Supervise the session across context rotations: when it exits after writing a fresh seat handoff, relaunch it in the same worktree under the same handle and lease with the handoff loaded (a 5s countdown; Ctrl-C stops it). A handoff counts once it carries this session's thread id, or, before the thread is known, was written after the launch under this handle. `aida session handoff --write --final`, or an exit without a fresh handoff, ends it for real. Default: `[agents.codex] rotate` in agents.toml, else off"
+        "help": "Relaunch Claude or Codex after a fresh seat handoff"
       },
       {
         "name": "seat",
@@ -52426,6 +52433,11 @@ Working on aida itself
         "help": "Print help (see more with '--help')"
       },
       {
+        "name": "model",
+        "takes_value": true,
+        "help": "Antigravity warns and ignores this model override"
+      },
+      {
         "name": "name",
         "takes_value": true,
         "help": "Optional human-readable instance name"
@@ -52466,6 +52478,11 @@ Working on aida itself
         "help": "Do not set the terminal/tab title for this launch"
       },
       {
+        "name": "permission-mode",
+        "takes_value": true,
+        "help": "Claude permission mode. Other vendors warn and ignore it"
+      },
+      {
         "name": "prompt",
         "takes_value": true,
         "help": "Initial message to pass to the spawned Antigravity session"
@@ -52484,6 +52501,11 @@ Working on aida itself
         "name": "role",
         "takes_value": true,
         "help": "Role propagated to the spawned Antigravity process as AIDA_SESSION_ROLE"
+      },
+      {
+        "name": "rotate",
+        "takes_value": false,
+        "help": "Relaunch Claude or Codex after a fresh seat handoff"
       },
       {
         "name": "show-context",

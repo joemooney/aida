@@ -38,6 +38,39 @@ fn agent_role_infos_cover_canonical_set_without_fabrications() {
     }
 }
 
+// trace:BUG-2838 | ai:codex
+#[test]
+fn agent_launch_common_flags_and_agy_alias() {
+    for vendor in ["claude", "codex", "antigravity", "agy"] {
+        let mut argv = vec!["agent", "new", vendor];
+        argv.extend(["--role", "advisor", "--rotate", "--no-resume"]);
+        argv.extend(["--permission-mode", "bypassPermissions"]);
+        argv.extend(["--description", "test", "--model", "test-model"]);
+        let parsed = crate::agent_launch::AgentArgs::try_parse_from(argv).unwrap();
+        let AgentCommand::New {
+            command: Some(command),
+            ..
+        } = parsed.inner
+        else {
+            panic!("expected a launch command for {vendor}");
+        };
+        let warnings: &[&str] = match (&command, vendor) {
+            (AgentNewCommand::Claude { .. }, "claude") => &[],
+            (AgentNewCommand::Codex { .. }, "codex") => &["codex ignores --permission-mode"],
+            (AgentNewCommand::Antigravity { .. }, "agy" | "antigravity") => &[
+                "antigravity ignores --permission-mode",
+                "antigravity ignores --model",
+                "antigravity ignores --rotate",
+            ],
+            _ => panic!("unexpected launch command for {vendor}"),
+        };
+        let (AgentNewCommand::Claude { common, .. }
+        | AgentNewCommand::Codex { common, .. }
+        | AgentNewCommand::Antigravity { common, .. }) = &command;
+        assert_eq!(common.ignored_flags(&command).as_slice(), warnings);
+    }
+}
+
 #[test]
 fn parses_agent_new_claude_flags() {
     let cli = crate::TEST_CLI
@@ -71,7 +104,7 @@ fn parses_agent_new_claude_flags() {
                         role,
                         spec,
                         cwd,
-                        permission_mode,
+                        common,
                         model,
                         no_context,
                         show_context,
@@ -90,7 +123,7 @@ fn parses_agent_new_claude_flags() {
     assert_eq!(role.as_deref(), Some("reviewer"));
     assert_eq!(spec.as_deref(), Some("STORY-432"));
     assert_eq!(cwd.as_deref(), Some(std::path::Path::new("/tmp/project")));
-    assert_eq!(permission_mode.as_deref(), Some("acceptEdits"));
+    assert_eq!(common.permission_mode.as_deref(), Some("acceptEdits"));
     assert_eq!(model.as_deref(), Some("opus-local"));
     assert!(!no_context);
     assert!(!show_context);

@@ -5,6 +5,7 @@ pub(crate) mod review_runner;
 pub(crate) mod terminal_quote;
 pub(crate) mod usage_limit; // trace:STORY-3134 | ai:claude
 
+use crate::agent_launch::AgentNewCommand;
 use aida_core::vendors::{Background, SkillSyntax, VendorProfile};
 
 // trace:BUG-2638 | ai:codex
@@ -30,11 +31,30 @@ pub(crate) struct LaunchPreviewOptions<'a> {
 pub(crate) fn launch_preview_options(
     command: &crate::agent_launch::AgentNewCommand,
 ) -> LaunchPreviewOptions<'_> {
-    use crate::agent_launch::AgentNewCommand;
     let (AgentNewCommand::Claude { cwd, noexec, .. }
     | AgentNewCommand::Codex { cwd, noexec, .. }
     | AgentNewCommand::Antigravity { cwd, noexec, .. }) = command;
     LaunchPreviewOptions { cwd, noexec }
+}
+
+impl crate::agent_launch::AgentNewOptions {
+    pub(crate) fn ignored_flags(&self, command: &AgentNewCommand) -> Vec<String> {
+        use aida_core::vendors::LaunchVendor;
+        let (vendor, has_unsupported_model) = match command {
+            AgentNewCommand::Claude { .. } => return Vec::new(),
+            AgentNewCommand::Codex { .. } => (LaunchVendor::Codex, false),
+            AgentNewCommand::Antigravity { model, .. } => (LaunchVendor::Agy, model.is_some()),
+        };
+        [
+            (self.permission_mode.is_some(), "--permission-mode"),
+            (has_unsupported_model, "--model"),
+            (vendor == LaunchVendor::Agy && self.rotate, "--rotate"),
+        ]
+        .into_iter()
+        .filter(|(ignored, _)| *ignored)
+        .map(|(_, flag)| format!("{vendor} ignores {flag}", vendor = vendor.as_str()))
+        .collect()
+    }
 }
 
 fn with_args(head: String, args: &str) -> String {

@@ -1,7 +1,7 @@
 //! `aida agent_launch` clap types, owned by `agent_launch.rs` and re-exported from
 //! `cli.rs`. trace:STORY-1728 | ai:claude
 
-use clap::{ArgGroup, Parser, Subcommand, ValueEnum};
+use clap::{ArgGroup, Args, Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
 // `aida session seat` subcommands.
@@ -1166,12 +1166,26 @@ pub enum AgentWakeCommand {
     },
 }
 
+// trace:BUG-2838 | ai:codex
+#[derive(Args, Debug, Default)]
+pub struct AgentNewOptions {
+    // trace:STORY-495 | ai:claude
+    /// Claude permission mode. Other vendors warn and ignore it.
+    #[arg(long)]
+    pub permission_mode: Option<String>,
+    // trace:STORY-B6B1278890774EF993D2EBC327862470-101 STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
+    /// Relaunch Claude or Codex after a fresh seat handoff.
+    #[arg(long)]
+    pub rotate: bool,
+}
+
 /// Agent-specific launchers. Each variant maps AIDA's supervision layer onto
 /// the corresponding CLI's launch flags.
 // trace:STORY-432 | ai:codex
 #[derive(Subcommand, Debug)]
 pub enum AgentNewCommand {
     /// Spawn Claude Code with project-correct cwd/env and registry tracking.
+    #[command(mut_arg("rotate", |arg| arg.conflicts_with_all(["bg", "noexec", "show_context", "show_prompt"])))]
     Claude {
         /// Role propagated to the spawned Claude process as AIDA_SESSION_ROLE.
         #[clap(long)]
@@ -1199,13 +1213,8 @@ pub enum AgentNewCommand {
         #[clap(long, value_name = "PATH")]
         cwd: Option<PathBuf>,
 
-        /// Claude Code permission mode passed through to `claude`. When
-        /// omitted, no `--permission-mode` is injected — Claude uses its
-        /// native posture (the faithful default; turn on bypass fleet-wide
-        /// with `[agents] bypass = true` in agents.toml).
-        // trace:STORY-495 | ai:claude
-        #[clap(long)]
-        permission_mode: Option<String>,
+        #[command(flatten)]
+        common: AgentNewOptions,
 
         /// Opaque Claude model name passed through as `claude --model`.
         /// Overrides `[agents.claude] model`; AIDA does not validate it.
@@ -1345,16 +1354,6 @@ pub enum AgentNewCommand {
         #[clap(long = "bg")]
         bg: bool,
 
-        /// Supervise the session across context rotations: when it exits
-        /// after writing a fresh seat handoff, relaunch it in the same
-        /// worktree under the same handle and lease with the handoff loaded
-        /// (a 5s countdown; Ctrl-C stops it). `aida session handoff --write
-        /// --final`, or an exit without a fresh handoff, ends it for real.
-        /// Default: `[agents.claude] rotate` in agents.toml, else off.
-        // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
-        #[clap(long, conflicts_with_all = ["bg", "noexec", "show_context", "show_prompt"])]
-        rotate: bool,
-
         /// Name the seat this session holds, e.g. `integration` for a session
         /// whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it
         /// keys rotation handoffs and lets mail reach the session as
@@ -1366,6 +1365,7 @@ pub enum AgentNewCommand {
 
     /// Spawn Codex CLI with project-correct cwd/env and registry tracking.
     // trace:STORY-433 | ai:codex
+    #[command(mut_arg("rotate", |arg| arg.conflicts_with_all(["noexec", "show_context", "show_prompt"])))]
     Codex {
         /// Role propagated to the spawned Codex process as AIDA_SESSION_ROLE.
         #[clap(long)]
@@ -1518,19 +1518,6 @@ pub enum AgentNewCommand {
         #[clap(long)]
         no_mail_wake: bool,
 
-        /// Supervise the session across context rotations: when it exits
-        /// after writing a fresh seat handoff, relaunch it in the same
-        /// worktree under the same handle and lease with the handoff loaded
-        /// (a 5s countdown; Ctrl-C stops it). A handoff counts once it
-        /// carries this session's thread id, or, before the thread is
-        /// known, was written after the launch under this handle. `aida
-        /// session handoff --write --final`, or an exit without a fresh
-        /// handoff, ends it for real. Default: `[agents.codex] rotate` in
-        /// agents.toml, else off.
-        // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
-        #[clap(long, conflicts_with_all = ["noexec", "show_context", "show_prompt"])]
-        rotate: bool,
-
         /// Name the seat this session holds, e.g. `integration` for a session
         /// whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it
         /// keys rotation handoffs and lets mail reach the session as
@@ -1570,10 +1557,14 @@ pub enum AgentNewCommand {
         // trace:BUG-2390 | ai:claude
         #[clap(long, value_name = "REF", requires = "bg")]
         base: Option<String>,
+
+        #[command(flatten)]
+        common: AgentNewOptions,
     },
 
     /// Spawn Antigravity CLI with project-correct cwd/env and registry tracking.
     // trace:STORY-434 | ai:codex
+    #[command(visible_alias = aida_core::vendors::AGY_EXECUTABLE)]
     Antigravity {
         /// Role propagated to the spawned Antigravity process as AIDA_SESSION_ROLE.
         #[clap(long)]
@@ -1713,6 +1704,13 @@ pub enum AgentNewCommand {
         // trace:STORY-2215 | ai:claude
         #[clap(long = "grant-inline", value_name = "MODE", value_enum, default_value_t = GrantInline::Auto)]
         grant_inline: GrantInline,
+
+        /// Antigravity warns and ignores this model override.
+        #[arg(long, value_name = "MODEL")]
+        model: Option<String>,
+
+        #[command(flatten)]
+        common: AgentNewOptions,
     },
 }
 

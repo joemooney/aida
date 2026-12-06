@@ -1103,11 +1103,11 @@ pub(crate) fn enforce_agent_type_enabled(
 pub(crate) fn agent_new_command_for_type(token: &str) -> Option<AgentNewCommand> {
     match token {
         "claude" => Some(AgentNewCommand::Claude {
+            common: Default::default(),
             role: None,
             spec: None,
             force: false,
             cwd: None,
-            permission_mode: None,
             model: None,
             sandbox: false,
             no_context: false,
@@ -1130,10 +1130,10 @@ pub(crate) fn agent_new_command_for_type(token: &str) -> Option<AgentNewCommand>
             grant_inline: Default::default(),
             delegate_seats: Vec::new(),
             bg: false,
-            rotate: false,
             seat: None,
         }),
         "codex" => Some(AgentNewCommand::Codex {
+            common: Default::default(),
             role: None,
             spec: None,
             force: false,
@@ -1160,7 +1160,6 @@ pub(crate) fn agent_new_command_for_type(token: &str) -> Option<AgentNewCommand>
             grant_inline: Default::default(),
             delegate_seats: Vec::new(),
             no_mail_wake: false,
-            rotate: false,
             seat: None,
             bg: false,
             spec_positional: None,
@@ -1168,6 +1167,8 @@ pub(crate) fn agent_new_command_for_type(token: &str) -> Option<AgentNewCommand>
             base: None,
         }),
         "antigravity" => Some(AgentNewCommand::Antigravity {
+            common: Default::default(),
+            model: None,
             role: None,
             spec: None,
             force: false,
@@ -1257,9 +1258,21 @@ pub(crate) fn pick_agent_type_interactively() -> Result<Option<AgentNewCommand>>
 // trace:TASK-837 | ai:claude
 pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> Result<()> {
     // trace:STORY-2215 | ai:claude
-    let (AgentNewCommand::Claude { grant_inline, .. }
-    | AgentNewCommand::Codex { grant_inline, .. }
-    | AgentNewCommand::Antigravity { grant_inline, .. }) = cmd;
+    let (AgentNewCommand::Claude {
+        common,
+        grant_inline,
+        ..
+    }
+    | AgentNewCommand::Codex {
+        common,
+        grant_inline,
+        ..
+    }
+    | AgentNewCommand::Antigravity {
+        common,
+        grant_inline,
+        ..
+    }) = cmd;
     // trace:STORY-2254 | ai:claude — a detached Codex lane never mints inline.
     let bg = matches!(
         cmd,
@@ -1269,13 +1282,19 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
         inline_offer_enabled(*grant_inline, bg),
         std::sync::atomic::Ordering::Relaxed,
     );
+    let AgentNewOptions {
+        permission_mode,
+        rotate,
+    } = common;
+    for warning in common.ignored_flags(cmd) {
+        eprintln!("warning: {warning}");
+    }
     match cmd {
         AgentNewCommand::Claude {
             role,
             spec,
             force,
             cwd,
-            permission_mode,
             model,
             sandbox,
             no_context,
@@ -1296,10 +1315,9 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             name,
             bg,
             description,
-            rotate,
             seat,
-            grant_inline: _,
             delegate_seats,
+            ..
         } => agent_new_claude(
             role.clone(),
             spec.clone(),
@@ -1356,14 +1374,13 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             name,
             description,
             no_mail_wake,
-            rotate,
             seat,
-            grant_inline: _,
             delegate_seats,
             bg: true,
             spec_positional,
             branch,
             base,
+            ..
         } => {
             // trace:STORY-2254 | ai:claude
             let spec = match (spec.clone(), spec_positional.clone()) {
@@ -1428,14 +1445,13 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             name,
             description,
             no_mail_wake,
-            rotate,
             seat,
-            grant_inline: _,
             delegate_seats,
             bg: false,
             spec_positional: _,
             branch: _,
             base: _,
+            ..
         } => agent_new_codex_wake(
             role.clone(),
             spec.clone(),
@@ -1490,8 +1506,8 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             extra_flags,
             name,
             description,
-            grant_inline: _,
             delegate_seats,
+            ..
         } => agent_new_antigravity(
             role.clone(),
             spec.clone(),
