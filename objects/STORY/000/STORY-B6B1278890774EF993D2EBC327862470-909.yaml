@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T09:16:47.749607820Z
+modified_at: 2026-12-06T10:04:35.698518696Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:161f8773
@@ -165,6 +165,33 @@ comments:
   created_at: 2026-12-06T08:37:45.671383876Z
   modified_at: 2026-12-06T08:37:45.671383876Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ad0-01f2-7751-9188-0f552710f4ff
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c6fce417ab (S1 round 2 on #5234; Refs only). Round-1 findings 1-15 addressed; none disputed.
+
+    Acceptance evidence (S1 scope):
+    - AC1: [evidence: behavioral-test] `host_halt::tests::host_halt_publishes_through_the_store_or_fails` — halt commits through `git_ops::add`/`commit_paths` under `with_store_write_lock`; a refused actor writes nothing; a commit that cannot be made (detached store) is an `Err` and the halt still holds; a retry publishes an uncommitted removal. Store = `AIDA_STORE` or configured `store_path` (`store_root`), same for writer and both checks.
+    - AC2 (queue work, lane-run): [evidence: behavioral-test] `seat_clone::pickup_entry_tests::host_halt_queue_work_spawns_no_vendor_while_halted` drives `handle_queue_work` with a fake vendor (exit 47): active halt, unreadable record and a halt written after the first gate all return the named refusal, never exit 47, and leave no lease (rollback ran); an expired halt reaches the vendor (47). `tests/test_lane_run.py`: exit 10 refuses; exit 1 or 2 (an aida without the check) refuses, with no override.
+    - AC5 (amended): [evidence: behavioral-test] `host_halt_unreadable_or_invalid_record_blocks` — dangling link, FIFO (10 s bound, no hang), directory, linked records directory, bad JSON, other host's expired record, unknown field, bad timestamp, expiry before start, empty who/reason all block; a real absence is clear. `host_halt_expired_resumes_with_notice` unchanged.
+    - Findings 12-15: `host_halt_blocks_with_named_message_and_resume_unblocks` (host `all` vs --all; target-specific resume hint), `host_halt_for_duration_is_positive_and_bounded`, help golden test.
+
+    Gates at c6fce417ab: `cargo test --profile agent -p aida-cli-lib --lib -- host_halt help_surface_matches_golden_snapshot` 7 passed, rc=0; `cargo fmt --all -- --check` rc=0; `make check-ci-fast` rc=0 (first run failed the git auto-maintenance ratchet on my test's `git commit`; fixed by using `test_git`, rerun green).
+
+    Probes / residual risks:
+    1. OVER THE LINE CAP: the ruling says <=300 changed lines; this round is 628 insertions / 222 deletions (about 250 of the insertions are tests). I could not address all 15 findings with a test per item inside 300.
+    2. Not run locally: `aida-cli` integration tests, including the exhaustive `bug_1502_format_json_audit` test. The four audit rows were added by hand (same disposition as `aida presence`), not by the generator, which needs a built binary. CI is the evidence.
+    3. Authority (`control_actor`: advisor grant or terminal operator) is wired in `run` and exercised only through the injected-actor unit test; no test drives the real grant check for `aida host`.
+    4. Directory checks use `symlink_metadata` on `coordination` and `coordination/host-halts`, then an O_NOFOLLOW|O_NONBLOCK handle read of the record; the directories are not pinned by handle, so a writer with store access could swap a directory between the two steps.
+    5. A project with no configured store has no halt gate (nothing can be recorded); a configured store that is missing refuses launches. Hostname comes from the OS; an empty or unusable name refuses.
+    6. The recheck sits once, before the launch decision (after setup, red run and manifest; before child grants and every spawn/exec arm), not inside each of the eight launch arms.
+    7. Push: halt/resume push to `origin` when the store has one; a rejected or failed push is an error after the local commit, and rerunning retries the push. Not covered by a test.
+    8. No setup-only (`--no-launch`) control in the launcher test; that path is deliberately not gated.
+  created_at: 2026-12-06T10:04:35.698518696Z
+  modified_at: 2026-12-06T10:04:35.698518696Z
+  session_id: 01a24aa3e37e
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
