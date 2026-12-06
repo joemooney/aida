@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-06T17:22:58.569768308Z
+modified_at: 2026-12-06T21:47:25.379847175Z
 req_type: Bug
 tags:
 - data-loss
@@ -204,6 +204,18 @@ comments:
   created_at: 2026-12-06T17:22:58.569765229Z
   modified_at: 2026-12-06T17:22:58.569765229Z
   session_id: 01a24c1dd7cd
+- id: 01a24d53-ef34-74f0-8ba9-7a27aa3a8071
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 14:35 MST): BUG-2760 goes back to its SKETCH. #5272 is closed and its branch is kept as a reference. No more code rounds on it.
+    - The review at 2a7812e40dc has eleven findings, and five of them can lose work: a swapped directory is deleted, git worktree prune can erase the index while the checkout is hidden, the index lock is removed before the registration, rollback replaces a re-created directory, and late files are discarded. The slice is 537 changed lines against a signed limit of 300.
+    - They share one cause. Renaming the checkout makes a live worktree look missing to Git, so the code has to rebuild protections that Git already gives a registered worktree.
+    - REVISED SKETCH, to compare at least these two: (1) keep the checkout at its registered path, take git worktree lock, do the checks there, and let Git do the removal with its own cleanliness check; (2) never remove a worktree with staged, modified or untracked content automatically: retain and report it. Say which data-loss case is left in each and whether it exists on main today. Prefer the smallest one that closes the original race. Slices of at most 250 lines.
+    - Opus sketch lane, posted here for advisor signoff. It follows the BUG-2844 sketch.
+  created_at: 2026-12-06T21:47:25.379847175Z
+  modified_at: 2026-12-06T21:47:25.379847175Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
