@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 02:18: recurring. main 1c1801055ba; #5201 on train #5241 (12 checks, 4 pending); #5218 re-review relaunching after a store claim-sync failure; Fable r2 rounds queued (2846/2849/2803/909).'
+due_since: 2026-12-06T09:24:46.567083150Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-06T09:05:58.422377718Z
+  job: stalled-reviews
+  error: 'exit 1: '
