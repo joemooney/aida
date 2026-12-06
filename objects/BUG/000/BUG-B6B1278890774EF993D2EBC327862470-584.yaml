@@ -13,12 +13,12 @@ description: |
 
   AC1: a lane whose spec is TASK-HOME-N publishes successfully with the short `(TASK-HOME-N)` trailer; OR the refusal prints the exact trailer form that publication, review record and merge-time completion will all accept.
   AC2: a regression test covers a TASK-HOME-N spec publishing with the short trailer.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T19:08:53.333036898Z
+modified_at: 2026-12-06T20:34:13.831555424Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -284,6 +284,13 @@ comments:
   created_at: 2026-12-06T19:08:53.333033068Z
   modified_at: 2026-12-06T19:08:53.333033068Z
   session_id: 01a24c93d291
+- id: 01a24d10-75ba-7e90-a81e-6cf92fc34021
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T20:34:14.074140528Z
+  modified_at: 2026-12-06T20:34:14.074140528Z
+  session_id: 01a24d0c11a7
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
@@ -392,6 +399,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d10-75ba-7e90-a81e-6ce65a3df5cf
+  author: aida-orchestrator
+  timestamp: 2026-12-06T20:34:14.074136301Z
+  session_id: 01a24d0c11a7
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
@@ -402,3 +418,17 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 4 full sweep of completing BUG-2827 at 8c92287ad45b945c278e646c04240f93f9a570e0. The generated worksheet omitted both inline criteria. The criteria below come from the full AIDA spec.
+    AC1 — unverified. The canonical-lease path passes the source walk, but the short recorded lease scope fails through both host consumption and implicit from-seat scope inference. See findings 1 and 2.
+    AC2 — verified by the local bare-origin push and remote-ref equality assertions in the source of `cargo test -p aida-cli-lib --lib bug_2827_from_seat_publishes_short_home_trailers`, and the implementer's reported passing execution of that regression on the round-four working patch. The exact head adds the argument ratchet exception after that reported execution.
+    Reviewed all eight files in the integration merge-base diff (cf7504002e56c0d5f307c9b445cae64086facc5d) and checked the additional TASK-4197 files appearing against the main merge base. Trusted main is b0403408691dcd5515cb391d76f39333efc9891f, live integration is 407e70550b23fedf7e10ab93618e052fe166a85a, and the head is five commits behind integration. None of the findings depends on code changed by those five commits.
+    Previous reviewed head 011a6abf01fdef2be6f71c5e0df5e35c58456c2d: yes for both short recorded-scope refusals, through the same ambient resolver and numeric-only inference respectively. No for loss of the persisted-key veto assertion: the earlier healthy-store UUID case exercised that loop.
+    The prior review's raw positional-spec refusal is fixed for a canonical lease scope. The invalid configured-store fallback and UUID early refusals address the prior race and UUID findings. CI pending at review time: exact-head FAST gates passed and compilation was running. No reviewer-side Cargo, builds or tests were run. The separate claim command was refused by the worktree's read-only filesystem boundary.
+  recovery_hint: address the review findings, move BUG-2827 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T20:34:13.831555424Z
