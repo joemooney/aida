@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-06T23:33:47.180086148Z
+modified_at: 2026-12-06T23:34:57.028195981Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -69,6 +69,12 @@ comments:
   content: Implementer push b5b1021720b4 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T23:32:18.835929065Z
   modified_at: 2026-12-06T23:32:18.835929065Z
+  session_id: 01a24d81a417
+- id: 01a24db5-e904-7110-a12e-6c28adca2ca6
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2870-pull-slot-gc` at head `b5b1021720b48d78d708023b95dff8f108a0ad83`.'
+  created_at: 2026-12-06T23:34:57.028191430Z
+  modified_at: 2026-12-06T23:34:57.028191430Z
   session_id: 01a24d81a417
 history:
 - id: 01a24d0e-73c4-78f2-a56a-509b071e7bd9
