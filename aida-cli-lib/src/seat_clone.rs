@@ -5810,6 +5810,63 @@ pub(crate) fn commit_pending(
     )
 }
 
+// trace:TASK-HOME-2099 | ai:codex
+pub(crate) fn patch_series(message: &str) -> Result<Option<Vec<&str>>> {
+    let mut lines = message
+        .lines()
+        .skip(1)
+        .skip_while(|line| *line != "AIDA-Patch-Series:");
+    if lines.next().is_none() {
+        return Ok(None);
+    }
+    let files: Vec<_> = lines.take_while(|line| !line.is_empty()).collect();
+    anyhow::ensure!(
+        (2..=32).contains(&files.len())
+            && files.iter().all(|file| {
+                file.ends_with(".patch")
+                    && !file.starts_with(['-', '.'])
+                    && file
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+            }),
+        "patch series requires 2–32 plain .patch filenames"
+    );
+    Ok(Some(files))
+}
+
+// Rebuild from HEAD, then compare-and-swap the lease ref after tree equality.
+const COMMIT_PATCH_SERIES: &str = r#"
+ref=$1 base=$2 expected=$3 message=$4
+shift 4
+export GIT_NO_REPLACE_OBJECTS=1
+git read-tree "$base"
+parent=$base
+previous=$(git rev-parse "$base^{tree}")
+for patch do
+    (cd -P .aida/patch-series
+     test "$PWD" = "$GIT_WORK_TREE/.aida/patch-series"
+     test -f "$patch"
+     test "$(stat -c %h -- "$patch")" = 1
+     dd if="$patch" iflag=nofollow,nonblock,count_bytes count=16777217 status=none) >/tmp/series.patch
+    test "$(stat -c %s /tmp/series.patch)" -le 16777216
+    git apply --cached --whitespace=nowarn /tmp/series.patch
+    tree=$(git write-tree)
+    test "$tree" != "$previous"
+    subject="chore(seat): apply ${patch%.patch}"
+    if [ "$#" -eq 1 ]; then subject=$message; fi
+    parent=$(git -c commit.gpgsign=false commit-tree "$tree" -p "$parent" -m "$subject")
+    previous=$tree
+    shift
+done
+if [ "$previous" != "$expected" ]; then
+    echo 'patch series does not reproduce the staged lane tree' >&2
+    exit 1
+fi
+test "$(git symbolic-ref HEAD)" = "$ref"
+git update-ref "$ref" "$parent" "$base"
+printf '%s\n' "$parent"
+"#;
+
 /// Compile a snapshot of the staged repair tree: `(main, seat, lease,
 /// snapshot)` -> the policy command that ran and its outcome.
 // trace:TASK-3804 | ai:claude
@@ -5896,7 +5953,20 @@ fn commit_pending_with(
         .context("could not inspect seat merge state")
     };
     let merge_base = inspect_merge()?;
+    let series = patch_series(message)?;
+    anyhow::ensure!(
+        series.is_none() || merge_base.is_none(),
+        "patch series cannot finish a pending merge"
+    );
     if status.is_empty() && merge_base.is_none() {
+        if series.is_some() {
+            let committed = probe_text(&[os("show"), os("-s"), os("--format=%B"), os("HEAD")])?;
+            anyhow::ensure!(
+                patch_series(&committed)? == series
+                    && committed.lines().next() == message.lines().next(),
+                "clean seat tip has no matching patch series"
+            );
+        }
         return Ok(None);
     }
     let repair = if let Some(base) = merge_base.as_deref() {
@@ -6135,6 +6205,38 @@ fn commit_pending_with(
             }
         }
         ensure_dir_identity(clone, pinned)?;
+        if let Some(files) = series {
+            let base = head_before
+                .as_deref()
+                .context("patch series requires a parent commit")?;
+            let expected = run_commit_sandboxed(clone, main, &[os("write-tree")], &identity)
+                .map_err(|failure| recovery("snapshot", failure))?;
+            let expected = std::str::from_utf8(&expected)?.trim();
+            let args: Vec<_> = [
+                "-ec",
+                COMMIT_PATCH_SERIES,
+                "patch-series",
+                &want,
+                base,
+                expected,
+                message,
+            ]
+            .into_iter()
+            .chain(files)
+            .map(std::ffi::OsStr::new)
+            .collect();
+            let output = run_sandboxed_as(
+                clone,
+                main,
+                "sh",
+                &args,
+                PROBE_OUTPUT_CAP,
+                None,
+                Some(&identity),
+            )
+            .map_err(|failure| recovery("commit the patch series for", failure))?;
+            return Ok(String::from_utf8(output)?.trim().to_owned());
+        }
         run_commit_sandboxed(
             clone,
             main,
