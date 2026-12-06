@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T18:20:59.598781690Z
+modified_at: 2026-12-06T20:06:58.008285439Z
 req_type: Bug
 tags:
 - night-shift
@@ -101,6 +101,13 @@ comments:
     SLICE 2 (completes BUG-2860, cap 300, starts after slice 1 merges): AC5 (reap_max_sessions_per_tick, about 25), the sibling index and the 600-lease test. A teardown starts only if enough tick budget remains; one already running is never killed.
   created_at: 2026-12-06T18:20:59.598781690Z
   modified_at: 2026-12-06T18:20:59.598781690Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cf7-7e49-7841-9be8-b1fd89e3fbad
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 12:35 MST): one CODEX round on #5276 from head db49d129e9c. REPLACE the approach; this supersedes my 10:54 size exception. Bounding every probe did not converge, and it changed the proofs that authorise deletion. (1) Restore to origin/main every probe, cap and proof used to decide a teardown: doctor/worktrees.rs, worktree_gc.rs, git_ops.rs, transport_process.rs, transport_policy.rs and git_backend.rs. (2) Write ahead: before classifying each lease, persist in the shift state that this lease is being visited, and persist its completion afterwards. If a tick is killed or runs out of time, the next tick finds that record, logs the lease by name, skips it for 24 hours and continues with the one after it. A skipped lease is KEPT, never reaped. (3) The lease inventory and the orphan-pin read get the same record under their own names, so a stall there is reported as setup and never blamed on a lease. (4) Check the tick deadline between leases only, and never interrupt a teardown that has started. Tests go through the saved state file: kill during lease B, reload, and assert B is skipped and named, A is not, and the next tick starts after B. Cap 250 changed lines in total against main. Title stays Refs BUG-2860. Review stays STRICT for data loss. Slice 2 is unchanged. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T20:06:57.865676846Z
+  modified_at: 2026-12-06T20:06:57.865676846Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
