@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:26:57.564877606Z
-modified_at: 2026-12-06T04:11:53.833270035Z
+modified_at: 2026-12-06T05:06:27.536848641Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:571ed4c1
@@ -156,6 +156,13 @@ comments:
   created_at: 2026-12-06T04:11:53.833264564Z
   modified_at: 2026-12-06T04:11:53.833264564Z
   session_id: 01a2498a36a1
+- id: 01a249bf-8507-7811-95f7-37b479195372
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-05 22:07 MST): SUPERSEDED by TASK-HOME-2111 (interactive --uncontained opt-in with honest posture ''none''). The native-posture approach (#5213, closed; salvage branch kept) was a false containment claim. Contained agy remains debt on TASK-3048.'
+  created_at: 2026-12-06T05:06:27.536848641Z
+  modified_at: 2026-12-06T05:06:27.536848641Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-5fd8-7ca2-bb75-86a753c2ed14
   author: joe
