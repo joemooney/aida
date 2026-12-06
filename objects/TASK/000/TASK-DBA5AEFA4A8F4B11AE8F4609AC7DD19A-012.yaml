@@ -23,6 +23,15 @@ req_type: Task
 tags:
 - decomposed
 - train
+relationships:
+- rel_type: Child
+  target_id: 01a2477c-dad3-7471-a54e-24d1b0c41df5
+  created_at: 2026-12-06T17:57:07.170974706Z
+history:
+- id: 01a24c80-a81f-70a2-8998-cdb596764f77
+  author: dirtlab
+  timestamp: 2026-12-06T17:57:09.791220880Z
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
