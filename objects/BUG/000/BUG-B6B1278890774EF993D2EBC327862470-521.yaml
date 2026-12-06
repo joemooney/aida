@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-06T17:22:24.207773127Z
+modified_at: 2026-12-06T17:22:58.569768308Z
 req_type: Bug
 tags:
 - data-loss
@@ -198,6 +198,12 @@ comments:
   modified_at: 2026-12-06T17:22:24.207773127Z
   session_id: 01a24c1dd7cd
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24c61-5b89-7a32-a605-7dd7409d29be
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2760-s1-sync-removal` at head `2a7812e40dc3f80249f947a9009a2fb2533f462a`.'
+  created_at: 2026-12-06T17:22:58.569765229Z
+  modified_at: 2026-12-06T17:22:58.569765229Z
+  session_id: 01a24c1dd7cd
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
