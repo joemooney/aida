@@ -11,12 +11,12 @@ description: |-
   AC1: `aida agent new <vendor>` accepts aliases (agy -> antigravity; also gemini if it maps to the same launcher), shown in --help.
   AC2: ONE shared flag set for every vendor (--role, --rotate, --resume/--no-resume, --permission-mode, --description, --model …), defined once and flattened into each vendor. A flag a vendor can't honour gives a clear message naming the vendor and flag (e.g. 'antigravity has no permission modes; ignoring --permission-mode' or a refusal with a reason), never a clap 'unexpected argument'. Tests: the same argv parses for claude, codex and agy; an unsupported flag gives the named message.
   Off machinery (CLI parsing only), so FAST lane per Joe's 2026-12-05 ruling. The launch POSTURE refusal is a separate slow-lane spec.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T22:27:53.926418117Z
+modified_at: 2026-12-06T22:28:11.638959470Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ab357af
@@ -282,6 +282,13 @@ comments:
   modified_at: 2026-12-06T22:27:53.926414542Z
   session_id: 01a24d73dacc
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d78-cc10-75d0-8197-c8368d1c1c4b
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T22:28:11.920877688Z
+  modified_at: 2026-12-06T22:28:11.920877688Z
+  session_id: 01a24d73dacc
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
@@ -419,6 +426,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24d78-cc10-75d0-8197-c82684b3e4e0
+  author: aida-orchestrator
+  timestamp: 2026-12-06T22:28:11.920871862Z
+  session_id: 01a24d73dacc
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
@@ -429,3 +445,21 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 3 full sweep of PR #5217 at d8337411957540a85811e3124fdf875884c93c75 as landed on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19 (tree 17dfe509cc97d9c7a0164fc104e2a0c1c9ee15bd). The full 11-file evidence diff matches the Git diff byte for byte. BUG-2838 is a completing spec. The generated worksheet found no structured Acceptance section, so the two criteria come from the full spec description.
+
+    AC1 (Antigravity alias accepted and shown in help) — verified by the visible alias in agent_launch_args.rs:1407, the agent new help golden, and the implementer-reported parser pass for `cargo test -p aida-cli-lib --lib agent_launch_common_flags_and_agy_alias`. The conditional Gemini spelling does not apply because the launch registry explicitly excludes Gemini from this launcher.
+    AC2 (one flattened flag set, shared argv parses, unsupported flags name the vendor and flag) — verified by AgentNewOptions and all three flatten sites, the shared parser case, the exact Codex reproduction in `cargo test -p aida-cli-lib --lib agent_launch_parses_operator_codex_permission_mode_command`, and the vendor-specific warnings and refusals in `cargo test -p aida-cli --test story_1486_launch_profile agent_new_reports_unsupported_options_on_stderr`. Source inspection verifies the additional named refusal paths. The implementer published passing focused evidence, including the Antigravity sandbox regression and the restored Claude background help regression. The named-seat runtime refusal is present; its independent ADR-76 coverage gap blocks.
+
+    Blocking finding: the new Antigravity --seat refusal needs the same CLI regression coverage as the new sandbox refusals. Previous reviewed head 40deda2f8e5410b64005ea6153f6ee8c999a470c: yes, the same coverage gap existed. The validator's named-seat predicate is identical and the earlier CLI matrix also lacks a --seat row. Both heads have correct refusal code. Pinned main's Antigravity parser excludes --seat, which kept it out of dispatch. The round-2 Antigravity --sandbox coverage gap is resolved.
+
+    Follow-ups: extend the diagnostic matrix to cover the remaining cross-vendor refusals for --no-mail-wake, --branch and --base. Retain the previously deferred detached Codex --no-duplicate-check help clarification under finding-hash:1ab357af.
+
+    CI pending at review time. FAST gates passed and fast compile was pending at the reviewed SHA. No local tests or builds were run in this reviewer seat. The explicit review-claim command was refused because the claim directory is read-only from this worktree.
+  recovery_hint: address the review findings, move BUG-2838 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T22:28:11.638959470Z
