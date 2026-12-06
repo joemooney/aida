@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T15:02:55.583151140Z
+modified_at: 2026-12-06T15:23:39.126809072Z
 req_type: Task
 tags:
 - crate-extraction
@@ -152,6 +152,30 @@ comments:
   created_at: 2026-12-06T15:00:24.131707420Z
   modified_at: 2026-12-06T15:00:24.131707420Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24bf4-1cf6-73d2-b1d1-9eb090a935e8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 5f293c3659 (round 2, +111/-18 in 3 files; whole PR +243, above the original 150-line cap under the round 2 allowance of 200).
+
+    Acceptance evidence
+    - AC1: LaunchVendor re-export dropped per advisor ruling; story_2539_vendor_literal_ratchet 3 passed; aida-review compiles with --locked (no Rust tests).
+    - AC2/AC3: [evidence: behavioral-test] tests/test_review_crate_direction.py, 8 tests OK. New negative fixtures: legacy dependency tables, implicit path members (direct, inherited, patched), explicitly loaded sources (.inc, cfg_attr path, include!), aida-review/aida-term loading gate files. The four new tests fail against the round 1 guard.
+    - AC4: no gate/ edits, no moves.
+    - make check-ci-fast exit 0 before push; cargo fmt --all -- --check exit 0.
+
+    Probe findings and fixes
+    - #[path] examples inside string literals in tests were false positives; the load scan now skips comments and strings. It finds the same 115 #[path] targets as a plain line-start grep over aida-core, aida-term and gate/.
+    - Fail-open: unresolvable or non-literal loads, missing manifests and empty inventories are refused.
+
+    Residual risks
+    - Not checked: [lib] name/path overrides in manifests, macro-aliased include!, git dependencies, and future crate-level re-exports in aida-cli-lib (S2).
+    - #[path] inside an inline module is resolved from the file's directory; normally refused as missing, so it fails closed unless a same-named file exists there.
+    - Findings 5 and 6 deferred by the brief.
+  created_at: 2026-12-06T15:23:39.126809072Z
+  modified_at: 2026-12-06T15:23:39.126809072Z
+  session_id: 01a24bdfed12
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
