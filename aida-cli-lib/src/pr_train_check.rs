@@ -697,20 +697,24 @@ fn stack_eligible_with(
             continue;
         }
         let car = add_car_with_ledger(repo, base_tip, &tip, member, ledger.ok().flatten());
-        let unreadable = ledger.err().filter(|_| {
+        let probe = ledger.err().and_then(|error| {
             // A dry probe against the always-protected floor can identify a
             // policy-dependent refusal. Its car never advances the stack.
-            car.is_err()
-                && !expired()
-                && ledger_entry(ProtectedPaths::floor_ref()).is_some_and(|entry| {
-                    add_ledger_car(repo, base_tip, &tip, member, entry).is_ok()
-                })
+            if car.is_ok() || expired() {
+                return None;
+            }
+            let entry = ledger_entry(ProtectedPaths::floor_ref())?;
+            Some((error, add_ledger_car(repo, base_tip, &tip, member, entry)))
         });
-        match (car, unreadable) {
+        match (car, probe) {
             // The runner can report a timeout independently of the follow-up
             // clock check. Either means stacking reached no verdict.
             // trace:TASK-3724 | ai:codex
-            (ref car, _) if expired() || car.as_ref().is_err_and(git_timed_out) => {
+            (ref car, ref probe)
+                if expired()
+                    || car.as_ref().is_err_and(git_timed_out)
+                    || matches!(probe, Some((_, Err(Some(error)))) if git_timed_out(error)) =>
+            {
                 timed_out = true;
                 *row = stacked_row(
                     row.pr,
@@ -719,13 +723,13 @@ fn stack_eligible_with(
                 );
             }
             (Ok(car), _) => tip = car.commit,
-            (Err(_), Some(error)) => {
+            (Err(_), Some((error, Ok(_)))) => {
                 let reason = format!(
                     "not stacked: ledger fallback needs readable human-gate config: {error:#}"
                 );
                 *row = stacked_row(row.pr, reason, Evidence::Unknown);
             }
-            (Err(why), None) => {
+            (Err(why), _) => {
                 *row = stacked_row(row.pr, format!("would be ejected: {why:#}"), Evidence::Read)
             }
         }
@@ -1318,6 +1322,8 @@ exec /usr/bin/git "$@"
             std::fs::remove_file(r.join("e2-armed")).unwrap();
         }
         std::fs::remove_file(r.join("stall-command")).unwrap();
+        let mut unreadable = rows.clone();
+        unreadable.push(eligible(3, rows[1].head.as_deref().unwrap()));
         let start = Instant::now();
         crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(4), || {
             // Exercise timeout propagation independently of the final clock check.
@@ -1332,6 +1338,37 @@ exec /usr/bin/git "$@"
             render_json(None, &rows)["prs"][1]["evidence"],
             "not-checked"
         );
+
+        std::fs::remove_file(r.join("entered-blob-read")).unwrap();
+        let mut reads = 0;
+        crate::forge_lookup::with_forge_lookup_deadline(Duration::from_secs(4), || {
+            stack_eligible_with(
+                r,
+                &main,
+                &mut unreadable,
+                Err(&anyhow::anyhow!("unreadable policy")),
+                |_| {},
+                || {
+                    reads += 1;
+                    false
+                },
+            )
+            .unwrap();
+        });
+        assert!(r.join("entered-blob-read").exists());
+        assert!(!r.join("finished-blob-read").exists());
+        assert_eq!(unreadable[0], rows[0]);
+        for row in &unreadable[1..] {
+            assert_eq!(
+                *row,
+                stacked_row(
+                    row.pr,
+                    "not stacked: the time budget ran out".into(),
+                    Evidence::NotChecked,
+                )
+            );
+        }
+        assert_eq!(reads, 5, "no clock checks for the skipped third car");
     }
 
     // trace:TASK-3653 | ai:codex
