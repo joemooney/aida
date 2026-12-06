@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2845",
+  "publishes": [
+    {
+      "at": "2026-12-06T23:14:43.103167223Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T07:41:13.624393938Z",
+      "spec": "BUG-2845",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5233,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "8be36553610ed258b60041bb1ce53e9d90362952"
+      }
+    },
+    {
+      "ts": "2026-12-06T07:41:51.859427171Z",
+      "spec": "BUG-2845",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — Request changes for completing BUG-2845 (BUG-b6b1278890774ef993d2ebc327862470-602). The worksheet has no Markdown Acceptance block, so the three numbered criteria below come from the canonical requirement description.\n\nAC1 — Label primary checkouts and seats using the shared helper: unverified. Source shows that a remote primary absent from the caller's filesystem is labeled seat, and a TODO defers shared helper reuse.\nAC2 — Warn against deleting the primary and provide lease-pruning guidance without seat-cleanup advice: unverified. The local-primary fixture asserts the requested warning, but the cross-host incident path omits it. The local hint also presents bulk prune as a recovery command without stating its eligibility limits.\nAC3 — A test for each label: verified by the two BUG-2845 label tests in coordination.rs (focused command: cargo test -p aida-cli-lib bug2845_refusal_labels), the implementer's report of two passing tests, and successful exact-head FAST compilation. The tests cover a local primary, a linked worktree, and a named private seat. FAST skipped the execution shards. No local test or build was run by this reviewer.\n\nFollow-up already filed by the implementer: BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-001 tracks the separate Git directory layout and its support status.\n\nReviewed all of the landed diff on pinned main d8e75e9432afd1403ed2746fc962f96150670332, landed tree e52253ad08319ca897d063573e8065a4992b2a6c, and attributed changes using merge-base fc1104580d65f631faa40344458e488e11e5c415. PR head 8be36553610ed258b60041bb1ce53e9d90362952 is one commit behind. Neither finding depends on the intervening train change. The exact-head GitHub FAST gates, FAST compilation, aggregate build and merge-hold context passed.\n",
+        "recovery_hint": "address the review findings, move BUG-2845 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:45:31.121585250Z",
+      "spec": "BUG-2845",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:31:33.304789429Z",
+      "spec": "BUG-2845",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5233,
+        "verdict": "APPROVED",
+        "reviewed_sha": "1a0d20a9a6c198306db51f4cbfe5c55c5bdb2621"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:14:42.738376252Z",
+      "spec": "BUG-2845",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "c1fa71e4c3c3a027536e1b077c17fe406fa45e66",
+        "pr": 5233,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
