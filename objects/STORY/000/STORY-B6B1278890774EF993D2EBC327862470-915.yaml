@@ -1,0 +1,36 @@
+id: 01a24c74-a525-75b2-b5b7-034805927439
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-915
+title: 'Review Workbench: Home Base work-item filtering, provider status diagnostics, and multi-PR rollup'
+description: |-
+  ## Problem
+  In active repositories with dozens of open PRs and mixed trackers, Home Base Work Items list lacks search/filtering, gives no at-a-glance indicator of which external providers (AIDA, GitHub, GitLab, Jira, custom CLI) are configured, and does not summarize combined readiness when one work item spans multiple stacked PRs.
+
+  ## Goal
+  Make Home Base Work Items view fast to triage at scale and self-documenting for non-AIDA (Jira/GitHub/GitLab/Linear) teams.
+
+  ## Acceptance Criteria
+  - AC1: Home Base Work Items tab provides instant client-side search (by key, title, branch, author) and filter chips (`All`, provider pills `AIDA / Jira / GitHub / GitLab / Custom`, `Needs Review`, `Stale SHA`, `Has High Findings`).
+  - AC2: Home Base displays a read-only **Provider Status** strip (e.g., `AIDA ✓ · GitHub ✓ · Jira (setup)`) derived strictly from `EffectiveWorkItemConfig` and host availability without ever exposing secret values (`JIRA_API_TOKEN`, tokens, or headers), with an inline setup-help modal showing copy-paste `~/.config/aida/review-work-items.toml` and `.aida/review-rules.toml` snippets.
+  - AC3: Work items linked to 2+ PRs display a compact multi-PR rollup header (total PRs, combined CI status, reviewed/stale counts, aggregate confirmed/high findings).
+  - AC4: Unit tests verify provider-status serialization never leaks env secret values.
+
+  ## Subsystem & Sequencing
+  - Subsystem tag: `area:review-workbench`.
+  - Depends on `STORY-3547` (`STORY-HOME-910`); recommended inside `aida-review` after `STORY-3530` S13.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:44:02.597389813Z
+modified_at: 2026-12-06T17:44:02.597389813Z
+req_type: Story
+tags:
+- area:review-workbench
+- review-adoption
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: antigravity
