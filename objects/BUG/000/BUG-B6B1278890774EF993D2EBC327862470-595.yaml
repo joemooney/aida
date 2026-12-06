@@ -16,9 +16,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T04:12:11.009773455Z
+modified_at: 2026-12-06T05:08:49.460623110Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1ab357af
 - deferred-comment:finding-hash:3c71f47c
 - deferred-comment:finding-hash:d568a8c3
 - fast-lane
@@ -133,6 +134,18 @@ comments:
   created_at: 2026-12-06T04:12:11.009767074Z
   modified_at: 2026-12-06T04:12:11.009767074Z
   session_id: 01a24969a117
+- id: 01a249c1-38b4-7a00-aca2-ede2b458b843
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ab357af
+
+    from-review:BUG-2838
+    Reviewed sha: 40deda2f8e5410b64005ea6153f6ee8c999a470c
+
+    Deferred follow-up for BUG-2838. Clarify that foreground Codex honors --no-duplicate-check while Codex --bg always enforces detached ownership and duplicate checks. The shared --no-duplicate-check entry at aida-cli-lib/src/agent_launch_args.rs:1294 promises to skip the check entirely, but detached dispatch hardcodes duplicate checking at aida-cli-lib/src/agent_launch.rs:1254 and the background owner enforces it. Pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa advertises the same help and enforces the same check. Document the detached exception or give a named diagnostic while preserving the guard.
+  created_at: 2026-12-06T05:08:49.460619517Z
+  modified_at: 2026-12-06T05:08:49.460619517Z
+  session_id: 01a249bc948d
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
