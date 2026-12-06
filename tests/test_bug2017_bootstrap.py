@@ -14,7 +14,7 @@ import tempfile
 import tomllib
 import yaml
 from unittest.mock import patch
-from test_mcp_stdio import McpClient, content_text, mint_seat_grant
+from test_mcp_stdio import McpClient, content_text, mint_seat_grant, parse_spec_id
 
 
 def main():
@@ -56,17 +56,21 @@ def main():
             assert matches, text
             return matches[-1]
 
-        first = added(run("add", "--title", "generic", "--type", "functional", "--status", "draft").stdout, "FR")
-        bug = added(run("add", "--title", "defect", "--type", "bug", "--status", "draft").stdout, "BUG")
-        assert first.endswith("001") and bug.endswith("001"), (first, bug)
+        first = parse_spec_id(run("add", "--title", "generic", "--type", "functional", "--status", "draft").stdout, "CLI FR add")
+        bug = parse_spec_id(run("add", "--title", "defect", "--type", "bug", "--status", "draft").stdout, "CLI BUG add")
+        # trace:TASK-4002 | ai:codex
+        # TOON renders uppercase command operands; storage keeps the node binding's spelling.
+        stored_first = f"FR-{node}-001"
+        stored_bug = f"BUG-{node}-001"
+        assert (first, bug) == (stored_first.upper(), stored_bug.upper()), (first, bug)
         def rows():
             return {str(row["id"]): row for path in (store / "objects").rglob("*.yaml")
                     if (row := yaml.safe_load(path.read_text()))}
 
         before_mcp = rows()
         assert any(row.get("spec_id", "").startswith("META-") for row in before_mcp.values())
-        first_uuid = next(key for key, row in before_mcp.items() if row.get("spec_id") == first)
-        bug_uuid = next(key for key, row in before_mcp.items() if row.get("spec_id") == bug)
+        first_uuid = next(key for key, row in before_mcp.items() if row.get("spec_id") == stored_first)
+        bug_uuid = next(key for key, row in before_mcp.items() if row.get("spec_id") == stored_bug)
         with patch.dict(os.environ, env, clear=True):
             client = McpClient(binary, root, 60)
             try:
@@ -95,8 +99,8 @@ def main():
         assert added(run("add", "--title", "restart defect", "--type", "bug", "--status", "draft").stdout, "BUG").endswith("003")
         reloaded = rows()
         assert set(before_mcp) <= set(reloaded), "seeded META/CLI UUID lost during MCP writes"
-        assert reloaded[first_uuid]["spec_id"] == first
-        assert reloaded[bug_uuid]["spec_id"] == bug
+        assert reloaded[first_uuid]["spec_id"] == stored_first
+        assert reloaded[bug_uuid]["spec_id"] == stored_bug
         assert any(str(edge["target_id"]) == first_uuid and edge["rel_type"].lower() == "references"
                    for edge in reloaded[bug_uuid].get("relationships", [])), reloaded[bug_uuid]
         run("node", "acquire")
@@ -226,7 +230,7 @@ def main():
         assert git("show-ref", cwd=legacy) == before_ref
         migrated = run("add", "--title", "legacy local admission", "--type", "bug", "--status", "draft", cwd=legacy)
         migrated_node = tomllib.loads((legacy / ".git/aida-work-node.toml").read_text())["node_id"]
-        assert f"BUG-{migrated_node}-042" in migrated.stdout
+        assert parse_spec_id(migrated.stdout, "CLI legacy add") == f"BUG-{migrated_node.upper()}-042"
         # Explicit non-Git directories support read-only protocol startup, but
         # never acquire a global/internal fallback allocator.
         raw_store = base / "raw-read-only-store"
