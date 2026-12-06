@@ -29,6 +29,7 @@ pub(crate) enum HostAction {
     },
     /// Remove the halt on HOST, or the all-hosts halt with --all.
     Resume {
+        /// Host to resume.
         #[clap(required_unless_present = "all", conflicts_with = "all")]
         host: Option<String>,
         /// Remove the all-hosts halt.
