@@ -914,6 +914,7 @@ fn a_collected_verdict_goes_on_the_ledger_and_no_legacy_file_is_written() {
 // trace:TASK-b6b1278890774ef993d2ebc327862470-144 | ai:claude
 #[test]
 fn a_contained_reviewers_own_grant_verdict_is_collected_from_its_worktree() {
+    crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
     if !crate::grant_keyring::available() {
         eprintln!("SKIP: the session keyring is unavailable here");
         return;

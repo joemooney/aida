@@ -673,6 +673,7 @@ mod tests {
             scope: scope.to_string(),
             node_id: "9".to_string(),
             clone_path: clone_path.to_string(),
+            checkout_is_primary: None,
             host: "somewhere-else".to_string(),
             pid: 4242,
             pid_start_time: None,
