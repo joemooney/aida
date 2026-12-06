@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-06T05:02:12.988686936Z
+modified_at: 2026-12-06T05:20:29.541031005Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:480a4a19
@@ -145,6 +145,25 @@ comments:
   created_at: 2026-12-06T04:39:02.931602936Z
   modified_at: 2026-12-06T04:39:02.931602936Z
   session_id: 01a24984f60c
+- id: 01a249cb-e7aa-7003-b3f8-0680d2cac4ae
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: ac14444bb5c7589170ad7bc2a5aefeea13b16571. Reviewed the origin/main merge-base diff, the four changed lines in the native worktree diff (SHA-256 6f3983feda84b0949a74786782dee56a62b7016fbca059a2733604d789745928), and the empty untracked-file list. The advisor ruling scopes this round to CI.
+
+    AC1: [evidence: behavioral-test] Prior BUG-2836 evidence records a 20-PR fake-forge test with one check-row read per PR and a stalled read (aida-cli-lib/src/landing_health.rs:675), plus a live 53-PR scan in 66.31 seconds against the 120-second ceiling. This round leaves the landing-health execution path intact.
+    AC2: [evidence: behavioral-test] Prior BUG-2836 evidence records the timeout streak, reset, retry and operator-only delivery test (aida-cli-lib/src/tests/maintenance_schedule_tests.rs:4005). [evidence: configuration-validation] A TOML parse confirmed the threshold of three and enabled operator-only CronJobFailed binding in .aida/config.toml.
+
+    CI ruling: [evidence: behavioral-test] The baseline task3682_forge_command_allowlist test measured forge.rs:5 against forge.rs:6, with every other entry matching. The PR check-row read already uses deadline_output (aida-cli-lib/src/forge.rs:5940), so the exact allowance is now five (aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:289). [evidence: documentation-inspection] Running python3 scripts/external-prose-classifiers.py regenerated the same Markdown. Its --check passed for all 37 marker sites.
+
+    Probe findings and fix: Checked path and count consistency against the baseline failure, whitespace splitting of the allowlist, multiplicity across the full list, and the existing scanner's handling of alternate raw launch spellings. The change tightens one count while preserving the exact assertion and the production authority paths.
+
+    Validation: All six forge read ratchet tests passed on the final patch. make check-ci-fast passed all 48 gates. The classifier generator check, rustfmt and both diff whitespace checks passed. Hosted CI evidence is pending publication.
+  created_at: 2026-12-06T05:20:29.541031005Z
+  modified_at: 2026-12-06T05:20:29.541031005Z
+  session_id: 01a249baf205
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2486d-3f29-74b0-8050-99738f23d101
   author: joe
