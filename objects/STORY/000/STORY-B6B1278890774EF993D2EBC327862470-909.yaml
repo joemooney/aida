@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-909
 agreed_id: STORY-3537
 title: Host/fleet HALT flag that every launcher checks immediately before each launch
 description: 'From the 2026-12-05 dell1 incident: to halt the lane host the advisor had to stop aida-autoland.timer by hand, drain the advisor loops, and message integration to pause. An already-running autoland service run still launched a lane at 20:24:47, mid-recovery (evidence on STORY-HOME-898). AIDA has no deterministic way to say ''host X is halted''. AC1: `aida host halt <host|--all> --reason <text> [--for <dur>]` and `aida host resume <host>` write a shared, store-backed halt record (who, why, when, expiry). AC2: EVERY launcher (aida queue work, scripts/lane-run.sh, the autoland script, review-watch dispatch, the advisor loops worker, the filler, and the reviewer launchers) checks the halt record immediately before each launch, not only at loop start, and refuses with a named message (''host dell1 halted by <who>: <reason>''). AC3: `aida whoami`, `aida doctor` and the seat status lines show an active halt. AC4: a test per launcher entry point; one that bypasses the check fails a ratchet. AC5: resuming is explicit; an expired halt warns but keeps the host halted until resumed (fail closed). SLOW lane (launch/admission machinery). Ships with AIDA so every adopting project gets incident halts. Related: STORY-HOME-898, BUG-2844, BUG-2845.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T10:04:35.698518696Z
+modified_at: 2026-12-06T10:11:19.036500942Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:161f8773
@@ -193,6 +193,12 @@ comments:
   modified_at: 2026-12-06T10:04:35.698518696Z
   session_id: 01a24aa3e37e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ad6-297c-75e1-91af-758f76260776
+  author: aida-publication-done
+  content: Implementer push c6fce417abaf declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T10:11:19.036500378Z
+  modified_at: 2026-12-06T10:11:19.036500378Z
+  session_id: 01a24aa3e37e
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
@@ -246,6 +252,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24ad6-297c-75e1-91af-757bac652970
+  author: aida-publication-done
+  timestamp: 2026-12-06T10:11:19.036498341Z
+  session_id: 01a24aa3e37e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
