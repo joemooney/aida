@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T01:03:35.289357579Z
+modified_at: 2026-12-06T01:16:44.748453975Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -84,6 +84,14 @@ comments:
     Validation: rustfmt and git diff --check passed. The gate dependency ratchet reported zero additions, and make check-ci-fast passed all 48 gates. The first targeted Rust run timed out during compilation after 900 seconds and reported a stale target overlay. Retry j20261206T005302705-3-0 is running. Title precedence assertions exercise the recorder's coverage decision in a store fixture. The live forge path and merge-time acceptance were outside this validation.
   created_at: 2026-12-06T01:03:35.289357579Z
   modified_at: 2026-12-06T01:03:35.289357579Z
+  session_id: 01a248c41561
+  harness_version: codex-cli 0.167.0
+- id: 01a248ec-bfa7-7672-8d6a-cb531a1f390a
+  author: dirtlab
+  content: |
+    The corrected module filter, gate::trailer_coverage::tests, executed 20 tests and all 20 passed (job j20261206T011304533-2-0). This includes both BUG-2826 regressions and the recorder fixture that verifies an uncovered spec writes no verdict. The filename filter in the preceding retry matched zero tests.
+  created_at: 2026-12-06T01:16:44.748453975Z
+  modified_at: 2026-12-06T01:16:44.748453975Z
   session_id: 01a248c41561
   harness_version: codex-cli 0.167.0
 history:
