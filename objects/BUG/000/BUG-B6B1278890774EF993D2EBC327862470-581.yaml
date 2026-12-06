@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: after a review launcher prints its completion banner, it releases the store write lock and exits within a bounded time (≤60 s). Any post-verdict step that can block (forge calls, store push or pull) runs with a deadline and never holds the store write lock across a network call. Covered by a test that injects a hanging post-verdict forge call and asserts the lock is released and the process exits.
   - AC2: a store-write-lock timeout names the holder's operation, not "operation unknown". The holder records its operation label in the lock's sidecar on acquisition.
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T12:50:43.863672020Z
+modified_at: 2026-12-06T14:11:23.990690066Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3bcd7e6e
@@ -572,6 +572,19 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24bb1-f6d3-7df2-98fe-09ba50267d40
+  author: aida-auto-bump
+  timestamp: 2026-12-06T14:11:23.987377132Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a24bb1-f6d6-7410-8f82-a68a5f7f56f9
+  timestamp: 2026-12-06T14:11:23.990689064Z
+  agent: aida
+  commit_sha: 73d10d701c3741fdeca4fdc530fe90317d7439b2
+  summary: Completed via merge 73d10d70
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -586,12 +599,6 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-05T23:31:40.683307153Z
   implemented_by: dirtlab
+  completed_at: 2026-12-06T14:11:23.987372512Z
+  completion_sha: 73d10d701c3741fdeca4fdc530fe90317d7439b2
   reopened_at_sha: b483ff650ef00cfc7d1669abb448f8493f447188
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Round 3, BUG-2824 at e95879908eb7 (landed tree 0c22f42d on pinned main b86ccafa). REQUEST CHANGES for one blocking defect: the PR makes CI red. CI (fast compile) failed its ''Ratchet set'' step (exit 101), and Build failed. Source confirms the story_1888 gate-facade ratchet cannot pass. AC1 [behavioral-test]: verified by source and by the tests named here. The round-2 F1 lock invariant is fixed: persist_checked (gate/review_publication.rs:413) calls git_ops::fetch_store_tip before with_store_write_lock. Under the lock it rechecks store safety and the branch, rebases through pull_rebase_fetched onto the pinned commit with no network call, and re-validates the published blobs. fetch_store_tip refuses to run while this thread holds a writer lock. Store pushes and fetches run against one 60s deadline budget (locked_remote.rs). Tests: bug_2824_stalled_publication_retry_leaves_the_store_write_lock_free (stalled retry fetch, watchdog, independent lock contender succeeds during the stall), bug_2824_publication_retry_refuses_a_changed_store_branch, and the locked_remote deadline tests. Per the advisor ruling of 2026-12-06, the gate-level test stands in for the launcher harness. The launcher end-to-end test is filed as a deferral on the spec, so I treat AC1 as met for its ruled scope. AC2 [behavioral-test]: verified. store_lock.rs:186-199 names the sidecar operation only when the pid and full identity match the observed holder. bug_2740_reused_pid_and_holder_change asserts operation=aida add. Deep pass: fetch failure or timeout returns Err before the lock is taken (fail-closed). Callers already needed the lock free for push_exact, so the new refusal causes no regression. Each retry pins a fresh tip, still capped at 3 attempts. Previous head 5f9d04c4ae: the blocking scenario did NOT fail there. That head did not touch gate/review_publication.rs, so the facade list matched. The new calls and the test EnvVarsGuard use were added in c7374f50/e95879908. Follow-ups (p2): output discarded at the deadline (already deferred, hash 3bcd7e6e), and other lock-held fetches that are bounded but still held. No local cargo was run.'
-  recovery_hint: address the review findings, move BUG-2824 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T11:03:19.500593092Z
