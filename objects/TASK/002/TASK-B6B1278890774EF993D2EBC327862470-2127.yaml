@@ -14,11 +14,59 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-06T16:26:26.892923936Z
+modified_at: 2026-12-06T16:27:57.034492227Z
 req_type: Task
 tags:
 - review-engine
 - reviewbench
+comments:
+- id: 01a24c2e-faea-70f2-be3e-d30b558e3510
+  author: mcp
+  content: |
+    # ReviewBench blind-cohort audit
+
+    The seven PRs below are the only set among frozen bundles with no earlier cached review that matches both the published 86 golden traps and the inferred 22 High or Medium positive annotations. This identifies a candidate cohort by artifact and denominator agreement. An explicit run manifest and the original judge match records would confirm the membership and exact score attribution. The outcome comparison below is manual. All seven cached bundles passed Finder coverage and list zero unchallenged findings.
+
+    ## False negatives
+
+    | PR | High or Medium golden annotations | Apparent misses and evidence |
+    | --- | ---: | --- |
+    | ROCm/TransferBench #256 | 4 | `GfxSweep.hpp:57` misses the successful parse with zero concrete transfers. Finder caught the neighboring format error, so inspect the cross-file parser contract and the zero-result case. `:88` misses padding in CSV fields, a format-specific checklist gap. The other two annotations have plausible kept matches. |
+    | scorbo2/ext-sn-statistics #20 | 4 | `StatisticsUtil.java:165` was raised by Finder. Challenger cited normalization by the sole known production caller. The golden covers the utility’s input contract. This is a likely over-refutation under the golden rubric. The public or exported contract and supported call sites need separate evidence. |
+    | github/copilot-sdk #1049 | 7 | `python/copilot/tools.py:283` misses the dependency’s typed result shape, a cross-file or dependency-contract gap. `dotnet/src/Types.cs:334` has two golden test-gap annotations for one underlying issue. The parallel SDK tests were reviewed, but the kept findings do not compare equivalent coverage across implementations. This is a missing cross-batch comparison candidate. The third annotation at that line concerns typed return values. Finder raised it and Challenger dismissed it as pre-existing. The old and new return paths need direct comparison before treating that rationale as established. |
+    | bndF1/wavely #198 | 4 | `player.store.ts:63` lacks a kept finding for the zero-duration branch in shared seek logic. Finder reported the related Media Session handler. `audio.service.ts:88` lacks a kept finding for missing live-mode persistence tests. Both point to cross-file context. A Pass-0 failure cannot be distinguished from Finder overlooking context that it received. |
+    | shaypal5/pr-agent-context #75 | 0 | No High or Medium golden false negatives in this PR. The kept log parsing and excerpt findings require separate adjudication as unmatched candidates. |
+    | muir/libschema #353 | 3 | `apply.go:352` lacks a distinct kept finding for allowing asynchronous reconnect after the migration call returns. A kept finding at `:475` covers the resulting shared-pool race. This could be an overlapping golden annotation or a missed lifecycle contract. Audit the semantic match before adding a concurrency prompt. |
+    | wspulse/client-kt #24 | 0 | No High or Medium golden false negatives. The teardown and callback candidates require separate adjudication. |
+
+    The manual comparison suggests ten uncovered annotations, including the two .NET test-gap labels. Several same-file findings overlap semantically. Keep the original scorer’s treatment of duplicates for any published result.
+
+    ## False positives
+
+    The showcase reports three matched traps. It does not identify their matches. The frozen output suggests these candidates for re-adjudication.
+
+    - Wavely `browse.page.html:194–196` flags separator formatting using a missing codec assumption. Confirm reachable field combinations and visible impact. The same file has a retained fallback-image failure finding. The challenger dismissed a near-duplicate based on the bundled asset while a sibling candidate survived. Check deployment assumptions once for the underlying claim.
+    - Copilot SDK `dotnet/src/Types.cs:381` flags empty image output from malformed fields. The code checks property kinds and defaults missing strings to empty. A nearby golden trap alleges a null dereference and therefore describes a different mechanism. Keep this candidate unmatched unless the semantic judge finds a distinct matching trap. Its user impact depends on whether supported producers can omit those fields.
+    - Wspulse `ComponentTestBase.kt:28–34` predicts teardown suspension. Its supporting path depends on concrete scheduler ownership and whether close or completion actually needs queued work. Compare the exact scheduler and teardown lifecycle with the corresponding golden trap.
+
+    These are manual candidate-to-trap alignments. Some could be unmatched novel findings or distinct from neighboring traps. Treat unsupported edge cases, unverified framework invariants and inconsistent decisions on near-duplicates as hypotheses. Do not pick the three classifications from the aggregate count.
+
+    ## Timeout outside the seven
+
+    Gonzo #129 has 16 Finder batches in the retained bundle. It records 154 unchallenged candidates and a false coverage flag, followed by a diagnostic for two unreviewed files. The showcase attributes missing retained findings to Challenger batch 2 reaching its 900-second deadline. The lock-lifetime finding at `internal/engine/engine.go:705–711` is in the unchallenged set, confirming Finder saw it. The archived bundle establishes incomplete output, but lacks per-chunk prompt size, timing and queue-wait evidence. Measure those separately and keep coverage failures, Challenger timeouts and model refutations as distinct outcomes.
+
+    Across the seven bundles, 287 sampled CodeGraph callee edges contain zero symbols named `ok`, `map` or `skip`. Generic-name pollution remains a separate hygiene hypothesis. The retained graph gives no evidence that those names displaced a relevant callee in this cohort.
+
+    ## Proposed first engine change and validation
+
+    1. The current prompt already asks for concrete counter-evidence on High and Critical findings. Make the associated evidence explicit and enforce its presence for Challenger refutations that depend on caller normalization, a framework type guarantee or pre-existing reachability. Ask for the concrete caller or contract and the matching base/head behavior, as applicable. Preserve the final precision gate and exercise both supported and unsupported refutations in synthetic fixtures. Limit the first spec and PR to this mechanism.
+    2. In separate specs, evaluate bounded package-aware ranking for ambiguous bare-name edges and an explicit request for adjacent tests or parallel implementers when those are material. Preserve qualified and short real symbols. Use no benchmark identifiers in code, fixtures or prompt rules. Treat broader format or lifecycle checklist work as an experiment after the first holdout comparison.
+    3. Use the same engine base for both experiment arms and include the engine portion of BUG-2856 from PR #5250 in both binaries if it has not landed. Confirm the large-file regression first. Pin binary SHA, ReviewBench commit, exact PR head/base, model and effort, matcher/classifier model and prompts, and concurrency/deadlines. Candidate generation runs in strictly confined zero-tool mode. Keep the goldens, scorer and matcher outputs outside the reviewer context.
+    4. Reserve a fresh split before changes, stratify on language and size, and exclude every previously exercised PR and repository. Use the seven known PRs for diagnosis and the sealed split for the comparison. Use the official ReviewBench scorer and retain judge artifacts with the benchmark operator. Report High and High+Medium precision, recall, F1 and F0.5, trap avoidance, unreviewed and unchallenged counts, per-stage runtime, wall median/p90 and timeouts. Retain failed runs and report paired per-PR changes alongside the aggregates.
+
+    A seven-PR holdout roster was frozen from corpus metadata only. The selection excludes all 64 repositories in the available mirror cache. Roster SHA-256: `596101da5ae00942267114c92c92f5c7cb2620af4e6909e40c2daae82a1411e4`. ReviewBench checkout: `86b8fd643e7bbcf41d1cdddd54cc450a420075d1`. Scorer source SHA-256: `b0ea594fa9bdf17407e0c08bc64fa34fa380ac30903feaf3494ff83bed97bd6f`.
+  created_at: 2026-12-06T16:27:57.034482288Z
+  modified_at: 2026-12-06T16:27:57.034482288Z
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
