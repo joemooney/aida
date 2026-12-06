@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:49:03.645314238Z
-modified_at: 2026-12-06T18:32:38.359472446Z
+modified_at: 2026-12-06T18:53:43.797622388Z
 req_type: Task
 tags:
 - ci
@@ -32,6 +32,27 @@ comments:
   modified_at: 2026-12-06T18:15:05.790106786Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cb4-7245-74e1-bcf8-e417e37073b2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d; reviewed the merge-base diff from origin/main, the full pending worktree diff, and the empty untracked-file inventory.
+
+    - AC1: [evidence: configuration-validation] PASS. Parsed .github/workflows/release.yml:14–86 with PyYAML. The single build row and upload use Linux x86_64, and the x86_64 build command matches the previous effective command. The cross-tools and linker steps are gone. The release packaging fixture passed.
+    - AC2: [evidence: documentation-inspection] PASS. README.md:44, docs/getting-started.md:12, docs/operator-setup.md:9, docs/advanced/admin-guide.md:209, docs/advanced/multi-hub-sync.md:170 and docs/what-is-aida.md:112 describe the current download or source-build path. The showcase generator and its drift check passed. The standalone overview list item was rendered from its Markdown source with the repository renderer. The diff touches no published assets.
+    - Advisor installer criterion: [evidence: behavioral-test] PASS. tests/test_install_download_failure.py:60 uses mock uname and a curl sentinel to verify early refusal for both architecture spellings and both release hosts. The installer prints the source-build route and creates no install directory.
+    - Advisor upgrade criterion: [evidence: behavioral-test] The release target test pins each prior match and fallback in aida-cli-lib/src/upgrade_release.rs:2191. The tarball installer and developer release polling path share the ARM64-specific message at aida-cli-lib/src/upgrade_release.rs:2180. The current-binary and explicit-path upgrade flows check it before querying the release tag. The Rust target table test runs on the lane host. Its caller wiring was inspected.
+
+    Adversarial pass reviewed the workflow, shell scripts, both Rust files, test fixture, source docs and generated outputs. The shell aliases resolve to the same refusal as Rust's canonical aarch64 on Linux. YAML parsing pins the single build row and files block, the installer rejects before curl in each stubbed host case, the Rust fallback still handles unknown platforms, and the search regeneration retained its entry count and changed only the two affected entries. Checked empty and unfamiliar platform strings, pinned versus latest download ordering, the x86_64 offline archive path, and macOS aarch64 mapping. No existing test was weakened and no grant or gate code changed.
+
+    The supplied native seat starts at origin/main, which is an ancestor of origin/integration. The patch paths are disjoint from the additional integration changes. Hosted CI evidence will be available after host publication.
+
+    Final local results: targeted Rust lane job exited 0 with `test result: ok. 1 passed; 0 failed`. `cargo fmt --all -- --check` exited 0. `python3 scripts/check-ratchets.py --only-set` matched 362 tests. `make check-ci-fast` exited 0 with 48 fast gates passed. The final diff is 93 insertions and 45 deletions, with no untracked additions.
+  created_at: 2026-12-06T18:53:43.797622388Z
+  modified_at: 2026-12-06T18:53:43.797622388Z
+  session_id: 01a24ca0c5f2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c88-2de4-7581-8507-d97d216196eb
   author: joe

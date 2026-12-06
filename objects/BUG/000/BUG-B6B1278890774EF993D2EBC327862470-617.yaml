@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T18:47:16.560149963Z
+modified_at: 2026-12-06T18:53:09.744104821Z
 req_type: Bug
 tags:
 - lock
@@ -106,6 +106,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T18:04:55.739336776Z
   session_id: 01a24c87187b
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a24cb3-f22b-7f72-9722-fb966c4a2b74
+  author: dirtlab
+  timestamp: 2026-12-06T18:53:11.083393398Z
+  session_id: 01a24cb31c20
   harness_version: codex-cli 0.167.0
   changes: []
 filed_at:
