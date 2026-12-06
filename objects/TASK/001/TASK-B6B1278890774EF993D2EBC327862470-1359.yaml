@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-06T23:04:28.390744569Z
+modified_at: 2026-12-06T23:06:28.575144871Z
 req_type: Task
 tags:
 - small
@@ -299,6 +299,22 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:30 MST): one CODEX round on #5014 from head 71a15632c2d. Fix the two blocking findings, nothing else. (1) A typed timeout of the origin revalidation between pages keeps the completed pages and emits a partial report with coverage and phase timings, even when the outer deadline hasn''t passed. Spawn failures, bad exits and an invalid origin still fail. (2) In plan_routes only an earlier REWORK route for the same head suppresses a rework wake; an inspect route doesn''t. One test for each that fails at 71a15632c2d. The open_change_count finding is on main too and stays deferred. Stays (Refs TASK-3875). At most 60 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
   created_at: 2026-12-06T23:04:28.127286642Z
   modified_at: 2026-12-06T23:04:28.127286642Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d9b-d59f-7ba0-b643-20b8e2006a19
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5014):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 71a15632c2d7
+    Recorded: 2026-12-06T22:12:16.909297502+00:00
+    Findings:
+    1. TASK-3875 AC1 requires that “coverage/phase timings survive a listing deadline exhaustion.” In aida-cli-lib/src/review_watch_forge.rs:80, :215 and :321, let GitLab page one complete and let page two’s git remote get-url origin revalidation reach its own 30-second cap while the production 220-second guard budget still has time. The timeout is typed, but discover_with requires the outer deadline to have elapsed before accepting a timed-out Git probe. It discards page one, and aida-cli-lib/src/land_stalls.rs:1616 propagates the error before coverage or phase timings are emitted. Expected behavior is a partial report retaining page one and emitting timings, with spawn, exit, and invalid-origin errors still failing. The fixture at aida-cli-lib/src/tests/story_2906_throughput_guard_tests.rs:1869 uses a two-second outer deadline and covers only outer expiry. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 also fails at the per-probe cap, so this blocks on claimed AC1. Previous head 1ff2e13d564c81c55c9ca9e70be129545e70e0ef: yes, the same scenario failed because that head returned a generic origin-probe error and caught only the typed forge listing timeout.
+    2. In aida-cli-lib/src/land_stalls.rs:1931, a prior :inspect wake suppresses the first :rework wake on the same head. For example, route :inspect while the job log is unreadable. On a later complete tick the log names a failing test in a changed file while the base lookup is still unavailable. The report now identifies PR-caused failure, but plan_routes treats the investigation key as if rework had already been routed. The rework wake can remain suppressed for as long as the base lookup is unavailable. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 plans a wake for the distinct rework key, as did previous head 1ff2e13d564c81c55c9ca9e70be129545e70e0ef. Limit suppression to a prior route that already requested the same rework.
+    3. In aida-cli-lib/src/land.rs:1732, open_change_count discards the new saturation flag. With a stale or missing local snapshot, a 1000-row GitHub listing containing drafts can return fewer eligible changes than are actually open and allow new work under wip_max. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 already undercounts in this case. Follow up by refusing the count when the listing is incomplete.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T23:06:28.127178850Z
+  modified_at: 2026-12-06T23:06:28.127178850Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
