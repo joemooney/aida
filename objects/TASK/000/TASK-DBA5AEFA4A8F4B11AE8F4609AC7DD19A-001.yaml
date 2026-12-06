@@ -1,0 +1,32 @@
+id: 01a24a63-6025-7271-987b-2495689080ac
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-001
+title: 'BUG-2849 mirror sits inside the checkout: a full checkout delete still needs a manual mirror file'
+description: |
+  The BUG-2849 mirror is `<clone root>/.aida/work-dispenser-mirror.toml` (aida-core/src/work_binding.rs, `mirror_path`). It survives losing `.git`, but not `rm -rf` of the whole checkout, which was the shape of the 2026-12-05 dell1 incident. Recovery there needs the operator to keep the file, or hand-write one holding only the node id (the store scan supplies the high-water) and run `aida node acquire`.
+
+  The store was not used because it is shared by every clone: a store mirror cannot tell a fresh clone which node is its own without host identity. Options to decide: an explicit `aida node recover <node-id>` that writes the mirror from a named node (operator asserts the node is not live elsewhere), or a per-user location outside the checkout keyed by clone path.
+
+  Also uncovered: no command-level test of `aida node acquire` recovery; a failed mirror write only warns.
+
+  Raised by the implementer while working BUG-2849.
+  Branch: bug-2849-dispenser-mirror  ·  Commit: b775d05544  ·  PR #5238
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T08:05:56.389961704Z
+modified_at: 2026-12-06T08:05:56.389961704Z
+req_type: Task
+tags:
+- from-implementer:BUG-2849
+- kind:deviation
+- severity:major
+filed_at:
+  code_sha: b775d05544a57df7eb95890ab5baa7e88c8ba33c
+  branch: bug-2849-dispenser-mirror
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d8e75e9432
+  vendor: claude
+  session: 01a24a4eebb1
+  harness_version: 2.1.337 (Claude Code)

@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-606
 agreed_id: BUG-2849
 title: 'WORK node dispenser state lives only in .git, with no recovery command: losing the primary orphans the node id'
 description: 'Incident 2026-12-05: dell1''s primary checkout was deleted and re-cloned. Its WORK node binding (node 73022632d35647cca3858b18ac0723e3; 736 issued IDs, highest NNN 637) was lost because the dispenser state (node id plus high-water) lives only in the git common dir as .git/aida-work-dispenser.toml (aida-core/src/work_binding.rs:9, 227). `aida node acquire --hijack <id>` is refused on WORK clones (''WORK binding is opaque; global registration options require HOME authority'', node_cmd.rs:68), and no recovery subcommand exists, so the only supported path was a bare acquire that minted a NEW node (dba5aefa4a8f4b11ae8f4609ac7dd19a). That''s collision-safe (IDs are node-namespaced) but breaks numbering continuity, and lanes failed ID allocation until it was done (''this clone has no AIDA node binding yet''). AC1: mirror the dispenser node id and high-water to a recoverable location (the store, or a sibling file outside .git) on every dispense. AC2: `aida node recover` (or acquire on a fresh clone) re-binds the SAME WORK node from that mirror, with a high-water ≥ the max issued ID found in the store for that node (never lower). AC3: a test deletes .git/aida-work-dispenser.toml, recovers, and the next ID is above every issued one. Slow lane (allocation).'
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T07:48:08.383137973Z
+modified_at: 2026-12-06T08:06:12.646067338Z
 req_type: Bug
 tags:
 - allocation
@@ -37,6 +37,38 @@ comments:
   modified_at: 2026-12-06T07:48:08.383137973Z
   session_id: 01a24a4eebb1
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24a62-ff75-74f0-a720-413c1fcee150
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b775d05544 (diff origin/main...HEAD: 4 files, 272 added lines).
+
+    Acceptance evidence
+    - AC1 [evidence: behavioral-test] bug_2849_recovers_the_same_node_above_every_issued_id: after 3 dispenses the mirror at <clone root>/.aida/work-dispenser-mirror.toml is byte-equal to the counter and is outside .git (work_binding.rs mirror_counter, called from FileDispenser::save_state, raise_counter, bootstrap, and the prepared-candidate publish).
+    - AC2 [evidence: behavioral-test] same test (same node re-bound with counter lost, and with counter + binding lost) and bug_2849_store_max_wins_over_a_stale_mirror (mirror at 1, store at 637 -> next is 638; TASK raised to 12 from the store; another node's 900 and an agreed ID are ignored). Recovery is bootstrap, i.e. aida node acquire on a WORK clone; no new subcommand.
+    - AC3 [evidence: behavioral-test] same first test: counter deleted, recovered, next ID is 004 then 005.
+    - No mirror / Git-tracked mirror: bug_2849_no_mirror_binds_a_fresh_node.
+    - Runs: cargo test --profile agent -p aida-core --lib -- work_binding: 21 passed, 0 failed (lane job, rc=0). cargo fmt --all -- --check rc=0. make check-ci-fast rc=0 at b775d05544 (first run failed the store-writer inventory ratchet; fixed by regenerating scripts/store-writers.toml).
+
+    Probe findings
+    - Cross-reference: store object stems carry the node upper-cased, the binding lower-case; the scan compares case-insensitively (tested with upper-case stems).
+    - Multiplicity: linked worktrees share one common dir, so one mirror; a bare or separate git dir gets no mirror (mirror_path returns None) and keeps today's behaviour.
+    - Never-zero: an empty counter is never mirrored, and a mirror with no high-water after the store scan refuses with a 'remove it to bind a fresh node' message.
+    - Authority: recovery re-binds a node only from a local, untracked mirror. A mirror Git tracks (arrived by clone) is ignored; a mirror naming a different node than a kept binding refuses (tested). An unreadable ls-files result refuses rather than allows.
+    - No existing test was weakened; partial_bootstrap_recovers_counter_uuid_and_missing_counter_refuses still passes unchanged.
+
+    Fixes during review: the Git exclusion (.git/info/exclude) is now re-checked on every mirror write, not only the first, so it is restored after .git is replaced.
+
+    Residual risks
+    - The mirror lives in the checkout, so rm -rf of the whole checkout (the 2026-12-05 incident shape) still loses it unless the operator keeps or re-creates that file. A hand-written mirror holding only the node id works: the store scan supplies the high-water.
+    - IDs dispensed but never filed in the store are invisible to a stale or hand-written mirror and could be reissued.
+    - Copying a worktree without .git to another machine carries the mirror and would re-bind the same node there.
+    - A failed mirror write only warns on stderr; the dispense still succeeds.
+    - Only the three unit tests cover this; no command-level test of aida node acquire.
+  created_at: 2026-12-06T08:05:31.637827425Z
+  modified_at: 2026-12-06T08:05:31.637827425Z
+  session_id: 01a24a4eebb1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
@@ -54,6 +86,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24a63-a051-7b23-a2a6-1a6dfd936d50
+  author: dirtlab
+  timestamp: 2026-12-06T08:06:12.817488509Z
+  session_id: 01a24a4eebb1
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 4f650133a474c1fa96ab202a70bc3923d1d760fa
   branch: main
@@ -63,3 +104,7 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: true
+  implemented_at: 2026-12-06T08:06:12.646067338Z
+  implemented_by: dirtlab
