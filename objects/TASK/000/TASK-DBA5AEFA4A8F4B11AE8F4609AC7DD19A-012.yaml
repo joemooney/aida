@@ -19,7 +19,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:57:00.923365441Z
-modified_at: 2026-12-06T19:33:50.433131814Z
+modified_at: 2026-12-06T21:43:06.887987883Z
 req_type: Task
 tags:
 - decomposed
@@ -28,6 +28,14 @@ relationships:
 - rel_type: Child
   target_id: 01a2477c-dad3-7471-a54e-24d1b0c41df5
   created_at: 2026-12-06T17:57:07.170974706Z
+comments:
+- id: 01a24d4f-85d6-7661-9e94-acc43d7ee96a
+  author: dirtlab
+  content: BUG-2833 S1 review F7 is deferred here by the advisor ruling. If a live worker drops its final per-PR merge claim while coordination.lock is contended past the two-second release bound, the retained row can block another merge hand after contention clears, and same-hand re-entry does not reclaim ownership. Add bounded cleanup or reclamation that distinguishes abandoned rows from live guards, with a handoff regression after contention clears.
+  created_at: 2026-12-06T21:43:06.887987883Z
+  modified_at: 2026-12-06T21:43:06.887987883Z
+  session_id: 01a24d4b993c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c80-a81f-70a2-8998-cdb596764f77
   author: dirtlab
