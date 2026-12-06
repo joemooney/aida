@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-06T05:06:34.363711899Z
+modified_at: 2026-12-06T05:38:28.852625506Z
 req_type: Bug
 tags:
 - fast-lane
@@ -44,6 +44,30 @@ comments:
   created_at: 2026-12-06T02:59:52.393572006Z
   modified_at: 2026-12-06T02:59:52.393572006Z
   session_id: 01a2492b96e2
+  harness_version: codex-cli 0.167.0
+- id: 01a249dc-5fba-7f10-b2d7-6338284afeb6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4f650133a474c1fa96ab202a70bc3923d1d760fa. Reviewed the merge-base diff, working-tree diff and untracked paths. The native lane has a 250-line diff and no untracked additions.
+
+    - AC1: [evidence: behavioral-test] `mailbox_bug_2839_hand_started_sessions_send_and_reply_privately` exercises a hand-started session, the address on the `whoami` mail line, and sending to that address. The resolver normalizes and validates the reserved session prefix.
+    - AC2: [evidence: behavioral-test] The same test sends a reply after switching away from the original sender to a second session with the same role. It checks the queued message addresses and verifies the second session lacks the original sender's inbox key.
+
+    The format and multiplicity probes covered legacy optional metadata, one pinned reply snapshot, replica disagreements, prefix resolution, and two sessions sharing one role. Session routes write a direct envelope and omit role cohorts. Ordinary user, role and alias inputs cannot claim the reserved namespace. Existing row verification supplies bound session evidence. The patch changes mailbox visibility without changing grant, lease or admission authority.
+
+    The first runs found a stale ExecContext inventory entry and a missing message constructor field. The patch preserves the inventoried environment read and initializes the new optional field at every constructor. Historical envelopes without a session address retain legacy direct/seat routing. A hand-started session without an exposed client or lease ID relies on local process evidence.
+
+    The existing child-isolation and wake tests now require the exact expanded inbox lists, including only the bound session's added address. `mailbox_cmd.rs` contains the end-to-end regression, with the reader key policy in `mailbox_identity.rs` and routing in `mailbox_resolver.rs`.
+
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- mailbox` exited 0 with 177 passed.
+    - `cargo fmt --all -- --check` exited 0.
+    - `make check-ci-fast` exited 0 with 48 gates passed.
+    - The CLI help snapshot test exited 0.
+  created_at: 2026-12-06T05:38:28.852625506Z
+  modified_at: 2026-12-06T05:38:28.852625506Z
+  session_id: 01a249be7d17
   harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
