@@ -1514,6 +1514,7 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
     task.req_type = aida_core::RequirementType::Task;
     let mut bug = title_spec("Integration change");
     bug.spec_id = Some(format!("BUG-{node}-036"));
+    bug.agreed_id = Some("BUG-78".into());
     let mut rejected = title_spec("Rejected change");
     rejected.spec_id = Some(format!("BUG-{node}-037"));
     rejected.status = aida_core::RequirementStatus::Rejected;
@@ -1660,6 +1661,39 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
         ),
     );
 
+    git_ok(
+        &clone,
+        &["commit", "--allow-empty", "-qm", "fix: held (BUG-HOME-36)"],
+    );
+
+    // trace:BUG-2827 | ai:codex — only the resolved requirement's agreed ID
+    // carries this hold. The lease uses TASK-77 and BUG-HOME-36 expands to spec_id.
+    let agreed_id = bug.agreed_id.as_deref().unwrap();
+    let agreed_hold = crate::punt::hold_signal_path(&fx.main, agreed_id);
+    crate::punt::write_hold_signal(
+        &agreed_hold,
+        &crate::punt::HoldSignal {
+            spec: agreed_id.into(),
+            spec_key: None,
+            branch: branch.into(),
+            reason: Some("persisted agreed ID hold".into()),
+        },
+    )
+    .unwrap();
+    let mut options = opts(&clone, false, true);
+    options.spec = Some("BUG-HOME-36".into());
+    let held_deps = crate::ship_from_seat::Deps {
+        bundle: &|_, _, _| panic!("bundle callback reached despite the agreed ID hold"),
+        ..deps
+    };
+    let err = crate::ship_from_seat::run_from(&fx.main, options, &held_deps).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "PUBLISH SKIPPED: implementer held (persisted agreed ID hold)"
+    );
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+    std::fs::remove_file(agreed_hold).unwrap();
+
     // trace:BUG-2827 | ai:codex — a legacy fallback cannot stand in for the
     // configured graph when the short target's full ID has a hold.
     let held = bug.spec_id.clone().unwrap();
@@ -1671,10 +1705,6 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
         reason: Some("manual gate".into()),
     };
     crate::punt::write_hold_signal(&hold, &signal).unwrap();
-    git_ok(
-        &clone,
-        &["commit", "--allow-empty", "-qm", "fix: held (BUG-HOME-36)"],
-    );
     aida_core::Storage::new(fx.main.join("requirements.yaml"))
         .save(&aida_core::RequirementsStore::new())
         .unwrap();
