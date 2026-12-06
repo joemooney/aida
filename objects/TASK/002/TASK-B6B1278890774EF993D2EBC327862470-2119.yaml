@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-06T18:49:21.853741176Z
+modified_at: 2026-12-06T19:12:36.112284656Z
 req_type: Task
 tags:
 - decomposed
@@ -76,6 +76,22 @@ comments:
   created_at: 2026-12-06T17:27:24.684769525Z
   modified_at: 2026-12-06T17:27:24.684769525Z
   session_id: 01a24c345bcb
+- id: 01a24cc5-b9ae-7702-bfd8-5f53c6278fc5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 073d61f9340cda3c9adbbb90e40376a57b6fb8d2, plus the native seat's one-line working-tree change. Reviewed `git diff origin/main...HEAD`, `git diff HEAD`, and the untracked-file list. The merge base matched the advertised origin/main tip.
+
+    - CI repair: `aida-cli-lib/src/gc_cmd.rs:118` writes a TOML lease fixture. `aida-cli-lib/src/session_reap.rs:508` resolves that lease scope through the canonical spec ID lookup. The same-line `// canonical-id` marker matches the scanner at `aida-cli-lib/src/tests/node_alias_display_ratchet_tests.rs:44` and preserves the 174 baseline.
+    - AC1: [evidence: behavioral-test] The existing `gc_cmd::dry_run_preserves_worktrees_and_leases` test exercises eligible counts and retained rows (`gc_cmd.rs:123`). The human and JSON sections derive from the same report data (`gc_cmd.rs:27`). The umbrella fixture does not assert exact human output or exercise every unknown-size or deferred case. The worktree test suite covers those collector cases separately.
+    - AC2: [evidence: behavioral-test] The fixture asserts that both directories and the exact lease contents survive (`gc_cmd.rs:131`). The worktree collector's preview, TOON rendering, and apply refusal tests cover its existing paths (`worktree_lifecycle_gc.rs:1998`, `:2755`, `:2776`). The worktree command still routes its scan through the same ordering and inspection steps (`worktree_lifecycle_gc.rs:1466`). There is no before/after snapshot of all worktree CLI output in this slice.
+    - Deep-pass probes checked canonical lookup consistency, TOML fixture parsing, empty and multiple report rows, repeated session paths, incomplete size and scan evidence, and the dry-run boundary. The only change is a Rust comment outside the TOML string. The registered GC command retains its read policy and has no apply flag. The existing worktree apply path rejects seat and autonomous callers in `task_1222_budget_and_apply_authority`. No tests were weakened.
+    - Hosted CI for the previous PR head `424b577f410ea701e470240b05f39991cf4fd533` showed the same ID ratchet failure in both FAST jobs (run 47679089656). Hosted CI for the repair will follow host publication.
+    - Local gates all exited 0. The `gc_cmd::` and `worktree_lifecycle_gc::` filters passed 31 tests, `cargo fmt --all -- --check` passed, `make check-ci-fast` passed 48 gates, `aida-ci-guards --lib` passed 53 tests including the ID ratchet, and the `story_1888_gate_paths_tests` and `story_1728_command_registry_tests` filters passed 75 tests including the help golden. FAST's attempted GitHub refresh could not resolve DNS inside the lane. The local origin/main tip was verified against the remote before the run.
+  created_at: 2026-12-06T19:12:36.112284656Z
+  modified_at: 2026-12-06T19:12:36.112284656Z
+  session_id: 01a24caf5523
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe

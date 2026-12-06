@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-05T15:50:47.708875621Z
+modified_at: 2026-12-06T19:12:43.125815301Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -68,6 +68,27 @@ comments:
   created_at: 2026-12-05T15:50:48.007942542Z
   modified_at: 2026-12-05T15:50:48.007942542Z
   session_id: 01a246dfb1cf
+- id: 01a24cc5-d538-7f02-b418-d78f015b9eaa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 87115683c8a7d0730cc593733684e3dc9dc6875f
+    Staged merge parent: a0e19da1119b545a74317d8ebb11f0c220daa6c4
+    Scope: Refs-only merge repair for PR #5180. Reviewed the origin/main merge-base diff, the working-tree diff, and untracked paths.
+
+    AC1: [evidence: behavioral-test] PASS. The PR-41 case verifies that approval records at the exact reviewed SHA and that repeated delivery leaves one P3 comment on the referenced spec. See aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:771 and :789–809.
+    AC2: [evidence: behavioral-test] PASS. The PR-42 case verifies that an unknown target still records approval at the reviewed SHA and retains one finding in a sweep marked unlinked. See aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:773 and :792–806.
+
+    The sole resolution combines the mode-specific missing-source error with the unlinked-sweep warning in aida-cli-lib/src/findings_gate.rs:2390–2401. Cross-reference and format probes checked the shared trailing Refs parser, canonical alias resolution and the full-SHA comparison. The cardinality probe checked that zero, unknown, or distinct multiple targets reach the sweep while aliases resolving to one identity can link. The refusal probe checked the mixed request-changes control at aida-cli-lib/src/tests/story_1421_carry_forward_findings_tests.rs:811–822 and the incoming diagnostics at :536–546 and :714–724. Refs only controls the findings destination. Existing reviewer authority, ledger checks and the durable-write requirement still apply. All existing tests were retained.
+
+    Residual risk: the independent review already recorded the comment/sweep deduplication gap when metadata availability changes between attempts. This merge repair preserves that existing deferred follow-up.
+
+    The original PR head passed full GitHub CI. https://github.com/joemooney/aida/actions/runs/47535157717
+    Merged-tree validation passed for all 19 carry-forward findings tests in lane job j20261206T185734033-2-0. The repaired file passed rustfmt and the conflict-marker scan. The diff against the merge parent passed the whitespace check.
+  created_at: 2026-12-06T19:12:43.125815301Z
+  modified_at: 2026-12-06T19:12:43.125815301Z
+  session_id: 01a24cb6d120
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24644-80ac-73e3-9b3a-bdd921b1b070
   author: joe
