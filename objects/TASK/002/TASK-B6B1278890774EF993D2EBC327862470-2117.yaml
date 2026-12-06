@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T14:42:16.954533228Z
+modified_at: 2026-12-06T16:41:11.503208391Z
 req_type: Task
 tags:
 - fast-lane
@@ -138,6 +138,13 @@ comments:
   created_at: 2026-12-06T14:42:16.954528616Z
   modified_at: 2026-12-06T14:42:16.954528616Z
   session_id: 01a24ba698fe
+- id: 01a24c39-7140-7152-adf5-862e9e29303f
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 09:42 MST): next round on #5260 at its current head, CODEX (Joe''s 09:31 codex direction). Fix ONLY the blocking findings of the latest request-changes on PR-5260''s gate ledger; deferred findings stay deferred. ≤200 changed lines; make check-ci-fast BEFORE push. A further request-changes comes to the advisor for a split/sketch ruling.'
+  created_at: 2026-12-06T16:39:22.688436713Z
+  modified_at: 2026-12-06T16:39:22.688436713Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b77-3446-79d2-bf29-b7bbaded1556
   author: joe
