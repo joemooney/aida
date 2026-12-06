@@ -9,12 +9,12 @@ description: |
   ## Acceptance
   - AC1: Live worktree removal SYNCHRONIZES the existence/index check with `git worktree remove`: quarantine-rename the checkout (STORY-3059 style), re-check existence + staged-index retention on the quarantined path, then remove; any change → restore and RETAIN. Preserve explicitly authorized dirty-worktree removal and the existing pushed-index exception.
   - AC2: A deterministic test injecting the index change + checkout disappearance inside the window → RETAINED; plus controls for authorized dirty removal and the pushed-index exception.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-06T15:16:36.539583902Z
+modified_at: 2026-12-06T15:22:23.780784047Z
 req_type: Bug
 tags:
 - data-loss
@@ -168,6 +168,13 @@ comments:
   modified_at: 2026-12-06T15:16:36.539583902Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24bf2-f6a4-7ff3-bb78-5197d0759228
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: sketch posted for advisor signoff. No triage reason was given.'
+  created_at: 2026-12-06T15:22:23.780775640Z
+  modified_at: 2026-12-06T15:22:23.780775640Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
@@ -189,6 +196,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24bf2-f6a4-7ff3-bb78-518b49e2504c
+  author: joe
+  timestamp: 2026-12-06T15:22:23.780770034Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
@@ -197,9 +213,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 260a82ae939
   vendor: claude
-attention_reason:
-  category: design-fork
-  detail: sketch posted for advisor signoff
-  lean: approve the quarantine-rename + index.lock + journal design; implement S1 (core) first
-  raised_by: implementer
-  raised_at: 2026-12-06T14:41:34.222766529Z
