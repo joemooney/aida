@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-06T21:20:12.748789450Z
+modified_at: 2026-12-06T21:21:23.023069910Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -313,6 +313,22 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:13 MST): one CODEX round on #5072 from head 980934a93f6. The last two reviews pull opposite ways on deadlines, so this settles it. (1) RULE: a probe inside a scan that has its own outer deadline shorter than two full attempts gets ONE attempt with all the remaining time, as on main; the retry applies only where there is no such outer deadline. Splitting a short deadline is wrong. Session-end coverage scans (60 s) therefore don''t retry in this slice: say so in the PR body and stop claiming it. (2) session_reap.rs:1410-1418 via dispatch_snapshot (seat_clone.rs:1721): restore main''s five-second limit on that read, so one hung legacy seat can''t use up the whole sweep. (3) TESTS: for every site the PR body still claims, the fixture counts that site''s own launches and fails if that call bypasses the retry helper, including the porcelain-v2 status read (seat_clone.rs:2232), the ref-tip read (:2275) and the shell merge-state read. Remove a claim rather than add a weak test. Stays (Refs TASK-4023). Cap 120 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
   created_at: 2026-12-06T21:20:12.384726639Z
   modified_at: 2026-12-06T21:20:12.384726639Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d3b-9e48-7200-b1b2-36db0a3fe6db
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5072):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 980934a93f67
+    Recorded: 2026-12-06T21:07:10.876534060+00:00
+    Findings:
+    1. TASK-4023 AC1 requires “a bounded retry and a PER-COMMAND loaded-host budget” for the claimed session-end probes. In aida-cli-lib/src/seat_clone.rs:1572–1595, the first attempt takes all remaining time whenever the scan deadline is shorter than 180 seconds. Both session-end coverage guards (aida-cli-lib/src/session_end.rs:1224 and :1712) reach the ordinary 60-second clone scan at seat_clone.rs:1900–1912 and :1978–1999. For a clean clone with fast ref lookups, let the remote-missing count stall for 65 seconds once and answer zero in under a second on its next launch. The expected retry never launches because the first timeout consumes the deadline. The guard refuses to end the session. The same mechanism applies to origin-only GC’s 30-second scan, which this revision explicitly exercises. Pinned main b0403408691dcd5515cb391d76f39333efc9891f used a single attempt within 30 seconds, so this misses claimed acceptance rather than worsening main in this particular scenario. Already failed at previous reviewed head 21c3344c02649b8c78d947022f8ae45564d63547? No. Its first attempt reserved half the remaining scan time, so the prompt second attempt had time to report zero. Give these coverage reads a real retry window within a bounded scan while preserving reads that finish within the former full scan deadline. Exercise both a slow successful first attempt and a first attempt that actually exhausts its budget and needs a second launch, using production budget selection. The fixture’s 2/11-second per-attempt overrides leave retry room that production lacks. Its no-override GC case completes on the first launch.
+    2. TASK-4023 AC2 requires a real-probe test showing “each probe site retries and succeeds.” The PR body explicitly claims clean-lane publication status and local ref-tip reads (aida-cli-lib/src/seat_clone.rs:2232 and :2275), in addition to the unpushed count. The publication fixture at aida-cli-lib/src/tests/task_4023_seat_probe_retry_tests.rs:69–81 checks the publication callback and counts only aida-seat-unpushed launches. For example, bypass timeout retry just for the porcelain-v2 status call and run it once with the former 120-second budget. The real 20-second delayed status read succeeds once, the count still retries twice, and the fixture’s publication assertions still pass. The same gap exists for submodule evidence and local ref tips on the common probe, for the remote coverage ref-tip read, and for the claimed pending-work branch and status reads. In cleanup mode the shim specifically skips delaying the unlabelled shell reads and status. Assert distinct per-operation attempts within the relevant entry points, with the actual delayed sandbox command providing the result. Pinned main b0403408691dcd5515cb391d76f39333efc9891f has single-attempt reads at these sites. The missing evidence concerns the PR’s claim to cover the introduced retries. Already failed at previous reviewed head 21c3344c02649b8c78d947022f8ae45564d63547? Yes. Its fixture also checked only the count around publication, and its cleanup assertions covered the same named subset.
+    3. Post-ship sweep can spend its entire 60-second budget on one legacy lease with no recorded branch. aida-cli-lib/src/session_reap.rs:1410–1418 calls dispatch_snapshot to resolve that branch. The changed call at aida-cli-lib/src/seat_clone.rs:1721–1728 passes no deadline and ignores the active sweep scope. A snapshot that hangs on the first eligible legacy clone therefore consumes the entire worker budget and skips remaining seats. Pinned main b0403408691dcd5515cb391d76f39333efc9891f returned a refusal from this read after five seconds and allowed the sweep to continue. The same scenario already failed at 21c3344c02649b8c78d947022f8ae45564d63547, which also passed no deadline. Keep a short per-seat deadline for this sweep caller while preserving the loaded-host retry for ordinary dispatch and session end.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T21:21:22.504408132Z
+  modified_at: 2026-12-06T21:21:22.504408132Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
