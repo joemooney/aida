@@ -8,12 +8,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T03:56:05.040326970Z
+modified_at: 2026-12-06T04:10:24.754610209Z
 req_type: Bug
 tags:
 - lanes
 - machinery
 - safety
+comments:
+- id: 01a2498b-be72-7b23-95a1-8c1519e07521
+  author: dirtlab
+  content: Commit aa035050be references this requirement
+  created_at: 2026-12-06T04:10:24.754610209Z
+  modified_at: 2026-12-06T04:10:24.754610209Z
+  session_id: 01a2497e6828
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
