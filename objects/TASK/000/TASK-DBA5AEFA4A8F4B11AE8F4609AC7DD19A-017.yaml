@@ -1,0 +1,34 @@
+id: 01a24d5c-f766-76c3-b93f-f21e8c9bbf4c
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-017
+title: Agent command hook blocks a recursive delete of a real Git checkout
+description: |
+  On 2026-12-05 at 20:11 an agent ran `rm -rf` on a `clone=` path printed in an AIDA refusal. The path was dell1's primary checkout. Every seat borrowed objects from it, so lanes stopped until it was restored. BUG-2844 makes AIDA's own clean-up safe, but nothing in it stops a raw `rm` typed by an agent.
+
+  Proposal: AIDA's pre-command hook for agents blocks a recursive delete when a target is, or contains, a folder whose `.git` is a real folder, unless that folder is proven to be an AIDA seat or is under a temporary folder.
+
+  Acceptance:
+  1. `rm -rf <primary>`, and the same command with a relative path, `..`, a trailing slash, quotes or split flags (`-r -f`, `--recursive`), is blocked with a plain message. The message says nothing was deleted, names `aida worktree dismiss` for seats, and suggests no rm command.
+  2. Deleting build output, a file, or a temporary test repository still works.
+  3. Tests cover both, through the real hook entry point.
+
+  Known limits, to state in the docs: it can't reliably see a command sent over ssh, one built by a script, or a delete made by another program. It reduces accidents; it isn't a security boundary.
+
+  Related: BUG-2844 (its sketch, question 3). The advisor agreed to file this as a separate Draft on 2026-12-06.
+
+  Where to start: `aida-core/templates/hooks/aida-git-guardrails.sh` already inspects agents' commands and mentions recursive deletes. Extend it if it fits, and don't add a second hook. Check first which agent vendors actually run it.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T21:57:48.006192240Z
+modified_at: 2026-12-06T21:57:48.006192240Z
+req_type: Task
+tags:
+- hooks
+- safety
+filed_at:
+  code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ccd40f136b
