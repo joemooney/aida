@@ -176,7 +176,8 @@ fn heartbeat_restamps_the_record_and_keeps_its_state() {
 /// holds K, spawns a parent-death-signalled worker from this thread and waits.
 #[test]
 fn supervisor_helper() {
-    let Ok(main) = std::env::var(HELPER_MAIN) else {
+    let env = aida_core::exec_context::Environment::capture();
+    let Some(main) = env.get(HELPER_MAIN).map(PathBuf::from) else {
         return;
     };
     let _k = OwnerLock::try_acquire(Path::new(&main), ID, true)
