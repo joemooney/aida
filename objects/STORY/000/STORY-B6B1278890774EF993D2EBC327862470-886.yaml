@@ -8,18 +8,37 @@ description: |-
   2. PR/MR Home Base in aida review ui listing open GitHub PRs (via gh) and GitLab MRs (via glab) alongside local branches, with CI status, review freshness (not reviewed / current / stale), finding counts, and team feedback summary (approvals, votes, comments).
   3. One-click isolated worktree review (POST /api/hub/review-pr) using an ephemeral detached worktree under <git-common-dir>/aida-review-worktrees/ so reviewing any PR/MR never disturbs the developer's active checkout or creates throwaway branches.
   4. One-click Pull / Push Team Reviews in the UI and aida review sync [--push|--pull|--status] [--ref <REF>] [--remote <REMOTE>] on the CLI.
-status: InProgress
+status: Completed
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-04T22:25:43.041527691Z
-modified_at: 2026-12-04T22:25:43.041527691Z
+modified_at: 2026-12-06T09:40:23.068029460Z
 req_type: Story
+comments:
+- id: 01a24ab9-d736-71d2-9900-52cbd48163e9
+  author: aida-auto-bump
+  content: 'Auto-completion warning: STORY-B6B1278890774EF993D2EBC327862470-886 was In Progress when merge c612f93f1da2a5ca33c4571a8b16e234633137e1 completed it; verify that no active round remains.'
+  created_at: 2026-12-06T09:40:22.966722679Z
+  modified_at: 2026-12-06T09:40:22.966722679Z
 history:
 - id: 01a24630-3bad-7480-8427-4b6122843eed
   author: joe
   timestamp: 2026-12-05T12:31:35.853572528Z
   changes: []
+- id: 01a24ab9-d736-71d2-9900-52d3609fbb80
+  author: aida-auto-bump
+  timestamp: 2026-12-06T09:40:22.966729567Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a24ab9-d79c-7fd2-b0be-992ecf704d08
+  timestamp: 2026-12-06T09:40:23.068027052Z
+  agent: aida
+  commit_sha: c612f93f1da2a5ca33c4571a8b16e234633137e1
+  summary: Completed via merge c612f93f
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main
@@ -27,3 +46,7 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: 4bd4ad780c1
   vendor: antigravity
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T09:40:22.966705875Z
+  completion_sha: c612f93f1da2a5ca33c4571a8b16e234633137e1
