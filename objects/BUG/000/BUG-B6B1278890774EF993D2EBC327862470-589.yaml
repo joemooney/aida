@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-06T01:21:28.938179575Z
+modified_at: 2026-12-06T01:54:53.976328370Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:cf9c6a1f
@@ -135,6 +135,22 @@ comments:
   modified_at: 2026-12-05T22:36:40.118976583Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24910-78ae-7762-a951-60f6a7270619
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 38a3e639fe183cefed7164d4255d2591b8477863
+    Reviewed the origin/main merge-base diff, the PR-base diff and the pending native changes. The untracked inventory is empty. Current origin/main d623cf29a33 and origin/integration de7a7d762f34 are both ancestors of this checkout. The additional release and review changes in the main comparison are inherited from integration.
+
+    AC1: [evidence: behavioral-test] The wrapper's sibling fixture exercises the exec and new-session boundary at scripts/lane-run.sh:22. For direct queue work, aida-cli-lib/src/queue_cmd/work.rs:10490 uses the resolved fully headless mode to isolate auto-complete before the drain lock or dispatch. The ordinary pickup gate at :10952 uses the same plain headless predicate as host preflight. The wiring check at :11070 covers both call sites and the preview/no-launch/list conditions. A pseudo-terminal smoke test confirmed the wrapper preserves a controlling TTY when it already leads its group and drops it on the new-session path.
+    AC2: [evidence: behavioral-test] PASS. tests/test_lane_run.py:37 started two wrapper children with a common parent, verified separate sessions/process groups, and confirmed the second survived a kill of the first group. The Rust counterpart at aida-cli-lib/src/queue_cmd/work.rs:11103 uses the Linux test image at /proc/self/exe.
+
+    Deep pass: Checked agreement between the shell PGID comparison and Rust's numeric PID/PGID comparison, including existing private groups. The shell fixture covers argument passthrough and exit outcomes. The group-kill fixtures signal only a verified child group, and grouping errors return before dispatch. Headless availability, host admission, dispatch authority and scope acknowledgement keep their existing ordering. The Rust helper documents Ctrl-C and SIGTTIN behavior for a launcher that leaves a terminal's foreground group. No existing tests were weakened.
+
+    The historical FAST gates log identifies the raw executable lookup in work.rs. On this tree, the exact aida-ci-guards executable-lookup test passed (1 passed, 0 failed), the launcher FAST gate passed all 48 gates, and the wrapper suite passed all 5 tests. Formatting, shell syntax, and diff checks passed. The first queue-work Rust run timed out during compilation after 900 seconds. Its unchanged-tree retry is running with a 1200-second limit. Hosted validation follows publication.
+  created_at: 2026-12-06T01:54:53.976328370Z
+  modified_at: 2026-12-06T01:54:53.976328370Z
+  session_id: 01a248f0720d
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
   author: joe
