@@ -115,7 +115,7 @@ fn run_review(
                 Ok(crate::cmdkit::Flow::Continue)
             }
             // Standalone Git repositories without `.aida-store` can also run
-            // `aida review propose-fixes --sarif <PATH>` and `aida review ui --sarif <PATH>` directly.
+            // `aida review propose-fixes`, `aida review ui`, `aida review waivers`, and `aida review sync` directly.
             // trace:STORY-3120 | ai:antigravity
             Some(crate::ReviewCommand::ProposeFixes(propose_args)) => {
                 crate::review_prepare::handle_review_propose_fixes(propose_args)?;
