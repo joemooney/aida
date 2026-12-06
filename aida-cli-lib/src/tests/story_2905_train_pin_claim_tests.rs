@@ -30,7 +30,8 @@ fn a_train_pin_refuses_other_hands() {
         Hand::Ship,
         Some(&crate::pr_train::pr_head_pin_journals),
     )
-    .unwrap_err();
+    .unwrap_err()
+    .to_string();
     assert!(why.contains("boarded on train/example"), "{why}");
     // Round 2 finding 5: the refusal names the recovery, exactly.
     assert!(why.contains("`aida pr train --status`"), "{why}");

@@ -4,6 +4,32 @@
 use super::*;
 use std::path::Path;
 
+// trace:BUG-2833 | ai:codex
+#[test]
+fn bug2833_claim_deadline_refuses_without_writing() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let held = lock(root, Instant::now() + CLAIM_LOCK_WAIT).unwrap();
+    let deadline = Instant::now() + CLAIM_LOCK_WAIT;
+    let error = claim(root, 2833, None, Hand::Train, None).unwrap_err();
+    assert!(error.downcast_ref::<ClaimLockTimeout>().is_some());
+    assert!(Instant::now() >= deadline);
+    assert!(!claims_dir(root).exists());
+    drop(held);
+    claim(root, 2833, None, Hand::Train, None).unwrap();
+}
+
+#[test]
+fn bug2833_release_timeout_retains_claim() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let claim = claim(root, 2833, None, Hand::Train, None).unwrap();
+    let held = lock(root, Instant::now() + CLAIM_LOCK_WAIT).unwrap();
+    drop(claim);
+    drop(held);
+    assert!(claim_file(root, 2833).is_file());
+}
+
 /// No train has boarded anything in these fixtures; the journal-pin case,
 /// which reads the real train journal, is mounted from `pr_train`.
 fn no_pins(_: &Path, _: u64) -> anyhow::Result<Vec<(String, String)>> {
@@ -55,7 +81,9 @@ fn one_process_is_still_two_hands() {
     // The same hand again is re-entrant; another hand is refused, even in
     // this same process.
     claim(root, 7, Some("abc"), Hand::Ship, Some(&no_pins)).expect("re-entrant for the same hand");
-    let why = claim(root, 7, Some("abc"), Hand::Train, None).unwrap_err();
+    let why = claim(root, 7, Some("abc"), Hand::Train, None)
+        .unwrap_err()
+        .to_string();
     assert!(
         why.contains("PR-7 is not merged here") && why.contains("held by the ship"),
         "{why}"
@@ -180,11 +208,15 @@ fn persisted_dead_unknown_and_malformed_claims() {
     persisted_claim(root, 12, "drain", |v| {
         v["holder"]["node_id"] = "another-node".into()
     });
-    let why = claim(root, 12, None, Hand::Ship, Some(&no_pins)).unwrap_err();
+    let why = claim(root, 12, None, Hand::Ship, Some(&no_pins))
+        .unwrap_err()
+        .to_string();
     assert!(why.contains("liveness cannot be checked"), "{why}");
     // Malformed.
     std::fs::write(claim_file(root, 13), "{not json").unwrap();
-    let why = claim(root, 13, None, Hand::Ship, Some(&no_pins)).unwrap_err();
+    let why = claim(root, 13, None, Hand::Ship, Some(&no_pins))
+        .unwrap_err()
+        .to_string();
     assert!(why.contains("its claim cannot be read"), "{why}");
 }
 
@@ -208,7 +240,7 @@ fn boarding_and_recovery_respect_other_hands() {
         refused[0].1
     );
     drop(guards);
-    let why = claim_all(root, &[20, 21]).unwrap_err();
+    let why = claim_all(root, &[20, 21]).unwrap_err().to_string();
     assert!(
         why.contains("PR-21") && why.contains("held by the ship"),
         "{why}"

@@ -14,7 +14,28 @@
 // trace:STORY-2905 | ai:claude
 // mandate-gate
 
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+
+// trace:BUG-2833 | ai:codex
+const CLAIM_LOCK_WAIT: Duration = Duration::from_secs(2);
+
+#[derive(Debug)]
+pub(crate) struct ClaimLockTimeout(u64);
+
+impl std::fmt::Display for ClaimLockTimeout {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let pr = self.0;
+        write!(
+            f,
+            "PR-{pr} is not merged here: the claim lock deadline expired"
+        )
+    }
+}
+
+impl std::error::Error for ClaimLockTimeout {}
 
 /// Which merge path holds a claim.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,7 +90,11 @@ impl Drop for ClaimGuard {
         if !self.releases {
             return;
         }
-        let Ok(_lock) = lock(&self.root) else {
+        let Ok(_lock) = lock(&self.root, Instant::now() + CLAIM_LOCK_WAIT) else {
+            eprintln!(
+                "merge claim retained at {}: could not lock for release",
+                self.path.display()
+            );
             return;
         };
         if let Ok(Some(record)) = read(&self.path) {
@@ -101,8 +126,8 @@ impl Drop for Lock {
     }
 }
 
-fn lock(root: &Path) -> std::io::Result<Lock> {
-    use fs2::FileExt;
+fn lock(root: &Path, deadline: Instant) -> std::io::Result<Lock> {
+    use std::os::unix::fs::OpenOptionsExt;
     let path = main_root(root).join(".aida").join("coordination.lock");
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
@@ -111,8 +136,12 @@ fn lock(root: &Path) -> std::io::Result<Lock> {
         .create(true)
         .truncate(false)
         .write(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(&path)?;
-    file.lock_exclusive()?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::ErrorKind::InvalidData.into());
+    }
+    super::kernel_deps::lock_exclusive_until(&file, deadline)?;
     Ok(Lock(file))
 }
 
@@ -220,15 +249,22 @@ pub(crate) fn claim(
     head: Option<&str>,
     hand: Hand,
     pins: Option<TrainPins<'_>>,
-) -> Result<ClaimGuard, String> {
+) -> anyhow::Result<ClaimGuard> {
+    let deadline = Instant::now() + CLAIM_LOCK_WAIT;
     let pid = std::process::id();
-    let refuse = |why: String| format!("PR-{pr} is not merged here: {why}");
+    let refuse = |why: String| anyhow::anyhow!("PR-{pr} is not merged here: {why}");
     let holder = aida_core::proc_identity::HolderRecord::capture(pid);
     let ours = holder
         .validate()
         .map_err(|e| refuse(format!("this process cannot hold a claim ({e:?})")))?
         .clone();
-    let _lock = lock(root).map_err(|e| refuse(format!("the claim lock cannot be taken ({e})")))?;
+    let _lock = lock(root, deadline).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::TimedOut {
+            ClaimLockTimeout(pr).into()
+        } else {
+            refuse(format!("the claim lock cannot be taken ({e})"))
+        }
+    })?;
     if hand != Hand::Train {
         let read = pins.ok_or_else(|| refuse("its train pins cannot be read".to_string()))?;
         let pins = read(&main_root(root), pr)
@@ -300,7 +336,7 @@ pub(crate) fn board<T>(
                 guards.push(guard);
                 boarded.push(member);
             }
-            Err(why) => refused.push((pr, why)),
+            Err(why) => refused.push((pr, why.to_string())),
         }
     }
     (guards, boarded, refused)
@@ -311,7 +347,7 @@ pub(crate) fn board<T>(
 /// anything; any car another hand holds, or whose claim cannot be read or
 /// judged, refuses the whole recovery.
 // trace:STORY-2905 | ai:claude
-pub(crate) fn claim_all(root: &Path, prs: &[u64]) -> Result<Vec<ClaimGuard>, String> {
+pub(crate) fn claim_all(root: &Path, prs: &[u64]) -> anyhow::Result<Vec<ClaimGuard>> {
     prs.iter()
         .map(|pr| claim(root, *pr, None, Hand::Train, None))
         .collect()

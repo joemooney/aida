@@ -10,8 +10,52 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs::{File, OpenOptions},
     path::{Path, PathBuf},
-    time::Duration,
+    time::{Duration, Instant},
 };
+
+// trace:BUG-2833 | ai:codex
+const AUTO_TRAIN: &str = "legacy auto-train";
+const PLANNED_SERIAL_WAIT: Duration = Duration::from_millis(250);
+
+#[derive(Debug)]
+pub(crate) struct Replan(String);
+
+impl std::fmt::Display for Replan {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "re-plan required: {}", self.0)
+    }
+}
+
+impl std::error::Error for Replan {}
+
+/// Read-only snapshot for PLAN. A missing epoch cannot authorize boarding.
+pub(crate) fn epoch(root: &Path) -> std::io::Result<u128> {
+    let body = aida_core::seat_clone_detect::read_regular_file_result_with_limit(
+        &directory(root).join("epoch"),
+        39,
+    )?;
+    body.parse::<u128>()
+        .ok()
+        .filter(|value| value.to_string() == body)
+        .ok_or_else(|| {
+            std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid admission epoch")
+        })
+}
+
+/// One boarding attempt with the epoch observed before planning.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "S4 wires planned boarding into the worker")
+)]
+pub(crate) fn acquire_planned(root: &Path, epoch: u128) -> Result<Claim> {
+    acquire_mode(
+        root,
+        AUTO_TRAIN,
+        Mode::Legacy,
+        Instant::now() + PLANNED_SERIAL_WAIT,
+        Some(epoch),
+    )
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct Receipt {
@@ -339,7 +383,8 @@ pub(crate) fn acquire(root: &Path, purpose: &str, legacy: bool) -> Result<Claim>
         } else {
             Mode::Exclusive
         },
-        Deadline::start(Duration::ZERO),
+        Instant::now() + SERIAL_GRACE,
+        None,
     )
 }
 
@@ -378,11 +423,22 @@ enum Mode {
     Legacy,
     CooperativeTrain,
 }
-fn acquire_mode(root: &Path, purpose: &str, mode: Mode, deadline: Deadline) -> Result<Claim> {
+fn acquire_mode(
+    root: &Path,
+    purpose: &str,
+    mode: Mode,
+    serial_until: Instant,
+    planned_epoch: Option<u128>,
+) -> Result<Claim> {
     let dir = directory(root);
     std::fs::create_dir_all(&dir)?;
     // trace:BUG-2703 | ai:claude
-    let _serial = lock_serial(&dir, deadline.serial_until())?;
+    let _serial = lock_serial(&dir, serial_until)?;
+    if planned_epoch.is_some() && Instant::now() >= serial_until {
+        return Err(
+            AdmissionBusy("the planned admission serializer deadline expired".into()).into(),
+        );
+    }
     let rows = receipts(&dir)?;
     // Serialize trains from discovery onward, even before run.lock exists.
     // Review controllers alone may coexist with a manual train.
@@ -412,6 +468,22 @@ fn acquire_mode(root: &Path, purpose: &str, mode: Mode, deadline: Deadline) -> R
     {
         return Err(AdmissionBusy(intent.describe()).into());
     }
+    if purpose == AUTO_TRAIN {
+        let now = Utc::now();
+        if let Some(waiter) = read_waiters(root)?.into_iter().find(|w| w.live(now)) {
+            return Err(AdmissionBusy(waiter.describe()).into());
+        }
+    }
+    let verified_epoch = if let Some(expected) = planned_epoch {
+        let current = epoch(root)
+            .map_err(|error| Replan(format!("admission epoch unavailable ({error})")))?;
+        if expected != current {
+            return Err(Replan("admission epoch changed".into()).into());
+        }
+        Some(current)
+    } else {
+        None
+    };
     let lock = open(&dir.join("mode.lock"))?;
     let result = if mode != Mode::Exclusive {
         FileExt::try_lock_shared(&lock)
@@ -477,6 +549,22 @@ fn acquire_mode(root: &Path, purpose: &str, mode: Mode, deadline: Deadline) -> R
         acquired_at: Some(Utc::now()),
     };
     let receipt = dir.join(format!("{}.json", row.token));
+    if mode != Mode::Legacy || purpose == AUTO_TRAIN {
+        let next = match verified_epoch.map_or_else(|| epoch(root), Ok) {
+            Ok(current) => current
+                .checked_add(1)
+                .context("admission epoch exhausted")?,
+            // A fresh seed prevents reusing an old plan's epoch after file loss.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                uuid::Uuid::new_v4().as_u128() >> 1
+            }
+            Err(error) => return Err(error).context("read the admission epoch"),
+        };
+        // Invalidate plans before publishing the receipt. A failed receipt can
+        // conservatively cost a re-plan, but cannot leave a claim at an old epoch.
+        write_atomic(&dir.join("epoch"), next.to_string().as_bytes())
+            .context("write the admission epoch")?;
+    }
     // trace:BUG-2703 | ai:claude
     if let Err(error) = write_atomic(&receipt, &serde_json::to_vec(&row)?) {
         let _ = FileExt::unlock(&lock);
@@ -674,14 +762,19 @@ fn waiter_file(root: &Path) -> PathBuf {
     directory(root).join("manual-train.waiters")
 }
 
-/// Every recorded waiter, in queue order. An unreadable record is an empty
-/// queue: waiters grant nothing, so losing them only ends a yield.
+const MAX_WAITER_BYTES: usize = 1024 * 1024;
+
+/// Every recorded waiter, in queue order.
 // trace:TASK-3924 | ai:claude
-fn read_waiters(root: &Path) -> Vec<ManualWaiter> {
-    std::fs::read_to_string(waiter_file(root))
-        .ok()
-        .and_then(|body| serde_json::from_str(&body).ok())
-        .unwrap_or_default()
+fn read_waiters(root: &Path) -> Result<Vec<ManualWaiter>> {
+    match aida_core::seat_clone_detect::read_regular_file_result_with_limit(
+        &waiter_file(root),
+        MAX_WAITER_BYTES as u64,
+    ) {
+        Ok(body) => serde_json::from_str(&body).context("parse the manual train queue"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(error).context("read the manual train queue"),
+    }
 }
 
 /// Read-modify-write the queue under the receipt serializer, dropping
@@ -691,17 +784,22 @@ fn update_waiters(root: &Path, change: impl FnOnce(&mut Vec<ManualWaiter>)) -> R
     std::fs::create_dir_all(&dir)?;
     let _serial = lock_serial(&dir, std::time::Instant::now() + SERIAL_GRACE)?;
     let now = Utc::now();
-    let mut rows = read_waiters(root);
+    let mut rows = read_waiters(root).unwrap_or_default();
     rows.retain(|w| w.live(now));
     change(&mut rows);
-    write_atomic(&waiter_file(root), &serde_json::to_vec(&rows)?)
+    let body = serde_json::to_vec(&rows)?;
+    anyhow::ensure!(
+        body.len() <= MAX_WAITER_BYTES,
+        "manual train queue is too large"
+    );
+    write_atomic(&waiter_file(root), &body)
 }
 
 /// The live waiting manual trains, first in line first.
 // trace:BUG-2771 trace:TASK-3924 | ai:claude
 pub(crate) fn manual_waiters(root: &Path) -> Vec<ManualWaiter> {
     let now = Utc::now();
-    let mut rows = read_waiters(root);
+    let mut rows = read_waiters(root).unwrap_or_default();
     rows.retain(|w| w.live(now));
     rows
 }
@@ -1060,7 +1158,7 @@ fn acquire_waiting(root: &Path, purpose: &str, mode: Mode, deadline: Deadline) -
     let step = poll_step(deadline.bound);
     let mut intent: Option<IntentGuard> = None;
     loop {
-        let error = match acquire_mode(root, purpose, mode, deadline) {
+        let error = match acquire_mode(root, purpose, mode, deadline.serial_until(), None) {
             Ok(claim) => return Ok(claim),
             Err(error) => error,
         };
@@ -1241,6 +1339,75 @@ pub(crate) fn holders(root: &Path) -> Result<Vec<HolderView>> {
 
 #[cfg(test)]
 mod tests {
+    // trace:BUG-2833 | ai:codex
+    #[test]
+    fn bug2833_waiters_registered_after_planning_win_admission() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        drop(land_admission(root).unwrap());
+        let planned = epoch(root).unwrap();
+
+        record_test_waiter(root, &[2833]);
+        let error = acquire_planned(root, planned).err().unwrap();
+        assert!(error.downcast_ref::<AdmissionBusy>().is_some());
+        assert!(error.to_string().contains("operator train for #2833"));
+        assert_eq!(epoch(root).unwrap(), planned);
+        assert!(holders(root).unwrap().is_empty());
+        assert!(manual_train_admission(root, false, &[2833])
+            .unwrap()
+            .is_some());
+    }
+
+    #[test]
+    fn bug2833_epoch_advances_at_each_merge_admission() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        drop(land_admission(root).unwrap());
+        let start = epoch(root).unwrap();
+        drop(acquire(root, "legacy review-watch", true).unwrap());
+        assert_eq!(epoch(root).unwrap(), start);
+        drop(land_admission(root).unwrap());
+        assert_eq!(epoch(root).unwrap(), start + 1);
+        drop(ship_admission(root).unwrap().unwrap());
+        assert_eq!(epoch(root).unwrap(), start + 2);
+        drop(
+            manual_train_admission(root, false, &[2833])
+                .unwrap()
+                .unwrap(),
+        );
+        assert_eq!(epoch(root).unwrap(), start + 3);
+        drop(acquire(root, AUTO_TRAIN, true).unwrap());
+        let current = epoch(root).unwrap();
+        assert_eq!(current, start + 4);
+
+        let error = acquire_planned(root, start).err().unwrap();
+        assert!(error.downcast_ref::<Replan>().is_some());
+        assert!(error.to_string().contains("epoch changed"));
+        assert_eq!(epoch(root).unwrap(), current);
+        drop(acquire_planned(root, current).unwrap());
+        assert_eq!(epoch(root).unwrap(), current + 1);
+    }
+
+    #[test]
+    fn bug2833_missing_and_corrupt_epochs_require_replanning() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        drop(land_admission(root).unwrap());
+        let planned = epoch(root).unwrap();
+        let path = directory(root).join("epoch");
+        std::fs::remove_file(&path).unwrap();
+        for body in [None, Some("corrupt")] {
+            if let Some(body) = body {
+                std::fs::write(&path, body).unwrap();
+            }
+            let error = acquire_planned(root, planned).err().unwrap();
+            assert!(error.downcast_ref::<Replan>().is_some());
+            assert!(error.to_string().contains("epoch unavailable"));
+            assert!(holders(root).unwrap().is_empty());
+            assert_eq!(std::fs::read_to_string(&path).ok().as_deref(), body);
+        }
+    }
+
     use super::*;
 
     thread_local! {

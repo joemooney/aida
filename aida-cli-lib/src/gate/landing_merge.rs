@@ -202,7 +202,7 @@ pub(crate) fn land(
                 caller.hand(),
                 Some(train_pins),
             )
-            .map_err(|why| MergeError::Refused(ShipRefusal::Review, why))?,
+            .map_err(|why| MergeError::Refused(ShipRefusal::Review, why.to_string()))?,
         ),
     };
     // A train's freshness is its stacked proof's (pinned in its verified
