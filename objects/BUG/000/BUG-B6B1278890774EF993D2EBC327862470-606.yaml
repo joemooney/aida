@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T22:01:33.456366661Z
+modified_at: 2026-12-06T23:16:04.063636421Z
 req_type: Bug
 tags:
 - allocation
@@ -569,6 +569,13 @@ comments:
   modified_at: 2026-12-06T22:01:33.456366661Z
   session_id: 01a24d3b5450
   harness_version: codex-cli 0.167.0
+- id: 01a24da5-a8e7-78f1-a8cf-b48b4a5cc56a
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06): paused. PRs #5279 (S1) and #5281 (S3) are closed, branches kept. The second review of S1 found two security problems and one way to lose a reservation. No lanes until we are below 30 open PRs. Then a new sketch first, covering where the mirror lives, keeping launch preparation read-only, and protecting the reserved path from incoming store updates. The workaround stays ''aida node acquire'', which is collision-safe.'
+  created_at: 2026-12-06T23:16:04.063636421Z
+  modified_at: 2026-12-06T23:16:04.063636421Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
