@@ -20,12 +20,12 @@ description: |-
   - AC1: when the host commits a lane's pending work, publication binds the fast gate to the resulting seat head: re-run the fast gate on it, or bind the existing pass when the committed tree equals the gated tree (tree-hash equality). It must not fail closed on a tree-identical commit.
   - AC2: if binding is genuinely impossible, the lane exits with an actionable message naming , and the watch/lane-end reports it as 'publish pending' (not a generic failure).
   - AC3: tests: pending work committed by the host after a passing gate on the same tree publishes successfully; a tree that differs from the gated one still refuses.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T22:26:55.662274836Z
+modified_at: 2026-12-06T22:28:22.281795598Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -292,6 +292,13 @@ comments:
   modified_at: 2026-12-06T22:26:55.468771395Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d78-f489-75c1-9b56-94eeddf5e63f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 request changes for PR-5239 at 93e340216542615e52a1b4b349062e7cf9fd0171. Reviewed all nine files in landed tree c3df98d9d7bdfeda1474412fef58ed9329acb144 against protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The head is seven commits behind. The findings are attributable to the merge-base diff and do not rely on intervening base changes. Exact-head FAST build, compile and gates passed in run 47654922178. FULL shards were skipped and merge-hold-gate was pending. The implementer reported 76 focused passes. No reviewer-local tests or builds ran.. No triage reason was given.'
+  created_at: 2026-12-06T22:28:22.281787908Z
+  modified_at: 2026-12-06T22:28:22.281787908Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
   author: aida-session-start
@@ -384,6 +391,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24d78-f489-75c1-9b56-94d6527fed1d
+  author: joe
+  timestamp: 2026-12-06T22:28:22.281768452Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: c4dc7d0134843fdda7f1a754ce5b0831ac091276
@@ -396,20 +412,3 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T08:17:36.528918557Z
   implemented_by: dirtlab
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 3 request changes for PR-5239 at 93e340216542615e52a1b4b349062e7cf9fd0171. Reviewed all nine files in landed tree c3df98d9d7bdfeda1474412fef58ed9329acb144 against protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The head is seven commits behind. The findings are attributable to the merge-base diff and do not rely on intervening base changes. Exact-head FAST build, compile and gates passed in run 47654922178. FULL shards were skipped and merge-hold-gate was pending. The implementer reported 76 focused passes. No reviewer-local tests or builds ran.
-
-    Completing BUG-2803 worksheet
-    BUG-b6b1278890774ef993d2ebc327862470-563.AC1 — verified by source walk and bug_2803_host_committed_seat_binds_the_gate_and_a_later_change_refuses for a passing receipt and a tree-identical successor that reaches origin. Finding 3 covers the additional transfer of skipped receipts.
-    BUG-b6b1278890774ef993d2ebc327862470-563.AC2 — unverified. bug_2803_real_lane_with_an_unreadable_seat_ends_publish_pending covers standalone emission and the recovery command. Findings 1 and 2 show where the queue exit and drain watch still lose the required disposition.
-    BUG-b6b1278890774ef993d2ebc327862470-563.AC3 — verified by bug_2803_host_committed_seat_binds_the_gate_and_a_later_change_refuses. The fixture uses a passing receipt, a same-tree amend, automatic import and an origin assertion, followed by a different-tree refusal and unchanged origin. bug_2803_tree_identity_ignores_seat_replace_refs adds coverage for replacement refs.
-    BUG-2803 bug protocol — the PR touches at least one test file: met. The diff changes both bug_2705_seat_clone_leftover_tests.rs and bug_home_038_seat_publish_tests.rs.
-
-    Previous head fd1fd81d5c0080a5885a69a9108254c159359810: yes for every blocking finding. Its inline exit fallback discarded a failed binding probe, its resume driver used Spawn or generic Failed, its rebind admitted a skipped native_ready receipt, and its unlocked receipt write could overwrite successful settlement. The new lock and regression protect against explicit release and newer reservation, while successful settlement still writes outside that lock. The prior deferred off-branch accounting finding remains visible.
-  recovery_hint: address the review findings, move BUG-2803 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T22:06:21.069578773Z
