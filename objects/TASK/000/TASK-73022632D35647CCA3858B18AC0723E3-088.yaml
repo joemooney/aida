@@ -14,12 +14,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T12:37:51.236951427Z
+modified_at: 2026-12-06T13:34:33.082117223Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:03509ce4
 - deferred-comment:finding-hash:5a772fdf
 - deferred-comment:finding-hash:66752875
+- deferred-comment:finding-hash:b3e1f39a
 - deferred-comment:finding-hash:bd263342
+- deferred-comment:finding-hash:cba72748
 - from-implementer:BUG-2793
 - kind:design-choice
 - severity:minor
@@ -217,6 +220,45 @@ comments:
   created_at: 2026-12-06T12:37:51.236944425Z
   modified_at: 2026-12-06T12:37:51.236944425Z
   session_id: 01a24b3a5220
+- id: 01a24b8e-cf99-7540-95d0-7f9cb161e588
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b3e1f39a
+
+    from-review:TASK-3668
+    Reviewed sha: d52a26d98068c29a655c797107b1a477995849f2
+
+    The one-link retarget report contradicts its own coverage totals. The new partition at review_prepare.rs:576–581 puts a credited link in excluded_files. Markdown at :7026–7030 and :7323–7339 and terminal cards at review_report.rs:1414–1427 list the credited link under Excluded Files. HTML says Passed (1 / 1 files) while its Reviewable File Inventory table says 0 at :1964 and :2006, even though another section shows the reviewed link. Pinned main's uncovered link receives no reviewed credit. Distinguish files that need batches from inspected links in the inventory labels and show the reviewed status consistently.
+  created_at: 2026-12-06T13:33:00.185315378Z
+  modified_at: 2026-12-06T13:33:00.185315378Z
+  session_id: 01a24b84c15f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b8f-9d56-7221-a884-2ab9ff1cf191
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03509ce4
+
+    from-review:TASK-3668
+    Reviewed sha: d52a26d98068c29a655c797107b1a477995849f2
+
+    A committed mode-120000 blob with a 4097-byte ASCII target aborts all report generation. The new endpoint loop at review_prepare.rs:554–562 propagates the cap error from :6117–6119 before output and coverage, including for --write and for mixed ranges. Pinned main 377410625f00673b0e6fb4da2f3ce006cd947fc0 reports such a link as uncovered and can continue reporting other files. Preserve the read cap and add a NOT REVIEWED row with the endpoint error so the rest of the report survives.
+  created_at: 2026-12-06T13:33:52.854698221Z
+  modified_at: 2026-12-06T13:33:52.854698221Z
+  session_id: 01a24b84c15f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b90-3a7a-7ea3-8100-0de013b61dd6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cba72748
+
+    from-review:TASK-3668
+    Reviewed sha: d52a26d98068c29a655c797107b1a477995849f2
+
+    The new inspected-link accounting and reporting traces point to BUG-2832, which is the lane-launch process-group spec. The affected traces include review_engine.rs:227, :1470 and :5716, review_prepare.rs:575, :1272, :5887, :9968 and :9999, and review_report.rs:1795. The previous round already deferred one occurrence of this attribution issue. Use TASK-3668 on the newly added implementation and fixtures so the trace graph attributes the behavior to the right requirement.
+  created_at: 2026-12-06T13:34:33.082113035Z
+  modified_at: 2026-12-06T13:34:33.082113035Z
+  session_id: 01a24b84c15f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
