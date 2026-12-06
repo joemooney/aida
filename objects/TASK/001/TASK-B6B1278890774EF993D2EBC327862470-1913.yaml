@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
 
   The process-tree timeout has a cleanup hole when the child exits before its separate-group descendant. bounded_process.rs reaps the leader with try_wait and only later finds an inherited pipe still open at :407-418. By then the reparented descendant is absent from collect_process_tree(pid) and killpg of the original group cannot reach it. The new timeout fixture keeps both leaders alive with wait and misses this branch. Preserve descendant identity across leader exit or use a lifetime-scoped mechanism, and test the case where a leader exits before its helper.
-status: Done
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T10:20:29.581989836Z
+modified_at: 2026-12-06T10:20:42.856774575Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -130,6 +130,15 @@ history:
   session_id: 01a24a80bbd3
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24ae0-30db-7e80-8d3d-afd59d3674f6
+  author: joe
+  timestamp: 2026-12-06T10:22:16.283876965Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 filed_at:
   code_sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
   branch: pr-4931
@@ -142,3 +151,4 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T09:15:34.994225401Z
   implemented_by: dirtlab
+  reopened_at_sha: b86ccafa2463c08423c69e8ce94a8ee131d628d8
