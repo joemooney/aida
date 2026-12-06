@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
 
   pr_train.rs:6085 starts the pull in its own process group using the runner with signal forwarding disabled. Ctrl-C goes to the foreground train; the journal SIGINT/SIGTERM handler calls `process::exit` without stopping the pull. The timeout supervisor exits with the train and the pull can keep mutating the primary checkout or store after cancellation. Ensure interrupt and shutdown handling stop and reap the pull and its ordinary descendants before the train exits.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-06T23:22:36.751121770Z
+modified_at: 2026-12-06T23:23:09.375017719Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
@@ -540,6 +540,13 @@ comments:
   modified_at: 2026-12-06T23:22:36.751118194Z
   session_id: 01a24da14b3b
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24dab-4797-7851-a820-cb4f59373fc2
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T23:23:20.343689743Z
+  modified_at: 2026-12-06T23:23:20.343689743Z
+  session_id: 01a24da14b3b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
@@ -758,6 +765,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24dab-4797-7851-a820-cb39254c16bd
+  author: aida-orchestrator
+  timestamp: 2026-12-06T23:23:20.343681575Z
+  session_id: 01a24da14b3b
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: dacea2566c8d805f646cc55d015fdb9ec3f1e3e7
@@ -767,3 +783,26 @@ filed_at:
   aida_build_sha: 7d375ce2d70
   vendor: claude
   session: 01a2293ad2d4
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 6. TASK-3717 is completing and fails AC1. Reviewed the full landed diff from protected main eded6402dcaed54830e8d0c9b4770a965653644a to tree 14d39118622c3c555769cc74b0ca9aefcc1a3cc1, with attribution from the merge base c3f6283106220014ce46c47e55e0b0f982057c36. The head is 29 commits behind main. Neither blocking finding depends on an overlapping base change. Previous reviewed head bc9cda41ce1755d5d67f00599e578cd883629b61: missing boot-ID evidence did not prevent direct-child cleanup; the non-waitable-member scenario could survive its deadline, although it checked group presence and avoided immediate false success. The prior unrelated-PGID signalling defect is addressed by checking the retained leader before signalling and holding its waitable identity through the final signal. Exact-head FAST gates and compilation passed. The merge-hold status was pending and FULL behavioral shards were skipped. No local build or test was run.
+
+    AC1 — Terminate the owned pull group on SIGINT/SIGTERM, give TERM a short grace, then KILL and reap before exit — unverified (findings 1 and 2).
+    AC2 — Interrupt a pull with a long-running descendant and assert immediately that its group is gone — verified by source inspection of the stubborn SIGINT case and its ESRCH and leader-reap assertions, plus the implementer’s reported passing train run. Focused test: cargo test -p aida-cli-lib train_interrupt_reaps_the_pull_and_stops_its_group.
+    Advisor F1 — Bounded whole-group disappearance after escalation — unverified (finding 2).
+    Advisor F2 — Require immediate ESRCH in the SIGINT descendant test and retain the graceful TERM assertion — verified by the stubborn/graceful cases and assertions at landed test lines 7475–7492 and 7513–7541.
+    Pre-signal orphan adoption — verified by subreaper setup before spawn and the integration fixture’s PPid assertion before SIGINT.
+    Keep the leader identity pinned through the last group signal, including when the poller first observes leader exit — verified by WNOWAIT and the PULL mutex through stop; the leader-exit fixture tests successful cleanup by the polling path. Ownership on cleanup refusal remains unverified (finding 1).
+    Drain ready adopted children without a delay after each reap — verified by the positive-waitpid continue at landed lines 241–244. Mutation-strength test coverage — unverified (finding 4).
+    Escalate despite a reap stream or wait error — verified by KILL before the bounded reap loop. The earlier last-reap ESRCH requirement is covered by the unverified F1 row.
+    Latest advisor identity ruling — Require a matching retained leader at the single signal site, and refuse, record and report a mismatch or unreadable capture — verified by the identity comparison and diagnostic at landed lines 207–225. The fixture models a former leader with the same numeric PID and observes real TERM delivery for a match; it does not force kernel PID reuse. Focused test: cargo test -p aida-cli-lib pr_train_journal_refuses_reused_pull_group.
+    Latest advisor targeted tests and FAST checks — verified by TASK-3717 comment 49’s launcher report of 356 passing train tests, including the reuse and interrupt fixtures, and exact-head hosted FAST gates and compilation. The launcher report is implementer evidence; hosted FAST compiled tests and skipped FULL behavioral shards.
+    Latest advisor one-site scope and 120-line budget — unverified as a delivery constraint. There is one killpg signal site. The final rework commit itself adds 128 lines and deletes 79 across four files. The verdict rests on the behavioral findings.
+
+    Deferred follow-ups cover normal-return asynchronous hooks, mutation strength in the reap fixture, and the lock and retention description of the diagnostic writer.
+  recovery_hint: address the review findings, move TASK-3717 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T23:23:09.375017719Z
