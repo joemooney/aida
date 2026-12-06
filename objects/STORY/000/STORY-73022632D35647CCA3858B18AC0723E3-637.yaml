@@ -21,8 +21,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T02:38:27.823325325Z
-modified_at: 2026-12-06T02:38:27.823325325Z
+modified_at: 2026-12-06T02:52:55.661407644Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a24893-9a36-7fa1-83ec-74b2efbddb96
+  created_at: 2026-12-06T02:52:55.661364969Z
+  created_by: dirtlab
+history:
+- id: 01a24944-e8d0-7fc2-8565-d05f27fa17a3
+  author: dirtlab
+  timestamp: 2026-12-06T02:53:02.544123913Z
+  changes: []
 filed_at:
   code_sha: 30c0cd18cfc04fd5b84345cc8e07d4ace06a667d
   branch: bug-2840-pull-rebase-guard
