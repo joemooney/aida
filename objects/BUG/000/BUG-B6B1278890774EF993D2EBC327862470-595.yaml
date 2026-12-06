@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T04:10:38.875588330Z
+modified_at: 2026-12-06T04:12:11.009773455Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c71f47c
@@ -126,6 +126,12 @@ comments:
   content: Implementer push 40deda2f8e54 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T04:10:38.875435480Z
   modified_at: 2026-12-06T04:10:38.875435480Z
+  session_id: 01a24969a117
+- id: 01a2498d-5d81-7bd0-bf3a-e8512b43c392
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2838-agent-new-common-cli` at head `40deda2f8e5410b64005ea6153f6ee8c999a470c`.'
+  created_at: 2026-12-06T04:12:11.009767074Z
+  modified_at: 2026-12-06T04:12:11.009767074Z
   session_id: 01a24969a117
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
