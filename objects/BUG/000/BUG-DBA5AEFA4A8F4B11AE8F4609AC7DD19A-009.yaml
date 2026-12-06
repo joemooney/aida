@@ -34,7 +34,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T20:57:16.890864908Z
+modified_at: 2026-12-06T21:15:54.378489186Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -53,6 +53,17 @@ comments:
     So the same message has now covered two opposite results: BUG-2849, where the folder was gone but the lease stayed, and this one, where everything was removed. Acceptance point 2 should cover both: report what is actually there after the timeout.
   created_at: 2026-12-06T20:57:16.890864908Z
   modified_at: 2026-12-06T20:57:16.890864908Z
+- id: 01a24d36-9c8a-7522-a173-e21295d2a63d
+  author: dirtlab
+  content: |
+    Third case, and this time the log survived (2026-12-06, dell1, TASK-HOME-2119, lease 01a24d07fbe5, PR #5273).
+    - 14:09:24 the lane handed off; AIDA's salvage copy was written at 14:10:15.
+    - The lane log says "`aida session end 01a24d07fbe5` did not finish in 45s; tree retained", and ~/end-finished.sh then logged "KEEP 01a24d07fbe5: no seat dir". So the folder was already gone when the script ran, which rules the script out as the cause here.
+    - Left behind: the lease, the pin and the cargo target. The same state as BUG-2849.
+    - The salvage copy is complete: its HEAD 7f9578b5794 is the published head of #5273, with nothing uncommitted or untracked.
+    This supports the 45 s interruption as the cause; it still hasn't been reproduced in a test. Evidence: dell1 ~/salvage/009-evidence-TASK-HOME-2119/ (lane log and lease files).
+  created_at: 2026-12-06T21:15:54.378489186Z
+  modified_at: 2026-12-06T21:15:54.378489186Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
