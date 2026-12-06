@@ -2967,6 +2967,52 @@ fn gc_runs_after_the_store_window() {
     }
 }
 
+// trace:BUG-2870 | ai:codex
+#[test]
+fn bug_2870_pull_releases_slot_and_killed_gc_backs_off() {
+    let fx = fixture();
+    let ready = fx.base.join("ready");
+    let hold = fx.base.join("hold");
+    let run = |program: &str, args: &[&str]| {
+        assert!(Command::new(program).args(args).status().unwrap().success());
+    };
+    run("mkfifo", &[ready.to_str().unwrap(), hold.to_str().unwrap()]);
+    let hook = format!(
+        "#!/bin/bash\n[ -n \"$T2870_FAKE_GC\" ] || exit 0\necho ready > '{}'\nread -t 45 <> '{}'\n",
+        ready.display(),
+        hold.display()
+    );
+    install(&fx.hooks.join("pre-auto-gc"), &hook);
+    let sync = || {
+        let mut cmd = fx.cmd(&fx.repo, &["db", "sync", "--pull"], false);
+        cmd.env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1");
+        cmd
+    };
+    let mut first = sync().env("T2870_FAKE_GC", "1").spawn().unwrap();
+    run("timeout", &["45", "head", "-n1", ready.to_str().unwrap()]);
+    let record = fx.repo.join(".git/aida-store-gc-attempt.json");
+    let started = std::fs::read(&record).unwrap();
+    std::fs::remove_file(&record).unwrap(); // Exercise the busy lock independently of cooldown.
+    let second = sync().output().unwrap();
+    assert!(second.status.success(), "{}", text(&second));
+    assert!(first.try_wait().unwrap().is_none(), "GC finished early");
+    assert!(!record.exists(), "repack lock was bypassed");
+    std::fs::write(&record, &started).unwrap();
+    first.kill().unwrap();
+    first.wait().unwrap();
+    let release = format!("echo > '{}'", hold.display());
+    run("timeout", &["45", "sh", "-c", &release]);
+    let lock = fx.home.join(".aida/store-repack.lock");
+    run("flock", &["-w", "45", lock.to_str().unwrap(), "true"]);
+    let third = sync().output().unwrap();
+    assert!(third.status.success(), "{}", text(&third));
+    assert_eq!(std::fs::read(&record).unwrap(), started);
+    let report = fx.run_ok(&["doctor", "check", "loose-objects", "--json"]);
+    let report: serde_json::Value = serde_json::from_slice(&report.stdout).unwrap();
+    let status = report["store_gc"].as_str().unwrap();
+    assert!(status.contains("unfinished") && status.contains("packs"));
+}
+
 // ── BUG-2009 / BUG-2003: hook mode and hooks-dir location ─────────────────
 
 /// BUG-2009: `aida init` writes its hooks 0755; a 0644 AIDA hook with

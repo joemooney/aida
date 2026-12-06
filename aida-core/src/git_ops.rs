@@ -5751,43 +5751,83 @@ const KEEP_WORKTREES: &str = "gc.worktreePruneExpire=never";
 // trace:TASK-1033 | ai:claude
 pub fn gc_auto(repo: &Path) -> bool {
     // Maintenance uses Git's own locks and must not occupy AIDA's writer
-    // window. Do not override gc.auto or gc.autoDetach: Git must honour all
-    // configured scopes, including a global gc.auto=0.
+    // window. An explicit GC observes Git's configured gc.auto.
     // trace:TASK-1981 | ai:codex
+    run_automatic_store_gc(repo, false).unwrap_or(false)
+}
+
+// trace:BUG-2870 | ai:codex
+fn run_automatic_store_gc(repo: &Path, configure: bool) -> Result<bool> {
+    let env = crate::exec_context::Environment::capture();
     if crate::db::any_store_write_lock_held()
-        || resolve_store_gc_auto(std::env::var("AIDA_STORE_GC_AUTO").ok().as_deref()).is_none()
+        || resolve_store_gc_auto(env.var("AIDA_STORE_GC_AUTO").ok()).is_none()
     {
-        return false;
+        return Ok(false);
     }
     #[cfg(feature = "native")]
-    let Ok(Some(lock)) = try_store_repack_lock() else {
-        return false;
-    };
+    let lock = try_store_repack_lock()?.context("store repack lock is busy")?;
     #[cfg(feature = "native")]
     let guard = Some(&lock);
     #[cfg(not(feature = "native"))]
     let guard = None;
-    store_gc(repo, "--auto", guard)
-        .map(|out| out.success)
-        .unwrap_or(false)
+    let dir = crate::store_hooks::git_common_dir(repo).context("missing common Git directory")?;
+    let path = dir.join(STORE_GC_ATTEMPT);
+    if configure {
+        apply_store_gc_auto_from_env(repo);
+    }
+    let now = chrono::Utc::now();
+    if read_store_gc_attempt(&path).is_some_and(|attempt| {
+        attempt.at <= now && now - attempt.at < chrono::TimeDelta::minutes(30)
+    }) {
+        return Ok(false);
+    }
+    let mut attempt = StoreGcAttempt {
+        counts: count_objects(repo),
+        at: chrono::Utc::now(),
+        result: "unfinished".into(),
+    };
+    crate::fs_atomic::write_atomic(&path, serde_json::to_vec(&attempt)?)?;
+    std::fs::File::open(&path)?.sync_all()?;
+    std::fs::File::open(dir)?.sync_all()?;
+    let success = store_gc(repo, "--auto", guard).is_ok_and(|out| out.success);
+    attempt.result = if success { "succeeded" } else { "failed" }.into();
+    attempt.at = chrono::Utc::now();
+    crate::fs_atomic::write_atomic(&path, serde_json::to_vec(&attempt)?)?;
+    Ok(success)
 }
 
 /// Apply the store's automatic GC settings and run bounded, best-effort GC
 /// after sync releases the writer lock.
 // trace:BUG-2686 | ai:codex
 pub fn opportunistic_store_gc(repo: &Path) {
-    if crate::db::any_store_write_lock_held() {
-        return;
+    let _ = run_automatic_store_gc(repo, true);
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct StoreGcAttempt {
+    pub at: chrono::DateTime<chrono::Utc>,
+    pub result: String,
+    pub counts: Option<StoreObjectCounts>,
+}
+
+const STORE_GC_ATTEMPT: &str = "aida-store-gc-attempt.json";
+fn read_store_gc_attempt(path: &Path) -> Option<StoreGcAttempt> {
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if !meta.is_file() || meta.len() > 1024 {
+        return None;
     }
-    apply_store_gc_auto_from_env(repo);
-    let _ = gc_auto(repo);
+    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+}
+
+pub fn last_store_gc_attempt(repo: &Path) -> Option<StoreGcAttempt> {
+    read_store_gc_attempt(&crate::store_hooks::git_common_dir(repo)?.join(STORE_GC_ATTEMPT))
 }
 
 /// Loose + packed object counts for a repo, parsed from `git count-objects -v`.
 /// Works regardless of worktree layout (the linked store worktree shares the
 /// common object dir).
 // trace:STORY-733 | ai:claude
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct StoreObjectCounts {
     /// Loose (unpacked) objects — the `count:` field.
     pub loose: usize,
@@ -5877,6 +5917,9 @@ fn store_gc(repo: &Path, mode: &str, _auto_lock: Option<&std::fs::File>) -> Resu
     let threads = repo_pack_limit(repo, "pack.threads", u64::from(threads))?;
     #[allow(unused_mut)]
     let mut command = host_git_command(repo);
+    if mode == "--auto" {
+        command.args(["-c", "gc.autoDetach=false"]);
+    }
     #[cfg(target_os = "linux")]
     crate::launch_policy::configure_store_gc_child(&mut command, _auto_lock);
     run_git_result(
