@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T12:52:32.418129549Z
-modified_at: 2026-12-06T21:13:22.921440412Z
+modified_at: 2026-12-06T21:14:01.908671263Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5ca1fec1
@@ -101,6 +101,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes. Repository selection can misdirect a deferred finding write, and the destination resolver fails both acceptance criteria in the cases below.. No triage reason was given.'
   created_at: 2026-12-06T21:13:22.921435593Z
   modified_at: 2026-12-06T21:13:22.921435593Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d34-e3b4-7d01-b135-bd0eeb87d059
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2829):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 87115683c8a7
+    Recorded: 2026-12-05T15:49:43.636293542+00:00
+    Findings:
+    1. Pin the repository for deferred finding routing at findings_gate.rs:2108. The draft recorder validates the head using an origin-pinned change lookup (review_commands.rs:2850 and merge_hold.rs:905). The new lookup uses forge_for_kind, whose GitHub metadata lookup defaults to ambient gh repository selection (forge.rs:2350 and 3378). With an alternate repository selected in gh and its same-number PR pointing at the same commit, the SHA check passes for that other repository's title. Its Refs can then select the destination of a canonical comment or linked task in the protected project's store. The pinned base c3f628310622 refused a PR-keyed delivery without a canonical parent and performed no such write. Reuse repository-pinned metadata for routing, and cover same SHA/same number across distinct repositories.
+    2. AC1 says 'a reviewer approval with p3 deferred findings on a Refs-only PR is recorded at the head, and the findings are linked to the referenced spec.' At findings_gate.rs:2120–2124, a PR with a plain title and a single real commit-subject Refs trailer can lose its unique target if its commit body quotes the log separator. git_log_messages splits unescaped --END-- anywhere (review_git_evidence.rs:574), so a quoted body example of a completion subject for that same spec gets parsed as a separate commit. review_coverage_from_commits then removes the actual slice ref because the spurious completion wins. The approval goes to the unlinked sweep despite the canonical spec being resolvable. Read actual commit subjects with unambiguous framing for routing. Pinned base c3f628310622 refused this delivery at the PR pseudo-ID; the unchanged log framing became a destination input in this diff.
+    3. AC2 says 'if the follow-up link truly cannot be resolved, the verdict is still recorded and the unlinked findings are reported.' At findings_gate.rs:2116–2124, a Refs-only PR with a title referencing one canonical spec and a commit subject referencing another yields both slice targets in the worksheet (review_prompt.rs:156–184). The early return sees only the title target, so the PR writes a comment there and gives no unlinked report despite the ambiguous source. Consider the title and commit evidence together before requiring a unique canonical destination, and retain a regression with two distinct targets. Pinned base c3f628310622 refused at the PR pseudo-ID and never wrote to either spec.
+    4. Deferred follow-up: keep finding delivery consistent across lookup changes at findings_gate.rs:2235–2262 and 2289–2299. In comment mode a first attempt can write the linked comment and then fail to finalize the review event. If the next attempt's metadata lookup fails, there is no parent and its comment hash is invisible; the retry writes a duplicate unlinked sweep entry. In the reverse order, the sweep hash suppresses linked delivery even after the target resolves. Use a durable review/finding delivery key shared by both destinations and cover a retry with changed lookup results. Pinned base c3f628310622 had no Refs approval destination switching, and the new regression repeats delivery only with unchanged lookup evidence.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T21:14:01.524710599Z
+  modified_at: 2026-12-06T21:14:01.524710599Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
