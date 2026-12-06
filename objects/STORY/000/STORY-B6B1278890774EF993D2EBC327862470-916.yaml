@@ -1,0 +1,35 @@
+id: 01a24c78-3ea6-7060-8dbe-5a8a5dea1ec0
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-916
+title: 'Review Workbench: Keyboard-first triage navigation and shortcut cheat-sheet'
+description: |-
+  ## Problem
+  Reviewing a 10–20 finding PR in the Workbench currently requires frequent mouse movement between the rail, diff controls, and triage buttons, and existing single-key shortcuts are not discoverable in one place.
+
+  ## Goal
+  Deliver a fast, consistent keyboard-first review flow with a discoverable `?` shortcut overlay.
+
+  ## Acceptance Criteria
+  - AC1: Pressing `?` (when not typing in an input/textarea) toggles a clean keyboard shortcut cheat-sheet modal covering navigation (`j`/`k` next/prev finding, `[`/`]` next/prev file, `g h` Home Base, `g r` Review), diff view (`v` split/unified), and triage (`a` apply, `w` waive, `d` dismiss, `u` undo, `x` explain, `/` search).
+  - AC2: All shortcuts reliably ignore keystrokes while focus is inside `<input>`, `<textarea>`, `<select>`, or `contenteditable` elements, and `Esc` cleanly closes open modals/drawers.
+  - AC3: Focused finding and active keyboard selection remain visually clear and scroll smoothly into view in the left rail.
+
+  ## Subsystem & Sequencing
+  - Subsystem tag: `area:review-workbench`.
+  - Recommended inside `aida-review` after `STORY-3530` S13.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:47:58.502080495Z
+modified_at: 2026-12-06T17:47:58.502080495Z
+req_type: Story
+tags:
+- area:review-workbench
+- review-adoption
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: antigravity
