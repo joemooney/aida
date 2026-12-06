@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
 
   The process-tree timeout has a cleanup hole when the child exits before its separate-group descendant. bounded_process.rs reaps the leader with try_wait and only later finds an inherited pipe still open at :407-418. By then the reparented descendant is absent from collect_process_tree(pid) and killpg of the original group cannot reach it. The new timeout fixture keeps both leaders alive with wait and misses this branch. Preserve descendant identity across leader exit or use a lifetime-scoped mechanism, and test the case where a leader exits before its helper.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T10:41:26.434482468Z
+modified_at: 2026-12-06T11:18:15.054563947Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -106,6 +106,21 @@ comments:
   modified_at: 2026-12-06T10:23:51.992048562Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b13-2b03-71a0-9dab-f16cdb3d39a2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3f95ab193b (round 2 on PR #5242; 216+84 = 300 changed lines, one file, inside the pre-authorized 300)
+
+    Acceptance evidence [behavioral-test], one test per blocking finding, all fixtures in a TempDir: F1 task_4042_external_descriptor_recipient_survives; F2 task_4042_refuses_a_procfs_of_another_pid_namespace; F3 task_4042_signals_only_through_a_live_pin; F4 task_4042_holder_whose_main_thread_exited_is_killed; F5 task_4042_holder_with_a_non_utf8_name_is_killed; F6 task_4042_holder_with_hidden_descriptors_is_killed. Lane job at HEAD: bounded_process filter, 8 passed 0 failed rc=0. cargo fmt --check rc=0. make check-ci-fast rc=0. Finding 7 deferred, untouched.
+
+    Probe findings and fixes: the test liveness helper read stat as UTF-8 and counted a zombie main thread as stopped, which would have made the F4 and F5 tests pass vacuously; it now reads bytes and counts threads. A child read from the children file is pinned first and kept only if its ppid is the tracked parent, so a reused number is not tracked. No numeric-pid signal path remains in the scan. Refusal paths: foreign procfs, missing pin, reaped pin, direct child of this process, holder older than the leader.
+
+    Residual risks: F6 is closed by polling children while the leader lives, so a helper forked and orphaned between two polls that also hides its descriptors is still missed; closing that needs PR_SET_CHILD_SUBREAPER, a process-wide change I did not make without signoff. F1 ownership is necessary, not sufficient: a process started after the leader by one of this process's ancestors and then handed the descriptor still qualifies. A tracked descendant with unreadable descriptors is killed even if it closed the pipes. Tracking caps at 64 processes, one pidfd each. F2 is tested on the predicate, not with a foreign procfs; F3's unavailable handle is a reaped pid, not EMFILE. The F4 test needs python3. New tests were not run against round-1 code.
+  created_at: 2026-12-06T11:17:57.123871975Z
+  modified_at: 2026-12-06T11:17:57.123871975Z
+  session_id: 01a24af15e48
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
@@ -166,6 +181,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24b13-71c8-78f2-a597-c3c813d3ae1a
+  author: dirtlab
+  timestamp: 2026-12-06T11:18:15.240446980Z
+  session_id: 01a24af15e48
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
   branch: pr-4931
