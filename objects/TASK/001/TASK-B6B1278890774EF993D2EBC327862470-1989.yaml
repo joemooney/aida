@@ -9,12 +9,12 @@ description: |
   - AC1: ONE shared previous-head resolver is used by EVERY reviewer launch path, including a direct `aida queue work PR-N --role reviewer` outside an orchestrated watcher. It reports the real round number (round 3 after recorded verdicts on H1 and H2, not round 1) and passes the prior head.
   - AC2: candidate verdicts are ordered by the ledger record timestamp (not file order or the body's recorded_at), so an older verdict appended later never beats a newer one.
   - Tests: a direct launch on H3 after H1 and H2 reports round 3 with prior head H2; an older verdict appended later loses. Budget ~250 lines.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T19:27:06.492027027Z
-modified_at: 2026-12-05T22:15:52.900907375Z
+modified_at: 2026-12-06T00:44:43.875440395Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:32f53a1f
@@ -134,6 +134,20 @@ history:
   timestamp: 2026-12-05T20:27:13.219599173Z
   session_id: 01a247b8da80
   changes: []
+- id: 01a248cf-6f74-7c43-b062-0c3d4d2faaf3
+  author: aida-auto-bump
+  timestamp: 2026-12-06T00:44:43.764369761Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a248cf-6fe3-7243-ae41-978289da2819
+  timestamp: 2026-12-06T00:44:43.875435346Z
+  agent: aida
+  commit_sha: 091fca17faaa59ac96f5bd0be980d4f3d53d2393
+  summary: 'Advisor approval of promotion p91 (#5207) at d1aa029611f42e6787f86f22be4087287b070d55: base main 002b885e5bd plus 1 cherry-pick. All 3 files are byte-identical to #5194''s approved head 2cbd6c0244f. No gate/.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 4b3dcc1de525f612a5df238096f2dfae0f02c4ca
@@ -144,3 +158,7 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T00:44:43.764361757Z
+  completion_sha: 091fca17faaa59ac96f5bd0be980d4f3d53d2393
