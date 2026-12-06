@@ -707,6 +707,7 @@ shared_failure_min_prs = 3
 step_headroom_ratio = 0.8
 # Shared-failure and successful-duration lookback.
 window_minutes = 1440
+# Escalate a sustained guard outage to the operator. trace:BUG-2836 | ai:codex
 consecutive_timeouts = 3
 
 [[schedule.jobs]]

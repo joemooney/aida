@@ -903,6 +903,16 @@ pub trait Forge {
         Ok(None)
     }
 
+    // trace:BUG-2836 | ai:codex
+    /// Reuse the guard's check snapshot for step evidence.
+    fn landing_steps_with_checks(
+        &self,
+        change: &ChangeRef,
+        _rows: &[crate::ci_gate::CheckRow],
+    ) -> Result<Option<crate::landing_health::StepEvidence>> {
+        self.landing_steps(change)
+    }
+
     // trace:STORY-2849 | ai:codex
     fn landing_tip(&self, _branch: &str) -> Result<(String, chrono::DateTime<chrono::Utc>)> {
         anyhow::bail!("base tip health observation unavailable")
@@ -2235,7 +2245,7 @@ pub struct GitHubForge {
     project_root: PathBuf,
 }
 
-// trace:BUG-2832 | ai:codex
+// trace:BUG-2836 | ai:codex
 #[derive(Default)]
 struct LandingReadCache {
     cli: std::sync::OnceLock<Option<PathBuf>>,
@@ -2926,7 +2936,14 @@ impl Forge for GitHubForge {
         &self,
         change: &ChangeRef,
     ) -> Result<Option<crate::landing_health::StepEvidence>> {
-        let rows = self.check_rows(change)?;
+        self.landing_steps_with_checks(change, &self.check_rows(change)?)
+    }
+
+    fn landing_steps_with_checks(
+        &self,
+        change: &ChangeRef,
+        rows: &[crate::ci_gate::CheckRow],
+    ) -> Result<Option<crate::landing_health::StepEvidence>> {
         let mut evidence = crate::landing_health::StepEvidence::default();
         // trace:STORY-2849 | ai:codex — coverage and logs enrich raw step evidence.
         let required = match self.landing_required_checks(change) {
@@ -2961,21 +2978,23 @@ impl Forge for GitHubForge {
         );
         let mut seen = std::collections::BTreeSet::new();
         for row in rows {
-            let Some(run) = row.run_id else { continue };
-            if is_replaced_run(&evidence.replaced_runs, Some(&run))
+            let Some(run) = row.run_id.as_deref() else {
+                continue;
+            };
+            if is_replaced_run(&evidence.replaced_runs, Some(run))
                 || !run.bytes().all(|b| b.is_ascii_digit())
-                || !seen.insert(run.clone())
+                || !seen.insert(run)
             {
                 continue;
             }
-            let pages = match self.landing_run_jobs(&run) {
+            let pages = match self.landing_run_jobs(run) {
                 Ok(pages) => pages,
                 Err(error) => {
                     evidence.unknown.push(format!("run {run} jobs: {error:#}"));
                     continue;
                 }
             };
-            let path = match self.landing_run_path(&run) {
+            let path = match self.landing_run_path(run) {
                 Ok(path) => path,
                 Err(error) => {
                     evidence
@@ -3957,7 +3976,14 @@ impl Forge for GitLabForge {
         &self,
         change: &ChangeRef,
     ) -> Result<Option<crate::landing_health::StepEvidence>> {
-        let rows = self.check_rows(change)?;
+        self.landing_steps_with_checks(change, &self.check_rows(change)?)
+    }
+
+    fn landing_steps_with_checks(
+        &self,
+        _change: &ChangeRef,
+        rows: &[crate::ci_gate::CheckRow],
+    ) -> Result<Option<crate::landing_health::StepEvidence>> {
         let runs: std::collections::BTreeSet<_> = rows
             .iter()
             .filter_map(|row| row.run_id.as_deref())
@@ -6529,7 +6555,8 @@ fn probe_github_default_branch(project_root: &Path) -> Option<String> {
         "-q",
         ".defaultBranchRef.name",
     ]);
-    let out = crate::command_output_with_timeout(cmd, crate::FORGE_CLI_CALL_TIMEOUT)?;
+    let timeout = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT).ok()?;
+    let out = crate::command_output_with_timeout(cmd, timeout)?;
     if !out.status.success() {
         return None;
     }
@@ -6727,7 +6754,8 @@ fn probe_origin_head_symref(project_root: &Path) -> Option<String> {
         .env("GIT_SSH_COMMAND", batch_mode_ssh_command(project_root))
         .args(["ls-remote", "--symref", "origin", "HEAD"]);
     aida_core::git_ops::configure_remote_credentials(&mut cmd, project_root, "origin"); // trace:BUG-2181 | ai:claude
-    let out = crate::command_output_with_timeout(cmd, crate::FORGE_CLI_CALL_TIMEOUT)?;
+    let timeout = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT).ok()?;
+    let out = crate::command_output_with_timeout(cmd, timeout)?;
     if !out.status.success() {
         return None;
     }
