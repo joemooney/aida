@@ -7210,3 +7210,129 @@ fn bug_2784_publication_merge_unions_json_list_additions() {
         "{merged}"
     );
 }
+
+/// Where bwrap runs: the host's commit of a lane's pending work is the head
+/// the fast gate binds to, read without the clone's ref accounting. A host
+/// commit of the same tree after the pass publishes; a changed tree refuses.
+// trace:BUG-2803 | ai:claude
+#[test]
+fn bug_2803_host_committed_seat_binds_the_gate_and_a_later_change_refuses() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat_with_pending(&fx, "bind", "c0ffee280301", "bind-gated");
+    let pending = crate::seat_clone::binding_probe(&fx.main, &clone).unwrap();
+    assert_eq!(pending.dirty.len(), 1, "{:?}", pending.dirty);
+    git_ok(&clone, &["add", "-A"]);
+    git_ok(&clone, &["commit", "-qm", "fix: pending work (BUG-1)"]);
+    let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
+    let committed = crate::seat_clone::binding_probe(&fx.main, &clone).unwrap();
+    assert_eq!(committed.head.as_deref(), Some(tip.as_str()));
+    assert_eq!(committed.branch.as_deref(), Some("bind-gated"));
+    assert!(committed.dirty.is_empty(), "{:?}", committed.dirty);
+
+    let _reservation = crate::lane_fast_gate::reserve(&fx.main, "bind-gated").unwrap();
+    crate::lane_fast_gate::native_rounds(
+        &fx.main,
+        "bind-gated",
+        || Ok(Some((tip.clone(), "pass".into(), String::new()))),
+        |_| panic!("green gate must not repair"),
+    )
+    .unwrap();
+    crate::lane_fast_gate::publication_ready(&fx.main, &clone, "bind-gated").unwrap();
+
+    // The host re-commits the gated tree: a new SHA, the same content. The
+    // verdict follows it and the automatic import publishes that commit.
+    git_ok(
+        &clone,
+        &["commit", "-q", "--amend", "-m", "fix: host commit (BUG-1)"],
+    );
+    let host = git_ok(&clone, &["rev-parse", "HEAD"]);
+    assert_ne!(host, tip);
+    crate::lane_fast_gate::publication_ready(&fx.main, &clone, "bind-gated").unwrap();
+    let forge = crate::forge::fake::RecordingForge {
+        opens_as: Some(78),
+        ..crate::forge::fake::RecordingForge::new()
+    };
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| Box::new(forge.clone()) as Box<dyn crate::forge::Forge>,
+        after_open: &|_, _| {},
+    };
+    let ship = || {
+        let opts = opts(&clone, false, false);
+        crate::ship_from_seat::run_from_with_reconciliation(&fx.main, opts, &deps, false, true)
+    };
+    ship().unwrap();
+    let published = || git_ok(&fx.origin, &["rev-parse", "refs/heads/bind-gated"]);
+    assert_eq!(published(), host);
+    assert_eq!(
+        crate::lane_fast_gate::marker(&fx.main, "bind-gated"),
+        "pass"
+    );
+
+    std::fs::write(clone.join("after-gate.txt"), "ungated\n").unwrap();
+    let dirty = crate::lane_fast_gate::publication_ready(&fx.main, &clone, "bind-gated");
+    assert!(format!("{:#}", dirty.unwrap_err()).contains("uncommitted path(s) remain"));
+    git_ok(&clone, &["add", "-A"]);
+    git_ok(&clone, &["commit", "-qm", "a change the gate never saw"]);
+    let stale = crate::lane_fast_gate::publication_ready(&fx.main, &clone, "bind-gated");
+    let stale = stale.unwrap_err();
+    assert!(stale.is::<crate::lane_fast_gate::PublishPending>());
+    let stale = format!("{stale:#}");
+    assert!(stale.contains("pending or stale"), "{stale}");
+    assert!(stale.contains("`aida ship --from-seat "), "{stale}");
+    assert!(ship().is_err(), "an ungated tree must not publish");
+    assert_eq!(published(), host);
+
+    // Both faults at once: unreadable ref accounting and an ungated leased
+    // head. The exit keeps the typed refusal and its host command.
+    let timeout = crate::seat_clone::Probe::Unknown("unpushed commit count: timed out".into());
+    let exit = crate::ship_from_seat::publish_queue_exit_with(
+        &fx.main,
+        "BUG-1",
+        || crate::ship_from_seat::PostExitCommit::Clean,
+        || crate::ship_from_seat::exit_probe(&fx.main, &clone, timeout),
+        || crate::lane_fast_gate::publication_ready(&fx.main, &clone, "bind-gated"),
+        || panic!("retained work is not a no-change exit"),
+    );
+    let exit = exit.unwrap_err();
+    assert!(exit.is::<crate::lane_fast_gate::PublishPending>());
+    assert!(format!("{exit:#}").contains("`aida ship --from-seat "));
+}
+
+/// A seat-written replace ref makes the gated commit read as the ungated
+/// head. Tree identity uses the real commit objects, so publication refuses.
+// trace:BUG-2803 | ai:claude
+#[test]
+fn bug_2803_tree_identity_ignores_seat_replace_refs() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat_with_pending(&fx, "replaced", "c0ffee280303", "replaced");
+    let commit = |subject: &str| {
+        git_ok(&clone, &["add", "-A"]);
+        git_ok(&clone, &["commit", "-qm", subject]);
+        git_ok(&clone, &["rev-parse", "HEAD"])
+    };
+    let gated = commit("fix: gated work (BUG-1)");
+    let _reservation = crate::lane_fast_gate::reserve(&fx.main, "replaced").unwrap();
+    let pass = || Ok(Some((gated.clone(), "pass".into(), String::new())));
+    crate::lane_fast_gate::native_rounds(&fx.main, "replaced", pass, |_| panic!()).unwrap();
+    std::fs::write(clone.join("after-gate.txt"), "ungated\n").unwrap();
+    let head = commit("a change the gate never saw");
+    git_ok(&clone, &["replace", &gated, &head]);
+    let tree = |id: &str| git_ok(&clone, &["rev-parse", &format!("{id}^{{tree}}")]);
+    assert_eq!(tree(&gated), tree(&head), "the replace ref must bite");
+    assert!(crate::seat_clone::same_tree(&fx.main, &clone, &head, &head));
+    assert!(!crate::seat_clone::same_tree(
+        &fx.main, &clone, &gated, &head
+    ));
+    let refused = crate::lane_fast_gate::publication_ready(&fx.main, &clone, "replaced");
+    assert!(refused
+        .unwrap_err()
+        .is::<crate::lane_fast_gate::PublishPending>());
+}

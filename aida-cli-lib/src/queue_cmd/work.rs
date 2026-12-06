@@ -803,11 +803,15 @@ pub(crate) fn run_queue_resume_to_exit(
             status.success(),
             record_no_change,
         );
+        // Publish-pending keeps its type for the lane end. trace:BUG-2803 | ai:claude
+        let failure = |e: anyhow::Error| match e.is::<crate::lane_fast_gate::PublishPending>() {
+            true => e,
+            false => ResumePublicationFailure(e).into(),
+        };
         if let Some(branch) = branch.as_deref() {
-            crate::lane_fast_gate::publication_result(&main, branch, result)
-                .map_err(ResumePublicationFailure)?;
+            crate::lane_fast_gate::publication_result(&main, branch, result).map_err(failure)?;
         } else {
-            result.map_err(ResumePublicationFailure)?;
+            result.map_err(failure)?;
         }
     }
     Ok(status)

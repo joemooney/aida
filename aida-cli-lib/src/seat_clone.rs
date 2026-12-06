@@ -2137,46 +2137,78 @@ fn ship_cleanup_deadline(
     ship_cleanup_cap(deadline)
 }
 
-// One deadline covers all four sandbox calls and the host git that checks the
-// clone's ref tips against main, rather than a fresh budget per call.
-// trace:TASK-2053 | ai:codex
-// trace:BUG-2224 | ai:claude
-// trace:BUG-2454 | ai:codex
-pub(crate) fn probe_until(
+/// A seat clone's HEAD, branch and uncommitted paths, and nothing else:
+/// what binding a fast-gate verdict to the seat head needs. The ref-tip and
+/// unpushed-commit accounting of [`probe`] walks every ref the clone
+/// inherited and answers a different question (may the clone be removed?);
+/// its timeouts must not refuse publication of a clean committed seat.
+/// `Err` is the reason the state could not be read.
+// trace:BUG-2803 | ai:claude
+pub(crate) fn binding_probe(main: &Path, clone: &Path) -> std::result::Result<ProbeFacts, String> {
+    #[cfg(test)]
+    if let Some(why) = TEST_BINDING_FAULT.with(|fault| fault.borrow().clone()) {
+        return Err(why);
+    }
+    worktree_facts(main, clone, None).map_err(|refusal| match refusal {
+        Probe::Unknown(why) | Probe::HasSubmodules(why) => why,
+        Probe::Known(_) => "the seat state is unreadable".into(),
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_BINDING_FAULT: std::cell::RefCell<Option<String>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Whether commits `a` and `b` in the seat clone record one tree: the
+/// content a gate verdict on `a` covers. Unreadable or unknown is `false`.
+// trace:BUG-2803 | ai:claude
+pub(crate) fn same_tree(main: &Path, clone: &Path, a: &str, b: &str) -> bool {
+    let hex = |id: &str| !id.is_empty() && id.bytes().all(|b| b.is_ascii_hexdigit());
+    if !hex(a) || !hex(b) {
+        return false;
+    }
+    let (a, b) = (format!("{a}^{{tree}}"), format!("{b}^{{tree}}"));
+    // A seat-written replace ref must not stand in for either commit.
+    let no_replace: &std::ffi::OsStr = "--no-replace-objects".as_ref();
+    let args = [no_replace, "rev-parse".as_ref(), a.as_ref(), b.as_ref()];
+    run_sandboxed_until(clone, main, "git", &args, PROBE_OUTPUT_CAP, None).is_ok_and(|out| {
+        let out = String::from_utf8_lossy(&out);
+        let trees: Vec<&str> = out.split_whitespace().collect();
+        trees.len() == 2 && trees[0] == trees[1]
+    })
+}
+
+/// The working-tree half of [`probe_until`]: the submodule refusal, then
+/// HEAD, branch and uncommitted paths from one `git status`. `Err` carries
+/// the refusal ([`Probe::Unknown`] or [`Probe::HasSubmodules`]).
+// trace:BUG-2803 | ai:claude
+fn worktree_facts(
     main: &Path,
     clone: &Path,
-    shipped: &[String],
     deadline: Option<std::time::Instant>,
-) -> Probe {
-    // trace:BUG-2384 | ai:claude
-    let deadline = ship_cleanup_deadline(deadline, clone);
-    let probe_run = |clone: &Path, main: &Path, args: &[&std::ffi::OsStr], program: &str| {
-        run_sandboxed_until(clone, main, program, args, PROBE_OUTPUT_CAP, deadline)
-            .map(|out| String::from_utf8_lossy(&out).into_owned())
-            .map_err(|failure| failure.to_string())
-    };
+) -> std::result::Result<ProbeFacts, Probe> {
     if !aida_core::seat_clone_detect::has_real_git_dir(clone) {
-        return Probe::Unknown(format!(
+        return Err(Probe::Unknown(format!(
             "{} has no .git directory of its own",
             clone.display()
-        ));
+        )));
     }
-    match probe_run(
-        clone,
-        main,
-        &["-c".as_ref(), SUBMODULE_EVIDENCE_SCRIPT.as_ref()],
-        "sh",
-    ) {
+    let args: [&std::ffi::OsStr; 2] = ["-c".as_ref(), SUBMODULE_EVIDENCE_SCRIPT.as_ref()];
+    match run_sandboxed_until(clone, main, "sh", &args, PROBE_OUTPUT_CAP, deadline)
+        .map(|out| String::from_utf8_lossy(&out).into_owned())
+    {
         Ok(found) if found.trim().is_empty() => {}
         Ok(found) => {
-            return Probe::HasSubmodules(format!(
+            return Err(Probe::HasSubmodules(format!(
                 "the clone has submodules ({}); automatic salvage does not cover them, so it is \
                  kept: inspect {} and remove it by hand",
                 found.trim(),
                 clone.display()
-            ))
+            )))
         }
-        Err(why) => return Probe::Unknown(format!("submodule evidence: {why}")),
+        Err(why) => return Err(Probe::Unknown(format!("submodule evidence: {why}"))),
     }
     // `--ignore-submodules=none`: a seat's `.gitmodules` `ignore = dirty`
     // must not hide anything, should a submodule appear after the check.
@@ -2206,7 +2238,7 @@ pub(crate) fn probe_until(
         deadline,
     ) {
         Ok(out) => out,
-        Err(why) => return Probe::Unknown(format!("working tree status: {why}")),
+        Err(why) => return Err(Probe::Unknown(format!("working tree status: {why}"))),
     };
     // The sandbox's empty `.gitmodules` placeholder holds no work, so it
     // does not make a clean clone read as dirty.
@@ -2220,7 +2252,31 @@ pub(crate) fn probe_until(
             || is_runtime_noise_entry(clone, line)
             || is_mirrored_handshake_entry(main, clone, line)
     });
-    let mut facts = parse_status_v2(&lines.join("\n"));
+    Ok(parse_status_v2(&lines.join("\n")))
+}
+
+// One deadline covers all four sandbox calls and the host git that checks the
+// clone's ref tips against main, rather than a fresh budget per call.
+// trace:TASK-2053 | ai:codex
+// trace:BUG-2224 | ai:claude
+// trace:BUG-2454 | ai:codex
+pub(crate) fn probe_until(
+    main: &Path,
+    clone: &Path,
+    shipped: &[String],
+    deadline: Option<std::time::Instant>,
+) -> Probe {
+    // trace:BUG-2384 | ai:claude
+    let deadline = ship_cleanup_deadline(deadline, clone);
+    let probe_run = |clone: &Path, main: &Path, args: &[&std::ffi::OsStr], program: &str| {
+        run_sandboxed_until(clone, main, program, args, PROBE_OUTPUT_CAP, deadline)
+            .map(|out| String::from_utf8_lossy(&out).into_owned())
+            .map_err(|failure| failure.to_string())
+    };
+    let mut facts = match worktree_facts(main, clone, deadline) {
+        Ok(facts) => facts,
+        Err(refusal) => return refusal,
+    };
     let base = pinned_base_until(main, clone, deadline).unwrap_or_default();
     // BUG-2224: a seat clone inherits refs (tags, `wip/*` branches) whose
     // commits the main checkout already holds; removing the clone loses none

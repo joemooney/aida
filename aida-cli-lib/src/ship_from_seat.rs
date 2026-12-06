@@ -796,7 +796,7 @@ pub(crate) fn publish_queue_exit_recorded(
             &main,
             spec,
             || post_exit_commit_reported(&main, tree, spec, lane, clean_exit),
-            || crate::seat_clone::probe(&main, tree),
+            || exit_probe(&main, tree, crate::seat_clone::probe(&main, tree)),
             publish,
             || {
                 if skip_unchanged_notice(clean_exit, no_change)? {
@@ -923,6 +923,48 @@ fn bug_2488_failed_unchanged_exit_retains_advisor_notice() {
     assert!(!skip_unchanged_notice(false, || panic!("failed exit must notify")).unwrap());
     assert!(skip_unchanged_notice(true, || Ok(true)).unwrap());
     assert!(!skip_unchanged_notice(true, || Ok(false)).unwrap());
+}
+
+/// The exit probe for automatic publication. When the clone's ref accounting
+/// cannot be read, a clean seat whose leased-branch head holds the ready
+/// fast-gate verdict (`gated`: its facts and the published PR head) still
+/// answers: that head is unpushed unless the PR already names it. Cleanup
+/// keeps the full probe, so off-branch work still retains the seat.
+// trace:BUG-2803 | ai:claude
+pub(crate) fn exit_probe(
+    main: &Path,
+    tree: &Path,
+    full: crate::seat_clone::Probe,
+) -> crate::seat_clone::Probe {
+    gated_head_probe(full, || {
+        let branch = lease_branch(&recorded_seat(main, tree).ok()?).ok()?.0;
+        let facts = crate::seat_clone::binding_probe(main, tree).ok()?;
+        (facts.branch.as_deref() == Some(branch.as_str())).then_some(())?;
+        let pr = match crate::lane_fast_gate::publication_ready(main, tree, &branch) {
+            Ok(()) => crate::standalone_implementer::lookup_pr(main, &branch),
+            // A typed refusal is unpublished work: `publish` exits with it.
+            Err(e) if e.is::<crate::lane_fast_gate::PublishPending>() => None,
+            Err(_) => return None,
+        };
+        Some((facts, pr.and_then(|(_, head)| head)))
+    })
+}
+
+fn gated_head_probe(
+    full: crate::seat_clone::Probe,
+    gated: impl FnOnce() -> Option<(crate::seat_clone::ProbeFacts, Option<String>)>,
+) -> crate::seat_clone::Probe {
+    use crate::seat_clone::Probe;
+    let Probe::Unknown(why) = full else {
+        return full;
+    };
+    match gated() {
+        Some((mut facts, published)) if facts.dirty.is_empty() && facts.head.is_some() => {
+            facts.unpushed = u64::from(published != facts.head);
+            Probe::Known(facts)
+        }
+        _ => Probe::Unknown(why),
+    }
 }
 
 // These effects are injected at the publication boundary so tests exercise
@@ -1486,6 +1528,48 @@ mod queue_exit_tests {
             !take_no_change(tmp.path(), "lane"),
             "failed publication clears stale evidence"
         );
+    }
+
+    /// Unreadable ref accounting publishes the gated leased-branch head, and
+    /// still refuses without that evidence, when dirty, or with submodules.
+    // trace:BUG-2803 | ai:claude
+    #[test]
+    fn bug_2803_accounting_timeout_publishes_the_gated_head_only() {
+        use crate::seat_clone::{Probe, ProbeFacts};
+        let timeout = || Probe::Unknown("unpushed commit count: timed out".into());
+        let seat = |dirty: &[&str]| ProbeFacts {
+            head: Some("b".repeat(40)),
+            dirty: dirty.iter().map(|path| path.to_string()).collect(),
+            ..Default::default()
+        };
+        let exit = |probe: Probe| {
+            let published = std::cell::Cell::new(false);
+            let tmp = tempfile::tempdir().unwrap();
+            publish_queue_exit_with(
+                tmp.path(),
+                "BUG-2803",
+                || PostExitCommit::Clean,
+                || probe,
+                || {
+                    published.set(true);
+                    Ok(())
+                },
+                || Ok(()),
+            )
+            .map(|outcome| (published.get(), outcome == QueueExitOutcome::NoChange))
+        };
+        let gated = gated_head_probe(timeout(), || Some((seat(&[]), Some("a".repeat(40)))));
+        assert_eq!(exit(gated).unwrap(), (true, false));
+        let current = gated_head_probe(timeout(), || Some((seat(&[]), Some("b".repeat(40)))));
+        assert_eq!(exit(current).unwrap(), (false, true));
+        for refused in [
+            gated_head_probe(timeout(), || None),
+            gated_head_probe(timeout(), || Some((seat(&["1 .M a"]), None))),
+            gated_head_probe(Probe::HasSubmodules("sub".into()), || panic!("no fallback")),
+        ] {
+            let why = format!("{:#}", exit(refused).unwrap_err());
+            assert!(why.contains("could not inspect clean lane"), "{why}");
+        }
     }
 
     // trace:STORY-2475 | ai:codex

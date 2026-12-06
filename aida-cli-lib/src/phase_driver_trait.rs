@@ -3666,7 +3666,10 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             )
         })
         .map_err(|e| {
-            if e.is::<crate::queue_cmd::ResumePublicationFailure>()
+            // The child ran; its work awaits a host publish. trace:BUG-2803 | ai:claude
+            if e.is::<crate::lane_fast_gate::PublishPending>() {
+                PhaseFailure::new(format!("{e:#}"))
+            } else if e.is::<crate::queue_cmd::ResumePublicationFailure>()
                 || e.is::<crate::lane_fast_gate::NativeCommitError>()
             {
                 PhaseFailure::new(e.to_string())
