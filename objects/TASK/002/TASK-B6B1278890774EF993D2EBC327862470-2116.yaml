@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T19:28:43.022732782Z
+modified_at: 2026-12-06T19:44:46.920681402Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:07b9dc94
@@ -282,6 +282,13 @@ comments:
   created_at: 2026-12-06T19:29:25.879010524Z
   modified_at: 2026-12-06T19:29:25.879010524Z
   session_id: 01a24ccbb4cd
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ce3-2df2-7240-96a4-4131ed28d82a
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 12:35 MST): one CODEX round on #5257 from head 290fb72e580. Fix the one blocking finding: prove the binary in the archive was built from the tag. Extract `aida` to a file without executing it. Require a `<version>:<sha>:<digits>` string whose version is CI_COMMIT_TAG without the leading v and whose sha (7 or more hex digits) is a prefix of CI_COMMIT_SHA. Refuse before either upload when there is no such match. Fixtures: match, wrong version, wrong commit. Put a comment at the concat! in regen/score/report/cache.rs saying the release mirror reads that string, and add one test pinning its format there. Change the trace:TASK-HOME-2116 tag in gitlab_release_mirror_tests.rs to TASK-4301. Every other deferred finding stays out. Cap 60 changed lines plus the format test. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T19:44:46.578694733Z
+  modified_at: 2026-12-06T19:44:46.578694733Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b69-2bbb-7731-b729-1087db06faba
