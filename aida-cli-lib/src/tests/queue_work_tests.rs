@@ -3135,6 +3135,44 @@ fn queue_review_story(storage: &Storage, root: &std::path::Path) {
         .unwrap();
 }
 
+// trace:STORY-3134 | ai:codex
+#[test]
+fn story_3134_queue_work_refuses_interactive_review_before_setup() {
+    use clap::Parser;
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path();
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+    let store_root = root.join(".aida-store");
+    let storage = Storage::new(&store_root);
+    queue_review_story(&storage, &store_root);
+    let vendor = crate::session::HeadlessVendor::Codex.as_str();
+    let reset = chrono::Utc::now() + chrono::Duration::hours(1);
+    crate::vendor_outage::record(
+        root,
+        &crate::vendor_outage::Outage::new(vendor, Some(reset), "fixture usage limit".into()),
+    )
+    .unwrap();
+    let cli = crate::TEST_CLI
+        .try_parse_from([
+            "aida", "queue", "work", "PR-457", "--role", "reviewer", "--vendor", vendor,
+        ])
+        .unwrap();
+    let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+    let refusal = crate::queue_cmd::handle_queue_command(&args.inner, &storage, &store_root)
+        .unwrap_err()
+        .to_string();
+    let until = reset.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M");
+    assert!(
+        refusal.contains(&format!("`{vendor}` is unavailable until {until}")),
+        "{refusal}"
+    );
+    assert!(crate::leases::list_leases(root).is_empty());
+    assert!(!root.join(".aida/admission-owner").exists());
+}
+
 /// STORY-501: the dispatch gate's signal — `queued_review_story_for_pr`
 /// detects a queued "Review PR-N" story (so the dispatch DEFERS PR→spec
 // resolution to the reviewer pickup). trace:STORY-501 | ai:claude
