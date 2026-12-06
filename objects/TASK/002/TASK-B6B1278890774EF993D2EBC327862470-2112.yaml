@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T13:38:35.438724037Z
+modified_at: 2026-12-06T13:39:03.778625854Z
 req_type: Task
 tags:
 - crate-extraction
@@ -181,6 +181,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a24b95-3d57-7a93-9c1f-7fe7b0e24744
+  author: joe
+  timestamp: 2026-12-06T13:40:01.495989522Z
+  session_id: 01a24b84df85
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
@@ -194,3 +199,22 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 — REQUEST CHANGES for completing TASK-b6b1278890774ef993d2ebc327862470-2112 (TASK-HOME-2112). Reviewed all eight files in the landed diff from protected main 377410625f00673b0e6fb4da2f3ce006cd947fc0 to tree f6bae107c14ce743f20b89341431a5a43668c536. Attesting PR head c1772491f72a46134df8bc1716790072ba30e28d. Merge base b483ff650ef00cfc7d1669abb448f8493f447188 attributes the new crate and guard to this PR. The intervening BUG-2830 base commit did not change any file responsible for the findings.
+
+    Acceptance worksheet (PARTIAL)
+    - ac35669f: verified by exact-head fast-compile CI's successful cargo check --profile dev --workspace --tests (job 146088201523 explicitly checks aida-review), a comparison of all lib.rs exports to sketch §2, and the landed diff showing zero module moves.
+    - acc845fa: unverified
+    - ac66d469: verified by exact-head fast-gates job 146088201530, where python3 -m unittest tests/test_review_crate_direction.py passed all four fixtures and python3 scripts/check-review-crate-direction.py reported a clean tree.
+    - ac2608ef: verified by pinned-base git diff --numstat and --summary, showing 150 additions across eight files including Cargo.lock, zero deletions or renames, and zero edits under aida-cli-lib/src/gate/.
+
+    The supplied aida criteria list identifies all four rows as untraced. The diff contains behavioral fixtures for AC2 and AC3. AC2 fails the static counterexamples in the findings despite its passing fixtures. AC1 and AC4 have the compile and inspection evidence above, with a dedicated-test gap recorded below. No local builds or tests were run.
+
+    CI run 47651438860: the fast-gates and fast-compile jobs independently report the same vendor-debt ratchet failure from the new LaunchVendor re-export. The Build (ubuntu-latest) job failed on those two lane results. The read-only lane refused the standalone PR claim attempt.
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2112 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T13:39:03.778625854Z
