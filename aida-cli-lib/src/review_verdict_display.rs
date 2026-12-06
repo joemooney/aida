@@ -49,30 +49,69 @@ pub(crate) struct LaneScope {
 }
 
 impl LaneScope {
-    fn owns(&self, text: &str) -> bool {
-        let text = text.to_ascii_lowercase();
-        let mut names = self.labels.iter().chain(&self.files);
-        names.any(|name| cites(&text, &name.to_ascii_lowercase()))
+    /// The lane can act on `item` alone: it cites the spec or one of its
+    /// files, names no other spec and is not aimed at a pull request.
+    fn owns(&self, item: &str) -> bool {
+        let lower = item.to_ascii_lowercase();
+        let mine = |id: &String| self.labels.iter().any(|l| l.eq_ignore_ascii_case(id));
+        let cited = |l: &String| cites(&lower, &l.to_ascii_lowercase());
+        let ids = crate::pr_lookup::extract_all_spec_ids(item);
+        let named = self.labels.iter().any(cited) || self.files.iter().any(|f| cites(item, f));
+        named && ids.iter().all(mine) && !targets_a_change(&lower)
     }
 }
 
-/// `needle` appears in `text` as a whole ID or path: `BUG-26` does not cite
-/// `BUG-2633`, and `src/a.rs` does not cite `other/src/a.rs`.
+/// `needle` appears in `text` as a whole ID or path, case-sensitively:
+/// `BUG-26` does not cite `BUG-2633`, and `src/a.rs` cites none of
+/// `other/src/a.rs`, `src/a.rs.bak` and `src/A.rs`.
 // trace:BUG-2633 | ai:claude
 fn cites(text: &str, needle: &str) -> bool {
     let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
     !needle.is_empty()
         && text.match_indices(needle).any(|(at, m)| {
             let before = text[..at].chars().next_back();
-            let after = text[at + m.len()..].chars().next();
-            !before.is_some_and(|c| word(c) || c == '-' || c == '/') && !after.is_some_and(word)
+            let mut after = text[at + m.len()..].chars();
+            let next = after.next();
+            let extension = next == Some('.') && after.next().is_some_and(word);
+            !before.is_some_and(|c| word(c) || "-/.".contains(c))
+                && !next.is_some_and(|c| word(c) || "-/".contains(c))
+                && !extension
         })
+}
+
+/// The lower-cased finding speaks of a pull request or a promotion (`PR #7`,
+/// `#7`, `pull/7`, `promote/x`): work on a change, never on the lane's code.
+// trace:BUG-2633 | ai:claude
+fn targets_a_change(lower: &str) -> bool {
+    let numbered = |tag: &str| {
+        lower.match_indices(tag).any(|(at, m)| {
+            let rest = lower[at + m.len()..].trim_start_matches([' ', '-', '#', '!']);
+            !lower[..at].ends_with(|c: char| c.is_ascii_alphanumeric())
+                && rest.starts_with(|c: char| c.is_ascii_digit())
+        })
+    };
+    let mut words = "promote/|promotion|pull request|merge request|pull/".split('|');
+    words.any(|w| lower.contains(w)) || ["pr", "mr", "#"].into_iter().any(numbered)
+}
+
+/// A branch as the forge names it: `refs/heads/x`, `origin/x` and
+/// `refs/remotes/<remote>/x` are all `x`.
+// trace:BUG-2633 | ai:claude
+fn head_name(raw: &str) -> &str {
+    let raw = raw.trim();
+    let raw = raw.strip_prefix("refs/heads/").unwrap_or(raw);
+    match raw.strip_prefix("refs/remotes/") {
+        Some(rest) => rest.split_once('/').map_or("", |(_, branch)| branch),
+        None => raw.strip_prefix("origin/").unwrap_or(raw),
+    }
 }
 
 /// The scope to filter `verdict` (recorded for change `key`) by, or `None`
 /// when the change is the spec's own and the brief stays whole. A change is
 /// foreign when its reviewed head is `promote/*` or `integration`, or when
-/// the gate ledger holds a review of it recorded for another spec.
+/// the gate ledger holds a review of it recorded for another spec. The head
+/// is the recorded branch, else the refs at the reviewed commit; a head that
+/// cannot be confirmed is treated as foreign.
 // trace:BUG-2633 | ai:claude
 pub(crate) fn lane_scope(
     project_root: &Path,
@@ -83,14 +122,18 @@ pub(crate) fn lane_scope(
     use crate::gate::ledger::{project, store_root, ChangeKey};
     // A review recorded under the spec's own label is the spec's, whole.
     let change = ChangeKey::parse(key)?;
-    let branch = verdict
-        .reviewed_branch
-        .as_deref()
-        .unwrap_or_default()
-        .trim();
-    let branch = branch.trim_start_matches("refs/heads/");
-    let branch = branch.trim_start_matches("origin/");
-    let reserved = branch == "integration" || branch.starts_with("promote/");
+    use crate::phase_driver::git_capture;
+    let git = |args: &[&str]| git_capture(project_root, args).unwrap_or_default();
+    let sha = verdict.reviewed_sha.as_deref().unwrap_or_default().trim();
+    let sha = Some(sha).filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_hexdigit()));
+    let mut heads = verdict.reviewed_branch.clone().unwrap_or_default();
+    if let Some(sha) = sha.filter(|_| heads.trim().is_empty()) {
+        let refs = "for-each-ref --format=%(refname) refs/heads refs/remotes --points-at";
+        heads = git(&refs.split(' ').chain([sha]).collect::<Vec<_>>());
+    }
+    let heads = heads.lines().map(head_name);
+    let heads: Vec<&str> = heads.filter(|h| !h.is_empty() && *h != "HEAD").collect();
+    let reserved = |h: &&str| *h == "integration" || h.starts_with("promote/");
     let shared = || {
         let events = project::events(&store_root(project_root).ok()?, change);
         Some(events.iter().any(|e| {
@@ -100,19 +143,21 @@ pub(crate) fn lane_scope(
                     .is_some_and(|spec| !labels.iter().any(|l| l.eq_ignore_ascii_case(spec)))
         }))
     };
-    if !reserved && !shared().unwrap_or(false) {
+    if !heads.is_empty() && !heads.iter().any(reserved) && !shared().unwrap_or(false) {
         return None;
     }
+    // The lane's contribution: commits the reviewed head contains whose
+    // subject names this spec and no other. A multi-spec squash proves none.
     let mut files = Vec::new();
-    for label in labels {
-        let args = "log --all --no-merges -i -F -n 200 --name-only --format=%x01%s --grep";
-        let args: Vec<&str> = args.split(' ').chain([label.as_str()]).collect();
-        let log = crate::phase_driver::git_capture(project_root, &args);
-        // Only a commit whose SUBJECT cites the spec is the spec's own.
-        for commit in log.as_deref().unwrap_or_default().split('\u{1}') {
+    for (label, sha) in labels.iter().filter_map(|l| Some((l, sha?))) {
+        let args = "log --no-merges -i -F -n 200 --name-only --format=%x01%s --grep";
+        let args: Vec<&str> = args.split(' ').chain([label.as_str(), sha]).collect();
+        let log = git(&args);
+        for commit in log.split('\u{1}') {
             let mut lines = commit.lines().map(str::trim);
-            let subject = lines.next().unwrap_or_default().to_ascii_lowercase();
-            if cites(&subject, &label.to_ascii_lowercase()) {
+            let ids = crate::pr_lookup::extract_all_spec_ids(lines.next().unwrap_or_default());
+            let mine = |id: &String| labels.iter().any(|l| l.eq_ignore_ascii_case(id));
+            if !ids.is_empty() && ids.iter().all(mine) {
                 files.extend(lines.filter(|l| !l.is_empty()).map(str::to_string));
             }
         }
@@ -190,7 +235,9 @@ pub(crate) fn rework_findings_comment_scoped(
             items.push(summary.to_string());
         }
     }
+    let all = items.len();
     items.retain(own);
+    let withheld = all - items.len();
     if items.is_empty() && scope.is_some() {
         out.push_str(&format!(
             "\nFindings: none attributable to {spec_id}. No finding of the combined review \
@@ -210,6 +257,12 @@ pub(crate) fn rework_findings_comment_scoped(
     out.push_str("\nFindings:");
     for (idx, item) in items.iter().enumerate() {
         out.push_str(&format!("\n{}. {}", idx + 1, item));
+    }
+    if withheld > 0 {
+        out.push_str(&format!(
+            "\nWithheld: {withheld} finding(s) of the combined review that name another spec \
+             or a pull request. They are not instructions for {spec_id}'s lane."
+        ));
     }
     // STORY-1391: a finding that survives a round is evidence about the BRIEF,
     // not about the implementer. The wording below is load-bearing and is the

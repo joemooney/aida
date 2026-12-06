@@ -3479,6 +3479,16 @@ fn resolve_rework_review_inner(
     // A change-keyed review of a promotion or multi-spec change gives the
     // lane only its own spec's findings, and never that change as a target.
     // trace:BUG-2633 | ai:claude
+    // A spec label can answer with an event from a change's ledger; that
+    // change, not the label, decides the scope. A spec-only record has none.
+    let origin = |source: &VerdictSource| match source {
+        VerdictSource::Ledger { file, .. } => {
+            let stem = file.file_stem().and_then(|s| s.to_str());
+            stem.and_then(ChangeKey::parse).map(|k| k.as_key())
+        }
+        VerdictSource::File(_) => None,
+    };
+    let mut origins = std::collections::HashMap::<String, String>::new();
     let scoped_block = |spec: &str, key: &str, review_ref: &str, v: &RecordedVerdict| {
         use crate::review_verdict_display::{lane_scope, rework_findings_comment_scoped};
         let scope = lane_scope(project_root, key, &labels, v);
@@ -3494,6 +3504,7 @@ fn resolve_rework_review_inner(
         match selection {
             AliasSelection::Selected(s) if closed_duplicate(&s.source, &s.body) => None,
             AliasSelection::Selected(s) => {
+                origins.extend(origin(&s.source).map(|from| (shown.clone(), from)));
                 let at = verdict_recorded_time(
                     &s.verdict,
                     s.order_time.map(|t| t.with_timezone(&chrono::Utc)),
@@ -3514,6 +3525,7 @@ fn resolve_rework_review_inner(
                         if let Some(v) =
                             crate::gate::review_verdict::parse_recorded_verdict(&current.body)
                         {
+                            origins.extend(origin(&current.source).map(|o| (label.clone(), o)));
                             candidates.push((label.clone(), v));
                         }
                     }
@@ -3528,7 +3540,9 @@ fn resolve_rework_review_inner(
                     let findings = candidates
                         .iter()
                         .filter(|(_, v)| !v.is_closed() && v.kind.requires_changes())
-                        .filter_map(|(key, v)| scoped_block(&shown, key, key, v))
+                        .filter_map(|(key, v)| {
+                            scoped_block(&shown, origins.get(key).unwrap_or(key), key, v)
+                        })
                         .collect::<Vec<_>>();
                     if !findings.is_empty() {
                         return Ok(ReviewResult::Available(findings.join("\n\n")));
@@ -3611,9 +3625,8 @@ fn resolve_rework_review_inner(
                     .collect::<Vec<_>>();
                 if let Some((v, _)) = &spec_keyed {
                     if !v.is_closed() && v.kind.requires_changes() {
-                        if let Some(block) = crate::review_verdict_display::rework_findings_comment(
-                            &shown, &shown, v,
-                        ) {
+                        let from = origins.get(&shown).unwrap_or(&shown);
+                        if let Some(block) = scoped_block(&shown, from, &shown, v) {
                             findings.push(block);
                         }
                     }
@@ -3667,10 +3680,8 @@ fn resolve_rework_review_inner(
     // recurrence guard compares whole blocks, so the same findings must
     // render the same whichever label recorded them.
     let render_spec = |v: &RecordedVerdict| {
-        classify(
-            v,
-            crate::review_verdict_display::rework_findings_comment(&shown, &shown, v),
-        )
+        let from = origins.get(&shown).unwrap_or(&shown);
+        classify(v, scoped_block(&shown, from, &shown, v))
     };
     // trace:BUG-2500 | ai:codex
     let refuse_wait = |v: &RecordedVerdict| waiting_rework_error(&shown, v);
@@ -11138,7 +11149,7 @@ mod bug2656_tests {
                 key,
                 Some(verdict),
                 Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-                None,
+                Some("work"),
                 Some(summary),
                 &findings,
                 "reviewer",
