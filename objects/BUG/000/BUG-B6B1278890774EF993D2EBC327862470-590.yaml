@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T19:40:51.810763988Z
+modified_at: 2026-12-06T19:41:11.250810197Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -775,6 +775,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2833-s1-admission-epoch` at head `a0e19da1119b545a74317d8ebb11f0c220daa6c4`.'
   created_at: 2026-12-06T19:40:51.810760570Z
   modified_at: 2026-12-06T19:40:51.810760570Z
+  session_id: 01a24cbedd1a
+- id: 01a24cdf-e4d2-7a13-8cb5-3648c69d9a47
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2833-s1-admission-epoch` at head `a0e19da1119b545a74317d8ebb11f0c220daa6c4`.'
+  created_at: 2026-12-06T19:41:11.250807587Z
+  modified_at: 2026-12-06T19:41:11.250807587Z
   session_id: 01a24cbedd1a
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
