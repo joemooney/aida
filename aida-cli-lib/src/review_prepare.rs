@@ -1192,6 +1192,7 @@ fn review_prepare(
             &reported,
             &dismissed_rows,
             &mut telemetry_rec,
+            &bundle.inventory.excluded_files,
         )?;
         bundle.telemetry = Some(telemetry_rec.clone());
     } else if args.record_telemetry || args.ab_arm.is_some() {
@@ -1270,32 +1271,14 @@ fn review_prepare(
         // uri and text are encoded as the findings' locations are.
         // trace:BUG-2793 | ai:claude
         // An inspected link's two targets are shown too. trace:BUG-2832 | ai:codex
-        let links = inspected_link_lines(&bundle.inventory.excluded_files);
-        if !unreviewed.is_empty() || !links.is_empty() {
-            use aida_core::review_engine::{sarif_artifact_uri, sarif_message_text};
-            let note = |level: &str, path: &str, text: String| {
-                serde_json::json!({
-                    "level": level,
-                    "message": { "text": sarif_message_text(&text) },
-                    "locations": [{
-                        "physicalLocation": { "artifactLocation": {
-                            "uri": sarif_artifact_uri(decode_path(path)),
-                            "uriBaseId": "%SRCROOT%",
-                        } },
-                    }],
-                })
-            };
-            let failed = unreviewed.iter().map(|f| {
-                let text = format!("NOT REVIEWED: {}: {}", f.path, unreviewed_reason(&f.reason));
-                note("error", &f.path, text)
-            });
-            let notes: Vec<_> = failed
-                .chain(
-                    links
-                        .into_iter()
-                        .map(|(path, text)| note("note", path, text)),
-                )
-                .collect();
+        let failed = unreviewed.iter().map(|f| {
+            let text = format!("NOT REVIEWED: {}: {}", f.path, unreviewed_reason(&f.reason));
+            sarif_file_notification("error", &f.path, &text)
+        });
+        let notes: Vec<_> = failed
+            .chain(inspected_link_sarif_notes(&bundle.inventory.excluded_files))
+            .collect();
+        if !notes.is_empty() {
             report["runs"][0]["invocations"] = serde_json::json!([{
                 "executionSuccessful": unreviewed.is_empty(),
                 "toolExecutionNotifications": notes,
@@ -5903,6 +5886,30 @@ pub(crate) fn inspected_link_lines(files: &[ExcludedFile]) -> Vec<(&str, String)
         .collect()
 }
 
+// trace:TASK-3668 | ai:codex
+fn inspected_link_sarif_notes(
+    files: &[ExcludedFile],
+) -> impl Iterator<Item = serde_json::Value> + '_ {
+    inspected_link_lines(files)
+        .into_iter()
+        .map(|(path, text)| sarif_file_notification("note", path, &text))
+}
+
+fn sarif_file_notification(level: &str, path: &str, text: &str) -> serde_json::Value {
+    use aida_core::review_engine::{sarif_artifact_uri, sarif_message_text};
+
+    serde_json::json!({
+        "level": level,
+        "message": { "text": sarif_message_text(text) },
+        "locations": [{
+            "physicalLocation": { "artifactLocation": {
+                "uri": sarif_artifact_uri(decode_path(path)),
+                "uriBaseId": "%SRCROOT%",
+            } },
+        }],
+    })
+}
+
 /// The plain-English reason a file could not be reviewed.
 // trace:BUG-2793 | ai:claude
 fn unreviewed_reason(reason: &str) -> String {
@@ -7695,6 +7702,7 @@ fn persist_review_telemetry_and_sarif(
     confirmed: &[RawReviewFinding],
     dismissed: &[DismissedReviewFinding],
     telemetry: &mut ReviewTelemetryRecord,
+    excluded_files: &[ExcludedFile],
 ) -> Result<String> {
     let sarif_rel = format!(
         ".aida/review-telemetry/sarif/{}.sarif.json",
@@ -7708,7 +7716,13 @@ fn persist_review_telemetry_and_sarif(
         REVIEW_TELEMETRY_EXCLUDE,
     )?;
 
-    let sarif_doc = findings_to_sarif_json_with_telemetry(confirmed, dismissed, Some(telemetry));
+    let mut sarif_doc =
+        findings_to_sarif_json_with_telemetry(confirmed, dismissed, Some(telemetry));
+    let links: Vec<_> = inspected_link_sarif_notes(excluded_files).collect();
+    if !links.is_empty() {
+        sarif_doc["runs"][0]["invocations"][0]["toolExecutionNotifications"] =
+            serde_json::json!(links);
+    }
     let sarif_str = serde_json::to_string_pretty(&sarif_doc)?;
     write_output(project_root, Path::new(&sarif_rel), &sarif_str)?;
 
@@ -9955,6 +9969,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
                     html: Some("links.html".into()),
                     sarif: Some("links.sarif".into()),
                     run_review: true,
+                    record_telemetry: true,
                     ..Default::default()
                 },
                 &store,
@@ -9979,6 +9994,12 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         assert_eq!(note["message"]["text"], line);
         let uri = &note["locations"][0]["physicalLocation"]["artifactLocation"]["uri"];
         assert_eq!(uri, "link");
+        let archive_path = report.telemetry.unwrap().sarif_archive_path.unwrap();
+        let archive: serde_json::Value = serde_json::from_str(&read(&archive_path)).unwrap();
+        let archived_inv = &archive["runs"][0]["invocations"][0];
+        assert_eq!(archived_inv["toolExecutionNotifications"][0], *note);
+        assert_eq!(archived_inv["executionSuccessful"], true);
+        assert!(archived_inv["properties"]["reviewId"].is_string());
         let row = &report.inventory.excluded_files[0];
         assert!(!row.is_unreviewed());
         assert_eq!(
