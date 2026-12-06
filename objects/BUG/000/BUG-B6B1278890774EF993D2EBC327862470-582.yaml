@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:38:37.714343511Z
-modified_at: 2026-12-05T09:40:19.425556899Z
+modified_at: 2026-12-06T18:54:03.372939816Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -66,6 +66,13 @@ comments:
   created_at: 2026-12-05T09:40:19.631429514Z
   modified_at: 2026-12-05T09:40:19.631429514Z
   session_id: 01a2458eb2fc
+- id: 01a24cb4-8372-7332-a2cd-6a72cf63e2a5
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06, from product''s 11:18 triage): one CODEX round on #5164 from head ac2557f1d09. Fix exactly the BLOCKING findings in the recorded verdict at that head, nothing else. Keep the one retry inside the caller''s existing time budget, and retry only on typed or exactly matched transient errors. An unknown error is not retried. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T18:53:48.274929550Z
+  modified_at: 2026-12-06T18:53:48.274929550Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2452a-1a3b-7d30-8d9e-6e89787bfca1
   author: joe
