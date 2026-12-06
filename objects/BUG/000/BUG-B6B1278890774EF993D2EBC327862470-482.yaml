@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-05T08:49:10.063297227Z
+modified_at: 2026-12-06T22:32:32.892407113Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b0232c82
@@ -329,6 +329,13 @@ comments:
   created_at: 2026-12-05T08:48:52.232147453Z
   modified_at: 2026-12-05T08:48:52.232147453Z
   session_id: 01a2455ec304
+- id: 01a24d7c-c6ac-7e21-a139-8b95af831374
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:20 MST): one CODEX round on #5160 from head ed087b05750. SHRINK to slice 3 of the signed-off sketch on BUG-2761 (2026-12-06 22:11Z). Only for a receipt in phase Prepared: a dispatcher that is proven dead (same node, boot, PID namespace, PID and start time), together with the existing compare-and-update, is enough to release it, with no process scan. Alive or unknown refuses; a zombie is unknown. Later phases keep main''s scan unchanged. Keep the PID, command and reason messages and the primary-checkout test; drop everything else. Strict review. At most 200 changed lines in total against main. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T22:32:32.684736170Z
+  modified_at: 2026-12-06T22:32:32.684736170Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2063b-fe70-76a3-b92f-fa82ee901b7f
   author: aida-session-start
