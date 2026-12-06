@@ -55,19 +55,17 @@ pub const GH_NETWORK_TRANSIENT: &[&str] = &[
     "tls: handshake failure",
     "dial tcp",
 ];
-/// GitLab CLI 1.36.0 plus Go net/http: transient API connectivity errors.
+/// Exact GitLab CLI 1.36.0 and Go net/http connectivity diagnostics.
 pub const GLAB_NETWORK_TRANSIENT: &[&str] = &[
     "timeout",
     "timed out",
     "connection refused",
-    "could not resolve",
-    "dial tcp",
     "no such host",
     "network is unreachable",
     "temporary failure",
-    "503",
-    "502",
-    "504",
+    "i/o timeout",
+    "tls handshake timeout",
+    "connection reset by peer",
     "eof",
 ];
 /// GitLab REST v4 JSON `message` values for an optimistic-SHA mismatch.
