@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 40d9b070c62f62147c16895184b0daa252388ef8
 
   Calibration adds an unbounded archive read before reviewer spawn. With calibration enabled and a dispatcher-supplied head, aida-cli-lib/src/review_launch.rs:83-90 calls prior_head even at rounds 1 and 2, where no comparison is required. The new launch call at review_launch.rs:194 reaches archived_recordings, which enumerates the entire archive and materializes each JSON record (aida-cli-lib/src/gate/review_verdict.rs:2769-2792). The 1 MiB per-file cap leaves total entries, bytes and work uncapped. A large retained local archive can delay or exhaust the launcher before the vendor starts, whereas the pinned base has no calibration scan and the watcher separately limits archive entries (aida-cli-lib/src/review_watch.rs:1121). Skip the historical lookup before round 3 and use a bounded aggregate scan for later rounds, with unknown on exhaustion.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:36:56.462916140Z
-modified_at: 2026-12-06T09:58:36.517664301Z
+modified_at: 2026-12-06T11:16:36.080961426Z
 req_type: Task
 tags:
 - carried-from:TASK-4014
@@ -144,6 +144,11 @@ comments:
   modified_at: 2026-12-06T09:58:36.517660321Z
   session_id: 01a24ac812a2
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b11-ee20-7040-9772-e2645637b865
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-4230 was In Progress when merge c5b8736d4c429968c32deb78c7edde951983623a completed it; verify that no active round remains.'
+  created_at: 2026-12-06T11:16:36.000922037Z
+  modified_at: 2026-12-06T11:16:36.000922037Z
 history:
 - id: 01a23f30-71c2-79e0-be66-d1affa3851ec
   author: joe
@@ -208,6 +213,22 @@ history:
   - field_name: status
     old_value: Done
     new_value: InProgress
+- id: 01a24b11-ee20-7040-9772-e278aa2e2ea1
+  author: aida-auto-bump
+  timestamp: 2026-12-06T11:16:36.000927231Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a24b11-ee70-78d0-b735-bbc84261ca4f
+  timestamp: 2026-12-06T11:16:36.080958289Z
+  agent: aida
+  commit_sha: c5b8736d4c429968c32deb78c7edde951983623a
+  summary: 'Promotion p96 (FLOOR): base == main b86ccafa246; all 3 files byte-identical to #5230''s approved head c7d5aab2628 (Claude floor review round 2, APPROVED 09:57Z); full tier green on integration run 47633098087. Operator train.'
+  punted:
+  - 'punted: Round 1 full sweep for TASK-4230 (origin TASK-b6b1278890774ef993d2ebc327862470-2049). The generated worksheet has no formal Acceptance section. The description and implementer self-review supply both criteria. AC1 — “Skip the historical lookup before round 3”: verified by the dispatched-round 1/2 return path in review_launch.rs:83–117 and the panic sentinel in `cargo test -p aida-cli-lib task_4230_calibration_skips_history_before_round_three`. Without a dispatcher round, bounded history still infers the round. AC2 — “use a bounded aggregate scan for later rounds, with unknown on exhaustion”: verified by the 1,000-directory-entry and 8 MiB archive caps and the error propagation from gate/review_verdict.rs:1737,2781 through review_launch.rs:219 to the unknown previous head. `cargo test -p aida-cli-lib task_4230_calibration_archive_refuses_aggregate_overflow` covers both exact boundaries and their first overflow. The source verifies the launch wiring, but the focused tests leave the production overflow path unprotected against regression (F1). Request changes for the ADR-76 test gap in F1. F2 is a deferred traceability correction. The self-review reports both focused tests passed on the final source snapshot. Exact-head hosted FAST gates, FAST compile, Build and merge-hold-gate passed ([CI](https://github.com/joemooney/aida/actions/runs/47622913916)). Hosted FAST did not execute the FULL test shards. No local tests or builds were run during this review. Reviewed all three files in the merge-base diff (11c93b4fbe38677a16dcd836bf8fee5a7261891a) at 802dc4f75ee26d7276966c201e0f97889052e573. The head is four commits behind origin/integration at af40c729c98c850fc93bb2180b9e9b201da6db60. None of those four commits changes the three review files, and neither finding depends on a base change. Net-safety comparison used trusted origin/main at 1c1801055ba163513e805907c340b57ba2bbda60.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: 40d9b070c62f62147c16895184b0daa252388ef8
@@ -217,3 +238,7 @@ filed_at:
   aida_build_sha: 0a32e7aed18
   vendor: claude
   session: 01a23385cb98
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T11:16:36.000908248Z
+  completion_sha: c5b8736d4c429968c32deb78c7edde951983623a
