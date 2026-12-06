@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:40:42.949501200Z
-modified_at: 2026-12-06T22:38:52.717738949Z
+modified_at: 2026-12-06T23:45:21.280138869Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:194cf0cf
@@ -99,6 +99,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24dbf-e9cf-7ae0-addb-191997e78dba
+  author: joe
+  timestamp: 2026-12-06T23:45:52.591522931Z
+  session_id: 01a24dbd21ec
+  changes: []
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
   branch: main
@@ -111,20 +116,18 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    Round 1 full sweep for BUG-2856 (Refs only). The generated worksheet has no structured Acceptance section or declared deferrals. All five numbered criteria in the requirement description are covered by this change.
-    1. Shared bounded slice_line_window returns None for zero or out-of-range line numbers and never panics — verified by the guard, saturating arithmetic, and the invariant 1 <= start <= line_no <= end <= lines.len(), plus the inline boundary assertions.
-    2. Pass-0 falls back to the bounded Git grep match when the line number exceeds the 64 KiB prefix — unverified. The ordinary UTF-8 fixture reaches the new fallback, but an empty decoded prefix skips it and the fallback does not bind the path to its grep record. See findings 1 and 3.
-    3. Same-package callee collection skips or falls back cleanly without panicking — unverified. The shared range guard resolves the panic and allows a clean skip, but the new fallback can misattribute excluded content. See finding 2.
-    4. review_ui.rs guards start_line >= 1 — verified by the explicit lower-bound guard at aida-cli-lib/src/review_ui.rs:590 and the existing normalization before indexing.
-    5. Unit regression tests cover a line number past the 64 KiB read — verified by source inspection of bug2856_bounded_lookup_past_64k_prefix_never_panics, which checks the helper and invokes both lookup functions on a committed fixture with its definition beyond the cap. The test asserts no panic and section presence. See finding 5 for the missing body assertion.
+    Request changes for one security-authority-bypass regression. The new grep fallbacks can emit text from a path the exclusion checks did not validate.
 
-    BUG-2856 (bug protocol), “the PR touches at least one test file” — met. The protocol recognizes source diffs that add inline #[test] coverage, and review_prepare.rs adds a regression test registered in the ratchet set.
+    BUG-2856 acceptance (source review)
+    PASS — Bounded line windows reject zero and out-of-range offsets before slicing and saturate arithmetic.
+    PASS — Pass-0 emits a numbered fallback bounded to 240 bytes for ordinary matches outside the retained prefix or on a clipped line.
+    PASS — Same-package lookup bounds its window and falls back or skips without invalid slicing.
+    PASS — The Workbench slice explicitly checks start_line >= 1.
+    PASS — The inline BUG-2856 regression checks numbered output from both lookups, the clipped single-line case, and helper boundaries.
 
-    Request changes for two path-screening regressions and one unmet claimed acceptance criterion. Additional findings cover the stated preview limit, fallback body assertions, the ordinary callee window size, treatment of a last partial line, and the helper documentation. Both new disclosure paths emit raw grep-derived content after validating an independently read path. The pinned base only emits source read back through the validated path in these branches.
+    BUG-2856 (bug protocol), the PR touches at least one test file — met. The protocol counts the inline #[test] hunk in aida-cli-lib/src/review_prepare.rs.
 
-    Reviewed the entire 13,620-byte landed diff from protected base 73d10d701c3741fdeca4fdc530fe90317d7439b2 to tree 7a747e9adb598c3023b270826581c5967b10826e. The PR head is three commits behind the protected base. The three intervening commits do not touch the reviewed files or the bug-protocol gate, and no finding depends on their changes.
-
-    Exact-head GitHub FAST gates, test compilation, Build (ubuntu-latest), and merge-hold-gate passed. GitHub skipped FULL test shards. The PR body reports a passing cargo test -p aida-cli-lib --lib -- bug2856_bounded_lookup_past_64k_prefix_never_panics and review_ui::tests. Reviewer evidence is source inspection and existing forge evidence.
+    Round 2. Reviewed landed tree 7b86fe7fa3a4658aa15f49f3c5f7e5d93b3bb883 against protected main a81a838508fc8e4e6623b60fcacfbbab39e2bede and attest original head b482383b6069117dd9bfe545c83f97e7095bdb1a. The head was 17 commits behind. The finding is present on the landed tree and does not depend on intervening base edits. Previous reviewed head was unspecified. GitHub FULL CI run 47710259672 passed at the original head. Review used source and existing CI; no local builds or tests ran.
   recovery_hint: address the review findings, move BUG-2856 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-06T14:39:27.523264220Z
+  shelved_at: 2026-12-06T23:45:21.280138869Z
