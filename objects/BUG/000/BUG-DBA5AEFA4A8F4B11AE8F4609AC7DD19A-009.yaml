@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T22:42:09.912924181Z
+modified_at: 2026-12-06T22:49:09.922793382Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -312,9 +312,23 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d8c-00c9-75f0-a8b9-6ac7c1b00fe5
+  author: dirtlab
+  timestamp: 2026-12-06T22:49:10.601773148Z
+  session_id: 01a24d8548a8
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
+attention_reason:
+  category: design-fork
+  detail: 'A1 exceeds the binding 250-line cap in the Rust-formatted sizing draft: 311 additions and 3 deletions (314 changed lines across 13 files), with A2 excluded. The draft covers initial boundaries for end, launch receipts, queue scope and branch reclaim, reap and orphan pins, doctor attestation, dismiss, lifecycle GC and target reclaim, plus the pipe probe and reap/GC fixture assertions. Remaining work includes lookup after lease unlink, direct lease-only cleanup callers, final launch/rollback guard transfer, and the emergency cache path. The pipe-coordinated real-end probe on pre-fix ccd40f136b failed as expected: second end exited 0 and removed folder, Cargo target, lease and pin while first end was paused; first then exited 1. No candidate was compiled or published. Need a revised A1 cap that preserves complete shared-lock coverage and tests.'
+  raised_by: implementer
+  raised_at: 2026-12-06T22:49:09.922793382Z
