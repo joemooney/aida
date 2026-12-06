@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T12:42:30.487703895Z
+modified_at: 2026-12-06T13:26:26.877056627Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:161f8773
@@ -285,6 +285,19 @@ comments:
   created_at: 2026-12-06T12:26:53.432291852Z
   modified_at: 2026-12-06T12:26:53.432291852Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b88-cf3d-7bb0-a169-4cd4237d9be2
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f70625e160 (round 3 of PR #5234, blocking findings 1-6; 7-9 deferred by ruling). 200 changed lines vs the round-2 head, including 6 regenerated store-writers rows.
+    Acceptance evidence [behavioral-test], all in host_halt::tests unless noted: F1 host_halt_refuses_a_store_that_is_not_a_git_root; F2 host_halt_failed_resume_keeps_the_halt_in_force (read-only .git, error names index.lock, halt still blocks); F3 host_halt_recheck_reads_the_store_resolved_before_the_chdir (real relative AIDA_STORE and chdir); F4 new case in pickup_entry_tests::host_halt_queue_work_spawns_no_vendor_while_halted (halt lands after the setup recheck); F5 host_halt_linked_records_directory_takes_no_mutation; F6 host_halt_cli_dispatch_enforces_the_control_actor (real run handler).
+    Probe findings fixed in-round: resume on a store with no commits failed in a fixture (fixture now commits first); the F4 case had to run before the expired-halt launch that leaves a lease.
+    Residual risks: the launch-boundary recheck is after the last fallible preparation, not inside each vendor exec; the reviewer-path recheck follows the verdict reset; /proc/self/fd handle addressing is Linux-only (by-name after a link-free open elsewhere); record restore after a failed commit is best-effort in a drop guard; a halt in a store without git is now refused.
+    Gates: targeted cargo test (-- host_halt) 11 passed rc=0; cargo fmt --all -- --check rc=0; make check-ci-fast rc=0.
+  created_at: 2026-12-06T13:26:26.877056627Z
+  modified_at: 2026-12-06T13:26:26.877056627Z
+  session_id: 01a24b6046ee
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
