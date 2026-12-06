@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T13:39:05.703543336Z
+modified_at: 2026-12-06T13:49:13.137761560Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03509ce4
@@ -265,6 +265,13 @@ comments:
   created_at: 2026-12-06T13:39:31.181366927Z
   modified_at: 2026-12-06T13:39:31.181366927Z
   session_id: 01a24b84c15f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b9d-7a38-7711-9acc-2407835963f6
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 06:52 MST): round 4 on #5200 at d52a26d98068 (integration track), CODEX. Fix ONLY round-3 finding 1: the separate telemetry SARIF archive still omits the old and new symlink endpoints that the HTML, explicit --sarif and default SARIF archive already show. Make the telemetry archive use the same endpoint rendering, plus one test asserting both endpoints appear in it. ≤80 lines; check-ci-fast before push. Everything else in the PR is accepted; a further request-changes comes to the advisor.'
+  created_at: 2026-12-06T13:49:01.368203738Z
+  modified_at: 2026-12-06T13:49:01.368203738Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
