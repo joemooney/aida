@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-06T22:24:46.432493174Z
+modified_at: 2026-12-06T22:25:29.858384728Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -172,6 +172,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — REQUEST CHANGES. STORY-2901 (origin STORY-b6b1278890774ef993d2ebc327862470-799) claims completion. Reviewed original head ca8bdac9e397ffcc29f87ee1b7d86ecb18664a78 as landed in tree 28330b91c5c57f23310d68b2a622286e358d2aca on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The PR is four commits behind. None of the four intervening commits touches the reviewed paths or changes the code on which the findings depend. The merge-base diff attributes the changes to the PR. Exact-head GitHub FAST checks passed, including Build (ubuntu-latest) and merge-hold-gate. Review evidence is source inspection and existing CI. No local tests were run.. No triage reason was given.'
   created_at: 2026-12-06T22:24:46.432490707Z
   modified_at: 2026-12-06T22:24:46.432490707Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d76-34e4-7ec3-b08f-c322f59400ed
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-2901):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ca8bdac9e397
+    Recorded: 2026-12-06T22:00:52.676848717+00:00
+    Findings:
+    1. STORY-2901.acaaed58 says the views “answer from a cache no older than 10 s (a configurable TTL).” With a 10-second TTL, a 60-second snapshot and a healthy forge that now advertises a different head or open set, cached_batch_with at pr_state.rs:464–472 returns the old rows with exit 0 in both views. The old result can claim protection for a superseded head. Pinned main at pr_state.rs:437–456 makes a bounded live query on expiry and serves the current rows if it succeeds. Keep background refresh, but enforce the max age for successful answers and distinguish an unavailable current answer from optional older diagnostic evidence.
+    2. STORY-2901.acaaed58 requires the open-set cache to be “refreshing in the background.” pr_state.rs:436–439 discards the foreground forge identity and :531–541 re-detects it only in the worker. For a GitHub origin with an explicit GitLab provider in the checkout config (for example, after changing origin before updating provider), foreground pr state still reads GitHub, while every expiry worker refreshes GitLab. The GitHub snapshot stays stale indefinitely even when its forge is healthy. Pinned main pr_state.rs:489–491 and :440–454 use the same GitHub batch to refill the expired cache. Bind the worker to the same forge and cache coordinates as the foreground read, and expose a failed refresh instead of treating spawn success as cache renewal.
+    3. The checkout-local refresh path can redirect host writes outside the advisory cache directory. pr_state.rs:424 now selects the invoking checkout even when evidence comes from the verified main checkout. At :474–476 the generic database RefreshLock resolves a symlinked cache file to derive its sidecar (aida-core/src/db/cache_lock.rs:440–489); a symlinked cache directory also redirects the sidecar and the tempfile/persist path at :486–488. In a seat-writable checkout inspected by a host operator, the advertised read-only command can therefore create a lock outside the intended cache and, through a redirected directory, replace a snapshot outside it with host permissions. Pinned main at pr_state.rs:420 uses the main checkout cache and has no sidecar behavior. Pin the intended checkout cache directory and refuse link redirection for the snapshot and lock operations.
+    4. STORY-2901.ac8c7386 requires “the reserving train (id/owner), if any” and .ac521f38 says a “train-pinned” PR must be marked protected. pr_train.rs:6354–6375 iterates only local journal cars. A live open train can carry a rider with matching WorkKey::Change and WorkKey::Train Training records and no local journal. For example, the existing abandon_journal operation leaves forge PRs unchanged, and the production admission reader in pr_train.rs:3212–3238 still identifies this rider from ownership. Both views report an empty train list and protected=false for an otherwise unapproved PR, despite a readable train ID and holder. The pinned-main display was already journal-only and lacked the owner, so this blocks on the claimed acceptance of the replacement display path, not a regression of train admission. Reconcile current reservation evidence with journals and render the identified owner and protection in both views.
+    5. STORY-2901.Tests requires “refresh after [the TTL].” pr_state_tests.rs:417–434 substitutes a no-op for the spawned refresher and directly calls cached_batch_with again with the foreground refresher disabled. It passes even if spawn_display_refresh never invokes the appropriate provider or never publishes a replacement. The previous main test only exercised a synchronous refill. Add a traced CLI-level expiry fixture that changes the fixture forge rows, triggers refresh through the normal commands, and observes new rows from the resulting snapshot. Link the relevant cache and protection fixtures to the supplied untraced acceptance rows.
+    6. After one successful cold read, regular pr state calls can stay in EvidencePending with an unverified next actor indefinitely, even on a healthy forge. pr_state.rs:465–472 and :541–550 make foreground warm reads cache or stale_cache, and collect at :612–621 skips the workflow and head probes for both. The background worker only refreshes raw rows. Pinned main pr_state.rs:440–454 serves a live observation on successful expiry, so ordinary polling there eventually computes Held, BehindBase, InFlight and the next actor. Preserve a supported way for ordinary polling to regain verified decisions after warmup, and describe the evidence source of those decisions.
+    7. The GitLab listing labels a single page as evidence for the open set. pr_list.rs:234–246 calls glab api for opened merge requests without pagination. A GitLab project with more than one page of open MRs gets a successful partial list, so later MRs have no head or protection row. Pinned main uses the same single-page query. Add bounded pagination or an explicit incomplete result for this existing GitLab list path.
+    8. The changed writer inventory adds the refresh lock at scripts/store-writers.toml:1646 but leaves the adjacent persist entry at :1647 claiming lock=none. The changed code now persists only after acquiring the refresh lock. Update the persist annotation so the writer inventory describes its current synchronization and checkout-local destination.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T22:25:22.148507750Z
+  modified_at: 2026-12-06T22:25:22.148507750Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
