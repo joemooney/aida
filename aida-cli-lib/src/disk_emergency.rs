@@ -964,7 +964,19 @@ pub(crate) fn append_growth_sample(root: &Path, sample: GrowthSample) -> Result<
     if !lock.metadata()?.is_file() {
         bail!("disk guard growth lock is not a regular file");
     }
-    lock.try_lock_exclusive()?;
+    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+    loop {
+        match lock.try_lock_exclusive() {
+            Ok(()) => break,
+            Err(error) if aida_core::file_lock::is_lock_contended(&error) => {
+                if std::time::Instant::now() >= deadline {
+                    bail!("disk guard growth history lock stayed busy");
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
     let mut history = read_growth_history(root)?;
     let cutoff = sample.at - chrono::Duration::days(7);
     history.retain(|row| row.at >= cutoff);

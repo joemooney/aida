@@ -1609,9 +1609,10 @@ fn disk_growth_rate_accounts_for_reclaim_and_ignores_other_hosts() {
 // trace:TASK-HOME-2123 | ai:codex
 #[test]
 fn disk_growth_history_appends_and_trims() {
+    use fs2::FileExt;
     let tmp = tempfile::tempdir().unwrap();
     let now = Utc::now();
-    for days in [8, 1, 0] {
+    let append = |days| {
         append_growth_sample(
             tmp.path(),
             GrowthSample {
@@ -1621,8 +1622,22 @@ fn disk_growth_history_appends_and_trims() {
                 reclaimed_bytes: 40 * GIB,
             },
         )
-        .unwrap();
-    }
+        .unwrap()
+    };
+    append(8);
+    let lock = std::fs::File::open(tmp.path().join(".aida/disk-guard-growth.lock")).unwrap();
+    lock.lock_exclusive().unwrap();
+    std::thread::scope(|scope| {
+        let (send, recv) = std::sync::mpsc::channel();
+        for days in [1, 0] {
+            let send = send.clone();
+            scope.spawn(move || send.send(append(days).len()).unwrap());
+        }
+        assert!(recv.recv_timeout(Duration::from_millis(100)).is_err());
+        drop(lock);
+        assert!(recv.recv_timeout(Duration::from_secs(3)).is_ok());
+        assert!(recv.recv_timeout(Duration::from_secs(3)).is_ok());
+    });
     let history = read_growth_history(tmp.path()).unwrap();
     assert_eq!(history.len(), 2);
     assert_eq!(history[0].at, now - chrono::Duration::days(1));

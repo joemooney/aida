@@ -1,6 +1,7 @@
 // trace:TASK-3781 | ai:codex
 
 use super::*;
+use crate::disk_emergency::{self as de, FsStats};
 
 /// The whole of the light path's work, pure over `project_root`: config read
 /// + disk probe → report. Split out so a fixture can pin that it never needs
@@ -27,6 +28,7 @@ pub(crate) fn disk_headroom_light_report(project_root: &std::path::Path) -> Doct
                 .map_or(0, |outcome| outcome.freed_bytes)
         },
         || disk_headroom_light_report_with(project_root, free, cargo_slot_dir()),
+        || de::probe_paths(project_root, de::fs_stats),
         // trace:STORY-2351 | ai:claude
         || floor_reclaim(project_root),
         |dev, _role| {
@@ -110,13 +112,18 @@ pub(super) fn disk_headroom_light_report_finish(
     scheduled: bool,
     emergency_run: impl FnOnce() -> u64,
     build_report: impl Fn() -> DoctorReport,
+    probe_monitored: impl Fn() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
     floor_reclaim: impl FnOnce() -> u64,
     stuck_scan: impl FnMut(u64, &str) -> (u64, Vec<(std::path::PathBuf, u64)>),
 ) -> DoctorReport {
-    let emergency_freed = if scheduled { emergency_run() } else { 0 };
+    let mut reclaimed = 0u64;
+    if scheduled {
+        reclaimed = measure_reclaim(&probe_monitored, emergency_run).1;
+    }
     let mut report = build_report();
     if scheduled && report.findings.iter().any(is_floor_finding) {
-        let freed = floor_reclaim();
+        let (freed, floor) = measure_reclaim(&probe_monitored, floor_reclaim);
+        reclaimed = reclaimed.saturating_add(floor);
         report = report_after_floor_reclaim(build_report(), freed);
         // The ledger keeps the reclaim even when it restored the floor and
         // the re-probed report has no finding to carry it.
@@ -146,7 +153,7 @@ pub(super) fn disk_headroom_light_report_finish(
     if scheduled {
         escalate_stuck_floor(project_root, &mut report.findings, min_free_gib, stuck_scan);
     }
-    let growth = report_disk_growth(project_root, cfg, scheduled, emergency_freed, &mut report);
+    let growth = report_disk_growth(project_root, cfg, scheduled, reclaimed, &mut report);
     let mut status = crate::disk_emergency::status(
         project_root,
         min_free_gib,
@@ -158,17 +165,33 @@ pub(super) fn disk_headroom_light_report_finish(
 }
 
 // trace:TASK-HOME-2123 | ai:codex
+fn measure_reclaim<T>(
+    probe: &impl Fn() -> Vec<(&'static str, std::path::PathBuf, FsStats)>,
+    reclaim: impl FnOnce() -> T,
+) -> (T, u64) {
+    let before = probe();
+    let result = reclaim();
+    let mut reclaimed = 0u64;
+    for (_, _, fs) in probe() {
+        if let Some((_, _, prior)) = before
+            .iter()
+            .find(|(_, _, prior)| prior.dev == fs.dev && prior.total == fs.total)
+        {
+            reclaimed = reclaimed.saturating_add(fs.avail.saturating_sub(prior.avail));
+        }
+    }
+    (result, reclaimed)
+}
+
 fn report_disk_growth(
     root: &std::path::Path,
     cfg: Option<&toml::Value>,
     scheduled: bool,
-    emergency_freed: u64,
+    reclaimed_bytes: u64,
     report: &mut DoctorReport,
 ) -> Option<f64> {
-    use crate::disk_emergency as de;
     let host = sysinfo::System::host_name().filter(|host| !host.is_empty())?;
     let now = chrono::Utc::now();
-    let reclaim = emergency_freed.saturating_add(report.floor_reclaim_freed_bytes.unwrap_or(0));
     let history = match report.disk_free_bytes.filter(|_| scheduled) {
         Some(free_bytes) => de::append_growth_sample(
             root,
@@ -176,7 +199,7 @@ fn report_disk_growth(
                 at: now,
                 host: host.clone(),
                 free_bytes,
-                reclaimed_bytes: reclaim,
+                reclaimed_bytes,
             },
         ),
         None => de::read_growth_history(root),
