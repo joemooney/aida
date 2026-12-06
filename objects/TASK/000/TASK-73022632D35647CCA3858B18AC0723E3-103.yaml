@@ -1,5 +1,6 @@
 id: 01a248a5-d1d6-7b52-86ad-b1b6a0d268b9
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-103
+agreed_id: TASK-4289
 title: Native agy opt-in covers agent new only; headless agy lanes stay closed
 description: |
   STORY-HOME-904's brief named "(and headless agy lanes)". The posture resolver now returns Native for a trusted agy = "native", but headless agy admission is unchanged:
@@ -20,6 +21,11 @@ tags:
 - from-implementer:STORY-HOME-904
 - kind:deviation
 - severity:minor
+history:
+- id: 01a248b2-3c0c-7640-8c92-4e9a6fbadb58
+  author: joe
+  timestamp: 2026-12-06T00:12:50.060287129Z
+  changes: []
 filed_at:
   code_sha: c1b615cbac71b88770d8e24b365f5ebc77df7d2e
   branch: story-home-904-agy-native

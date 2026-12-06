@@ -1,5 +1,6 @@
 id: 01a2488b-8c4d-75f3-92c2-591f01d95e93
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-905
+agreed_id: STORY-3528
 title: 'Spec priority hierarchy: user-facing usability issues rank above internal debt; tag taxonomy drives queue order'
 description: 'Joe 2026-12-05 16:29: ''we probably need a hierarchy of tags on specs, user facing issues like this should be high, I need to use agy and not have to revert to not using it via aida agent new agy''. Today a blocker on the operator''s own daily workflow (aida agent new agy refused) was filed at the same rank as internal machinery debt, and nothing put it at the front. AC1: a defined tag hierarchy (e.g. user-facing > adoption > machinery > debt > hygiene), configurable per project, that sets a default priority floor on add (user-facing => at least high) and orders `aida list`/the ready queue/the filler. AC2: `aida add` and triage suggest the tag from the spec text (e.g. the operator was blocked from doing X) and flag a user-facing spec filed below its floor. AC3: the product seat''s due jobs surface open user-facing specs older than N hours. Project knob; default keeps today''s ordering for other projects.'
 status: Draft
@@ -20,6 +21,11 @@ comments:
   modified_at: 2026-12-05T23:38:51.940608639Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+history:
+- id: 01a248b2-38a2-7050-9f1d-ad3ec8aa4313
+  author: joe
+  timestamp: 2026-12-06T00:12:49.186827964Z
+  changes: []
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main

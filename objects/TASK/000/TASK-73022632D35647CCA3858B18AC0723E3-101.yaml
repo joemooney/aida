@@ -1,5 +1,6 @@
 id: 01a2488a-fbc4-7be0-9f39-746d2e909cd5
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-101
+agreed_id: TASK-4291
 title: Ship completion still takes the claim from the branch for a slice on a parent-named branch
 description: 'From BUG-2826 (PR-5209): review record now treats the PR title''s completion trailer as the claim. Ship completion (ship_completion_trailer) and covered_gate_ids still use the branch-name and lease claim. A slice on a parent-named branch (story-2901-s2a-cache with trailer STORY-HOME-889) can now record its approval, but ship may still filter the slice id out as uncovered. Not verified end to end.'
 status: Draft
@@ -13,6 +14,11 @@ tags:
 - from-advisor:general
 - kind:observation
 - severity:minor
+history:
+- id: 01a248b2-3cb1-79c1-ba47-beb33780480d
+  author: joe
+  timestamp: 2026-12-06T00:12:50.225762045Z
+  changes: []
 filed_at:
   code_sha: 1d0151da93259358920052be2f6f618e6830a8ed
   branch: bug-b6b1278890774ef993d2ebc327862470-583

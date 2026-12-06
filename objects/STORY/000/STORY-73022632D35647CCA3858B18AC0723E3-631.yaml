@@ -1,5 +1,6 @@
 id: 01a2488b-a923-7242-80c1-2ecea0c37571
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-631
+agreed_id: STORY-3526
 title: 'Review PR-5210: [AI:claude] test(store-lock): let git create the fixture hub (BUG-2824)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2485e`) for branch `bug-2824-store-lock-scope`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-05T23:30:48.895012376Z
   session_id: 01a2485e8f6b
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a248b2-3886-7db3-8553-fb8ed438f4d7
+  author: joe
+  timestamp: 2026-12-06T00:12:49.158751412Z
   changes: []
 filed_at:
   code_sha: a50e761c42148ae72612c78318c48f3836d74644
