@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-06T20:06:34.440616974Z
+modified_at: 2026-12-06T20:54:00.646423008Z
 req_type: Story
 tags:
 - agents
@@ -496,15 +496,41 @@ comments:
 
     Reviewed HEAD 11ed16f8d088ec2d8d95daf67c36b15b7b4a6a3a, its merge-base diff against origin/main, and the uncommitted Round 4 changes for PR #5168. The seat was already merged with origin/main at a0e19da1119b.
 
-    AC4 [evidence: behavioral-test] The hub admission regression seeds two charged attempts, introduces a vendor outage between dispatcher and modeled queue worker checks, exercises the CLI exit mapping and signed settlement, and runs the same head after the original outage record expires. A third actual review still exhausts local and hub retry policy. The queue work path checks the resolved launch vendor again after forge and draft preparation, before resetting the prior verdict and handing off to the vendor.
+    AC4 [evidence: behavioral-test] The hub admission regression seeds two charged attempts, introduces a vendor outage between dispatcher and modeled queue worker checks, exercises the CLI exit mapping and signed settlement, and runs the same head after the original outage record expires. A third charged review still exhausts local and hub retry policy. The queue work path checks the resolved launch vendor again after forge and draft preparation, before resetting the prior verdict and handing off to the vendor.
 
     Probe findings. The existing stopped-worker identity checks and signed owner/token/head checks still gate settlement. A raw reviewer exit cannot use the reserved pre-spawn outage code, including the contained wrapper path. Missing or ambiguous worker identity retains the existing conservative settlement behavior. The refund is scoped to a signed terminal on the same head. Legacy hub readers can still refuse the final retry when their older counter sees three Running records. Findings 2 and 3 are deferred by the advisor.
 
     Host handoff. This is a non-completing slice. Use [AI:codex] fix(review-watch): preserve retries across late vendor outages Refs STORY-3134 for the commit and PR title, with bare Refs. Independent review follows publication.
 
-    Validation checkpoint. Formatting, whitespace, the direct portability ratchet, and all 53 aida-ci-guards tests passed. The initial targeted run passed the outage regression and reported 654 passed, 1 failed overall. The failure was bug_2726_host_keeps_clean_rework_local_or_retains_conflicts_before_launch, where the private-clone Git refusal changed fixture status. The first FAST run found a shell portability issue in the regression fixture. The fixture was corrected without changing the baseline. Final-tree tests, the FAST rerun, and any required main comparison are publication gates.
+    Final validation. Focused Cargo gate: 91 passed, exit 0. CLI guard crate: 53 passed, exit 0. make check-ci-fast: 48 gates passed, exit 0, including cargo fmt --all -- --check. git diff --check passed.
+
+    PR body flag for the host: the expanded branch run and selected baseline run returned exit 101 with exactly the same 17 fixture failures. The final focused run and FAST gate returned exit 0.
+
+    PR tree run j20261206T200004905-2-0 (exit 101)
+    test result: FAILED. 806 passed; 17 failed; 0 ignored; 0 measured; 14701 filtered out; finished in 116.72s
+    Same-seat origin/main a0e19da1119b source run j20261206T202742554-13-0 (exit 101)
+    test result: FAILED. 11 passed; 17 failed; 0 ignored; 0 measured; 15493 filtered out; finished in 0.26s
+    All 17 failures repeated with the same diagnostic. Tracked baseline source verified by git diff --exit-code origin/main. Seat Git metadata remained pinned.
+    Overlapping failures
+    status_sections::bug_2149_2150_standalone_reviewer_tests::bug2187_failed_headless_reviewer_keeps_exit_code_and_draft — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::bug2187_interactive_reviewer_gets_identity_without_headless_appendix — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::bug2187_scrubbed_parent_supplies_headless_reviewer_attribution — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::bug2564_unrecorded_headless_review_names_structured_draft_without_log_recovery — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::fifo_symlink_verdict_is_skipped_not_read — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::fresh_verdict_from_other_launchers_reviewer_grant_is_refused — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::fresh_verdict_from_sibling_reviewer_grant_is_refused — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::preexisting_verdict_is_not_collected_on_freshness_alone — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::stale_verdict_from_earlier_reviewer_grant_is_refused — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::standalone_review_verdict_structured_child_reaches_parent_canonical_record — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::standalone_reviewer_keeps_its_review_when_no_verdict_was_collected — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::standalone_reviewer_reaps_its_finished_review_once_the_verdict_is_collected — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::standalone_reviewer_verdict_written_in_worktree_reaches_launcher_checkout — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::standalone_reviewer_without_verdict_fails_the_launch — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::verdict_for_stale_head_is_refused — matching CLI binary missing
+    status_sections::bug_2149_2150_standalone_reviewer_tests::verdict_recorded_under_launcher_grant_is_refused — matching CLI binary missing
+    status_sections::queue_work_tests::bug_2726_host_keeps_clean_rework_local_or_retains_conflicts_before_launch — private-clone Git refusal
   created_at: 2026-12-06T20:06:34.440616974Z
-  modified_at: 2026-12-06T20:06:34.440616974Z
+  modified_at: 2026-12-06T20:54:00.646422812Z
   session_id: 01a24ce167aa
   harness_version: codex-cli 0.167.0
 history:
@@ -732,6 +758,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d22-9859-7660-93f6-12502b890dc2
+  author: dirtlab
+  timestamp: 2026-12-06T20:54:02.585083400Z
+  session_id: 01a24ce167aa
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 664f260222408056dbef136fe156d48f843f1329
