@@ -11,6 +11,7 @@ guard = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(guard)
 CLEAN = {"aida-core": "", "aida-term": 'aida-core = "0.17"', "aida-review": 'aida-term = "0.17"',
          "aida-cli-lib": 'aida-review = "0.17"'}
+CLI_EDGE = "aida-review must not depend on aida-cli-lib, directly or through a workspace crate"
 
 
 class ReviewCrateDirectionTests(unittest.TestCase):
@@ -44,8 +45,46 @@ class ReviewCrateDirectionTests(unittest.TestCase):
                      {"aida-review": '[dev-dependencies]\ncli = { package = "aida-cli-lib", version = "0.17" }'},
                      {"aida-review": "[target.'cfg(unix)'.build-dependencies]\naida-cli-lib = \"0.17\""},
                      {"aida-term": 'aida-cli-lib = "0.17"'}):
-            self.assertIn("aida-review must not depend on aida-cli-lib, directly or through a workspace crate",
-                          self.check(deps=deps), deps)
+            self.assertIn(CLI_EDGE, self.check(deps=deps), deps)
+
+    def test_legacy_dependency_tables_are_rejected(self):
+        for table in ("dev_dependencies", "build_dependencies", "target.'cfg(unix)'.dev_dependencies"):
+            found = self.check(deps={"aida-review": f'[{table}]\naida-cli-lib = {{ path = "../aida-cli-lib" }}'})
+            self.assertEqual(found, [CLI_EDGE], table)
+
+    def test_implicit_path_members_are_followed(self):
+        def helper(dep):
+            return {"helper/Cargo.toml": f'[package]\nname = "helper"\n[dependencies]\n{dep}\n'}
+        direct, inherited = {"aida-review": 'helper = { path = "../helper" }'}, {"aida-review": "helper.workspace = true"}
+        shared = '[workspace.dependencies]\nhelper = { path = "helper" }\n'
+        patched = '[patch.crates-io]\nhelper = { path = "helper" }\n'
+        bad = helper('aida-cli-lib = { path = "../aida-cli-lib" }')
+        self.assertEqual(self.check(direct, bad), [CLI_EDGE])
+        self.assertEqual(self.check(inherited, bad, shared), [CLI_EDGE])
+        self.assertEqual(self.check({"aida-review": 'helper = "1"'}, bad, patched), [CLI_EDGE])
+        self.assertEqual(self.check(direct, helper('aida-core = { path = "../aida-core" }')), [])
+
+    def test_explicitly_loaded_sources_are_scanned(self):
+        gate, use = "aida-cli-lib/src/gate", "pub use aida_review::Storage;\n"
+        for load, target in (('#[path = "review.inc"] mod review;', f"{gate}/review.inc"),
+                             ('#[path = "../x.inc"]\nmod review;', "aida-cli-lib/src/x.inc"),
+                             ('#[cfg_attr(unix, path = "../x.rs")] mod review;', "aida-cli-lib/src/x.rs"),
+                             ('include!("../x.inc");', "aida-cli-lib/src/x.inc")):
+            files = {f"{gate}/mod.rs": load, target: use}
+            self.assertEqual(self.check(sources=files), [f"{target}:1: {gate} must not reference aida_review"], load)
+            self.assertEqual(self.check(sources={**files, target: "fn ok() {}\n"}), [], load)
+        self.assertEqual(len(self.check(sources={"aida-core/src/lib.rs": 'include!("x.inc");', "aida-core/src/x.inc": use})), 1)
+        for load in ('include!(concat!("x", ".inc"));', '#[path = "missing.rs"] mod m;'):
+            self.assertIn("cannot be followed", "".join(self.check(sources={f"{gate}/mod.rs": load})), load)
+
+    def test_review_loading_gate_sources_is_rejected(self):
+        for crate in ("aida-review", "aida-term"):
+            for load in ('#[path = "{}"] mod g;', 'include!("{}");'):
+                source = {f"{crate}/src/lib.rs": load.format("../../aida-cli-lib/src/gate/mod.rs")}
+                self.assertIn(f"must stay inside {crate}", "".join(self.check(sources=source)), source)
+        quoted = '// #[path = "gone.rs"]\nconst S: &str = "include!(\\"gone.rs\\")"; const Q: char = \'"\';\n'
+        inside = {"aida-review/src/lib.rs": quoted + '#[path = "a.inc"] mod a;', "aida-review/src/a.inc": ""}
+        self.assertEqual(self.check(sources=inside), [])
 
     def test_renames_and_missing_inventory_are_rejected(self):
         renamed = 'rv = { package = "aida-review", version = "0.17" }'
