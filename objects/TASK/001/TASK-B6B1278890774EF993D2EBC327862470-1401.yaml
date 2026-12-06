@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-06T06:53:51.118820065Z
+modified_at: 2026-12-06T20:53:47.754643575Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -543,6 +543,18 @@ comments:
   created_at: 2026-12-06T06:53:51.118820065Z
   modified_at: 2026-12-06T06:53:51.118820065Z
   session_id: 01a24a1abc3d
+- id: 01a24d22-e45f-7243-bb48-52406044af99
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 13:55 MST): TASK-3895 is PARKED behind the shared process-group sketch on BUG-2761, and #5182 is closed without another review. Do not lane it.
+    - Published head 67d86232be8 changes one test line after the request-changes at 706f6292701, so blocking findings 1-4 still stand: uninspectable processes count as clear, a process can enter the tree after the scan, the PR can reopen before the release, and authority can end before the writes.
+    - The unpublished seat commit 614b3185c95 resolves them by always refusing the mandate route. That is safe, but it leaves a knob that can never succeed, so it isn't worth landing.
+    - A /proc scan can't prove a lane is dead (advisor-122, 2026-11-25). The design needs an owner-lifetime lock or process group that can be held across the release.
+    - Kept: branch task-3895-mandate-dead-sweep on origin, and the seat's two unpublished commits in ~/salvage/TASK-3895-imac-20261206 on the iMac (bundle restore-tested). Until then the operator's --attest path is unchanged.
+  created_at: 2026-12-06T20:53:47.754643575Z
+  modified_at: 2026-12-06T20:53:47.754643575Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
