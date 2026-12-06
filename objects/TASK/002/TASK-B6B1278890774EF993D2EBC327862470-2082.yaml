@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:34:01.265274140Z
-modified_at: 2026-12-06T17:21:13.226252808Z
+modified_at: 2026-12-06T18:14:23.061362821Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -171,6 +171,30 @@ comments:
   created_at: 2026-12-06T17:21:13.226249490Z
   modified_at: 2026-12-06T17:21:13.226249490Z
   session_id: 01a24c4ba385
+- id: 01a24c90-6cf1-7aa1-9b80-6d1f32cb87a9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 27a83a2ffa238a2854cb5abbca22f2373c6a9c50 and the pending native-seat diff. The integration merge is already present at HEAD. The review included the origin/main merge-base diff and the untracked-file inventory, which was empty.
+
+    AC1: [evidence: behavioral-test] The production origin reader caps bytes before OID parsing. `aida-cli-lib/src/seat_clone.rs:2702` calls the shared capped subprocess reader. `aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:2589` feeds a finite 16 MiB stdout stream and expects 8,388,609 captured bytes. A manual mutation of the production limit to `u64::MAX` failed this assertion with 16,777,216 captured bytes and cargo exit 101. The cap was restored.
+
+    AC2: [evidence: behavioral-test] The parser denies OID credit after stdout or stderr overflow, including on successful exit (`seat_clone.rs:2711`, `task_2053_seat_clone_lifecycle_tests.rs:2610`). The existing live seat-retention case checks real Git ref advertisements, one ordinary unpushed commit, and seat retention after overflow (`task_2053_seat_clone_lifecycle_tests.rs:2484`).
+
+    Deep pass:
+
+    1. Cross-reference consistency. Reap and GC use the same capture helper and the parser compares against the same byte cap. Traces and the regression identify TASK-4193.
+    2. Format. The parser retains its existing Git OID and whitespace handling. The new fixture sends raw bytes and inspects capture before parsing.
+    3. Multiplicity. The capture limit applies before sorting and deduplicating OIDs, including advertisements with many refs sharing one tip. The earlier lifecycle case covers that shape.
+    4. Adversarial inputs. A finite 2×cap stdout stream detects removal of the byte ceiling. The earlier successful-output test independently rejects either stream at cap plus one.
+    5. Authority. The host constructs the Git command with the existing evidence path. Spawn failure, timeout, unsuccessful exit and either overflowing stream grant no OID credit, leaving the ordinary unpushed result in force. The round adds the reader-boundary test without weakening the two existing tests. The imported integration changes are outside the pending patch.
+
+    Validation on the restored patch: targeted cargo exited 0 with `test result: ok. 3 passed; 0 failed; 0 ignored`; the live bubblewrap test did not skip. Formatting and ratchet selection checks passed. The first FAST gate passed all 48 checks, and a final FAST gate submitted after restoring the cap is running. The host-published head still needs independent review and CI.
+  created_at: 2026-12-06T18:14:23.061362821Z
+  modified_at: 2026-12-06T18:14:23.061362821Z
+  session_id: 01a24c7b897e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-716e-7311-abde-b4bf56a1ebf7
   author: joe
