@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-06T01:07:36.148237485Z
+modified_at: 2026-12-06T01:12:19.724261682Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -36,6 +36,13 @@ comments:
     Validation: targeted test result: ok. 5 passed; 0 failed. cargo fmt --all -- --check exited 0. The ratchet manifest matches 343 tests. make check-ci-fast exited 0 with 48 gates passed.
   created_at: 2026-12-06T01:07:36.148237485Z
   modified_at: 2026-12-06T01:07:36.148237485Z
+  session_id: 01a248acaafc
+  harness_version: codex-cli 0.167.0
+- id: 01a248e8-b49f-7241-9b43-a25bcf35f0bd
+  author: dirtlab
+  content: Live acceptance follow-up to the implementer self-review. The final binary ran the scheduled landing-health check against 44 open PRs in 52.39 seconds, under the 120-second ceiling. It returned valid JSON with three findings and ten unknown observations. Exit 1 came from --fail-on-findings.
+  created_at: 2026-12-06T01:12:19.724261682Z
+  modified_at: 2026-12-06T01:12:19.724261682Z
   session_id: 01a248acaafc
   harness_version: codex-cli 0.167.0
 history:
