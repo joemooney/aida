@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-06T02:16:34.717089412Z
+modified_at: 2026-12-06T02:44:45.849668289Z
 req_type: Task
 tags:
 - review-adoption
@@ -16,6 +16,25 @@ relationships:
 - rel_type: Child
   target_id: 01a2475d-1719-7b51-b831-ab233345247f
   created_at: 2026-12-05T20:04:44.418277669Z
+comments:
+- id: 01a2493d-5549-76a2-a993-8a7796e530df
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4f34af082874f156e57f26630887466dfc04c819; reviewed the empty origin/main...HEAD diff and the full native worktree diff, with no untracked additions. Pending diff hash 4d73208b9e837709257548e8b9304e2b4097f46c.
+
+    AC1: [evidence: behavioral-test] PASS. Trusted-base tag matching works without a matching path, and an unmatched tag skips. See aida-cli-lib/src/review_pre_pr.rs:123 and pre_pr_spec_tag_triggers_without_a_matching_path at :267.
+    AC2: [evidence: behavioral-test] PASS. The rework prompt includes the latest refusal and an earlier commit's diff at the threshold. Tests cover below threshold, the default cap, a configured cap of two, a fresh round, and concurrent claims. See aida-cli-lib/src/review_pre_pr.rs:131, :157, :276, and :297 and aida-cli-lib/src/review_prepare.rs:608.
+
+    Deep pass. Shared commit-range parsing handles completing and Refs trailers. Tag comparisons trim both sides, reject blanks, and ignore ASCII case. The trusted TOML fixture covers an inline comment, and the scan takes pinned Git endpoints. UUID deduplication keeps aliases from consuming extra slots. Exclusive slot creation handles concurrent attempts, and the test rejects a symlinked state path. The new paths select author-side review and reserve local slots without writing reviewer verdicts or claims. The three-file diff merges mechanically with local TASK-4278 head e337b0fe63984b7a289202fa0a1d55e85d5d69ed.
+
+    Fix and recheck. The first fast gate caught an unguarded fixture commit. Switched it to the repository test Git helper and reran all gates. Final targeted job j20261206T023218665-2-0 exited 0 with 7 passed, cargo fmt --all -- --check exited 0, and make check-ci-fast job j20261206T023204362-2-0 exited 0 with 48 gates passed.
+
+    Residual limits. Escalation uses the existing pre-PR hook invocation and the review engine's existing exclusions and coverage limits. The per-spec, per-round cap is local to the main checkout and a failed scan consumes its slot.
+  created_at: 2026-12-06T02:44:45.849668289Z
+  modified_at: 2026-12-06T02:44:45.849668289Z
+  session_id: 01a249228fa3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
