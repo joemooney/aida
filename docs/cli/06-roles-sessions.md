@@ -1001,12 +1001,20 @@ mode = "warn" # off by default; block currently behaves like warn
 fail_on = "high" # default; accepts critical, high, medium, low
 paths = ["**/auth/**", "**/migrations/**"] # any matching path triggers
 min_changed_lines = 20 # additions plus deletions across the diff; default 0
+spec_tags = ["security", "keystone", "architecture"] # any linked spec tag triggers
+min_rework_round = 2 # optional; escalate after an independent refusal
+max_escalations_per_round = 1 # default per spec in the main checkout
 ```
 
-An empty path list disables the trigger. AIDA prints findings at or above
+An empty path list disables path matching. AIDA prints findings at or above
 `fail_on` and saves the full SARIF report under `.aida/reviews/`. Findings
 and review errors are advisory. Independent approval and merge gates still apply.
 If Git ignores `.aida/`, allowlist the policy file and keep the archive ignored.
+
+AIDA applies the line minimum to path and spec-tag matches. A rework escalation
+scans the full merge-base-to-head diff and includes the latest recorded refusal
+for each escalating spec in the review prompt. Failed scans consume a slot.
+<!-- trace:TASK-4277 | ai:codex -->
 
 ## Declaring acceptance scope for a Refs-only review
 <!-- trace:BUG-2683 | ai:codex -->
