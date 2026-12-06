@@ -4797,7 +4797,14 @@ fn bug2703_ship_gets_admission_while_both_loop_workers_run() {
             let mut claim = None;
             while !stop.load(Ordering::SeqCst) {
                 hold_admission(&root, &mut claim, false).unwrap();
-                idle_yielding(&root, &store, 1, &mut claim).unwrap();
+                idle_yielding(
+                    &root,
+                    &store,
+                    1,
+                    &mut claim,
+                    &mut crate::review_shadow::Runs::default(),
+                )
+                .unwrap();
             }
         })
     };
@@ -4892,7 +4899,13 @@ fn bug2703_idle_watcher_with_an_hour_interval_settles_a_review_that_exits() {
             let mut claim = None;
             assert_eq!(hold_admission(&root, &mut claim, false).unwrap(), None);
             let started = Instant::now();
-            let result = idle_yielding(&root, &store, INTERVAL, &mut claim);
+            let result = idle_yielding(
+                &root,
+                &store,
+                INTERVAL,
+                &mut claim,
+                &mut crate::review_shadow::Runs::default(),
+            );
             (result, started.elapsed(), claim.is_some())
         })
     };
@@ -6628,12 +6641,77 @@ fn bug2765_long_admission_hold_warns_with_its_phase() {
 // trace:BUG-2765 | ai:claude
 #[test]
 fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
-    admit_change_fixture(false);
+    admit_change_fixture(false, false);
 }
 
 include!("task_3691_review_watch_admission_tests.rs");
 
-fn admit_change_fixture(reprobe_rework: bool) {
+// trace:STORY-3183 | ai:codex
+#[test]
+fn story_3183_dispatch_admits_review_even_when_its_shadow_fails() {
+    admit_change_fixture(false, true);
+}
+
+// trace:STORY-3183 | ai:codex
+#[test]
+fn story_3183_pause_and_watcher_shutdown_cancel_shadow_runner_session() {
+    for paused in [true, false] {
+        let (temp, store) = fixture();
+        let root = temp.path();
+        crate::review_shadow::enable_fixture(root);
+        let stub = root.join("shadow-stub");
+        crate::test_exec::write_executable(
+            &stub,
+            "#!/bin/sh\nsetsid /bin/sh -c 'echo $$ > descendant; exec sleep 30' &\nwait\n",
+        );
+        let mut command = Command::new(stub);
+        command.current_dir(root);
+        let mut shadows = crate::review_shadow::Runs::default();
+        shadows.launch(
+            crate::review_shadow::Launch {
+                root: root.to_path_buf(),
+                command,
+                pr: 1,
+                head: "fixture-head".into(),
+            },
+            0,
+            2,
+        );
+        let pid_file = root.join("descendant");
+        bug2703_wait_for("shadow runner session", || {
+            std::fs::read_to_string(&pid_file).is_ok_and(|s| s.trim().parse::<u32>().is_ok())
+        });
+        let pid: u32 = std::fs::read_to_string(pid_file)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        let runner = Identity::of(pid).unwrap();
+        let expected = if paused {
+            pause::fixture_change(
+                &store,
+                &pause_for("shadow fixture", "1h"),
+                "advisor-a",
+                chrono::Utc::now(),
+            )
+            .unwrap();
+            maintain_shadows(&store, &mut shadows);
+            assert!(!shadows.is_active());
+            "cancelled: review-watch paused"
+        } else {
+            drop(shadows);
+            "cancelled: watcher stopped"
+        };
+        bug2703_wait_for("shadow runner stopped", || !runner.alive());
+        let row: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(root.join(crate::review_shadow::RESULTS)).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(row["error"], expected);
+    }
+}
+
+fn admit_change_fixture(reprobe_rework: bool, fail_shadow: bool) {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
@@ -6666,6 +6744,12 @@ fn admit_change_fixture(reprobe_rework: bool) {
     std::fs::write(root.join("own.rs"), "initial").unwrap();
     if reprobe_rework {
         crate::test_env::write_project_config_fixture(&root, "[review]\nfreshness = 'fast'\n");
+    }
+    if fail_shadow {
+        crate::test_env::write_project_config_fixture(
+            &root,
+            "[review]\nshadow_adversarial = true\n",
+        );
     }
     git_run(&root, &["add", "."]);
     git_run(&root, &["commit", "-q", "-m", "initial"]);
@@ -6701,10 +6785,15 @@ fn admit_change_fixture(reprobe_rework: bool) {
         "#!/bin/sh\n{claimed}echo \"gh $1 $2 $3 claim=$c\" >> {log}\n[ \"$1 $2\" = 'pr update-branch' ]\n",
         log = q(&log)));
     let launcher = bin.join("launcher");
+    let shadow = if fail_shadow {
+        "if [ \"$1 $2\" = 'review prepare' ]; then echo 'fixture shadow failed' >&2; exit 9; fi\n"
+    } else {
+        ""
+    };
     crate::test_exec::write_executable(
         &launcher,
         &format!(
-            "#!/bin/sh\n{claimed}echo \"launch $1 $2 claim=$c\" >> {log}\n",
+            "#!/bin/sh\n{shadow}{claimed}echo \"launch $1 $2 claim=$c\" >> {log}\n",
             log = q(&log)
         ),
     );
@@ -6732,7 +6821,7 @@ fn admit_change_fixture(reprobe_rework: bool) {
     let store = Store::open(&root, &repo.identity).unwrap();
     let args = ReviewWatchArgs {
         control: None,
-        once: true,
+        once: !fail_shadow,
         interval: 1,
         max_concurrent: Some(2),
         vendor: None,
@@ -6778,6 +6867,7 @@ fn admit_change_fixture(reprobe_rework: bool) {
             &store,
             &args,
             &mut Vec::new(),
+            &mut crate::review_shadow::Runs::default(),
             &update::AuthorLiveness::default(),
             fresh,
             None,
@@ -6802,6 +6892,38 @@ fn admit_change_fixture(reprobe_rework: bool) {
         assert_eq!(calls, "fetch claim=free\nfetch claim=free\n");
         return;
     }
+    if fail_shadow {
+        let mut shadows = crate::review_shadow::Runs::default();
+        let mut children = Vec::new();
+        let outcome = admit_change(
+            &root,
+            &repo,
+            &store,
+            &args,
+            &mut children,
+            &mut shadows,
+            &update::AuthorLiveness::default(),
+            fresh,
+            Some(&launcher),
+            None,
+        )
+        .unwrap();
+        assert!(matches!(outcome, Admission::Admitted));
+        assert_eq!(children.len(), 1);
+        assert!(children[0].child.wait().unwrap().success());
+        shadows.join();
+        let row: serde_json::Value = serde_json::from_str(
+            std::fs::read_to_string(root.join(crate::review_shadow::RESULTS))
+                .unwrap()
+                .trim(),
+        )
+        .unwrap();
+        assert_eq!(row["pr"], 1);
+        assert_eq!(row["head"], head);
+        assert_eq!(row["exit_code"], 9);
+        assert_eq!(row["error"], "fixture shadow failed");
+        return;
+    }
     // PR-2: a stale head already notified, whose author has no live session.
     let stale = forge::Change {
         id: 2,
@@ -6823,6 +6945,7 @@ fn admit_change_fixture(reprobe_rework: bool) {
     let mut claim = PassClaim::new(&root, &mut admission);
     let authors = update::AuthorLiveness::default();
     let mut children = Vec::new();
+    let mut shadows = crate::review_shadow::Runs::default();
     let mut admit = |c: &forge::Change, claim: &mut PassClaim<'_>| {
         admit_change(
             &root,
@@ -6830,6 +6953,7 @@ fn admit_change_fixture(reprobe_rework: bool) {
             &store,
             &args,
             &mut children,
+            &mut shadows,
             &authors,
             c.clone(),
             Some(&launcher),

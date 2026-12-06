@@ -541,11 +541,11 @@ fn effective_uid() -> u32 {
 
 /// Pin runtime directories, then open files relative to the pinned handle.
 /// In particular a FIFO or symlink can never make a state read block or escape.
-struct Directory {
+pub(crate) struct Directory {
     handle: File,
 }
 impl Directory {
-    fn open(path: &Path) -> Result<Self> {
+    pub(crate) fn open(path: &Path) -> Result<Self> {
         match std::fs::DirBuilder::new().mode(0o700).create(path) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
@@ -566,7 +566,7 @@ impl Directory {
     // The shared .aida root and canonical history use the repository's ordinary
     // group-writable directory policy. Watch-owned subdirectories stay strict.
     // trace:TASK-1993 | ai:codex
-    fn shared(path: &Path) -> Result<Self> {
+    pub(crate) fn shared(path: &Path) -> Result<Self> {
         match std::fs::DirBuilder::new().mode(0o700).create(path) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
@@ -592,7 +592,7 @@ impl Directory {
         );
         Ok(Some(Self { handle }))
     }
-    fn path(&self) -> PathBuf {
+    pub(crate) fn path(&self) -> PathBuf {
         use std::os::fd::AsRawFd;
         PathBuf::from(format!("/proc/self/fd/{}", self.handle.as_raw_fd()))
     }
@@ -3387,9 +3387,11 @@ pub(crate) fn run_with_program(
     let mut swept = false;
     sweep_on_first_claim(&root, admission.is_some(), &mut swept);
     let mut children = Vec::<Dispatcher>::new();
+    let mut shadows = crate::review_shadow::Runs::default();
     let mut reported_trains = BTreeSet::new();
     loop {
         service::check_controller(&root)?;
+        maintain_shadows(&store, &mut shadows);
         for outcome in reap_dispatchers(&store, &mut children) {
             service::controller_dispatch(&root, outcome.as_deref(), outcome.is_none())?;
         }
@@ -3405,7 +3407,7 @@ pub(crate) fn run_with_program(
                 &service::PassCounts::default(),
                 &[format!("admission yielded: {reason}")],
             );
-            idle_yielding(&root, &store, args.interval, &mut admission)?;
+            idle_yielding(&root, &store, args.interval, &mut admission, &mut shadows)?;
             continue;
         }
         // Synchronization, discovery and every per-change forge read run
@@ -3416,7 +3418,7 @@ pub(crate) fn run_with_program(
         claim.release("pass setup");
         // trace:STORY-2492 | ai:codex
         if !sync_pass(&root, args.once)? {
-            idle_yielding(&root, &store, args.interval, &mut admission)?;
+            idle_yielding(&root, &store, args.interval, &mut admission, &mut shadows)?;
             continue;
         }
         let changes = match observe_pass_input(&root, "discovery", repo.discover_for_watch(&root)) {
@@ -3436,7 +3438,7 @@ pub(crate) fn run_with_program(
                 if args.once {
                     return Err(error);
                 }
-                idle_yielding(&root, &store, args.interval, &mut admission)?;
+                idle_yielding(&root, &store, args.interval, &mut admission, &mut shadows)?;
                 continue;
             }
             Err(error) if !args.once => {
@@ -3448,7 +3450,7 @@ pub(crate) fn run_with_program(
                     &service::PassCounts::default(),
                     &[format!("discovery refused: {error:#}")],
                 );
-                idle_yielding(&root, &store, args.interval, &mut admission)?;
+                idle_yielding(&root, &store, args.interval, &mut admission, &mut shadows)?;
                 continue;
             }
             Err(error) => return Err(error),
@@ -3499,12 +3501,14 @@ pub(crate) fn run_with_program(
                 for outcome in reap_dispatchers(&store, &mut children) {
                     service::controller_dispatch(&root, outcome.as_deref(), outcome.is_none())?;
                 }
+                maintain_shadows(&store, &mut shadows);
                 admit_change(
                     &root,
                     &repo,
                     &store,
                     args,
                     &mut children,
+                    &mut shadows,
                     &authors,
                     change,
                     program,
@@ -3527,7 +3531,7 @@ pub(crate) fn run_with_program(
         // Idle holds the claim as before: it yields within a second of any
         // waiting land, ship or drain. trace:BUG-2765 | ai:claude
         hold_admission(&root, &mut admission, false)?;
-        idle_yielding(&root, &store, args.interval, &mut admission)?;
+        idle_yielding(&root, &store, args.interval, &mut admission, &mut shadows)?;
     }
 }
 
@@ -3802,6 +3806,25 @@ fn watch_pass(
 // trace:BUG-2703 | ai:claude
 const SETTLEMENT_CADENCE_SECS: u64 = 5;
 
+// Shadow intake fails closed on an unreadable pause without affecting real
+// reviews, which retain their own pause and state checks.
+// trace:STORY-3183 | ai:codex
+fn maintain_shadows(store: &Store, shadows: &mut crate::review_shadow::Runs) {
+    shadows.reap();
+    if shadows.is_active() {
+        match pause::check_launch(store) {
+            Ok(()) => {}
+            Err(error) if error.is::<pause::Paused>() => {
+                shadows.cancel("cancelled: review-watch paused");
+            }
+            Err(error) => {
+                eprintln!("shadow review pause check refused: {error:#}");
+                shadows.cancel("cancelled: review-watch pause unreadable");
+            }
+        }
+    }
+}
+
 /// Idle between passes, releasing the shared claim within a second of a
 /// waiting land/ship or a drain. No review is launched while idle, and
 /// nothing is discovered. Settlement does not wait for the next pass: it
@@ -3816,9 +3839,11 @@ fn idle_yielding(
     store: &Store,
     seconds: u64,
     admission: &mut Option<crate::admission_owner::Claim>,
+    shadows: &mut crate::review_shadow::Runs,
 ) -> Result<()> {
     for slice in 1..=seconds {
         service::idle(root, 1)?;
+        maintain_shadows(store, shadows);
         let mut yielded = false;
         if admission.is_some() {
             if let Some(reason) = crate::admission_owner::yield_reason(root, ADMISSION_PURPOSE) {
@@ -4171,7 +4196,16 @@ fn watch_change(
     program: Option<&Path>,
 ) -> Result<()> {
     admit_change(
-        root, repo, store, args, children, authors, change, program, None,
+        root,
+        repo,
+        store,
+        args,
+        children,
+        &mut crate::review_shadow::Runs::default(),
+        authors,
+        change,
+        program,
+        None,
     )
     .map(|_| ())
 }
@@ -4895,6 +4929,7 @@ fn admit_change(
     store: &Store,
     args: &ReviewWatchArgs,
     children: &mut Vec<Dispatcher>,
+    shadows: &mut crate::review_shadow::Runs,
     authors: &update::AuthorLiveness,
     mut change: forge::Change,
     program: Option<&Path>,
@@ -5173,6 +5208,19 @@ fn admit_change(
                         })?,
                     }
                     eprintln!("{key}: review admitted for {}", change.head);
+                    // A `--once` pass exits before a shadow could record.
+                    // trace:STORY-3183 | ai:claude
+                    if !args.once {
+                        launch_shadow(
+                            root,
+                            repo,
+                            store,
+                            &change,
+                            args.max_concurrent,
+                            program,
+                            shadows,
+                        );
+                    }
                     return Ok(Admission::Admitted);
                 }
                 Err(error) => {
@@ -5183,6 +5231,42 @@ fn admit_change(
         }
     }
     Ok(Admission::Settled)
+}
+
+/// Start the opt-in shadow adversarial review beside a dispatched one. It
+/// starts only with spare capacity. Its outcome is local to the watcher. trace:STORY-3183 | ai:claude
+fn launch_shadow(
+    root: &Path,
+    repo: &forge::Repository,
+    store: &Store,
+    change: &forge::Change,
+    max: Option<u8>,
+    program: Option<&Path>,
+    shadows: &mut crate::review_shadow::Runs,
+) {
+    if let Err(error) = pause::check_launch(store) {
+        eprintln!("{}: shadow review skipped: {error:#}", change.key());
+        return;
+    }
+    let real = match store.load() {
+        Ok(state) => (state.entries.values().flat_map(|e| &e.attempts))
+            .filter(|a| active(a))
+            .count(),
+        Err(error) => {
+            eprintln!("{}: shadow review skipped: {error:#}", change.key());
+            return;
+        }
+    };
+    let program = program
+        .map(Path::to_path_buf)
+        .unwrap_or_else(crate::aida_exe_path);
+    let launch = crate::review_shadow::Launch {
+        root: root.to_path_buf(),
+        command: watch_command(repo, root, &program),
+        pr: change.id,
+        head: change.head.clone(),
+    };
+    shadows.launch(launch, real, max.unwrap_or(1));
 }
 
 // A hub failure must not prevent recording a proven local pre-spawn failure.

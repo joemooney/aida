@@ -48,6 +48,12 @@ pub(crate) struct Forwarding {
 
 impl Forwarding {
     pub(crate) fn install() -> std::io::Result<Self> {
+        // Take the test gate before STATE. The exclusive signal fixture
+        // already owns this gate when it calls install.
+        // trace:STORY-3183 | ai:codex
+        #[cfg(test)]
+        let _gate = (!tests::EXCLUSIVE.with(|c| c.get()))
+            .then(|| tests::GATE.read().unwrap_or_else(|e| e.into_inner()));
         let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
         if state.0 == 0 {
             for (i, sig) in SIGNALS.iter().enumerate() {
@@ -74,9 +80,6 @@ impl Forwarding {
             }
         }
         state.0 += 1;
-        #[cfg(test)]
-        let _gate = (!tests::EXCLUSIVE.with(|c| c.get()))
-            .then(|| tests::GATE.read().unwrap_or_else(|e| e.into_inner()));
         Ok(Self {
             seen: std::array::from_fn(|i| COUNTS[i].load(Ordering::SeqCst)),
             #[cfg(test)]
