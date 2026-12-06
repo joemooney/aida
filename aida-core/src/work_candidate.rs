@@ -218,11 +218,11 @@ impl Sealed<'_> {
     pub(crate) fn apply(self) -> Result<()> {
         self.revalidate()?;
         if let Some(bytes) = self.counter_bytes {
-            publish_bytes(&counter_path(self.candidate.root)?, &bytes)
+            publish_bytes(&counter_path(self.candidate.root)?, &bytes, |_| Ok(()))
                 .map_err(|_| anyhow::anyhow!("Admitted WORK counter persistence could not be confirmed; inspect local state before retry"))?;
         }
         if let Some(bytes) = self.binding_bytes {
-            publish_bytes(&crate::allocation_authority::common_dir(self.candidate.root)?.join(BINDING_FILE), &bytes)
+            publish_bytes(&crate::allocation_authority::common_dir(self.candidate.root)?.join(BINDING_FILE), &bytes, |_| Ok(()))
                 .map_err(|_| anyhow::anyhow!("Admitted WORK counter may be persisted; binding persistence could not be confirmed"))?;
         }
         Ok(())
@@ -261,10 +261,20 @@ impl Sealed<'_> {
 // Unlike generic object writes, allocator state must remain owner-only even
 // under a permissive inherited umask. Existing admissible legacy modes are
 // read by the unchanged allocator reader; the admitted replacement is 0600.
-fn publish_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(super) fn publish_bytes(
+    path: &Path,
+    bytes: &[u8],
+    check_temp: impl FnOnce(&str) -> Result<()>,
+) -> Result<()> {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;
     let temporary = path.with_extension(format!("prepared-{}.tmp", uuid::Uuid::new_v4()));
+    check_temp(
+        temporary
+            .file_name()
+            .and_then(|name| name.to_str())
+            .context("invalid allocation temporary name")?,
+    )?;
     let result = (|| -> Result<()> {
         let mut file = std::fs::OpenOptions::new()
             .write(true)
@@ -308,15 +318,17 @@ pub(crate) fn with_unspent<T>(
         crate::BlockRegistry::with_dispense_lock(&counter, || {
             let binding = load(root)?;
             if let Some(binding) = binding {
-                let state: DispenserState =
+                let mut state: DispenserState =
                     read(&counter)?.context("WORK counter missing; explicit recovery required")?;
                 // trace:BUG-b6b1278890774ef993d2ebc327862470-001 | ai:claude
                 super::ensure_bound(&state, &binding.node_id, &counter)?;
+                let initial_counter = Some(state.clone());
+                Mirror::open(root)?.merge(root, &mut state)?;
                 let candidate = Candidate {
                     root,
                     binding,
                     original: state.clone(),
-                    initial_counter: Some(state.clone()),
+                    initial_counter,
                     publish_binding: false,
                     detached: Arc::new(Detached {
                         state: Mutex::new(state),
@@ -345,6 +357,7 @@ pub(crate) fn with_unspent<T>(
                 };
                 binding.validate()?;
                 merge_legacy_state(root, &legacy, &mut state)?;
+                Mirror::open(root)?.merge(root, &mut state)?;
                 let candidate = Candidate {
                     root,
                     binding,

@@ -1968,6 +1968,10 @@ pub(crate) fn prepare_contained_mailbox_for_launch(
         let main = crate::main_worktree_root_from(root);
         verify_linked_worktree_main(host_main, root, &main)?;
         crate::contained_boundary::prepare_mailbox(&main)?;
+        // trace:BUG-2849 | ai:codex
+        if let Some(store) = crate::detect_distributed_store_from(&main) {
+            aida_core::git_ops::prepare_work_mirror_exclude(&store)?;
+        }
         // Best-effort: a launcher that cannot create it (a contained parent
         // whose own sandbox did not bind it) leaves the path missing, which
         // the sandbox skips; `aida deputy submit` then says no deputy is set

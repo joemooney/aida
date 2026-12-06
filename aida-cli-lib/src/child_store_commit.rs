@@ -704,6 +704,12 @@ mod tests {
     fn bug_2180_clean_or_non_git_store_is_a_no_op() {
         let (_g, store) = store_fixture();
         let baseline = StoreBaseline::capture(&store);
+        // trace:BUG-2849 | ai:codex
+        aida_core::work_binding::bootstrap(&store).unwrap();
+        aida_core::allocation_authority::dispenser(&store, None)
+            .unwrap()
+            .next("BUG")
+            .unwrap();
         assert!(commit_store_writes_since(&store, &baseline, "reviewer")
             .unwrap()
             .is_empty());

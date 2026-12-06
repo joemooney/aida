@@ -212,6 +212,7 @@ impl Dispenser for MemoryDispenser {
 pub struct FileDispenser {
     path: std::path::PathBuf,
     mode: IdMode,
+    work_store: Option<std::path::PathBuf>,
 }
 
 #[cfg(feature = "native")]
@@ -238,14 +239,31 @@ impl FileDispenser {
             }
             Ok(())
         })?;
-        Ok(Self { path, mode })
+        Ok(Self {
+            path,
+            mode,
+            work_store: None,
+        })
     }
 
     /// Open an already-bound provider without ever recreating lost state.
     // trace:BUG-2017 | ai:codex
     pub fn open_existing(path: std::path::PathBuf, mode: IdMode) -> Result<Self> {
+        Self::open_bound(path, mode, None)
+    }
+
+    // trace:BUG-2849 | ai:codex
+    pub(crate) fn open_bound(
+        path: std::path::PathBuf,
+        mode: IdMode,
+        work_store: Option<std::path::PathBuf>,
+    ) -> Result<Self> {
         crate::allocation_authority::admit_file_dispenser(&path, &mode)?;
-        let provider = Self { path, mode };
+        let provider = Self {
+            path,
+            mode,
+            work_store,
+        };
         crate::BlockRegistry::with_dispense_lock(&provider.path, || {
             let state = provider.load_state()?;
             anyhow::ensure!(state.mode == provider.mode, "dispenser mode mismatch");
@@ -255,6 +273,11 @@ impl FileDispenser {
     }
 
     fn load_state(&self) -> Result<DispenserState> {
+        if self.work_store.is_some() {
+            return crate::work_binding::read(&self.path)?.ok_or_else(|| {
+                anyhow::anyhow!("bound WORK counter missing; explicit recovery required")
+            });
+        }
         // trace:BUG-2017 | ai:codex — no following links or blocking on bound state.
         if let Some(state) = crate::work_binding::bound_counter_state(&self.path)? {
             return Ok(state);
@@ -292,6 +315,13 @@ impl Dispenser for FileDispenser {
     // trace:BUG-B6B1278890774EF993D2EBC327862470-053 | ai:claude — one locked
     // write: the counter becomes max(counter, floor) + 1.
     fn next_above(&self, object_type: &str, floor: u32) -> Result<u32> {
+        if let Some(root) = &self.work_store {
+            if !crate::db::store_write_lock_held(root) {
+                return crate::db::with_store_write_lock(root, || {
+                    self.next_above(object_type, floor)
+                });
+            }
+        }
         // trace:BUG-2017 | ai:codex
         crate::allocation_authority::admit_file_dispenser(&self.path, &self.mode)?;
 
@@ -320,6 +350,14 @@ impl Dispenser for FileDispenser {
                 crate::work_binding::mode_label(&self.mode),
                 crate::work_binding::DOCTOR_ALLOCATION_COMMAND
             );
+            let mirror = if let Some(root) = &self.work_store {
+                crate::git_ops::prepare_work_mirror_exclude(root)?;
+                let mirror = crate::work_binding::Mirror::open(root)?;
+                mirror.merge(root, &mut state)?;
+                Some((root, mirror))
+            } else {
+                None
+            };
             let counter = state
                 .sequences
                 .entry(object_type.to_uppercase())
@@ -329,6 +367,9 @@ impl Dispenser for FileDispenser {
                 .checked_add(1)
                 .ok_or_else(|| anyhow::anyhow!("node-local sequence exhausted"))?;
             let value = *counter;
+            if let Some((root, mirror)) = mirror {
+                mirror.publish(root, &state)?;
+            }
             self.save_state(&state)?;
             Ok(value)
         })();

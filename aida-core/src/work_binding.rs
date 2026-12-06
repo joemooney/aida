@@ -29,7 +29,7 @@ impl WorkBinding {
 }
 
 /// Bounded handle read: links, pipes, foreign/shared writers and malformed state refuse.
-fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<Option<T>> {
+pub(crate) fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<Option<T>> {
     use std::os::unix::fs::OpenOptionsExt;
     match std::fs::OpenOptions::new()
         .read(true)
@@ -161,6 +161,75 @@ pub fn bound_counter_state(path: &Path) -> Result<Option<DispenserState>> {
     Ok(Some(state))
 }
 
+// trace:BUG-2849 | ai:codex
+pub const MIRROR_FILE: &str = "work-dispenser-mirror.toml";
+
+fn mirror_ignored(root: &Path, name: &str) -> Result<()> {
+    let relative = format!(".aida/{name}");
+    let output = crate::git_ops::host_fetch_git_command(&root.canonicalize()?)
+        .args(["check-ignore", "--", &relative])
+        .output()?;
+    anyhow::ensure!(
+        output.status.success() && output.stdout == format!("{relative}\n").as_bytes(),
+        "store WORK mirror path {relative} must be untracked and ignored: {}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    Ok(())
+}
+
+pub(crate) struct Mirror(std::fs::File);
+
+impl Mirror {
+    pub(crate) fn open(root: &Path) -> Result<Self> {
+        use std::os::unix::fs::OpenOptionsExt;
+        let dir = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(root.canonicalize()?.join(".aida"))?;
+        Ok(Self(dir))
+    }
+
+    fn path(&self, name: &str) -> PathBuf {
+        use std::os::fd::AsRawFd;
+        PathBuf::from(format!("/proc/self/fd/{}", self.0.as_raw_fd())).join(name)
+    }
+
+    pub(crate) fn merge(&self, root: &Path, state: &mut DispenserState) -> Result<()> {
+        let path = self.path(MIRROR_FILE);
+        match path.symlink_metadata() {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            result => {
+                result?;
+            }
+        }
+        mirror_ignored(root, MIRROR_FILE)?;
+        if let Some(previous) = read::<DispenserState>(&path)?.filter(|old| old.mode == state.mode)
+        {
+            for (prefix, sequence) in previous.sequences {
+                let floor = state.sequences.entry(prefix).or_default();
+                *floor = (*floor).max(sequence);
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn publish(&self, root: &Path, state: &DispenserState) -> Result<()> {
+        mirror_ignored(root, MIRROR_FILE)?;
+        let path = self.path(MIRROR_FILE);
+        if read::<DispenserState>(&path)?.is_some_and(|previous| previous.mode != state.mode) {
+            let archived = format!("work-dispenser-mirror.previous-{}", uuid::Uuid::new_v4());
+            mirror_ignored(root, &archived)?;
+            std::fs::rename(&path, self.path(&archived))?;
+            self.0.sync_all()?;
+        }
+        let bytes = toml::to_string_pretty(state)?;
+        candidate::publish_bytes(&path, bytes.as_bytes(), |name| mirror_ignored(root, name))?;
+        let expected = root.canonicalize()?.join(".aida").join(MIRROR_FILE);
+        anyhow::ensure!(path.canonicalize()? == expected, "store WORK mirror moved");
+        std::fs::File::open(root)?.sync_all().map_err(Into::into)
+    }
+}
+
 /// Raise the bound clone's counter so each type's next dispense is above
 /// `floor[type]` (a counter already past it is left alone), under the
 /// counter's dispense lock. Returns the counter file's prior text so a
@@ -224,6 +293,7 @@ pub fn bootstrap(root: &Path) -> Result<Option<WorkBinding>> {
     }
     crate::db::with_store_write_lock(root, || {
         let common = crate::allocation_authority::common_dir(root)?;
+        crate::git_ops::prepare_work_mirror_exclude(root)?;
         let counter = common.join(COUNTER_FILE);
         crate::BlockRegistry::with_dispense_lock(&counter, || {
             if let Some(b) = load(root)? {
@@ -357,6 +427,80 @@ pub(crate) mod candidate;
 mod tests {
     use super::*;
     use crate::dispenser::Dispenser;
+    // trace:BUG-2849 | ai:codex
+    #[test]
+    fn bug_2849_store_mirror() {
+        use crate::allocation_authority::dispenser;
+        const CHILD: &str = "AIDA_WORK_MIRROR_TEST_STORE";
+        let next = |path: &Path| dispenser(path, None).unwrap().next("BUG");
+        if let Some(store) = crate::exec_context::Environment::capture().get(CHILD) {
+            let store = Path::new(store);
+            crate::db::with_store_write_lock(store, || {
+                assert_eq!(next(store)?, 2);
+                Ok(())
+            })
+            .unwrap();
+            return;
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let root = &temp.path().join("main");
+        std::fs::create_dir(root).unwrap();
+        let git = |cwd: &Path, args: &[&str]| {
+            let mut cmd = crate::test_git::git_command();
+            assert!(
+                cmd.current_dir(cwd).args(args).status().unwrap().success(),
+                "{args:?}"
+            );
+        };
+        git(root, &["init", "--separate-git-dir", "../metadata"]);
+        crate::git_ops::configure_user(root, "fixture", "fixture@localhost").unwrap();
+        git(root, &["commit", "--allow-empty", "-m", "initial"]);
+        git(root, &["worktree", "add", "-b", "aida-store", "store"]);
+        let store = root.join("store");
+        bootstrap(&store).unwrap();
+        let alias = root.join("seat-store");
+        std::os::unix::fs::symlink(&store, &alias).unwrap();
+        assert_eq!(next(&alias).unwrap(), 1);
+        let counter = counter_path(&store).unwrap();
+        let prior = std::fs::read(&counter).unwrap();
+        if unsafe { libc::geteuid() } != 0 {
+            use std::os::unix::fs::PermissionsExt;
+            let runtime = root.join(".aida");
+            std::fs::create_dir(&runtime).unwrap();
+            let set_mode = |mode| {
+                let git = counter.parent().unwrap();
+                for path in [
+                    root,
+                    &runtime,
+                    git,
+                    &git.join("info"),
+                    &git.join("worktrees/store"),
+                    &counter.with_extension("lock"),
+                ] {
+                    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+                }
+            };
+            set_mode(0o555);
+            let child = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "work_binding::tests::bug_2849_store_mirror"])
+                .env(CHILD, &store)
+                .status();
+            set_mode(0o755);
+            assert!(child.unwrap().success());
+            assert_eq!(std::fs::read(&counter).unwrap(), prior);
+            assert_eq!(next(&alias).unwrap(), 3);
+        }
+        let mirror = store.join(".aida").join(MIRROR_FILE);
+        let prior = std::fs::read(&counter).unwrap();
+        assert_eq!(std::fs::read(&mirror).unwrap(), prior);
+        git(&store, &["add", "-A", "."]);
+        git(&store, &["diff", "--cached", "--exit-code"]);
+        std::fs::remove_file(&mirror).unwrap();
+        std::fs::create_dir(&mirror).unwrap();
+        assert!(next(&alias).is_err());
+        assert_eq!(std::fs::read(counter).unwrap(), prior);
+    }
+
     #[test]
     fn bootstrap_restart_is_opaque_and_never_resets_consumed_sequences() {
         let d = tempfile::tempdir().unwrap();

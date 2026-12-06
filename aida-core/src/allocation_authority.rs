@@ -1324,11 +1324,12 @@ impl CloneDispenser {
         } else {
             // trace:BUG-2017 | ai:codex — a bound counter may never be re-created.
             let provider = if crate::work_binding::load(&self.root)?.is_some() {
-                crate::dispenser::FileDispenser::open_existing(
+                crate::dispenser::FileDispenser::open_bound(
                     crate::work_binding::counter_path(&self.root)?,
                     crate::dispenser::IdMode::Distributed {
                         node_id: binding.clone(),
                     },
+                    (!mode.authoritative).then(|| self.root.clone()),
                 )?
             } else {
                 crate::dispenser::FileDispenser::open(
@@ -1383,7 +1384,7 @@ impl CloneDispenser {
         }
         #[cfg(unix)]
         crate::transport_policy::refuse_unsupported(&self.root)?;
-        let state = crate::work_binding::bound_counter_state(&path)?
+        let state: crate::dispenser::DispenserState = crate::work_binding::read(&path)?
             .context("bound WORK counter missing; explicit recovery required")?;
         let binding = node(&self.root)?;
         if state.mode != (crate::dispenser::IdMode::Distributed { node_id: binding }) {
@@ -1422,11 +1423,7 @@ impl CloneDispenser {
     /// write lock, held until the new object is written, so no other seat
     /// and no host writer can pick the same number in between.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-053 | ai:claude
-    fn contained_next(
-        &self,
-        state: &crate::dispenser::DispenserState,
-        prefix: &str,
-    ) -> Result<u32> {
+    fn contained_next(&self, prefix: &str) -> Result<u32> {
         if !crate::db::store_write_lock_held(&self.root) {
             bail!(
                 "this session cannot write the ID counter in {}, and a new ID can only be issued while holding the store write lock",
@@ -1436,7 +1433,24 @@ impl CloneDispenser {
                     .display()
             )
         }
-        self.contained_peek(state, prefix)
+        use fs2::FileExt;
+        use std::os::unix::fs::OpenOptionsExt;
+        let counter = crate::work_binding::counter_path(&self.root)?;
+        let lock = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(counter.with_extension("lock"))?;
+        anyhow::ensure!(lock.metadata()?.is_file(), "invalid WORK dispenser lock");
+        lock.lock_exclusive()?;
+        let mut state = self
+            .contained_state()?
+            .context("bound WORK counter missing; explicit recovery required")?;
+        let mirror = crate::work_binding::Mirror::open(&self.root)?;
+        mirror.merge(&self.root, &mut state)?;
+        let value = self.contained_peek(&state, prefix)?;
+        state.sequences.insert(prefix.to_uppercase(), value);
+        mirror.publish(&self.root, &state)?;
+        Ok(value)
     }
 
     fn contained_peek(
@@ -1552,14 +1566,19 @@ impl crate::dispenser::Dispenser for CloneDispenser {
     // session mints past the read-only counter and the filed high-water; the
     // host's counter then jumps past what contained sessions filed.
     fn next(&self, prefix: &str) -> Result<u32> {
-        if let Some(state) = self.contained_state()? {
-            return self.contained_next(&state, prefix);
+        if self.contained_state()?.is_some() {
+            return self.contained_next(prefix);
         }
         let inner = self.inner()?;
         inner.next_above(prefix, self.filed_high_water(prefix)?)
     }
     fn peek(&self, prefix: &str) -> Result<u32> {
-        if let Some(state) = self.contained_state()? {
+        if self.inner.is_none()
+            && !resolve(&self.root)?.authoritative
+            && crate::work_binding::load(&self.root)?.is_some()
+        {
+            let mut state = self.state()?;
+            crate::work_binding::Mirror::open(&self.root)?.merge(&self.root, &mut state)?;
             return self.contained_peek(&state, prefix);
         }
         // Preview what `next` will issue: past the counter and the filed

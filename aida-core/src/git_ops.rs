@@ -1231,7 +1231,7 @@ pub fn ensure_aida_runtime_excluded(worktree: &Path) -> Result<bool> {
     ];
     let migrations = &[(LEGACY_AIDA_RUNTIME_EXCLUDE, AIDA_RUNTIME_EXCLUDE)];
     if let Some(clone) = crate::seat_clone_detect::seat_clone_root(worktree) {
-        return update_clone_exclude_entries(&clone, entries, migrations);
+        return update_clone_exclude_entries(&clone.join(".git"), entries, migrations);
     }
     update_exclude_entries(&resolve_exclude_path(worktree)?, entries, migrations)
 }
@@ -1267,6 +1267,16 @@ pub fn ensure_store_lock_excluded(store_root: &Path) -> Result<bool> {
 pub fn ensure_store_redo_excluded(store_root: &Path) -> Result<bool> {
     let exclude_path = resolve_exclude_path(store_root)?;
     append_exclude_entries(&exclude_path, &["/.aida/redo/"])
+}
+
+// trace:BUG-2849 | ai:codex
+#[cfg(feature = "native")]
+pub fn prepare_work_mirror_exclude(root: &Path) -> Result<()> {
+    if !store_commit_deferred_to_host(root) {
+        let git = crate::allocation_authority::common_dir(root)?;
+        update_clone_exclude_entries(&git, &["/.aida/work-dispenser-mirror*"], &[])?;
+    }
+    Ok(())
 }
 
 /// `git rev-parse --git-path info/exclude`, absolutized.
@@ -1342,7 +1352,7 @@ fn update_exclude_entries(
 // trace:STORY-2630 | ai:codex
 #[cfg(target_os = "linux")]
 fn update_clone_exclude_entries(
-    clone: &Path,
+    git: &Path,
     entries: &[&str],
     migrations: &[(&str, &str)],
 ) -> Result<bool> {
@@ -1362,8 +1372,9 @@ fn update_clone_exclude_entries(
             .open(path)
             .with_context(|| format!("pin clone metadata directory {}", path.display()))
     };
-    let git_dir = open_directory(&clone.join(".git"))?;
+    let git_dir = open_directory(git)?;
     let git_path = PathBuf::from(format!("/proc/self/fd/{}", git_dir.as_raw_fd()));
+    std::fs::create_dir_all(git_path.join("info"))?;
     let info_dir = open_directory(&git_path.join("info"))?;
     let info_path = PathBuf::from(format!("/proc/self/fd/{}", info_dir.as_raw_fd()));
     let exclude_path = info_path.join("exclude");
