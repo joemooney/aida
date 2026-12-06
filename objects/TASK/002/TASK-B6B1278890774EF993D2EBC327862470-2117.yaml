@@ -1,0 +1,31 @@
+id: 01a24b75-9d20-7650-9e3a-ee1d78e1cc36
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2117
+title: 'STORY-HOME-903 D4 F1: gate/landing_lane.rs classifier (config parse, built-in floor, pure classify) with unit tests, no callers'
+description: |-
+  Slice F1 of the signed-off D4 sketch on STORY-HOME-903 (advisor signoff 2026-12-06 ~06:05). FLOOR: touches gate/, so an independent review plus the operator train. Serial F1→F7, never stacked.
+
+  ## Acceptance
+  1. New aida-cli-lib/src/gate/landing_lane.rs: parse `[landing.lanes]` from config into a typed struct; a BUILT-IN, non-configurable machinery floor that always classifies as Slow: `.aida/**`, `.github/**`, GitLab CI files, `**/Cargo.toml`, `**/build.rs` (advisor extension), plus a note that #[path]/include! targets are handled in F2 or classified Slow.
+  2. A pure `classify(paths, config) -> Lane`: satellite-only is Fast; one machinery hit is Slow; an empty diff is Slow; a built-in floor hit with an empty machinery list is Slow; each malformed-config arm is Slow; review-all mode is Slow.
+  3. Unit tests for every arm above. NO callers, NO behaviour change, NO git reads (those are F2).
+  4. ≤300 changed lines. Add // trace:STORY-HOME-903 | ai:<tool>.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T13:05:28.864746334Z
+modified_at: 2026-12-06T13:05:28.864746334Z
+req_type: Task
+tags:
+- fast-lane
+- floor
+- gate
+filed_at:
+  code_sha: b483ff650ef00cfc7d1669abb448f8493f447188
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b483ff650ef
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
