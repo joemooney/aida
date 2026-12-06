@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T07:57:11.390299571Z
+modified_at: 2026-12-06T08:17:11.485179899Z
 req_type: Bug
 comments:
 - id: 01a2325e-2a72-7e93-926d-ad401364bf9a
@@ -55,6 +55,31 @@ comments:
     - The brief offers two fix shapes premised on commit-after-gate; the code shows commit-before-gate already holds. Is a tree-hash relaxation still wanted? I am not adding one: no observed path needs it, and it would widen the binding.
   created_at: 2026-12-06T07:57:11.390299571Z
   modified_at: 2026-12-06T07:57:11.390299571Z
+  session_id: 01a24a591137
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24a6d-ad3d-7460-9a7c-f6dc837f3d98
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 43d37562e4 (PR #5239).
+
+    Acceptance evidence
+    - AC1 [behavioral-test]: seat_clone::binding_probe + lane_fast_gate::bound_head; tests bug_2803_gate_binds_a_clean_seat_head_and_refuses_uncommitted_work and bug_2803_host_committed_seat_binds_the_gate_and_a_later_change_refuses (bwrap-live, ran and passed in the lane job). Bound by exact head on a clean seat; no tree-hash relaxation was added because the host commit already precedes the gate in native_inner.
+    - AC2 [behavioral-test, partial]: bug_2803_unreadable_seat_reports_publish_pending_with_the_recovery_command proves the message carries the cause and names aida ship --from-seat. NOT covered: a distinct watch/lane-end 'publish pending' state; only the error text and receipt reason say it.
+    - AC3 [behavioral-test]: same bwrap-live test: a dirty file and then a further commit after the gate both refuse in publication_ready.
+
+    Probe findings
+    - Consistency: the phrase 'cannot bind fast gate to the seat head' is kept inside the new message, so log greps still match; no test asserted the old exact string.
+    - Multiplicity: binding_probe uses no ship-cleanup deadline (None), two sandboxed calls instead of four plus host git.
+    - Authority: nothing grants or bypasses; refusal paths (dirty, changed head, unreadable, submodules, no HEAD) all still refuse; no test weakened or ignored.
+
+    Residual risks
+    - Root cause of the nightly cases is inferred: the discarded probe reason means no log names the failing step. If status itself times out under load the refusal remains, now with its cause printed.
+    - task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view fails inside the lane job sandbox (read-only checkout); skipped in the targeted run, CI is the evidence for it.
+
+    Gates: targeted lib tests 92 passed rc=0; cargo fmt --check rc=0; make check-ci-fast exit 0.
+  created_at: 2026-12-06T08:17:11.485179899Z
+  modified_at: 2026-12-06T08:17:11.485179899Z
   session_id: 01a24a591137
   harness_version: 2.1.337 (Claude Code)
 history:
