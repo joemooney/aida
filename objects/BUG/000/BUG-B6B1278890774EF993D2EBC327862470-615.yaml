@@ -3,13 +3,21 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-615
 agreed_id: BUG-2859
 title: 'aida-ci-guards shard-union fixture test leaks its child''s ::error:: lines as GitHub annotations'
 description: 'The passing aida-ci-guards test that runs scripts/ci-test-shards.py against a fixture lets the child''s expected failure output (''::error::no test shard runs these cargo test --workspace targets: aida-cli:lib:cli'', ''::error::more than one test shard runs these targets: aida-cli:test:one'') reach the job log, where GitHub renders it as error annotations even on green runs (e.g. main run 47652434713). On 2026-12-06 this noise misled the landing-health guard diagnosis into a shared-cause theory across 9 PRs. AC1: the fixture test captures the child''s stdout/stderr and asserts on it, so no ::error:: line from a fixture reaches the job log. AC2: a regression check (grep for ''::error::'' in the test''s own output) fails if a fixture annotation leaks again. Off-machinery test hygiene.'
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:39:19.853028707Z
-modified_at: 2026-12-06T13:39:19.853028707Z
+modified_at: 2026-12-06T14:01:52.679702872Z
 req_type: Bug
+history:
+- id: 01a24ba9-3f27-7b90-9f73-385f263f30e0
+  author: aida-session-start
+  timestamp: 2026-12-06T14:01:52.679702200Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
   branch: main
