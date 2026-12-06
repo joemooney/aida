@@ -18,11 +18,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:49:03.645314238Z
-modified_at: 2026-12-06T18:05:22.788297825Z
+modified_at: 2026-12-06T18:15:05.790106786Z
 req_type: Task
 tags:
 - ci
 - release
+comments:
+- id: 01a24c91-9913-7d72-a83d-9d17974176dc
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 10:51 MST): scope addition, IN SCOPE for review. (1) scripts/install.sh stops before downloading on linux arm64/aarch64, says no arm64 Linux binary is published, and points to building from source. (2) release_target() returns None for linux/aarch64 and aida upgrade gives a clear message there, not a generic failure. Linux aarch64 only: macOS arm64 and all other targets stay unchanged, pinned by a test for release_target(). Already-published arm64 assets are kept. Cap 200 lines in total; if it runs over, (1) and (2) split into their own spec.'
+  created_at: 2026-12-06T18:15:05.790106786Z
+  modified_at: 2026-12-06T18:15:05.790106786Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c88-2de4-7581-8507-d97d216196eb
   author: joe
