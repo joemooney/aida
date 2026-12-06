@@ -5,9 +5,32 @@
     {
       "at": "2026-12-06T14:11:39.964733904Z",
       "closed_by": "auto-bump"
+    },
+    {
+      "at": "2026-12-06T14:15:04.521598017Z",
+      "closed_by": "auto-bump"
     }
   ],
   "events": [
+    {
+      "ts": "2026-12-05T06:54:02.930132654Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-581",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-05T06:54:03.030514111Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-581",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
     {
       "ts": "2026-12-06T04:14:06.309634821Z",
       "spec": "BUG-b6b1278890774ef993d2ebc327862470-581",
@@ -60,6 +83,16 @@
       "kind": {
         "event": "SpecCompleted",
         "commit": "73d10d701c3741fdeca4fdc530fe90317d7439b2",
+        "pr": 5210,
+        "closed_by": "auto-bump"
+      }
+    },
+    {
+      "ts": "2026-12-06T14:15:04.246236888Z",
+      "spec": "BUG-b6b1278890774ef993d2ebc327862470-581",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "cf9a325ef12ae446eb6a48a37c83cce0a3f5ddb7",
         "pr": 5210,
         "closed_by": "auto-bump"
       }
