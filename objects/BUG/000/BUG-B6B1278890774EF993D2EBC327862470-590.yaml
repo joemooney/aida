@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T19:05:43.936987240Z
+modified_at: 2026-12-06T19:39:43.495305011Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -747,6 +747,29 @@ comments:
   modified_at: 2026-12-06T18:22:08.375840415Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cde-8e5a-7770-8ec6-e30781f35b3c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: a0e19da1119b545a74317d8ebb11f0c220daa6c4. origin/main is the same commit. Reviewed pending native patch 352e0cc1ac86646444a51cf5fadb424046674b15 and checked for untracked additions. Refs BUG-2833 S1.
+
+    AC1 and AC2 are deferred to S5 and S6 respectively. This floor slice supplies the following behavioral evidence.
+
+    - bug2833_waiters_registered_after_planning_win_admission exercises the production acquisition function after a manual queue registration. It checks the typed refusal, absence of an automatic receipt, and successful manual admission.
+    - bug2833_epoch_advances_at_each_merge_admission checks train, ship, land and planned acquisitions, confirms review-watch leaves the epoch alone, and checks typed refusal of an older plan. bug2833_missing_and_corrupt_epochs_require_replanning checks that unusable evidence stays untouched and grants no claim.
+    - bug2833_claim_deadline_refuses_without_writing holds the real coordination lock through the deadline and checks that no claim directory is written. bug2833_release_timeout_retains_claim checks fail-closed cleanup.
+
+    Adversarial probes covered purpose matching, epoch encoding, queue cardinality and invalid local files. The auto-train purpose matches existing intent and holder checks. The epoch reader and writer agree on canonical decimal, and the reader rejects oversized, malformed and unsafe files. Waiter selection skips expired rows and uses the first live row in queue order. Both registration and selection use the receipt serializer. Planned admission checks existing drain, intent, mode and journal evidence, and successful use grants only a local coordination claim. Claim reads, ownership and removal stay serialized. Existing refusal assertions remain in place.
+
+    Deadline contention can retain a merge claim until the holder exits. A fresh epoch needs one ordinary acquisition, and corrupt epoch evidence blocks merge admission until restored. S4 introduces the first production caller of planned admission and owns the restart step for older deputies and loops.
+
+    Validation on the pending patch passed. Targeted CLI and worker regressions had 94 passes (j20261206T191225029-2-0). Gate-path and command-registry tests had 75 passes (j20261206T190849102-2-0). CI guards had 53 passes (j20261206T191727208-2-0). make check-ci-fast passed 48 gates (j20261206T190934311-2-0). cargo fmt --all -- --check and git diff --check returned zero. The patch has 300 changed lines across six files including generated inventory.
+
+    Publication requires a host decision. The native declaration and seat publication preflight require a parenthesized spec group, while the S1 handoff explicitly requires the subject and PR title to end in plain Refs BUG-2833 S1. Pending source remains in the read-only Git seat for manual publication.
+  created_at: 2026-12-06T19:39:43.495305011Z
+  modified_at: 2026-12-06T19:39:43.495305011Z
+  session_id: 01a24cbedd1a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
