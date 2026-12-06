@@ -100,6 +100,9 @@ pub(crate) fn local_deputy_process_is_dead(pid: u32, recorded_start: Option<&str
         )
 }
 
+// trace:BUG-2721 | ai:codex
+pub(crate) use aida_core::proc_identity::observe_legacy_registry as local_launch_process;
+
 pub(crate) fn load(root: &Path, key: &WorkKey) -> Result<Option<Ownership>> {
     match super::store::OwnershipStore::for_project(root)? {
         Some(store) => store.load(key),

@@ -786,8 +786,8 @@ fn story_2254_bg_pre_acceptance_hook_cannot_arm_wake() {
     );
 }
 
-/// `recover-launch` fails CLOSED on a FRESH scan: a process still in the
-/// worktree, or one left in the dead worker's process group, blocks it; an
+/// `recover-launch` fails CLOSED on a FRESH scan: the bound worker or a
+/// process left in the dead worker's group blocks it; an
 /// unrecorded start identity is unknown; nothing is revoked on refusal; once
 /// everything is provably gone, the very next call reconciles.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-277.ac0b1daf | ai:claude
@@ -823,6 +823,7 @@ fn story_2254_bg_recover_launch_fresh_scan_fails_closed() {
             |r| {
                 r.phase = Phase::RecoveryRequired;
                 r.owner = Owner::Released;
+                r.dispatcher = Some(leader_id.clone());
                 r.supervisor = Some(leader_id.clone());
                 r.worker = Some(w);
             },
@@ -855,17 +856,24 @@ fn story_2254_bg_recover_launch_fresh_scan_fails_closed() {
     let err = recover_launch_at(&h.dir, h.root(), &h.attempt, &own).unwrap_err();
     assert!(format!("{err:#}").contains("UNKNOWN"), "{err:#}");
     std::fs::write(path, intact).unwrap();
-    // A process still running in the worktree.
+    // trace:BUG-b6b1278890774ef993d2ebc327862470-482.AC2 | ai:codex
     let mut occupant = std::process::Command::new("sleep")
         .arg("30")
         .current_dir(&h.worktree)
         .spawn()
         .unwrap();
+    let pid = occupant.id();
+    set_worker(ProcId {
+        pid,
+        start: aida_core::liveness::process_start_identity(pid).unwrap(),
+    });
     let err = recover_launch_at(&h.dir, h.root(), &h.attempt, &own).unwrap_err();
-    assert!(format!("{err:#}").contains("running in"), "{err:#}");
+    let evidence = format!("pid {pid}, \"sleep\") matches its recorded PID and start identity");
+    assert!(err.to_string().contains(&evidence), "{err}");
     assert!(h.grant().revoked_at.is_none(), "nothing revoked on refusal");
     let _ = occupant.kill();
     let _ = occupant.wait();
+    set_worker(leader_id.clone());
     // Fresh scan: the very next call sees it gone and reconciles.
     let done = recover_launch_at(&h.dir, h.root(), &h.attempt, &own).unwrap();
     assert!(done.contains("recovered"), "{done}");
@@ -1432,10 +1440,10 @@ fn bug_2747_recovery_ancestry_only_exempts_argv() {
     assert!(matches!(scan(&probe), receipt::Occupancy::Occupied(_)));
     std::fs::write(process.join("cmdline"), b"worker\0").unwrap();
     probe.group = Some(42);
-    assert!(matches!(scan(&probe), receipt::Occupancy::Occupied(_)));
+    assert!(matches!(scan(&probe), receipt::Occupancy::Unknown(_)));
     probe.group = None;
     probe.session = Some(43);
-    assert!(matches!(scan(&probe), receipt::Occupancy::Occupied(_)));
+    assert!(matches!(scan(&probe), receipt::Occupancy::Unknown(_)));
     probe.session = None;
     std::fs::remove_file(process.join("environ")).unwrap();
     std::fs::create_dir(process.join("environ")).unwrap();

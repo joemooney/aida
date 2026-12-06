@@ -1,4 +1,6 @@
 // trace:TASK-3712 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-482.AC1 | ai:codex
+// trace:BUG-b6b1278890774ef993d2ebc327862470-482.AC3 | ai:codex
 #[test]
 #[cfg(target_os = "linux")]
 fn task_3712_recover_prepared_receipt_releases_scope() {
@@ -29,7 +31,16 @@ fn task_3712_recover_prepared_receipt_releases_scope() {
     assert!(scope_entry_blocker(root, "implementer", "TASK-1").is_some());
 
     let own = crate::agent_launch::agent_codex_background::own_process_chain();
-    recover_launch_at(&dir, root, &receipt.attempt, &own).unwrap();
+    let mut shell = std::process::Command::new("sh")
+        .stdin(std::process::Stdio::piped())
+        .current_dir(root)
+        .spawn()
+        .unwrap();
+    let recovered = recover_launch_at(&dir, root, &receipt.attempt, &own);
+    assert!(shell.try_wait().unwrap().is_none());
+    shell.kill().unwrap();
+    shell.wait().unwrap();
+    recovered.unwrap();
 
     match read_receipt_at(&path, root, &key) {
         ReceiptRead::Known(recovered) => {
