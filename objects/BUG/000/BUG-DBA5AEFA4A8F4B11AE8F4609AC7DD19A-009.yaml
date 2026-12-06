@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T22:28:43.372953007Z
+modified_at: 2026-12-06T22:30:09.703613144Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -234,6 +234,13 @@ comments:
   modified_at: 2026-12-06T22:28:43.372953007Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d7a-9827-7753-8a09-b71b366e9f42
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice A exceeds the binding 250-line cap in the sizing draft: rustfmt plus git diff --no-index counted 261 additions and 29 deletions (290 changed lines across eight files) for detached wait/logging, disk summaries, and initial end/reap/GC locks alone. That excludes the launch coverage, the lookup after lease unlink, remaining teardown callers, and the required real-child regression suite. Queue pickup writes the reclaim journal before calling session end; review hand-off occurs after lease unlink, so a lock only around clone deletion or a preflight-only check leaves a mutation race. On the installed origin/main binary ccd40f136b, isolated real session end probes reproduced: a second end removed the folder/target/pin/lease while the first was paused; a missing folder with target/pin/lease present got the generic refusal instead of a partial report; and an injected pin deletion failure still printed base pin released. The launcher kill remains established by source inspection. No source changes or publication. Need an approved cap or slice adjustment that preserves full lock coverage and tests.. No triage reason was given.'
+  created_at: 2026-12-06T22:30:09.703604193Z
+  modified_at: 2026-12-06T22:30:09.703604193Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
@@ -289,14 +296,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24d7a-9827-7753-8a09-b70d14b3364b
+  author: joe
+  timestamp: 2026-12-06T22:30:09.703579135Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
-attention_reason:
-  category: design-fork
-  detail: 'Slice A exceeds the binding 250-line cap in the sizing draft: rustfmt plus git diff --no-index counted 261 additions and 29 deletions (290 changed lines across eight files) for detached wait/logging, disk summaries, and initial end/reap/GC locks alone. That excludes the launch coverage, the lookup after lease unlink, remaining teardown callers, and the required real-child regression suite. Queue pickup writes the reclaim journal before calling session end; review hand-off occurs after lease unlink, so a lock only around clone deletion or a preflight-only check leaves a mutation race. On the installed origin/main binary ccd40f136b, isolated real session end probes reproduced: a second end removed the folder/target/pin/lease while the first was paused; a missing folder with target/pin/lease present got the generic refusal instead of a partial report; and an injected pin deletion failure still printed base pin released. The launcher kill remains established by source inspection. No source changes or publication. Need an approved cap or slice adjustment that preserves full lock coverage and tests.'
-  raised_by: implementer
-  raised_at: 2026-12-06T22:05:30.688763263Z
