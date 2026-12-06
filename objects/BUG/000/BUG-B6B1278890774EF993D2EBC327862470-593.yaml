@@ -11,6 +11,10 @@ created_at: 2026-12-05T22:32:23.618902427Z
 modified_at: 2026-12-06T04:03:42.799203564Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:480a4a19
+- deferred-comment:finding-hash:4d656ff1
+- deferred-comment:finding-hash:7b616456
+- deferred-comment:finding-hash:83725d8a
 - memory-to-substrate
 comments:
 - id: 01a2487b-7e2e-71a3-b5fe-238ebca3bdab
@@ -57,6 +61,58 @@ comments:
   created_at: 2026-12-06T01:30:58.231569372Z
   modified_at: 2026-12-06T01:30:58.231569372Z
   session_id: 01a248acaafc
+- id: 01a24982-4e90-7e51-8e12-5d316a18ef01
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4d656ff1
+
+    from-review:BUG-2836
+    Reviewed sha: 76f42143b2abdf3661d6b50529a140b2108f7a92
+
+    Trace comments cite the wrong spec: the new code in aida-cli-lib/src/forge.rs (LandingReadCache, ~L2238), aida-cli-lib/src/landing_health.rs (DEADLINE_ERROR/SCAN_BUDGET, ~L12) and aida-cli-lib/src/maintenance_schedule.rs (LANDING_UNHEALTHY/landing_health_failure, ~L4286) carry `trace:BUG-2832` (the unrelated lane-launcher process-group bug) instead of BUG-2836, so the trace graph points this fix at the wrong requirement. Retag as trace:BUG-2836.
+  created_at: 2026-12-06T04:00:06.288593916Z
+  modified_at: 2026-12-06T04:00:06.288593916Z
+  session_id: 01a2497d0709
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24982-f2c7-7230-9520-ad7d2aee001e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:83725d8a
+
+    from-review:BUG-2836
+    Reviewed sha: 76f42143b2abdf3661d6b50529a140b2108f7a92
+
+    Test gap (schedule/doctor reporting code, not gate code): (a) the DEADLINE_ERROR path is never exercised end to end. landing_health_failure treats `...landing-health scan exhausted its forge read budget` as a timeout, but the unit fixture in maintenance_schedule.rs:4796 feeds only `exit 124: timed out:` strings, and the 20-PR fake-gh test in landing_health.rs answers instantly, so it never reaches the 100 s SCAN_BUDGET or checks that the `--format=human` stderr's last line ends with DEADLINE_ERROR. (b) The new CronJobFailed filter in the trigger scan (maintenance_schedule.rs:1380-1389), which routes unhealthy errors only to landing-health-guard-operator and everything else only to landing-health-guard-route, has no test. Add a fake-forge test that expires the budget and a due-job test for both routes.
+  created_at: 2026-12-06T04:00:48.327826561Z
+  modified_at: 2026-12-06T04:00:48.327826561Z
+  session_id: 01a2497d0709
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24983-88e1-7b53-9e0a-f92edd766dc8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b616456
+
+    from-review:BUG-2836
+    Reviewed sha: 76f42143b2abdf3661d6b50529a140b2108f7a92
+
+    AC2 escalation edge cases: (1) when the failure trip carries `audit_error`, record_outcome_local rewrites the CronJobFailed error to `exit N: performance audit unavailable: ...`. It no longer starts with `landing guard unhealthy`, so the threshold escalation is filtered away from the operator job and sent to the diagnosis route. (2) The routing filter is keyed on hard-coded job names (maintenance_schedule.rs:1381-1382). A project with landing-health-guard-route but no landing-health-guard-operator job loses the unhealthy escalation: the route skips it and no one else consumes it. (3) Escalation fires only when count == threshold, so a guard that stays blind for hundreds of runs pages the operator once, and later timeouts emit no CronJobFailed at all. Consider re-escalating on a period, and making the guard_error prefix survive the audit_error override.
+  created_at: 2026-12-06T04:01:26.753484962Z
+  modified_at: 2026-12-06T04:01:26.753484962Z
+  session_id: 01a2497d0709
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24984-0794-7052-8923-82b3fc3e193e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:480a4a19
+
+    from-review:BUG-2836
+    Reviewed sha: 76f42143b2abdf3661d6b50529a140b2108f7a92
+
+    Docs not updated: docs/cli/07-project-setup.md (~L484) describes landing-health-guard and its -route job but not the new `[landing_health] consecutive_timeouts` knob (default 3) or the landing-health-guard-operator escalation job.
+  created_at: 2026-12-06T04:01:59.188089269Z
+  modified_at: 2026-12-06T04:01:59.188089269Z
+  session_id: 01a2497d0709
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2486d-3f29-74b0-8050-99738f23d101
   author: joe
