@@ -93,6 +93,18 @@ class AudienceTests(unittest.TestCase):
             self.assertTrue(guard.violations("src/lib.rs", target + " " + target, {target: "docs/archive/retired.md"}, allowed, root))
             self.assertTrue(guard.violations("OTHER.md", target, {target: "docs/archive/retired.md"}, allowed, root))
 
+    # trace:BUG-2809 | ai:codex
+    def test_doc_path_guard_skips_generated_root_changelog(self):
+        guard = self.doc_path_guard()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            retired = "docs/" + "retired.md"
+            missing = "docs/" + "removed.md"
+            history = f"- Move `{retired}`\n- Remove `{missing}`\n"
+            moved = {retired: "docs/archive/" + "retired.md"}
+            self.assertEqual(guard.violations("CHANGELOG.md", history, moved, {}, root), [])
+            self.assertEqual(len(guard.violations("crate/CHANGELOG.md", history, moved, {}, root)), 2)
+
     # trace:TASK-3161 | ai:codex
     def test_doc_path_guard_ignores_only_rust_test_directories(self):
         guard = self.doc_path_guard()
