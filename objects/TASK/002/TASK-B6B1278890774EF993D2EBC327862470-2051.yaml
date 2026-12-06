@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
 
   Deferred follow-up — a recovered mail-only tick loses the routed failure detail used by schedule due. maintenance_schedule.rs:1360–1369 advances over the recovered event and adds a generic trigger, but :1446–1459 only refreshes due_failure for newly scanned events. After rotation the route can be marked due without its trip pointer, or can retain a previous trip's evidence. Restore the due item's evidence and job-bound trigger for recovered trips.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:49:41.126426379Z
-modified_at: 2026-12-06T06:43:40.841990862Z
+modified_at: 2026-12-06T06:50:38.980142720Z
 req_type: Task
 tags:
 - carried-from:TASK-4017
@@ -42,6 +42,13 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24a1e-7204-7d90-801f-b0639f057e99
+  author: aida-session-start
+  timestamp: 2026-12-06T06:50:38.980140549Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
