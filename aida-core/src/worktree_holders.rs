@@ -545,7 +545,8 @@ fn scan_holders(
         // Cache removal does not exempt the caller, and a process whose open
         // files could not all be checked is a possible holder.
         // trace:BUG-2684 | ai:claude
-        match holds(proc_root, pid, &inside, strict) {
+        // trace:BUG-2831 | ai:codex
+        match holds(proc_root, pid, &inside, strict, !exempt_caller) {
             Ok(Some(hold)) => holders.push(WorktreeHolder {
                 pid,
                 command: command_of(proc_root, pid),
@@ -634,12 +635,13 @@ fn holds(
     pid: u32,
     inside: &dyn Fn(&Path) -> bool,
     strict: bool,
+    require_cwd: bool,
 ) -> Result<Option<HoldKind>, String> {
     let dir = proc_root.join(pid.to_string());
     let link = |name: &str| -> Result<Option<PathBuf>, String> {
         match std::fs::read_link(dir.join(name)) {
             Ok(target) => Ok(Some(target)),
-            Err(_) if !strict => Ok(None),
+            Err(_) if !(strict || require_cwd && name == "cwd") => Ok(None),
             Err(e) => unreadable(&dir, pid, name, &e).map(|()| None),
         }
     };
@@ -911,6 +913,31 @@ mod tests {
             .unwrap()
             .contains("could not read the open files of pid 300"));
         check_removal_in(&fake.root, &wt, 200).unwrap();
+    }
+
+    // trace:BUG-2831 | ai:codex
+    #[test]
+    fn bug_2831_unattended_scan_refuses_denied_cwd_and_late_ancestor() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_t, fake, wt, outside) = fixture();
+        let parent = fake.add(100, 0, "launcher", &outside);
+        fake.add(200, 100, "aida pickup", &outside);
+        let helper = fake.add(300, 100, "helper", &wt);
+        let unattended = || check_removal_in_impl(&fake.root, &wt, 200, false, false);
+        std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::read_link(helper.join("cwd")).is_ok() {
+            std::fs::remove_file(helper.join("cwd")).unwrap();
+            std::fs::write(helper.join("cwd"), "invalid link").unwrap();
+        }
+        let denied = unattended().unwrap_err();
+        assert!(denied.unverified.unwrap().contains("cwd of pid 300"));
+        std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::remove_dir_all(helper).unwrap();
+        unattended().unwrap();
+        std::fs::remove_file(parent.join("cwd")).unwrap();
+        symlink(&wt, parent.join("cwd")).unwrap();
+        check_removal_in(&fake.root, &wt, 200).unwrap();
+        assert_eq!(pids(&unattended().unwrap_err().holders), vec![100]);
     }
 
     // trace:BUG-1947 | ai:claude

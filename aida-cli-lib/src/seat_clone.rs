@@ -1497,7 +1497,7 @@ fn run_sandboxed_until(
     cap: u64,
     deadline: Option<std::time::Instant>,
 ) -> std::result::Result<Vec<u8>, SandboxFailure> {
-    run_sandboxed_as(clone, main, program, args, cap, deadline, None)
+    run_sandboxed_as(clone, main, program, args, cap, deadline, None, None)
 }
 
 /// TASK-2712: [`run_sandboxed`] in the commit sandbox
@@ -1517,12 +1517,15 @@ fn run_commit_sandboxed(
         PROBE_OUTPUT_CAP,
         None,
         Some(identity),
+        None,
     )
 }
 
 /// The one sandbox runner: the probe sandbox when `commit_identity` is
 /// `None`, the commit sandbox with that identity otherwise.
 // trace:TASK-2053 trace:TASK-2712 | ai:claude
+// trace:BUG-2831 | ai:codex
+#[allow(clippy::too_many_arguments)]
 fn run_sandboxed_as(
     clone: &Path,
     main: &Path,
@@ -1531,6 +1534,7 @@ fn run_sandboxed_as(
     cap: u64,
     deadline: Option<std::time::Instant>,
     commit_identity: Option<&[(&'static str, std::ffi::OsString)]>,
+    bundle_output: Option<&std::fs::File>,
 ) -> std::result::Result<Vec<u8>, SandboxFailure> {
     let failed = |why: String| SandboxFailure::Failed(why);
     let repo_config = tempfile::NamedTempFile::new()
@@ -1557,12 +1561,16 @@ fn run_sandboxed_as(
     if timeout.is_zero() {
         return Err(failed("the clone scan deadline elapsed".into()));
     }
+    let input = || match bundle_output {
+        Some(file) => file.try_clone().map(std::process::Stdio::from),
+        None => Ok(std::process::Stdio::null()),
+    };
     let output = retry_readonly_mount_race(commit_identity.is_none(), timeout, |remaining| {
+        let Ok(input) = input() else {
+            return crate::BoundedCommandOutput::SpawnFailed;
+        };
         let mut cmd = std::process::Command::new("bwrap");
-        cmd.args(&sandbox)
-            .arg(program)
-            .args(args)
-            .stdin(std::process::Stdio::null());
+        cmd.args(&sandbox).arg(program).args(args).stdin(input);
         crate::command_output_with_timeout_capped(cmd, remaining, cap)
     });
     match output {
@@ -3198,32 +3206,40 @@ pub(crate) fn salvage(main: &Path, clone: &Path) -> Result<PathBuf> {
 // trace:BUG-2831 | ai:codex
 pub(crate) fn salvage_head_bundle(main: &Path, clone: &Path, head: &str) -> Result<PathBuf> {
     anyhow::ensure!(is_full_oid(head), "invalid checked HEAD for salvage");
-    let bundle = run_sandboxed(
-        clone,
-        main,
-        "git",
-        &[
-            "bundle".as_ref(),
-            "create".as_ref(),
-            "-".as_ref(),
-            "HEAD".as_ref(),
-        ],
-        SALVAGE_OUTPUT_CAP,
-    )
-    .map_err(|error| anyhow::anyhow!("could not bundle the clone's HEAD: {error}"))?;
-    let expected = format!("{head} HEAD");
-    anyhow::ensure!(
-        bundle
-            .split(|b| *b == b'\n')
-            .take_while(|line| !line.is_empty())
-            .any(|line| line == expected.as_bytes()),
-        "HEAD changed while creating its salvage bundle"
-    );
+    use std::io::{Read, Seek};
     let name = clone.file_name().context("missing clone directory name")?;
     let dir = main.join(".aida/salvage").join(name);
     std::fs::create_dir_all(&dir).with_context(|| format!("create {}", dir.display()))?;
+    let mut bundle = tempfile::NamedTempFile::new_in(&dir)?;
+    let args = ["-ec", "exec git bundle create - HEAD >&0 </dev/null"];
+    run_sandboxed_as(
+        clone,
+        main,
+        "sh",
+        &args.map(std::ffi::OsStr::new),
+        PROBE_OUTPUT_CAP,
+        None,
+        None,
+        Some(bundle.as_file()),
+    )
+    .map_err(|error| anyhow::anyhow!("could not bundle the clone's HEAD: {error}"))?;
+    bundle.rewind()?;
+    let mut prefix = Vec::new();
+    bundle.as_file().take(4096).read_to_end(&mut prefix)?;
+    let expected = format!("{head} HEAD");
+    let mut header = prefix
+        .split(|b| *b == b'\n')
+        .take_while(|line| !line.is_empty());
+    anyhow::ensure!(
+        header.clone().any(|line| line == expected.as_bytes())
+            && !header.any(|line| line.starts_with(b"-")),
+        "salvage bundle must contain the checked HEAD without prerequisites"
+    );
     let path = dir.join(format!("published-{head}.bundle"));
-    aida_core::write_atomic(&path, &bundle).with_context(|| format!("write {}", path.display()))?;
+    bundle.as_file().sync_all()?;
+    bundle
+        .persist(&path)
+        .with_context(|| format!("write {}", path.display()))?;
     Ok(path)
 }
 
@@ -3246,7 +3262,7 @@ pub(crate) fn check_pickup_ignored_state(main: &Path, clone: &Path) -> Result<()
     for path in paths.split_terminator('\0') {
         let entry = format!("? {path}");
         anyhow::ensure!(
-            path == MARKER_RELATIVE
+            matches!(path, MARKER_RELATIVE | ".aida/mailbox/.source-id")
                 || is_runtime_noise_entry(clone, &entry)
                 || is_mirrored_handshake_entry(main, clone, &entry),
             "dirty seat clone (ignored local state at {path:?})"
@@ -6559,6 +6575,8 @@ pub(crate) enum DestroyMode {
     /// Reap: salvage a patch and KEEP the clone; also keep a clone a live
     /// process is using.
     KeepUnshipped,
+    // trace:BUG-2831 | ai:codex
+    Pickup,
     /// Session end or automatic lease cleanup: retain unpublished work;
     /// the caller already checked holders.
     // trace:BUG-2606 | ai:codex
@@ -6814,6 +6832,11 @@ fn destroy_inner(
             clone,
             retirement,
             || {
+                // trace:BUG-2831 | ai:codex
+                if mode == DestroyMode::Pickup {
+                    check_pickup_ignored_state(main, clone)?;
+                    aida_core::worktree_holders::check_unattended_worktree_removal(clone)?;
+                }
                 std::fs::remove_dir_all(clone)
                     .with_context(|| format!("remove the seat clone {}", clone.display()))
             },

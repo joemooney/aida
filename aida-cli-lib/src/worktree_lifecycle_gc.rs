@@ -16,7 +16,7 @@ struct Candidate {
     eligible: bool,
     reason: String,
     removed: bool,
-    /// `worktree`, `seat-clone`, `lane-overlay` or `seat-target`.
+    /// `worktree`, `seat-clone`, `pickup-clone`, `lane-overlay` or `seat-target`.
     // trace:BUG-2587 | ai:claude
     kind: &'static str,
     #[serde(skip)]
@@ -1266,9 +1266,10 @@ pub(crate) fn reap_redundant_clone(
             "inspect and resolve the check before retrying; for manual teardown with salvage run `aida worktree dismiss -- {quoted_path}`"
         )
     };
-    let row = inspect_with(main, path, true, &default, &mut exact_head);
+    let mut row = inspect_with(main, path, true, &default, &mut exact_head);
     anyhow::ensure!(row.eligible, "{}; {}", row.reason, recovery());
     if reap {
+        row.kind = "pickup-clone";
         let head = row.head.as_deref().context("missing checked HEAD")?;
         let bundle =
             crate::seat_clone::salvage_head_bundle(main, path, head).with_context(recovery)?;
@@ -1336,7 +1337,11 @@ fn remove_with(
         match crate::seat_clone::destroy_retained_preserving_target(
             main,
             &row.path,
-            crate::seat_clone::DestroyMode::KeepUnshipped,
+            if row.kind == "pickup-clone" {
+                crate::seat_clone::DestroyMode::Pickup
+            } else {
+                crate::seat_clone::DestroyMode::KeepUnshipped
+            },
             row.head.as_deref(),
             &remotely_covered_head,
             retired,
@@ -2931,6 +2936,20 @@ mod tests {
     // trace:BUG-2831 | ai:codex
     #[test]
     fn bug_2831_pickup_only_reaps_an_ended_redundant_clone() {
+        // Isolate the process inventory from unreadable processes on the test host.
+        if std::process::id() != 1 {
+            let thread = std::thread::current();
+            let status = std::process::Command::new("bwrap")
+                .args(["--unshare-pid", "--as-pid-1", "--bind", "/", "/"])
+                .args(["--proc", "/proc", "--dev", "/dev", "--"])
+                .env(aida_core::worktree_holders::TRUST_PID_NAMESPACE_ENV, "1")
+                .arg(std::env::args_os().next().unwrap())
+                .args(["--exact", thread.name().unwrap(), "--nocapture"])
+                .status()
+                .unwrap();
+            assert!(status.success(), "{status}");
+            return;
+        }
         let _writers = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
         let (_tmp, main) = fixture();
         let clone = main.parent().unwrap().join("aida-seat-project-pickup");
@@ -2977,6 +2996,9 @@ mod tests {
         let file = clone.join("precious");
         std::fs::write(&file, "untracked work").unwrap();
         held("dirty");
+        let mut bytes = vec![0; 65 * 1024 * 1024];
+        getrandom::getrandom(&mut bytes).unwrap();
+        std::fs::write(&file, bytes).unwrap();
         git_ok(&clone, &["add", "precious"]);
         git_ok(
             &clone,
@@ -3015,6 +3037,18 @@ mod tests {
 
         crate::queue_cmd::preflight_queue_work_branch(&main, Some("feature")).unwrap();
         assert!(clone.is_dir(), "preflight is read-only");
+        let mut row = inspect_with(&main, &clone, true, "origin/main", &mut closed);
+        assert!(row.eligible, "{}", row.reason);
+        row.kind = "pickup-clone";
+        let ignored = clone.join(".aida/merge-hold");
+        let error = remove_with(&main, &row, "origin/main", &[], &mut |_, _, _| {
+            std::fs::write(&ignored, "late save").unwrap();
+            Observed::Known(true)
+        })
+        .unwrap_err();
+        assert!(format!("{error:#}").contains("ignored local state at \".aida/merge-hold\""));
+        assert_eq!(std::fs::read_to_string(&ignored).unwrap(), "late save");
+        std::fs::remove_file(ignored).unwrap();
         pickup().unwrap();
         assert!(!clone.exists());
         let dir = main.join(".aida/salvage").join(clone.file_name().unwrap());
@@ -3028,6 +3062,12 @@ mod tests {
             git_ok(&main, &["bundle", "list-heads", bundle.to_str().unwrap()]),
             format!("{head} HEAD")
         );
+        assert!(bundle.metadata().unwrap().len() > 64 * 1024 * 1024);
+        let restored = tempfile::tempdir().unwrap();
+        let repo = restored.path();
+        git_ok(repo, &["init", "-q"]);
+        git_ok(repo, &["fetch", bundle.to_str().unwrap(), "HEAD"]);
+        assert_eq!(git_ok(repo, &["rev-parse", "FETCH_HEAD"]), head);
         pickup().unwrap();
     }
 
