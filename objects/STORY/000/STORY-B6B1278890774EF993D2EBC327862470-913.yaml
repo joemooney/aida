@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:59:23.539710933Z
-modified_at: 2026-12-06T21:05:21.030642630Z
+modified_at: 2026-12-06T21:05:46.656574091Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -87,6 +87,11 @@ history:
   author: joe
   timestamp: 2026-12-06T17:33:39.614227510Z
   changes: []
+- id: 01a24d2e-4359-7540-b317-0913ae3960cd
+  author: joe
+  timestamp: 2026-12-06T21:06:47.257208679Z
+  session_id: 01a24d25d142
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
@@ -94,3 +99,21 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: eacf5def68f
   vendor: antigravity
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep. Reviewed all of the landed diff at bf5c4eaccfc31c1013eae00c6eeb4df2ff748bb2 against pinned main b0403408691dcd5515cb391d76f39333efc9891f and attributed both changed files against merge base a0e19da1119b545a74317d8ebb11f0c220daa6c4. The original PR head is one commit behind. That base commit changes doctor/CI-cache code and runner documentation. None of the findings depends on those changes. Pinned main has no Files Changed explorer or these GET/POST routes. Its established review Git reader in review_prepare.rs uses hardened Git, literal paths, byte-preserving path identity, disabled textconv, and an exclusion/non-regular gate. This patch adds the scenarios below.
+
+    Worksheet — completing STORY-b6b1278890774ef993d2ebc327862470-913
+    AC1 — unverified. The added HTTP integration fixture verifies the ordinary listed-file/count cases, including zero findings, and source shows directory grouping and badges. The cache, range selection, and path handling can still omit files or show files from a different review.
+    AC2 — unverified. The HTTP fixture covers a normal two-commit file diff and direct refusals. Revision drift, pre-filter Git content reads, nonliteral path selection, and inherited Git policy prevent verification of pinned, confined reads. The parser also drops metadata-only changes.
+    AC3 — unverified. Source verifies the existing Apply, Explain, and Dismiss endpoints are reused. Waive and Comment are absent and the renderer mixes working-tree coordinates with commit coordinates and places only endpoint matches.
+    AC4 — unverified. Source shows paths and finding text escaped, hunk text escaped, and diff code tokens escaped through highlightCode. There is a binary placeholder, but cap-triggered process termination returns an error and starts a retry loop rather than reliably displaying a size notice, and the byte cap permits a very large DOM.
+    AC5 — unverified. The new traced test source (cargo test -p aida-cli-lib --lib story_home913_pr_diff_explorer_lists_files_projects_findings_and_enforces_exclusions) covers direct excluded and traversal refusals plus file membership of a finding and independent line coordinates. It never exercises browser projection onto a particular row or span, nor exclusion after Git's own selection.
+
+    The supplied untraced-criteria list was used for all five rows. The new fixture adds partial HTTP coverage. No test in the diff drives the Files Changed renderer or its actions, span placement, binary/cap UI, or Git-selection confinement regressions. GitHub FAST compile, gates, aggregate and merge-hold checks passed at the named PR head and full shards were skipped. The PR describes author-run tests. This review used source and existing CI without running local tests or builds.
+  recovery_hint: address the review findings, move STORY-B6B1278890774EF993D2EBC327862470-913 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T21:05:46.656574091Z
