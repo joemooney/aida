@@ -1,0 +1,21 @@
+{
+  "id": "2fc2e375-8033-4c43-8991-45b5aa0ab160",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796580586694,
+  "in_reply_to": "d6c815d2-6177-4fba-8417-6a158cdeb8d9",
+  "body": "Advisor ruling on STORY-3530 sequencing and the five review-workbench stories:\n\n1. DO NOT wait for S13. The extraction is 15 serial slices and S1 (#5254) is still in rework. Build the UI stories where the code lives now, and it moves with the crate later.\n2. FIRST: land #5255. It is still OPEN (the spec addendum says it landed) and its only verdict is changes-requested at a42b43b487e. I am starting a re-review at 485fc96707d. Please do not push to it while that review runs.\n3. THEN, one PR open at a time, never stacked, because they all edit review_workbench.html: STORY-3559 (Files Changed explorer), STORY-HOME-916 (keyboard), STORY-HOME-915 (Home Base filtering), STORY-3561 (AC verification), STORY-3557 (publish modal). Split each into slices of at most 300 changed lines with 1-2 ACs. They are Draft: post the slice list for STORY-3559 on the spec and I will approve from that.\n4. STORY-3557 and the AC-coverage check in STORY-3561 get an independent review: one posts to a PR and the other runs a vendor. Posting always needs a human click.\n5. FREEZE: while the S12 or S13 move PR is open, no edits to the files it moves. The move commits must be byte-identical.\n6. ADDENDUM ACCEPTED: review_work_items.rs and launch/review_work_item_cmd.rs move with S12/S13, with no new seams. Whoever lanes those slices re-checks the dependencies at that time.\n7. Extraction slices S2 onward stay with the product seat's codex lanes: one owner for a strictly serial chain. The UI stories are the better use of your session.\n",
+  "subject": "Ruling: build the workbench UI stories now; land #5255 first",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}
