@@ -35,23 +35,130 @@ pub fn rework_findings_comment(
     review_ref: &str,
     verdict: &RecordedVerdict,
 ) -> Option<String> {
+    rework_findings_comment_scoped(spec_id, review_ref, verdict, None)
+}
+
+/// BUG-2633: what a lane may take from the review of a change its spec does
+/// not own: a promotion or integration PR, or one reviewed for several specs.
+// trace:BUG-2633 | ai:claude
+pub(crate) struct LaneScope {
+    /// The lane spec's labels (friendly and native).
+    pub labels: Vec<String>,
+    /// Files changed by the spec's own commits.
+    pub files: Vec<String>,
+}
+
+impl LaneScope {
+    fn owns(&self, text: &str) -> bool {
+        let text = text.to_ascii_lowercase();
+        let mut names = self.labels.iter().chain(&self.files);
+        names.any(|name| cites(&text, &name.to_ascii_lowercase()))
+    }
+}
+
+/// `needle` appears in `text` as a whole ID or path: `BUG-26` does not cite
+/// `BUG-2633`, and `src/a.rs` does not cite `other/src/a.rs`.
+// trace:BUG-2633 | ai:claude
+fn cites(text: &str, needle: &str) -> bool {
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    !needle.is_empty()
+        && text.match_indices(needle).any(|(at, m)| {
+            let before = text[..at].chars().next_back();
+            let after = text[at + m.len()..].chars().next();
+            !before.is_some_and(|c| word(c) || c == '-' || c == '/') && !after.is_some_and(word)
+        })
+}
+
+/// The scope to filter `verdict` (recorded for change `key`) by, or `None`
+/// when the change is the spec's own and the brief stays whole. A change is
+/// foreign when its reviewed head is `promote/*` or `integration`, or when
+/// the gate ledger holds a review of it recorded for another spec.
+// trace:BUG-2633 | ai:claude
+pub(crate) fn lane_scope(
+    project_root: &Path,
+    key: &str,
+    labels: &[String],
+    verdict: &RecordedVerdict,
+) -> Option<LaneScope> {
+    use crate::gate::ledger::{project, store_root, ChangeKey};
+    // A review recorded under the spec's own label is the spec's, whole.
+    let change = ChangeKey::parse(key)?;
+    let branch = verdict
+        .reviewed_branch
+        .as_deref()
+        .unwrap_or_default()
+        .trim();
+    let branch = branch.trim_start_matches("refs/heads/");
+    let branch = branch.trim_start_matches("origin/");
+    let reserved = branch == "integration" || branch.starts_with("promote/");
+    let shared = || {
+        let events = project::events(&store_root(project_root).ok()?, change);
+        Some(events.iter().any(|e| {
+            e.verdict_record().is_some()
+                && e.spec
+                    .as_deref()
+                    .is_some_and(|spec| !labels.iter().any(|l| l.eq_ignore_ascii_case(spec)))
+        }))
+    };
+    if !reserved && !shared().unwrap_or(false) {
+        return None;
+    }
+    let mut files = Vec::new();
+    for label in labels {
+        let args = "log --all --no-merges -i -F -n 200 --name-only --format=%x01%s --grep";
+        let args: Vec<&str> = args.split(' ').chain([label.as_str()]).collect();
+        let log = crate::phase_driver::git_capture(project_root, &args);
+        // Only a commit whose SUBJECT cites the spec is the spec's own.
+        for commit in log.as_deref().unwrap_or_default().split('\u{1}') {
+            let mut lines = commit.lines().map(str::trim);
+            let subject = lines.next().unwrap_or_default().to_ascii_lowercase();
+            if cites(&subject, &label.to_ascii_lowercase()) {
+                files.extend(lines.filter(|l| !l.is_empty()).map(str::to_string));
+            }
+        }
+    }
+    Some(LaneScope {
+        labels: labels.to_vec(),
+        files,
+    })
+}
+
+/// [`rework_findings_comment`], filtered to `scope` when the verdict belongs
+/// to a change the lane's spec does not own. The filtered brief names the
+/// spec, never the foreign change: the lane must not take it as its target.
+// trace:BUG-2633 | ai:claude
+pub(crate) fn rework_findings_comment_scoped(
+    spec_id: &str,
+    review_ref: &str,
+    verdict: &RecordedVerdict,
+    scope: Option<&LaneScope>,
+) -> Option<String> {
     if !verdict.kind.requires_changes() {
         return None;
     }
+    let review_ref = if scope.is_some() { spec_id } else { review_ref };
+    let own = |item: &String| scope.is_none_or(|s| s.owns(item));
     let mut out = format!(
         "{}{}):\nVerdict: {}",
         FINDINGS_BLOCK_PREFIX,
         review_ref,
         verdict.kind.label()
     );
-    if let Some(sha) = verdict.reviewed_sha.as_deref() {
+    // The foreign change's commit and comment URL would point the lane at it.
+    if let Some(sha) = verdict.reviewed_sha.as_deref().filter(|_| scope.is_none()) {
         out.push_str(&format!("\nReviewed commit: {}", short_sha(sha)));
     }
     if let Some(at) = verdict.recorded_at.as_deref() {
         out.push_str(&format!("\nRecorded: {at}"));
     }
-    if let Some(url) = verdict.comment_url.as_deref() {
+    if let Some(url) = verdict.comment_url.as_deref().filter(|_| scope.is_none()) {
         out.push_str(&format!("\nReview comment: {url}"));
+    }
+    if scope.is_some() {
+        out.push_str(&format!(
+            "\nWork target: {spec_id}'s own branch and pull request. These findings come from \
+             a combined review of several specs; that change is not yours to edit or push."
+        ));
     }
 
     let mut items: Vec<String> = verdict.findings.clone();
@@ -83,6 +190,16 @@ pub fn rework_findings_comment(
             items.push(summary.to_string());
         }
     }
+    items.retain(own);
+    if items.is_empty() && scope.is_some() {
+        out.push_str(&format!(
+            "\nFindings: none attributable to {spec_id}. No finding of the combined review \
+             cites {spec_id} or a file its commits changed. The other specs' findings are not \
+             yours: do not fix them.\nContract: no change is required by this brief; punt if \
+             you believe a finding of the combined review is yours."
+        ));
+        return Some(out);
+    }
     if items.is_empty() {
         items.push(format!(
             "{} has a blocking review verdict; inspect the review comment before changing code.",
@@ -100,9 +217,14 @@ pub fn rework_findings_comment(
     // escalating firmness that demonstrably failed three times, so this says
     // what to DO — establish implementability — and never says "again".
     // trace:STORY-1391 | ai:claude
-    if !verdict.surviving_findings.is_empty() {
+    let surviving: Vec<&String> = verdict
+        .surviving_findings
+        .iter()
+        .filter(|i| own(i))
+        .collect();
+    if !surviving.is_empty() {
         out.push_str("\nSurvived the previous round:");
-        for item in &verdict.surviving_findings {
+        for item in surviving {
             out.push_str(&format!("\n- {item}"));
         }
         out.push_str(

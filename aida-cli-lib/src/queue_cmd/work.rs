@@ -3476,6 +3476,14 @@ fn resolve_rework_review_inner(
             selected_only,
         )?
     };
+    // A change-keyed review of a promotion or multi-spec change gives the
+    // lane only its own spec's findings, and never that change as a target.
+    // trace:BUG-2633 | ai:claude
+    let scoped_block = |spec: &str, key: &str, review_ref: &str, v: &RecordedVerdict| {
+        use crate::review_verdict_display::{lane_scope, rework_findings_comment_scoped};
+        let scope = lane_scope(project_root, key, &labels, v);
+        rework_findings_comment_scoped(spec, review_ref, v, scope.as_ref())
+    };
     // A spec label can project the same event without the PR-scoped closure.
     let closed_duplicate = |source: &VerdictSource, body: &str| {
         closed_duplicates
@@ -3520,9 +3528,7 @@ fn resolve_rework_review_inner(
                     let findings = candidates
                         .iter()
                         .filter(|(_, v)| !v.is_closed() && v.kind.requires_changes())
-                        .filter_map(|(key, v)| {
-                            crate::review_verdict_display::rework_findings_comment(&shown, key, v)
-                        })
+                        .filter_map(|(key, v)| scoped_block(&shown, key, key, v))
                         .collect::<Vec<_>>();
                     if !findings.is_empty() {
                         return Ok(ReviewResult::Available(findings.join("\n\n")));
@@ -3601,9 +3607,7 @@ fn resolve_rework_review_inner(
                 let mut findings = bound
                     .iter()
                     .filter(|(_, v)| !v.is_closed() && v.kind.requires_changes())
-                    .filter_map(|(key, v)| {
-                        crate::review_verdict_display::rework_findings_comment(&shown, key, v)
-                    })
+                    .filter_map(|(key, v)| scoped_block(&shown, key, key, v))
                     .collect::<Vec<_>>();
                 if let Some((v, _)) = &spec_keyed {
                     if !v.is_closed() && v.kind.requires_changes() {
@@ -3657,10 +3661,7 @@ fn resolve_rework_review_inner(
         let review_ref = review_ref_from_verdict_filename(
             &crate::gate::review_verdict::verdict_path(project_root, key),
         );
-        classify(
-            v,
-            crate::review_verdict_display::rework_findings_comment(display_id, &review_ref, v),
-        )
+        classify(v, scoped_block(display_id, key, &review_ref, v))
     };
     // Named by the caller's first label, not the answering partition's: the
     // recurrence guard compares whole blocks, so the same findings must

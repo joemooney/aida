@@ -215,3 +215,98 @@ fn bug_1505_audit_flags_legacy_keys_and_missing_sha_without_rewriting() {
         legacy
     );
 }
+
+/// BUG-2633: the incident verdict, a promotion review carrying two specs'
+/// findings, as the BUG-2531 lane's rework pointer resolved it.
+// trace:BUG-2633 | ai:claude
+fn promotion_verdict(findings: &[&str]) -> RecordedVerdict {
+    let mut v = rc("CHANGES REQUESTED", Some("935002c0aaaa"));
+    v.reviewed_branch = Some("promote/integration-15".to_string());
+    v.comment_url = Some("https://github.com/o/r/pull/4128#issuecomment-9".to_string());
+    v.summary = Some("promotion 15 completion claims are wrong".to_string());
+    v.findings = findings.iter().map(|f| f.to_string()).collect();
+    v.surviving_findings = v.findings.clone();
+    v
+}
+
+fn scoped_brief(tmp: &TempDir, v: &RecordedVerdict, files: &[&str]) -> String {
+    let labels = vec!["BUG-2531".to_string()];
+    let mut scope = lane_scope(tmp.path(), "PR-4128", &labels, v).expect("a promotion is foreign");
+    scope.files.extend(files.iter().map(|f| f.to_string()));
+    rework_findings_comment_scoped("BUG-2531", "PR #4128", v, Some(&scope)).expect("blocking")
+}
+
+fn assert_brief(brief: &str, has: &[&str], lacks: &[&str]) {
+    for text in has {
+        assert!(brief.contains(text), "{text:?} missing: {brief}");
+    }
+    for text in lacks {
+        assert!(!brief.contains(text), "{text:?} leaked: {brief}");
+    }
+}
+
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_promotion_verdict_brief_keeps_only_the_lanes_findings() {
+    let tmp = TempDir::new().unwrap();
+    let v = promotion_verdict(&[
+        "bug-2531: the lease check reads a stale index",
+        "BUG-2530: completion claim lacks a test",
+        "BUG-25311 and vendor/src/lease.rs:9 are someone else's",
+        "src/lease.rs:40 unwraps a missing lease",
+    ]);
+    let brief = scoped_brief(&tmp, &v, &["src/lease.rs"]);
+    let has = [
+        "REVIEW FINDINGS TO ADDRESS (BUG-2531):\nVerdict:",
+        "\n1. bug-2531: the lease check reads a stale index",
+        "\n2. src/lease.rs:40 unwraps a missing lease",
+        "\n- src/lease.rs:40 unwraps a missing lease",
+        "Work target: BUG-2531's own branch and pull request",
+    ];
+    let lacks = ["BUG-2530", "BUG-25311", "4128", "935002c", "promote/"];
+    assert_brief(&brief, &has, &lacks);
+}
+
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_unattributable_promotion_findings_give_the_explicit_none_message() {
+    let tmp = TempDir::new().unwrap();
+    // Neither the findings nor the fallback summary cite the lane's spec.
+    for findings in [&["BUG-2530: completion claim lacks a test"][..], &[]] {
+        let brief = scoped_brief(&tmp, &promotion_verdict(findings), &[]);
+        let has = [
+            "Findings: none attributable to BUG-2531.",
+            "Contract: no change is required by this brief",
+        ];
+        let lacks = [
+            "BUG-2530",
+            "4128",
+            "completion claim",
+            "at least one commit",
+        ];
+        assert_brief(&brief, &has, &lacks);
+    }
+}
+
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_single_spec_verdict_brief_is_unchanged() {
+    let tmp = TempDir::new().unwrap();
+    let labels = vec!["BUG-2531".to_string()];
+    let mut own = promotion_verdict(&["rename the helper", "BUG-2530 needs a test"]);
+    own.reviewed_branch = Some("bug-2531-lease-check".to_string());
+    assert!(lane_scope(tmp.path(), "PR-4100", &labels, &own).is_none());
+    // A review recorded under the spec's own label is never filtered.
+    let promoted = promotion_verdict(&["rename the helper"]);
+    assert!(lane_scope(tmp.path(), "BUG-2531", &labels, &promoted).is_none());
+    let brief = rework_findings_comment("BUG-2531", "PR #4100", &own).unwrap();
+    let has = [
+        "REVIEW FINDINGS TO ADDRESS (PR #4100):\nVerdict:",
+        "Reviewed commit: 935002c",
+        "Review comment: https://github.com/o/r/pull/4128#issuecomment-9",
+        "\n1. rename the helper\n2. BUG-2530 needs a test",
+        "\n- BUG-2530 needs a test",
+        "Contract: produce at least one commit",
+    ];
+    assert_brief(&brief, &has, &["Work target"]);
+}
