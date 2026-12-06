@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4330",
+  "publishes": [
+    {
+      "at": "2026-12-06T23:48:45.982495328Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T21:44:49.431611169Z",
+      "spec": "TASK-4330",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 request changes for 29220f64c34674d11b353f2c630b81d976a73187. Completing spec TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-011 (TASK-4330).\nTASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-011.ac82226b — verified by source inspection of .github/workflows/release.yml:14–40 and :56–86. GitHub tag runs build and attach only the x86_64 Linux tarball, with no ARM64 cross-tool or linker branch. The previous workflow had no non-Linux entries. GitLab mirror packaging is outside this GitHub criterion. The supplied missing-test row is retained as a test-gap finding.\nTASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-011.ac8821da — unverified. The release packaging fixture has no ARM64 assumption and the updated download examples use x86_64, but the fresh-install agent prompt still directs ARM64 readers to an unavailable binary. The supplied missing-test row is retained as a test-gap finding.\nAdvisor addition 1, early ARM64 installer refusal — verified by scripts/install.sh:86–100 and the mock-uname/curl-sentinel fixture in tests/test_install_download_failure.py:60–74 for both architecture spellings and both hosts. The implementer reported this fixture passed. The GitLab diagnostic and offline archive regression are deferred follow-ups.\nAdvisor addition 2, ARM64 release mapping and clear direct upgrade diagnostic — verified by the implementer-reported release_target_mapping test (cargo test -p aida-cli-lib release_target_mapping) and source inspection of the running-binary and explicit-target checks, the shared message and the unchanged non-ARM64 mapping rows. The command-level coverage gap and developer upgrade/release paths are deferred follow-ups.\nPublished ARM64 assets — not-applicable-because deletion is explicitly out of scope. The diff contains no deletion operation against hosted assets.\nBlocking finding: the getting-started agent prompt still assumes the ARM64 asset is available to a fresh install. Deferred follow-ups under configured tiers: missing workflow and docs coverage, misleading GitLab and historical-archive installer behavior, developer sibling eligibility, post-tag release failure before store push, and direct ARM64 upgrade diagnostic coverage.\nReviewed all 16 changed files, including the generated HTML and search entries. Merge base acbf3d6368a2fdcf5fa957475a6ca5bc575e375d. Pinned default main ccd40f136b6e8f74f034f6866ad857a96a625d19 and pinned integration base da72ce88068c77cb138bde66df1ddbcd24ada68f. The head is 781 commits behind integration. All seven overlapping paths called out at launch have the same blob at the merge base and both pinned branch tips. No finding depends on an intervening base edit.\nExact-head FULL CI run 47702670112 was pending at review time with no reported job failure. The release workflow runs on tags, so PR CI cannot demonstrate a hosted asset upload. Review used source and existing evidence. Local tests and build commands were not run.",
+        "recovery_hint": "address the review findings, move TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:48:45.657824322Z",
+      "spec": "TASK-4330",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "41a677af62d3c892fb16099a2f3949414ae35fd9",
+        "pr": 5296,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
