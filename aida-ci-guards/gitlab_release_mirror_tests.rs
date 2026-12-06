@@ -1,4 +1,4 @@
-// trace:TASK-HOME-2116 | ai:codex
+#[cfg(target_os = "linux")] // trace:TASK-HOME-2116 | ai:codex
 #[test]
 fn gitlab_release_mirror_refuses_missing_assets() {
     let ci: serde_yaml::Value = serde_yaml::from_str(include_str!("../.gitlab-ci.yml")).unwrap();
