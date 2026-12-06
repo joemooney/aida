@@ -1051,11 +1051,21 @@ pub(crate) mod review_blocking {
     pub(crate) fn findings_delivery(root: &Path) -> (bool, bool) {
         let config = crate::trusted_config::read_trusted_config_toml_local(root)
             .and_then(|text| toml::from_str::<toml::Value>(&text).ok());
-        let get = |key| config.as_ref()?.get("review")?.get(key);
+        let review = config.as_ref().and_then(|config| config.get("review"));
         (
-            get("blocking_tiers").is_some_and(|value| parse_value(value).is_ok()),
-            get("deferred_findings").and_then(toml::Value::as_str) == Some("comment"),
+            review
+                .and_then(|review| review.get("blocking_tiers"))
+                .is_some_and(|value| parse_value(value).is_ok()),
+            deferred_findings_as_comments(review),
         )
+    }
+
+    // trace:TASK-4197 | ai:codex
+    pub(crate) fn deferred_findings_as_comments(review: Option<&toml::Value>) -> bool {
+        review
+            .and_then(|review| review.get("deferred_findings"))
+            .and_then(toml::Value::as_str)
+            == Some("comment")
     }
 
     /// Use the existing structured finding format, retaining the finding evidence.
@@ -1334,8 +1344,8 @@ pub(crate) mod review_blocking {
                         .and_then(|v| v.as_str())
                         .is_some_and(|s| !s.trim().is_empty() && !s.contains(['\n', '\r']))
                     {
-                        detail["rationale"] =
-                            "Project policy routes below-tier findings to linked follow-ups".into();
+                        // trace:TASK-4197 | ai:codex
+                        detail["rationale"] = "Project policy records below-tier findings as durable follow-ups: comments on the source spec (aida show <SPEC> --comments) or linked follow-up specs, per [review] deferred_findings".into();
                     }
                     if !detail
                         .get("severity")
