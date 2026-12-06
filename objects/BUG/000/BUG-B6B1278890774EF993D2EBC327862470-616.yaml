@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T20:42:19.686926287Z
+modified_at: 2026-12-06T21:05:14.603629617Z
 req_type: Bug
 tags:
 - night-shift
@@ -139,6 +139,25 @@ comments:
   modified_at: 2026-12-06T20:11:12.383497234Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d2c-da0d-7903-aebc-a744f9e65da0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 46e3091ec70f5e9e7473e2942940d1f3ca3355a6. This read-only Git seat also reviewed the complete pending patch against origin/main (patch hash 008bee4dfa0ec096c45a01fa66001f1f99a90dda, 250 changed lines) and the pending diff against HEAD. The untracked worktree list was empty.
+
+    - AC1: [evidence: behavioral-test] Under the 12:35 ruling, the deadline gates admission between lease visits. The existing BUG-2710 deadline test exercises finishing teardown before yielding to the next lease. The scanner predicates, landed-branch and patch-id proofs, late protected-ref check, and transport implementations match origin/main (session_reap.rs:2595–2746 is the only changed production reap path).
+    - AC2: [evidence: behavioral-test] The state file records the exact sibling before classification and saves completion and the next cursor. The inventory and orphan-pin read have separate setup markers (session_reap.rs:2616, 2677, 2735). Recovery durably quarantines the interrupted step for 24 hours (shift.rs:599, 1826). Setup interruption was checked by inspection of the same save and recovery calls.
+    - AC3: N/A for slice 1. The sibling index and 600-lease measurement remain in slice 2.
+    - AC4: [evidence: behavioral-test] bug_2860_killed_sibling_resumes_from_saved_state sends SIGKILL during B, reloads shift-state.json, checks that the recovery message names B and the next probe is C, verifies the shared tree and B survive, and advances the clock 24 hours to verify A, B and C are all visited again (bug_home_024_finished_lease_tests.rs:668).
+    - AC5: N/A for slice 1. The per-tick reap cap remains in slice 2.
+
+    Strict data-loss probes: checked literal lease-ID and setup-name matching, legacy JSON defaults, zero/single/multiple lease flow, nested sibling interruption, and the failure path when a state save fails. The existing shift lock serializes tick writers. Quarantine is a KEEP restriction and adds no deletion authority. A quarantined inventory suppresses the reap pass until expiry because the pass lacks an inventory. The soft tick deadline does not cancel admitted teardown. The external scheduler watchdog remains independent of that deadline. Slice 1 retains the existing shared-tree grouping and does not establish a per-probe latency bound.
+
+    Validation at self-review: formatting and whitespace checks passed. An earlier targeted launcher run passed 197 tests, including the SIGKILL regression. The first crate guard run identified a raw executable lookup in the test; the pending patch uses the repository's executable resolver. The final targeted and guard runs are tracked by the launcher.
+  created_at: 2026-12-06T21:05:14.603629617Z
+  modified_at: 2026-12-06T21:05:14.603629617Z
+  session_id: 01a24d174ea0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
