@@ -10,12 +10,12 @@ description: |-
   2. A dependency-direction guard (a test or CI guard script, wired into make check-ci-fast or the existing ratchet framework) fails if aida-core or anything under aida-cli-lib/src/gate/ imports `aida_review`, and if `aida-review` depends on aida-cli-lib.
   3. The guard has a negative test (a fixture import is rejected) and passes on the tree.
   4. ≤150 counted lines (D1: a byte-identical git mv counts 0, only as its own R100 commit; there are no moves in S1). No gate/ edits.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T15:23:39.126809072Z
+modified_at: 2026-12-06T15:33:22.440253226Z
 req_type: Task
 tags:
 - crate-extraction
@@ -177,6 +177,12 @@ comments:
   modified_at: 2026-12-06T15:23:39.126809072Z
   session_id: 01a24bdfed12
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24bfd-0388-7a91-8ab5-f64a192048fd
+  author: aida-publication-done
+  content: Implementer push 5f293c3659b6 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T15:33:22.440252276Z
+  modified_at: 2026-12-06T15:33:22.440252276Z
+  session_id: 01a24bdfed12
 history:
 - id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
   author: joe
@@ -249,6 +255,14 @@ history:
   session_id: 01a24bdfed12
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24bfd-0388-7a91-8ab5-f63c94064214
+  author: aida-publication-done
+  timestamp: 2026-12-06T15:33:22.440249972Z
+  session_id: 01a24bdfed12
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
