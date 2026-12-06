@@ -7210,3 +7210,43 @@ fn bug_2784_publication_merge_unions_json_list_additions() {
         "{merged}"
     );
 }
+
+/// Where bwrap runs: the host's commit of a lane's pending work is the head
+/// the fast gate binds to, read without the clone's ref accounting; a passing
+/// gate on it is publishable, and any real change afterwards still refuses.
+// trace:BUG-2803 | ai:claude
+#[test]
+fn bug_2803_host_committed_seat_binds_the_gate_and_a_later_change_refuses() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat_with_pending(&fx, "bind", "c0ffee280301", "bind-gated");
+    let pending = crate::seat_clone::binding_probe(&fx.main, &clone).unwrap();
+    assert_eq!(pending.dirty.len(), 1, "{:?}", pending.dirty);
+    git_ok(&clone, &["add", "-A"]);
+    git_ok(&clone, &["commit", "-qm", "host commit of pending work"]);
+    let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
+    let committed = crate::seat_clone::binding_probe(&fx.main, &clone).unwrap();
+    assert_eq!(committed.head.as_deref(), Some(tip.as_str()));
+    assert_eq!(committed.branch.as_deref(), Some("bind-gated"));
+    assert!(committed.dirty.is_empty(), "{:?}", committed.dirty);
+
+    let _reservation = crate::lane_fast_gate::reserve(&fx.main, "bind-gated").unwrap();
+    crate::lane_fast_gate::native_rounds(
+        &fx.main,
+        "bind-gated",
+        || Ok(Some((tip.clone(), "pass".into(), String::new()))),
+        |_| panic!("green gate must not repair"),
+    )
+    .unwrap();
+    crate::lane_fast_gate::publication_ready(&fx.main, &clone, "bind-gated").unwrap();
+
+    std::fs::write(clone.join("after-gate.txt"), "ungated\n").unwrap();
+    let dirty = crate::lane_fast_gate::publication_ready(&fx.main, &clone, "bind-gated");
+    assert!(format!("{:#}", dirty.unwrap_err()).contains("uncommitted path(s) remain"));
+    git_ok(&clone, &["add", "-A"]);
+    git_ok(&clone, &["commit", "-qm", "a change the gate never saw"]);
+    let stale = crate::lane_fast_gate::publication_ready(&fx.main, &clone, "bind-gated");
+    assert!(format!("{:#}", stale.unwrap_err()).contains("pending or stale"));
+}

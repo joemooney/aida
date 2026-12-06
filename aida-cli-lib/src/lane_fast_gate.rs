@@ -186,12 +186,11 @@ impl Reservation {
     // trace:STORY-2640 | ai:codex
     pub(crate) fn reconcile_branch(&mut self, tree: &Path) -> Result<String> {
         let branch = if crate::seat_clone::host_recorded_clone(&self.main, tree).is_some() {
-            match crate::seat_clone::probe(&self.main, tree) {
-                crate::seat_clone::Probe::Known(facts) => {
-                    facts.branch.context("fast gate seat is detached")?
-                }
-                _ => anyhow::bail!("cannot resolve fast gate seat branch"),
-            }
+            // trace:BUG-2803 | ai:claude
+            crate::seat_clone::binding_probe(&self.main, tree)
+                .map_err(|why| anyhow::anyhow!("cannot resolve fast gate seat branch: {why}"))?
+                .branch
+                .context("fast gate seat is detached")?
         } else {
             aida_core::git_ops::attached_branch(tree)?
         };
@@ -552,13 +551,7 @@ fn commit(main: &Path, tree: &Path, spec: &str, lease: &str, clean: bool) -> Res
 /// the ordinary sanitized host reader, which refuses private clones.
 fn snapshot(main: &Path, tree: &Path, branch: &str) -> Result<String> {
     if crate::seat_clone::host_recorded_clone(main, tree).is_some() {
-        match crate::seat_clone::probe(main, tree) {
-            crate::seat_clone::Probe::Known(facts) => {
-                anyhow::ensure!(facts.dirty.is_empty(), "{}", dirty_seat(&facts.dirty));
-                facts.head.context("fast gate seat has no head")
-            }
-            _ => anyhow::bail!("cannot bind fast gate to the seat head"),
-        }
+        bound_head(tree, crate::seat_clone::binding_probe(main, tree))
     } else {
         let state = crate::headless_background::SeatState::read(tree, branch);
         anyhow::ensure!(
@@ -571,6 +564,26 @@ fn snapshot(main: &Path, tree: &Path, branch: &str) -> Result<String> {
         );
         crate::headless_background::seat_head(tree).context("fast gate seat head unavailable")
     }
+}
+
+/// The head a gate verdict binds to: the seat clone's HEAD, only while the
+/// clone is clean. Binding stays exact (callers compare this head for
+/// equality), so any later commit or edit still refuses. A seat whose state
+/// cannot be read keeps its commit: say why, and how to publish it.
+// trace:BUG-2803 | ai:claude
+fn bound_head(
+    tree: &Path,
+    facts: std::result::Result<crate::seat_clone::ProbeFacts, String>,
+) -> Result<String> {
+    let facts = facts.map_err(|why| {
+        anyhow::anyhow!(
+            "publish pending: cannot bind fast gate to the seat head ({why}). The seat's work \
+             is intact; publish it from the host checkout with `aida ship --from-seat {}`",
+            tree.display()
+        )
+    })?;
+    anyhow::ensure!(facts.dirty.is_empty(), "{}", dirty_seat(&facts.dirty));
+    facts.head.context("fast gate seat has no head")
 }
 
 /// The refusal for a seat clone that still holds uncommitted work: name the
@@ -2415,5 +2428,45 @@ mod bug_2512_tests {
         assert_eq!(checked_head, head);
         assert_eq!(marker, "skipped(unconfigured)");
         assert!(reason.contains("No trusted [validation].fast_check command configured"));
+    }
+    // trace:BUG-2803 | ai:claude
+    fn seat_facts(dirty: &[&str]) -> crate::seat_clone::ProbeFacts {
+        crate::seat_clone::ProbeFacts {
+            head: Some("a".repeat(40)),
+            dirty: dirty.iter().map(|path| path.to_string()).collect(),
+            ..Default::default()
+        }
+    }
+
+    /// The gate binds to a clean committed seat's HEAD on the working-tree
+    /// facts alone; uncommitted work after the gate, or no HEAD, still refuses.
+    // trace:BUG-2803 | ai:claude
+    #[test]
+    fn bug_2803_gate_binds_a_clean_seat_head_and_refuses_uncommitted_work() {
+        let seat = Path::new("/seats/aida-seat-one");
+        assert_eq!(
+            bound_head(seat, Ok(seat_facts(&[]))).unwrap(),
+            "a".repeat(40)
+        );
+        let dirty = bound_head(seat, Ok(seat_facts(&["1 .M N... src/lib.rs"]))).unwrap_err();
+        assert!(format!("{dirty:#}").contains("1 uncommitted path(s) remain"));
+        let unborn = crate::seat_clone::ProbeFacts::default();
+        assert!(bound_head(seat, Ok(unborn)).is_err());
+    }
+
+    /// A seat whose state cannot be read is publish-pending, not a bare
+    /// refusal: the message keeps the cause and names the recovery command.
+    // trace:BUG-2803 | ai:claude
+    #[test]
+    fn bug_2803_unreadable_seat_reports_publish_pending_with_the_recovery_command() {
+        let seat = Path::new("/seats/aida-seat-one");
+        let why = "working tree status: the sandboxed git did not finish within 120s";
+        let error = format!("{:#}", bound_head(seat, Err(why.into())).unwrap_err());
+        assert!(error.starts_with("publish pending: cannot bind fast gate to the seat head"));
+        assert!(error.contains(why), "{error}");
+        assert!(
+            error.contains("`aida ship --from-seat /seats/aida-seat-one`"),
+            "{error}"
+        );
     }
 }
