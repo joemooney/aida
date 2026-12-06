@@ -34,8 +34,18 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T20:26:14.779276861Z
+modified_at: 2026-12-06T20:37:18.294110673Z
 req_type: Bug
+comments:
+- id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
+  author: dirtlab
+  content: |
+    Related gaps in dell1's untracked ~/end-finished.sh (advisor asked for these to be recorded here, 2026-12-06 13:36). ~/lane-run.sh runs it after every lane to end a finished lease.
+    - Changed today on the advisor's ruling: it no longer passes --discard-unpushed, so `session end` itself now refuses commits that no remote has. Backup: ~/end-finished.sh.bak-20261206.
+    - Still open: it ignores stashes and doesn't look at other local branches itself; a failed `git status` counts as clean; if its fetch fails it trusts the seat's existing remote refs; and it runs git inside the seat with the seat's own config.
+    Once an interrupted end can be resumed, this script should no longer be needed.
+  created_at: 2026-12-06T20:37:18.294110673Z
+  modified_at: 2026-12-06T20:37:18.294110673Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
