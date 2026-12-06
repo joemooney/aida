@@ -11,12 +11,12 @@ description: |-
   AC1: `aida agent new <vendor>` accepts aliases (agy -> antigravity; also gemini if it maps to the same launcher), shown in --help.
   AC2: ONE shared flag set for every vendor (--role, --rotate, --resume/--no-resume, --permission-mode, --description, --model …), defined once and flattened into each vendor. A flag a vendor can't honour gives a clear message naming the vendor and flag (e.g. 'antigravity has no permission modes; ignoring --permission-mode' or a refusal with a reason), never a clap 'unexpected argument'. Tests: the same argv parses for claude, codex and agy; an unsupported flag gives the named message.
   Off machinery (CLI parsing only), so FAST lane per Joe's 2026-12-05 ruling. The launch POSTURE refusal is a separate slow-lane spec.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T19:12:48.372842714Z
+modified_at: 2026-12-06T19:46:30.931373464Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ab357af
@@ -189,6 +189,27 @@ comments:
   modified_at: 2026-12-06T18:32:39.068361706Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ce4-9d29-7a20-b2a3-620ac0938b0e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 379a645af4bdfb812c9c52fa3f02d54b945c8c78. Reviewed the merge-base diff from origin/main a0e19da1119b545a74317d8ebb11f0c220daa6c4, the two pending test-file edits, and the untracked inventory. This round adds 40 test lines.
+
+    AC1: [evidence: behavioral-test] The shared-flags test at aida-cli-lib/src/tests/agent_launcher_tests.rs:44 passed for the canonical Antigravity command and its agy alias. The command-registry tests passed.
+
+    AC2: [evidence: behavioral-test] The real CLI dispatch test at aida-cli/tests/story_1486_launch_profile.rs:280 passed for agy --sandbox --role advisor --no-exec. It requires exit 1, the Antigravity-specific refusal on stderr, and no preview. The operator's exact Codex command parsed through the registered top-level CLI at aida-cli-lib/src/tests/agent_launcher_tests.rs:84. The existing CLI matrix also passed the vendor-named warnings and the other refusal cases.
+
+    Adversarial pass. The shared option names agree across the parser, dispatch validation, help and manual. The value-taking flags retain their parser constraints, including spec normalization, opaque permission modes and hyphen-valued prompt or extra flags. Optional fields retain their defaults and repeatable flags retain their order. Checked the same-vendor and cross-vendor cases and the Codex positional spec conflict. Antigravity's refusal occurs before project resolution and preview at aida-cli-lib/src/agent_launch.rs:438. It grants no authority. Claude containment dispatch and Codex background grant and duplicate checks remain in place. The pending edits preserve all existing assertions. Detached Codex duplicate-check help is deferred by the advisor.
+
+    Publication blocker. The targeted library batch returned 101 with 43 passed and 1 failed. agent_launch::bug_2002_launch_lease_tests::agent_new_bg_help_documents_noninteractive_form failed at aida-cli-lib/src/tests/bug_2002_launch_lease_tests.rs:338 with “missing --permission-mode bypassPermissions”. The reviewed head 40deda2f8e54 already has the shortened shared --bg help at aida-cli-lib/src/agent_launch_args.rs:1323. A same-seat probe used the installed a0e19da111 binary, matching origin/main, and applied the test's whitespace normalization and six substring checks to aida agent new claude --help. It returned 0 and all six checks were true. This was a CLI comparison. Fixing that help regression requires a change beyond the advisor's test-only round.
+
+    Validation. The CLI integration target returned 0 with 2 passed (j20261206T191433376-2-0). The targeted library batch with both parser cases, launch-lease tests, and help filters returned 101 (j20261206T191433407-2-0). Both BUG-2838 parser cases passed in that run. Gate paths and command registry returned 0 with 75 passed (j20261206T191433437-2-0). aida-ci-guards returned 0 with 53 passed (j20261206T191433472-2-0). cargo fmt --all -- --check returned 0.
+    make check-ci-fast returned 0 with 48 gates passed (j20261206T191433477-2-0). Publication remains blocked by the targeted library failure.
+  created_at: 2026-12-06T19:46:20.389208880Z
+  modified_at: 2026-12-06T19:46:20.389208880Z
+  session_id: 01a24cc581a7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
@@ -289,6 +310,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24ce4-c633-7811-8ff7-03252b056830
+  author: dirtlab
+  timestamp: 2026-12-06T19:46:31.091139694Z
+  session_id: 01a24cc581a7
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
@@ -299,3 +329,8 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: The Round 3 Antigravity --sandbox refusal regression and the exact Codex parser case both passed. Publication is blocked by agent_new_bg_help_documents_noninteractive_form (targeted library gate exit 101). The reviewed PR head already omits the required Claude --bg example containing --permission-mode bypassPermissions. The same-seat origin/main binary passed all six help assertions. The binding ruling permits only the specified test changes this round, so the help regression requires separate authorization. Finding 1 is addressed in the pending edits, and finding 2 remains deferred.
+  raised_by: implementer
+  raised_at: 2026-12-06T19:46:30.931373464Z
