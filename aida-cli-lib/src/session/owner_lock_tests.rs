@@ -195,6 +195,7 @@ fn supervisor_helper() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
 fn killed_supervisor_frees_the_lock_and_takes_its_worker_with_it() {
     let dir = tempfile::tempdir().unwrap();
     let main = dir.path();
