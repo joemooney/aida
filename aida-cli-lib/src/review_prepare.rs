@@ -7407,8 +7407,9 @@ fn acceptance_block(acceptance: &str) -> String {
 /// run inside, so the text cannot close it and renders inert.
 // trace:STORY-3120 | ai:claude
 pub(crate) fn fenced(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+    let clean = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&clean, '`').max(2) + 1);
+    let body = clean.replace('\n', "\n  ");
     format!("  {fence}text\n  {body}\n  {fence}\n")
 }
 
@@ -7416,8 +7417,9 @@ pub(crate) fn fenced(text: &str) -> String {
 /// backtick run inside, so hostile agent output cannot close the fence.
 // trace:STORY-3120 | ai:antigravity
 pub(crate) fn fenced_suggestion(text: &str) -> String {
-    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
-    let body = text.replace('\r', "").replace('\n', "\n  ");
+    let clean = text.replace('\r', "");
+    let fence = "`".repeat(longest_run(&clean, '`').max(2) + 1);
+    let body = clean.replace('\n', "\n  ");
     format!("  {fence}suggestion\n  {body}\n  {fence}\n")
 }
 

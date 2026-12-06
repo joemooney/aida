@@ -3688,18 +3688,34 @@ document.getElementById("btnExportFeedback").addEventListener("click", async () 
   }
 });
 
+let activePublishSession = 0;
+
 async function openPublishPrModal() {
+  const sessionId = ++activePublishSession;
   const pubState = {
     prNumber: null,
+    prPinned: false,
     includeWaivers: true,
     includeDismissed: false,
     findingIds: null,
     preview: null,
+    previewSeq: 0,
+    loadingPreview: true,
     posting: false,
     error: null
   };
 
-  async function refreshPreview() {
+  function isSessionActive() {
+    if (sessionId !== activePublishSession) return false;
+    const backdrop = document.getElementById("modalBackdrop");
+    return Boolean(backdrop && backdrop.classList.contains("open"));
+  }
+
+  async function refreshPreview(initial) {
+    const seq = ++pubState.previewSeq;
+    pubState.loadingPreview = true;
+    pubState.error = null;
+    if (!initial && isSessionActive()) renderPublishModal();
     const payload = {
       pr_number: pubState.prNumber,
       include_waivers: pubState.includeWaivers,
@@ -3707,9 +3723,14 @@ async function openPublishPrModal() {
       finding_ids: pubState.findingIds
     };
     const data = await apiJson("POST", "/api/pr-publish-preview", payload);
+    if (seq !== pubState.previewSeq) return;
+    if (!initial && !isSessionActive()) return;
+    if (sessionId !== activePublishSession) return;
+    pubState.loadingPreview = false;
     pubState.preview = data;
-    if (pubState.prNumber === null && data.default_pr_number) {
+    if (initial && data.default_pr_number) {
       pubState.prNumber = data.default_pr_number;
+      pubState.prPinned = true;
     }
     renderPublishModal();
   }
@@ -3718,8 +3739,11 @@ async function openPublishPrModal() {
     const p = pubState.preview;
     if (!p) return;
     const prVal = pubState.prNumber != null ? String(pubState.prNumber) : "";
-    const validPr = Number.isInteger(pubState.prNumber) && pubState.prNumber > 0;
-    const canConfirm = Boolean(p.can_post && validPr && !pubState.posting);
+    const validPr = Number.isSafeInteger(pubState.prNumber) && pubState.prNumber > 0;
+    const prMatchesPin = !p.default_pr_number || pubState.prNumber === p.default_pr_number;
+    const canConfirm = Boolean(
+      p.can_post && validPr && prMatchesPin && !pubState.loadingPreview && !pubState.posting && p.preview_sha256
+    );
     const bannerHtml = p.can_post
       ? `<div class="publish-banner ok"><strong>Ready to publish:</strong> ${escapeHtml(p.provenance_summary || "Verified confined review")}. Posting uses AIDA's audited forge adapter and code-fenced Markdown sanitizer.</div>`
       : `<div class="publish-banner blocked"><strong>PR publishing disabled:</strong> ${escapeHtml(p.disable_reason || "This review does not satisfy confinement requirements.")}<div style="margin-top:4px;color:var(--text-secondary);">You can still inspect or copy the sanitized Markdown preview below.</div></div>`;
@@ -3734,13 +3758,20 @@ async function openPublishPrModal() {
         }).join("")}</div>`
       : "";
 
+    const prControlHtml = pubState.prPinned && p.default_pr_number
+      ? `<label style="display:inline-flex;align-items:center;gap:6px;color:var(--text-secondary);">
+          <span>Pinned PR / MR #</span>
+          <input class="publish-pr-input" id="pubPrNumber" type="text" value="${escapeHtml(prVal)}" readonly title="Locked to the reviewed PR/MR to prevent posting to the wrong change" />
+        </label>`
+      : `<label style="display:inline-flex;align-items:center;gap:6px;color:var(--text-secondary);">
+          <span>PR / MR #</span>
+          <input class="publish-pr-input" id="pubPrNumber" type="text" inputmode="numeric" placeholder="e.g. 5255" value="${escapeHtml(prVal)}" />
+        </label>`;
+
     const bodyHtml = `
       ${bannerHtml}
       <div class="publish-controls">
-        <label style="display:inline-flex;align-items:center;gap:6px;color:var(--text-secondary);">
-          <span>PR / MR #</span>
-          <input class="publish-pr-input" id="pubPrNumber" type="number" min="1" step="1" placeholder="e.g. 5255" value="${escapeHtml(prVal)}" />
-        </label>
+        ${prControlHtml}
         <label class="publish-check">
           <input type="checkbox" id="pubIncludeWaivers" ${pubState.includeWaivers ? "checked" : ""} />
           <span>Include in-code waivers (${p.waiver_count})</span>
@@ -3752,34 +3783,37 @@ async function openPublishPrModal() {
       </div>
       ${findingChipsHtml}
       <div class="publish-meta">
-        <span>Exact sanitized Markdown summary (${p.finding_count} finding${p.finding_count === 1 ? "" : "s"}${p.waiver_count ? ` · ${p.waiver_count} waiver${p.waiver_count === 1 ? "" : "s"}` : ""})</span>
+        <span>${pubState.loadingPreview ? "Updating sanitized preview…" : `Exact sanitized Markdown summary (${p.finding_count} finding${p.finding_count === 1 ? "" : "s"}${p.waiver_count ? ` · ${p.waiver_count} waiver${p.waiver_count === 1 ? "" : "s"}` : ""})`}</span>
         <span>${p.markdown_bytes.toLocaleString()} / ${p.max_bytes.toLocaleString()} bytes${p.truncated ? " · truncated" : ""}</span>
       </div>
       <pre class="code-export" style="max-height:42vh;">${escapeHtml(p.markdown)}</pre>
       ${pubState.error ? `<div class="publish-err">${escapeHtml(pubState.error)}</div>` : ""}
     `;
 
+    const confirmLabel = pubState.posting
+      ? "Posting…"
+      : (pubState.loadingPreview ? "Updating preview…" : "Confirm & Post Comment to PR");
     const footHtml = `
       <button class="btn" id="mCopyPublishMd">Copy Markdown</button>
       <button class="btn" id="mCancelPublishPr">Cancel</button>
-      <button class="btn btn-primary" id="mConfirmPublishPr" ${canConfirm ? "" : "disabled"} title="${!p.can_post ? escapeHtml(p.disable_reason || "Disabled") : (!validPr ? "Enter a positive PR/MR number" : "Post sanitized review summary comment to PR/MR")}">${pubState.posting ? "Posting…" : "Confirm & Post Comment to PR"}</button>
+      <button class="btn btn-primary" id="mConfirmPublishPr" ${canConfirm ? "" : "disabled"} title="${!p.can_post ? escapeHtml(p.disable_reason || "Disabled") : (!validPr ? "Enter a positive PR/MR number" : "Post exact previewed Markdown comment to PR/MR")}">${confirmLabel}</button>
     `;
 
     openModal("Publish Review Summary to PR", bodyHtml, footHtml);
 
     const prInput = document.getElementById("pubPrNumber");
     const confirmBtn = document.getElementById("mConfirmPublishPr");
-    if (prInput) {
+    if (prInput && !prInput.readOnly) {
       prInput.addEventListener("input", () => {
-        const parsed = parseInt(prInput.value, 10);
-        pubState.prNumber = Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-        if (confirmBtn) {
-          confirmBtn.disabled = !(pubState.preview && pubState.preview.can_post && pubState.prNumber > 0 && !pubState.posting);
-        }
+        const raw = prInput.value.trim();
+        const parsed = /^\d+$/.test(raw) ? Number(raw) : NaN;
+        pubState.prNumber = Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+        if (confirmBtn) confirmBtn.disabled = true;
       });
       prInput.addEventListener("change", () => {
-        pubState.error = null;
-        refreshPreview().catch(err => {
+        refreshPreview(false).catch(err => {
+          if (!isSessionActive()) return;
+          pubState.loadingPreview = false;
           pubState.error = err.message;
           renderPublishModal();
         });
@@ -3790,8 +3824,9 @@ async function openPublishPrModal() {
     if (cbWaivers) {
       cbWaivers.addEventListener("change", () => {
         pubState.includeWaivers = cbWaivers.checked;
-        pubState.error = null;
-        refreshPreview().catch(err => {
+        refreshPreview(false).catch(err => {
+          if (!isSessionActive()) return;
+          pubState.loadingPreview = false;
           pubState.error = err.message;
           renderPublishModal();
         });
@@ -3802,9 +3837,20 @@ async function openPublishPrModal() {
     if (cbDismissed) {
       cbDismissed.addEventListener("change", () => {
         pubState.includeDismissed = cbDismissed.checked;
-        pubState.findingIds = null;
-        pubState.error = null;
-        refreshPreview().catch(err => {
+        // Preserve explicit non-dismissed selections when toggling dismissed findings.
+        if (pubState.preview && pubState.preview.finding_options) {
+          const kept = new Set(pubState.preview.finding_options.filter(f => f.included).map(f => f.id));
+          for (const f of pubState.preview.finding_options) {
+            if (f.status === "dismissed") {
+              if (pubState.includeDismissed) kept.add(f.id);
+              else kept.delete(f.id);
+            }
+          }
+          pubState.findingIds = Array.from(kept);
+        }
+        refreshPreview(false).catch(err => {
+          if (!isSessionActive()) return;
+          pubState.loadingPreview = false;
           pubState.error = err.message;
           renderPublishModal();
         });
@@ -3818,8 +3864,9 @@ async function openPublishPrModal() {
           if (el.checked) selected.push(parseInt(el.getAttribute("data-fid"), 10));
         });
         pubState.findingIds = selected;
-        pubState.error = null;
-        refreshPreview().catch(err => {
+        refreshPreview(false).catch(err => {
+          if (!isSessionActive()) return;
+          pubState.loadingPreview = false;
           pubState.error = err.message;
           renderPublishModal();
         });
@@ -3828,17 +3875,29 @@ async function openPublishPrModal() {
 
     const copyBtn = document.getElementById("mCopyPublishMd");
     if (copyBtn) {
-      copyBtn.addEventListener("click", () => {
-        navigator.clipboard?.writeText(p.markdown);
-        showToast("Copied sanitized PR summary Markdown", null);
+      copyBtn.addEventListener("click", async () => {
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) {
+            throw new Error("Clipboard API unavailable in this browser context");
+          }
+          await navigator.clipboard.writeText(p.markdown);
+          showToast("Copied sanitized PR summary Markdown", null);
+        } catch (err) {
+          showToast(`Copy failed: ${err.message}`, null, true);
+        }
       });
     }
     const cancelBtn = document.getElementById("mCancelPublishPr");
-    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", () => {
+        activePublishSession++;
+        closeModal();
+      });
+    }
 
     if (confirmBtn) {
       confirmBtn.addEventListener("click", async () => {
-        if (!pubState.preview || !pubState.preview.can_post || !pubState.prNumber || pubState.posting) return;
+        if (!pubState.preview || !pubState.preview.can_post || !pubState.prNumber || pubState.loadingPreview || pubState.posting) return;
         pubState.posting = true;
         pubState.error = null;
         renderPublishModal();
@@ -3846,13 +3905,18 @@ async function openPublishPrModal() {
           const res = await apiJson("POST", "/api/pr-publish", {
             pr_number: pubState.prNumber,
             confirm: true,
+            preview_sha256: pubState.preview.preview_sha256,
             include_waivers: pubState.includeWaivers,
             include_dismissed: pubState.includeDismissed,
             finding_ids: pubState.findingIds
           });
-          closeModal();
+          if (sessionId === activePublishSession) {
+            activePublishSession++;
+            closeModal();
+          }
           showToast(`Published review summary to PR #${res.pr_number} (${res.finding_count} findings)`, null);
         } catch (err) {
+          if (!isSessionActive()) return;
           pubState.posting = false;
           pubState.error = err.message;
           renderPublishModal();
@@ -3862,9 +3926,11 @@ async function openPublishPrModal() {
   }
 
   try {
-    await refreshPreview();
+    await refreshPreview(true);
   } catch (err) {
-    showToast(`Failed to prepare PR publish preview: ${err.message}`, null, true);
+    if (sessionId === activePublishSession) {
+      showToast(`Failed to prepare PR publish preview: ${err.message}`, null, true);
+    }
   }
 }
 

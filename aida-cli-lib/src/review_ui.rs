@@ -326,7 +326,7 @@ fn default_true() -> bool {
     true
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct PrPublishPreviewRequest {
     #[serde(default)]
     pr_number: Option<u64>,
@@ -336,6 +336,17 @@ struct PrPublishPreviewRequest {
     include_dismissed: bool,
     #[serde(default)]
     finding_ids: Option<Vec<usize>>,
+}
+
+impl Default for PrPublishPreviewRequest {
+    fn default() -> Self {
+        Self {
+            pr_number: None,
+            include_waivers: true,
+            include_dismissed: false,
+            finding_ids: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -365,6 +376,7 @@ struct PrPublishPreviewResponse {
     truncated: bool,
     finding_count: usize,
     waiver_count: usize,
+    preview_sha256: String,
     finding_options: Vec<PrPublishFindingOption>,
 }
 
@@ -373,6 +385,8 @@ struct PrPublishRequest {
     pr_number: u64,
     #[serde(default)]
     confirm: bool,
+    #[serde(default)]
+    preview_sha256: String,
     #[serde(default = "default_true")]
     include_waivers: bool,
     #[serde(default)]
@@ -1878,6 +1892,15 @@ impl WorkbenchState {
             ));
         }
 
+        if default_pr_number.is_none() {
+            return refuse(
+                "PR publishing is disabled: this range review is not anchored to a PR/MR number. \
+                 Run a PR review (`aida review prepare --pr <N> --run-review --agent claude`) \
+                 so the destination change is verified before publishing."
+                    .to_string(),
+            );
+        }
+
         let finder = t
             .get("finder_agent")
             .and_then(|v| v.as_str())
@@ -2063,14 +2086,18 @@ impl WorkbenchState {
                     code_span(&f.path),
                     fenced(body_raw.trim()),
                 );
-                if let Some(reason) = f
-                    .dismiss_reason
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                {
-                    item.push_str("  Disposition:\n");
-                    item.push_str(&fenced(reason));
+                let skip_waiver_disposition = !req.include_waivers
+                    && (f.status == "acknowledged" || f.ack_comment_line.is_some());
+                if !skip_waiver_disposition {
+                    if let Some(reason) = f
+                        .dismiss_reason
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                    {
+                        item.push_str("  Disposition:\n");
+                        item.push_str(&fenced(reason));
+                    }
                 }
                 if let Some(suggest) = f
                     .suggestion_code
@@ -2151,6 +2178,12 @@ impl WorkbenchState {
             (out + &note(kept), true)
         };
 
+        let mut h = Sha256::new();
+        h.update(target_pr.unwrap_or(0).to_string().as_bytes());
+        h.update(b"\0");
+        h.update(markdown.as_bytes());
+        let preview_sha256 = format!("{:x}", h.finalize());
+
         PrPublishPreviewResponse {
             can_post: elig.can_post,
             disable_reason: elig.disable_reason,
@@ -2162,6 +2195,7 @@ impl WorkbenchState {
             truncated,
             finding_count: chosen.len(),
             waiver_count: waived_items.len(),
+            preview_sha256,
             finding_options,
             markdown,
         }
@@ -2169,7 +2203,8 @@ impl WorkbenchState {
 
     /// Post the server-generated sanitized review summary to `req.pr_number`
     /// through the audited [`crate::forge::Forge`] adapter after enforcing
-    /// explicit confirmation and confinement/anchoring eligibility.
+    /// explicit confirmation, destination PR pinning, exact preview digest,
+    /// and confinement/anchoring eligibility.
     // trace:STORY-3557 | ai:antigravity
     fn publish_pr_comment_with_forge(
         &self,
@@ -2198,6 +2233,23 @@ impl WorkbenchState {
                     .unwrap_or_else(|| "PR publishing is disabled for this review.".to_string())
             );
         }
+        let Some(pinned_pr) = preview.default_pr_number else {
+            bail!("PR publishing is disabled: this review is not anchored to a PR/MR number.");
+        };
+        anyhow::ensure!(
+            req.pr_number == pinned_pr,
+            "Target change #{} does not match the reviewed change #{}. \
+             Open the review for #{} before publishing there.",
+            req.pr_number,
+            pinned_pr,
+            req.pr_number
+        );
+        anyhow::ensure!(
+            !req.preview_sha256.trim().is_empty()
+                && ct_eq(req.preview_sha256.trim(), &preview.preview_sha256),
+            "Preview is out of date with the current selection or Workbench state; \
+             refresh the preview and confirm again before posting."
+        );
         let change = crate::forge::ChangeRef {
             id: req.pr_number,
             url: String::new(),
@@ -2240,6 +2292,23 @@ impl WorkbenchState {
                     .unwrap_or_else(|| "PR publishing is disabled for this review.".to_string())
             );
         }
+        let Some(pinned_pr) = preview.default_pr_number else {
+            bail!("PR publishing is disabled: this review is not anchored to a PR/MR number.");
+        };
+        anyhow::ensure!(
+            req.pr_number == pinned_pr,
+            "Target change #{} does not match the reviewed change #{}. \
+             Open the review for #{} before publishing there.",
+            req.pr_number,
+            pinned_pr,
+            req.pr_number
+        );
+        anyhow::ensure!(
+            !req.preview_sha256.trim().is_empty()
+                && ct_eq(req.preview_sha256.trim(), &preview.preview_sha256),
+            "Preview is out of date with the current selection or Workbench state; \
+             refresh the preview and confirm again before posting."
+        );
         let forge = pr_forge(&self.project_root)?;
         self.publish_pr_comment_with_forge(forge.as_ref(), req)
     }
@@ -4982,12 +5051,13 @@ pub fn discount(price: u64, off: u64) -> u64 {
 
         handle.join().unwrap();
 
-        // 2. Non-postable vendor (`codex`) and unanchored local mode (`workspace`) both refuse posting
-        //    and never invoke Forge::comment.
+        // 2. Non-postable vendor (`codex`), unanchored local mode (`workspace`), and range without PR #
+        //    all refuse posting and never invoke Forge::comment.
         let forge = crate::forge::fake::RecordingForge::new();
         let req = PrPublishRequest {
             pr_number: 5255,
             confirm: true,
+            preview_sha256: String::new(),
             include_waivers: true,
             include_dismissed: false,
             finding_ids: None,
@@ -5039,8 +5109,33 @@ pub fn discount(price: u64, off: u64) -> u64 {
         );
         assert!(forge.commented().is_empty());
 
-        // 3. Confined, range-anchored `claude` review posts the exact sanitized Markdown through Forge.
+        // Range review with NO pr_number is also refused (cannot post to arbitrary PR).
         sarif["runs"][0]["properties"]["aidaTelemetry"]["mode"] = serde_json::json!("range");
+        sarif["runs"][0]["properties"]["aidaTelemetry"]["pr_number"] = serde_json::Value::Null;
+        let no_pr_sarif = root.join("review-no-pr.sarif");
+        std::fs::write(&no_pr_sarif, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
+        let no_pr_state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(no_pr_sarif),
+            git_ref: Some("HEAD".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        let err = no_pr_state
+            .publish_pr_comment_with_forge(&forge, &req)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("not anchored to a PR/MR number"),
+            "expected unanchored-PR refusal: {err}"
+        );
+        assert!(forge.commented().is_empty());
+
+        // 3. Confined, PR-anchored `claude` review:
+        //    - refuses wrong PR number
+        //    - refuses stale/missing preview_sha256
+        //    - posts exact sanitized Markdown when PR # and preview_sha256 match
+        //    - CR inside backtick run still produces expanded 4-tick fence
+        sarif["runs"][0]["properties"]["aidaTelemetry"]["pr_number"] = serde_json::json!(5255);
         let confined_sarif = root.join("review-confined.sarif");
         std::fs::write(
             &confined_sarif,
@@ -5062,9 +5157,57 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert!(preview_ok.can_post, "{:?}", preview_ok.disable_reason);
         assert_eq!(preview_ok.default_pr_number, Some(5255));
         assert!(preview_ok.markdown.contains("`STORY-3557`"));
+        assert!(fenced("break ``\r` out").starts_with("  ````text\n"));
 
+        // Wrong PR number refused.
+        let wrong_pr = confined_state
+            .publish_pr_comment_with_forge(
+                &forge,
+                &PrPublishRequest {
+                    pr_number: 9999,
+                    confirm: true,
+                    preview_sha256: preview_ok.preview_sha256.clone(),
+                    include_waivers: true,
+                    include_dismissed: false,
+                    finding_ids: None,
+                },
+            )
+            .unwrap_err()
+            .to_string();
+        assert!(wrong_pr.contains("does not match"), "{wrong_pr}");
+        assert!(forge.commented().is_empty());
+
+        // Stale preview digest refused.
+        let stale_digest = confined_state
+            .publish_pr_comment_with_forge(
+                &forge,
+                &PrPublishRequest {
+                    pr_number: 5255,
+                    confirm: true,
+                    preview_sha256: "0000stale".into(),
+                    include_waivers: true,
+                    include_dismissed: false,
+                    finding_ids: None,
+                },
+            )
+            .unwrap_err()
+            .to_string();
+        assert!(stale_digest.contains("out of date"), "{stale_digest}");
+        assert!(forge.commented().is_empty());
+
+        // Matching PR # + preview digest posts exact sanitized Markdown.
         let posted = confined_state
-            .publish_pr_comment_with_forge(&forge, &req)
+            .publish_pr_comment_with_forge(
+                &forge,
+                &PrPublishRequest {
+                    pr_number: 5255,
+                    confirm: true,
+                    preview_sha256: preview_ok.preview_sha256.clone(),
+                    include_waivers: true,
+                    include_dismissed: false,
+                    finding_ids: None,
+                },
+            )
             .unwrap();
         assert!(posted.posted);
         assert_eq!(posted.pr_number, 5255);
