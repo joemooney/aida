@@ -1,5 +1,6 @@
 id: 01a249bc-add1-7442-be1f-cfad31043597
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2111
+agreed_id: TASK-4292
 title: 'aida agent new antigravity --uncontained: explicit per-launch operator opt-in, honest posture ''none'' (STORY-HOME-904 re-scope)'
 description: |-
   Re-scope of STORY-HOME-904 by advisor ruling 2026-12-05 22:03 (design sign-off). Joe signed off the uncontained interim at 16:28 ('yes until you can implement it the way you think it should be … add this to the technical debt'). Root cause for Joe: HOME ~/.aida/agents.toml sets contained = true, so every interactive `aida agent new antigravity` requests containment and agy refuses (it has no AIDA or native sandbox). #5213 (a native posture stamp) is closed: false claim, F1/F5-F7.
@@ -38,6 +39,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a249eb-3a1c-7f31-a97b-eb4bcee23dcb
+  author: joe
+  timestamp: 2026-12-06T05:54:42.332621587Z
+  changes: []
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main

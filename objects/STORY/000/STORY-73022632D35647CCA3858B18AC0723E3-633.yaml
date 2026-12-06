@@ -1,5 +1,6 @@
 id: 01a248fd-9c57-7dd0-92a1-ddc0b0718d3a
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-633
+agreed_id: STORY-3533
 title: 'Review PR-5216: [AI:claude] fix(review-watch): admit from one bounded marker snapshot (BUG-2822)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a248c2`) for branch `bug-2822-floor-marker-snapshot`.
@@ -33,6 +34,10 @@ history:
 - id: 01a248fd-e4a4-7991-850d-c8d00ffb60db
   author: dirtlab
   timestamp: 2026-12-06T01:35:28.420270642Z
+  changes: []
+- id: 01a249eb-377a-7922-acc9-ca830121b6d5
+  author: joe
+  timestamp: 2026-12-06T05:54:41.658650453Z
   changes: []
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16

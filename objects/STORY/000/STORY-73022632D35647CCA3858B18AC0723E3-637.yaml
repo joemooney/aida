@@ -1,5 +1,6 @@
 id: 01a24937-8fef-7ab3-b48b-a4132dc96352
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-637
+agreed_id: STORY-3534
 title: 'Review PR-5223: [AI:claude] test(store): disable auto-maintenance in the stranded-rebase fixture (BUG-2840)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24919`) for branch `bug-2840-pull-rebase-guard`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24944-e8d0-7fc2-8565-d05f27fa17a3
   author: dirtlab
   timestamp: 2026-12-06T02:53:02.544123913Z
+  changes: []
+- id: 01a249eb-377c-73d1-9d6f-5fcb22f17984
+  author: joe
+  timestamp: 2026-12-06T05:54:41.660374471Z
   changes: []
 filed_at:
   code_sha: 30c0cd18cfc04fd5b84345cc8e07d4ace06a667d

@@ -1,5 +1,6 @@
 id: 01a24938-39f0-7b22-a716-338cad187004
 spec_id: TASK-73022632d35647cca3858b18ac0723e3-104
+agreed_id: TASK-4293
 title: 'BUG-2840 AC3 (dedupe store rebase todo) deferred: reproduce duplicate picks first'
 description: |
   BUG-2840 AC3 ("no duplicate picks of the same commit in the rebase todo") was marked "if it fits" and was not implemented.
@@ -21,6 +22,11 @@ tags:
 - from-implementer:BUG-2840
 - kind:deviation
 - severity:minor
+history:
+- id: 01a249eb-3a67-7623-aa11-1aeff176d288
+  author: joe
+  timestamp: 2026-12-06T05:54:42.407733194Z
+  changes: []
 filed_at:
   code_sha: 30c0cd18cfc04fd5b84345cc8e07d4ace06a667d
   branch: bug-2840-pull-rebase-guard

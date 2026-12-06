@@ -1,5 +1,6 @@
 id: 01a248b4-e5ec-7291-884a-619a49f699b2
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-632
+agreed_id: STORY-3538
 title: 'Review PR-5213: [AI:claude] feat(containment): trusted agy = "native" opt-in for registered agy sessions (STORY-HOME-904)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24898`) for branch `story-home-904-agy-native`.
@@ -49,6 +50,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a249eb-3851-7f63-b2b1-439c58692a2f
+  author: joe
+  timestamp: 2026-12-06T05:54:41.873195125Z
+  changes: []
 filed_at:
   code_sha: 7f97618b483b4b619b5eae74e07e6347712d1806
   branch: story-home-904-agy-native

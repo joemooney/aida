@@ -1,5 +1,6 @@
 id: 01a2492e-4579-7062-8b98-68047630ca1c
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-636
+agreed_id: STORY-3536
 title: 'Review PR-5222: [AI:claude] fix(mandate): read human gates from the default branch, not origin/main (BUG-2841)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2491b`) for branch `bug-2841-gates-default-branch`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-06T02:28:28.572065098Z
   session_id: 01a2491b3464
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a249eb-381c-7ed2-a976-81593fbb29ec
+  author: joe
+  timestamp: 2026-12-06T05:54:41.820772803Z
   changes: []
 filed_at:
   code_sha: af5eae3a55e978c73f0118bb7f932f15bb384d41
