@@ -539,6 +539,7 @@ fn review_prepare(
     // refuse `--post-comment`. trace:BUG-2783 | ai:claude
     let mut unconfined: Vec<&'static str> = Vec::new();
     let mut runner_threshold_count = None;
+    let mut batch_error = None;
     let anchored_findings = if let Some(findings_path) = &args.anchor_findings {
         // An imported file names no producer this run can verify, so its
         // findings may come from a runner that read local files.
@@ -671,8 +672,25 @@ fn review_prepare(
             let cause = failed.map(|(what, e)| format!("{:#}", runner_failure(p, what, e)));
             (p, cause)
         });
-        let (found, ledger, refuted, unchallenged, metrics) =
-            review_batches(&call, challenge_pass, &batches, prompt, &inventory)?;
+        // trace:TASK-4278 | ai:codex
+        let mut outcome = BatchesOutcome::default();
+        let review = review_batches(
+            &call,
+            challenge_pass,
+            &batches,
+            prompt,
+            &inventory,
+            &mut outcome,
+        );
+        let (found, ledger, refuted, unchallenged, metrics) = outcome;
+        if let Err(err) = review {
+            let Some((rank, true, _)) = advisory.as_ref() else {
+                return Err(err);
+            };
+            let known = found.iter().map(effective_severity_rank).max();
+            anyhow::ensure!(known.is_some_and(|severity| severity >= *rank), err);
+            batch_error = Some(err);
+        }
         // Count each original finding once, before consolidation can promote a primary.
         if let Some(threshold) = args.fail_on.as_deref() {
             let rows: Vec<_> = found
@@ -910,7 +928,7 @@ fn review_prepare(
         // Zero results for a file nobody reviewed would read as clean. The
         // uri and text are encoded as the findings' locations are.
         // trace:BUG-2793 | ai:claude
-        if !unreviewed.is_empty() {
+        if !unreviewed.is_empty() || batch_error.is_some() {
             use aida_core::review_engine::{sarif_artifact_uri, sarif_message_text};
             let notes: Vec<_> = (unreviewed.iter())
                 .map(|f| {
@@ -956,6 +974,9 @@ fn review_prepare(
             writeln!(summary, "  pre-PR review SARIF: {}", path.display())?;
         }
         if block && matched {
+            if let Some(err) = &batch_error {
+                writeln!(summary, "  pre-PR review incomplete: {err:#}")?;
+            }
             let refusal = pre_pr::Blocked(summary);
             return Err(match archive {
                 Ok(()) => anyhow::Error::msg(refusal),
@@ -1917,15 +1938,12 @@ fn review_batches(
     batches: &[ReviewBatch],
     mut prompt: impl FnMut(&ReviewBatch) -> Result<String>,
     inventory: &ClassifiedInventory,
-) -> Result<BatchesOutcome> {
+    outcome: &mut BatchesOutcome,
+) -> Result<()> {
     const MAX_CONCURRENT_BATCHES: usize = 4;
-    let (mut found, mut ledger, mut refuted) = (Vec::new(), CoverageLedger::default(), Vec::new());
+    let (found, ledger, refuted, unchallenged, metrics) = outcome;
     let (challenge, cause) = challenge.map_or((None, None), |(p, c)| (Some(p), c));
-    let mut unchallenged = Unchallenged {
-        cause,
-        ..Default::default()
-    };
-    let mut metrics = RunnerExecutionMetrics::default();
+    unchallenged.cause = cause;
 
     let mut remaining = BTreeMap::new();
     for batch in batches.iter().filter(|b| b.chunk.is_some()) {
@@ -2078,7 +2096,7 @@ fn review_batches(
                 .extend(files.files.into_iter().filter(reviewed));
         }
     }
-    Ok((found, ledger, refuted, unchallenged, metrics))
+    Ok(())
 }
 
 /// Findings, the coverage ledger, refuted findings, unchallenged ones, and runner metrics.
@@ -4996,7 +5014,10 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 estimated_tokens: 1,
             };
             let batches = [batch.clone(), batch];
-            review_batches(&call, None, &batches, |_| Ok("p".to_owned()), &inventory)
+            let mut outcome = BatchesOutcome::default();
+            let prompt = |_: &ReviewBatch| Ok("p".to_owned());
+            review_batches(&call, None, &batches, prompt, &inventory, &mut outcome)
+                .map(|()| outcome)
         };
         assert_eq!(run(finding("a.rs")).unwrap().0.len(), 2);
         // Coverage rows: only `reviewed` counts, and only for the batch's own files.
@@ -5078,7 +5099,9 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 tuning: Default::default(),
             };
             let batches = [batch.clone()];
-            let res = review_batches(&call, None, &batches, |_| Ok("p".into()), &inventory);
+            let prompt = |_: &ReviewBatch| Ok("p".into());
+            let mut out = BatchesOutcome::default();
+            let res = review_batches(&call, None, &batches, prompt, &inventory, &mut out);
             let err = format!("{:?}", res.unwrap_err());
             err.lines().next().unwrap().to_owned()
         };

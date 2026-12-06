@@ -54,6 +54,7 @@ pub(crate) fn pre_pr_review(
     root: &Path,
     target: &str,
     head: &str,
+    branch: &str,
     body: &mut String,
 ) -> Result<()> {
     let Some((spec, reason)) = SKIP.take() else {
@@ -65,8 +66,14 @@ pub(crate) fn pre_pr_review(
         }
         return Ok(());
     };
-    let head = git_rev_parse(root, &format!("{head}^{{commit}}"))?;
-    let storage = Storage::new(crate::main_worktree_root_from(root).join(".aida-store"));
+    // trace:TASK-4278 | ai:codex
+    let remote = crate::ship_from_seat::pin_remote_branch(root, branch)?;
+    anyhow::ensure!(
+        remote.as_ref().is_some_and(|pin| pin.tip == head),
+        "origin/{branch} no longer matches pushed head {head}; pre-PR override was not recorded"
+    );
+    let storage = crate::lane_recovery::storage_for(&crate::main_worktree_root_from(root))
+        .context("resolve pre-PR override audit store")?;
     let _author_store = aida_core::provenance::author_store_scope(storage.path());
     let store = storage.load()?;
     let req = store
@@ -129,7 +136,9 @@ fn run(root: &Path, target: &str, head: &str, output: &mut dyn std::io::Write) -
         sarif: Some(format!(".aida/reviews/pre-pr-{}.sarif", uuid::Uuid::new_v4()).into()),
         ..Default::default()
     };
-    let storage = Storage::new(crate::main_worktree_root_from(root).join(".aida-store"));
+    let main = crate::main_worktree_root_from(root);
+    let storage = crate::lane_recovery::storage_for(&main)
+        .unwrap_or_else(|_| Storage::new(main.join(".aida-store")));
     review_prepare(
         &args,
         &storage,
@@ -261,7 +270,10 @@ echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"aut
         let root = repo.path();
         let _env = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
         let head = crate::test_git::commit_fixture(root);
-        let storage = Storage::new(root.join(".aida-store"));
+        // trace:TASK-4278 | ai:codex
+        git_text(root, &["remote", "add", "origin", "."]).unwrap();
+        git_text(root, &["update-ref", "refs/heads/published", &head]).unwrap();
+        let storage = Storage::new(root.join("requirements.yaml"));
         let mut store = aida_core::RequirementsStore::new();
         let spec = aida_core::Requirement::new("Review handoff".into(), String::new());
         let id = spec.id.to_string();
@@ -269,10 +281,10 @@ echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"aut
         storage.save(&store).unwrap();
         let mut body = "Existing body".to_owned();
         let _skip = PrePrSkip::scoped("TASK-999", Some("retry"));
-        assert!(pre_pr_review(root, "main", &head, &mut body).is_err());
+        assert!(pre_pr_review(root, "main", &head, "published", &mut body).is_err());
         assert_eq!(body, "Existing body");
         let _skip = PrePrSkip::scoped(&id, Some("reviewed offline"));
-        pre_pr_review(root, "main", &head, &mut body).unwrap();
+        pre_pr_review(root, "main", &head, "published", &mut body).unwrap();
         let store = storage.load().unwrap();
         let [comment] = store.requirements[0].comments.as_slice() else {
             panic!("expected one override audit");

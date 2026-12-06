@@ -518,17 +518,37 @@ fn all_refs(repo: &Path) -> String {
 /// Ruling items 3–5: `--dry-run` imports nothing; a real run pushes the
 /// quarantined commit to the LEASE's branch on origin, deletes the
 /// quarantine ref, and opens the PR with the "published from seat" note.
-// trace:STORY-b6b1278890774ef993d2ebc327862470-563.ac897346 | ai:codex
+// trace:STORY-b6b1278890774ef993d2ebc327862470-563.ac897346 TASK-4278 | ai:codex
 #[test]
-fn bug_home_038_from_seat_handler_pushes_lease_branch_and_opens_pr_with_fast_gate_receipt() {
+fn pre_pr_from_seat_handler_gates_open_and_audits_configured_store() {
     let fx = fixture();
-    let (clone, tip) = seat_with_commit(
+    let runner = fx.root.join("runner");
+    let runner_env = ("AIDA_REVIEW_RUNNER_CMD", runner.to_str());
+    let env = [runner_env, ("AIDA_TRACK", None)];
+    let _env = crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &env);
+    let aida = fx.main.join(".aida");
+    std::fs::create_dir_all(&aida).unwrap();
+    let rules = "max_files_per_batch = 1\n[pre_pr_review]\nmode = 'block'\npaths = ['*.txt']\n";
+    std::fs::write(aida.join("review-rules.toml"), rules).unwrap();
+    git_ok(&fx.main, &["add", ".aida"]);
+    git_ok(&fx.main, &["commit", "-qm", "trusted review policy"]);
+    git_ok(&fx.main, &["push", "-q", "origin", "main"]);
+    let script = r#"#!/bin/sh
+if grep -qF 'File: `publish.txt`'; then echo '{"findings":[{"path":"publish.txt","severity":"high","category":"bug","message":"known finding"}]}'
+else echo malformed; fi
+"#;
+    crate::test_exec::write_executable(&runner, script);
+    let (clone, _) = seat_with_commit(
         &fx,
         "publish",
         "c0ffee038007",
         "seat-feat",
         "fix: seat change (BUG-1)",
     );
+    std::fs::write(clone.join("z.txt"), "second batch\n").unwrap();
+    git_ok(&clone, &["add", "z.txt"]);
+    git_ok(&clone, &["commit", "--amend", "--no-edit", "-q"]);
+    let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
     let forge = crate::forge::fake::RecordingForge {
         opens_as: Some(77),
         ..crate::forge::fake::RecordingForge::new()
@@ -549,7 +569,34 @@ fn bug_home_038_from_seat_handler_pushes_lease_branch_and_opens_pr_with_fast_gat
     assert!(!ref_exists(&fx.origin, "refs/heads/seat-feat"));
     assert!(forge.opened.lock().unwrap().is_empty());
 
-    crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
+    let publish = |reason: Option<&str>| {
+        let mut options = opts(&clone, false, false);
+        options.pre_pr_skip = reason.map(str::to_owned);
+        crate::ship_from_seat::run_from(&fx.main, options, &deps)
+    };
+    let err = publish(Some("reviewed offline")).unwrap_err();
+    assert_eq!(err.to_string(), "resolve pre-PR override audit store");
+    assert!(forge.opened.lock().unwrap().is_empty());
+
+    let config = "[deployment]\nstore_path = '.team-store'\n";
+    std::fs::write(aida.join("config.toml"), config).unwrap();
+    let path = fx.main.join(".team-store");
+    git_ok(&fx.main, &["init", "-q", path.to_str().unwrap()]);
+    crate::test_env::enroll_synthetic_home(&path).unwrap();
+    let storage = aida_core::Storage::new(&path);
+    let spec = title_spec("Seat change");
+    aida_core::object_store::write_object(&path.join("objects"), &spec).unwrap();
+
+    let err = publish(None).unwrap_err().to_string();
+    let expected = ["known finding", ".sarif", "runner output rejected"];
+    assert!(expected.iter().all(|text| err.contains(text)), "{err}");
+    assert!(forge.opened.lock().unwrap().is_empty());
+    publish(Some("reviewed offline")).unwrap();
+    assert!(!fx.main.join(".aida-store").exists());
+    let audit = format!("Pre-PR review skipped at {tip}. Reason: \"reviewed offline\"");
+    let saved = storage.load().unwrap();
+    let comments = &saved.requirements[0].comments;
+    assert!(comments.iter().any(|comment| comment.content == audit));
     assert_eq!(
         git_ok(&fx.origin, &["rev-parse", "refs/heads/seat-feat"]),
         tip
@@ -561,6 +608,8 @@ fn bug_home_038_from_seat_handler_pushes_lease_branch_and_opens_pr_with_fast_gat
     );
     let opened = forge.opened.lock().unwrap().clone();
     assert_eq!(opened.len(), 1);
+    let notice = format!("Pre-PR review skipped at `{tip}`");
+    assert!(opened[0].body.contains(&notice));
     assert_eq!(opened[0].branch, "seat-feat");
     assert_eq!(opened[0].title, "fix: seat change (BUG-1)");
     assert!(

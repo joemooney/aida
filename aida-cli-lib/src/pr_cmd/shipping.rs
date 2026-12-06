@@ -32,25 +32,29 @@ pub(crate) fn pr_ship_create_pr(project_root: &std::path::Path, branch: &str) ->
 
     // trace:BUG-2618 | ai:codex
     crate::pr_head_guard::check_branch(project_root, branch)?;
+    // trace:TASK-4278 | ai:codex
+    let source = format!("refs/heads/{branch}");
+    let head = crate::ship_from_seat::git_text(project_root, &["rev-parse", "--verify", &source])?;
+    let refspec = format!("{head}:{source}");
     // Push first so `gh pr create` doesn't error with "no commits between".
     eprintln!("  pushing {} to origin", branch);
     // trace:TASK-2270 | ai:claude
     aida_core::git_ops::clear_sandbox_config_lock(project_root);
     let push_status = std::process::Command::new("git")
         .current_dir(project_root)
-        .args(["push", "-u", "origin", branch])
+        .args(["push", "origin", &refspec])
         // trace:BUG-2181 | ai:claude
         .remote_credentials(project_root, "origin")
         .status()
         .context("could not invoke `git push`")?;
     if !push_status.success() {
-        anyhow::bail!("`git push -u origin {branch}` failed — investigate before retrying");
+        anyhow::bail!("`git push origin {refspec}` failed — investigate before retrying");
     }
     aida_core::git_ops::repair_push_upstream(project_root, "origin", Some(branch), branch);
 
     let commit_msg_out = std::process::Command::new("git")
         .current_dir(project_root)
-        .args(["log", "-1", "--format=%B"])
+        .args(["log", "-1", "--format=%B", &head])
         .output()
         .context("could not invoke `git log` to derive PR title/body")?;
     if !commit_msg_out.status.success() {
@@ -95,12 +99,7 @@ pub(crate) fn pr_ship_create_pr(project_root: &std::path::Path, branch: &str) ->
     // `gh pr create --base main` fail with a GraphQL base-ref error. trace:BUG-417 | ai:claude
     let base = crate::forge::default_branch_of(project_root);
     eprintln!("  base branch: {}", base);
-    crate::review_prepare::pre_pr_review(
-        project_root,
-        &base,
-        &format!("refs/heads/{branch}"),
-        &mut body,
-    )?;
+    crate::review_prepare::pre_pr_review(project_root, &base, &head, branch, &mut body)?;
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         base,
