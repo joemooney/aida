@@ -597,8 +597,8 @@ fn bug_2661_a_mandate_replacement_of_the_relays_grant_ends_the_hold() {
     assert_eq!(authority::current_grant_id().unwrap(), old);
 }
 
-/// Grants that carry an origin but do not replace this relay's grant keep it
-/// held, each one otherwise valid for this process.
+/// Unrelated grants with valid origins keep the relay held. Copying this
+/// relay's receipt origin onto a different grant also leaves it held.
 // trace:BUG-2661 | ai:claude
 #[test]
 fn bug_2661_other_origin_bearing_grants_still_hold() {
@@ -629,13 +629,73 @@ fn bug_2661_other_origin_bearing_grants_still_hold() {
     env.set_key(GRANT_ENV, &old);
     still_held("a replacement of a different chain root");
 
-    // This relay's own receipt does not lend its claim to another grant that
-    // only copies the origin.
     let own = mandate_replacement(root);
-    let origin = authority::read_grant(&own).unwrap().origin;
     authority::revoke_by_id(&own).unwrap();
+    assert_eq!(
+        relay_parent::superseded_by(&old).unwrap().as_deref(),
+        Some(own.as_str())
+    );
+    assert!(usable(root, &others));
+    still_held("a usable replacement whose ID differs from this relay's receipt");
+
+    let origin = authority::read_grant(&own).unwrap().origin;
     rewrite_grant(&others, |g| g.origin = origin);
+    assert!(!usable(root, &others));
     still_held("a copied origin");
+}
+
+/// A malformed receipt blocks successor discovery even when the candidate's
+/// own receipt still authorizes it for this process.
+// trace:BUG-2661 | ai:codex
+#[test]
+fn bug_2661_an_unreadable_receipt_store_keeps_the_relay_held() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut env = pinned_env(root);
+    let old = mint_grant_for(root, SUBJECT, "advisor", &["implementer"]);
+    env.set_key(GRANT_ENV, &old);
+    expire(&old);
+    allow_mandate_renewal(root);
+    let next = mandate_replacement(root);
+    assert_eq!(hold(root, "implementer", false), None);
+
+    let dir = authority::grant_dir()
+        .unwrap()
+        .with_file_name("relay-parent-renewals");
+    let origin = authority::read_grant(&next).unwrap().origin.unwrap();
+    let (prefix, id) = origin.rsplit_once(':').unwrap();
+    let original = dir.join(format!("{id}.json"));
+    let spare_id = uuid::Uuid::new_v4();
+    let spare = dir.join(format!("{spare_id}.json"));
+    crate::gate::mandate::write_private(&spare, b"{}").unwrap();
+
+    // The scan stops on the first match. Use the first directory entry for
+    // the malformed receipt so the test does not depend on filename order.
+    let first = std::fs::read_dir(&dir)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    if first == original {
+        let mut receipt: relay_parent::Receipt =
+            serde_json::from_slice(&std::fs::read(&original).unwrap()).unwrap();
+        receipt.id = spare_id.to_string();
+        let origin = format!("{prefix}:{spare_id}");
+        receipt.effective.as_mut().unwrap().origin = Some(origin.clone());
+        std::fs::write(&spare, serde_json::to_vec(&receipt).unwrap()).unwrap();
+        rewrite_grant(&next, |g| g.origin = Some(origin));
+    } else {
+        assert_eq!(first, spare);
+    }
+    std::fs::write(first, b"{").unwrap();
+
+    let err = relay_parent::superseded_by(&old).unwrap_err();
+    assert!(err.downcast_ref::<serde_json::Error>().is_some(), "{err:#}");
+    assert!(usable(root, &next));
+    let held = hold(root, "implementer", true).expect("unreadable receipts keep the relay held");
+    assert_eq!(held.id, old);
+    assert_eq!(authority::current_grant_id().unwrap(), old);
 }
 
 /// A replacement for another seat does not renew this relay's seat, even
