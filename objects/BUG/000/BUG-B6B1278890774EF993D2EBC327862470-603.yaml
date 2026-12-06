@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T11:44:45.695628300Z
+modified_at: 2026-12-06T12:18:02.899257303Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -151,6 +151,13 @@ comments:
   created_at: 2026-12-06T11:45:13.698817422Z
   modified_at: 2026-12-06T11:45:13.698817422Z
   session_id: 01a24b255961
+- id: 01a24b49-9958-7ba2-ac70-3759ef2b4b73
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 05:18 MST): round 3 on the same PR: fix ONLY the blocking findings of the latest request-changes on its gate ledger at the current head; ≤200 changed lines; check-ci-fast BEFORE push; Fable. Independent codex re-review. If this round also gets request-changes, it goes to the advisor for a split/override ruling, not another automatic round.'
+  created_at: 2026-12-06T12:17:24.312480816Z
+  modified_at: 2026-12-06T12:17:24.312480816Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2498d-9696-7180-a7ac-20a98af32962
   author: joe
