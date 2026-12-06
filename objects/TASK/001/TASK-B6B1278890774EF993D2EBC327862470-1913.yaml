@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
 
   The process-tree timeout has a cleanup hole when the child exits before its separate-group descendant. bounded_process.rs reaps the leader with try_wait and only later finds an inherited pipe still open at :407-418. By then the reparented descendant is absent from collect_process_tree(pid) and killpg of the original group cannot reach it. The new timeout fixture keeps both leaders alive with wait and misses this branch. Preserve descendant identity across leader exit or use a lifetime-scoped mechanism, and test the case where a leader exits before its helper.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T13:09:35.195364367Z
+modified_at: 2026-12-06T13:10:45.337849578Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -185,6 +185,13 @@ comments:
   modified_at: 2026-12-06T13:09:27.928159931Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b7a-7159-7e73-9d58-c95905d61f9e
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 for TASK-4042. Reviewed landed tree f23b825f58f9eb3ef9d788dbf96491aea73896bb against protected main b483ff650ef00cfc7d1669abb448f8493f447188 and attributed the changes using merge base b86ccafa2463c08423c69e8ce94a8ee131d628d8. The original PR head is two commits behind main. Neither base commit changes bounded_process.rs or affects these findings.. No triage reason was given.'
+  created_at: 2026-12-06T13:10:45.337846237Z
+  modified_at: 2026-12-06T13:10:45.337846237Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
@@ -262,6 +269,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24b7a-7159-7e73-9d58-c9432c74219a
+  author: joe
+  timestamp: 2026-12-06T13:10:45.337824182Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
   branch: pr-4931
@@ -275,16 +291,3 @@ implementation_info:
   implemented_at: 2026-12-06T09:15:34.994225401Z
   implemented_by: dirtlab
   reopened_at_sha: b86ccafa2463c08423c69e8ce94a8ee131d628d8
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2 for TASK-4042. Reviewed landed tree f23b825f58f9eb3ef9d788dbf96491aea73896bb against protected main b483ff650ef00cfc7d1669abb448f8493f447188 and attributed the changes using merge base b86ccafa2463c08423c69e8ce94a8ee131d628d8. The original PR head is two commits behind main. Neither base commit changes bounded_process.rs or affects these findings.
-
-    Acceptance walk — PASS for the ordinary separate-session holder after leader exit, supported by the focused fixture in plain and forwarding modes. The new scan checks PID namespace alignment and uses a pidfd for signal delivery. The existing head evidence also covers non-UTF-8 process names and a tracked helper whose main thread exited. FAIL for preserving run identity across leader exit when a hidden holder is orphaned between polls, and for restricting signals to run members. Two independent membership errors can authorize SIGKILL of an unrelated process. Follow-ups retained for an unreadable non-writer, the per-run tracking cap, and the already-filed cleanup deadline.
-
-    GitHub FAST gates, FAST compilation, aggregate Build (ubuntu-latest), and merge-hold-gate passed at the reviewed head. The author reported eight passing bounded_process tests at that head. Review used source and existing evidence without local tests. The separate review claim could not be written because the claim location is on a read-only filesystem.
-  recovery_hint: address the review findings, move TASK-4042 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T12:52:24.431906672Z
