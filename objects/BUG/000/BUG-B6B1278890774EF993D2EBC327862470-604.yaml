@@ -1,0 +1,21 @@
+id: 01a249a2-b31d-7172-aceb-e80b29621d4e
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-604
+agreed_id: BUG-2847
+title: 'BUG-2834 residuals: pre-create rider re-read seam in gate/ledger (floor) and all-merged check before the recovery Git-confirmation return (train-only)'
+description: 'Deferred from the advisor override of #5199 r3 (BUG-2834) at 2026-12-05 21:38 MST. (1) open_change_bound_with_riders owns duplicate discovery plus open_change, and its only callback runs after create, so a sole rider that merges during discovery can still get a train PR. It needs a minimal pre-create seam in gate/ledger/mod.rs; salvage/bug-2834-r2 ebc6450588a has a +10 candidate hook. Floor: Claude lane, codex floor review, operator train. (2) Recovery with a recorded train PR, stable OPEN metadata and base tree == train tip stops at Git confirmation before the close-with-comment path. Check all-merged first. Train-only, ≤40.'
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T04:35:29.181107755Z
+modified_at: 2026-12-06T04:35:29.181107755Z
+req_type: Bug
+filed_at:
+  code_sha: 4f34af082874f156e57f26630887466dfc04c819
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4f34af08287
+  vendor: claude
+  session: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
