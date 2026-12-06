@@ -12,10 +12,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-05T17:48:17.714087318Z
+modified_at: 2026-12-06T21:27:09.023291912Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
+- deferred-comment:finding-hash:4a40520c
 - finding-hash:d438242c
 - from-review:BUG-2698
 - strict
@@ -561,6 +562,19 @@ comments:
   created_at: 2026-12-05T17:48:17.714083042Z
   modified_at: 2026-12-05T17:48:17.714083042Z
   session_id: 01a2470f799b
+- id: 01a24d40-e7df-79a1-8e4a-b73cb44fc1ef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4a40520c
+
+    from-review:TASK-3680
+    Reviewed sha: 10049b1064c6b2ba20c7474df0a08de9cd391766
+
+    Deferred follow-up for PR-5066: the PR description still says round-3 exact-head CI awaits publication and omits the later own-session recovery gate. Refresh the recovery description and link the current exact-head FAST run, distinguishing it from the reported focused tests.
+  created_at: 2026-12-06T21:27:09.023287888Z
+  modified_at: 2026-12-06T21:27:09.023287888Z
+  session_id: 01a24d37d57a
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
