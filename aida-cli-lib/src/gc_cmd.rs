@@ -117,7 +117,7 @@ fn dry_run_preserves_worktrees_and_leases() {
     .unwrap();
     let contents = format!(
         "id = 'finished'\nscope = '{}'\nslug = 'test'\nowner = 'test'\nworktree_path = '{}'\nbranch = 'finished'\nstarted_at = '2020-01-01T00:00:00Z'\nhostname = '{}'\nactive_pid = 2147483647\n",
-        req.display_id(), session.display(), crate::coordination::hostname(),
+        req.display_id(), session.display(), crate::coordination::hostname(), // canonical-id
     );
     fs::write(&lease, &contents).unwrap();
     let report = report(&main, &main, false, true).unwrap();
