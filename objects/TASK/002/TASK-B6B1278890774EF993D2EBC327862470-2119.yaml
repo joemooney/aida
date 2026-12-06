@@ -1,0 +1,33 @@
+id: 01a24bf5-a6cd-7451-bc0a-f8706452a2ad
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2119
+title: 'STORY-2711 S1: aida gc dry-run report over worktree and session collectors'
+description: |-
+  `aida gc` does not exist on main: command_registry.rs REGISTRY (line 20) has no gc entry, and each collector has its own entry point with its own default (worktree_lifecycle_gc.rs:1465 `run` is dry-run by default and prints; session_reap.rs:901 `scan_reapable` returns a ReapReport). Add a new registered command (gc_cmd.rs + gc_cmd_args.rs, never the legacy Command enum) whose default is a data-only dry-run over the two collectors that drive disk use: worktrees and sessions. Extract the inventory/inspect loop of worktree_lifecycle_gc::run (lines ~1476-1515) into a plan function that returns rows + deferred count without printing or applying, and call it from both `worktree gc` and `aida gc`. No mutation on this path; no --apply flag yet.
+
+  ## Acceptance
+  1. `aida gc` prints one report with a section per collector (worktrees, sessions): eligible count, reclaimable bytes (or "unknown" when a size probe did not finish), and for each retained item the reason it is kept (dirty, leased, locked, unmerged head, live session, deferred by budget). `--json` emits the same data.
+  2. `aida gc` mutates nothing: a fixture with an eligible worktree and a reapable session still has both after the run, and `aida worktree gc` output is unchanged by the refactor.
+
+  ## Tests
+  - gc_cmd unit test over a fixture repo: one eligible worktree, one dirty worktree, one reapable session; assert the report rows, the kept reasons, and that nothing was removed.
+  - Command-registry test: `aida gc` parses and is registered as a read/plan command; existing worktree gc parse tests stay green.
+
+  Size estimate: ~260 lines. Depends on: none. Vendor: codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T15:25:19.949565320Z
+modified_at: 2026-12-06T15:25:19.949565320Z
+req_type: Task
+tags:
+- decomposed
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 73d10d701c3
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
