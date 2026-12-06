@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-909
 agreed_id: STORY-3537
 title: Host/fleet HALT flag that every launcher checks immediately before each launch
 description: 'From the 2026-12-05 dell1 incident: to halt the lane host the advisor had to stop aida-autoland.timer by hand, drain the advisor loops, and message integration to pause. An already-running autoland service run still launched a lane at 20:24:47, mid-recovery (evidence on STORY-HOME-898). AIDA has no deterministic way to say ''host X is halted''. AC1: `aida host halt <host|--all> --reason <text> [--for <dur>]` and `aida host resume <host>` write a shared, store-backed halt record (who, why, when, expiry). AC2: EVERY launcher (aida queue work, scripts/lane-run.sh, the autoland script, review-watch dispatch, the advisor loops worker, the filler, and the reviewer launchers) checks the halt record immediately before each launch, not only at loop start, and refuses with a named message (''host dell1 halted by <who>: <reason>''). AC3: `aida whoami`, `aida doctor` and the seat status lines show an active halt. AC4: a test per launcher entry point; one that bypasses the check fails a ratchet. AC5: resuming is explicit; an expired halt warns but keeps the host halted until resumed (fail closed). SLOW lane (launch/admission machinery). Ships with AIDA so every adopting project gets incident halts. Related: STORY-HOME-898, BUG-2844, BUG-2845.'
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T03:38:00.671519771Z
+modified_at: 2026-12-06T06:06:00.859740874Z
 req_type: Story
 tags:
 - lanes
@@ -27,6 +27,15 @@ history:
   author: joe
   timestamp: 2026-12-06T05:54:41.851786576Z
   changes: []
+- id: 01a249f5-949b-7ab1-a22f-7cb0d9037dc1
+  author: joe
+  timestamp: 2026-12-06T06:06:00.859728415Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
