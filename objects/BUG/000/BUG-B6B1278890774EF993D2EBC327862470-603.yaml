@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T21:48:44.492346034Z
+modified_at: 2026-12-06T21:49:20.721725681Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -275,6 +275,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 for BUG-2846 at fffb2245a629caed62920e7f6c607c94683b7015. Reviewed the complete diff from pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 to landing tree cc071d97eb88fb5545e134f483bccc6b089fff8c. The PR head is two commits behind main. Neither intervening base commit affects the finding. Exact-head FULL CI passed, including Build (ubuntu-latest). The merge-hold status was pending at review time. Review used source and existing CI evidence. The review claim attempt was refused by the read-only filesystem.. No triage reason was given.'
   created_at: 2026-12-06T21:48:44.492344654Z
   modified_at: 2026-12-06T21:48:44.492344654Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d55-3916-7280-bc31-c146fedfaa5b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2846):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: fffb2245a629
+    Recorded: 2026-12-06T21:31:36.235489487+00:00
+    Findings:
+    1. BUG-2846 AC1 requires “the read result distinguishes Unknown(timeout/IO) from a real published verdict.” At aida-cli-lib/src/gate/review_publication.rs:1011–1028, branch_tip treats a quiet Git exit 1 as proof that the ref is absent. Consider two verified unsuperseded publications on distinct heads for the same branch, no caller-supplied head, an absent origin ref, a loose local branch ref whose open fails with EACCES, and a cached local RequestChanges. Git 2.43.0 passes the open error back without marking the ref broken, so revision resolution can fail with empty stderr and rev-parse -q exits 1. Both probes then look absent. select_effective returns no publication at review_publication.rs:1128–1138, and choose_current can return the cached RequestChanges at aida-cli-lib/src/gate/review_verdict.rs:1896. The expected result is Unknown with a retry diagnostic and no cached verdict. Use ref lookup that distinguishes missing from read failure and extend the two-head fixture to cover an actual failed loose-ref read alongside the clean miss. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 has the same fallback because its branch probe discards all errors. This finding blocks on the claimed AC in the changed branch probe. Previous reviewed head 43665f1f3b9618e50ce1623cf866e92f898e8162: yes, the same case failed because branch_tip ignored every completed unsuccessful probe. Neither intervening base commit changes the relevant code. [Git 2.43.0 loose-ref read](https://github.com/git/git/blob/v2.43.0/refs/files-backend.c#L413-L441), [ref resolution](https://github.com/git/git/blob/v2.43.0/refs.c#L1766-L1775), [ref diagnostics](https://github.com/git/git/blob/v2.43.0/refs.c#L718-L730), [quiet exit](https://github.com/git/git/blob/v2.43.0/builtin/rev-parse.c#L534-L540).
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T21:49:20.534800730Z
+  modified_at: 2026-12-06T21:49:20.534800730Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
