@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:34:01.265274140Z
-modified_at: 2026-12-06T13:56:20.289724402Z
+modified_at: 2026-12-06T17:19:52.219948610Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -136,6 +136,28 @@ comments:
   created_at: 2026-12-06T13:56:20.572689745Z
   modified_at: 2026-12-06T13:56:20.572689745Z
   session_id: 01a24b9983b2
+- id: 01a24c5e-652b-7c80-8645-127144dd029b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ade8626457c3aba173e21854a646e896851a2f63. Reviewed the merge-base diff against origin/main and the native worktree diff. The PR is based on integration. Its branch plus the worktree patch changes 167 lines against that base. This rework changes 39 lines in one test file.
+
+    AC1: [evidence: behavioral-test] The lifecycle regression at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:2484 confirms the ordinary probe finds one unpushed commit. It verifies the published head appears in real ls-remote output both before and after expansion. Reap passes below the byte ceiling. The oversized advertisement retains the seat with one unpushed commit. Git creates and packs the fixture refs. The independent Git measurement was 123 bytes before expansion and 9,252,123 after it, with two unique OIDs.
+
+    AC2: [evidence: behavioral-test] The completed-output test at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:2590 starts with successful status and a valid small stdout row. Stderr at the cap earns credit. Increasing stderr by one byte yields zero OIDs. The test then checks the stdout boundary with empty stderr. The shared check is at aida-cli-lib/src/seat_clone.rs:2705.
+
+    AC3: [evidence: manual-inspection] Verified the TASK-4193 trace beside the capped production read at aida-cli-lib/src/seat_clone.rs:2694 and the traces and test names at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:2482 and :2587.
+
+    Deep pass. The fixture uses the production command and arguments. Its full-row check allows arbitrary advertisement ordering. Valid Git refs and duplicate tip OIDs isolate the byte ceiling from the OID count. Reap and GC read host origin evidence through the shared capped wrapper and parser. Timeout, unsuccessful status, and either overflow return zero credit. Existing coverage remains enabled, and the live test ran without a Bubblewrap skip.
+
+    Validation. Lane job j20261206T170145020-2-0 exited 0 with 2 passed, 0 failed, 0 ignored. Formatting and diff whitespace checks passed. The ratchet manifest matched 362 tests. Fast-gate job j20261206T170202997-2-0 exited 0 with all 48 gates passed.
+
+    Publication and exact-head CI await the Claude/Fable integration lane required by the advisor ruling. The launcher supplied native Codex. The reviewed worktree patch is saved at /tmp/TASK-4193-round-2.gE4SVT.patch and applies to the existing PR branch. The gate view showed no verdict at the current PR head. The older blocking findings were corroborated from the spec comments and the cited CI job.
+  created_at: 2026-12-06T17:19:44.349618501Z
+  modified_at: 2026-12-06T17:19:44.349618501Z
+  session_id: 01a24c4ba385
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-716e-7311-abde-b4bf56a1ebf7
   author: joe
@@ -221,6 +243,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24c5e-94c1-70a2-a604-2113e5c31e70
+  author: dirtlab
+  timestamp: 2026-12-06T17:19:56.609698550Z
+  session_id: 01a24c4ba385
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: f2c9a584b143892e70b9f1fc8def73099ce90142
@@ -230,6 +258,11 @@ filed_at:
   aida_build_sha: 10f31e50ee3
   vendor: claude
   session: 01a236165726
+attention_reason:
+  category: blocked-dependency
+  detail: Publication requires the Claude/Fable integration lane named by the binding advisor ruling. The launcher supplied a native Codex seat with read-only Git metadata. The patch covers findings 1 through 3 and passed all required local checks. The tested work is preserved at /tmp/TASK-4193-round-2.gE4SVT.patch for the existing PR-5215 branch.
+  raised_by: implementer
+  raised_at: 2026-12-06T17:19:52.219948610Z
 failure_reason:
   phase: reviewer
   phase_index: 3
