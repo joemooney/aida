@@ -680,6 +680,49 @@ pub(crate) mod tests {
         }
     }
 
+    // trace:BUG-2832 | ai:codex
+    #[test]
+    fn task_4230_calibration_hides_partial_history_on_archive_refusal() {
+        use crate::gate::review_verdict::{verdict_archive_dir, verdict_path};
+
+        let root = tempfile::tempdir().unwrap();
+        let archive = verdict_archive_dir(&verdict_path(root.path(), "PR-42")).unwrap();
+        std::fs::create_dir_all(&archive).unwrap();
+        let prior = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let head = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let previous = format!(r#"{{"verdict":"request-changes","reviewed_sha":"{prior}"}}"#);
+        let first = archive.join("00.json");
+        std::fs::write(&first, &previous).unwrap();
+        let context = || calibration_round(Some(3), || review_history(root.path(), 42, head));
+        let known = format!("\n\nReview round: 3. Previous reviewed head: {prior}.");
+        let unknown = "\n\nReview round: 3. Previous reviewed head: unknown.";
+        assert_eq!(context(), known);
+
+        let target = root.path().join("outside.json");
+        std::fs::write(&target, &previous).unwrap();
+        let linked = archive.join("01.json");
+        std::os::unix::fs::symlink(&target, &linked).unwrap();
+        assert_eq!(context(), unknown, "symlinked archive entry");
+        std::fs::remove_file(&linked).unwrap();
+        std::fs::hard_link(&target, &linked).unwrap();
+        assert_eq!(context(), unknown, "hard-linked archive entry");
+        std::fs::remove_file(&linked).unwrap();
+
+        let mib = 1024 * 1024;
+        let padded = format!("{previous}{}", " ".repeat(mib - previous.len()));
+        std::fs::write(&first, format!("{padded} ")).unwrap();
+        assert_eq!(context(), unknown, "per-file byte cap");
+        std::fs::write(&first, &padded).unwrap();
+        let filler = format!("{{}}{}", " ".repeat(mib - 2));
+        for index in 1..8 {
+            std::fs::write(archive.join(format!("{index:02}.json")), &filler).unwrap();
+        }
+        assert_eq!(context(), known, "accept the exact aggregate byte cap");
+        std::fs::write(archive.join("07.json"), &filler[..mib - 1]).unwrap();
+        std::fs::write(archive.join("08.json"), "{}").unwrap();
+        assert_eq!(context(), unknown, "one byte over the aggregate cap");
+    }
+
     /// The ordinary launch: the original prompt plus the active review
     /// blocking policy quote, and no landed-tree evidence.
     // trace:STORY-2913 | ai:claude
