@@ -368,7 +368,7 @@ fn imported_trailers(
         );
     }
     let ids = crate::ship_from_seat::seat_trailer_check(&staged.repo, &range, |id| {
-        crate::trace::resolve_spec_in_store(store, id)
+        crate::ship_from_seat::resolve_seat_trailer_spec(store, id)
     })?;
     crate::ship_from_seat::explicit_spec_check(store, spec, &ids)
 }
