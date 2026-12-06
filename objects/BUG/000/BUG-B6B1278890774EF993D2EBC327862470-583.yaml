@@ -7,12 +7,12 @@ description: |
 
   AC1: given a PR whose branch name names spec A and whose title trailer names spec B, `review record --spec B` is accepted and `review record --spec A` is refused (the trailer wins).
   AC2: the refusal message names both the branch-derived and the trailer-derived spec.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T03:51:12.207638526Z
+modified_at: 2026-12-06T04:31:06.826478330Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3deaeab8
@@ -195,6 +195,12 @@ comments:
   created_at: 2026-12-06T03:51:12.207632939Z
   modified_at: 2026-12-06T03:51:12.207632939Z
   session_id: 01a2495efa53
+- id: 01a2499e-b2fc-75c0-90ef-31e1da79331d
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T04:31:07.004646626Z
+  modified_at: 2026-12-06T04:31:07.004646626Z
+  session_id: 01a2499ad6cc
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
@@ -288,6 +294,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Done
+- id: 01a2499e-b2fc-75c0-90ef-31d83c7e91be
+  author: aida-orchestrator
+  timestamp: 2026-12-06T04:31:07.004644920Z
+  session_id: 01a2499ad6cc
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
@@ -301,3 +315,11 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 4f34af082874f156e57f26630887466dfc04c819
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'BUG-2826 acceptance on pinned main 4f34af082874f156e57f26630887466dfc04c819 and landed tree adb063fe4a1dd0c5bbccc2b42ade1b1bfe0050a4. AC1 FAIL. The direct mismatch case has helper coverage, but an existing review-story or supersede link admits the displaced branch spec. AC2 PASS for a refusal between distinct, directly claimed IDs. The mismatch refusal names both IDs. In the AC1 overlap case the recorder emits a note instead of refusing. The previous round’s Refs and diagnostic-order findings are addressed by the new parser and branch-only membership comparison. Four blockers remain: the exact-head FAST dependency guard failure, foreign bare-alias approval credit, the AC1 overlap case, and the ADR-76 recorder coverage gap. The aggregate Ubuntu CI failure follows the FAST failure. Source inspection and existing CI logs were used.'
+  recovery_hint: address the review findings, move BUG-2826 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T04:31:06.826478330Z
