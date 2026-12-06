@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T18:06:47.481004414Z
+modified_at: 2026-12-06T18:07:51.188131348Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -233,6 +233,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Completing BUG-2827 review across all seven changed files at 011a6abf01fdef2be6f71c5e0df5e35c58456c2d. The generated worksheet omitted the two inline ACs; the rows below use the full AIDA spec. Attribution uses the main merge base b483ff650ef00cfc7d1669abb448f8493f447188 and the integration merge base bfec21b401c4bdb40d9396715a2d68b0c5fdbd9f. Trusted main was pinned at acbf3d6368a2fdcf5fa957475a6ca5bc575e375d, with live integration at cf7504002e56c0d5f307c9b445cae64086facc5d. The launch left the round and previous head unknown. BUG-2827’s recorded rework identifies 7052c00746b627b7d2e24034752d753c5be40264 as the previous reviewed head; both blocking scenarios were compared with it. Exact-head FAST gates, compilation and aggregate Build passed. The merge-hold status was pending at inspection. No local builds or tests were run. The stable-store UUID veto and the saved short-subject wrapper with a canonical scope address the two prior happy-path examples. Two blocking defects remain, plus one deferred UUID publication follow-up.. No triage reason was given.'
   created_at: 2026-12-06T18:06:47.480997434Z
   modified_at: 2026-12-06T18:06:47.480997434Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c8a-5082-7813-ac83-3f48e5a843c1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2827):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 011a6abf01fd
+    Recorded: 2026-12-06T17:57:57.950060582+00:00
+    Findings:
+    1. BUG-2827 AC1 says “a lane whose spec is TASK-HOME-N publishes successfully with the short `(TASK-HOME-N)` trailer; OR the refusal prints the exact trailer form that publication, review record and merge-time completion will all accept.” In a native seat with lease scope TASK-77 and a host HOME map resolving TASK-HOME-2094 to that requirement, the normal `aida ship TASK-HOME-2094 -m 'fix: seat change (TASK-HOME-2094)'` should save a valid declaration. If the ambient store maps HOME elsewhere, the changed dispatch at aida-cli-lib/src/pr_cmd/mod.rs:3606 expands the positional spec with that ambient map, then aida-cli-lib/src/native_publication.rs:242-248 refuses it before reaching the new host-backed subject check. The refusal omits an accepted trailer. The fixture at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1578 passes TASK-77 directly, so it misses this entry point. Preserve the raw positional spec for native declaration and resolve it and the lease scope against the host graph and alias map used for the subject. Pinned main acbf3d6368a2fdcf5fa957475a6ca5bc575e375d also refuses this input through ambient argument/scope resolution. This finding concerns the claimed AC1 repair. Previous reviewed head 7052c00746b627b7d2e24034752d753c5be40264: yes, the same input already failed there at the ambient argument/scope check.
+    2. Bind the explicit target hold check to the identity that admits the bundle. At aida-cli-lib/src/ship_from_seat.rs:2254-2271, an unavailable host store silently yields no persisted target keys. The initial veto then checks only the lease scope and the typed UUID. At lines 2319-2324 the staged check reloads the host store and lines 2053-2069 can newly accept that UUID against a persisted spec trailer. If the store becomes readable during bundle preparation, a pre-existing host hold under the target’s persisted key is never consulted and publication can proceed. The same mismatch arises if a persisted key changes between the two snapshots. The existing UUID regression exercises a hold visible through the initial store read only. Carry the resolved target and its veto keys through admission, or refuse unresolved UUIDs and rerun the veto against any later accepted identity before side effects. Pinned main acbf3d6368a2fdcf5fa957475a6ca5bc575e375d cannot admit this UUID against the trailer because explicit_spec_check uses spec-ID lookup. Previous reviewed head 7052c00746b627b7d2e24034752d753c5be40264: yes, it had the same unsafe outcome even with a readable store because only the raw UUID and lease scope were vetoed.
+    3. Deferred follow-up. Newly admitted UUID targets remain raw in downstream publication. At aida-cli-lib/src/ship_from_seat.rs:2341-2349, a UUID target with a divergent remote branch is formatted as `(Refs UUID)`; the standard UUID is outside the trailer grammar, so reconciliation preflight refuses. For an ordinary push of a generic rework subject, lines 3013-3028 use the raw UUID to find a title requirement by spec_id or agreed_id and can fail after the push. Pinned main rejected UUID targets before either path, and previous reviewed head 7052c00746b627b7d2e24034752d753c5be40264 also propagated the raw UUID after matching it. If UUIDs remain accepted, normalize the resolved target to its persisted publication ID before generating reconciliation subjects or deriving PR titles.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T18:07:42.722917901Z
+  modified_at: 2026-12-06T18:07:42.722917901Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
