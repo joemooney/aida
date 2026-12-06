@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4230",
+  "publishes": [
+    {
+      "at": "2026-12-06T11:16:40.731340913Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T08:37:03.038004620Z",
+      "spec": "TASK-4230",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5230,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "802dc4f75ee26d7276966c201e0f97889052e573"
+      }
+    },
+    {
+      "ts": "2026-12-06T08:37:21.305594995Z",
+      "spec": "TASK-4230",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for TASK-4230 (origin TASK-b6b1278890774ef993d2ebc327862470-2049). The generated worksheet has no formal Acceptance section. The description and implementer self-review supply both criteria.\n\nAC1 — “Skip the historical lookup before round 3”: verified by the dispatched-round 1/2 return path in review_launch.rs:83–117 and the panic sentinel in `cargo test -p aida-cli-lib task_4230_calibration_skips_history_before_round_three`. Without a dispatcher round, bounded history still infers the round.\nAC2 — “use a bounded aggregate scan for later rounds, with unknown on exhaustion”: verified by the 1,000-directory-entry and 8 MiB archive caps and the error propagation from gate/review_verdict.rs:1737,2781 through review_launch.rs:219 to the unknown previous head. `cargo test -p aida-cli-lib task_4230_calibration_archive_refuses_aggregate_overflow` covers both exact boundaries and their first overflow. The source verifies the launch wiring, but the focused tests leave the production overflow path unprotected against regression (F1).\n\nRequest changes for the ADR-76 test gap in F1. F2 is a deferred traceability correction. The self-review reports both focused tests passed on the final source snapshot. Exact-head hosted FAST gates, FAST compile, Build and merge-hold-gate passed ([CI](https://github.com/joemooney/aida/actions/runs/47622913916)). Hosted FAST did not execute the FULL test shards. No local tests or builds were run during this review.\n\nReviewed all three files in the merge-base diff (11c93b4fbe38677a16dcd836bf8fee5a7261891a) at 802dc4f75ee26d7276966c201e0f97889052e573. The head is four commits behind origin/integration at af40c729c98c850fc93bb2180b9e9b201da6db60. None of those four commits changes the three review files, and neither finding depends on a base change. Net-safety comparison used trusted origin/main at 1c1801055ba163513e805907c340b57ba2bbda60.",
+        "recovery_hint": "address the review findings, move TASK-4230 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T09:58:39.953654285Z",
+      "spec": "TASK-4230",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5230,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c7d5aab262876fb4374909a2437b442be47bc93b"
+      }
+    },
+    {
+      "ts": "2026-12-06T10:18:20.340430502Z",
+      "spec": "TASK-4230",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5245,
+        "verdict": "APPROVED",
+        "reviewed_sha": "0902be923a1ca65cda3b9f4f8e5f60c85d330636"
+      }
+    },
+    {
+      "ts": "2026-12-06T11:11:40.676287222Z",
+      "spec": "TASK-4230",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5245
+      }
+    },
+    {
+      "ts": "2026-12-06T11:16:40.448533386Z",
+      "spec": "TASK-4230",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "c5b8736d4c429968c32deb78c7edde951983623a",
+        "pr": 5245,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
