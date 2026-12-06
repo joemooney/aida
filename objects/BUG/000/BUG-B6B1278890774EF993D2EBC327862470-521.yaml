@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-06T21:47:25.379847175Z
+modified_at: 2026-12-06T22:01:06.929996522Z
 req_type: Bug
 tags:
 - data-loss
@@ -216,6 +216,109 @@ comments:
   modified_at: 2026-12-06T21:47:25.379847175Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d60-0072-7dc3-a19f-25b8b6989d85
+  author: dirtlab
+  content: |
+    REVISED DESIGN SKETCH (for advisor signoff)
+
+    Read at origin/main ccd40f136b6; git 2.43 tried in throwaway repositories. Claims are confirmed unless marked "inferred". No AIDA code was run.
+
+    ## The race
+    `remove_worktree_unguarded` (`git_ops.rs:5358`) checks that the checkout exists, then starts `git worktree remove`. If someone stages work and the checkout disappears in between, git deletes the registration and its index, even without `--force`.
+
+    The brief's race is wider: `session end` checks for dirt earlier, then always passes `--force`, so later work is discarded. Slice 2 closes the spec's race; slices 3-4 close the wider one.
+
+    ## What git does
+
+    | Tried | Result |
+    |---|---|
+    | `remove` or `remove --force`, locked | refused: "use 'remove -f -f' to override or unlock first" |
+    | `remove -f -f`, locked and dirty | deleted unchecked |
+    | `git add` in a locked worktree | succeeds |
+    | Plain `remove`: staged, modified, untracked or initialised submodule | refused |
+    | Plain `remove`: only ignored files | removed |
+    | Staged work, checkout deleted | index survives until plain `remove` (rc=0) or `worktree prune`; then only dangling blobs |
+    | `index.lock` held | `add` and `commit` fail; plain `remove` still checks and works |
+
+    ## Where the ruling, spec and code are wrong
+    - **Option 1 fails as worded.** `git worktree lock` doesn't stop staging, and removal then needs an unlock (reopening the gap) or `-f -f` (skipping git's check).
+    - **Option 2 alone misses the spec's race:** plain `remove` accepts a missing checkout.
+    - **AC1 requires the rename.** Drop it.
+    - **`session_end.rs` says ignored files need `--force`.** They don't.
+
+    ## Recommendation: option 2's rule, under `index.lock`
+    The checkout never moves. The shared removal will:
+    1. Find the registration through links that agree in both directions.
+    2. Create its `index.lock`, never taking over an existing one.
+    3. Only then check that the checkout exists. If missing, release the lock and use today's missing-checkout path, which keeps staged work.
+    4. Unless discard was authorised, require the index to equal HEAD (`git diff-index --cached`).
+    5. Run `git worktree remove`, with `--force` only for an authorised discard. Pass `-c status.showUntrackedFiles=normal`; a user setting of `no` blinds git's check.
+    6. If git refuses, release the lock and keep everything.
+
+    ## 1. Data loss that remains
+
+    | Case | Option 1 | Option 2 | Recommended | Main |
+    |---|---|---|---|---|
+    | Staged, then checkout vanishes | open | open | closed | open |
+    | Staged after classification | open | closed | closed | open |
+    | File written during git's deletion | open | open | open | open |
+    | Late commit on a detached HEAD (left dangling) | open | open | open | open |
+    | Edits hidden by `assume-unchanged` | open | open | open | open |
+    | Writer ignoring `index.lock` | open | open | open | open |
+    | Late work under authorised discard | open | open | open | open |
+
+    I found no case that the recommended design adds.
+
+    ## 2. Callers that force today
+    - **`session end`:** plain, unless the user passed `--force`.
+    - **Staged tree equals a pushed commit:** under the lock, confirm the index equals that commit, point the worktree's HEAD at it (`update-ref --no-deref`), then remove plainly. The branch doesn't move, and late edits are refused. On refusal, restore HEAD before unlocking.
+    - **Reap, lifecycle GC, doctor's merged-worktree heal, pool destroy of "disposable" trees:** already judged clean, so plain.
+    - **`force_cleanup_lease`:** plain. Escalated clean-up discards dirt unsalvaged today; it would keep the tree and lease.
+    - **Still forced:** `worktree dismiss`, `--include-unlanded`, doctor's orphan heal (salvages first), launch and pool rollback, reviewer dispatch, and temporary compete, train, graded-review and rebase checkouts.
+
+    `pr_lease_takeover` only classifies.
+
+    ## 3. Disk use
+    Plain removal deletes ignored build output, so ordinary seats still go. Trees with initialised submodules would be kept (question 1).
+
+    ## 4. Kept and reported
+    Checkout, registration, branch and lease stay.
+
+    `Kept worktree PATH: REASON. Nothing was deleted. Inspect it with "git -C PATH status". Commit and push the work, then retry. To discard it: aida session end ID --force`
+
+    Without a lease, the last command is `aida worktree dismiss PATH`. For an existing lock, REASON is `LOCKFILE exists; if no git command is running there, delete that one file`.
+
+    ## 5. Interrupted removal
+    A kill can leave a half-deleted checkout, the registration and our `index.lock`. Retrying a half-deleted tree already fails today. The stale lock is new and blocks clean-up, so every refusal names it. AIDA never clears it, because git may still be running. To recover, delete the lock, move the remains aside and retry. BUG-2868 slice A removes the 45 s kill, the likeliest cause (inferred).
+
+    ## 6. Fit with BUG-2844 and BUG-2868
+    **This design needs BUG-2844's linked-worktree proof:** step 1 is its two-way link check. Slice 2 includes that check as a shared function. BUG-2844 slice 2 reuses it and adds the store and primary exclusions, the permit, and proof before hooks and dry runs. Order: BUG-2760 slices 1-2, BUG-2844 slice 2, BUG-2760 slices 3-4.
+
+    BUG-2868's per-seat lock stops other AIDA ends, not `git add`. Both are needed; take it first.
+
+    ## 7. Tests (injected hooks, no sleeps)
+    - Before the lock, stage and delete the checkout: kept. Main loses the index.
+    - After the lock, `git add` fails. Main has no lock.
+    - Stage, edit or create a file at the existing `before_guarded_removal` hook: kept. Main deletes it.
+    - Pushed index: removed; with a late edit, kept and HEAD restored. Main deletes the edit.
+    - Existing `index.lock`: kept and named. Main's force deletes it.
+    - Reviewer removal fails: no launch. Main continues.
+    - Controls, passing today: authorised dirty removal; ignored output removed.
+
+    ## 8. Slices (at most 250 lines; all strict review)
+    1. `gate/dispatch_reviewer_hold.rs` reports every removal failure; today most return success. Floor review.
+    2. Shared removal, link check and messages. Closes the spec's race.
+    3. `session end` and the pushed-index case.
+    4. Other automatic callers. Completes the spec.
+
+    Raw `worktree remove` calls elsewhere stay in the separate child spec.
+
+    ## Questions for the advisor
+    1. May `session end` keep a tree with initialised submodules until `--force`? I recommend yes: unpushed submodule commits may exist only there.
+    2. May AC1 drop the rename, and AC2 accept "staging is refused" once the lock is held? I recommend yes.
+    3. May reviewer dispatch keep discarding dirt unchecked? I recommend yes: keeping it would block that PR's next review.
+  created_at: 2026-12-06T22:01:06.929996522Z
+  modified_at: 2026-12-06T22:01:06.929996522Z
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
