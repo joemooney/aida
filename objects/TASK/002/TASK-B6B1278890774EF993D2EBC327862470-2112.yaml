@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T13:38:00.844099470Z
+modified_at: 2026-12-06T13:38:21.085377250Z
 req_type: Task
 tags:
 - crate-extraction
@@ -120,6 +120,13 @@ comments:
   created_at: 2026-12-06T13:38:00.844095312Z
   modified_at: 2026-12-06T13:38:00.844095312Z
   session_id: 01a24b84df85
+- id: 01a24b93-307f-74e0-b5a7-b238a45ecd84
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 06:42 MST): CI-only round on #5254 at its current head, ≤30 lines, no behaviour change: the story_2539 vendor-literal ratchet fails on aida-review/src/lib.rs|use|typed:LaunchVendor (measured 1, ledger None). Prefer dropping the LaunchVendor re-export from the skeleton, since S1 re-exports only what is needed; otherwise add a justified ledger entry. Run make check-ci-fast BEFORE push. Opus/codex lane, not Fable.'
+  created_at: 2026-12-06T13:37:47.135079612Z
+  modified_at: 2026-12-06T13:37:47.135079612Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
   author: joe
