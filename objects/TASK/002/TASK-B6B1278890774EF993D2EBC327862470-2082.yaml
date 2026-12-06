@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:34:01.265274140Z
-modified_at: 2026-12-06T01:51:06.992002814Z
+modified_at: 2026-12-06T01:52:16.404302144Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -72,6 +72,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep — TASK-4193 (TASK-b6b1278890774ef993d2ebc327862470-2082). The generated worksheet has no formal Acceptance or Verify section, so these rows enumerate the requirements in the description.. No triage reason was given.'
   created_at: 2026-12-06T01:51:06.991999670Z
   modified_at: 2026-12-06T01:51:06.991999670Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2490d-44b3-7fa1-aba5-3cac674cbc5e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4193):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6d73d0fee0d2
+    Recorded: 2026-12-06T01:45:58.061456300+00:00
+    Findings:
+    1. The new seat-retention regression fails at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:2524 in exact-head CI (lib-1), job 145899567067. Expected Skip with one unpushed commit after enlarging the origin advertisement. Observed Reap with no commits beyond origin. The fixture asserts the size of handwritten packed-refs bytes at lines 2514–2522, but establishes neither that Git advertised those refs nor that the ordinary probe needed the advertisement to excuse this commit. Use Git's ref API or a controlled advertisement, verify the bytes emitted by the same ls-remote path and the nonzero pre-advertisement count, and make the failing assertion pass in CI. The test is absent on pinned main; this patch adds the failing test. The CI output alone does not distinguish fixture failure from cap-path failure.
+    2. The new stderr-overflow rejection at aida-cli-lib/src/seat_clone.rs:2706 has no regression that exercises it independently. The new lifecycle case grows stdout only. The current test would miss a mutation that removes the stderr length check. Cover a successful completed output with a valid small stdout advertisement and stderr of cap plus one, and assert no OIDs are credited. A nonzero child status would also suppress credit, so testing only a killed child would miss the new condition. Pinned main has no stderr cap or rejection branch; this patch introduces the untested branch in seat-retention proof.
+    3. Both new trace comments name BUG-2832 (seat_clone.rs:2698 and task_2053_seat_clone_lifecycle_tests.rs:2482). AIDA resolves BUG-2832 to the unrelated lane process-group isolation requirement. Replace the new traces with TASK-4193 or its origin ID and rename the regression so its identifier points to the same requirement as the PR.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T01:52:16.051920331Z
+  modified_at: 2026-12-06T01:52:16.051920331Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
