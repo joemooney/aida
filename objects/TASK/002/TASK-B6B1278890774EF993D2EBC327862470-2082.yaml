@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f2c9a584b143892e70b9f1fc8def73099ce90142
 
   The newly used reap advertisement path has a time limit but no output byte limit (seat_clone.rs:2604-2605 and :2676-2701, bounded_process.rs:42-46). origin_oids buffers both streams and sorts all parsed OIDs before it applies the 5,000 unique-OID limit. It is now used even for a seat the previous branch-specific refresh would have resolved. A large advertisement or verbose failing transport can consume substantial host memory during preview or a maintenance count. Use the existing capped subprocess reader, discard truncated results and retain the seat when proof exceeds the limit.
-status: NeedsAttention
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:34:01.265274140Z
-modified_at: 2026-12-06T18:37:18.722875742Z
+modified_at: 2026-12-06T23:14:23.148476008Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -292,6 +292,25 @@ history:
   session_id: 01a24c4ba385
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24da3-14f6-72f1-827c-645c17237601
+  author: aida-reconcile
+  timestamp: 2026-12-06T23:14:23.094430433Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a24da3-152c-7bb0-ba83-24035eaa38b3
+  timestamp: 2026-12-06T23:14:23.148471390Z
+  agent: aida
+  commit_sha: 5b0ae3a3c64e4a66480b46eca156be0e12e039ea
+  summary: 'Advisor promotion verification p100 at 32c1901ed9f by claude-advisor-125: based on main ccd40f136b6, and the tree equals origin/integration. It has exactly two commits. Each has the same patch-id as the diff an independent codex reviewer approved: #5166 at 628b2cf8909 (45d357f7cfd5e6fd) and #5215 at c32b6759052 (1f2e340580185c37). The two changes share no files, and there are no gate/ or .aida/ files. This verifies identity with reviewed content; it is not a new code review. Landing still requires full CI green at this head.'
+  punted:
+  - 'punted: Round 1 full sweep — TASK-4193 (TASK-b6b1278890774ef993d2ebc327862470-2082). The generated worksheet has no formal Acceptance or Verify section, so these rows enumerate the requirements in the description. - Use the existing capped subprocess reader — verified by source inspection of `seat_clone.rs:2699–2700` and `bounded_process.rs:270–310`. Capture is bounded to 8 MiB plus one sentinel byte per stream. - Discard truncated output — verified by source inspection of `seat_clone.rs:2699–2710`. Both recorded stream lengths are checked before OID parsing, and timeout, spawn failure, or an unsuccessful exit also yield no OIDs. - Retain the seat when the advertisement exceeds the limit — unverified. The source preserves the initial nonzero unpushed count when no advertisement OIDs are returned. The named regression returned Reap on the exact-head CI runner, and it only checks the size of the packed-refs file. The log gives no measured advertisement size or initial unpushed count. I reviewed both complete diffs against merge base 4e6016279f46b38aa87236f7c513655dd60ea560. The PR is 754 commits behind origin/integration at de7a7d762f34c0cec8ea0ed59ee327492520acd7. Both reviewed files have identical blobs at the merge base, current integration, and trusted origin/main d623cf29a333548743c2b00d56a967d590ecca16, despite intervening history touching them. The findings below are introduced by this patch and do not require a base-side change to explain them. Exact-head CI (lib-1) failed the new regression at line 2524 with Reap. The required Build aggregate also failed. Neither job shows a separate defect. The test can be selected with `cargo test -p aida-cli-lib bug_2832_oversized_origin_advertisement_retains_seat`. Evidence came from GitHub Actions and source inspection. The review claim command was refused because its destination is read-only in this seat. Request changes for the failing stdout-overflow retention regression and the untested stderr-overflow rejection. The worksheet also records a trace correction as a deferred follow-up.'
+  - 'punted: Round 2 review of PR-5215 at f0b6c409b3ed085243c4752b335d2b51efb2f7bb. TASK-4193 passes the production acceptance walk. The host origin advertisement uses an 8 MiB cap per stream, rejects overflow before parsing, and preserves the initial conservative count when proof is unavailable. The revised reap fixture verifies the actual advertisement and ordinary count, the parser test independently checks both streams at cap and cap plus one with a successful status, and the changed traces identify TASK-4193. Request changes for one ADR-76 test gap. The tests would still pass if the subprocess capture limit were replaced with u64::MAX, leaving the host-memory bound unverified. This is a source-level counterfactual, with no local mutation run. Trusted main at 377410625f00673b0e6fb4da2f3ce006cd947fc0 had uncapped capture and no corresponding test. The PR introduces the capture bound and the coverage obligation. The merge base with integration is 11c93b4fbe38677a16dcd836bf8fee5a7261891a. The head is 16 commits behind pinned origin/integration at 0e80061850f7953f35c1330745659b16fa230525. The relevant advertisement, reader, reap, and test files did not change in those base commits. Exact-head FAST gates and compilation passed, FULL test shards were skipped, and merge-hold-gate was pending at review time. The verdict depends on the test assertions, independent of CI status.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: f2c9a584b143892e70b9f1fc8def73099ce90142
@@ -301,16 +320,12 @@ filed_at:
   aida_build_sha: 10f31e50ee3
   vendor: claude
   session: 01a236165726
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T23:14:23.094426144Z
+  completion_sha: 5b0ae3a3c64e4a66480b46eca156be0e12e039ea
 attention_reason:
   category: blocked-dependency
   detail: Publication requires the Claude/Fable integration lane named by the binding advisor ruling. The launcher supplied a native Codex seat with read-only Git metadata. The patch covers findings 1 through 3 and passed all required local checks. The tested work is preserved at /tmp/TASK-4193-round-2.gE4SVT.patch for the existing PR-5215 branch.
   raised_by: implementer
   raised_at: 2026-12-06T17:19:52.219948610Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: Round 2 review of PR-5215 at f0b6c409b3ed085243c4752b335d2b51efb2f7bb. TASK-4193 passes the production acceptance walk. The host origin advertisement uses an 8 MiB cap per stream, rejects overflow before parsing, and preserves the initial conservative count when proof is unavailable. The revised reap fixture verifies the actual advertisement and ordinary count, the parser test independently checks both streams at cap and cap plus one with a successful status, and the changed traces identify TASK-4193. Request changes for one ADR-76 test gap. The tests would still pass if the subprocess capture limit were replaced with u64::MAX, leaving the host-memory bound unverified. This is a source-level counterfactual, with no local mutation run. Trusted main at 377410625f00673b0e6fb4da2f3ce006cd947fc0 had uncapped capture and no corresponding test. The PR introduces the capture bound and the coverage obligation. The merge base with integration is 11c93b4fbe38677a16dcd836bf8fee5a7261891a. The head is 16 commits behind pinned origin/integration at 0e80061850f7953f35c1330745659b16fa230525. The relevant advertisement, reader, reap, and test files did not change in those base commits. Exact-head FAST gates and compilation passed, FULL test shards were skipped, and merge-hold-gate was pending at review time. The verdict depends on the test assertions, independent of CI status.
-  recovery_hint: address the review findings, move TASK-4193 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T13:56:20.289724402Z

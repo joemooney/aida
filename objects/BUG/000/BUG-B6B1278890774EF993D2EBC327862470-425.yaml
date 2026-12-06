@@ -10,12 +10,12 @@ description: |
   Effect: suppose a relay misses the TASK-3119 handoff (it does not adopt the new grant before its own expires). It then holds the seat and mails a manual renewal command, even though a valid, mandate-renewed grant exists. This fails safe (the seat holds; it does not die), so it was not a merge blocker.
 
   Acceptance: (1) hold()/renewed() accept a TASK-3119 replacement whose receipt supersedes the relay's grant chain root, and adopt it when adopt=true. Grants with any other origin stay excluded. (2) Regression test: an expired direct grant plus a mandate-issued replacement for the same seat makes hold() return None. An unrelated origin-bearing grant still makes it hold.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:44:45.755994732Z
-modified_at: 2026-12-06T20:59:46.212554452Z
+modified_at: 2026-12-06T23:14:22.973592100Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ee6c414
@@ -249,6 +249,24 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24da3-143f-7400-ae04-663b79551fae
+  author: aida-reconcile
+  timestamp: 2026-12-06T23:14:22.911953835Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a24da3-147d-7652-bd0e-ff0cff6c7977
+  timestamp: 2026-12-06T23:14:22.973587987Z
+  agent: aida
+  commit_sha: 727e1e905117ca63e520fb648685d32ea4782715
+  summary: BUG-2661 PASS. Both acceptance criteria are in the spec description referenced by the generated worksheet. AC1 — Accept a TASK-3119 replacement whose receipt supersedes this relay’s grant chain root, adopt with adopt=true, and exclude other origins — verified by relay_grant.rs:59–65, 95–105 and 198–235 and the tests bug_2661_a_mandate_replacement_of_the_relays_grant_ends_the_hold, bug_2661_other_origin_bearing_grants_still_hold and bug_2661_an_unreadable_receipt_store_keeps_the_relay_held, traced in source. AC2 — An expired direct grant plus a same-seat mandate replacement clears the hold, and an unrelated origin-bearing grant leaves it in place — verified by the positive control at bug_2585_relay_grant_tests.rs:571–597 and the negative controls at :604–644 and :705–720, traced in source. Round-one ID guard resolved. At :632–639 the receipted successor is revoked and a different root’s replacement still passes the full grant verdict. Dropping ID equality admits that replacement and fails the hold assertion by source trace. Copying the origin is separately refused by the full verdict. Round-one lookup error path resolved. At :651–698 the fixture establishes the clean positive case, then produces a receipt parse error while the replacement still passes its own full grant verdict. The adoption-enabled check asserts that the hold and original selector persist. Reviewed the entire pinned landed diff from main b0403408691dcd5515cb391d76f39333efc9891f to tree 84190bac86e658db0eabc773642c079e0a1a7bc3 and checked attribution against merge base acbf3d6368a2fdcf5fa957475a6ca5bc575e375d. Main previously excluded all origin-bearing grants. The two intervening base commits changed none of the reviewed relay or grant paths. No finding depends on either base change. The replacement still has to pass the current mandate, exact receipt, lifetime, roster and presenter checks. The direct-grant restriction and ordinary role-enter path remain in force. Exact-head FAST gates, compile and Build (ubuntu-latest) passed. Full CI test shards were skipped and the merge-hold status was pending at review time. The implementer reports 25 focused tests passing in job j20261206T175508713-2-0. Reviewer evidence is source inspection and existing checks. No local tests or mutation runs were performed. Deferred follow-ups cover the scope of the receipt-error wording, repeated receipt scans and the previously deferred seat-expiry display coverage.
+  punted:
+  - 'punted: BUG-2661 round 1 at bd883143. The production logic is correct; changes are requested only for test evidence in grant/authority code (ADR-76 strict tier). AC1 (accept and adopt a replacement whose receipt supersedes the relay''s root; exclude other origins): behavior verified by source at relay_grant.rs:59-67 and :98-105, with grant_check_id rechecking lifetime, subject, mandate, receipt, roster and binding; acceptance/adoption covered by bug_2661_a_mandate_replacement_of_the_relays_grant_ends_the_hold. The receipt-to-grant id match and the unreadable-store refusal have no killing test. AC2 (regression tests: replacement ends the hold, unrelated origin still holds): verified by that test and by the inline-origin case of bug_2661_other_origin_bearing_grants_still_hold. Adversarial pass: no fail-open found; a revoked old grant never reaches renewal; delegated relays are still refused; no existing test weakened. The old->R1->R2 limit is disclosed, fails safe and is not a finding. Net safety: main refuses every origin-bearing grant, so both untested guards are introduced by this PR. The one-commit-stale base touches none of these files. Evidence: no cargo was run here; the mutation result is by source trace. CI is green on the fast tier (compile and gates); the full test shards were skipped, so the 24 passing tests are the implementer''s local report. Both blocking fixes are test-only.'
+  review_verdict: approved
 filed_at:
   code_sha: 10e85b9e277e9fd087b922c0979e17161b7923a2
   branch: main
@@ -262,3 +280,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T15:09:51.814829883Z
   implemented_by: dirtlab
+  completed_at: 2026-12-06T23:14:22.911939992Z
+  completion_sha: 727e1e905117ca63e520fb648685d32ea4782715
