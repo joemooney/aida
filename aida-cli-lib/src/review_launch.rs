@@ -87,19 +87,32 @@ fn calibration_context(root: &Path, pr: u64) -> String {
         .or_else(|_| env.var("AIDA_FROM_PR_HEAD_SHA"))
         .ok()
         .filter(|sha| crate::git_arg_guard::is_hex_sha(sha));
-    let head = dispatched_head
-        .map(str::to_owned)
-        .or_else(|| crate::queue_cmd::standalone_review_pr_head(root, pr));
-    let (round, previous) = head
-        .as_deref()
-        .and_then(|sha| review_history(root, pr, sha))
-        .map_or((None, None), |(round, previous)| (Some(round), previous));
     // The dispatcher can scope its round to eligible history for this attempt.
     let round = dispatched_head
         .and_then(|_| env.var("AIDA_REVIEW_ROUND").ok()?.parse::<usize>().ok())
-        .filter(|round| *round > 0)
-        .or(round)
-        .map_or_else(|| "unknown".to_owned(), |round| round.to_string());
+        .filter(|round| *round > 0);
+    calibration_round(round, || {
+        let head = dispatched_head
+            .map(str::to_owned)
+            .or_else(|| crate::queue_cmd::standalone_review_pr_head(root, pr));
+        review_history(root, pr, head.as_deref()?)
+    })
+}
+
+// trace:TASK-4230 | ai:codex
+fn calibration_round(
+    dispatched_round: Option<usize>,
+    history: impl FnOnce() -> Option<(usize, Option<String>)>,
+) -> String {
+    let history = match dispatched_round {
+        Some(1 | 2) => None,
+        _ => history(),
+    };
+    let round = dispatched_round.or(history.as_ref().map(|(round, _)| *round));
+    let previous = history
+        .and_then(|(_, previous)| previous)
+        .filter(|_| round.is_some_and(|round| round >= 3));
+    let round = round.map_or_else(|| "unknown".to_owned(), |round| round.to_string());
     let previous = previous.as_deref().unwrap_or("unknown");
     format!("\n\nReview round: {round}. Previous reviewed head: {previous}.")
 }
@@ -203,7 +216,7 @@ fn review_history(root: &Path, pr: u64, head: &str) -> Option<(usize, Option<Str
     let events =
         ledger::checked::read_change_events(&ledger_root, change, &mut Default::default()).ok()?;
     let key = change.as_key();
-    let mut records = rv::verdict_history(root, &key, &events).ok()?;
+    let mut records = rv::bounded_verdict_history(root, &key, &events).ok()?;
     for (body, _) in review_publication::watcher_history(root, &key).ok()? {
         records.push((serde_json::from_str(&body).ok()?, None, None));
     }
@@ -656,6 +669,59 @@ pub(crate) mod tests {
     }
 
     include!("tests/task_4014_review_launch_tests.rs");
+
+    #[test]
+    fn task_4230_calibration_skips_history_before_round_three() {
+        for round in [1, 2] {
+            assert_eq!(
+                calibration_round(Some(round), || panic!("opened review history")),
+                format!("\n\nReview round: {round}. Previous reviewed head: unknown.")
+            );
+        }
+    }
+
+    // trace:TASK-4230 | ai:codex
+    #[test]
+    fn task_4230_calibration_hides_partial_history_on_archive_refusal() {
+        use crate::gate::review_verdict::{verdict_archive_dir, verdict_path};
+
+        let root = tempfile::tempdir().unwrap();
+        let archive = verdict_archive_dir(&verdict_path(root.path(), "PR-42")).unwrap();
+        std::fs::create_dir_all(&archive).unwrap();
+        let prior = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let head = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let previous = format!(r#"{{"verdict":"request-changes","reviewed_sha":"{prior}"}}"#);
+        let first = archive.join("00.json");
+        std::fs::write(&first, &previous).unwrap();
+        let context = || calibration_round(Some(3), || review_history(root.path(), 42, head));
+        let known = format!("\n\nReview round: 3. Previous reviewed head: {prior}.");
+        let unknown = "\n\nReview round: 3. Previous reviewed head: unknown.";
+        assert_eq!(context(), known);
+
+        let target = root.path().join("outside.json");
+        std::fs::write(&target, &previous).unwrap();
+        let linked = archive.join("01.json");
+        std::os::unix::fs::symlink(&target, &linked).unwrap();
+        assert_eq!(context(), unknown, "symlinked archive entry");
+        std::fs::remove_file(&linked).unwrap();
+        std::fs::hard_link(&target, &linked).unwrap();
+        assert_eq!(context(), unknown, "hard-linked archive entry");
+        std::fs::remove_file(&linked).unwrap();
+
+        let mib = 1024 * 1024;
+        let padded = format!("{previous}{}", " ".repeat(mib - previous.len()));
+        std::fs::write(&first, format!("{padded} ")).unwrap();
+        assert_eq!(context(), unknown, "per-file byte cap");
+        std::fs::write(&first, &padded).unwrap();
+        let filler = format!("{{}}{}", " ".repeat(mib - 2));
+        for index in 1..8 {
+            std::fs::write(archive.join(format!("{index:02}.json")), &filler).unwrap();
+        }
+        assert_eq!(context(), known, "accept the exact aggregate byte cap");
+        std::fs::write(archive.join("07.json"), &filler[..mib - 1]).unwrap();
+        std::fs::write(archive.join("08.json"), "{}").unwrap();
+        assert_eq!(context(), unknown, "one byte over the aggregate cap");
+    }
 
     /// The ordinary launch: the original prompt plus the active review
     /// blocking policy quote, and no landed-tree evidence.
