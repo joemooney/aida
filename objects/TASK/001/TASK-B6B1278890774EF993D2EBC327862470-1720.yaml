@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-06T21:28:14.642139263Z
+modified_at: 2026-12-06T21:48:35.607705005Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -574,6 +574,13 @@ comments:
   created_at: 2026-12-06T21:27:09.023287888Z
   modified_at: 2026-12-06T21:27:09.023287888Z
   session_id: 01a24d37d57a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d54-8913-7292-b456-409d56e583bc
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:35 MST): one CODEX round on #5066 from head 10049b1064c. LAST round, and it must make the PR SMALLER: at most 160 changed lines in total against main, tests included. Keep only this: a pickup refusal reads the lease''s mcp_claim field and says whether the blocker is an MCP claim or a session. REMOVE every release or end command that the new code prints for an MCP claim, and everything that exists only to prove such a command would be safe: the own-session recheck, the candidate verification, the extra inventory of other lease files and any second file read. For an MCP claim the message names the exact lease file, its holder and the read-only command to inspect it, and nothing that changes state. Ordinary session leases print exactly what main prints. That removes both blocking findings instead of patching them. Tests: one MCP claim, one ordinary lease, one duplicate embedded ID, and the refusal opens no other lease file. Refresh the PR description. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:48:35.475329716Z
+  modified_at: 2026-12-06T21:48:35.475329716Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
