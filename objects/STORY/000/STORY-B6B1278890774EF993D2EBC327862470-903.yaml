@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444591Z
-modified_at: 2026-12-06T11:43:42.844470870Z
+modified_at: 2026-12-06T12:52:20.288615081Z
 req_type: Story
 tags:
 - review-adoption
@@ -240,6 +240,103 @@ comments:
   created_at: 2026-12-06T11:43:42.844470870Z
   modified_at: 2026-12-06T11:43:42.844470870Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b6a-3b75-7b73-9b20-9e71ca1cd848
+  author: joe
+  content: |
+    ## D4 SKETCH (for advisor signoff): where the fast lane is honoured
+
+    Sketch only: no code, no branch, nothing pushed. Read at `b483ff650e` (main). Paths are relative to `aida-cli-lib/src/`. Evidence is `rg` plus one `codegraph callers approval_authority_refusal`; I read the cited lines, not every function body end to end.
+
+    ### Recommendation in one paragraph
+    Honour the fast lane by a **gate change, not a caller skip**. One function in `gate/` computes the lane; the decision rides on the per-PR `ShipApprovalPolicy` that every approval gate already receives; the three approval-decision functions in `gate/approval.rs` treat `Fast at this exact head` as the pin. There are 11 production call sites of the authority check; a caller skip would have to be repeated at each and would drift. Holds, blocking verdicts, live review claims, full-tier CI and patch-id coverage are untouched: fast removes only the "an independent approval must exist" requirement.
+
+    ### 1. Where an independent approval is required today
+    The requirement is one predicate, `gate::ship::approval_authority_refusal` (`gate/ship.rs:863`), reached through three decision functions:
+    - `drain_merge_approval_gate` (`gate/approval.rs:25`): drain merge phase (`phase_driver_trait.rs:2925`), rework hold release (`gate/rework_hold_release.rs:386`).
+    - `approval_decision` (`gate/approval.rs:87`): `aida pr ship` via `pr_ship_approval_gate` (`gate/approval.rs:138,148`; `pr_cmd/mod.rs:248,1406`), land readiness (`land.rs:1231`), review-watch carry-over (`review_watch_ready.rs:738`), carried approval for a hold release (`gate/merge_hold_core.rs:1127`).
+    - `merge_path_approval_decision` (`gate/approval.rs:457`, called at `:428`): train, release, burndown (below).
+
+    By surface:
+    - **Train member gate**: `typed_gate_member_with` (`pr_train.rs:2363`), steps in `enum Gate` (`:2077`). `Gate::Approval` at `:2446-2458` ("no approval is recorded for it", pin must equal head) through `checked_approval_pin` (`:2686-2731`) into `merge_path_approval_gate` / `peek_` / `observe_` (`gate/approval.rs:339,383,355`). Then `full_tier_gate` (`:2194`, called `:2465`; "only an approved head is asked for a full-tier run").
+    - **Train coverage / verified merge**: patch-id of the approved head must equal what lands (`pr_train.rs:471,558,635`); authority is re-checked per verdict at merge (`pr_train_verified.rs:588`); corpus at `pr_train_verified.rs:114,132,504`; review claim `:323`.
+    - **Automatic train admission**: `advisor_train_eligible` (`review_watch.rs:5822`), called from the member gate at `pr_train.rs:2387`; `train_approval` (`review_watch_ready.rs:472`) calls `observe_merge_path_approval_gate` at `:487`.
+    - **Merge guard (forge chokepoint)**: `merge_checked` (`forge.rs:2256`): hold marker `:2286`, corpus `:2296`; GitLab `merge_change_guarded` `:4593`; pure-git `merge_change` `:4995`. It refuses holds and blocking verdicts; it does not itself demand an approval.
+    - **Ship preflight**: `ship_preflight_gates` (`pr_cmd/mod.rs:219`): approval `:248`, corpus `:266`, review claim `:274`, hold `:280`.
+    - **Merge holds, labels, hooks**: marker and ledger in `gate/merge_hold_core.rs` (`read_hold` `:828`, `corpus_merge_gate` `:1258`, `enforce_corpus_gate_before_merge` `:1633`); labels `aida:merge-hold*` (`merge_hold.rs:363-369`); train label rule `member_label_refusal` (`pr_train.rs:1081`); supervised-spec holds `supervised_merge_holds` (`gate/ship.rs:552`); server side `.github/workflows/merge-hold-gate.yml` and `aida-core/templates/gitlab-ci-merge-hold-gate.yml`.
+    - **Review claim**: `gate::review_marker::merge_gate` (`gate/review_marker.rs:485`) at `pr_train.rs:2437`, `pr_cmd/mod.rs:274,1318`, `phase_driver_trait.rs:2941`.
+    - **Review-watch**: readiness (`review_watch_ready.rs:145-268`: hold, approval, CI); reviewer dispatch `admit_change` (`review_watch.rs:4892`).
+    - **Release / burndown**: `upgrade_release.rs:1627`, `burndown_run.rs:1432`. **Mandate**: `gate/mandate.rs:1755`. **Batch ship state**: `gate/pr_ship_batch.rs:321`.
+    - **Display only** ("is there an independent approval?"): `pr_state.rs:772`, `review_launch.rs:321`, `gate/review_approval.rs:45`.
+    - **Autoland**: `~/bin/aida-autoland.sh` (operator script, outside the repo): trains only "approved at exact head + CI green" (`:5`), launches a reviewer on "no verdict at head" (`:7`).
+
+    ### 2. The one place the lane is computed
+    New `gate/landing_lane.rs`, one entry point: `decide(root, pr, head_sha) -> LaneDecision { lane: Fast|Slow, head, trusted_sha, config_blob, reason, machinery_hits }`.
+    - **Config**: `T = trusted_config::local_trusted_default_branch_sha(root)` (`trusted_config.rs:112`), body from `read_config_at_sha(root, T)` (`:172`). Never the worktree copy, never the PR head. `gate/unset_mode.rs:255-260` already reads config this way.
+    - **Paths**: local `git diff --raw -z --no-renames T...<head>` (merge base of trusted main and the exact head). The reader at `gate/unset_mode.rs:~690-721` already parses this form and returns `None` on a gitlink; reuse it and extend it to reject mode `120000` and mode-only changes. Local git, not the forge's file list (which truncates large PRs).
+    - **Rule (D3)**: `mode = "by-path"` and no changed path matches `machinery` and none matches the built-in floor (section 4) gives Fast. Everything else is Slow.
+    - **Record**: a new `EventBody::LaneDecision` in the per-PR gate ledger (`gate/ledger/event.rs:76`; `<main>/.aida/gate-ledger/PR-<N>.jsonl`, `gate/ledger/mod.rs:1-2`), keyed by `(head, trusted_sha, config_blob, classifier_version)`. The record is audit plus cache. A gate uses it only on an exact key match and otherwise recomputes and appends, so a stale or missing record can never grant Fast. Read-only reports (`train --check`) compute without appending.
+    - **Label**: `lane:fast` / `lane:slow` may be mirrored for humans. No gate ever reads it (any collaborator can set a label).
+    - **How every gate reads the same decision**: `merge_approval_subject` (`gate/approval.rs:279`) is the shared input gatherer and already has root, change and head. It calls `decide` and stores the result in a new `ShipApprovalPolicy.lane` field (`gate/ship.rs:779`). Every other constructor (tests, `Default`, a `None` head) sets Slow.
+
+    ### 3. Which checks consult it, and how each fails closed
+    Consult (floor): the three decision functions in section 1. On `policy.lane == Fast` for the head being judged they return covered / `Ok(pin = head)` and append a `LaneDecision` event as the audit of "landed with no independent approval". No `Verdict` record is fabricated. Train, auto-train, ship, land, drain, release and burndown inherit through these three. Two sites build their own policy and need the same read: `pr_train_verified.rs:588` and `gate/mandate.rs:1755`.
+
+    Do not consult (unchanged, still block a fast PR):
+    - hold marker and labels; the train "never releases a hold" (`pr_train.rs:2406-2428`, `forge.rs:2286`);
+    - a REQUEST CHANGES verdict at head (corpus gate), so anyone with verdict authority can still stop a fast PR;
+    - a live review claim on the head (`gate/review_marker.rs:485`);
+    - full-tier CI on the exact head (`pr_train.rs:2465`) and patch-id coverage of the pinned head (`pr_train.rs:471,558`). The pin is the classified head, so a later push is refused by the forge's match-head and by the train exactly as a moved approved head is today.
+
+    Slow whenever:
+    - the trusted sha cannot be resolved; the config is absent, unreadable or does not parse; `[landing.lanes]` is missing, `mode` is not exactly `by-path`, `machinery` is missing, empty, not a string array, or holds a glob that does not compile. (`landing_policy::from_body` already falls back to defaults on a parse error, `landing_policy.rs:524-536`; the default here is `review-all`.)
+    - git fails, times out (`forge_lookup::deadline_output`), returns non-NUL-terminated or non-UTF-8 output, the head object is not present locally, or there is no merge base;
+    - the diff holds a symlink, a gitlink or a mode-only change;
+    - the PR's base is not the default branch, or the head is from another repository;
+    - **mixed PR**: one machinery hit makes the whole PR Slow;
+    - **rename**: `--no-renames` lists the old path as a delete and the new path as an add, so a move into or out of machinery hits on one side and is Slow.
+    - the head moved or the trusted config blob changed since the record: the key no longer matches, so it is recomputed. Add the lanes config digest to `landing_policy::policy_change_refusal` (`landing_policy.rs:604`) so a list change that lands while a ship waits forces a re-decision.
+
+    Review-watch (outside `gate/`): `admit_change` (`review_watch.rs:4892`) stops dispatching a blocking reviewer for a Fast head; readiness needs no edit because it decides through `gate/approval.rs`. The three display sites keep answering "no independent approval" and add the lane. Autoland: the operator's script must ask `aida pr lane <N> --json` instead of looking for a verdict comment; that edit is the operator's, outside the repo.
+
+    ### 4. Anti-gaming
+    - The list is read at trusted main, so a PR's own edit to `.aida/config.toml` does not apply to itself.
+    - **Built-in floor, not configurable**: `.aida/**`, `.github/**`, `.gitlab-ci.yml`, `.gitlab/**` are always machinery. A PR that edits the list or CI is therefore Slow even if the list on main was emptied of those globs, and loosening the list always takes an independently reviewed PR.
+    - Nothing author-controlled is an input: not labels, title, PR body, trailers or spec mode. Only the tree diff.
+    - Classification is of the exact head; force-pushes and added commits change the key.
+    - Residual risk, not closed here: a machinery crate that reaches satellite source by `#[path]`, `include!` or a new `path =` dependency makes a satellite file machinery in effect. Extraction slice S1's dependency-direction guard covers `aida_review` imports; `**/Cargo.toml` and `**/build.rs` should be in the project's machinery list. A satellite PR's tests still execute in CI, as any PR's do today.
+
+    ### 5. Slice plan (each from main after its predecessor lands; never stacked; each at most 300 changed lines including tests)
+    | # | Slice | Floor? | Est. |
+    |---|---|---|---|
+    | F1 | `gate/landing_lane.rs`: `[landing.lanes]` parse, built-in floor, pure `classify(paths, config)`; unit tests. No callers. This is L1's classifier, placed in `gate/` so it never has to move. | floor | ~280 |
+    | F2 | `decide()`: trusted read, raw diff reader, fail-closed arms; read-only `aida pr lane <N>` in its own command module (the rest of L1). | floor | ~290 |
+    | F3 | `EventBody::LaneDecision`, append and exact-key lookup. | floor | ~200 |
+    | F4 | `ShipApprovalPolicy.lane` set in `merge_approval_subject`; the three decision functions honour it. Behaviour-neutral: the repo's config still says `review-all`. | floor | ~280 |
+    | F5 | `pr_train_verified.rs:588`, `gate/mandate.rs:1755`, train refusal and landed-comment wording for a fast pin. | floor (touches `gate/mandate.rs`) | ~200 |
+    | F6 | Review-watch: no blocking reviewer for a Fast head; display sites show the lane; lanes digest in `policy_change_refusal`. | machinery, not `gate/` | ~200 |
+    | F7 | `.aida/config.toml`: `mode = "by-path"` plus the machinery list. One file, the switch-on. Needs the operator's explicit go. | machinery | ~40 |
+    All seven are Slow by their own rule. F1-F3 change no behaviour. F4 is the authority change and the one to review hardest. These are estimates, not measured diffs; if F4 exceeds 300 it splits per decision function.
+
+    ### 6. Tests
+    - Classifier table (F1): satellite-only is Fast; one machinery hit is Slow; empty diff is Slow; built-in floor hit with an empty `machinery` list is Slow; each malformed-config arm is Slow; `review-all` is Slow.
+    - Git fixtures (F2): rename into machinery, rename out of machinery, delete of a machinery file, symlink, gitlink, mode-only change, non-default base, no merge base, head object missing, timed-out git. All Slow.
+    - Trusted read (F2): the PR head empties the list and the worktree copy says `by-path`, main says `review-all`: Slow. Same model as `trusted_config.rs:239,276`.
+    - Ledger (F3): a record for another head, another trusted sha or another config blob is ignored and recomputed; a read-only report appends nothing.
+    - Gates (F4, F5): with Fast, each of the three decision functions pins the classified head; with Slow the existing BUG-1918 refusals are byte-identical (`gate/tests/bug_1918_approval_authority_tests.rs` unchanged). A fast PR with a hold, a hold label, a REQUEST CHANGES at head, a live review claim, a red or light-tier CI run, or a head that moved after classification still refuses.
+    - Train (F5): a fast member's coverage proof names the classified head, and a member whose diff gained a machinery path after classification is refused at the member gate.
+    - Wiring ratchet: a source test that `ShipApprovalPolicy.lane` is assigned Fast in exactly one place, in the style of `tests/story_1888_gate_paths_tests.rs`.
+
+    ### Decisions needed
+    1. Gate change through `ShipApprovalPolicy.lane` (recommended) versus a caller skip.
+    2. Supervised merge holds (`gate/ship.rs:552`) stay in force for a fast PR. I recommend yes: a hold is a human stop, not a review requirement. If the operator wants fast to lift them too, that is a separate ruling.
+    3. The built-in floor list in section 4.
+    4. L1 lands as F1 + F2 inside `gate/` (floor) rather than outside it.
+
+    ADVISOR SIGNOFF NEEDED
+  created_at: 2026-12-06T12:52:20.288615081Z
+  modified_at: 2026-12-06T12:52:20.288615081Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
