@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T08:19:52.213509185Z
+modified_at: 2026-12-06T08:51:04.284944156Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3bcd7e6e
@@ -242,6 +242,34 @@ comments:
     Stand-in that did land: the gate-level test `gate::review_publication::bug_2824_tests::bug_2824_stalled_publication_retry_leaves_the_store_write_lock_free` (stalled retry fetch, watchdog, in-process lock contender) plus the aida-core deadline tests in `git_ops::locked_remote`. Neither observes launcher process exit or the banner.
   created_at: 2026-12-06T08:19:52.213509185Z
   modified_at: 2026-12-06T08:19:52.213509185Z
+  session_id: 01a24a660fee
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24a8c-b1dd-76a2-b377-2fb56b0c9f78
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f3576c229c (round 4: c7374f5049 + f3576c229c; 4 files, +156/-18 on top of the main merge)
+
+    **Acceptance evidence**
+    - AC1 [evidence: behavioral-test] F1: `persist_checked` (aida-cli-lib/src/gate/review_publication.rs) now calls `git_ops::fetch_store_tip` BEFORE `with_store_write_lock`; under the lock it runs `git_ops::pull_rebase_fetched` onto the pinned tip (no network call) and re-validates the published blobs. The fetch is bounded by the 60s deadline even with no lock held. Tests: `gate::review_publication::bug_2824_tests::bug_2824_stalled_publication_retry_leaves_the_store_write_lock_free` (push loses a race, retry fetch stalls on the hub, an independent thread acquires the store write lock within 10s while the publication is still stalled, watchdog 45s per wait, publication then fails with 'store fetch failed'); `git_ops::locked_remote::tests::bug_2824_unlocked_pull_rebase_fetch_from_a_hung_remote_times_out` (deadline with no lock held).
+    - AC1 F4: satisfied at gate level per the advisor ruling; the launcher-level e2e is filed as a deferral comment on this spec.
+    - AC2: unchanged this round.
+
+    **Gates** (lane job runner, all rc=0): aida-core `store_lock pull_rebase bug_2824` 24 passed; aida-cli-lib `review_publication bug_2824` 46 passed; `cargo fmt --all -- --check` clean; `make check-ci-fast` 48 gates passed.
+
+    **Probe findings / fixes**
+    - First check-ci-fast run failed the store writer inventory ratchet. Fixed: the local half is named `pull_rebase_fetched` so the retry stays a classified sink, `pull_rebase` keeps its own sync-lock rows, and the inventory was regenerated (+6/-1 rows).
+    - Fail-open check: a fetch failure or timeout returns Err before the lock is taken; nothing is applied. A tip that goes stale between fetch and lock only causes another rejected push and retry (3 attempts, as before).
+    - Multiplicity: unchanged loop; each retry fetches a fresh pinned tip.
+
+    **Residual risks**
+    - The gate test stalls the hub with a release file, not an infinite hang; the 60s deadline is proven only by the aida-core test (the 1s test override is not reachable from aida-cli-lib).
+    - The contender is a thread in the test process, not a separate process.
+    - I did not run the new gate test against the old code to watch it fail; by reasoning it fails at the 10s contender bound.
+    - Review finding 3 (output discarded when a descendant holds a pipe past the deadline) is NOT addressed: deferred per the ruling (finding-hash:3bcd7e6e).
+    - If `persist` is ever called with the store lock already held by the caller, the fetch is still under that outer lock (bounded 60s).
+  created_at: 2026-12-06T08:51:04.284944156Z
+  modified_at: 2026-12-06T08:51:04.284944156Z
   session_id: 01a24a660fee
   harness_version: 2.1.337 (Claude Code)
 history:
