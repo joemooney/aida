@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-06T21:23:53.040114492Z
+modified_at: 2026-12-06T22:21:32.717723470Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -67,6 +67,13 @@ comments:
   created_at: 2026-12-06T21:23:53.040108843Z
   modified_at: 2026-12-06T21:23:53.040108843Z
   session_id: 01a24d0b7d7c
+- id: 01a24d72-b38e-7b12-8474-e0ad7e47aafe
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:20 MST): one CODEX round on #5290 from head 15a7b644927. Fix the findings by making the change SMALLER. (1) Remove the fixed reservation: generators keep main''s shared budget. A final check that times out is retried once, only if time is left before the actual host deadline, and the retry gets what is left. (2) Keep one snapshot, as main does; don''t hold two full copies of the tree. (3) The seat path, branch and merge parent appear in the final error for EVERY refusal with a known location, including the require_prepared one. (4) The spec comment is written only on a distributed store; on a legacy SQLite store the error text alone carries them. (5) Before claiming that a merge is retained, read MERGE_HEAD again; if it can''t be read or is gone, say that the commit may have succeeded. (6) Tests use an injected short budget or clock, finish well under 30 seconds, and look for a NEW comment after the timeout case. Stays (Refs BUG-2869). At most 150 changed lines in total against main. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T22:21:32.430332935Z
+  modified_at: 2026-12-06T22:21:32.430332935Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
