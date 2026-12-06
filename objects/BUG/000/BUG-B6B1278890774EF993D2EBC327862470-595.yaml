@@ -11,12 +11,12 @@ description: |-
   AC1: `aida agent new <vendor>` accepts aliases (agy -> antigravity; also gemini if it maps to the same launcher), shown in --help.
   AC2: ONE shared flag set for every vendor (--role, --rotate, --resume/--no-resume, --permission-mode, --description, --model …), defined once and flattened into each vendor. A flag a vendor can't honour gives a clear message naming the vendor and flag (e.g. 'antigravity has no permission modes; ignoring --permission-mode' or a refusal with a reason), never a clap 'unexpected argument'. Tests: the same argv parses for claude, codex and agy; an unsupported flag gives the named message.
   Off machinery (CLI parsing only), so FAST lane per Joe's 2026-12-05 ruling. The launch POSTURE refusal is a separate slow-lane spec.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T18:30:52.783100509Z
+modified_at: 2026-12-06T18:32:05.733798699Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ab357af
@@ -167,6 +167,13 @@ comments:
   modified_at: 2026-12-06T18:30:52.642897390Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ca0-a365-7030-8675-1560cddda720
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2. Reviewed PR 5217 at 40deda2f8e5410b64005ea6153f6ee8c999a470c as landed on protected main 4f650133a474c1fa96ab202a70bc3923d1d760fa (tree e4acb788dac8c1590122ef4378f7ae234ba9895b). Read the complete supplied diff and matched it against Git. The merge base is 4f34af082874f156e57f26630887466dfc04c819. The one intervening main commit changes only events.rs and neither finding depends on it.. No triage reason was given.'
+  created_at: 2026-12-06T18:32:05.733795966Z
+  modified_at: 2026-12-06T18:32:05.733795966Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
@@ -251,6 +258,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24ca0-a365-7030-8675-155f8a9ee689
+  author: joe
+  timestamp: 2026-12-06T18:32:05.733780535Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
@@ -261,18 +277,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2. Reviewed PR 5217 at 40deda2f8e5410b64005ea6153f6ee8c999a470c as landed on protected main 4f650133a474c1fa96ab202a70bc3923d1d760fa (tree e4acb788dac8c1590122ef4378f7ae234ba9895b). Read the complete supplied diff and matched it against Git. The merge base is 4f34af082874f156e57f26630887466dfc04c819. The one intervening main commit changes only events.rs and neither finding depends on it.
-
-    BUG-2838 AC1 PASS. AgentNewCommand registers agy as a visible alias of antigravity. The help golden exposes it and the parser regression checks both spellings. The existing launch registry explicitly rejects gemini, so the conditional gemini alias does not apply.
-    BUG-2838 AC2 PASS for shared parser and vendor diagnostics. All three vendors flatten AgentNewOptions, the same representative argv is tested for all three, and the CLI integration test exercises named warnings and refusals on stderr. The manual now qualifies --final with aida session handoff, addressing the previous manual drift finding. The ADR-76 containment coverage gap below blocks independently of acceptance.
-    BUG-2838 (bug protocol): met. The PR touches aida-cli-lib/src/tests/agent_launcher_tests.rs and aida-cli/tests/story_1486_launch_profile.rs, among other test files.
-
-    Request changes for missing regression coverage of the newly reachable Antigravity --sandbox refusal. The detached Codex duplicate-option help caveat is a deferred follow-up for behavior already present on pinned main. Exact-head FAST gates, compile and aggregate Build passed in run 47606874695. The merge-hold-gate status was pending at review time. No local builds or tests were run.
-  recovery_hint: address the review findings, move BUG-2838 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T05:10:28.057027651Z
