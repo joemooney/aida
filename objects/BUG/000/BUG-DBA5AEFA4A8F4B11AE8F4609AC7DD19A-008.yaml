@@ -20,8 +20,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-06T23:34:57.028195981Z
+modified_at: 2026-12-06T23:57:36.967552367Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:2f4e9fb5
+- deferred-comment:finding-hash:5b0bbcb7
+- deferred-comment:finding-hash:62737b22
+- deferred-comment:finding-hash:64d36328
+- deferred-comment:finding-hash:ba7cdaf6
 relationships:
 - rel_type:
     custom: implemented-by
@@ -76,6 +82,71 @@ comments:
   created_at: 2026-12-06T23:34:57.028191430Z
   modified_at: 2026-12-06T23:34:57.028191430Z
   session_id: 01a24d81a417
+- id: 01a24dc8-c376-78b0-96fc-21360b9b20bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:64d36328
+
+    from-review:BUG-2870
+    Reviewed sha: b5b1021720b48d78d708023b95dff8f108a0ad83
+
+    aida-core/src/git_ops.rs:5919–5921 — Forcing gc.autoDetach=false bypasses Git's existing recent-gc.log refusal. Given an eligible repository with a fresh nonempty gc.log from a failed detached run and no AIDA attempt record, pinned main 41a677af62d3 honors Git's skip, while this PR immediately retries and a successful foreground run removes that log. Preserve Git's existing failure cooldown and diagnostic when selecting the observable execution path. https://github.com/git/git/blob/v2.43.0/builtin/gc.c
+  created_at: 2026-12-06T23:55:32.598261035Z
+  modified_at: 2026-12-06T23:55:32.598261035Z
+  session_id: 01a24dc442ef
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dc9-41f1-7901-8910-db622accc4a5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba7cdaf6
+
+    from-review:BUG-2870
+    Reviewed sha: b5b1021720b48d78d708023b95dff8f108a0ad83
+
+    aida-core/src/git_ops.rs:5919–5924 and aida-cli-lib/src/db_cmd.rs:848 — On a repo that crosses the packing threshold with gc.autoDetach=true, pinned main 41a677af62d3 can return after Git's pre-detach work. The PR requires the initiating sync to wait through low-priority repack, prune and subsequent Git cleanup as well, with no wall-clock deadline. This delays synchronous callers such as queue work's pre-pickup sync at aida-cli-lib/src/queue_cmd/work.rs:5706 even though the pull result is available. Preserve the ability to continue once the pull is published while a separate maintenance owner observes the real GC result.
+  created_at: 2026-12-06T23:56:04.977618457Z
+  modified_at: 2026-12-06T23:56:04.977618457Z
+  session_id: 01a24dc442ef
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dc9-bc4a-7471-9917-ad02bc464008
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:62737b22
+
+    from-review:BUG-2870
+    Reviewed sha: b5b1021720b48d78d708023b95dff8f108a0ad83
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.acc045c1 — The supplied untraced list identifies the retention criterion. Source inspection confirms the argv adds no object-prune or reflog-expiry settings, but the added fake GC test at aida-cli/tests/task_1717_store_writer_lock.rs:2972 never checks retention. Add a fixture that runs real automatic GC above its threshold and checks that Git-default-retained objects and reflog entries survive. This is a test gap in the changed automatic path.
+  created_at: 2026-12-06T23:56:36.298497056Z
+  modified_at: 2026-12-06T23:56:36.298497056Z
+  session_id: 01a24dc442ef
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dca-349e-7e53-aff8-4d706828e6b7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f4e9fb5
+
+    from-review:BUG-2870
+    Reviewed sha: b5b1021720b48d78d708023b95dff8f108a0ad83
+
+    aida-core/src/git_ops.rs:5814–5819 — The size and regular-file checks apply to path metadata, then std::fs::read opens the path again. A concurrent replacement in a locally mutable Git directory can make the second open read an oversized file or block on a FIFO, stalling Doctor or holding the host repack lock. Pinned main 41a677af62d3 has no attempt-file read. Open once without following symlinks or blocking on a special file, validate the opened file, and cap the bytes read.
+  created_at: 2026-12-06T23:57:07.102969955Z
+  modified_at: 2026-12-06T23:57:07.102969955Z
+  session_id: 01a24dc442ef
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dca-a947-71c0-9fbe-e9930a30544b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b0bbcb7
+
+    from-review:BUG-2870
+    Reviewed sha: b5b1021720b48d78d708023b95dff8f108a0ad83
+
+    aida-core/src/git_ops.rs:5792–5794 and aida-cli-lib/src/loose_objects.rs:51–61 — Doctor labels any zero exit as successful GC. Git returns zero for a below-threshold no-op and for an automatic run skipped because another Git process owns gc.pid. Report the observed command outcome without claiming that cleanup completed, or represent the skip separately when reliable evidence is available. https://github.com/git/git/blob/v2.43.0/builtin/gc.c
+  created_at: 2026-12-06T23:57:36.967533657Z
+  modified_at: 2026-12-06T23:57:36.967533657Z
+  session_id: 01a24dc442ef
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-73c4-78f2-a56a-509b071e7bd9
   author: joe
