@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T13:03:28.584903002Z
+modified_at: 2026-12-06T13:21:10.804807255Z
 req_type: Task
 comments:
 - id: 01a24b73-cfe5-7292-8a17-3473208612ed
@@ -29,6 +29,16 @@ comments:
     Residual evidence limits are live GitLab creation and authenticated uploads. The registry uses separate uploads for each file, so an upload failure after earlier successful writes can leave a partial package while the dependent release job is blocked.
   created_at: 2026-12-06T13:03:28.584903002Z
   modified_at: 2026-12-06T13:03:28.584903002Z
+  session_id: 01a24b68edc5
+  harness_version: codex-cli 0.167.0
+- id: 01a24b83-fcdb-7211-8e2b-64c3b4e397dc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review follow-up
+    Reviewed HEAD: 84288859b638c2a1432beb7701acb40807e0f5e9
+    The host ratchet found that the shell-based release mirror test lacked a platform annotation. The native fix scopes that test to Linux at aida-ci-guards/gitlab_release_mirror_tests.rs:1. The targeted test executed and passed, and the portability ratchet and full fast gate passed with the fixture tracked. Release behavior and acceptance evidence from the earlier review still apply.
+  created_at: 2026-12-06T13:21:10.804807255Z
+  modified_at: 2026-12-06T13:21:10.804807255Z
   session_id: 01a24b68edc5
   harness_version: codex-cli 0.167.0
 history:
