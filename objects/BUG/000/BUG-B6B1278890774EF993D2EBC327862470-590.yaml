@@ -8,12 +8,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052559Z
-modified_at: 2026-12-06T00:41:50.500810469Z
+modified_at: 2026-12-06T01:00:00.212343490Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
 - deferred-comment:finding-hash:17cdf277
+- deferred-comment:finding-hash:2e99b43a
 - deferred-comment:finding-hash:6b53cccb
+- deferred-comment:finding-hash:8ccde2e1
 - deferred-comment:finding-hash:8ce8d51d
 - memory-to-substrate
 relationships:
@@ -183,6 +185,30 @@ comments:
   modified_at: 2026-12-06T00:41:50.500810469Z
   session_id: 01a248a490dc
   harness_version: 2.1.337 (Claude Code)
+- id: 01a248dc-ed15-7ba1-a2be-b91f304fc564
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2e99b43a
+
+    from-review:BUG-2833
+    Reviewed sha: d23374eef682d3845cc4f78ec7254508670ebb2b
+
+    The new report refreshes the displayed observation time without rechecking cached reasons. For example, an unchanged PR head can go green after an initial CI refusal. An idle poll inside REJUDGE reuses that cached refusal in advisor_loop_train.rs:232-245, then admission_owner.rs:1262 labels it with the current time. Pinned main reused the eligibility decision but never presented it as newly observed status. Carry the original judgment timestamp per row or explicitly label cached evidence.
+  created_at: 2026-12-06T00:59:27.893236136Z
+  modified_at: 2026-12-06T00:59:27.893236136Z
+  session_id: 01a248d6c15d
+- id: 01a248dd-6b54-74a1-b496-efaca6a4a2f3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8ccde2e1
+
+    from-review:BUG-2833
+    Reviewed sha: d23374eef682d3845cc4f78ec7254508670ebb2b
+
+    The prior head-attribution fix misses metadata refusals. If discovery observes H1 and the PR moves to H2 and changes base before metadata is read, member_metadata_refusal returns before JUDGED_HEAD is set (pr_train.rs:2366-2371). The pre-scan then caches the H2 refusal under H1 and can publish it, because advisor_loop_train.rs:182-186 only rejects a mismatch when judged_head is Some. Pinned main did not publish a head-qualified reason. Capture the observed head before metadata-based refusals or leave the row explicitly unbound.
+  created_at: 2026-12-06T01:00:00.212339334Z
+  modified_at: 2026-12-06T01:00:00.212339334Z
+  session_id: 01a248d6c15d
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
