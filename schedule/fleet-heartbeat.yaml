@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-06T15:17:38.368444912Z
+last_run: 2026-12-06T16:29:58.066667938Z
 last_by:
   seat: advisor
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: 'Advisor 08:18: recurring; p97 landed; reviews chained; sketches signed.'
-due_since: 2026-12-06T16:21:13.984283517Z
-due_reason: every 1h
+note: 'Advisor 09:23: recurring; store drained; reviews relaunching; 3 gc slices approved.'
