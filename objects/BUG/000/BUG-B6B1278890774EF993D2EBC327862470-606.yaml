@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T21:21:18.755164418Z
+modified_at: 2026-12-06T22:01:33.456366661Z
 req_type: Bug
 tags:
 - allocation
@@ -547,6 +547,28 @@ comments:
   modified_at: 2026-12-06T21:16:54.304605920Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d60-6865-7223-b4e1-95c42e0eb305
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 58bf8851135d459a84814d942a2fc923040cfd93. Reviewed the merge-base diff from origin/main (ccd40f136b6e8f74f034f6866ad857a96a625d19) and the native lane worktree diff. The round changes 200 lines and has no untracked additions. Worktree diff SHA-256: c2dd5821def2687e306c49ab0183815aaeb18bd277e3314a2ec4137f883af492.
+
+    AC1: [evidence: behavioral-test] For this S1 round, bug_2849_store_mirror proves host and read-only Git allocations share the reservation floor, reject a tracked mirror with an alternate index, and reject a staged deletion still present at HEAD. native_work_commits_admitted_bytes_and_never_spends_on_refusal proves a prepared write issues N+2 when the Git counter is N and the same-node mirror reservation is N+1. It completes admission and apply against the raw counter and leaves prepared mirror publication deferred.
+
+    AC1: [evidence: behavioral-test] bug_2140_id_allocation_deferral_and_doctor_check_and_host_commit exercises the launch hook with an existing binding after removing the mirror rule. It rejects a foreign store pointer, primes the verified store, and reserves using read-only permissions on the common Git directory and primary runtime directory. bug_2180_clean_or_non_git_store_is_a_no_op proves bulk staging and the child commit still exclude the runtime mirror once the convenience rule is gone.
+
+    Probes covered the shared runtime prefix across active, archived, and temporary files, pathspec and Git routing overrides, unborn and committed HEADs, staged deletions, and child commits with and without canonical changes. The launch hook uses the compatibility grant path and verifies the linked attachment. The existing store writer lock serializes the convenience exclude update. Canonical staging and commit checks enforce the reserved prefix even if that rule is removed.
+
+    AC2 and AC3, prepared mirror publication, and verdict findings 6 and 7 remain deferred under the advisor ruling.
+
+    Evidence locations: aida-core/src/work_binding.rs:416, aida-core/src/db/work_intake.rs:792, aida-cli-lib/src/tests/bug_1929_contained_store_tests.rs:1638, and aida-cli-lib/src/child_store_commit.rs:705. The launch and tracked-path checks are at aida-cli-lib/src/session/containment.rs:1963, aida-core/src/db/store_lock.rs:497, and aida-core/src/git_ops.rs:1288 and :1624.
+
+    Validation passed: 33 targeted aida-core tests (j20261206T213240130-2-0), 87 targeted aida-cli-lib tests including the mandate and command registry guards (j20261206T214713188-2-0), all 53 aida-ci-guards tests (j20261206T213411504-2-0), and make check-ci-fast including formatting (j20261206T213911547-2-0). git diff --check passed.
+  created_at: 2026-12-06T22:01:33.456366661Z
+  modified_at: 2026-12-06T22:01:33.456366661Z
+  session_id: 01a24d3b5450
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
