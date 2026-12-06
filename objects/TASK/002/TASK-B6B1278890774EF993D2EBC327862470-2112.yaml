@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T12:36:23.060461113Z
+modified_at: 2026-12-06T12:49:35.941735682Z
 req_type: Task
 tags:
 - crate-extraction
@@ -46,6 +46,35 @@ comments:
     - None
   created_at: 2026-12-06T12:36:23.060461113Z
   modified_at: 2026-12-06T12:36:23.060461113Z
+  session_id: 01a24b58d029
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b67-12c5-7e63-b25c-b2c44ef58f70
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c1772491f7 (git diff origin/main...HEAD: 8 files, +150/-0, no path under aida-cli-lib/src/gate/).
+
+    Acceptance evidence
+    - AC1: [evidence: configuration-validation] aida-review/Cargo.toml and src/lib.rs; lane-runner cargo build --profile agent -p aida-review exit 0 and cargo test -p aida-review --locked exit 0 (0 Rust tests in the skeleton, so compile evidence only). lib.rs is pub-use lines only; every sketch §2 name was already public, none skipped.
+    - AC2: [evidence: behavioral-test] scripts/check-review-crate-direction.py, run by the fast-tier CI step 'Review crate dependency direction'; make check-ci-fast exit 0 (504 ok, 0 FAIL) with that gate listed ok.
+    - AC3: [evidence: behavioral-test] tests/test_review_crate_direction.py, 4 tests OK: gate import, core import, core dependency, direct/renamed/target/transitive cli-lib edge, renamed dependency, missing inventory, real tree passes. Manual probe: appending a line naming aida_review to the real gate/mod.rs gives exit 1 (reverted).
+    - AC4: [evidence: manual-inspection] 150 insertions including the 8-line Cargo.lock entry.
+
+    Probe findings
+    - Cross-reference: scan token is aida_review (underscore), manifests use aida-review (hyphen); both forms handled where each applies. aida_review_x and the hyphenated name in prose do not match (tested).
+    - Format: dependency kinds normal/dev/build, [target.*] tables, package= renames and workspace-inherited renames are covered (tested). Glob workspace members would raise FileNotFoundError, which fails closed.
+    - Multiplicity: empty source inventory and a missing aida-core/aida-review member raise; transitive closure handles N hops and cycles.
+    - Authority: no gate, sandbox or seat code touched; no existing test changed.
+
+    Fixes during self-review: added the rename refusals; trimmed from 194 to 150 lines.
+
+    Residual risks
+    - A gate/ file could reach review code through a future crate-level re-export in aida-cli-lib without naming aida_review; not reachable until S2 adds such re-exports.
+    - Whole-text scan also refuses a comment mention in aida-core or gate/ (deliberate, fail closed).
+    - cargo fmt --all --check was not run (lane runner refuses cargo fmt); rustfmt --check on the one Rust file is clean.
+    - check-trace-headers SCAN_GLOBS and check-store-writers RUST_ROOTS do not yet list aida-review/src.
+  created_at: 2026-12-06T12:49:35.941735682Z
+  modified_at: 2026-12-06T12:49:35.941735682Z
   session_id: 01a24b58d029
   harness_version: 2.1.337 (Claude Code)
 history:
