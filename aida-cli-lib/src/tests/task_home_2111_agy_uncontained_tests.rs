@@ -20,7 +20,7 @@ fn project() -> tempfile::TempDir {
     let common = aida_core::allocation_authority::common_dir(&store).unwrap();
     let config = common.join(aida_core::allocation_authority::CONFIG_FILE);
     std::fs::set_permissions(config, std::fs::Permissions::from_mode(0o600)).unwrap();
-    for dir in ["home/.aida", ".aida", "bin"] {
+    for dir in [".aida", "bin"] {
         std::fs::create_dir_all(root.join(dir)).unwrap();
     }
     for (file, body) in [
@@ -52,7 +52,6 @@ fn guard(root: &std::path::Path) -> crate::test_env::AmbientGuard {
         "PATH",
         format!("{}:/usr/bin:/bin", root.join("bin").display()),
     );
-    g.set_key("AIDA_HOME", root.join("home"));
     g.set_key("AGY_RECORD", root.join("agy-record"));
     g
 }
@@ -73,7 +72,7 @@ fn launch(root: &std::path::Path, uncontained: bool) -> Result<()> {
         AgentPromptOptions::new(Some("work".into()), false),
         AgentResumeOptions::new(false, None, false, false),
         AgentDefaultFlagOptions::new(true, Vec::new(), None),
-        Some("agy-uncontained".into()),
+        Some("optout-2111".into()),
         None,
     )
 }

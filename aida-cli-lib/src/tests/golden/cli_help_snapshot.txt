@@ -19019,8 +19019,10 @@ Options:
           This is opt-in by design. Interactive launches keep Antigravity's normal approval/sandbox
           behavior unless the operator explicitly asks for autonomous-drain posture.
 
-      --no-context
-          Do not write/inject the AIDA launch-context snapshot
+      --uncontained
+          Run this one launch without containment (Antigravity has no sandbox AIDA can apply),
+          overriding `[agents] contained`. Needs a terminal; refused inside a contained session;
+          never saved or inherited
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -19032,12 +19034,15 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-title
-          Do not set the terminal/tab title for this launch
+      --no-context
+          Do not write/inject the AIDA launch-context snapshot
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --no-title
+          Do not set the terminal/tab title for this launch
 
       --show-context
           Print the generated launch-context snapshot before spawning
@@ -52512,6 +52517,11 @@ Working on aida itself
         "name": "spec",
         "takes_value": true,
         "help": "SPEC-ID to work. Creates a scoped worktree + lease before launch"
+      },
+      {
+        "name": "uncontained",
+        "takes_value": false,
+        "help": "Run this one launch without containment (Antigravity has no sandbox AIDA can apply), overriding `[agents] contained`. Needs a terminal; refused inside a contained session; never saved or inherited"
       },
       {
         "name": "verbose",
