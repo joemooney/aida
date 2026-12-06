@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4002",
+  "publishes": [
+    {
+      "at": "2026-12-06T23:14:53.543555740Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T07:10:38.169682711Z",
+      "spec": "TASK-4002",
+      "seat": "implementer",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "40 changes are open and the limit is 10; TASK-4002 is started anyway (--over-wip)",
+        "actor": "claude-implementer-1087"
+      }
+    },
+    {
+      "ts": "2026-12-06T20:36:55.627486222Z",
+      "spec": "TASK-4002",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5166,
+        "verdict": "APPROVED",
+        "reviewed_sha": "628b2cf890957f5ff43a0fb1a23cc5b313f86ff9"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:14:20.977011133Z",
+      "spec": "TASK-4002",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5289,
+        "verdict": "APPROVED",
+        "reviewed_sha": "32c1901ed9ffacb85a3a4b3ec8571fce4f6ba123"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:14:44.608800060Z",
+      "spec": "TASK-4002",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "5b0ae3a3c64e4a66480b46eca156be0e12e039ea",
+        "pr": 5289,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
