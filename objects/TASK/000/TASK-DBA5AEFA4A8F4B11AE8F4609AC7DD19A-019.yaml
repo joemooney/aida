@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-06T23:15:18.002481875Z
+modified_at: 2026-12-06T23:44:12.544253776Z
 req_type: Task
 tags:
 - machinery
@@ -36,6 +36,26 @@ comments:
   modified_at: 2026-12-06T22:31:54.256799354Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24dbe-636e-7651-969e-bb993aea5f8d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: eded6402dcaed54830e8d0c9b4770a965653644a. The merge-base diff is empty in this native seat. Reviewed the uncommitted diff against HEAD and checked for untracked additions. The candidate is 149 changed lines across four files. Binary diff SHA-256: e43b4f729d2b78e072117901c55a2aea2550b2ff2ae87e0ee1db849a2fb458fc.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/coordination.rs:1023 and :3145. The primary wording names the host, hides the checkout even when the claim file is nested inside it, and drops the stale-lease prune suggestion.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/coordination.rs:3195. A legacy TOML claim gets the unknown-kind wording and no holder path across implementer, reviewer and process-lock refusals. The foreign claim matrix uses only the recorded kind, including when local filesystem evidence would disagree.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/coordination.rs:3163 and :3195. Linked worktrees and private clones retain the seat path. The implementer refusal retains lease, invocation and creator details.
+    - AC4: [evidence: documentation-inspection] aida-core/templates/.aida/discipline/seat-recovery-playbooks.md:6 directs the operator to verify the seat and use `aida worktree dismiss`. It forbids deleting a path from a refusal. The checked-in mirror matches byte for byte. The native checkout synced the mirror and then hit EROFS writing the portable pack. Both make template targets succeeded in a writable fixture using the built portable-pack example, and `make check-templates` also succeeded in the lane.
+    - AC5: [evidence: behavioral-test] The three coordination tests above cover the refusal renderers. The existing shift and re-drive tests exercise the guard that supplies shift JSON output.
+
+    Adversarial pass: All changed renderers use the same recorded-kind match. A missing kind never falls back to checking the reporting host's filesystem. The TOML round trip covers absent and explicit boolean fields, the fixtures exercise paths containing spaces and a claim under the primary, and the checkout cases use a single shared formatter on each output path. The first run exposed a regression in bug2773_unbound_claim_is_retained_unless_every_release_condition_holds. The fix preserves safe blocker explanations for every checkout kind and emits nested filesystem and Git diagnostics only for seats. JSON guard output and quoted refusal text downstream use the same sanitized strings. Existing process-lock claims carry no checkout kind and therefore render as unknown. Claim acquisition, force checks, death evidence and heal eligibility are intact, and the refusal tests remain enabled. The patch uses existing claim evidence for display, which carries no cleanup authority. Independent strict review remains due after publication.
+
+    Validation: 148 targeted coordination, shift and re-drive tests passed. The standalone gate-path and command-registry run passed 75 tests, and aida-ci-guards passed 55. Cargo formatting and diff whitespace checks returned 0. No CLI commands or flags changed.
+  created_at: 2026-12-06T23:44:12.544253776Z
+  modified_at: 2026-12-06T23:44:12.544253776Z
+  session_id: 01a24da35297
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
   author: dirtlab
