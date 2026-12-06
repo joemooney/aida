@@ -18,10 +18,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T12:30:05.309146989Z
+modified_at: 2026-12-06T17:58:44.586392131Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
+- deferred-comment:finding-hash:854e40dd
 relationships:
 - rel_type:
     custom: implemented-by
@@ -195,6 +196,19 @@ comments:
   created_at: 2026-12-06T12:30:05.309141386Z
   modified_at: 2026-12-06T12:30:05.309141386Z
   session_id: 01a24b3b2a5a
+- id: 01a24c82-1a6a-7491-8162-00004350e015
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:854e40dd
+
+    from-review:BUG-2827
+    Reviewed sha: 011a6abf01fdef2be6f71c5e0df5e35c58456c2d
+
+    Deferred follow-up. Newly admitted UUID targets remain raw in downstream publication. At aida-cli-lib/src/ship_from_seat.rs:2341-2349, a UUID target with a divergent remote branch is formatted as `(Refs UUID)`; the standard UUID is outside the trailer grammar, so reconciliation preflight refuses. For an ordinary push of a generic rework subject, lines 3013-3028 use the raw UUID to find a title requirement by spec_id or agreed_id and can fail after the push. Pinned main rejected UUID targets before either path, and previous reviewed head 7052c00746b627b7d2e24034752d753c5be40264 also propagated the raw UUID after matching it. If UUIDs remain accepted, normalize the resolved target to its persisted publication ID before generating reconciliation subjects or deriving PR titles.
+  created_at: 2026-12-06T17:58:44.586388005Z
+  modified_at: 2026-12-06T17:58:44.586388005Z
+  session_id: 01a24c7d59f9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
