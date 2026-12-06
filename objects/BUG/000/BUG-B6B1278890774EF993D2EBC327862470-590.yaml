@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T21:39:14.950045470Z
+modified_at: 2026-12-06T21:56:51.892183549Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -816,6 +816,24 @@ comments:
   modified_at: 2026-12-06T21:32:45.759359835Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d5c-1cc2-77a3-81a1-d9b484b245bf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 022dfee5c93b, plus the 280-line native worktree diff (patch SHA-256 5c8517045272f2f6d66dd02821bae7a5f75f90ec7bd9df484af5807ee9994404). Reviewed the merge-base diff and the worktree additions for PR #5286.
+
+    - AC1, slice-1 admission evidence [evidence: behavioral-test] The waiter/epoch contention fixture changes the evidence on an observed serializer conflict. It checks typed refusal with no receipt or extra epoch write. The ordinary auto-train test also refuses a damaged waiter file. Live worker boarding integration remains outside this slice.
+    - F1–F2 [evidence: behavioral-test] A live waiter remains first in an old compact JSON queue over 1 MiB and can subsequently acquire. Malformed and oversized queues retain their bytes on refusal. Ordinary admission preserves malformed epoch bytes and writes a random generation, while planned admission requires a new plan. A symlink read error in the epoch path refuses without replacement.
+    - F4–F6 [evidence: behavioral-test] The held-lock tests assert upper bounds with watchdogs. Coordination-lock symlink and FIFO fixtures check refusal before a claim is written.
+    - AC2 skip reporting is outside this slice. F7's release-timeout reclamation remains deferred on TASK-4329.
+
+    The format and file-shape pass checked canonical epoch parsing, bounded legacy queue reads, and missing-file handling. The authority and multiplicity pass checked FIFO order, serialized updates, and read failures at the manual, ordinary auto-train, planned, and release paths. Waiter files above 8 MiB require the explicit byte-preserving recovery command. Epoch recovery is bounded to readable regular files of at most 4 KiB.
+
+    Formatting and the writer inventory passed on this patch. The initial FAST run passed 48 gates. The final targeted tests and gate reruns are in the lane runner. This is implementer evidence for a Refs-only slice. The advisor's independent review follows publication.
+  created_at: 2026-12-06T21:56:51.892183549Z
+  modified_at: 2026-12-06T21:56:51.892183549Z
+  session_id: 01a24d4b993c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
