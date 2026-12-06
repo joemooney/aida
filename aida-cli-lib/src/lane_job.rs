@@ -957,6 +957,17 @@ fn record_test(lane: &LaneJobs, id: &str, rc: i32, tree: Option<&str>) {
 }
 
 pub(crate) fn test_result(main: &Path, lease: &str, tip: Option<&str>) -> (bool, String) {
+    test_result_in(main, main, lease, tip)
+}
+
+/// [`test_result`] resolving `tip`'s tree in `repo`, which holds the tip when
+/// a dry run staged it into a scratch repository. trace:TASK-HOME-2099 | ai:claude
+pub(crate) fn test_result_in(
+    main: &Path,
+    repo: &Path,
+    lease: &str,
+    tip: Option<&str>,
+) -> (bool, String) {
     let evidence =
         std::fs::read_to_string(results_dir(main, lease).join(LAST_TEST)).unwrap_or_default();
     let fields: Vec<_> = evidence.split_whitespace().collect();
@@ -971,7 +982,7 @@ pub(crate) fn test_result(main: &Path, lease: &str, tip: Option<&str>) -> (bool,
     }
     let published = tip.filter(|oid| is_oid(oid)).and_then(|oid| {
         crate::ship_from_seat::git_text(
-            main,
+            repo,
             &["rev-parse", "--verify", &format!("{oid}^{{tree}}")],
         )
         .ok()

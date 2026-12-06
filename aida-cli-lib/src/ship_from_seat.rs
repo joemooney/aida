@@ -2259,8 +2259,14 @@ pub(crate) fn run_from_with_reconciliation(
             merges.is_empty(),
             "patch series must contain only non-merge commits"
         );
-        let (untested, note) =
-            crate::lane_job::test_result(&main, &seat_lease(&seat)?.id, Some(&staged.tip));
+        // The tip lives in the staged repo (a scratch repo in a dry run).
+        // trace:TASK-HOME-2099 | ai:claude
+        let (untested, note) = crate::lane_job::test_result_in(
+            &main,
+            &staged.repo,
+            &seat_lease(&seat)?.id,
+            Some(&staged.tip),
+        );
         anyhow::ensure!(
             !untested,
             "patch series has no successful lane test for its final tree ({note})"
@@ -2358,6 +2364,10 @@ pub(crate) fn run_from_with_reconciliation(
         false,
         require_publication_branch(&main, &seat.root, &branch),
     )?;
+    // A series pushes the exact OID whose tree matched the test receipt, so
+    // a ref moved after the check cannot publish an untested tree. The
+    // single-commit path keeps its existing quarantine-ref push unchanged.
+    // trace:TASK-HOME-2099 | ai:claude
     let source = if patch_series { tip } else { quarantine };
     eprintln!("  pushing {tip} to origin/{branch}");
     aida_core::git_ops::clear_sandbox_config_lock(&main);

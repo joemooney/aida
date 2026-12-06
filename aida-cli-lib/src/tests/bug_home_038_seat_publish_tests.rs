@@ -754,9 +754,13 @@ pub(crate) fn seat_with_pending(fx: &Fixture, name: &str, id: &str, branch: &str
 }
 
 // trace:TASK-HOME-2099 | ai:codex
+#[cfg(target_os = "linux")]
 #[test]
 fn task_home_2099_publishes_ordered_series_with_tested_tree() {
-    assert!(bwrap_live_or_skip());
+    // trace:TASK-HOME-2099 | ai:claude — skip, not fail, without live bwrap.
+    if !bwrap_live_or_skip() {
+        return;
+    }
     let fx = fixture();
     let id = "c0ffee209901";
     let clone = super::s4_host_git_tests::leased_clone_on(&fx, "series", id, "feat");
@@ -804,6 +808,27 @@ fn task_home_2099_publishes_ordered_series_with_tested_tree() {
         "chore(seat): apply z-first\nfix: second (BUG-1)"
     );
     assert_eq!(git_ok(&fx.origin, &["rev-parse", "feat^{tree}"]), tested);
+}
+
+// A dry run stages the series tip in a scratch repo the main checkout lacks;
+// its tree must resolve there. trace:TASK-HOME-2099 | ai:claude
+#[test]
+fn task_home_2099_series_receipt_resolves_tip_in_staged_repo() {
+    let main = tempfile::tempdir().unwrap();
+    let scratch = tempfile::tempdir().unwrap();
+    let repo = scratch.path();
+    git_ok(repo, &["init", "-q"]);
+    std::fs::write(repo.join("f.txt"), "tested\n").unwrap();
+    git_ok(repo, &["add", "f.txt"]);
+    let tree = git_ok(repo, &["write-tree"]);
+    let tip = git_ok(repo, &["commit-tree", &tree, "-m", "tip"]);
+    let id = "c0ffee209902";
+    let results = crate::lane_job::results_dir(main.path(), id);
+    std::fs::create_dir_all(&results).unwrap();
+    std::fs::write(results.join("last-test"), format!("job 0 frozen:{tree}\n")).unwrap();
+    let staged = crate::lane_job::test_result_in(main.path(), repo, id, Some(&tip));
+    assert!(!staged.0, "{}", staged.1);
+    assert!(crate::lane_job::test_result(main.path(), id, Some(&tip)).0);
 }
 
 // trace:TASK-2902 | ai:codex
