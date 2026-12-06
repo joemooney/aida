@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T22:16:30.484011056Z
+modified_at: 2026-12-06T22:38:29.430374644Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0430ba91
@@ -262,6 +262,40 @@ comments:
   modified_at: 2026-12-06T21:46:24.666477886Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d82-3884-7041-8c95-f072a19cc127
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: af886bf7d24fb8f3fa515bfd4aa72cace34068bb, plus the pending native-seat edit. The host merge includes origin/main at ccd40f136b6e8f74f034f6866ad857a96a625d19. Inspected origin/main...HEAD, the working-tree diff against HEAD and the untracked inventory.
+
+    - AC1: [evidence: behavioral-test] The typed parser and floor are at aida-cli-lib/src/gate/landing_lane.rs:81 and :17. The floor test at :228 checks the configured-empty case and a protected name containing braces and a backslash. The module documentation assigns indirect source paths to F2.
+    - AC2: [evidence: behavioral-test] The pure classifier at aida-cli-lib/src/gate/landing_lane.rs:142 has tests for satellite-only, mixed machinery changes, empty changes, the floor, review-all and malformed config. At :203, docs/{locale}.md and the backslash fixture independently classify Fast. At :213, a matching configured path with both characters classifies Slow for machinery.
+    - AC3: [evidence: behavioral-test] The classifier suite checks each decision arm. The registration at aida-cli-lib/src/gate/mod.rs:33 and the kernel inventory at aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3509 are the only references outside the module. The classifier performs no Git or file reads.
+    - AC4: [evidence: manual-inspection] The prospective merge-base diff contains 297 added lines across three files. This round changes 34 lines in one file. The story trace is at aida-cli-lib/src/gate/landing_lane.rs:13. Both whitespace checks passed and the untracked inventory is empty.
+
+    Adversarial probes
+
+    1. Consistency. Both inputs share repository component and NUL checks. Only configuration goes through brace/backslash rejection and glob compilation. Matching is case-sensitive and separator-aware.
+    2. Formats. The TOML literal-string fixture preserves a backslash to exercise the invalid-glob outcome. Literal Git paths reach matching without reinterpretation as patterns.
+    3. Multiplicity. Zero changed paths are Slow. Each single satellite fixture is Fast. One floor or configured machinery hit among multiple paths is Slow. Empty and malformed machinery config refuse.
+    4. Adversarial inputs. Empty, absolute, repeated separators, dot components, traversal and embedded NUL are covered at aida-cli-lib/src/gate/landing_lane.rs:280. Braces and a backslash inside the protected .github directory still produce the built-in floor reason.
+    5. Gate paths. The module is a pure decision kernel with no production caller, authority grant or bypass. The exact marker and exclusive kernel registration remain in place. The floor, invalid-config and non-normal-path tests prove Slow outcomes. Gate path guard coverage includes every_floor_source_file_carries_the_marker, every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator, and gate_kernels_reach_outside_only_through_listed_leaves. Existing refusal assertions were retained.
+
+    No actionable defect after the literal-path fix. Literal-directory semantics remain deferred to activation per the advisor. The existing PR has a descriptive title and a completing TASK-4303 trailer. The host publisher preserves such a title when publication retains the completing trailer. Independent review and hosted CI apply to the host-published head.
+
+    Validation on the pending working tree
+
+    - `cargo test --profile agent -p aida-cli-lib --lib -- landing_lane::tests` exited 0 with 8 passed, 0 failed (lane job j20261206T221725115-2-0).
+    - `cargo test --profile agent -p aida-ci-guards --lib` exited 0 with 53 passed, 0 failed (lane job j20261206T221736272-2-0).
+    - `cargo fmt --all -- --check` exited 0.
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` exited 0 with 75 passed, 0 failed (52 gate-path and 23 command-registry tests, lane job j20261206T221742362-2-0).
+    - `make check-ci-fast` exited 0 with 48 FAST gates passed (lane job j20261206T221749046-2-0).
+
+    Ready for the host launcher to publish the Round 3 fix to PR #5260 and flag the new head for independent review.
+  created_at: 2026-12-06T22:38:29.430374644Z
+  modified_at: 2026-12-06T22:38:29.430374644Z
+  session_id: 01a24d6dc3cc
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24b77-3446-79d2-bf29-b7bbaded1556
   author: joe

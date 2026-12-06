@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-06T22:38:03.378433425Z
+modified_at: 2026-12-06T22:38:27.057300383Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -198,6 +198,99 @@ comments:
   modified_at: 2026-12-06T22:18:24.355031580Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d82-2f44-7ec0-b182-f7446f79db7d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2f68e44b812715497e49812be92d1bd1a3a75823, the pre-existing host-staged merge of PR #5165 head 1771bdb4b19 and origin/main ccd40f136b6. I inspected the merge-base diff and confirmed a clean pending tree. The staged merge changes neither the audit nor the generator relative to the published head.
+
+    AC1 [evidence: documentation-inspection] The prescribed generator, run against the CLI built from this checkout, adds `aida findings replay` as `JSON not honoured`, consistent with the command's lack of a dedicated JSON projection. It also reorders existing command rows and rewrites three unrelated dispositions. The exact output below changes 31 lines. Under the generated-only and 10-line instructions, I punted before writing the tracked audit.
+
+    AC2 [evidence: behavioral-test] The lane runner built the CLI successfully and `cargo test --profile agent -p aida-ci-guards --lib` passed all 53 tests. The targeted audit test and `make check-ci-fast` were skipped after the scope check vetoed publication.
+
+    ```diff
+    --- a/docs/internal/cli-format-json-audit.md
+    +++ b/docs/internal/cli-format-json-audit.md
+    @@ -46,6 +46,7 @@
+     | `aida findings promote` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida findings calibration` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+     | `aida findings calibration annotate` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida findings replay` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida flow-data` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida flow-data report` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+     | `aida questions` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    @@ -96,17 +97,6 @@
+     | `aida no-human acknowledge` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida no-human revoke` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida no-human status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida land` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida land metrics` | JSON honoured | land metrics --since 1h (local main history) |
+    -| `aida land run` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida land mode` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida land mode status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida land mode set` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida land mode reconcile` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida land status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida land stalls` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+    -| `aida land watch` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida now` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+     | `aida load` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida load queue` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida load backlog` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    @@ -419,7 +409,7 @@
+     | `aida role repair` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida role active` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida role current` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida role renew-parent` | COULD NOT VERIFY | Dedicated --json exists; requires an expiring bound relay parent and explicit operator mandate authorization |
+    +| `aida role renew-parent` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+     | `aida role expiry` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida role status` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+     | `aida role adopt-key` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    @@ -479,8 +469,8 @@
+     | `aida pr` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida pr emergency-land` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida pr state` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+    +| `aida pr post-ship-sweep` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida pr post-ship-cleanup` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida pr post-ship-sweep` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida pr auto-queue-review` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida pr review` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida pr list` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+    @@ -597,8 +587,8 @@
+     | `aida config glyph unset` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida config glyph reset` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida config permissions` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    -| `aida config permissions conformance-launch` | JSON not honoured | Explicit diagnostic launch; no JSON output contract |
+    -| `aida config permissions runtime-policy` | JSON not honoured | Fixed embedded descriptor JSON; no format selector contract |
+    +| `aida config permissions conformance-launch` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida config permissions runtime-policy` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida config permissions probe` | JSON honoured | config permissions probe --vendor unregistered-audit-fixture (structured refusal; nonzero exit) |
+     | `aida config permissions show` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+     | `aida config permissions set` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    @@ -847,6 +837,17 @@
+     | `aida lane job` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida lane job run` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida lane job wait` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida land` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida land status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida land metrics` | JSON honoured | land metrics --since 1h (local main history) |
+    +| `aida land run` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida land stalls` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+    +| `aida land mode` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida land mode status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida land mode set` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida land mode reconcile` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida land watch` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    +| `aida now` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+     | `aida adoption` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida adoption status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+     | `aida adoption refresh` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+    ```
+  created_at: 2026-12-06T22:38:27.057300383Z
+  modified_at: 2026-12-06T22:38:27.057300383Z
+  session_id: 01a24d7d01cf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-7181-7d23-bc8d-f7c55958c0ae
   author: joe
