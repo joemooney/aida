@@ -1,0 +1,31 @@
+id: 01a248fd-9c57-7dd0-92a1-ddc0b0718d3a
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-633
+title: 'Review PR-5216: [AI:claude] fix(review-watch): admit from one bounded marker snapshot (BUG-2822)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a248c2`) for branch `bug-2822-floor-marker-snapshot`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5216>
+  - Branch: `bug-2822-floor-marker-snapshot` → `main`
+
+  ## Covers
+
+  - BUG-2822
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5216` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T01:35:09.911320296Z
+modified_at: 2026-12-06T01:35:09.911320296Z
+req_type: Story
+filed_at:
+  code_sha: d623cf29a333548743c2b00d56a967d590ecca16
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d623cf29a3
