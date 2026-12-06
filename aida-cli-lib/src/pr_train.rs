@@ -5851,6 +5851,32 @@ fn stack(files: &StackingFiles, members: &mut [Member]) {
     members.sort_by_key(|m| order.iter().position(|pr| *pr == m.pr).unwrap());
 }
 
+/// Whether a retained train is there to resume. A worker pass judges it under
+/// its revocable claim, forge reads included (recovery reads all again under its
+/// locks); a receipt is collected under claim and lock. trace:BUG-2833 | ai:claude
+type Asked<'a> = Option<&'a [u64]>;
+fn retained_train(dir: &Path, forge: &dyn crate::forge::Forge, prs: Asked) -> Result<bool> {
+    let needed = journal::recovery_needed(dir)?;
+    let (Some(prs), true, true) = (prs, needed, crate::admission_owner::pass_scoped()) else {
+        return Ok(needed);
+    };
+    let (retained, receipts) = journal::scan(dir, false)?;
+    let merged = |car: &Car| {
+        let read = forge.change_metadata(car.member.pr, &mut crate::network_retry::NoopSink);
+        matches!(read, Ok(meta) if meta.state == crate::forge::ChangeState::Merged)
+    };
+    let resumable = retained.iter().any(|entry| {
+        entry.matches(prs) || entry.change_id.is_some() && entry.train.cars.iter().all(merged)
+    });
+    if !resumable && receipts {
+        let (_claim, _lock) = (crate::admission_owner::board()?, journal::lock(dir)?);
+        journal::entries(dir)?;
+    } else if !resumable {
+        eprintln!("auto-train: the retained train journal is for other PRs; starting fresh");
+    }
+    Ok(resumable)
+}
+
 // Unit tests exercise the actual deadline through the CLI handler.
 // trace:BUG-2796 | ai:codex
 const POST_LANDING_PULL_TIMEOUT: std::time::Duration =
@@ -5956,7 +5982,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // A low-budget back-off never widens recovery: it skips it, so no stale
     // journal resumes and no forge call is spent. trace:BUG-2735 | ai:claude
     let requested = recovery_request(backoff.is_some(), &candidates);
-    let recovered = if opts.dry_run || !journal::recovery_needed(&journal_dir)? {
+    let recovered = if opts.dry_run || !retained_train(&journal_dir, forge.as_ref(), requested)? {
         Outcome::default()
     } else if let Some(requested) = requested {
         // A retained train is in flight. trace:BUG-2833 | ai:claude
@@ -6048,6 +6074,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // trace:BUG-2833 | ai:claude
     let report = ADVISOR_LOOP.with(std::cell::Cell::get) && !opts.dry_run && backoff.is_none();
     let mut skips = crate::admission_owner::SkipReport::new(report.then_some(&*main_worktree));
+    skips.pending(&candidates);
     for pr in candidates {
         // A pass that lost its claim judges (and requests CI for) no more.
         // trace:BUG-2833 | ai:claude
@@ -6102,7 +6129,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // only for a train that has a car. trace:BUG-2833 | ai:claude
     let main = fetch_base(&main_worktree, &base)?;
     let mut stacking = stacking_files(&main_worktree, &main, &members)?;
-    let _boarded = if opts.dry_run || members.is_empty() {
+    let mut boarded = if opts.dry_run || members.is_empty() {
         None
     } else {
         Some(crate::admission_owner::board().map_err(&yielded)?)
@@ -6123,6 +6150,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             println!("  ✗ #{} ejected: {}", member.pr, member.reason);
         }
         members.retain(|m| !ejected.iter().any(|e| e.pr == m.pr));
+        boarded = boarded.filter(|_| !members.is_empty()); // no car left. trace:BUG-2833 | ai:claude
         review_ejected = ejected;
         members.iter().map(|m| m.pr).zip(locks).collect::<Vec<_>>()
     };
@@ -6245,6 +6273,9 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     drop(member_reviews);
     drop(admission);
     drop(journal_lock);
+    // The cars are done, their locks released: spec completion and the pull
+    // run under a claim any waiter revokes. trace:BUG-2833 | ai:claude
+    drop(boarded);
     outcome.ejected.extend(review_ejected);
     outcome.ejected.extend(claim_ejected);
     outcome.landed.extend(recovered.landed);

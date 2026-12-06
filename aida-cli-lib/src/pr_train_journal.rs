@@ -429,7 +429,13 @@ pub(super) fn recovery_needed(dir: &Path) -> Result<bool> {
 }
 
 pub(super) fn entries(dir: &Path) -> Result<Vec<Entry>> {
-    let mut entries = Vec::new();
+    Ok(scan(dir, true)?.0)
+}
+
+/// The unfinished entries, and whether a terminal receipt is left: collected
+/// when `collect`, only seen otherwise (a read-only look). trace:BUG-2833 | ai:claude
+pub(super) fn scan(dir: &Path, collect: bool) -> Result<(Vec<Entry>, bool)> {
+    let (mut entries, mut receipts) = (Vec::new(), false);
     for item in std::fs::read_dir(dir)? {
         let path = item?.path();
         if path.extension().is_some_and(|ext| ext == "json") {
@@ -445,7 +451,9 @@ pub(super) fn entries(dir: &Path) -> Result<Vec<Entry>> {
                 entry.path(dir) == path,
                 "train journal filename does not match branch"
             );
-            if entry.step == Step::Done {
+            if entry.step == Step::Done && !collect {
+                receipts = true;
+            } else if entry.step == Step::Done {
                 // Also collect terminal receipts left by older binaries or a
                 // crash after the final durable write but before removal.
                 std::fs::remove_file(&path)?;
@@ -457,7 +465,7 @@ pub(super) fn entries(dir: &Path) -> Result<Vec<Entry>> {
         }
     }
     entries.sort_by(|a, b| a.branch.cmp(&b.branch));
-    Ok(entries)
+    Ok((entries, receipts))
 }
 
 // trace:STORY-2401 | ai:codex

@@ -134,7 +134,7 @@ pub(super) fn not_held_line(error: &anyhow::Error) -> String {
     }
 }
 
-pub(super) fn run(root: &Path) -> Result<()> {
+pub(crate) fn run(root: &Path) -> Result<()> {
     let mut refused = Refusals::default();
     run_passes(
         root,
@@ -205,8 +205,13 @@ fn record_refusals(root: &Path, refused: &Refusals, wanted: bool) {
         .map(|(pr, (head, at, reason))| (*pr, head.clone(), reason.clone(), *at))
         .collect();
     skips.sort();
-    let partial = wanted.then_some("the pre-scan stopped at a PR the train wants");
-    crate::admission_owner::record_skips(root, &skips, partial);
+    // An earlier reason stands while its PR is open at that head and nothing
+    // judged it again: the pass this scan asks for may not get admission.
+    let stop = |(pr, _): &&(u64, String)| wanted && !refused.0.contains_key(pr);
+    let partial = (refused.1.iter().find(stop))
+        .map(|(pr, _)| format!("the pre-scan stopped at #{pr}, which the train wants"));
+    let open = |pr: u64, head: &str| refused.1.iter().any(|(id, at)| *id == pr && at == head);
+    crate::admission_owner::record_skips_keeping(root, &skips, partial.as_deref(), open);
 }
 
 /// A refused change is judged again after this, or when its head moves.
@@ -218,7 +223,11 @@ const REJUDGE: std::time::Duration = std::time::Duration::from_secs(600);
 /// discovery listing on the shared forge budget, not a member gate per change.
 /// Unreadable evidence is never kept. trace:TASK-3917 | ai:claude
 #[derive(Default)]
-pub(super) struct Refusals(std::collections::HashMap<u64, (String, Judged, String)>);
+pub(super) struct Refusals(
+    std::collections::HashMap<u64, (String, Judged, String)>,
+    Open,
+);
+type Open = Vec<(u64, String)>; // the open heads at the last scan. trace:BUG-2833 | ai:claude
 type Judged = chrono::DateTime<chrono::Utc>; // the row's own time. trace:BUG-2833 | ai:claude
 
 /// Whether `judge` admits any change (or cannot read its evidence), asking
@@ -233,6 +242,7 @@ fn wanted_among(
     ) -> Result<std::result::Result<(), crate::pr_train::MemberGateError>>,
 ) -> Result<bool> {
     let now = chrono::Utc::now();
+    refused.1 = changes.iter().map(|c| (c.id, c.head.clone())).collect();
     refused.0.retain(|id, (head, at, _)| {
         (now - *at).to_std().is_ok_and(|age| age < window)
             && changes.iter().any(|c| c.id == *id && c.head == *head)
@@ -364,6 +374,9 @@ pub(super) fn run_passes(
         }
         // A pass without admission does not run, and says why in its own
         // words: it is not a landing-policy fault. trace:BUG-2703 | ai:claude
+        // Read unclaimed: nothing held precedes the watcher. trace:BUG-2833 | ai:claude
+        let main = crate::main_worktree_root_from(root);
+        let recovering = crate::pr_train::automatic_recovery_needed(&main).unwrap_or(false);
         let held_since = std::time::Instant::now();
         if let Err(error) = hold_admission(root, &stand_down, &mut admission) {
             eprintln!("auto-train: {}", not_held_line(&error));
@@ -375,9 +388,6 @@ pub(super) fn run_passes(
         // policy that cannot be read runs nothing: the pass decision is
         // landing_merge::auto_train_pass. trace:STORY-2905 | ai:claude
         // The hold is reported while it lasts, not only after. trace:BUG-2769 | ai:claude
-        let recovering = admission.is_some()
-            && crate::pr_train::automatic_recovery_needed(&crate::main_worktree_root_from(root))
-                .unwrap_or(false);
         let (stop, stopped) = std::sync::mpsc::channel::<()>();
         let held = admission.is_some();
         let outcome = std::thread::scope(|scope| {
@@ -1026,6 +1036,28 @@ mod bug2769_idle_admission_tests {
         pass.complete();
         drop(pass);
         assert_eq!(lines().len(), 500);
+        // A full report, then a pre-scan and a pass that stop at #5152 while
+        // another train holds admission: #5156's reason stands until its head moves.
+        let full = [(5156, "bbbbbbbbbbbb".to_string(), supervised.clone(), at)];
+        crate::admission_owner::record_skips(root, &full, None);
+        let _other = crate::admission_owner::acquire(root, "manual train/ship", false).unwrap();
+        let kept = |lines: Vec<String>, stop: &str| {
+            let row = lines[0].starts_with("auto-train skipped #5156 at bbbbbbbb as judged at ");
+            assert!(row && lines.len() == 2 && lines[1].contains(stop));
+        };
+        let mut fresh = Refusals::default();
+        let wanted = wanted_among(&changes, &mut fresh, REJUDGE, admit).unwrap();
+        record_refusals(root, &fresh, wanted);
+        assert!(hold_admission(root, &Ok(None), &mut None).is_err());
+        kept(lines(), "the pre-scan stopped at #5152");
+        let mut pass = crate::admission_owner::SkipReport::new(Some(root));
+        pass.pending(&[5152, 5156]);
+        pass.judging(5152);
+        drop(pass);
+        kept(lines(), "it stopped at #5152");
+        let wanted = wanted_among(&[change(5156, "dd")], &mut fresh, REJUDGE, admit).unwrap();
+        record_refusals(root, &fresh, wanted);
+        assert_eq!(lines().len(), 1, "{:?}", lines());
     }
 
     /// BUG-2771 AC1-AC3 through the real worker loop: a manual train that

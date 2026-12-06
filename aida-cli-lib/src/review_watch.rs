@@ -39,7 +39,7 @@ mod update;
 #[path = "review_watch_service.rs"]
 pub(crate) mod service;
 #[path = "advisor_loop_train.rs"]
-mod train;
+pub(crate) mod train;
 #[allow(dead_code)] // Shared engine also contains review-watch-only entry points.
 #[path = "review_watch_train_service.rs"]
 pub(crate) mod train_service;

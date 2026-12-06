@@ -1273,6 +1273,7 @@ pub(crate) struct SkipReport(
     pub(crate) Option<PathBuf>,
     pub(crate) Vec<Skip>,
     Option<String>,
+    Vec<u64>,
 );
 impl SkipReport {
     pub(crate) fn new(root: Option<&Path>) -> Self {
@@ -1280,9 +1281,16 @@ impl SkipReport {
             root.map(Path::to_path_buf),
             Vec::new(),
             Some("it judged no PR".into()),
+            Vec::new(),
         )
     }
+    /// The open PRs yet to be judged: a pass that stops short keeps their reasons.
+    pub(crate) fn pending(&mut self, prs: &[u64]) {
+        self.3 = prs.to_vec();
+    }
     pub(crate) fn judging(&mut self, pr: u64) {
+        self.3
+            .drain(..self.3.iter().position(|p| *p == pr).unwrap_or(0));
         self.2 = Some(format!("it stopped at #{pr}"));
     }
     pub(crate) fn complete(&mut self) {
@@ -1292,7 +1300,8 @@ impl SkipReport {
 impl Drop for SkipReport {
     fn drop(&mut self) {
         if let Some(root) = &self.0 {
-            record_skips(root, &self.1, self.2.as_deref());
+            let unjudged = |pr: u64, _: &str| self.2.is_some() && self.3.contains(&pr);
+            record_skips_keeping(root, &self.1, self.2.as_deref(), unjudged);
         }
     }
 }
@@ -1331,6 +1340,28 @@ pub(crate) fn record_skips(root: &Path, skips: &[Skip], partial: Option<&str>) {
     {
         eprintln!("auto-train: could not record skipped PRs: {error:#}");
     }
+}
+
+/// [`record_skips`], with each earlier reason `keep` lets stand: a partial
+/// judgment replaces only what it judged again. trace:BUG-2833 | ai:claude
+pub(crate) fn record_skips_keeping(
+    root: &Path,
+    skips: &[Skip],
+    partial: Option<&str>,
+    keep: impl Fn(u64, &str) -> bool,
+) {
+    let file = skips_file(root);
+    let earlier: Vec<Skip> =
+        aida_core::seat_clone_detect::read_regular_file_result_with_limit(&file, SKIPS_LIMIT)
+            .ok()
+            .and_then(|body| serde_json::from_str::<serde_json::Value>(&body).ok())
+            .and_then(|mut record| serde_json::from_value(record["skips"].take()).ok())
+            .unwrap_or_default();
+    let kept = |row: &Skip| keep(row.0, &row.1) && !skips.iter().any(|new| new.0 == row.0);
+    let mut all: Vec<Skip> = earlier.into_iter().filter(kept).collect();
+    all.extend_from_slice(skips);
+    all.sort();
+    record_skips(root, &all, partial);
 }
 
 /// One line per recorded skip, dated by its judgment. A bad

@@ -7578,3 +7578,73 @@ fn bug_2834_train_rebuilds_then_retires_after_riders_merge() {
     assert_eq!(forge.retired[0].0, 901);
     assert!(forge.retired[0].1.contains("already merged"));
 }
+
+// BUG-2833 AC1 through the production worker loop and train handler: while
+// the pass reads the member of a retained journal for other PRs (no car it
+// can resume), a manual train is admitted inside its 10s bound.
+// trace:BUG-2833 trace:BUG-2833.AC1 | ai:claude
+#[test]
+fn bug2833_production_pass_classifying_a_foreign_journal_yields_to_a_manual_train() {
+    use std::time::{Duration, Instant};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().canonicalize().unwrap();
+    let origin = root.join("origin.git");
+    let bare = origin.to_str().unwrap();
+    crate::test_git::commit_fixture(&root);
+    for args in [
+        &["init", "-q", "--bare", "-b", "main", bare][..],
+        &["remote", "add", "origin", bare],
+        &["push", "-q", "origin", "main"],
+    ] {
+        let mut git = crate::test_git::git_command();
+        assert!(git
+            .current_dir(&root)
+            .args(args)
+            .status()
+            .unwrap()
+            .success());
+    }
+    let config = "[forge]\nprovider = \"github\"\n[admission]\nwait_secs = 10\n";
+    write(&root, ".aida/config.toml", config);
+    let gh = root.join("gh");
+    crate::test_exec::write_executable(
+        &gh,
+        "#!/bin/sh\ncd \"$(dirname \"$0\")\"\ncase \"$*\" in\n  --version) echo 'gh version 2.60.0' ;;\n  'api rate_limit'*) echo '{\"resources\":{\"core\":{\"limit\":5000,\"remaining\":5000}}}' ;;\n  'pr list'*) ;;\n  'pr view 3902 '*) touch reading; while [ ! -f release ]; do sleep 0.05; done; exit 1 ;;\n  *) exit 1 ;;\nesac\n",
+    );
+    let journal_dir = root.join(".aida/train");
+    std::fs::create_dir_all(&journal_dir).unwrap();
+    let mut entry = journal::Entry::new(train_of("main", &fms(&[3902])), "train/stale-1".into());
+    entry.change_id = Some(77);
+    journal::activate(&journal_dir, entry).unwrap();
+    journal::clear();
+    let worker = {
+        let (root, gh) = (root.clone(), gh.clone());
+        std::thread::spawn(move || {
+            let pins = [
+                ("AIDA_TEST_GH_BINARY", gh.to_str()),
+                ("GH_REPO", Some("o/r")),
+            ];
+            let _env = crate::test_env::AmbientGuard::hermetic_and(&root, None, &pins);
+            crate::review_watch::train::run(&root)
+        })
+    };
+    let held = || {
+        let holders = crate::admission_owner::holders(&root).unwrap();
+        (holders.iter()).any(|h| h.state == "claim" && h.purpose == "legacy auto-train")
+    };
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !(root.join("reading").exists() && held()) {
+        assert!(Instant::now() < deadline && !worker.is_finished());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let started = Instant::now();
+    let manual = crate::admission_owner::manual_train_admission(&root, false, &[5152]).unwrap();
+    assert!(manual.is_some() && started.elapsed() < Duration::from_secs(10));
+    assert!(!root.join("release").exists() && !held());
+    write(&root, "release", "");
+    crate::review_watch::stop_test_loops(&root);
+    assert!(worker.join().unwrap().is_err(), "stopped by the fixture");
+    // Nothing was resumed: the journal was never locked, and is still there.
+    assert!(!journal_dir.join("run.lock").exists());
+    assert_eq!(journal::entries(&journal_dir).unwrap().len(), 1);
+}
