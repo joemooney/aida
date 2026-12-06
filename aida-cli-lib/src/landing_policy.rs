@@ -119,6 +119,7 @@ pub(crate) const AUTO_TRAIN_SUPERVISED_KEY: &str = "auto_train_supervised_under_
 // trace:STORY-2897 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct LandingPolicy {
+    pub(crate) pr_display_ttl: std::time::Duration,
     pub(crate) watch_host: Option<String>,
     pub(crate) mode: LandingMode,
     pub(crate) ci_base_freshness: CiBaseFreshness,
@@ -163,6 +164,7 @@ pub(crate) enum Origin {
 impl Default for LandingPolicy {
     fn default() -> Self {
         Self {
+            pr_display_ttl: std::time::Duration::from_secs(10),
             watch_host: None,
             mode: LandingMode::default(),
             ci_base_freshness: Default::default(),
@@ -276,6 +278,13 @@ impl LandingPolicy {
                     .warnings
                     .push(format!("[landing] watch_host {value} is not a node id; every clone runs the red-main watch"));
             }
+        }
+        if let Some(secs) = section
+            .get("pr_display_ttl_secs")
+            .and_then(toml::Value::as_integer)
+            .and_then(|n| u64::try_from(n).ok())
+        {
+            policy.pr_display_ttl = std::time::Duration::from_secs(secs);
         }
         read!(mode, LandingMode, "mode");
         // Train routing is not part of `[landing]` yet: say so rather than

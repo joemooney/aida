@@ -86,17 +86,33 @@ fn git_with_env(cwd: &Path, args: &[&str], envs: &[(&str, &str)]) -> Result<GitR
 /// ([`configure_remote_credentials`]).
 // trace:BUG-2181 | ai:claude
 fn remote_git(cwd: &Path, remote: &str, args: &[&str]) -> Result<GitResult> {
-    remote_git_with_env(cwd, remote, args, &[])
+    let cmd = host_remote_git_command(cwd, remote);
+    // A network call under the store write lock is bounded, so a hung remote
+    // cannot pin the lock for every other writer. trace:BUG-2824 | ai:claude
+    if crate::db::any_store_write_lock_held() {
+        return run_git_result_with_deadline(cmd, args, &[], locked_remote::deadline());
+    }
+    run_git_result(cmd, args, &[])
 }
 
-// trace:BUG-2181 | ai:claude
-fn remote_git_with_env(
-    cwd: &Path,
-    remote: &str,
+// trace:BUG-2824 | ai:claude
+fn run_git_result_with_deadline(
+    mut cmd: Command,
     args: &[&str],
     envs: &[(&str, &str)],
+    limit: std::time::Duration,
 ) -> Result<GitResult> {
-    run_git_result(host_remote_git_command(cwd, remote), args, envs)
+    cmd.env("AIDA_STORE_WRITE_GUARD", env!("CARGO_PKG_VERSION"))
+        .envs(envs.iter().copied())
+        .args(args);
+    let what = format!("git {}", args.join(" "));
+    let output = locked_remote::output_with_deadline(cmd, limit, &what)?;
+    Ok(GitResult {
+        success: output.status.success(),
+        stdout: String::from_utf8_lossy(&output.stdout).trim().to_string(),
+        stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        code: output.status.code(),
+    })
 }
 
 fn run_git_result(mut cmd: Command, args: &[&str], envs: &[(&str, &str)]) -> Result<GitResult> {
@@ -2046,11 +2062,13 @@ pub fn push_exact_outcome(
     let refspec = format!("{sha}:refs/heads/{branch}");
     // The failure is classified from stderr prose, so pin git's (and ssh's /
     // libcurl's) messages to untranslated English. trace:BUG-1969 | ai:claude
-    let result = remote_git_with_env(
-        repo,
-        remote,
+    // A store push is bounded even outside the lock: a stalled post-verdict
+    // publication push must not keep a finished launcher alive. trace:BUG-2824 | ai:claude
+    let result = run_git_result_with_deadline(
+        host_remote_git_command(repo, remote),
         &["push", "--end-of-options", remote, &refspec],
         &[("LC_ALL", "C"), ("LANGUAGE", "C")],
+        locked_remote::deadline(),
     )?;
     if result.success {
         return Ok(PushOutcome::Pushed);
@@ -2082,6 +2100,17 @@ pub fn reject_option_like(what: &str, value: &str) -> Result<()> {
 /// Keep configured tracking-ref updates, but never read or write FETCH_HEAD.
 // trace:TASK-1604 | ai:codex
 fn fetch_rebase_target(repo: &Path, remote: &str, branch: &str) -> Result<String> {
+    fetch_rebase_target_within(repo, remote, branch, None)
+}
+
+/// [`fetch_rebase_target`]; `limit` bounds the fetch even with no lock held.
+// trace:BUG-2824 | ai:claude
+fn fetch_rebase_target_within(
+    repo: &Path,
+    remote: &str,
+    branch: &str,
+    limit: Option<std::time::Duration>,
+) -> Result<String> {
     // trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
     let remote = &store_pull_remote(repo, remote, branch);
     reject_option_like("remote", remote)?;
@@ -2092,17 +2121,20 @@ fn fetch_rebase_target(repo: &Path, remote: &str, branch: &str) -> Result<String
     let target = format!("refs/aida/store-pull/{}", uuid::Uuid::new_v4());
     let refspec = format!("{source}:{target}");
     let result = (|| {
-        let fetched = remote_git(
-            repo,
+        let args = [
+            "fetch",
+            "--no-write-fetch-head",
+            "--no-tags",
             remote,
-            &[
-                "fetch",
-                "--no-write-fetch-head",
-                "--no-tags",
-                remote,
-                &refspec,
-            ],
-        )?;
+            &refspec,
+        ];
+        let fetched = match limit {
+            Some(limit) => {
+                let cmd = host_remote_git_command(repo, remote);
+                run_git_result_with_deadline(cmd, &args, &[], limit)?
+            }
+            None => remote_git(repo, remote, &args)?,
+        };
         anyhow::ensure!(fetched.success, "store fetch failed: {}", fetched.stderr);
         let commit = git(
             repo,
@@ -2133,6 +2165,10 @@ mod commit_failure;
 // trace:BUG-2211 | ai:claude
 mod config_lock;
 mod evidence;
+// trace:BUG-2824 | ai:claude
+mod locked_remote;
+#[cfg(feature = "mailbox-test-support")]
+pub use locked_remote::set_test_deadline_for_this_thread as set_locked_remote_test_deadline;
 // trace:BUG-2181 | ai:claude
 mod remote_credentials;
 pub use crate::allocation_conflicts::{is_sync_refusal, AllocationRefusal};
@@ -2158,7 +2194,32 @@ pub fn pull_rebase(repo: &Path, remote: &str, branch: &str) -> Result<()> {
     // trace:TASK-1604 | ai:codex
     let target = fetch_rebase_target(repo, remote, branch)?;
     // trace:BUG-2162 | ai:claude
-    evidence::with_sync_lock(repo, || {
+    evidence::with_sync_lock(repo, || rebase_onto_pinned(repo, &target))
+}
+
+/// The network half of [`pull_rebase`], for a caller that must not hold the
+/// store write lock across it: fetch `branch` with a deadline and return the
+/// pinned tip for [`pull_rebase_fetched`] to apply under the lock.
+// trace:BUG-2824 | ai:claude
+pub fn fetch_store_tip(repo: &Path, remote: &str, branch: &str) -> Result<String> {
+    anyhow::ensure!(
+        !crate::db::any_store_write_lock_held(),
+        "refusing to fetch a publication retry tip while this thread holds a store write lock"
+    );
+    fetch_rebase_target_within(repo, remote, branch, Some(locked_remote::deadline()))
+}
+
+/// The local half of [`pull_rebase`]: rebase onto an already-fetched commit
+/// behind the same admission and evidence checks. It makes no network call.
+// trace:BUG-2824 | ai:claude
+pub fn pull_rebase_fetched(repo: &Path, target: &str) -> Result<()> {
+    evidence::with_sync_lock(repo, || rebase_onto_pinned(repo, target))
+}
+
+/// The admission, evidence gate and rebase both halves share; the caller
+/// holds the sync lock.
+fn rebase_onto_pinned(repo: &Path, target: &str) -> Result<()> {
+    {
         // trace:BUG-2501 | ai:codex — public pulls do not adopt pending work or recovery.
         anyhow::ensure!(
             !rebase_in_progress(repo),
@@ -2167,15 +2228,15 @@ pub fn pull_rebase(repo: &Path, remote: &str, branch: &str) -> Result<()> {
         if has_tracked_changes_checked(repo)? {
             return Err(DirtyStoreRefusal("store pull refused: uncommitted changes; commit or stash the store before retrying".into()).into());
         }
-        let gate = evidence::preflight(repo, &target)?;
+        let gate = evidence::preflight(repo, target)?;
         // trace:BUG-2501 | ai:codex
-        if let StorePullOutcome::AutoMerged { notes } = rebase_auto_merge_onto(repo, &target)? {
+        if let StorePullOutcome::AutoMerged { notes } = rebase_auto_merge_onto(repo, target)? {
             for note in notes {
                 eprintln!("{note}");
             }
         }
         gate.map_or(Ok(()), |gate| gate.finalize(repo))
-    })
+    }
 }
 
 /// Pull admission ignores untracked files, as Git rebase does. Embedded

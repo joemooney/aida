@@ -3,7 +3,10 @@
 use crate::forge_observed::Observed;
 use crate::gate::review_verdict::VerdictKind;
 use anyhow::{Context, Result};
-use serde::Serialize;
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::{collections::BTreeMap, path::Path, time::Duration};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub(crate) enum PrState {
@@ -259,6 +262,224 @@ impl<T> PendingReason for Observed<T> {
     }
 }
 
+// trace:STORY-HOME-889 trace:STORY-2901 | ai:codex
+pub(crate) fn print_batch(source: &Value, prs: &impl Serialize, json: bool) -> Result<()> {
+    if json {
+        let report = serde_json::json!({"source": source, "prs": prs});
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        println!(
+            "forge data: {}",
+            source["description"].as_str().unwrap_or("")
+        );
+    }
+    Ok(())
+}
+
+#[derive(Serialize, Deserialize)]
+struct BatchSnapshot {
+    fetched_at: i64,
+    rows: Vec<Value>,
+}
+
+pub(crate) fn github_batch(root: &Path) -> (Vec<Value>, Value) {
+    cached_batch(root, "github", |timeout| {
+        crate::forge::read_pr_batch(root, timeout, ",body,reviewDecision,updatedAt")
+    })
+}
+
+// trace:STORY-3499 | ai:codex
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub(crate) struct PrDisplay {
+    pub head: Option<String>,
+    pub approval_head: Option<String>,
+    pub approved_at_head: bool,
+    pub train_pins: Option<Vec<String>>,
+    pub active_holds: Vec<String>,
+    pub protected: bool,
+}
+
+impl PrDisplay {
+    fn mark_protection(mut self) -> Self {
+        let heads = self.head.as_deref().zip(self.approval_head.as_deref());
+        self.approved_at_head =
+            heads.is_some_and(|(head, approved)| head.eq_ignore_ascii_case(approved));
+        self.protected =
+            self.approved_at_head || !self.train_pins.as_deref().unwrap_or_default().is_empty();
+        self
+    }
+    pub(crate) fn human(&self) -> String {
+        let train = match self.train_pins.as_deref() {
+            None => "unknown".into(),
+            Some([]) => "—".into(),
+            Some(pins) => pins.join(", "),
+        };
+        let holds = self.active_holds.join("; ");
+        format!(
+            "Head: {} | Approval: {} (at head: {}) | Train: {} | Holds: {}{}",
+            self.head.as_deref().unwrap_or("unknown"),
+            self.approval_head.as_deref().unwrap_or("—"),
+            if self.approved_at_head { "yes" } else { "no" },
+            train,
+            if holds.is_empty() { "—" } else { &holds },
+            if self.protected { " | PROTECTED" } else { "" },
+        )
+        .replace(char::is_control, " ")
+    }
+}
+
+pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMap<u64, PrDisplay> {
+    use crate::gate::{
+        merge_hold_core as hold, review_approval, review_publication, review_verdict,
+    };
+    let missing_holds = std::cell::OnceCell::new();
+    let members = if github && !rows.is_empty() {
+        crate::pr_train::pr_state_members(root).ok()
+    } else {
+        Some(Vec::new())
+    };
+    let (id, oid, branch_name, prefix) = if github {
+        ("number", "headRefOid", "headRefName", "PR")
+    } else {
+        ("iid", "sha", "source_branch", "MR")
+    };
+    let mut displays = BTreeMap::new();
+    for row in rows {
+        let Some(number) = row[id].as_u64() else {
+            continue;
+        };
+        let head = row[oid]
+            .as_str()
+            .filter(|sha| crate::forge::is_full_commit_sha(sha));
+        let branch = row[branch_name].as_str();
+        let key = format!("{prefix}-{number}");
+        let mut specs = crate::extract_spec_ids_from_commit(row["title"].as_str().unwrap_or(""));
+        specs.extend(crate::extract_spec_ids_from_commit(branch.unwrap_or("")));
+        specs.sort();
+        specs.dedup();
+        let approval_head = head
+            .and_then(|sha| review_publication::current_at_head(root, &[&key], sha))
+            .or_else(|| review_verdict::current_verdict(root, &key))
+            .and_then(|record| review_verdict::parse_recorded_verdict(&record.body))
+            .filter(|v| review_approval::independent_approval_authorized(root, &specs, branch, v))
+            .and_then(|v| v.reviewed_sha);
+        let train_pins = match &members {
+            Some(members) if members.contains(&number) => {
+                crate::pr_train::pr_head_pins(root, number).ok()
+            }
+            Some(_) => Some(Vec::new()),
+            None => None,
+        };
+        let labels = |name| {
+            row["labels"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|label| label.as_str().or_else(|| label["name"].as_str()) == Some(name))
+        };
+        let mut active_holds = Vec::new();
+        if let Some(record) = hold::read_hold_record(root, number) {
+            active_holds.push(record.detail);
+        } else if missing_holds
+            .get_or_init(|| hold::unrecorded_marker_removals(root))
+            .contains(&number)
+        {
+            active_holds.push(hold::MARKER_MISSING_REASON.into());
+        }
+        if active_holds.is_empty()
+            && (labels("aida:merge-hold")
+                || (labels("aida:merge-hold-recorded") && !labels("aida:merge-hold-cleared")))
+        {
+            active_holds.push("merge hold (forge label)".into());
+        }
+        for spec in specs {
+            if let Ok(Some(_)) = crate::punt::read_seat_signal(root, &spec) {
+                active_holds.push(format!("{spec} punt"));
+            }
+            if let Ok(Some(_)) = crate::punt::read_seat_hold_signal(root, &spec) {
+                active_holds.push(format!("{spec} hold"));
+            }
+        }
+        let display = PrDisplay {
+            head: head.map(str::to_owned),
+            approval_head,
+            train_pins,
+            active_holds,
+            ..PrDisplay::default()
+        };
+        displays.insert(number, display.mark_protection());
+    }
+    displays
+}
+
+pub(crate) fn cached_batch(
+    root: &Path,
+    forge: &str,
+    batch: impl FnOnce(Duration) -> Result<Vec<Value>>,
+) -> (Vec<Value>, Value) {
+    let path = root.join(format!(".aida/cache/pr-display-{forge}.json"));
+    let ttl = crate::landing_policy::load(root).pr_display_ttl;
+    cached_batch_with(&path, ttl, || Utc::now().timestamp_millis(), batch)
+}
+
+fn cached_batch_with(
+    path: &Path,
+    ttl: Duration,
+    now: impl Fn() -> i64,
+    batch: impl FnOnce(Duration) -> Result<Vec<Value>>,
+) -> (Vec<Value>, Value) {
+    let cached =
+        aida_core::seat_clone_detect::read_regular_file_result_with_limit(path, 9 * 1024 * 1024)
+            .ok()
+            .and_then(|body| serde_json::from_str::<BatchSnapshot>(&body).ok())
+            .filter(|s| s.fetched_at <= now());
+    let age = |at| Duration::from_millis(now().saturating_sub(at).max(0) as u64);
+    let (kind, snapshot, reason) = if cached.as_ref().is_some_and(|s| age(s.fetched_at) < ttl) {
+        ("cache", cached, None)
+    } else {
+        match batch(Duration::from_secs(2)) {
+            Ok(rows) => {
+                let snapshot = BatchSnapshot {
+                    fetched_at: now(),
+                    rows,
+                };
+                let _ = (|| -> Result<()> {
+                    let dir = path.parent().context("missing PR cache directory")?;
+                    std::fs::create_dir_all(dir)?;
+                    let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
+                    serde_json::to_writer(&mut tmp, &snapshot)?;
+                    tmp.persist(path)?;
+                    Ok(())
+                })();
+                ("live", Some(snapshot), None)
+            }
+            Err(error) => {
+                let kind = if cached.is_some() {
+                    "stale_cache"
+                } else {
+                    "unavailable"
+                };
+                (
+                    kind,
+                    cached,
+                    Some(error.to_string().replace(char::is_control, " ")),
+                )
+            }
+        }
+    };
+    let age_secs = snapshot.as_ref().map(|s| age(s.fetched_at).as_secs());
+    let secs = age_secs.unwrap_or_default();
+    let why = reason.as_deref().unwrap_or("");
+    let description = match kind {
+        "cache" => format!("cache {secs}s old"),
+        "stale_cache" => format!("stale cache {secs}s old (live read failed: {why})"),
+        "unavailable" => format!("unavailable: {why}"),
+        _ => "live".into(),
+    };
+    let source = serde_json::json!({"kind": kind, "age_secs": age_secs, "reason": reason, "description": description});
+    (snapshot.map(|s| s.rows).unwrap_or_default(), source)
+}
+
 #[derive(clap::Args, Debug)]
 pub(crate) struct StateArgs {
     /// Emit the read-only decisions as JSON.
@@ -267,9 +488,16 @@ pub(crate) struct StateArgs {
 }
 pub(crate) fn run(args: &StateArgs) -> Result<()> {
     let root = crate::find_main_worktree_root()?;
-    let facts = collect(&root)?;
+    let (rows, source) = github_batch(&root);
+    let display = display_rows(&root, &rows, true);
+    let live = source["kind"] == "live";
+    let facts = if rows.is_empty() {
+        Vec::new()
+    } else {
+        collect(&root, rows, live)?
+    };
     let numbers: Vec<_> = facts.iter().map(|fact| fact.number).collect();
-    let mut actors = match crate::pr_train::next_actors(&root, &numbers) {
+    let mut actors = match crate::pr_train::next_actors(&root, if live { &numbers } else { &[] }) {
         Ok(actors) => actors,
         Err(error) => {
             eprintln!("warning: PR next actors could not be verified: {error:#}");
@@ -291,18 +519,20 @@ pub(crate) fn run(args: &StateArgs) -> Result<()> {
             serde_json::json!({"number": number, "next_actor": next, "head": head, "observed_at": facts.observed_at,
                 "base": facts.base, "workflow_digest": facts.workflow.as_known(),
                 "verdict_head": facts.verdict.as_ref().map(|v| &v.head),
-                "verdict_kind": facts.verdict.as_ref().map(|v| v.kind.label()), "decision": classify(facts.clone())})
+                "verdict_kind": facts.verdict.as_ref().map(|v| v.kind.label()),
+                "protection": display.get(&number), "decision": classify(facts.clone())})
         })
         .collect();
-    if args.json || crate::output_format::output_format_is_json() {
-        println!("{}", serde_json::to_string_pretty(&decisions)?);
-    } else {
-        println!("PR\tNEXT ACTOR\tGATE\tGATE REASON\tSTATE\tNEXT ACTION\tOWNER\tATTEMPTS\tREASON");
+    let json = args.json || crate::output_format::output_format_is_json();
+    print_batch(&source, &decisions, json)?;
+    if !json && source["kind"] != "unavailable" {
+        println!("PR\tNEXT ACTOR\tGATE\tGATE REASON\tSTATE\tNEXT ACTION\tOWNER\tATTEMPTS\tREASON\tPROTECTION EVIDENCE");
         for row in decisions {
+            let proof = row["number"].as_u64().and_then(|n| display.get(&n));
             let d = &row["decision"];
             let next = &row["next_actor"];
             println!(
-                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
                 row["number"],
                 next["actor"].as_str().unwrap_or(""),
                 next["gate"].as_str().unwrap_or(""),
@@ -316,19 +546,28 @@ pub(crate) fn run(args: &StateArgs) -> Result<()> {
                 d["next_action"].as_str().unwrap_or(""),
                 d["owner"].as_str().unwrap_or("UNRESOLVED"),
                 d["attempt_count"],
-                d["reason"].as_str().unwrap_or("")
+                d["reason"].as_str().unwrap_or(""),
+                proof.map(PrDisplay::human).unwrap_or_default(),
             );
         }
     }
     Ok(())
 }
 
-fn collect(root: &std::path::Path) -> Result<Vec<PrFacts>> {
+fn collect(root: &Path, rows: Vec<serde_json::Value>, live: bool) -> Result<Vec<PrFacts>> {
     let started = std::time::Instant::now();
+    let mut rows = Some(rows);
     let mut facts = collect_with(
         root,
-        crate::forge::pr_state_batch,
-        crate::forge::pr_state_workflows,
+        |root, budget| match rows.take() {
+            Some(rows) => Ok(rows),
+            None if live => crate::forge::pr_state_batch(root, budget),
+            None => anyhow::bail!("head recheck requires a live observation"),
+        },
+        |root, rows, budget| {
+            anyhow::ensure!(live, "workflow evidence requires a live observation");
+            crate::forge::pr_state_workflows(root, rows, budget)
+        },
     )?;
     for f in &mut facts {
         if f.behind {
@@ -612,6 +851,10 @@ fn parse_row(
     };
     let head = string("headRefOid")?;
     let base = string("baseRefOid")?;
+    anyhow::ensure!(
+        crate::forge::is_full_commit_sha(&head) && crate::forge::is_full_commit_sha(&base),
+        "invalid commit ID in PR snapshot"
+    );
     let status = string("mergeStateStatus")?;
     let held = row["labels"]
         .as_array()

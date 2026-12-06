@@ -42,7 +42,7 @@ fn bug_1645_memory_lane_commit_paths_include_manifests() {
     let root = tmp.path();
     let store = aida_core::RequirementsStore::default();
     write_memory_lane_scaffolding(root, &store, "test", false, false).unwrap();
-    let paths = init_scaffold_commit_paths(root, crate::cli::InitFootprint::MemoryLane);
+    let paths = init_scaffold_commit_paths(root, crate::cli::InitFootprint::MemoryLane, false);
     for manifest in [
         ".claude/skills/.aida-delivered",
         ".agents/skills/.aida-delivered", // trace:BUG-1639 | ai:claude
