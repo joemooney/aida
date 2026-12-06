@@ -1,0 +1,19 @@
+id: 01a24cff-7bc7-7641-b2ee-dafd82b4fd22
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-618
+agreed_id: BUG-2867
+title: Bind the drain dispatch-authority exemption to a read-only preview route
+description: Found during PR-5190 round 3. The queue-work router grants the read-only resume-preview dispatch exemption from a raw CLI flag before it chooses the route. Fresh dispatch can still be selected and has no preview parameter. The same top-level authority check is skipped on pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4 and PR head 905b7168084f8815101362d6231ed92facf35dd7. Downstream phase-seat admission is a separate control. Resolve the route before granting the exemption. Regression coverage should establish that only the two read-only preview routes bypass dispatch authorization, and that invalid combinations refuse before any drain work or state change. Related to BUG-1517.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T20:15:41.511415187Z
+modified_at: 2026-12-06T20:15:41.511415187Z
+req_type: Bug
+filed_at:
+  code_sha: 905b7168084f8815101362d6231ed92facf35dd7
+  branch: pr-5190
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a0e19da1119
+  vendor: codex
