@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T05:29:44.296706454Z
+modified_at: 2026-12-06T05:30:42.188753873Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3bcd7e6e
@@ -191,6 +191,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2, BUG-2824. AC1 FAIL: an immutable review publication retry still fetches with the store write lock held, and the new fixtures do not exercise a hanging post-verdict forge call, launcher exit within 60 seconds of the completion banner, or an independent writer during that stall. The unlocked exact push now has a per-call timeout, the direct-child-exit case no longer joins pipe readers indefinitely, and Git stays in the caller''s foreground process group. AC2 PASS by source: acquisition records the parsed command label and a matching live holder receives it, with the existing symlink, reused-PID and holder-change checks retained. P2 follow-up: the runner can discard already written output and report success when a descendant holds the pipe open. Reviewed the landed diff on pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa. The one intervening base commit touches events.rs only, and none of these findings depends on it. Exact-head FAST source guards and compilation passed, the full test matrix was skipped, and merge-hold-gate was pending. No local tests or builds were run.. It was punted on: blocked-dependency: Round 2 on PR #5210: findings 2, 3 and 5 are fixed and pushed (875a44da0b, 5f9d04c4ae). Findings 1 and 4 are punted. F1 (fetch outside the writer transaction on the publication retry) needs an edit to aida-cli-lib/src/gate/review_publication.rs (fetch and pin before with_store_write_lock, then validate under the lock). The brief forbids touching gate/ because this PR does not. Core cannot release a caller''s outer guard, so the retry fetch stays bounded at 60s under the lock. F4 (launcher-level regression: reviewer launcher + stalled post-verdict forge call + banner + external watchdog + independent lock contender) needs a new end-to-end harness, est. 250-400 lines, over the 150-line cap. Needed: authorize a gate/ change of about 40 lines for F1 and a separate follow-up spec, or a cap raise to about 450, for F4.. No triage reason was given.'
   created_at: 2026-12-06T05:29:44.296704485Z
   modified_at: 2026-12-06T05:29:44.296704485Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a249d4-ef73-72a1-b669-999d0ee8eef1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2824):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 5f9d04c4aef5
+    Recorded: 2026-12-06T05:23:31.252673653+00:00
+    Findings:
+    1. BUG-2824 AC1 requires that post-verdict work “never holds the store write lock across a network call.” With a review publisher enabled, let the first immutable-receipt push lose a race to another publisher, then stall origin during the retry fetch. review_publication.rs:392–419 enters with_store_write_lock before pull_rebase, and the changed git_ops.rs:88–95 and :2113–2123 spawn the fetch with that guard still held. An independent writer remains excluded throughout the stalled fetch. Pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa used the same lock-held fetch without a timeout. The PR bounds the wait but misses its claimed lock invariant. Fetch and pin the remote tip before acquiring the writer lock, then revalidate and apply under the lock.
+    2. BUG-2824 AC1 requires a test that “injects a hanging post-verdict forge call and asserts the lock is released and the process exits” within the launcher-level bound. For a completed standalone review followed by a stalled forge call, the expected observations are timely launcher exit and successful acquisition by an independent store writer. The changed fixtures at locked_remote.rs:130–207 call a local Git fetch and push directly. The fetch fixture drops its own guard before starting the contender. Neither fixture launches a reviewer, injects a forge stall after the verdict, or observes launcher exit. Pinned main lacked this coverage, and the new unit tests still cannot establish the claimed behavior. Add the launcher-level regression with a watchdog and an independent lock contender.
+    3. Deferred follow-up: locked_remote.rs:53–60 and :82–91 return the child's exit status with empty output for any stream whose reader has not reached EOF. If a child prints a valid ref row, exits zero, and a descendant retains stdout just past the deadline, a lock-held ls-remote can appear to confirm branch absence (git_ops.rs:5454–5477), and maybe_sync_pull skips the pull (store_sync.rs:1736–1749). Pinned main waited for EOF and returned the ref row when the descendant closed the pipe. Preserve output already read or return a collection timeout so incomplete evidence cannot be interpreted as an empty successful response. Extend the held-pipe fixture to include output written before the child exits.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T05:30:21.427127385Z
+  modified_at: 2026-12-06T05:30:21.427127385Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
