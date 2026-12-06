@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-602
 agreed_id: BUG-2845
 title: Implementer admission refusal prints the primary checkout as 'clone=', next to cleanup advice, so it reads like a seat to delete
 description: 'INCIDENT 2026-12-05 20:11 MST (see the primary-delete-guard bug): the refusal ''implementer admission refused for STORY-…-900: holder state Unknown; host=disrad-dvp98b3puw, worker PID=unknown, lease=01a249336c68, launcher=unbound, agent=implementer, clone=/home/dirtlab/ai/aida'' labels the PRIMARY checkout as clone=. Agents (and the seat-recovery playbook''s ''salvage the clone, prune stale'' advice) read clone= as a disposable seat path. AC1: the refusal labels the path''s kind: primary=<path> vs seat=<path> (private clone or worktree), using the same is_primary_checkout helper. AC2: when the holder''s path is the primary, the message says ''primary checkout: never delete; prune the stale lease with `aida session leases --prune-stale --yes`'' and gives no seat-cleanup advice. AC3: a test for each label. Off machinery (message text only) unless the helper lives in seat lifecycle code.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:24:40.368600825Z
-modified_at: 2026-12-06T18:44:04.548925485Z
+modified_at: 2026-12-06T18:45:29.458884792Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:add8af71
@@ -76,6 +76,13 @@ comments:
   modified_at: 2026-12-06T18:44:04.327691870Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cac-e6f2-7951-83d0-765a086a6df9
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — Request changes for completing BUG-2845 (BUG-b6b1278890774ef993d2ebc327862470-602). The worksheet has no Markdown Acceptance block, so the three numbered criteria below come from the canonical requirement description.. No triage reason was given.'
+  created_at: 2026-12-06T18:45:29.458878520Z
+  modified_at: 2026-12-06T18:45:29.458878520Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24971-8b3d-76d0-bb0b-1520199874ce
   author: joe
@@ -125,6 +132,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24cac-e6f2-7951-83d0-764181fde068
+  author: joe
+  timestamp: 2026-12-06T18:45:29.458862989Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
@@ -135,20 +151,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |
-    Round 1 — Request changes for completing BUG-2845 (BUG-b6b1278890774ef993d2ebc327862470-602). The worksheet has no Markdown Acceptance block, so the three numbered criteria below come from the canonical requirement description.
-
-    AC1 — Label primary checkouts and seats using the shared helper: unverified. Source shows that a remote primary absent from the caller's filesystem is labeled seat, and a TODO defers shared helper reuse.
-    AC2 — Warn against deleting the primary and provide lease-pruning guidance without seat-cleanup advice: unverified. The local-primary fixture asserts the requested warning, but the cross-host incident path omits it. The local hint also presents bulk prune as a recovery command without stating its eligibility limits.
-    AC3 — A test for each label: verified by the two BUG-2845 label tests in coordination.rs (focused command: cargo test -p aida-cli-lib bug2845_refusal_labels), the implementer's report of two passing tests, and successful exact-head FAST compilation. The tests cover a local primary, a linked worktree, and a named private seat. FAST skipped the execution shards. No local test or build was run by this reviewer.
-
-    Follow-up already filed by the implementer: BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-001 tracks the separate Git directory layout and its support status.
-
-    Reviewed all of the landed diff on pinned main d8e75e9432afd1403ed2746fc962f96150670332, landed tree e52253ad08319ca897d063573e8065a4992b2a6c, and attributed changes using merge-base fc1104580d65f631faa40344458e488e11e5c415. PR head 8be36553610ed258b60041bb1ce53e9d90362952 is one commit behind. Neither finding depends on the intervening train change. The exact-head GitHub FAST gates, FAST compilation, aggregate build and merge-hold context passed.
-  recovery_hint: address the review findings, move BUG-2845 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T07:41:44.700655Z
