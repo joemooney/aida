@@ -908,6 +908,51 @@ impl WorkbenchState {
 
     /// Resolve a safe, verified `(base_sha, head_sha)` pair for the Whole-PR File Diff Explorer.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+    /// Hardened Git command builder for read-only PR diff explorer queries:
+    /// strips inherited Git selector/override environment variables, disables
+    /// external diff drivers, textconv, replace objects, and submodule recursion,
+    /// and preserves literal paths (`core.quotepath=false`).
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+    fn hardened_diff_git(&self) -> std::process::Command {
+        let mut cmd = std::process::Command::new("git");
+        cmd.current_dir(&self.project_root);
+        for var in [
+            "GIT_DIR",
+            "GIT_WORK_TREE",
+            "GIT_INDEX_FILE",
+            "GIT_COMMON_DIR",
+            "GIT_OBJECT_DIRECTORY",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+            "GIT_CONFIG_GLOBAL",
+            "GIT_CONFIG_SYSTEM",
+            "GIT_CONFIG_PARAMETERS",
+            "GIT_CONFIG_COUNT",
+            "GIT_EXTERNAL_DIFF",
+            "GIT_DIFF_OPTS",
+            "GIT_REPLACE_REF_BASE",
+            "GIT_NO_REPLACE_OBJECTS",
+        ] {
+            cmd.env_remove(var);
+        }
+        cmd.env("GIT_TERMINAL_PROMPT", "0");
+        cmd.args([
+            "--no-replace-objects",
+            "-c",
+            "core.quotepath=false",
+            "-c",
+            "diff.external=",
+            "-c",
+            "diff.mnemonicPrefix=false",
+            "-c",
+            "submodule.recurse=false",
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+        ]);
+        cmd
+    }
+
     fn resolve_pr_diff_range(&self) -> Result<(String, String)> {
         let rev_parse_commit = |rev: &str| -> Option<String> {
             let trimmed = rev.trim();
@@ -916,8 +961,8 @@ impl WorkbenchState {
             {
                 return None;
             }
-            let mut cmd = std::process::Command::new("git");
-            cmd.current_dir(&self.project_root).args([
+            let mut cmd = self.hardened_diff_git();
+            cmd.args([
                 "rev-parse",
                 "--verify",
                 "--quiet",
@@ -940,7 +985,13 @@ impl WorkbenchState {
             .sarif_doc
             .pointer("/runs/0/versionControlProvenance/0/revisionId")
             .and_then(|v| v.as_str())
-            .and_then(rev_parse_commit);
+            .and_then(rev_parse_commit)
+            .or_else(|| {
+                self.sarif_doc
+                    .pointer("/runs/0/properties/aidaTelemetry/head_ref")
+                    .and_then(|v| v.as_str())
+                    .and_then(rev_parse_commit)
+            });
         let head = sarif_head
             .or_else(|| rev_parse_commit(&self.git_ref))
             .or_else(|| rev_parse_commit("HEAD"))
@@ -968,9 +1019,8 @@ impl WorkbenchState {
             let Some(cand_sha) = rev_parse_commit(&cand) else {
                 continue;
             };
-            let mut cmd = std::process::Command::new("git");
-            cmd.current_dir(&self.project_root)
-                .args(["merge-base", &cand_sha, &head]);
+            let mut cmd = self.hardened_diff_git();
+            cmd.args(["merge-base", &cand_sha, &head]);
             if let BoundedCommandOutput::Completed(out) =
                 command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, 4096)
             {
@@ -991,20 +1041,27 @@ impl WorkbenchState {
     }
 
     /// List all non-excluded files changed in the reviewed range, annotated with finding counts.
+    ///
+    /// Security: runs `--name-status -z --no-renames` first and filters out excluded paths
+    /// BEFORE invoking `--numstat` on only the approved `:(literal)` paths so excluded/secret
+    /// blobs are never opened by Git.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
     fn build_pr_diff_summary(&self) -> Result<PrDiffSummary> {
         let (base_ref, head_ref) = self.resolve_pr_diff_range()?;
         let excludes = self.compiled_excludes()?;
 
-        // Fetch status (`A`/`M`/`D`/`R...`) via NUL-delimited `--name-status -z -M`.
-        let mut status_map: BTreeMap<String, (String, Option<String>)> = BTreeMap::new();
+        // 1. Inventory names & statuses WITHOUT opening file blobs (`--no-renames`).
+        let mut approved_order: Vec<String> = Vec::new();
+        let mut status_map: BTreeMap<String, String> = BTreeMap::new();
         {
-            let mut cmd = std::process::Command::new("git");
-            cmd.current_dir(&self.project_root).args([
+            let mut cmd = self.hardened_diff_git();
+            cmd.args([
                 "diff",
                 "--name-status",
                 "-z",
-                "-M",
+                "--no-renames",
+                "--no-ext-diff",
+                "--no-textconv",
                 "--end-of-options",
                 &base_ref,
                 &head_ref,
@@ -1013,10 +1070,13 @@ impl WorkbenchState {
             let BoundedCommandOutput::Completed(out) = command_output_with_timeout_capped(
                 cmd,
                 UI_GIT_DIFF_TIMEOUT,
-                MAX_UI_DIFF_LIST_BYTES,
+                (MAX_UI_DIFF_LIST_BYTES + 1) as u64,
             ) else {
                 bail!("git diff --name-status timed out or failed to spawn");
             };
+            if out.stdout.len() > MAX_UI_DIFF_LIST_BYTES as usize {
+                bail!("changed-file listing exceeded size limit");
+            }
             if !out.status.success() {
                 bail!(
                     "git diff --name-status failed: {}",
@@ -1025,115 +1085,115 @@ impl WorkbenchState {
             }
             let mut toks = out.stdout.split(|&b| b == 0).filter(|t| !t.is_empty());
             while let Some(code_raw) = toks.next() {
-                let code = String::from_utf8_lossy(code_raw);
-                if code.starts_with('R') || code.starts_with('C') {
-                    let Some(old_b) = toks.next() else { break };
-                    let Some(new_b) = toks.next() else { break };
-                    let old_p = String::from_utf8_lossy(old_b).into_owned();
-                    let new_p = String::from_utf8_lossy(new_b).into_owned();
-                    status_map.insert(new_p, ("renamed".to_string(), Some(old_p)));
-                } else {
-                    let Some(path_b) = toks.next() else { break };
-                    let path = String::from_utf8_lossy(path_b).into_owned();
-                    let label = match code.as_bytes().first().copied().unwrap_or(b'M') {
-                        b'A' => "added",
-                        b'D' => "deleted",
-                        _ => "modified",
-                    };
-                    status_map.insert(path, (label.to_string(), None));
-                }
-            }
-        }
-
-        // Fetch additions/deletions/binary flags via `--numstat -z -M`.
-        let mut cmd = std::process::Command::new("git");
-        cmd.current_dir(&self.project_root).args([
-            "diff",
-            "--numstat",
-            "-z",
-            "-M",
-            "--end-of-options",
-            &base_ref,
-            &head_ref,
-            "--",
-        ]);
-        let BoundedCommandOutput::Completed(out) =
-            command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, MAX_UI_DIFF_LIST_BYTES)
-        else {
-            bail!("git diff --numstat timed out or failed to spawn");
-        };
-        if !out.status.success() {
-            bail!(
-                "git diff --numstat failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            );
-        }
-
-        let mut files = Vec::new();
-        let mut total_additions = 0usize;
-        let mut total_deletions = 0usize;
-        let mut recs = out.stdout.split(|&b| b == 0).peekable();
-        while let Some(rec) = recs.next() {
-            if rec.is_empty() {
-                continue;
-            }
-            let mut fields = rec.splitn(3, |&b| b == b'\t');
-            let Some(add_b) = fields.next() else { continue };
-            let Some(del_b) = fields.next() else { continue };
-            let Some(path_b) = fields.next() else {
-                continue;
-            };
-
-            let (old_path, path) = if path_b.is_empty() {
-                // Rename entry under `-z`: empty path followed by `old\0new\0`.
-                let Some(old_b) = recs.next() else { break };
-                let Some(new_b) = recs.next() else { break };
-                (
-                    Some(String::from_utf8_lossy(old_b).into_owned()),
-                    String::from_utf8_lossy(new_b).into_owned(),
-                )
-            } else {
-                (None, String::from_utf8_lossy(path_b).into_owned())
-            };
-
-            if !is_safe_repo_rel_path(&path)
-                || aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), &excludes)
-                    .is_some()
-            {
-                continue;
-            }
-            if let Some(ref op) = old_path {
-                if aida_core::review_engine::classify_raw_path_exclusion(op.as_bytes(), &excludes)
+                let Some(path_b) = toks.next() else { break };
+                if aida_core::review_engine::classify_raw_path_exclusion(path_b, &excludes)
                     .is_some()
                 {
                     continue;
                 }
+                let Ok(path_str) = std::str::from_utf8(path_b) else {
+                    continue;
+                };
+                if !is_safe_repo_rel_path(path_str) {
+                    continue;
+                }
+                let label = match code_raw.first().copied().unwrap_or(b'M') {
+                    b'A' => "added",
+                    b'D' => "deleted",
+                    _ => "modified",
+                };
+                let path = path_str.to_string();
+                if !status_map.contains_key(&path) {
+                    approved_order.push(path.clone());
+                }
+                status_map.insert(path, label.to_string());
             }
+        }
 
-            let is_binary = add_b == b"-" || del_b == b"-";
-            let additions = if is_binary {
-                0
-            } else {
-                std::str::from_utf8(add_b)
-                    .ok()
-                    .and_then(|s| s.parse::<usize>().ok())
-                    .unwrap_or(0)
+        // 2. Compute line counts strictly on approved non-excluded `:(literal)` paths.
+        let mut stats_map: BTreeMap<String, (usize, usize, bool)> = BTreeMap::new();
+        for chunk in approved_order.chunks(200) {
+            let mut cmd = self.hardened_diff_git();
+            cmd.args([
+                "diff",
+                "--numstat",
+                "-z",
+                "--no-renames",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--end-of-options",
+                &base_ref,
+                &head_ref,
+                "--",
+            ]);
+            for p in chunk {
+                cmd.arg(format!(":(literal){p}"));
+            }
+            let BoundedCommandOutput::Completed(out) = command_output_with_timeout_capped(
+                cmd,
+                UI_GIT_DIFF_TIMEOUT,
+                (MAX_UI_DIFF_LIST_BYTES + 1) as u64,
+            ) else {
+                bail!("git diff --numstat timed out or failed to spawn");
             };
-            let deletions = if is_binary {
-                0
-            } else {
-                std::str::from_utf8(del_b)
-                    .ok()
-                    .and_then(|s| s.parse::<usize>().ok())
-                    .unwrap_or(0)
-            };
+            if out.stdout.len() > MAX_UI_DIFF_LIST_BYTES as usize {
+                bail!("changed-file numstat output exceeded size limit");
+            }
+            if !out.status.success() {
+                bail!(
+                    "git diff --numstat failed: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                );
+            }
+            for rec in out.stdout.split(|&b| b == 0) {
+                if rec.is_empty() {
+                    continue;
+                }
+                let mut fields = rec.splitn(3, |&b| b == b'\t');
+                let Some(add_b) = fields.next() else { continue };
+                let Some(del_b) = fields.next() else { continue };
+                let Some(path_b) = fields.next() else {
+                    continue;
+                };
+                let Ok(path) = std::str::from_utf8(path_b) else {
+                    continue;
+                };
+                if !status_map.contains_key(path) {
+                    continue;
+                }
+                let is_binary = add_b == b"-" || del_b == b"-";
+                let additions = if is_binary {
+                    0
+                } else {
+                    std::str::from_utf8(add_b)
+                        .ok()
+                        .and_then(|s| s.parse::<usize>().ok())
+                        .unwrap_or(0)
+                };
+                let deletions = if is_binary {
+                    0
+                } else {
+                    std::str::from_utf8(del_b)
+                        .ok()
+                        .and_then(|s| s.parse::<usize>().ok())
+                        .unwrap_or(0)
+                };
+                stats_map.insert(path.to_string(), (additions, deletions, is_binary));
+            }
+        }
+
+        let mut files = Vec::with_capacity(approved_order.len());
+        let mut total_additions = 0usize;
+        let mut total_deletions = 0usize;
+        for path in approved_order {
+            let (additions, deletions, is_binary) =
+                stats_map.get(&path).copied().unwrap_or((0, 0, false));
             total_additions = total_additions.saturating_add(additions);
             total_deletions = total_deletions.saturating_add(deletions);
-
-            let (status, status_old) = status_map
+            let status = status_map
                 .get(&path)
                 .cloned()
-                .unwrap_or_else(|| ("modified".to_string(), None));
+                .unwrap_or_else(|| "modified".to_string());
 
             let mut confirmed_count = 0usize;
             let mut high_count = 0usize;
@@ -1152,7 +1212,7 @@ impl WorkbenchState {
 
             files.push(PrDiffFileEntry {
                 path,
-                old_path: old_path.or(status_old),
+                old_path: None,
                 status,
                 additions,
                 deletions,
@@ -1188,7 +1248,7 @@ impl WorkbenchState {
         &self,
         req_path: &str,
     ) -> std::result::Result<PrFileDiffResponse, (&'static str, String)> {
-        let path = req_path.trim();
+        let path = req_path;
         if !is_safe_repo_rel_path(path) {
             return Err((
                 "403 Forbidden",
@@ -1210,14 +1270,17 @@ impl WorkbenchState {
         let summary = self
             .build_pr_diff_summary()
             .map_err(|e| ("500 Internal Server Error", format!("{e:#}")))?;
-        let entry = summary.files.iter().find(|f| f.path == path);
-        let old_path = entry.and_then(|e| e.old_path.clone());
-        let status = entry
-            .map(|e| e.status.clone())
-            .unwrap_or_else(|| "modified".to_string());
-        let additions = entry.map(|e| e.additions).unwrap_or(0);
-        let deletions = entry.map(|e| e.deletions).unwrap_or(0);
-        let mut is_binary = entry.is_some_and(|e| e.is_binary);
+        let Some(entry) = summary.files.iter().find(|f| f.path == path) else {
+            return Err((
+                "404 Not Found",
+                format!("path `{path}` is not a non-excluded changed file in this review range"),
+            ));
+        };
+        let old_path = entry.old_path.clone();
+        let status = entry.status.clone();
+        let additions = entry.additions;
+        let deletions = entry.deletions;
+        let mut is_binary = entry.is_binary;
 
         let mut file_findings: Vec<UiFinding> = self
             .findings
@@ -1243,21 +1306,20 @@ impl WorkbenchState {
             });
         }
 
-        let mut cmd = std::process::Command::new("git");
-        cmd.current_dir(&self.project_root).args([
+        let mut cmd = self.hardened_diff_git();
+        cmd.args([
             "diff",
             "--no-color",
             "-U3",
-            "-M",
+            "--no-renames",
+            "--no-ext-diff",
+            "--no-textconv",
             "--end-of-options",
             &summary.base_ref,
             &summary.head_ref,
             "--",
+            &format!(":(literal){path}"),
         ]);
-        if let Some(ref op) = old_path {
-            cmd.arg(op);
-        }
-        cmd.arg(path);
 
         let BoundedCommandOutput::Completed(out) = command_output_with_timeout_capped(
             cmd,
@@ -1269,7 +1331,10 @@ impl WorkbenchState {
                 "git diff timed out or failed to spawn".to_string(),
             ));
         };
-        if !out.status.success() {
+        // Check size-cap overflow BEFORE exit status: bounded_process kills the child
+        // once stdout exceeds cap, which produces a non-zero exit status by design.
+        let truncated = out.stdout.len() > MAX_UI_FILE_DIFF_BYTES;
+        if !truncated && !out.status.success() {
             return Err((
                 "422 Unprocessable Entity",
                 format!(
@@ -1279,9 +1344,12 @@ impl WorkbenchState {
             ));
         }
 
-        let truncated = out.stdout.len() > MAX_UI_FILE_DIFF_BYTES;
         let bounded_bytes = if truncated {
-            &out.stdout[..MAX_UI_FILE_DIFF_BYTES]
+            let prefix = &out.stdout[..MAX_UI_FILE_DIFF_BYTES];
+            match prefix.iter().rposition(|&b| b == b'\n') {
+                Some(nl) => &prefix[..=nl],
+                None => prefix,
+            }
         } else {
             &out.stdout[..]
         };
@@ -3892,11 +3960,21 @@ fn is_safe_repo_rel_path(path: &str) -> bool {
 // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
 fn parse_unified_diff_rows(diff_text: &str) -> Vec<PrDiffRow> {
     let mut rows = Vec::new();
+    let mut meta_rows = Vec::new();
     let mut old_ln = 0usize;
     let mut new_ln = 0usize;
     let mut in_hunk = false;
+    let mut seen_diff_header = false;
 
     for line in diff_text.lines() {
+        if line.starts_with("diff --git ") {
+            if seen_diff_header {
+                break;
+            }
+            seen_diff_header = true;
+            in_hunk = false;
+            continue;
+        }
         if line.starts_with("@@ ") {
             if let Some((o, n)) = parse_hunk_header_starts(line) {
                 old_ln = o;
@@ -3912,6 +3990,18 @@ fn parse_unified_diff_rows(diff_text: &str) -> Vec<PrDiffRow> {
             }
         }
         if !in_hunk {
+            if line.starts_with("old mode ")
+                || line.starts_with("new mode ")
+                || line.starts_with("new file mode ")
+                || line.starts_with("deleted file mode ")
+            {
+                meta_rows.push(PrDiffRow {
+                    kind: "hunk".to_string(),
+                    old_line: None,
+                    new_line: None,
+                    text: line.to_string(),
+                });
+            }
             continue;
         }
         if let Some(rest) = line.strip_prefix('+') {
@@ -3947,6 +4037,9 @@ fn parse_unified_diff_rows(diff_text: &str) -> Vec<PrDiffRow> {
                 text: line.to_string(),
             });
         }
+    }
+    if rows.is_empty() && !meta_rows.is_empty() {
+        return meta_rows;
     }
     rows
 }
@@ -4908,7 +5001,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let addr = listener.local_addr().unwrap();
         let port = addr.port();
         let handle = std::thread::spawn(move || {
-            for _ in 0..4 {
+            for _ in 0..5 {
                 let (mut stream, _) = listener.accept().unwrap();
                 handle_http_connection(&mut stream, port, &mut state);
             }
@@ -4980,6 +5073,20 @@ pub fn discount(price: u64, off: u64) -> u64 {
             ),
         );
         assert_eq!(st, 403, "{body}");
+
+        // 5. Glob/wildcard selector not in approved inventory is refused with 404 (never expands to excluded files).
+        let glob_body = r#"{"path":"secrets/*"}"#;
+        let (st, _, body) = http_roundtrip(
+            addr,
+            &format!(
+                "POST /api/pr-file-diff HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: http://127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{glob_body}",
+                glob_body.len()
+            ),
+        );
+        assert!(
+            st == 403 || st == 404,
+            "expected 403/404 for glob: {st} {body}"
+        );
 
         handle.join().unwrap();
     }

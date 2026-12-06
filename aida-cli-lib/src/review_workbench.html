@@ -1762,12 +1762,17 @@ let app = {
   page: "workbench",        // "hub" | "workbench" | "files"
   prDiff: null,
   prDiffLoading: false,
+  prDiffError: null,
+  prDiffSeq: 0,
   filesFilter: "all",       // "all" | "findings"
   filesSearch: "",
-  filesCollapsedDirs: {},
+  filesCollapsedDirs: new Map(),
   selectedFilePath: null,
-  fileDiffCache: {},
+  fileDiffCache: new Map(),
+  fileDiffErrors: new Map(),
   fileDiffLoadingPath: null,
+  fileDiffSeq: 0,
+  prDiffKey: "",
   hubTab: "auto",           // "auto" | "prs" | "local" | "synced"
   hubProposeFixes: true,
   hubAdversarial: false,
@@ -1822,6 +1827,7 @@ async function apiText(url) {
 }
 
 function hydrateState(snap) {
+  const prevKey = app.prDiffKey;
   app.repoName = snap.repo_name;
   app.projectRoot = snap.project_root || "";
   app.gitRef = snap.git_ref;
@@ -1832,6 +1838,19 @@ function hydrateState(snap) {
   app.hasActiveReview = snap.has_active_review !== false;
   app.activeScope = snap.active_scope || null;
   app.sarifPath = snap.sarif_path;
+  const nextKey = `${app.gitRef || ""}|${app.activeScope || ""}|${app.sarifPath || ""}`;
+  if (prevKey && prevKey !== nextKey) {
+    app.prDiff = null;
+    app.prDiffLoading = false;
+    app.prDiffError = null;
+    app.prDiffSeq++;
+    app.fileDiffCache = new Map();
+    app.fileDiffErrors = new Map();
+    app.fileDiffLoadingPath = null;
+    app.fileDiffSeq++;
+    app.selectedFilePath = null;
+  }
+  app.prDiffKey = nextKey;
   app.outSarif = snap.out_sarif || null;
   app.files = snap.files || {};
   app.findings = snap.findings || [];
@@ -3005,51 +3024,62 @@ async function loadPrDiff(forceReload) {
     renderFilesView();
     return;
   }
+  if (app.prDiffLoading && !forceReload) return;
+  const seq = ++app.prDiffSeq;
   app.prDiffLoading = true;
-  if (forceReload) app.fileDiffCache = {};
+  app.prDiffError = null;
+  if (forceReload) {
+    app.fileDiffCache = new Map();
+    app.fileDiffErrors = new Map();
+  }
   if (app.page === "files") renderFilesView();
   try {
-    app.prDiff = await apiJson("GET", "/api/pr-diff");
+    const res = await apiJson("GET", "/api/pr-diff");
+    if (seq !== app.prDiffSeq) return;
+    app.prDiff = res;
     app.prDiffLoading = false;
     const cnt = document.getElementById("navFilesCount");
     if (cnt && app.prDiff) cnt.textContent = String(app.prDiff.total_files || 0);
-    if (!app.selectedFilePath && app.prDiff && app.prDiff.files && app.prDiff.files.length) {
-      app.selectedFilePath = app.prDiff.files[0].path;
+    const hasSel = app.selectedFilePath && app.prDiff && app.prDiff.files && app.prDiff.files.some(f => f.path === app.selectedFilePath);
+    if (!hasSel) {
+      app.selectedFilePath = (app.prDiff && app.prDiff.files && app.prDiff.files.length) ? app.prDiff.files[0].path : null;
     }
     if (app.page === "files") {
       renderFilesView();
       if (app.selectedFilePath) loadPrFileDiff(app.selectedFilePath, forceReload);
     }
   } catch (err) {
+    if (seq !== app.prDiffSeq) return;
     app.prDiffLoading = false;
-    if (app.page === "files") {
-      const mount = document.getElementById("filesDetailMount");
-      if (mount) mount.innerHTML = `<div class="card card-pad empty-state" style="color:var(--crit)">Failed to load changed files: ${escapeHtml(err.message)}</div>`;
-    }
+    app.prDiffError = err.message || String(err);
+    if (app.page === "files") renderFilesView();
   }
 }
 
 async function loadPrFileDiff(path, forceReload) {
   if (!path) return;
   app.selectedFilePath = path;
-  if (app.fileDiffCache[path] && !forceReload) {
+  if (app.fileDiffCache.has(path) && !forceReload) {
     renderFilesView();
     return;
   }
+  if (app.fileDiffLoadingPath === path && !forceReload) return;
+  const seq = ++app.fileDiffSeq;
+  app.fileDiffErrors.delete(path);
   app.fileDiffLoadingPath = path;
   renderFilesView();
   try {
     const res = await apiJson("POST", "/api/pr-file-diff", { path });
-    app.fileDiffCache[path] = res;
+    if (seq !== app.fileDiffSeq) return;
+    app.fileDiffCache.set(path, res);
+    app.fileDiffErrors.delete(path);
     if (app.fileDiffLoadingPath === path) app.fileDiffLoadingPath = null;
     if (app.page === "files") renderFilesView();
   } catch (err) {
+    if (seq !== app.fileDiffSeq) return;
     if (app.fileDiffLoadingPath === path) app.fileDiffLoadingPath = null;
-    if (app.page === "files") {
-      renderFilesView();
-      const mount = document.getElementById("filesDetailMount");
-      if (mount) mount.innerHTML = `<div class="card card-pad empty-state" style="color:var(--crit)">Unable to load diff for <code>${escapeHtml(path)}</code>: ${escapeHtml(err.message)}</div>`;
-    }
+    app.fileDiffErrors.set(path, err.message || String(err));
+    if (app.page === "files") renderFilesView();
   }
 }
 
@@ -3089,6 +3119,8 @@ function renderInlineFindingCardHtml(f) {
           <button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-jump="${f.id}">Open Finding ↗</button>
           ${canApply ? `<button class="btn btn-primary" style="padding:3px 9px;font-size:11.5px;" data-inline-apply="${f.id}" ${app.busy ? "disabled" : ""}>✓ Apply Fix</button>` : ""}
           <button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-explain="${f.id}" ${app.busy ? "disabled" : ""}>✦ Explain</button>
+          ${canDismiss ? `<button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-waive="${f.id}" ${app.busy ? "disabled" : ""}>Waive</button>` : ""}
+          <button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-comment="${f.id}">Comment</button>
           ${canDismiss ? `<button class="btn" style="padding:3px 9px;font-size:11.5px;" data-inline-dismiss="${f.id}" ${app.busy ? "disabled" : ""}>Dismiss</button>` : ""}
         </div>
       </div>
@@ -3106,6 +3138,12 @@ function renderFilesView() {
   if (!app.prDiff && app.prDiffLoading) {
     rail.innerHTML = `<div class="empty-state" style="padding:18px;"><span class="spinner"></span> Scanning changed files…</div>`;
     mount.innerHTML = `<div class="card card-pad empty-state"><span class="spinner" style="margin-right:8px;"></span> Loading PR diff…</div>`;
+    return;
+  }
+  if (!app.prDiff && app.prDiffError) {
+    rail.innerHTML = `<div class="empty-state" style="padding:18px;color:var(--crit);">Failed to scan files.</div>`;
+    mount.innerHTML = `<div class="card card-pad empty-state"><div style="color:var(--crit);margin-bottom:10px;">Failed to load changed files: ${escapeHtml(app.prDiffError)}</div><button class="btn btn-primary" id="btnRetryPrDiff">Retry</button></div>`;
+    document.getElementById("btnRetryPrDiff")?.addEventListener("click", () => loadPrDiff(true));
     return;
   }
   const diff = app.prDiff;
@@ -3134,7 +3172,7 @@ function renderFilesView() {
     const statusLetter = s => s === "added" ? "A" : s === "deleted" ? "D" : s === "renamed" ? "R" : "M";
     let railHtml = "";
     for (const [dir, items] of byDir.entries()) {
-      const collapsed = !!app.filesCollapsedDirs[dir];
+      const collapsed = !!app.filesCollapsedDirs.get(dir);
       const dirFindings = items.reduce((acc, it) => acc + (it.confirmed_count || 0), 0);
       railHtml += `
         <div class="files-dir-group">
@@ -3167,7 +3205,7 @@ function renderFilesView() {
     rail.querySelectorAll("[data-files-dir]").forEach(el => {
       el.addEventListener("click", () => {
         const d = el.dataset.filesDir;
-        app.filesCollapsedDirs[d] = !app.filesCollapsedDirs[d];
+        app.filesCollapsedDirs.set(d, !app.filesCollapsedDirs.get(d));
         renderFilesView();
       });
     });
@@ -3181,11 +3219,17 @@ function renderFilesView() {
     mount.innerHTML = `<div class="card card-pad empty-state">Select a changed file on the left to inspect its diff and inline findings.</div>`;
     return;
   }
-  if (app.fileDiffLoadingPath === selPath && !app.fileDiffCache[selPath]) {
+  if (app.fileDiffErrors.has(selPath)) {
+    const errMsg = app.fileDiffErrors.get(selPath);
+    mount.innerHTML = `<div class="card card-pad empty-state"><div style="color:var(--crit);margin-bottom:10px;">Unable to load diff for <code class="mono">${escapeHtml(selPath)}</code>: ${escapeHtml(errMsg)}</div><button class="btn btn-primary" id="btnRetryFileDiff">Retry</button></div>`;
+    document.getElementById("btnRetryFileDiff")?.addEventListener("click", () => loadPrFileDiff(selPath, true));
+    return;
+  }
+  if (app.fileDiffLoadingPath === selPath && !app.fileDiffCache.has(selPath)) {
     mount.innerHTML = `<div class="card card-pad empty-state"><span class="spinner" style="margin-right:8px;"></span> Loading diff for <code class="mono">${escapeHtml(selPath)}</code>…</div>`;
     return;
   }
-  const fdiff = app.fileDiffCache[selPath];
+  const fdiff = app.fileDiffCache.get(selPath);
   if (!fdiff) {
     loadPrFileDiff(selPath, false);
     return;
@@ -3195,16 +3239,28 @@ function renderFilesView() {
     .filter(x => x.path === fdiff.path)
     .sort((a, b) => (a.start_line || 0) - (b.start_line || 0) || a.id - b.id);
   const lang = detectLang(fdiff.path);
-  const rows = fdiff.rows || [];
+  const MAX_RENDER_ROWS = 2500;
+  const allRows = fdiff.rows || [];
+  const rowsCapped = allRows.length > MAX_RENDER_ROWS;
+  const rows = rowsCapped ? allRows.slice(0, MAX_RENDER_ROWS) : allRows;
 
   const findingsByNewLine = new Map();
   const visibleNewLines = new Set(rows.filter(r => r.new_line != null).map(r => r.new_line));
+  const sortedVisibleLines = Array.from(visibleNewLines).sort((a, b) => a - b);
   const outsideFindings = [];
   for (const fn of fileFindings) {
-    const anchor = fn.end_line || fn.start_line || 1;
+    const sLine = fn.start_line || 1;
+    const eLine = Math.max(sLine, fn.end_line || sLine);
     let target = null;
-    if (visibleNewLines.has(anchor)) target = anchor;
-    else if (visibleNewLines.has(fn.start_line)) target = fn.start_line;
+    if (visibleNewLines.has(eLine)) target = eLine;
+    else if (visibleNewLines.has(sLine)) target = sLine;
+    else {
+      // If finding span encloses visible diff lines, anchor at the last visible line inside the span.
+      for (let idx = sortedVisibleLines.length - 1; idx >= 0; idx--) {
+        const ln = sortedVisibleLines[idx];
+        if (ln >= sLine && ln <= eLine) { target = ln; break; }
+      }
+    }
     if (target != null) {
       if (!findingsByNewLine.has(target)) findingsByNewLine.set(target, []);
       findingsByNewLine.get(target).push(fn);
@@ -3279,8 +3335,9 @@ function renderFilesView() {
     tableHtml = `<div style="overflow:auto;"><table class="pr-diff-table"><tbody>${uBody.join("")}</tbody></table></div>`;
   }
 
+  const encodedRel = String(fdiff.path || "").split("/").map(encodeURIComponent).join("/");
   const editorHref = app.projectRoot
-    ? `${app.editorScheme || "vscode"}://file${String(app.projectRoot).replace(/\\/g, "/").replace(/\/$/, "")}/${fdiff.path}`
+    ? `${app.editorScheme || "vscode"}://file${String(app.projectRoot).replace(/\\/g, "/").replace(/\/$/, "").split("/").map(encodeURIComponent).join("/")}/${encodedRel}`
     : "";
 
   mount.innerHTML = `
@@ -3300,7 +3357,7 @@ function renderFilesView() {
           ${editorHref ? `<a class="btn" href="${escapeHtml(editorHref)}" style="padding:4px 9px;font-size:11.5px;text-decoration:none;">↗ Open in Editor</a>` : ""}
         </div>
       </div>
-      ${fdiff.truncated ? `<div style="padding:8px 14px;background:rgba(249,115,22,0.12);color:var(--high);font-size:12px;border-bottom:1px solid var(--border);">Diff truncated at 256 KiB cap to keep the browser responsive.</div>` : ""}
+      ${(fdiff.truncated || rowsCapped) ? `<div style="padding:8px 14px;background:rgba(249,115,22,0.12);color:var(--high);font-size:12px;border-bottom:1px solid var(--border);">${fdiff.truncated ? "Diff truncated at 256 KiB cap" : `Diff display capped at ${MAX_RENDER_ROWS.toLocaleString()} rows (${allRows.length.toLocaleString()} total)`} to keep the browser responsive.</div>` : ""}
       ${outsideFindings.length ? `
         <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;background:var(--bg-surface);">
           <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--text-secondary);">Findings on untouched lines in this file (${outsideFindings.length})</div>
@@ -3338,6 +3395,32 @@ function renderFilesView() {
         app.page = "workbench";
         renderAll();
         doExplain(id, false);
+      }
+    });
+  });
+  mount.querySelectorAll("[data-inline-waive]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.inlineWaive);
+      const target = app.findings.find(x => x.id === id);
+      if (target) {
+        app.mode = target.mode;
+        app.selectedId = id;
+        app.page = "workbench";
+        renderAll();
+        document.getElementById("actAckToggle")?.click();
+      }
+    });
+  });
+  mount.querySelectorAll("[data-inline-comment]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.inlineComment);
+      const target = app.findings.find(x => x.id === id);
+      if (target) {
+        app.mode = target.mode;
+        app.selectedId = id;
+        app.commentsOpen[id] = true;
+        app.page = "workbench";
+        renderAll();
       }
     });
   });
@@ -4182,11 +4265,15 @@ document.addEventListener("keydown", e => {
 
   const list = getVisibleFindings();
   const idx = list.findIndex(f => f.id === app.selectedId);
-  const current = list[idx];
+  const current = app.page === "workbench" ? list[idx] : null;
 
-  if (e.key === "j" && list.length) { app.selectedId = list[(idx + 1) % list.length].id; renderAll(); }
-  else if (e.key === "k" && list.length) { app.selectedId = list[(idx - 1 + list.length) % list.length].id; renderAll(); }
-  else if (e.key === "/") { e.preventDefault(); document.getElementById("searchInput").focus(); }
+  if (e.key === "j" && app.page === "workbench" && list.length) { app.selectedId = list[(idx + 1) % list.length].id; renderAll(); }
+  else if (e.key === "k" && app.page === "workbench" && list.length) { app.selectedId = list[(idx - 1 + list.length) % list.length].id; renderAll(); }
+  else if (e.key === "/") {
+    e.preventDefault();
+    const box = app.page === "files" ? document.getElementById("filesSearchInput") : document.getElementById("searchInput");
+    box?.focus();
+  }
   else if (e.key === "v") {
     app.diffView = app.diffView === "split" ? "unified" : "split";
     if (app.page === "files") renderFilesView(); else renderDetail();
@@ -4245,7 +4332,7 @@ document.getElementById("btnTopSync").addEventListener("click", () => doHubSync(
 
 loadState().then(() => {
   if (app.page === "hub") loadHubData(false);
-  loadPrDiff(false);
+  if (app.page === "files") loadPrDiff(false);
 });
 </script>
 </body>
