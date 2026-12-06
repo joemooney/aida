@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T10:11:46.524108407Z
+modified_at: 2026-12-06T10:46:39.035770600Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3bcd7e6e
@@ -310,6 +310,13 @@ comments:
   created_at: 2026-12-06T10:11:46.524104466Z
   modified_at: 2026-12-06T10:11:46.524104466Z
   session_id: 01a24ab61d8e
+- id: 01a24af6-291d-7481-b506-b38ce31b460d
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 03:47 MST): CI-ONLY round on #5210 on top of e95879908eb, ≤60 lines, NO logic change: (a) gate/orchestrator_leaves.rs: add aida_core::git_ops::fetch_store_tip and pull_rebase_fetched, and remove the stale pull_rebase entry only if review_publication.rs truly no longer calls it (the advisor''s floor signoff is the human-merge for this inventory file); (b) move the hung-publication test''s EnvVarsGuard use out of gate/review_publication.rs into the gate test module (gate/tests/) if that is outside the facade scan, otherwise route it through gate/dispatch_deps.rs. Add NO new FACADE_EXTERNAL_LEAVES entry. Both story_1888 tests must pass locally (targeted). The FINAL-round status of BUG-2824 is unchanged.'
+  created_at: 2026-12-06T10:46:16.093191019Z
+  modified_at: 2026-12-06T10:46:16.093191019Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
   author: joe
