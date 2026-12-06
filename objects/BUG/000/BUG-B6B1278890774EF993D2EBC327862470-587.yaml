@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T15:34:50.289872866Z
-modified_at: 2026-12-06T10:39:59.847819951Z
+modified_at: 2026-12-06T11:07:06.843794110Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:61ee23a2
@@ -121,6 +121,31 @@ comments:
   created_at: 2026-12-06T10:29:06.222402781Z
   modified_at: 2026-12-06T10:29:06.222402781Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b09-3edb-7a10-89b6-cff87a7e2286
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4c76d7e8cd (round 2, review finding 1 only)
+
+    Acceptance evidence
+    - AC1: [evidence: behavioral-test] review_watch::service::tests::bug2830_uncollected_worker_keeps_identity_until_a_retry_reaps_it: a first reap attempt whose stat read fails leaves worker, child grant and last_exit unchanged; the retry reaps (exit 7), retires the worker, and waitpid proves no child remains. Code: deputy_shell/runner.rs Reap + reap_inherited_with; advisor_loop_service.rs tick_with (handle-less branch retires only on Reaped or NotOurs).
+    - AC2, AC3: unchanged this round.
+
+    Probe findings
+    - Multiplicity/retry: Pending is returned for a non-not-found stat read error and for waitpid returning 0 or an interrupted wait; ECHILD and an absent PID are NotOurs, so an already-collected child is still retired.
+    - Authority: Pending keeps the grant un-retired and blocks respawn for that tick; nothing new is granted. A worker whose leader exited while a thread lives is no longer replaced while it still runs.
+    - No existing test weakened; the round-1 runner test now asserts the three-state result.
+
+    Residual risks
+    - The waitpid-returns-0 branch has no dedicated test (needs a helper binary); it shares the tested Pending path.
+    - A stat read that fails persistently with an error other than not-found would hold the worker slot until the deputy restarts.
+    - Findings 2, 3, 4 deferred by ruling, untouched.
+
+    Gates: targeted cargo test rc=0 (239 passed, 0 failed, with --skip deputy::tests::worker_fixtures; unskipped run fails 3 tests in that module on the known 'deputy named test is already running' collision); cargo fmt --check rc=0; make check-ci-fast rc=0 (48 gates).
+  created_at: 2026-12-06T11:07:06.843794110Z
+  modified_at: 2026-12-06T11:07:06.843794110Z
+  session_id: 01a24af01f52
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a246d9-b8bc-72e1-8ac2-6176ce9a48cb
