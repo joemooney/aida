@@ -20,6 +20,10 @@ tags:
 - data-loss
 - strict
 - worktrees
+relationships:
+- rel_type: Parent
+  target_id: 01a24d65-dece-7761-9b41-2a6049009eb7
+  created_at: 2026-12-06T22:08:14.728192733Z
 comments:
 - id: 01a210c3-6dd4-7681-9968-bd81cc82de73
   author: joe
@@ -356,6 +360,10 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d66-bd54-7143-8d69-221935ae8dfd
+  author: dirtlab
+  timestamp: 2026-12-06T22:08:28.500948382Z
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
