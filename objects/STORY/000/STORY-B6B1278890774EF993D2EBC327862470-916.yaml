@@ -22,7 +22,7 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:47:58.502080495Z
-modified_at: 2026-12-06T22:32:33.569916270Z
+modified_at: 2026-12-06T22:39:28.957270088Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -80,6 +80,19 @@ comments:
   created_at: 2026-12-06T20:53:46.651814289Z
   modified_at: 2026-12-06T20:53:46.651814289Z
   session_id: 01a24d1a4458
+- id: 01a24d83-20bd-7a00-80a6-c0e61fff27ff
+  author: dirtlab
+  content: |-
+    FOLLOW-UPS for STORY-3563 (PR #5285 @52bd5a13879). Joe decided on 2026-12-06 to land this PR as it is. These review findings are NOT fixed (full text in the PR-5285 verdict of 2026-12-06 20:50 UTC):
+    1. w during a pending review switch can waive a different finding from the one named in the dialog.
+    2. w, ] and Escape can discard an unsaved inline fix.
+    3. w is offered when the file is missing or Home Base is showing, and it replaces an open help dialog.
+    4. j/k follow severity order, not the displayed order, when the rail is grouped by file.
+    5. The rail loses keyboard focus after j, k, [ or ].
+    6. Holding ? makes the help dialog flicker.
+    7. No browser tests for AC1-AC3.
+  created_at: 2026-12-06T22:39:28.957270088Z
+  modified_at: 2026-12-06T22:39:28.957270088Z
 history:
 - id: 01a24cb4-ae10-7ef0-b26e-a346c991694d
   author: joe
