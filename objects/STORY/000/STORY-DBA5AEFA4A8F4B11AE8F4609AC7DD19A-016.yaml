@@ -1,0 +1,32 @@
+id: 01a24bdf-1a08-7530-af4a-b01ec25ea611
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-016
+title: 'Review PR-5263: [AI:codex] feat: Launch preflight skips specs whose approval still requires a sketch or advisor sign-off (STORY-2862)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24bb3`) for branch `story-2862-s1-precode-preflight`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5263>
+  - Branch: `story-2862-s1-precode-preflight` → `main`
+
+  ## Covers
+
+  - STORY-2862
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5263` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T15:00:42.120020634Z
+modified_at: 2026-12-06T15:00:42.120020634Z
+req_type: Story
+filed_at:
+  code_sha: 73d10d701c3741fdeca4fdc530fe90317d7439b2
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 73d10d701c
+  session: 01a24bb317c7
