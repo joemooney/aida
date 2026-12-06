@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T04:20:36.646013679Z
+modified_at: 2026-12-06T04:33:29.828286309Z
 req_type: Bug
 tags:
 - lanes
@@ -60,6 +60,12 @@ comments:
   modified_at: 2026-12-06T04:20:36.646012154Z
   session_id: 01a2497e6828
   harness_version: 2.1.337 (Claude Code)
+- id: 01a249a0-e0e4-7990-8aaf-6f550ddd90de
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2844-primary-delete-guard` at head `aa035050be4136bc0113377741610652a5a420a1`.'
+  created_at: 2026-12-06T04:33:29.828274987Z
+  modified_at: 2026-12-06T04:33:29.828274987Z
+  session_id: 01a2497e6828
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
