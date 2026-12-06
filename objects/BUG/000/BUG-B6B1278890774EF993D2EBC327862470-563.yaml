@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T22:06:21.069578773Z
+modified_at: 2026-12-06T22:26:55.662274836Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -284,6 +284,13 @@ comments:
   created_at: 2026-12-06T22:06:21.860223562Z
   modified_at: 2026-12-06T22:06:21.860223562Z
   session_id: 01a24d5aaf5f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d77-a16c-7613-8fc5-d18b75d2aa91
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:20 MST): one CODEX round on #5239 from head 93e34021654. LAST code round on this PR; if the next review has another blocking finding in the receipt code, it goes back to a sketch. Fix the first four findings. (1) A changed SHA may reuse a receipt only with a PASSING marker for an equal tree; a skipped or timed-out receipt stays bound to its own SHA. (2) published() and every other settlement writer use the same receipt lock as rebind and re-read under it, so a consumed receipt can''t come back. (3) A binding read failure on retained committed work keeps the typed publish-pending result and its recovery command. (4) PublishPending keeps its type through phase_driver_trait and the drain''s final status. Test each, including settlement between rebind''s read and write. The off-branch accounting finding stays deferred. At most 150 changed lines in this round, and don''t let the PR grow by more than 60 in total. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T22:26:55.468771395Z
+  modified_at: 2026-12-06T22:26:55.468771395Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
