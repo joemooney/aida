@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:44:45.755994732Z
-modified_at: 2026-12-06T17:53:45.568625165Z
+modified_at: 2026-12-06T18:11:50.809635373Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a97db3e5
@@ -123,6 +123,29 @@ comments:
   modified_at: 2026-12-06T17:46:36.337285748Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24c8e-1a27-7a93-ab15-0fe6cb710d1b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c9b0fc68ac8f883ba50341a382485b9458a245c0, plus the pending test-only round 2 diff. The launcher will commit that diff after the native seat exits.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_2585_relay_grant_tests.rs:571 covers matching receipt adoption and the adopt=false control. At :632–644 the old relay's receipt names a revoked successor and a different root's successor still passes the full verdict. Removing or inverting the ID guard would admit the latter by source inspection and fail the hold assertion. Copying the origin separately fails the full verdict. No mutant run was performed.
+    - AC2: [evidence: behavioral-test] The matching replacement ends the expired grant's hold at :581–591. Inline, unrelated, copied, and wrong-seat grants retain the hold at :616–644 and :705–720.
+    - Receipt-store refusal: [evidence: behavioral-test] At :651–698 the valid replacement ends the hold with clean receipts. A malformed private JSON file then produces a discovery error while the candidate's receipt and grant verdict remain valid. The hold and original selector are asserted with adoption enabled.
+
+    Adversarial probes: the origin prefix remains a literal check and receipt matching uses exact grant IDs. The two-file fixture makes the parse failure precede a matching receipt regardless of filename order. The mismatched-ID test covers multiple simultaneous receipts. The direct-grant, principal, seat, live, and delegation filters still precede receipt selection. The existing full verdict is still required before adoption, including process binding and mandate checks. Neither a copied origin nor a receipt parse error grants authority. The round changes only tests and retains all existing assertions.
+
+    Residual coverage: the seat-expiry warning case remains deferred by the advisor. A later renewal of an already replaced direct grant remains outside this spec's direct-successor contract.
+
+    Validation
+    - `cargo test --profile agent -p aida-cli-lib --lib -- relay_grant relay_parent` via lane job j20261206T175508713-2-0 exited 0. 25 passed, including both round 2 cases.
+    - `cargo fmt --all -- --check` exited 0.
+    - `make check-ci-fast` via lane job j20261206T175515737-2-0 exited 0. 48 FAST gates passed before publication.
+  created_at: 2026-12-06T18:11:50.809635373Z
+  modified_at: 2026-12-06T18:11:50.809635373Z
+  session_id: 01a24c7d1fba
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1ebd7-c084-7293-af4f-5b7d27e30dbc
   author: joe
