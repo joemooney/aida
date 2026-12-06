@@ -1,5 +1,6 @@
 id: 01a24a2e-5c31-7232-b47e-ad673564a324
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-003
+agreed_id: STORY-3542
 title: 'Review PR-5235: [AI:claude] fix(agent): read AIDA_HEADLESS through the shared helper (TASK-HOME-2111)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a249e9`) for branch `task-home-2111-agy-uncontained`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-06T07:08:08.074431294Z
   session_id: 01a249e96144
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24a6e-0ad0-7233-8874-46b6d8847a12
+  author: joe
+  timestamp: 2026-12-06T08:17:35.440408524Z
   changes: []
 filed_at:
   code_sha: ca6333c11988b0de45c988321cc20bbdea66f11a

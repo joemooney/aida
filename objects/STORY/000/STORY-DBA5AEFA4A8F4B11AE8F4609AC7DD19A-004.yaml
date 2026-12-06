@@ -1,5 +1,6 @@
 id: 01a24a42-c259-70b0-ac86-9962bdd029c5
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-004
+agreed_id: STORY-3540
 title: 'Review PR-5218: [AI:codex] fix(doctor): bound landing-health scans and escalate timeouts (BUG-2836)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a249ba`) for branch `bug-2836-s1`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24a42-e7b2-7a31-9baf-9aa6419e3da4
   author: dirtlab
   timestamp: 2026-12-06T07:30:28.402173875Z
+  changes: []
+- id: 01a24a6e-0a72-7682-afa5-770bfc409dbd
+  author: joe
+  timestamp: 2026-12-06T08:17:35.346254879Z
   changes: []
 filed_at:
   code_sha: d8e75e9432afd1403ed2746fc962f96150670332

@@ -1,5 +1,6 @@
 id: 01a24a05-0dbc-7bc1-84d0-6019279e7377
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-001
+agreed_id: BUG-2855
 title: Recognize primary checkouts whose Git directory is stored separately
 description: |
   BUG-2845 self-review probed an alternate Git layout in a temporary directory. After `git init --separate-git-dir <metadata> <checkout>`, the checkout has a `.git` file and `git -C <checkout> worktree list --porcelain` returned `<metadata>` as its first worktree path. The admission diagnostic therefore lacks primary-checkout evidence in this layout and falls back to `seat=`. Establish whether AIDA should support this layout and, if supported, identify its primary checkout without running Git against the holder claim's path. Cover the behavior with a temporary repository fixture.
@@ -13,6 +14,11 @@ req_type: Bug
 tags:
 - from-implementer:BUG-2845
 - kind:path-classification
+history:
+- id: 01a24a6e-0ff0-74f0-9060-189d1248b021
+  author: joe
+  timestamp: 2026-12-06T08:17:36.752678201Z
+  changes: []
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: fc1104580d

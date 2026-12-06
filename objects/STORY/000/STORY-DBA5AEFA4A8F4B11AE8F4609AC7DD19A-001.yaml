@@ -1,5 +1,6 @@
 id: 01a24a18-0feb-7f13-aff0-f9a0c9416362
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-001
+agreed_id: STORY-3541
 title: 'Review PR-5233: [AI:codex] fix(coordination): label primary checkouts in admission refusals (BUG-2845)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a249f2`) for branch `bug-2845-refusal-path-label`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24a1a-95b9-7ba2-bcce-a872fa912999
   author: dirtlab
   timestamp: 2026-12-06T06:46:25.977173349Z
+  changes: []
+- id: 01a24a6e-0abc-7673-9e3c-f16cc7b818ea
+  author: joe
+  timestamp: 2026-12-06T08:17:35.420931212Z
   changes: []
 filed_at:
   code_sha: d8e75e9432afd1403ed2746fc962f96150670332

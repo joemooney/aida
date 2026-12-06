@@ -1,5 +1,6 @@
 id: 01a24a63-6025-7271-987b-2495689080ac
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-001
+agreed_id: TASK-4294
 title: 'BUG-2849 mirror sits inside the checkout: a full checkout delete still needs a manual mirror file'
 description: |
   The BUG-2849 mirror is `<clone root>/.aida/work-dispenser-mirror.toml` (aida-core/src/work_binding.rs, `mirror_path`). It survives losing `.git`, but not `rm -rf` of the whole checkout, which was the shape of the 2026-12-05 dell1 incident. Recovery there needs the operator to keep the file, or hand-write one holding only the node id (the store scan supplies the high-water) and run `aida node acquire`.
@@ -21,6 +22,11 @@ tags:
 - from-implementer:BUG-2849
 - kind:deviation
 - severity:major
+history:
+- id: 01a24a6e-0dda-7c52-8808-17cf1fcca9ef
+  author: joe
+  timestamp: 2026-12-06T08:17:36.218797730Z
+  changes: []
 filed_at:
   code_sha: b775d05544a57df7eb95890ab5baa7e88c8ba33c
   branch: bug-2849-dispenser-mirror
