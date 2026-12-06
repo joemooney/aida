@@ -694,3 +694,68 @@ fn bug2557_rereview_admits_one_fresh_review_at_a_conclusive_head() {
     std::fs::write(&path, record.to_string()).unwrap();
     assert!(admit_rereview(dir.path(), 7, Some(head), "coverage fixed", "advisor").is_err());
 }
+
+// trace:BUG-2822 | ai:claude
+fn head_field(body: &str) -> &str {
+    body.lines()
+        .find_map(|l| l.strip_prefix("head_sha="))
+        .unwrap_or_default()
+}
+
+#[test]
+fn bug_2822_snapshot_body_and_parse_agree_under_replacement() {
+    let dir = tempfile::tempdir().unwrap();
+    assert!(read_snapshot(dir.path(), 7).unwrap().is_none());
+    write(dir.path(), &claim(7, "aaaa", now_secs(), CLAIM_TTL_SECS)).unwrap();
+    let root = dir.path().to_path_buf();
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let writer = {
+        let (root, stop) = (root.clone(), stop.clone());
+        std::thread::spawn(move || {
+            let mut i = 0u64;
+            while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                let head = if i % 2 == 0 { "bbbb" } else { "aaaa" };
+                write(&root, &claim(7, head, now_secs(), CLAIM_TTL_SECS)).unwrap();
+                i += 1;
+            }
+        })
+    };
+    for _ in 0..2000 {
+        let (body, m) = read_snapshot(&root, 7).unwrap().expect("marker present");
+        assert_eq!(head_field(&body), m.head_sha, "one snapshot, one head");
+    }
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    writer.join().unwrap();
+}
+
+#[test]
+fn bug_2822_snapshot_refuses_symlink_oversize_and_fifo() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(markers_dir(dir.path())).unwrap();
+    let target = dir.path().join("elsewhere");
+    std::fs::write(&target, serialize(&claim(7, "aaaa", now_secs(), 60))).unwrap();
+    std::os::unix::fs::symlink(&target, marker_path(dir.path(), 7)).unwrap();
+    let err = read_snapshot(dir.path(), 7).unwrap_err();
+    assert!(format!("{err:#}").contains("symlink"), "{err:#}");
+
+    let big = "x".repeat(SNAPSHOT_MAX_BYTES + 1);
+    std::fs::write(marker_path(dir.path(), 8), big).unwrap();
+    assert!(
+        read_snapshot(dir.path(), 8).is_err(),
+        "oversize must refuse"
+    );
+
+    let fifo = std::ffi::CString::new(
+        marker_path(dir.path(), 9)
+            .into_os_string()
+            .into_encoded_bytes(),
+    )
+    .unwrap();
+    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+    let started = std::time::Instant::now();
+    assert!(read_snapshot(dir.path(), 9).is_err(), "FIFO must refuse");
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(5),
+        "FIFO must not block"
+    );
+}

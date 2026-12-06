@@ -2214,21 +2214,15 @@ fn probe_unneeded(store: &Store, change: &forge::Change) -> Result<Option<String
 /// Watch admission requires evidence that a matching marker ended or belongs to the caller.
 // trace:TASK-HOME-2091 trace:BUG-2806 | ai:codex
 fn blocks_review_dispatch(root: &Path, pr: u64, head: &str) -> anyhow::Result<bool> {
-    use crate::gate::review_marker::{self, covers_head, expired_reason, marker_path};
+    use crate::gate::review_marker::{covers_head, expired_reason, read_snapshot};
     use aida_core::proc_identity::{observe_legacy_registry, Verdict};
     use anyhow::{bail, ensure};
 
-    let path = marker_path(root, pr);
-    match std::fs::symlink_metadata(&path) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-        result => result?,
+    // One bounded open: the raw body and parsed marker share a snapshot.
+    // trace:BUG-2822 | ai:claude
+    let Some((body, m)) = read_snapshot(root, pr).context("cannot read review marker")? else {
+        return Ok(false);
     };
-    let body = String::from_utf8(crate::gate::dispatch_io::read_bounded_regular_file(
-        &path,
-        16 * 1024,
-        false,
-    )?)?;
-    let m = review_marker::read(root, pr).context("cannot read review marker")?;
     let field = |name: &str| {
         let mut values = body.lines().filter_map(|line| {
             let (key, value) = line.split_once('=')?;
