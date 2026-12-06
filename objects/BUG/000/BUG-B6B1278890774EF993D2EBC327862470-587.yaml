@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-587
 agreed_id: BUG-2830
 title: 'Zombie auto-train worker holds train admission forever: deputy shell run never reaps its loop children, and admission liveness counts a zombie as alive'
 description: 'Observed 2026-12-05 08:34 MST on the iMac. The default deputy `aida deputy shell run` (PID 962706, up 11h40m) is the parent of the advisor loop workers and NEVER reaps them: it has 11 defunct [aida] children, the oldest 11h34m. One zombie, PID 2419038 (exited ~2h30m ago as the ''legacy auto-train'' worker), is still recorded as the train-admission owner. Because a zombie stays in the process table with an unchanged start identity, admission_owner liveness treats it as LIVE. Every manual or operator train since then gets ''admission busy: PID 2419038 … purpose legacy auto-train; gave up after waiting 180s'' (6 refusals for drive-mode #5156 between 07:17 and 08:30), and `aida advisor loops drain` does not help, because a zombie never reaches a tick boundary to release its claim. Two defects: (1) deputy shell run must reap exited children (waitpid / SIGCHLD); (2) the admission and lease liveness probes must treat a zombie (/proc/PID/stat state Z, or waitid WNOWAIT) as DEAD, so its claims are reclaimable. Acceptance: AC1, a loop child that exits under the deputy is reaped, and no defunct children accumulate. AC2, an admission claim whose owner PID is a zombie is reclaimed as dead by the next claimant, with a test that keeps a child unreaped. AC3, `aida advisor loops drain` reports a zombie claim holder as dead rather than waiting on it.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T15:34:50.289872866Z
-modified_at: 2026-12-06T08:25:38.924267101Z
+modified_at: 2026-12-06T08:26:07.282750175Z
 req_type: Bug
 comments:
 - id: 01a24a75-6b6c-78b2-995c-a0bdf5474d7e
@@ -52,6 +52,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24a75-dc66-7751-9e41-d3241547d136
+  author: dirtlab
+  timestamp: 2026-12-06T08:26:07.846359186Z
+  session_id: 01a24a57b8b5
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 094a41507f831c9167998adf88f73565f6e5fd6c
   branch: main
@@ -61,3 +70,7 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: true
+  implemented_at: 2026-12-06T08:26:07.282750175Z
+  implemented_by: dirtlab
