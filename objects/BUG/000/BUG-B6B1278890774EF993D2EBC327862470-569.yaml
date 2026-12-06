@@ -14,8 +14,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T18:27:48.364502883Z
-modified_at: 2026-12-05T22:55:43.689663064Z
+modified_at: 2026-12-06T00:07:36.127893124Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:e024ce94
+- deferred-comment:finding-hash:f4ddad43
 relationships:
 - rel_type:
     custom: implemented-by
@@ -68,6 +71,32 @@ comments:
   created_at: 2026-12-05T22:55:43.689659044Z
   modified_at: 2026-12-05T22:55:43.689659044Z
   session_id: 01a24837ad25
+- id: 01a248ac-c228-7cf3-8c4a-c1f006287abb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f4ddad43
+
+    from-review:BUG-2809
+    Reviewed sha: ad86c72488971a56aefcff6c38075d7d8de3aae0
+
+    scripts/check-doc-paths.py:89 and scripts/release.sh:136 carry `trace:BUG-2832 | ai:codex`, but BUG-2832 is the unrelated lane-launcher process-group bug; the trace misattributes this release/doc-gate code. Drop the BUG-2832 trace lines (BUG-2809 trace alone is correct).
+  created_at: 2026-12-06T00:06:51.176844878Z
+  modified_at: 2026-12-06T00:06:51.176844878Z
+  session_id: 01a248a8bab1
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a248ad-71bf-7fd2-9607-d9132d433daa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e024ce94
+
+    from-review:BUG-2809
+    Reviewed sha: ad86c72488971a56aefcff6c38075d7d8de3aae0
+
+    scripts/doc-path-exceptions.json still holds the counted `CHANGELOG.md` exception rows (lines ~80-135) that check-doc-paths.py now never consults because CHANGELOG.md is skipped wholesale; the checker does not flag unused exceptions, so these are dead entries. Remove them so the exception inventory reflects live exceptions only.
+  created_at: 2026-12-06T00:07:36.127888884Z
+  modified_at: 2026-12-06T00:07:36.127888884Z
+  session_id: 01a248a8bab1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482e-5919-7dd2-852b-b11ec66d69a8
   author: joe
