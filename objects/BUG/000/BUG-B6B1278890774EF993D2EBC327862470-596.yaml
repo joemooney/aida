@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-596
 agreed_id: BUG-2839
 title: 'A session not started via aida agent new has no addressable mailbox identity: replies go to a shared role inbox'
 description: 'Observed 2026-12-05: Joe''s agy implementer (started by hand because aida agent new refused) reported ''My AIDA mailbox inbox is implementer (also reads joe / person:joe)''. The product seat''s reply sent --to implementer was ''queued for implementer: the first eligible reader takes it'', and the integration seat is also an eligible reader, so a message for one agent can be taken by another. `aida mailbox send --to antigravity` refused ''0 live readers''. AC1: every session that runs aida commands gets a stable, addressable mailbox identity (derived from its seat grant or session), shown by `aida mailbox whoami` and accepted by --to. AC2: a reply with --in-reply-to goes to the ORIGINAL SENDER''s identity, never re-resolved to a shared role that other sessions can drain. Mailbox addressing is off the landing machinery: FAST lane per Joe''s ruling unless the fix touches grants/leases.'
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-06T07:50:47.644447320Z
+modified_at: 2026-12-06T07:57:01.720835034Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1e5b174c
@@ -178,6 +178,12 @@ comments:
   created_at: 2026-12-06T07:50:47.644443732Z
   modified_at: 2026-12-06T07:50:47.644443732Z
   session_id: 01a24a4ca6ea
+- id: 01a24a5b-44e2-7c31-acf2-96234b9ba68e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T07:57:05.122759221Z
+  modified_at: 2026-12-06T07:57:05.122759221Z
+  session_id: 01a24a4ca6ea
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
@@ -224,6 +230,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24a5b-44e2-7c31-acf2-9611b577dde1
+  author: aida-orchestrator
+  timestamp: 2026-12-06T07:57:05.122757339Z
+  session_id: 01a24a4ca6ea
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
@@ -233,3 +247,23 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full-sweep review of PR #5231, completing BUG-2839. Request changes. Both acceptance criteria remain open.
+
+    AC1 — unverified
+    AC2 — unverified
+
+    The worksheet had no separate Acceptance or Verify heading. Both criteria above come from the completing bug description. AC1 source evidence shows the new address in top-level whoami and the resolver accepts its canonical form. The stated mailbox subcommand is missing, and the same session can get different addresses across command, hook and registration contexts or share its address with another caller. AC2 source evidence shows the intended exact route for a new, well-formed parent when both callers have distinct addresses. Inherited identity, unvalidated return metadata and historical shared routes defeat the guarantee. The draft includes all blocking findings and follow-ups, including destination overrides, seat rotation, broadcast visibility, stranded-mail reporting, a FULL-test regression and limited new coverage, queue-flag validation and MCP parity.
+
+    BUG-2839 bug protocol — the PR touches at least one test file: met. Test files include aida-core/src/mailbox_identity_tests.rs and aida-cli-lib/src/tests/story_1843_mailbox_view_tests.rs. The new synthetic regression is in aida-cli-lib/src/mailbox_cmd.rs and also contains the BUG-2839 trace; the core derivation carries the trace as well.
+
+    Reviewed the complete pinned landed diff from main d8e75e9432afd1403ed2746fc962f96150670332 to tree 25690fd476ac852039d732ced1f86f882110bc27 and used merge base 4f650133a474c1fa96ab202a70bc3923d1d760fa for attribution. The PR head was two commits behind. The overlap with main is in the CLI help snapshot, whose unrelated hunks were already accounted for by the landed tree. No finding depends on the intervening base changes. Review attests original head 342519a927f90bd0697d04c9dacc44bad332d53f.
+
+    GitHub FAST compile, FAST gates, aggregate Ubuntu build and merge-hold-gate passed at the reviewed head. FULL shards were skipped. No local test or build commands were run. Named regressions for rework include cargo test -p aida-cli-lib --lib mailbox_bug_2839_hand_started_sessions_send_and_reply_privately and cargo test -p aida-cli-lib --lib story1843_collector_reads_env_and_projects_no_binding_when_isolated. The findings are based on source and existing CI evidence.
+  recovery_hint: address the review findings, move BUG-2839 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T07:57:01.720835034Z
