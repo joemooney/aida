@@ -1,0 +1,27 @@
+id: 01a249bb-9213-7052-bc88-12b72ccf6de3
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-605
+agreed_id: BUG-2848
+title: Interactive Claude seats lose DISPLAY/WAYLAND_DISPLAY/XAUTHORITY, breaking clipboard image paste
+description: |-
+  Observed 2026-12-05 (herdr fork advisor seat): Ctrl+V image paste into a Claude seat launched by 'aida agent new claude --role advisor' does nothing. Process ancestry: herdr server (DISPLAY=:1) -> bash (DISPLAY=:1) -> aida agent new (DISPLAY=:1) -> claude (NO DISPLAY). Claude Code reads clipboard images via xclip/wl-paste, which need a display. Cause: launch/spawn.rs:54 env_clear()s the child and vendors/profile.rs env_policy COMMON allowlist (~L71) omits DISPLAY, WAYLAND_DISPLAY, XAUTHORITY (and DBUS_SESSION_BUS_ADDRESS for some clipboard paths).
+
+  ## Acceptance
+  - Interactive (operator-attached) seats forward DISPLAY, WAYLAND_DISPLAY and XAUTHORITY when present in the launcher env; clipboard image paste works in a Claude seat under X11 and Wayland
+  - Headless/contained lanes keep the current stripped env (no display access) unless explicitly granted
+  - A launch-policy test covers both postures
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T05:02:39.123226385Z
+modified_at: 2026-12-06T05:02:39.123226385Z
+req_type: Bug
+filed_at:
+  code_sha: 4f34af082874f156e57f26630887466dfc04c819
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4f34af08287
+  vendor: claude
+  session: 01a247c3-a365-7321-907d-724e0050483b
+  harness_version: 2.1.337 (Claude Code)
