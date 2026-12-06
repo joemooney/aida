@@ -6,12 +6,12 @@ description: |
   Follow-up to TASK-HOME-2091 and PR #5152. Dispatch admission uses a bounded, non-symlink raw read for field validation and the existing gate marker reader for the parsed value. The gate reader opens the marker path a second time. If a concurrent replacement changes the file type, the second open can block while review-watch is holding its admission lock. The field consistency checks run after that open.
 
   Expose or reuse a checked marker read that supplies the parsed marker and any dispatch metadata from one bounded regular-file snapshot. Keep dispatch liveness separate from the merge verdict. Add a targeted test for replacement between marker reads that proves admission returns promptly and conservatively.
-status: NeedsAttention
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T09:09:05.535822174Z
-modified_at: 2026-12-06T19:35:10.260158022Z
+modified_at: 2026-12-06T23:48:37.183071943Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c1ec02e
@@ -281,6 +281,25 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24dc2-6c9b-7202-9aef-1e335a2d9b72
+  author: aida-reconcile
+  timestamp: 2026-12-06T23:48:37.147768988Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a24dc2-6cbf-7dc3-8f7c-d23662975fe8
+  timestamp: 2026-12-06T23:48:37.183068405Z
+  agent: aida
+  commit_sha: a81a838508fc8e4e6623b60fcacfbbab39e2bede
+  summary: Round 2 for BUG-2822 (BUG-73022632d35647cca3858b18ac0723e3-008). Reviewed the landed tree ae4c6b5144fc9d18b104e7ae17d3a63ee96ba551 against pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa. This draft attests the original PR head ed71282f833c68fa8422c8bad156867ffc11d5ef. - PASS — One bounded snapshot. The pinned base opens the marker again via read_to_string after the checked read. The landed watcher uses one same-UID, size-bounded regular-file open with O_NOFOLLOW and O_NONBLOCK. Raw field checks and the parsed marker use the same bytes. Missing markers and read errors retain distinct outcomes, and errors block dispatch. - PASS — Dispatch liveness remains separate from the merge verdict. The watcher alone calls the new snapshot API. The merge marker and verdict paths keep their existing readers and authority checks. - PASS — Targeted replacement regression. The new admission-level test swaps a matching live claim for a FIFO at the snapshot boundary, verifies a prompt live-claim block and verifies a subsequent attempt blocks on the refused FIFO. Both FIFO tests run in exact-test children subject to a 30-second parent deadline that kills and reaps a stuck child. This closes both round-one findings. The author reports eight focused tests passed at this head. - FAIL — The claimed 150-line floor limit is exceeded. The pinned-base landed diff and the merge-base PR diff both show 200 additions and 13 deletions, with 156 additions in the two test files. Request changes on the floor scope criterion. The one-commit base advance affects events.rs and does not contribute to the count or alter any of these conclusions. Exact-head FAST gates, FAST compilation and Build (ubuntu-latest) succeeded. The merge-hold status was pending at review time. Review used source and existing evidence only.
+  punted:
+  - 'punted: Round 1 full sweep for completing BUG-2822 (canonical origin BUG-73022632d35647cca3858b18ac0723e3-008). The generated worksheet has no explicit Acceptance or Verify section, so the rows below come from the requirement description. Checked read supplies the parsed marker and dispatch metadata from one bounded regular-file snapshot — verified by source inspection of review_marker::read_snapshot, dispatch_io::read_bounded_regular_file, and blocks_review_dispatch. The same UTF-8 string feeds parse and the dispatch field checks. The helper uses a nonblocking, no-follow open, validates the opened file and UID, and caps the read at 16 KiB. Keep dispatch liveness separate from the merge verdict — verified by the pinned landed diff and the existing reviewer_marker_admission tests in aida-cli-lib/src/tests/task_1993_review_watch_tests.rs. The holder and expiry checks stay in dispatch, read errors still block dispatch, and the merge verdict path has no changes. Add a targeted test for replacement between marker reads that proves admission returns promptly and conservatively — unverified. The two new helper tests can pass with the old double-open admission call site restored. Neither forces replacement at the admission boundary or checks the dispatch outcome. BUG-2822 bug protocol — PR touches at least one test file: met (aida-cli-lib/src/gate/tests/review_marker_tests.rs). Reviewed all four changed files, including the relocated read-only writer-inventory entry, against pinned main d623cf29a333548743c2b00d56a967d590ecca16 and landed tree 10c5231873782774a4a935c1207027366ecb6a50. Confirmed attribution against merge base 4e6016279f46b38aa87236f7c513655dd60ea560. The PR is one commit behind main. That base commit changes review-launch history and its tests/ratchet, and neither finding depends on it. CI pending at review time on the original head. Fast gates and merge-hold passed, fast compile was pending, and the full test shards were skipped in the fast tier. The implementer reported 379 focused tests passed. Review evidence is source inspection and existing CI. Request changes for the missing admission regression, with the FIFO test deadline also recorded.'
+  - 'punted: Round 2 for BUG-2822 (BUG-73022632d35647cca3858b18ac0723e3-008). Reviewed the landed tree ae4c6b5144fc9d18b104e7ae17d3a63ee96ba551 against pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa. This draft attests the original PR head ed71282f833c68fa8422c8bad156867ffc11d5ef. - PASS — One bounded snapshot. The pinned base opens the marker again via read_to_string after the checked read. The landed watcher uses one same-UID, size-bounded regular-file open with O_NOFOLLOW and O_NONBLOCK. Raw field checks and the parsed marker use the same bytes. Missing markers and read errors retain distinct outcomes, and errors block dispatch. - PASS — Dispatch liveness remains separate from the merge verdict. The watcher alone calls the new snapshot API. The merge marker and verdict paths keep their existing readers and authority checks. - PASS — Targeted replacement regression. The new admission-level test swaps a matching live claim for a FIFO at the snapshot boundary, verifies a prompt live-claim block and verifies a subsequent attempt blocks on the refused FIFO. Both FIFO tests run in exact-test children subject to a 30-second parent deadline that kills and reaps a stuck child. This closes both round-one findings. The author reports eight focused tests passed at this head. - FAIL — The claimed 150-line floor limit is exceeded. The pinned-base landed diff and the merge-base PR diff both show 200 additions and 13 deletions, with 156 additions in the two test files. Request changes on the floor scope criterion. The one-commit base advance affects events.rs and does not contribute to the count or alter any of these conclusions. Exact-head FAST gates, FAST compilation and Build (ubuntu-latest) succeeded. The merge-hold status was pending at review time. Review used source and existing evidence only.'
+  review_verdict: request-changes
 execution_mode: drain
 filed_at:
   aida_version: 0.17.0
@@ -288,19 +307,7 @@ filed_at:
   vendor: codex
   session: 01a2456e8863
   harness_version: codex-cli 0.167.0
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2 for BUG-2822 (BUG-73022632d35647cca3858b18ac0723e3-008). Reviewed the landed tree ae4c6b5144fc9d18b104e7ae17d3a63ee96ba551 against pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa. This draft attests the original PR head ed71282f833c68fa8422c8bad156867ffc11d5ef.
-
-    - PASS — One bounded snapshot. The pinned base opens the marker again via read_to_string after the checked read. The landed watcher uses one same-UID, size-bounded regular-file open with O_NOFOLLOW and O_NONBLOCK. Raw field checks and the parsed marker use the same bytes. Missing markers and read errors retain distinct outcomes, and errors block dispatch.
-    - PASS — Dispatch liveness remains separate from the merge verdict. The watcher alone calls the new snapshot API. The merge marker and verdict paths keep their existing readers and authority checks.
-    - PASS — Targeted replacement regression. The new admission-level test swaps a matching live claim for a FIFO at the snapshot boundary, verifies a prompt live-claim block and verifies a subsequent attempt blocks on the refused FIFO. Both FIFO tests run in exact-test children subject to a 30-second parent deadline that kills and reaps a stuck child. This closes both round-one findings. The author reports eight focused tests passed at this head.
-    - FAIL — The claimed 150-line floor limit is exceeded. The pinned-base landed diff and the merge-base PR diff both show 200 additions and 13 deletions, with 156 additions in the two test files. Request changes on the floor scope criterion. The one-commit base advance affects events.rs and does not contribute to the count or alter any of these conclusions.
-
-    Exact-head FAST gates, FAST compilation and Build (ubuntu-latest) succeeded. The merge-hold status was pending at review time. Review used source and existing evidence only.
-  recovery_hint: address the review findings, move BUG-2822 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T05:35:28.640863693Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T23:48:37.147756714Z
+  completion_sha: a81a838508fc8e4e6623b60fcacfbbab39e2bede

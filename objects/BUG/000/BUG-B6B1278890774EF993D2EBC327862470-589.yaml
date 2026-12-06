@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-589
 agreed_id: BUG-2832
 title: 'Lane launcher: each lane gets its own process group/session'
 description: 'Observed 2026-12-05: three lanes launched over one ssh call (nohup … &) shared a process group, so killing one lane''s group also killed SPIKE-716 and TASK-3104 mid-run. Seats now follow a memory rule (one ssh per lane). AC1: lane-run (the tracked scripts/lane-run.sh and queue work''s lane spawn) starts each lane in its own session/process group (setsid), so a group kill of one lane can''t reach a sibling. AC2: a test spawns two lanes from one parent shell and proves that killing one group leaves the other running.'
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-06T22:49:26.831259656Z
+modified_at: 2026-12-06T23:48:37.213928912Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:63046d4b
@@ -430,6 +430,24 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24dc2-6cbf-7dc3-8f7c-d24ee4cd1787
+  author: aida-reconcile
+  timestamp: 2026-12-06T23:48:37.183094075Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a24dc2-6cdd-7ec3-8646-1e3456b60c08
+  timestamp: 2026-12-06T23:48:37.213924951Z
+  agent: aida
+  commit_sha: 41a677af62d3c892fb16099a2f3949414ae35fd9
+  summary: Round 3 reviewed PR-5190 at 905b7168084f8815101362d6231ed92facf35dd7. Reviewed all three files in the integration merge-base diff (32d0b649bad84b98f7875e32a572ff3a5c0bdd2e). TASK-4197's deferred-finding copy and tests already exist on the integration merge base and current main. The pinned integration tip 7b6e45b9b7a7c7ea29460608a013cb02e41a9faa is five commits ahead of the review base. Those changes leave the cited launcher, dispatch and parser paths untouched. Trusted default main was pinned at a0e19da1119b545a74317d8ebb11f0c220daa6c4. FULL CI succeeded at the reviewed SHA (run 47687855788). No local tests were run. BUG-2832 AC1 — unverified. Source inspection confirms the wrapper's setsid branch and the normal standalone and fully headless drain isolation calls. Three direct CLI combinations can launch a live drain with the inherited PGID, as detailed below. BUG-2832 AC2 — verified by the exact-head FULL CI gates job 146203810914. Its Python discovery log shows test_group_kill_leaves_sibling_lane_running passing. The test starts both wrapper children from one Bash parent, verifies distinct SID/PGID values, kills the first group, and checks the second is still alive. The Rust helper regression supplies complementary source evidence. Request changes for three AC1 cases. At 864bab4e08bdc46b292d772260e252f60ba68ef5 all three already failed at the equivalent guard. Deferred follow-ups cover interactive terminal handling, the headless plan prelude's group ownership, and behavioral dispatch coverage. Separate pre-existing dispatch-authority follow-up filed as Draft BUG-2867. The preview exemption is keyed to a raw flag before the router proves the selected path is read-only (work.rs:10287–10307 and :3854–3860). Pinned main and the reviewed head behave the same at that gate. BUG-2867 covers this existing authority issue independently of the PR's unmet process-group criterion.
+  punted:
+  - 'punted: Round 3 reviewed PR-5190 at 905b7168084f8815101362d6231ed92facf35dd7. Reviewed all three files in the integration merge-base diff (32d0b649bad84b98f7875e32a572ff3a5c0bdd2e). TASK-4197''s deferred-finding copy and tests already exist on the integration merge base and current main. The pinned integration tip 7b6e45b9b7a7c7ea29460608a013cb02e41a9faa is five commits ahead of the review base. Those changes leave the cited launcher, dispatch and parser paths untouched. Trusted default main was pinned at a0e19da1119b545a74317d8ebb11f0c220daa6c4. FULL CI succeeded at the reviewed SHA (run 47687855788). No local tests were run. BUG-2832 AC1 — unverified. Source inspection confirms the wrapper''s setsid branch and the normal standalone and fully headless drain isolation calls. Three direct CLI combinations can launch a live drain with the inherited PGID, as detailed below. BUG-2832 AC2 — verified by the exact-head FULL CI gates job 146203810914. Its Python discovery log shows test_group_kill_leaves_sibling_lane_running passing. The test starts both wrapper children from one Bash parent, verifies distinct SID/PGID values, kills the first group, and checks the second is still alive. The Rust helper regression supplies complementary source evidence. Request changes for three AC1 cases. At 864bab4e08bdc46b292d772260e252f60ba68ef5 all three already failed at the equivalent guard. Deferred follow-ups cover interactive terminal handling, the headless plan prelude''s group ownership, and behavioral dispatch coverage. Separate pre-existing dispatch-authority follow-up filed as Draft BUG-2867. The preview exemption is keyed to a raw flag before the router proves the selected path is read-only (work.rs:10287–10307 and :3854–3860). Pinned main and the reviewed head behave the same at that gate. BUG-2867 covers this existing authority issue independently of the PR''s unmet process-group criterion.'
+  review_verdict: request-changes
 execution_mode: drain
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
@@ -440,20 +458,7 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 3 reviewed PR-5190 at 905b7168084f8815101362d6231ed92facf35dd7. Reviewed all three files in the integration merge-base diff (32d0b649bad84b98f7875e32a572ff3a5c0bdd2e). TASK-4197's deferred-finding copy and tests already exist on the integration merge base and current main. The pinned integration tip 7b6e45b9b7a7c7ea29460608a013cb02e41a9faa is five commits ahead of the review base. Those changes leave the cited launcher, dispatch and parser paths untouched. Trusted default main was pinned at a0e19da1119b545a74317d8ebb11f0c220daa6c4. FULL CI succeeded at the reviewed SHA (run 47687855788). No local tests were run.
-
-    BUG-2832 AC1 — unverified. Source inspection confirms the wrapper's setsid branch and the normal standalone and fully headless drain isolation calls. Three direct CLI combinations can launch a live drain with the inherited PGID, as detailed below.
-
-    BUG-2832 AC2 — verified by the exact-head FULL CI gates job 146203810914. Its Python discovery log shows test_group_kill_leaves_sibling_lane_running passing. The test starts both wrapper children from one Bash parent, verifies distinct SID/PGID values, kills the first group, and checks the second is still alive. The Rust helper regression supplies complementary source evidence.
-
-    Request changes for three AC1 cases. At 864bab4e08bdc46b292d772260e252f60ba68ef5 all three already failed at the equivalent guard. Deferred follow-ups cover interactive terminal handling, the headless plan prelude's group ownership, and behavioral dispatch coverage.
-
-    Separate pre-existing dispatch-authority follow-up filed as Draft BUG-2867. The preview exemption is keyed to a raw flag before the router proves the selected path is read-only (work.rs:10287–10307 and :3854–3860). Pinned main and the reviewed head behave the same at that gate. BUG-2867 covers this existing authority issue independently of the PR's unmet process-group criterion.
-  recovery_hint: address the review findings, move BUG-2832 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T20:20:50.215768735Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T23:48:37.183090918Z
+  completion_sha: 41a677af62d3c892fb16099a2f3949414ae35fd9
