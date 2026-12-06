@@ -1,0 +1,42 @@
+id: 01a24b31-66cd-7233-abb4-977c2cb5420a
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-910
+title: Pluggable WorkItemProvider (AIDA, Jira, GitHub/GitLab Issues, custom CLI) for AC-aware reviews and Workbench Work-Items-in-Flight view
+description: |-
+  ## Problem
+  Teams reviewing AI- and human-authored PRs often manage requirements outside AIDA (Jira, GitHub Issues, GitLab Issues, Linear), while AIDA users manage specs in `.aida-store`. Today, reviewers must alt-tab between their issue tracker and GitHub/GitLab to check whether a PR satisfies every Acceptance Criterion, and `aida review ui` only groups by branch/PR rather than by active requirement/ticket.
+
+  ## Architecture (Progressive Enhancement, Bottom-Up Discovery)
+  1. **Shared Read-Only `WorkItem` Contract (`review_work_items.rs`, standalone-capable for `STORY-3530` `aida-review` crate extraction):**
+     - Minimal 7-field record: `id`, `provider` (`aida|github|gitlab|jira|custom`), `title`, `url`, `status`, `summary`, `acceptance_criteria: Vec<String>`, `labels: Vec<String>`, plus optional `aida_delivery` progressive-enhancement metadata (`spec_type`, `priority`, `rework_rounds`, `traced_files`, `has_merge_hold`) when `.aida-store` exists.
+     - **Bottom-up discovery only:** extract referenced ticket/spec keys from open PRs/MRs and local feature branches (`PROJ-123`, `#482`, `STORY-3120`, or configured patterns) so we fetch only the 5–25 active items in flight (never a full Jira sync).
+  2. **Pluggable Read-Only Providers:**
+     - **AIDA (`aida`):** native read-only lookup from `.aida-store` + optional delivery/trace enrichment.
+     - **GitHub / GitLab Issues (`github` / `gitlab`):** read-only via `gh` / `glab` through `bounded_process` (10s timeout, 64 KiB cap; zero extra auth).
+     - **Jira (`jira`):** read-only HTTPS REST fetch for a specific key using host env credentials (`JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`), handling Cloud ADF JSON and Data Center plain/markdown descriptions + configurable AC field.
+     - **Custom CLI (`custom`):** user-config-only argv command (`work_item_cmd`, never shell string) outputting the `WorkItem` JSON contract via `bounded_process`.
+  3. **Trust & Security Boundaries:**
+     - Provider config comes only from trusted base `.aida/review-rules.toml` or `~/.config/aida/` (never from PR head); `work_item_cmd` is user-config-only.
+     - Host credentials are never forwarded into confined Finder/Challenger/Fixer sandboxes.
+     - External ticket text is size-capped (8 KiB/item, 32 KiB total), framed as untrusted data in LLM prompts, and strictly HTML-escaped in `review_workbench.html`.
+
+  ## Acceptance Criteria
+  - AC1: `review_work_items.rs` implements the `WorkItem` contract, bottom-up key extraction, AC parser (Markdown checklists, `AC1:` lines, `## Acceptance Criteria` sections, Jira ADF), and read-only AIDA, GitHub/GitLab Issues, Jira, and user-configured `work_item_cmd` providers with strict timeouts, byte caps, and trusted-config boundaries.
+  - AC2: `aida review prepare --run-review` accepts `--work-item <KEY>` (and auto-enriches from detected keys when `[work_items].enabled = true`) to feed untrusted-framed `WorkItem` acceptance criteria into the Finder + Challenger prompt without leaking credentials into the sandbox.
+  - AC3: `aida review ui` Home Base exposes a **Work Items in Flight** view grouping associated open PRs/MRs and local branches under each resolved `WorkItem` (with provider badge, external link, AC checklist, and an Unlinked bucket), plus a collapsible pinned **Work Item & Acceptance Criteria** drawer beside the diff & SARIF findings when reviewing any linked PR.
+  - AC4: All external ticket fields are strictly HTML-escaped in the workbench UI; unit tests cover key extraction, AC parsing (Markdown + Jira ADF), custom-cmd and AIDA providers, Home Base grouping, and XSS/untrusted-data safety.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T11:50:58.509741760Z
+modified_at: 2026-12-06T11:50:58.509741760Z
+req_type: Story
+tags:
+- review-adoption
+filed_at:
+  code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b86ccafa246
+  vendor: antigravity
