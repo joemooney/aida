@@ -458,6 +458,29 @@ pub enum ChangeLookup {
     Unreachable(String),
 }
 
+// trace:BUG-2825 | ai:codex
+#[derive(Debug)]
+pub(crate) struct OpenChangesUnreachable {
+    message: String,
+    pub(crate) reason: String,
+}
+
+impl std::fmt::Display for OpenChangesUnreachable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+fn open_changes_lookup_error(spec: &str, lookup: ChangeLookup) -> anyhow::Error {
+    let message = format!("cannot establish open changes for {spec}: {lookup:?}");
+    match lookup {
+        ChangeLookup::Unreachable(reason) => {
+            anyhow::Error::msg(OpenChangesUnreachable { message, reason })
+        }
+        _ => anyhow::Error::msg(message),
+    }
+}
+
 /// STORY-516: adapt the orchestrator's `PrLookup` (main.rs) to the forge-neutral
 /// `ChangeLookup`. 1:1 state mapping — preserves the BUG-257 transient
 /// (`GhUnreachable` → `Unreachable`) vs definitive (`NoOpenPr` → `NoChange`)
@@ -963,7 +986,7 @@ pub trait Forge {
         match self.change_for_spec(spec)? {
             ChangeLookup::NoChange => Ok(Vec::new()),
             ChangeLookup::Found(change) => Ok(vec![change]),
-            unknown => anyhow::bail!("cannot establish open changes for {spec}: {unknown:?}"),
+            unknown => Err(open_changes_lookup_error(spec, unknown)),
         }
     }
 
@@ -3175,10 +3198,7 @@ impl Forge for GitHubForge {
                     .collect()
             })
             .map_err(|unknown| {
-                anyhow::anyhow!(
-                    "cannot establish open changes for {spec}: {:?}",
-                    change_lookup_from_pr_lookup(unknown, "")
-                )
+                open_changes_lookup_error(spec, change_lookup_from_pr_lookup(unknown, ""))
             })
     }
 
@@ -4235,9 +4255,7 @@ impl Forge for GitLabForge {
                             || crate::pr_lookup::branch_name_references_spec(branch, id)
                     })
                 })
-                .map_err(|unknown| {
-                    anyhow::anyhow!("cannot establish open changes for {spec}: {unknown:?}")
-                })?;
+                .map_err(|unknown| open_changes_lookup_error(spec, unknown))?;
                 for change in matches {
                     if seen.insert(change.id) {
                         changes.push(change);
@@ -6725,6 +6743,7 @@ pub(crate) mod fake {
         pub(crate) open_for_branch: ChangeLookup,
         pub(crate) open_for_spec: ChangeLookup,
         pub(crate) all_for_spec: Option<Vec<ChangeRef>>,
+        pub(crate) spec_lookups: Arc<Mutex<std::collections::VecDeque<ChangeLookup>>>,
         pub(crate) merged_for_branch: ChangeLookup,
         pub(crate) author: Option<String>,
         /// What `change_metadata` reports for `is_draft` — scripts the
@@ -6784,6 +6803,7 @@ pub(crate) mod fake {
                 open_for_branch: ChangeLookup::NoChange,
                 open_for_spec: ChangeLookup::NoChange,
                 all_for_spec: None,
+                spec_lookups: Arc::default(),
                 merged_for_branch: ChangeLookup::NoChange,
                 author: Some("codex-bot".into()),
                 is_draft: false,
@@ -6869,7 +6889,10 @@ pub(crate) mod fake {
             Ok(self.open_for_branch.clone())
         }
         fn change_for_spec(&self, _: &str) -> Result<ChangeLookup> {
-            Ok(self.open_for_spec.clone())
+            let mut lookups = self.spec_lookups.lock().unwrap();
+            Ok(lookups
+                .pop_front()
+                .unwrap_or_else(|| self.open_for_spec.clone()))
         }
         fn open_changes_for_spec(&self, spec: &str) -> Result<Vec<ChangeRef>> {
             if let Some(rows) = &self.all_for_spec {
@@ -6878,7 +6901,7 @@ pub(crate) mod fake {
             match self.change_for_spec(spec)? {
                 ChangeLookup::NoChange => Ok(vec![]),
                 ChangeLookup::Found(change) => Ok(vec![change]),
-                unknown => anyhow::bail!("cannot establish open changes for {spec}: {unknown:?}"),
+                unknown => Err(open_changes_lookup_error(spec, unknown)),
             }
         }
         fn merged_change_for_branch(&self, _: &str) -> Result<ChangeLookup> {

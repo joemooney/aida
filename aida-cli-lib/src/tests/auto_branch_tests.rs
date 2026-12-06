@@ -1,4 +1,5 @@
 use super::*;
+use crate::session_start::pickup_pr_branch_with_retry;
 use tempfile::TempDir;
 
 fn init_repo() -> TempDir {
@@ -117,10 +118,49 @@ fn bug_2451_unknown_or_missing_head_never_allocates() {
         }),
     ] {
         forge.open_for_spec = lookup;
-        assert!(pickup_pr_branch(&forge, "BUG-2451", None).is_err());
+        assert!(pickup_pr_branch_with_retry(&forge, "BUG-2451", None, |_| {}).is_err());
     }
     forge.open_for_spec = crate::forge::ChangeLookup::NoChange;
     assert_eq!(pickup_pr_branch(&forge, "BUG-2451", None).unwrap(), None);
+}
+
+// trace:BUG-2825 | ai:codex
+#[test]
+fn bug_2825_pickup_retry() {
+    use crate::forge::{fake::RecordingForge, ChangeLookup::*};
+    let forge = RecordingForge::new();
+    let timeout = Unreachable(crate::FORGE_LOOKUP_TIMED_OUT.into());
+    for (first, second) in [
+        (timeout.clone(), NoChange),
+        (Unreachable("connection refused".into()), NoChange),
+        (timeout.clone(), timeout),
+    ] {
+        *forge.spec_lookups.lock().unwrap() = [first, second.clone()].into();
+        let mut noticed = false;
+        let result = pickup_pr_branch_with_retry(&forge, "BUG-2825", None, |note| {
+            assert!(note.ends_with("retrying once"));
+            noticed = true;
+        });
+        assert!(noticed);
+        assert!(forge.spec_lookups.lock().unwrap().is_empty());
+        if second == NoChange {
+            assert_eq!(result.unwrap(), None);
+        } else {
+            let error = result.unwrap_err().to_string();
+            assert!(
+                error.ends_with("forge lookup timed out (retried once)"),
+                "{error}"
+            );
+        }
+    }
+    for message in ["HTTP 401 Unauthorized", "HTTP 404 Not Found"] {
+        *forge.spec_lookups.lock().unwrap() = [CliFailed(message.into()), NoChange].into();
+        let error =
+            pickup_pr_branch_with_retry(&forge, "BUG-2825", None, |_| panic!("unexpected retry"))
+                .unwrap_err();
+        assert!(error.to_string().contains(message));
+        assert_eq!(forge.spec_lookups.lock().unwrap().len(), 1);
+    }
 }
 
 /// `--branch-style date` skips the slug attempt and goes straight to
