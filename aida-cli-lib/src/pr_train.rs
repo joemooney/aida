@@ -6346,6 +6346,39 @@ pub(crate) fn pr_state_members(root: &Path) -> Result<Vec<u64>> {
     journal::pr_state_members(&root.join(".aida/train"))
 }
 
+// trace:STORY-2901 | ai:codex
+pub(crate) fn display_pins(root: &Path) -> Result<std::collections::BTreeMap<u64, Vec<String>>> {
+    use crate::ownership::{dual, store, Phase, WorkKey};
+    let store = store::OwnershipStore::at(root.join(".aida").join(store::DIR));
+    let mut pins = std::collections::BTreeMap::<_, Vec<_>>::new();
+    for (_, entry) in journal::peek(&root.join(".aida/train"))? {
+        let train = match entry.change_id {
+            Some(id) => {
+                let train = dual::change(id);
+                let owner = store
+                    .peek(&WorkKey::Train {
+                        train: train.clone(),
+                    })
+                    .filter(|row| row.phase == Phase::Training { train })
+                    .and_then(|row| row.holder)
+                    .map(|holder| format!("{} ({})", holder.seat, holder.session))
+                    .unwrap_or_else(|| "unknown".into());
+                format!("{} (PR #{id}), owner {owner}", entry.branch)
+            }
+            None => format!("{}, owner unknown", entry.branch),
+        };
+        for car in entry.train.cars {
+            let pr = car.member.pr;
+            if !entry.completed_members.contains(&pr) && !entry.rejected.iter().any(|r| r.pr == pr)
+            {
+                pins.entry(pr).or_default().push(train.clone());
+            }
+        }
+    }
+    pins.values_mut().for_each(Vec::dedup);
+    Ok(pins)
+}
+
 // trace:BUG-2547 | ai:codex
 pub(crate) fn abandon_journal(name: &str) -> Result<()> {
     let root = crate::find_project_root()?;

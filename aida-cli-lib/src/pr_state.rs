@@ -264,16 +264,22 @@ impl<T> PendingReason for Observed<T> {
 
 // trace:STORY-HOME-889 trace:STORY-2901 | ai:codex
 pub(crate) fn print_batch(source: &Value, prs: &impl Serialize, json: bool) -> Result<()> {
+    println!("{}", render_batch(source, prs, json)?);
+    anyhow::ensure!(source["kind"] != "unavailable", "PR evidence unavailable");
+    Ok(())
+}
+
+fn render_batch(source: &Value, prs: &impl Serialize, json: bool) -> Result<String> {
     if json {
-        let report = serde_json::json!({"source": source, "prs": prs});
-        println!("{}", serde_json::to_string_pretty(&report)?);
+        Ok(serde_json::to_string_pretty(
+            &serde_json::json!({"source": source, "prs": prs}),
+        )?)
     } else {
-        println!(
+        Ok(format!(
             "forge data: {}",
             source["description"].as_str().unwrap_or("")
-        );
+        ))
     }
-    Ok(())
 }
 
 #[derive(Serialize, Deserialize)]
@@ -282,13 +288,13 @@ struct BatchSnapshot {
     rows: Vec<Value>,
 }
 
-pub(crate) fn github_batch(root: &Path) -> (Vec<Value>, Value) {
-    cached_batch(root, "github", |timeout| {
+pub(crate) fn github_batch(root: &Path, refresh: bool) -> Result<(Vec<Value>, Value)> {
+    cached_batch(root, "github", refresh, |timeout| {
         crate::forge::read_pr_batch(root, timeout, ",body,reviewDecision,updatedAt")
     })
 }
 
-// trace:STORY-3499 | ai:codex
+// trace:STORY-3499 trace:STORY-2901 | ai:codex
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub(crate) struct PrDisplay {
     pub head: Option<String>,
@@ -334,9 +340,9 @@ pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMa
     };
     let missing_holds = std::cell::OnceCell::new();
     let members = if github && !rows.is_empty() {
-        crate::pr_train::pr_state_members(root).ok()
+        crate::pr_train::display_pins(root).ok()
     } else {
-        Some(Vec::new())
+        Some(BTreeMap::new())
     };
     let (id, oid, branch_name, prefix) = if github {
         ("number", "headRefOid", "headRefName", "PR")
@@ -362,14 +368,11 @@ pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMa
             .or_else(|| review_verdict::current_verdict(root, &key))
             .and_then(|record| review_verdict::parse_recorded_verdict(&record.body))
             .filter(|v| review_approval::independent_approval_authorized(root, &specs, branch, v))
-            .and_then(|v| v.reviewed_sha);
-        let train_pins = match &members {
-            Some(members) if members.contains(&number) => {
-                crate::pr_train::pr_head_pins(root, number).ok()
-            }
-            Some(_) => Some(Vec::new()),
-            None => None,
-        };
+            .and_then(|v| v.reviewed_sha)
+            .filter(|sha| crate::forge::is_full_commit_sha(sha));
+        let train_pins = members
+            .as_ref()
+            .map(|pins| pins.get(&number).cloned().unwrap_or_default());
         let labels = |name| {
             row["labels"]
                 .as_array()
@@ -415,66 +418,103 @@ pub(crate) fn display_rows(root: &Path, rows: &[Value], github: bool) -> BTreeMa
 pub(crate) fn cached_batch(
     root: &Path,
     forge: &str,
+    refresh: bool,
     batch: impl FnOnce(Duration) -> Result<Vec<Value>>,
-) -> (Vec<Value>, Value) {
-    let path = root.join(format!(".aida/cache/pr-display-{forge}.json"));
+) -> Result<(Vec<Value>, Value)> {
+    let path = crate::find_project_root()?.join(format!(".aida/cache/pr-display-{forge}.json"));
     let ttl = crate::landing_policy::load(root).pr_display_ttl;
-    cached_batch_with(&path, ttl, || Utc::now().timestamp_millis(), batch)
+    Ok(cached_batch_with(
+        &path,
+        ttl,
+        || Utc::now().timestamp_millis(),
+        (!refresh).then_some(spawn_display_refresh),
+        batch,
+    ))
+}
+
+// trace:STORY-2901 | ai:codex
+fn spawn_display_refresh() -> Result<()> {
+    use std::{os::unix::process::CommandExt, process::Stdio};
+    crate::launch::control_child()?
+        .args(["pr", "state", "--refresh-display-cache"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0)
+        .spawn()?;
+    Ok(())
 }
 
 fn cached_batch_with(
     path: &Path,
     ttl: Duration,
     now: impl Fn() -> i64,
+    refresh: Option<fn() -> Result<()>>,
     batch: impl FnOnce(Duration) -> Result<Vec<Value>>,
 ) -> (Vec<Value>, Value) {
-    let cached =
+    let read = || {
         aida_core::seat_clone_detect::read_regular_file_result_with_limit(path, 9 * 1024 * 1024)
             .ok()
             .and_then(|body| serde_json::from_str::<BatchSnapshot>(&body).ok())
-            .filter(|s| s.fetched_at <= now());
+            .filter(|s| (0..=now()).contains(&s.fetched_at))
+    };
     let age = |at| Duration::from_millis(now().saturating_sub(at).max(0) as u64);
-    let (kind, snapshot, reason) = if cached.as_ref().is_some_and(|s| age(s.fetched_at) < ttl) {
+    let fresh = |s: &BatchSnapshot| age(s.fetched_at) < ttl;
+    let cached = read();
+    let refresh = refresh.filter(|_| cached.is_some() && !ttl.is_zero());
+    let (kind, snapshot, reason) = if cached.as_ref().is_some_and(fresh) {
         ("cache", cached, None)
+    } else if let Some(refresh) = refresh {
+        let reason = refresh().map_or_else(
+            |e| format!("refresh could not start: {e:#}"),
+            |()| "refresh scheduled".into(),
+        );
+        ("stale_cache", cached, Some(reason))
     } else {
-        match batch(Duration::from_secs(2)) {
-            Ok(rows) => {
-                let snapshot = BatchSnapshot {
-                    fetched_at: now(),
-                    rows,
-                };
+        let dir = path.parent().expect("PR cache file has a parent");
+        let lock = std::fs::create_dir_all(dir)
+            .and_then(|()| aida_core::db::cache_refresh::RefreshLock::try_acquire(path));
+        let observed = if matches!(lock, Ok(None)) {
+            Err(anyhow::anyhow!("refresh already running"))
+        } else if let Some(snapshot) = read().filter(fresh) {
+            Ok(("cache", snapshot))
+        } else {
+            let fetched_at = now();
+            batch(Duration::from_secs(2)).map(|rows| {
+                let snapshot = BatchSnapshot { fetched_at, rows };
                 let _ = (|| -> Result<()> {
-                    let dir = path.parent().context("missing PR cache directory")?;
-                    std::fs::create_dir_all(dir)?;
-                    let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
-                    serde_json::to_writer(&mut tmp, &snapshot)?;
-                    tmp.persist(path)?;
+                    if lock.is_ok() {
+                        let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
+                        serde_json::to_writer(&mut tmp, &snapshot)?;
+                        tmp.persist(path)?;
+                    }
                     Ok(())
                 })();
-                ("live", Some(snapshot), None)
-            }
-            Err(error) => {
-                let kind = if cached.is_some() {
+                ("live", snapshot)
+            })
+        };
+        match observed {
+            Ok((kind, snapshot)) => (kind, Some(snapshot), None),
+            Err(error) => (
+                if cached.is_some() {
                     "stale_cache"
                 } else {
                     "unavailable"
-                };
-                (
-                    kind,
-                    cached,
-                    Some(error.to_string().replace(char::is_control, " ")),
-                )
-            }
+                },
+                cached,
+                Some(format!("{error:#}")),
+            ),
         }
     };
+    let reason = reason.map(|s| s.replace(char::is_control, " "));
     let age_secs = snapshot.as_ref().map(|s| age(s.fetched_at).as_secs());
     let secs = age_secs.unwrap_or_default();
     let why = reason.as_deref().unwrap_or("");
     let description = match kind {
         "cache" => format!("cache {secs}s old"),
-        "stale_cache" => format!("stale cache {secs}s old (live read failed: {why})"),
+        "stale_cache" => format!("stale cache {secs}s old ({why})"),
         "unavailable" => format!("unavailable: {why}"),
-        _ => "live".into(),
+        _ => format!("live ({secs}s old)"),
     };
     let source = serde_json::json!({"kind": kind, "age_secs": age_secs, "reason": reason, "description": description});
     (snapshot.map(|s| s.rows).unwrap_or_default(), source)
@@ -485,10 +525,20 @@ pub(crate) struct StateArgs {
     /// Emit the read-only decisions as JSON.
     #[arg(long)]
     pub json: bool,
+    #[arg(long, hide = true)]
+    refresh_display_cache: bool,
 }
 pub(crate) fn run(args: &StateArgs) -> Result<()> {
     let root = crate::find_main_worktree_root()?;
-    let (rows, source) = github_batch(&root);
+    if args.refresh_display_cache {
+        match crate::forge::peek_forge_kind(&root) {
+            crate::forge::ForgeKind::GitHub => github_batch(&root, true)?,
+            crate::forge::ForgeKind::GitLab => crate::pr_list::gitlab_batch(&root, true)?,
+            crate::forge::ForgeKind::None => anyhow::bail!("refresh requires a forge"),
+        };
+        return Ok(());
+    }
+    let (rows, source) = github_batch(&root, false)?;
     let display = display_rows(&root, &rows, true);
     let live = source["kind"] == "live";
     let facts = if rows.is_empty() {
@@ -562,7 +612,7 @@ fn collect(root: &Path, rows: Vec<serde_json::Value>, live: bool) -> Result<Vec<
         |root, budget| match rows.take() {
             Some(rows) => Ok(rows),
             None if live => crate::forge::pr_state_batch(root, budget),
-            None => anyhow::bail!("head recheck requires a live observation"),
+            None => anyhow::bail!("cached forge snapshot; head recheck skipped"),
         },
         |root, rows, budget| {
             anyhow::ensure!(live, "workflow evidence requires a live observation");
@@ -818,7 +868,7 @@ fn collect_with(
         }
         Err(e) => {
             for f in &mut facts {
-                f.open = Observed::Transient(format!("head recheck failed: {e}"));
+                f.open = Observed::Transient(format!("head unverified: {e}"));
             }
         }
     }

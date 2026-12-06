@@ -284,6 +284,8 @@ A failed or unreachable PR lookup cannot confirm no-change.
 
 **Don't reach for it when** — the work has not been **reviewed** yet. `aida pr ship` does not run a reviewer phase; it merges only when an approval of the PR head has already been recorded by a session that did not author the work, and refuses otherwise. For work that still needs review, use `aida pr review N` (the same full reviewer pipeline as `aida queue work PR-N --auto-complete`) instead.
 
+`pr state` and `pr list` report the open-set source and age. The JSON envelope contains `source` (including `kind`, `age_secs` and `reason`) and `prs` (including each row's `protection`). The trusted `[landing] pr_display_ttl_secs` defaults to 10. Expired data is labeled stale while a background read refreshes the checkout's cache. A failed cold read reports unavailable and exits nonzero.
+
 **Gotchas.** `auto-queue-review` and `ship` detect the PR via `gh pr list --head <branch>`, so `gh` must be on PATH and authenticated. `ship` squash-merges — if you need merge commits preserved, it's the wrong verb.
 
 `auto-queue-review` refuses `train/` branches with a nonzero exit before forge

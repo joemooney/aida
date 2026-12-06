@@ -166,7 +166,7 @@ fn pr_list_github(
     project_root: &std::path::Path,
     lease_scopes: &[(String, String)],
 ) -> Result<(Vec<PrListEntry>, Value)> {
-    let (rows, source) = crate::pr_state::github_batch(project_root);
+    let (rows, source) = crate::pr_state::github_batch(project_root, false)?;
     let mut display = display_rows(project_root, &rows, true);
     let prs = serde_json::from_value(rows.into())?;
     let ci_cfg = crate::ci_gate::read_ci_gate_config(project_root); // trace:BUG-1935 | ai:claude
@@ -229,10 +229,10 @@ fn github_entries(
     collapse_by_pr(entries) // trace:BUG-1935 | ai:claude
 }
 
-fn pr_list_gitlab(
+pub(crate) fn gitlab_batch(
     project_root: &std::path::Path,
-    lease_scopes: &[(String, String)],
-) -> Result<(Vec<PrListEntry>, Value)> {
+    refresh: bool,
+) -> Result<(Vec<Value>, Value)> {
     let mut cmd = std::process::Command::new("glab");
     cmd.current_dir(project_root).args([
         "api",
@@ -240,12 +240,19 @@ fn pr_list_gitlab(
         "GET",
         "projects/:id/merge_requests?state=opened",
     ]);
-    let (rows, source) = cached_batch(project_root, "gitlab", |timeout| {
+    cached_batch(project_root, "gitlab", refresh, |timeout| {
         let out = crate::command_output_with_timeout(cmd, timeout)
             .context("glab api failed or timed out")?;
         anyhow::ensure!(out.status.success(), "glab api failed");
         Ok(serde_json::from_slice(&out.stdout)?)
-    });
+    })
+}
+
+fn pr_list_gitlab(
+    project_root: &std::path::Path,
+    lease_scopes: &[(String, String)],
+) -> Result<(Vec<PrListEntry>, Value)> {
+    let (rows, source) = gitlab_batch(project_root, false)?;
 
     #[derive(Deserialize)]
     struct GlabMr {
