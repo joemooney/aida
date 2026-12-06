@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T10:11:19.036500942Z
+modified_at: 2026-12-06T10:12:13.623738130Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:161f8773
@@ -198,6 +198,12 @@ comments:
   content: Implementer push c6fce417abaf declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T10:11:19.036500378Z
   modified_at: 2026-12-06T10:11:19.036500378Z
+  session_id: 01a24aa3e37e
+- id: 01a24ad6-feb7-7a21-a18a-5f403bf2c929
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-909-s1-host-halt` at head `c6fce417abaf494e537c6b960b36b116ec1db1b2`.'
+  created_at: 2026-12-06T10:12:13.623732066Z
+  modified_at: 2026-12-06T10:12:13.623732066Z
   session_id: 01a24aa3e37e
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
