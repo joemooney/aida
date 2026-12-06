@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '11:21: reviewers are still slowed by store syncs. Throttled batch queued for 12 PRs; 28 stalled PRs triaged with product, 10 reworks being queued.'
+due_since: 2026-12-06T18:39:24.007047189Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-06T18:20:07.913963061Z
+  job: stalled-reviews
+  error: 'exit 1: '
