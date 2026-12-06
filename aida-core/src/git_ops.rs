@@ -4033,7 +4033,7 @@ pub fn restore_stranded_autostash(repo: &Path, pre_stash_top: Option<&str>) -> A
 // ---------------------------------------------------------------------------
 
 // trace:BUG-2749 | ai:codex
-fn retire_missing_registration(repo: &Path, path: &Path) -> Result<()> {
+pub(crate) fn retire_missing_registration(repo: &Path, path: &Path) -> Result<()> {
     use crate::worktree_registration::{inspect_missing_registration, RegistrationClearOutcome};
     let path = repo.canonicalize()?.join(path);
     let outcome = inspect_missing_registration(repo, &path, None, false, false, || {}, || {});
@@ -5352,7 +5352,7 @@ pub fn remove_worktree_at(repo_root: &Path, worktree_path: &Path, force: bool) -
     )
 }
 
-/// `git worktree remove` with no mail retirement. Only the retention guard
+/// Synchronized worktree removal with no mail retirement. Only the retention guard
 /// calls it, after it retired the source.
 // trace:STORY-1843 | ai:claude
 pub fn remove_worktree_unguarded(
@@ -5364,26 +5364,11 @@ pub fn remove_worktree_unguarded(
     if !target.try_exists()? {
         return retire_missing_registration(repo_root, worktree_path);
     }
-    let path_str = worktree_path.to_string_lossy();
-    let mut args: Vec<&str> = vec!["worktree", "remove"];
-    // `--` below keeps a dash-led path a path. trace:BUG-1622 | ai:claude
-    if force {
-        args.push("--force");
-    }
-    args.push("--");
-    args.push(&path_str);
-    let result = git(repo_root, &args)?;
-    if !result.success {
-        anyhow::bail!(
-            "failed to remove worktree {}: {}",
-            worktree_path.display(),
-            result.stderr
-        );
-    }
-    // trace:TASK-1543: do not run repo-wide `git worktree prune` here;
-    // `git worktree remove` already removed this worktree, and a prune would
-    // clear another session's temporarily unavailable worktree registration.
-    Ok(())
+    // trace:TASK-1543: never a repo-wide `git worktree prune`: it would clear
+    // another session's temporarily unavailable worktree registration.
+    // trace:BUG-2760 | ai:claude
+    use crate::worktree_quarantine::{remove_worktree_synchronized, Hooks};
+    remove_worktree_synchronized(repo_root, &target, force, &Hooks::NONE)
 }
 
 /// Check if the remote is reachable (can we push/pull?).
