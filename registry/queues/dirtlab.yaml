@@ -622,3 +622,9 @@
   added_at: 2026-12-06T14:19:29.581770867Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a210a8-1560-7a12-825e-a67a7b8aabed
+  position: 2550000
+  added_by: dirtlab
+  added_at: 2026-12-06T14:37:04.181582852Z
+  for_role: implementer
