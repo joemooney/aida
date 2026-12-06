@@ -990,8 +990,10 @@ fn current_head(root: &Path, receipts: &[&(Receipt, Signed, String)]) -> Result<
     })
 }
 /// `Ok(None)` is a branch this checkout does not have: the probe ran and
-/// named no commit. A probe that could not run or outlived its bound is an
-/// error, so head inference never reads it as an absent ref.
+/// answered that the ref names no commit (`rev-parse --verify -q` exits 1).
+/// A probe that could not run, outlived its bound, or exited any other way
+/// (Git's fatal 128, a signal) is an error, so head inference never reads a
+/// failed read as an absent ref.
 // trace:BUG-2846 | ai:claude
 fn branch_tip(root: &Path, branch: &str) -> Result<Option<String>> {
     if branch.is_empty() || branch.starts_with('-') || branch.contains("..") {
@@ -1007,6 +1009,12 @@ fn branch_tip(root: &Path, branch: &str) -> Result<Option<String>> {
         if out.status.success() && sha.len() == 40 {
             return Ok(Some(sha));
         }
+        ensure!(
+            out.status.success() || out.status.code() == Some(1),
+            "the tip of branch {branch} could not be read: git {}: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
     }
     Ok(None)
 }
