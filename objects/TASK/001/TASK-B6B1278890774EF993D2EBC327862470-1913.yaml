@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T13:10:45.337849578Z
+modified_at: 2026-12-06T13:11:16.730566408Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -190,6 +190,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 for TASK-4042. Reviewed landed tree f23b825f58f9eb3ef9d788dbf96491aea73896bb against protected main b483ff650ef00cfc7d1669abb448f8493f447188 and attributed the changes using merge base b86ccafa2463c08423c69e8ce94a8ee131d628d8. The original PR head is two commits behind main. Neither base commit changes bounded_process.rs or affects these findings.. No triage reason was given.'
   created_at: 2026-12-06T13:10:45.337846237Z
   modified_at: 2026-12-06T13:10:45.337846237Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b7a-eb4d-7601-9706-1ad04adcaf6c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4042):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3f95ab193b49
+    Recorded: 2026-12-06T12:50:11.660293875+00:00
+    Findings:
+    1. aida-cli-lib/src/bounded_process.rs:304: Require proof of run membership before sending SIGKILL. An unrelated same-user service started after the bounded child by a common supervisor can hold a write end received from the run. Its start time and supervisor satisfy owned(), so the new global scan kills it even though it was never a descendant. The pinned base's group kill and descendant walk leave that service alive when it has its own group and is outside the tree. The regression only covers a recipient started before the leader and directly parented by the reviewer process, so it misses the ancestor fallback.
+    2. aida-cli-lib/src/bounded_process.rs:254: Verify the tracked parent identity when extending the descendant set. track_descendants uses the saved numeric parent PID even after its pidfd has gone stale, and checks only that the freshly pinned child reports that number as PPID. The post-reap passes can therefore record a child of an unrelated process that reused the original parent's PID. If the unrelated child has unreadable descriptors, hidden && member(pid) sends it SIGKILL without any pipe match. The pinned base has no persisted descendant list used to adopt and signal such children after exit. Bind the parent observation and child check to the live parent handle and cover stale-parent reuse.
+    3. aida-cli-lib/src/bounded_process.rs:487: TASK-4042 requires “Preserve descendant identity across leader exit or use a lifetime-scoped mechanism.” For a separate-session helper that keeps stdout open, hides its descriptors, and becomes orphaned between two tracking polls, the expected timeout cleanup still fails. The helper never enters tracked and kill_run_holders can neither see its write end nor match a tracked member, so it survives as on the pinned base. The test holds the leader open for 300 ms and only exercises a helper visible to polling. Cover the leader-exits-first case with hidden descriptors and preserve run membership in that interval.
+    4. aida-cli-lib/src/bounded_process.rs:338: Keep detached descendants alive when they have released the bounded run's pipes. A tracked separate-session daemon may close both streams before making its descriptors unreadable. If a different helper holds a pipe past the leader's exit, hidden && member(pid) kills the daemon too. The pinned base leaves this detached daemon alive. Cover a run with both a stuck writer and a detached non-writer.
+    5. aida-cli-lib/src/bounded_process.rs:256: Enforce the stated tracking cap before opening each child handle. The 64-entry condition is only checked when moving to another parent, so one parent with many children can retain a pidfd for every child in one pass, up to FD exhaustion, before the timeout check. This resource use is new relative to the pinned base, which retains no per-descendant handles. The cap also counts stale handles throughout the run.
+    6. aida-cli-lib/src/bounded_process.rs:572: Previously deferred in TASK-4042 as finding-hash:bea65178. Keep post-timeout cleanup within a wall-clock budget. The new path synchronously traverses every visible process and its readable descriptor entries up to three times, including when no pipe identity was obtained, then starts another 500 ms grace. The pinned base adds no global descriptor traversal and skips the second grace after leader timeout.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T13:11:16.557892692Z
+  modified_at: 2026-12-06T13:11:16.557892692Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
