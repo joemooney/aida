@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T20:10:13.044998520Z
+modified_at: 2026-12-06T20:11:22.025083577Z
 req_type: Bug
 tags:
 - night-shift
@@ -115,6 +115,28 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Verified a partial classification-deadline and cursor fix, but the native working diff exceeds the 300-line brief and the hard tick cap still needs a safe boundary for in-flight teardown and host hooks. The existing cleanup mutations cannot safely be killed mid-step. The validated worktree is retained without a publication declaration.. No triage reason was given.'
   created_at: 2026-12-06T20:10:13.044995730Z
   modified_at: 2026-12-06T20:10:13.044995730Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cfb-607f-7363-a6e3-a8c895661d96
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5276):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: db49d129e9cf
+    Recorded: 2026-12-06T19:27:09.223648156+00:00
+    Findings:
+    1. AC1 says to “bound any per-lease git/forge call.” The changed scanner dispatches eligible clone leases at session_reap.rs:1096–1105. Before run_sandboxed_as computes its timeout, seat_clone.rs:1535–1542 calls probe_repo_config, whose rev-parse --show-object-format and clone_ref_storage config probe use the raw Command::output at seat_clone.rs:257–260 and 1176–1208. A stalled host Git read on a dead, finished clone therefore holds classification past the tick deadline. This call chain was also unbounded on pinned main. Slice 1 explicitly claims the classification deadline; bind those prerequisite probes to it and cover the production path with a delayed Git read.
+    2. AC1 requires the tick to stay within its deadline plus a small margin. The new lazy per-lease status path calls get_requirement_by_spec_id_until, but git_backend.rs:535–537 enters the existing unlimited exact/numeric-twin lookup and can return a direct hit without rechecking the deadline. A slow canonical object read or a long numeric-twin shard traversal can use all remaining time inside one classification; the post-return expiry check can only discard the result once the work finishes. Pinned main likewise had unlimited object reads. Carry the deadline through this claimed path, including its direct-hit and alias branches.
+    3. AC2 says the state is saved “before the reap’s last expensive step.” shift.rs:2569/2594 saves only after reap returns. After the last visited lease, session_reap.rs:2795–2804 first calls orphan_pins, which does a raw unbounded for-each-ref and a fresh lease inventory at seat_clone.rs:6855–6865. If that read stalls and the watchdog kills the tick, disk still holds the old cursor despite every lease visit having completed. Pinned main also saved too late. Checkpoint before this read and budget it under the tick deadline. This scenario begins before any orphan teardown.
+    4. AC2 says two zero-progress passes should advance “past the offender and log it.” With two leases A then B on the same tree, suppose A classifies quickly and B consumes the deadline. The group loop at session_reap.rs:2742–2764 discards its incomplete report and visit_sessions at 2841–2845 reports A, the outer visit, as the stalled cursor. The new skip at shift.rs:2581–2592 labels and skips A on the second attempt, landing on B. A can repeatedly be bypassed on later sweeps. Pinned main stalled, but it did not skip or misidentify A. Distinguish the classification that exhausted the budget from the cursor safe to resume, while retaining the shared-tree teardown guard.
+    5. AC2 and the PR body claim advancement after two passes with zero progress at the same cursor. With a stored cursor and a lease inventory that repeatedly consumes the remaining budget, list_leases_while returns None at session_reap.rs:2695–2697. The early return carries the old cursor and no successor, so shift.rs:2584–2592 cannot record or advance a stall. An initially unset cursor behaves the same way. This leaves the ticket’s repeating no-progress state possible on pinned main and on this slice. Represent a setup timeout separately and make setup resumable or otherwise bounded enough to reach a lease safely.
+    6. The advisor’s slice-1 acceptance says a probe hitting the 32 MiB cap keeps the session. At session_reap.rs:878–882, a capped patch-history read in branch_content_fully_landed collapses to false, then branch_paths_match_default can still authorize reap. For a dead, clean, finished squash-merged branch with matching touched paths and a default-side patch log over 32 MiB, the first probe refuses while the path comparison can succeed and teardown follows. Pinned main had no cap on that probe. Keep capped/error outcomes distinct from a clean non-match so the stipulated KEEP behavior survives fallback.
+    7. The squash-merge proof now accepts patch-id stdout even when feeding the branch diff failed. Pinned main used write_all(patch).ok()? in branch_content_fully_landed. The replacement ignores the writer result and join result at doctor/worktrees.rs:866–870, and the scoped runner also ignores the write result at transport_process.rs:143–149. If patch-id closes its stdin early and exits successfully after producing one ID, that ID can match a landed default-side patch even though the full branch diff was never delivered. The teardown path treats that match as landed evidence. Keep the concurrent pipe handling but require successful delivery for this proof, and test a short write with a successful child exit.
+    8. The new late deadline check can leave a reaped session’s branch outside all future reap passes. If a clean teardown starts in time and crosses the deadline, reap_one_with_clear_hooks releases the lease at session_reap.rs:1379, then the bounded default-ref lookup refuses at 1384–1389. With the lease gone, a later tick has no cleanup record for that branch. Pinned main attempted the final default-ref check and deletion after the same successful teardown. Keep the protected-ref check and preserve a retryable cleanup record or finish the admitted operation with its safety evidence.
+    9. AC4 calls for a deadline interrupt to persist a cursor and for a resumed tick to start after the last visited lease. The session test resumes by supplying an expected ID directly and never touches persisted shift state. The shift test synthesizes ReapProgress and Mock::reap ignores the resume argument at story_1218_shift_tick_tests.rs:120–135. A regression that always passes None to exec.reap would pass both added tests. This is evidence newly claimed by the PR and absent on pinned main. Exercise a real classification interruption through the checkpoint and use the reloaded cursor to observe that the next tick starts at the correct lease.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T20:11:12.383497234Z
+  modified_at: 2026-12-06T20:11:12.383497234Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
