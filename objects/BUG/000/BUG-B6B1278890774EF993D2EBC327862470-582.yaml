@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:38:37.714343511Z
-modified_at: 2026-12-06T18:55:57.368835854Z
+modified_at: 2026-12-06T18:56:58.557540278Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -78,6 +78,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: REQUEST CHANGES for BUG-2825. Reviewed the complete pinned landed diff (651f54f98f23047691da8dac70ec635e5aa3c206 to c7545de2bd1608db9392470261bbee37551c4774) and attributed the changes against merge base 2f3b2f06058843e23af9cbf900b901434e91b1af. The PR head is one commit behind. The protected-base forge.rs change touches the unrelated PR batch reader; both findings reproduce by source inspection on the landed tree and are independent of that base change.. No triage reason was given.'
   created_at: 2026-12-06T18:55:57.368831959Z
   modified_at: 2026-12-06T18:55:57.368831959Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cb7-69ae-7f83-888c-4f16ba57b06c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2825):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ac2557f1d09d
+    Recorded: 2026-12-05T09:40:02.069013507+00:00
+    Findings:
+    1. BUG-b6b1278890774ef993d2ebc327862470-582.AC1 says "with an injected forge reader that times out once and then succeeds, admission proceeds, and the log notes one retry." In an explicit implementer pickup of a Done spec with an open GitHub PR, let the first lookup reach the real 15-second ceiling, then have the forge respond immediately. done_rework_branch (queue_cmd/work.rs:1216) sets one absolute deadline for the lookup and open-head metadata confirmation. The new retry in session_start.rs:471–495 sleeps inside that same scope. The second lookup inherits the expired deadline through pr_lookup.rs:866–872, and spec_lookup_binary refuses before a second forge read can start. Admission still refuses and reports "(retried once)" despite having no second read. Pinned main also refused the initial timeout, but returned without the new 5–15-second wait and retry message. Give the second read and metadata confirmation usable time within a bounded admission budget. Add a regression through Done pickup with a first attempt that exhausts its budget and a successful second read.
+    2. BUG-b6b1278890774ef993d2ebc327862470-582.AC2 says "a non-transient forge error (auth failure / not found) is not retried." Feed the GitLab reader a failed CLI response such as "GET https://gitlab503.example/api/v4/projects/team%2Frepo/merge_requests: 404 Not Found". forge.rs:5173–5178 scans the complete stderr for transient substrings, including "503" anywhere (aida-core/src/external_tool_output.rs:59–72), so the hostname makes this 404 Unreachable. At forge.rs:4258 the PR turns that state into the typed retry signal, and session_start.rs:493 issues a second lookup. Pinned main returned the error after one read with this same input. Honor an explicit definitive HTTP status before applying transient transport hints, and add a fake-provider test that feeds raw stderr and asserts one lookup. The existing RecordingForge 404 case injects CliFailed directly and cannot detect this.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T18:56:58.286958942Z
+  modified_at: 2026-12-06T18:56:58.286958942Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
