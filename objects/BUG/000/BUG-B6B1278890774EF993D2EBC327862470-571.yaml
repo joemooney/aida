@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-06T17:40:46.994107294Z
+modified_at: 2026-12-06T17:43:12.220568042Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -222,6 +222,23 @@ comments:
   created_at: 2026-12-06T16:39:30.179408780Z
   modified_at: 2026-12-06T16:39:30.179408780Z
   session_id: 01a24c185f69
+- id: 01a24c73-e0a3-70a3-b892-32bb7d78d370
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 580b326706dfa8cd12593c38e21b83f5cf0972f0 against origin/main. PR #5271 is at d9d15f158a0578a2b3ae0f07f580582ad8a97ec0. The four slice files are identical on both heads. The worktree and untracked-file checks were clean.
+
+    - BUG-2804 AC2 [evidence: behavioral-test] — the seat resolver uses the unambiguous store lookup in ship_from_seat.rs:2015. bug_2811_seat_trailer_lookup_matches_show (bug_home_038_seat_publish_tests.rs:7217) covers origin spelling, case, numeric padding, rejected, ambiguous, missing and no-store outcomes. The publication fixture also exercises a re-padded origin ID through run_from.
+    - BUG-2804 AC3 [evidence: behavioral-test] — ship_from_seat.rs:1997 places each SHA, ID and lookup result on the first line. bug_2811_seat_refusal_lists_every_reference_on_its_first_line (bug_home_038_seat_publish_tests.rs:7262) checks both a missing completing ID and a rejected Refs ID, no origin movement and quarantine cleanup.
+    - BUG-2804 AC1/AC4 and BUG-2811 AC1/AC2 are deferred to the later serial slices under the advisor ruling.
+    - Deep pass: checked normalization at the three resolver callers and the accepted trailer grammar for both completion and Refs. Reviewed zero, one and multiple references, explicit ambiguity refusal, no-store behavior and push ordering. The slice adds a refusal for ambiguous IDs and retains the pre-existing no-store policy. No existing tests were removed, ignored or weakened.
+    - Publication blocker: GitHub CI job 146172110203 failed gate_authority_code_is_on_the_floor at story_1888_gate_paths_tests.rs:562. It identifies seat_trailer_refusal in ship_from_seat.rs and requires a protected gate/ change and human merge. The advisor ruling requires a separate floor slice. I punted BUG-2811 for that split. No branch, test or gate changes were made.
+    - Validation: git diff --check passed. PR #5271's hosted fast source gates passed. At the time of this comment, launcher job j20261206T173913745-2-0 (bug_2811_seat tests) was running and j20261206T173931032-2-0 (make check-ci-fast) was queued. The hosted fast compile failure is the actionable gate result.
+  created_at: 2026-12-06T17:43:12.220568042Z
+  modified_at: 2026-12-06T17:43:12.220568042Z
+  session_id: 01a24c6f622c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
   author: joe

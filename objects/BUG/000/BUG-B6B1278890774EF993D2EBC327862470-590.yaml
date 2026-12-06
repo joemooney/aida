@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T17:42:44.614944381Z
+modified_at: 2026-12-06T17:43:06.868560039Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -861,6 +861,12 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24c73-d42b-7973-aafc-39c366fe3791
+  author: dirtlab
+  timestamp: 2026-12-06T17:43:09.099739093Z
+  session_id: 01a24c6c42ef
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -874,6 +880,12 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-05T19:10:59.803775Z
   implemented_by: dirtlab
+attention_reason:
+  category: design-fork
+  detail: sketch posted for advisor signoff
+  lean: 'Approve: acquire admission last (plan unclaimed, board atomically, one claim per wave, publish after release); start S1-S3'
+  raised_by: implementer
+  raised_at: 2026-12-06T17:43:06.868560039Z
 failure_reason:
   phase: reviewer
   phase_index: 3
