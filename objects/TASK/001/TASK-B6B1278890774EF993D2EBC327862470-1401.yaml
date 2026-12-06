@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-06T03:44:04.203256207Z
+modified_at: 2026-12-06T06:52:12.945807621Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -688,6 +688,11 @@ history:
   timestamp: 2026-12-05T19:31:50.723504417Z
   session_id: 01a247a96bc8
   changes: []
+- id: 01a24a21-7d2f-7480-805a-16569da2a6b1
+  author: joe
+  timestamp: 2026-12-06T06:53:58.447067729Z
+  session_id: 01a24a1abc3d
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 45206d90a1df483c1caff91dee5abf345df4a8d2
@@ -699,10 +704,10 @@ filed_at:
   session: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 attention_reason:
-  category: blocked-dependency
-  detail: Findings 1–3 require stable admission and exact lease ownership across descendants and shell handoffs. The S1 spike found inherited K unsuitable across launch routes, and the advisor has reserved S1/S2 ownership and journal schema for architecture approval. S6 audited success (finding 6) and its authority→journal→K publication boundary (finding 5) must wait for S2. The pending patch closes the existing mandate sweep and tests refusal without journal mutation.
+  category: design-fork
+  detail: 'TASK-3895 round 3 findings 2–5: defer mandate writes until an enforceable tree-access boundary and forge transition proof are designed. Journal and mandate locks cannot exclude unrelated host processes or prevent CLOSED from reopening. Retain reservations and salvage only on the existing human path; positive CLI salvage coverage requires a safe production write route.'
   raised_by: implementer
-  raised_at: 2026-12-05T16:20:07.305239720Z
+  raised_at: 2026-12-06T06:52:12.945807621Z
 failure_reason:
   phase: reviewer
   phase_index: 3
