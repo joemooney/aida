@@ -102,6 +102,7 @@ struct Mock {
     saves: Vec<ShiftState>,
     events: Vec<EventKind>,
     reap_count: usize,
+    reap_cursor: Option<crate::session_reap::ReapProgress>,
     // trace:TASK-1492 | ai:claude
     requeued: Vec<(Vec<String>, crate::supervisor::QueueTarget)>,
     reclassified: Vec<String>,
@@ -122,10 +123,12 @@ impl ShiftExec for Mock {
         _: Option<std::time::Instant>,
     ) -> crate::session_reap::ReapProgress {
         self.calls.push("reap".into());
-        crate::session_reap::ReapProgress {
-            reaped: self.reap_count,
-            ..Default::default()
-        }
+        self.reap_cursor
+            .take()
+            .unwrap_or(crate::session_reap::ReapProgress {
+                reaped: self.reap_count,
+                ..Default::default()
+            })
     }
     fn tag_batch(&mut self, batch: &str, specs: &[String]) -> Result<()> {
         self.calls.push("tag".into());
@@ -1466,6 +1469,30 @@ fn shift_budget_guard_uses_the_launch_path_vendor() {
         "{}",
         g.detail
     );
+}
+
+// trace:BUG-2860 | ai:codex
+#[test]
+fn bug_2860_checkpoints_reap_cursor_and_skips_after_two_stalls() {
+    let mut state = ShiftState::default();
+    let probes = probes(Vec::new());
+    for (visited, expected) in [(1, "offender"), (0, "offender"), (0, "successor")] {
+        let mut exec = Mock {
+            reap_cursor: Some(crate::session_reap::ReapProgress {
+                visited,
+                next_session: Some("offender".into()),
+                after_next_session: Some(Some("successor".into())),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let report = tick_core(&cfg_on(), &probes, &mut state, &ctx(), &mut exec).unwrap();
+        assert_eq!(report.reap_next_session.as_deref(), Some(expected));
+        assert_eq!(exec.saves[0].reap_next_session.as_deref(), Some(expected));
+        assert_eq!(&exec.calls[..2], ["reap", "save"]);
+        state = serde_json::from_str(&serde_json::to_string(&state).unwrap()).unwrap();
+    }
+    assert!(state.reap_stalled_session.is_none());
 }
 
 /// A4: the clock is re-read after the reap and again before the spawn. A

@@ -14,6 +14,7 @@ use crate::{
     AgentLaunchPlan, DoctorFinding, HashSet, LeaseState, PreclaimBranchState, PreclaimDecision,
     QueueWorkEntry, QueueWorkMode, QueueWorkPlan, SessionLease, SESSION_ENV_NAMES,
 };
+use aida_core::git_ops::GitProbe;
 
 #[cfg(test)]
 use crate::mcp;
@@ -130,12 +131,23 @@ pub(crate) fn classify_worktree_gc(facts: &WorktreeGcFacts) -> WorktreeGcVerdict
 /// A path appearing in either set is "active" and must never be GC'd.
 /// trace:BUG-614 | ai:claude
 pub(crate) fn active_worktree_paths(project_root: &std::path::Path) -> HashSet<std::path::PathBuf> {
+    active_worktree_paths_while(project_root, || false).expect("unlimited worktree scan")
+}
+
+// trace:BUG-2860 | ai:codex
+pub(crate) fn active_worktree_paths_while(
+    project_root: &std::path::Path,
+    expired: impl Fn() -> bool,
+) -> Option<HashSet<std::path::PathBuf>> {
     let canon = |p: &std::path::Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
     let mut out: HashSet<std::path::PathBuf> = HashSet::new();
     let now = chrono::Utc::now();
     let live = process_probe::probe_live_claude_sessions();
     // (1) live session leases.
-    for lease in list_leases(project_root) {
+    for lease in crate::leases::list_leases_while(project_root, &expired)? {
+        if expired() {
+            return None;
+        }
         if lease.worktree_path.as_os_str().is_empty() {
             continue;
         }
@@ -148,12 +160,15 @@ pub(crate) fn active_worktree_paths(project_root: &std::path::Path) -> HashSet<s
     }
     // (2) live claude processes whose cwd is a (non-stale) real directory.
     for s in &live {
+        if expired() {
+            return None;
+        }
         if s.stale_cwd {
             continue;
         }
         out.insert(canon(&s.cwd));
     }
-    out
+    (!expired()).then_some(out)
 }
 
 /// BUG-614: does any active worktree path equal `wt` or sit beneath it? A live
@@ -172,8 +187,7 @@ pub(crate) fn worktree_is_active(
 /// and reports whether the record for `wt` carries a `locked` field (git emits
 /// `locked` with an optional reason after it). `-z` terminates each attribute
 /// with NUL and each entry with an extra NUL, correctly handling worktree paths
-/// containing newlines. Read-only; false on any git failure so a probe error
-/// never makes us treat a worktree as removable.
+/// containing newlines. A bounded scan keeps the tree on probe failure.
 // trace:BUG-614 trace:TASK-1543 | ai:antigravity
 pub(crate) fn worktree_is_locked(project_root: &std::path::Path, wt: &std::path::Path) -> bool {
     let out = std::process::Command::new("git")
@@ -181,11 +195,10 @@ pub(crate) fn worktree_is_locked(project_root: &std::path::Path, wt: &std::path:
         .arg(project_root)
         .args(["worktree", "list", "--porcelain", "-z"])
         .stderr(std::process::Stdio::null())
-        .output();
-    let Ok(out) = out else { return false };
-    if !out.status.success() {
-        return false;
-    }
+        .probe_output();
+    let Some(out) = out.ok().filter(|out| out.status.success()) else {
+        return crate::forge_lookup::forge_lookup_deadline().is_some();
+    };
     let wt_canon = wt.canonicalize().unwrap_or_else(|_| wt.to_path_buf());
     let text = String::from_utf8_lossy(&out.stdout);
     parse_worktree_lock_states_z(&text)

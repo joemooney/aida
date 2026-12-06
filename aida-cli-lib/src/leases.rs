@@ -819,13 +819,21 @@ pub(crate) fn worktree_occupant<'a>(
 }
 
 pub(crate) fn list_leases(project_root: &std::path::Path) -> Vec<SessionLease> {
+    list_leases_while(project_root, || false).expect("unlimited lease listing")
+}
+
+// trace:BUG-2860 | ai:codex
+pub(crate) fn list_leases_while(
+    project_root: &std::path::Path,
+    expired: impl Fn() -> bool,
+) -> Option<Vec<SessionLease>> {
     let dir = leases_dir(project_root);
-    if !dir.exists() {
-        return Vec::new();
-    }
     let mut out = Vec::new();
     if let Ok(entries) = std::fs::read_dir(&dir) {
         for entry in entries.flatten() {
+            if expired() {
+                return None;
+            }
             let p = entry.path();
             let file_name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             // trace:BUG-1814 | ai:antigravity
@@ -843,7 +851,7 @@ pub(crate) fn list_leases(project_root: &std::path::Path) -> Vec<SessionLease> {
         }
     }
     out.sort_by_key(|l| l.started_at);
-    out
+    (!expired()).then_some(out)
 }
 
 /// Every persisted spec-scoped lease blocks agent dispatch, including stale ones.

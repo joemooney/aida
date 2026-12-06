@@ -544,6 +544,8 @@ pub(crate) struct ShiftState {
     pub last_tick_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reap_next_session: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reap_stalled_session: Option<String>,
     /// Guards that refused on the last tick (event only on change).
     #[serde(default)]
     pub last_refused: Vec<String>,
@@ -2561,8 +2563,8 @@ pub(crate) fn tick_core(
 
     ctx.phase(TickPhase::Reap);
     // 1. Reap first, so dead-pid leases are freed before a wave starts.
-    if live && ctx.optional_allowed && ctx.state_error.is_none() {
-        // trace:BUG-2710 | ai:codex
+    if live && ctx.optional_ok() && ctx.state_error.is_none() {
+        // trace:BUG-2710 BUG-2860 | ai:codex
         let deadline = ctx.clock.map(|(start, budget)| start + budget);
         let progress = exec.reap(state.reap_next_session.as_deref(), deadline);
         if ctx.phase_trace && !progress.sub_phases.is_empty() {
@@ -2576,8 +2578,24 @@ pub(crate) fn tick_core(
         }
         report.reaped = progress.reaped;
         report.reap_visited = progress.visited;
-        state.reap_next_session.clone_from(&progress.next_session);
-        report.reap_next_session = progress.next_session;
+        let mut next = progress.next_session;
+        let stalled = next.clone().filter(|_| progress.visited == 0);
+        let previous_stall = state.reap_stalled_session.take();
+        if let (Some(id), Some(after)) = (&stalled, progress.after_next_session) {
+            if stalled == previous_stall {
+                eprintln!(
+                    "night shift: skipped reap cursor {id:?} after two passes without progress"
+                );
+                next = after;
+            } else {
+                state.reap_stalled_session = stalled;
+            }
+        }
+        if next != state.reap_next_session || state.reap_stalled_session != previous_stall {
+            state.reap_next_session.clone_from(&next);
+            exec.save_state(state)?;
+        }
+        report.reap_next_session = next;
     }
 
     ctx.phase(TickPhase::Settle);

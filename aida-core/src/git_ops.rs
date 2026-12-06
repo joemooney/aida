@@ -47,6 +47,35 @@ fn git(cwd: &Path, args: &[&str]) -> Result<GitResult> {
     git_with_env(cwd, args, &[])
 }
 
+/// Read-only Git subprocesses that share an active read deadline.
+// trace:BUG-2860 | ai:codex
+pub trait GitProbe {
+    fn probe_output(&mut self) -> Result<std::process::Output>;
+}
+
+impl GitProbe for Command {
+    fn probe_output(&mut self) -> Result<std::process::Output> {
+        scoped_git_probe(self, &[])
+    }
+}
+
+/// Run a read-only Git probe under the caller's scoped read deadline.
+// trace:BUG-2860 | ai:codex
+pub fn scoped_git_probe(cmd: &mut Command, input: &[u8]) -> Result<std::process::Output> {
+    #[cfg(unix)]
+    if let Some(deadline) = CONFIG_READ_DEADLINE.with(std::cell::Cell::get) {
+        let (status, stdout, stderr) =
+            crate::transport_policy::bounded_capture(cmd, input, 32 << 20, deadline, true)?;
+        return Ok(std::process::Output {
+            status,
+            stdout,
+            stderr,
+        });
+    }
+    debug_assert!(input.is_empty(), "unbounded callers supply their own stdin");
+    Ok(cmd.output()?)
+}
+
 /// [`git`] for a call that takes the repository's config lock (`worktree
 /// add`, `branch -D`, `git config <key> <value>`): clears a sandbox-left
 /// placeholder `config.lock` first and retries once if git still reports it.
@@ -769,22 +798,23 @@ pub fn refuse_untrusted_gitlinks(tree: &Path) -> Result<()> {
 /// ([`validated_gitlinks`] against the repository's common git directory).
 // trace:BUG-1985 | ai:claude
 fn contained_top_gitlinks(tree: &Path) -> Result<(PathBuf, Vec<TrustedGitlink>)> {
-    let dirs = git(
-        tree,
-        &[
+    let dirs = host_git_command(tree)
+        .env("AIDA_STORE_WRITE_GUARD", env!("CARGO_PKG_VERSION"))
+        .args([
             "rev-parse",
             "--path-format=absolute",
             "--show-toplevel",
             "--git-common-dir",
-        ],
-    )?;
+        ])
+        .probe_output()?;
     anyhow::ensure!(
-        dirs.success,
+        dirs.status.success(),
         "git rev-parse failed in {}: {}",
         tree.display(),
-        dirs.stderr
+        String::from_utf8_lossy(&dirs.stderr).trim()
     );
-    let mut lines = dirs.stdout.lines();
+    let stdout = String::from_utf8_lossy(&dirs.stdout);
+    let mut lines = stdout.trim().lines();
     let (Some(top), Some(common)) = (lines.next(), lines.next()) else {
         anyhow::bail!("git rev-parse gave no toplevel in {}", tree.display());
     };
@@ -837,7 +867,7 @@ fn validated_gitlinks(
     }
     let staged = cmd
         .args(["ls-files", "--stage", "-z"])
-        .output()
+        .probe_output()
         .context("run git ls-files")?;
     anyhow::ensure!(
         staged.status.success(),
@@ -4915,7 +4945,7 @@ fn contained_safety_scan(tree: &Path) -> Result<(String, Vec<String>)> {
         .args(["-c", "core.quotePath=true"])
         .arg("--no-optional-locks")
         .args(["status", "--porcelain", "--ignore-submodules=dirty"])
-        .output()
+        .probe_output()
         .context("run git status")?;
     anyhow::ensure!(
         out.status.success(),
@@ -5056,7 +5086,7 @@ fn submodule_has_changes(work_tree: &Path, git_dir: &Path, depth: usize) -> Resu
         .arg(format!("--work-tree={}", work_tree.display()))
         .arg("--no-optional-locks")
         .args(["status", "--porcelain", "--ignore-submodules=dirty"])
-        .output()
+        .probe_output()
         .context("run git status in a submodule")?;
     anyhow::ensure!(
         out.status.success(),
@@ -5147,7 +5177,7 @@ pub fn worktree_status_porcelain_lines(worktree_path: &Path) -> Result<Vec<Strin
         let out = host_git_command(worktree_path)
             .args(["-c", "core.quotePath=true", "--no-optional-locks"])
             .args(["status", "--porcelain", "--ignore-submodules=none"])
-            .output()
+            .probe_output()
             .context("run git status")?;
         anyhow::ensure!(
             out.status.success(),
@@ -8474,6 +8504,19 @@ pub fn sync_objects(aida_repo: &Path, message: &str) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
+    // trace:BUG-2860 | ai:codex
+    #[cfg(unix)]
+    #[test]
+    fn bug_2860_scoped_read_refuses_when_a_git_probe_stalls() {
+        let started = std::time::Instant::now();
+        let deadline = started + std::time::Duration::from_millis(100);
+        let result = with_config_read_deadline(Some(deadline), || {
+            Command::new("sh").args(["-c", "sleep 30"]).probe_output()
+        });
+        assert!(result.unwrap_err().to_string().contains("deadline"));
+        assert!(started.elapsed() < std::time::Duration::from_secs(3));
+    }
+
     // trace:BUG-2017 | ai:codex — old git-operation fixtures model HOME.
     fn home_fixture_init(path: &std::path::Path) -> anyhow::Result<()> {
         super::init(path)?;

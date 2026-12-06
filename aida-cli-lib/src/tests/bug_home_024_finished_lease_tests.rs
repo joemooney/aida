@@ -624,10 +624,13 @@ fn bug_2710_ample_budget_matches_unbounded_reap_decisions() {
 }
 
 // trace:BUG-2667 | ai:codex
+// trace:BUG-2860 | ai:codex
 #[test]
-fn session_reap_defers_slow_terminal_evidence() {
+fn bug_2860_reap_defers_slow_terminal_evidence() {
     use std::time::{Duration, Instant};
     let (_tmp, root, tree, lease) = finished_review(2667);
+    let first = lease_at("01", "PR-1", std::path::Path::new(""), "main", None);
+    write_lease(&root, &first);
     let id = Some(lease.id.as_str());
     let skipped = super::reap_quiet(&root, id, || true);
     assert!(skipped.reaped == 0 && skipped.sub_phases.is_empty());
@@ -650,10 +653,13 @@ fn session_reap_defers_slow_terminal_evidence() {
     });
     assert!(called.get() && Instant::now() < deadline + Duration::from_secs(3));
     assert_eq!(deferred.next_session.as_deref(), id);
-    assert_eq!(deferred.reaped, 0);
+    assert_eq!((deferred.visited, deferred.reaped), (1, 0));
     assert!(tree.exists() && lease_path(&root, &lease.id).exists());
     let resumed = super::reap_quiet_with(&root, id, || false, |_| Some(true));
     let names: Vec<_> = resumed.sub_phases.iter().map(|(name, _)| *name).collect();
     assert_eq!(names, ["gc", "list", "classify", "teardown", "orphan-pins"]);
-    assert_eq!((resumed.reaped, resumed.next_session), (1, None));
+    assert_eq!(
+        (resumed.visited, resumed.reaped, resumed.next_session),
+        (1, 1, None)
+    );
 }
