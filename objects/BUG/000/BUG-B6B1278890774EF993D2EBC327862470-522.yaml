@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T10:10:03.503807389Z
+modified_at: 2026-12-06T10:12:55.826239580Z
 req_type: Bug
 tags:
 - lanes
@@ -810,6 +810,13 @@ comments:
     SLICES: S1a → S1b → (S1c ∥ S1d) → S1e, one spec slice per PR, each ≤300. NEVER stack PRs (tonight the stacked-PR duplicate guard blocked a parent train). Each slice branches from main after its predecessor lands. Tonight: S1a only. Independent codex review; S1b and later go to the operator/floor train (lease plus process control = machinery).
   created_at: 2026-12-06T10:10:03.503807389Z
   modified_at: 2026-12-06T10:10:03.503807389Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ad6-c12b-7da2-acf5-8ee729ee7c9a
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 03:18 MST): S1a ONLY per the signed-off sketch: session/owner_lock.rs (OwnerLock CLOEXEC/try-lock, atomic owner record, heartbeat thread, READ-ONLY owner_release_evidence steps 1-4 with D2 all-checks-or-Unknown, never signal) plus the optional serde-default lease owner_lock field. NO headless.rs, consumers, adoption, or subreaper. Tests T1, T2, T7. ≤300 lines. Fresh branch from main, never stacked. Independent codex review.'
+  created_at: 2026-12-06T10:11:57.867635258Z
+  modified_at: 2026-12-06T10:11:57.867635258Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
