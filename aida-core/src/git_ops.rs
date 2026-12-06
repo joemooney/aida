@@ -2367,6 +2367,8 @@ pub fn pull_rebase_auto_merge(repo: &Path, remote: &str, branch: &str) -> Result
 #[cfg(feature = "native")]
 // trace:BUG-2609 | ai:codex — GIT_EDITOR overrides core.editor, so pin the subprocess environment.
 fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StorePullOutcome> {
+    // trace:BUG-2840 | ai:claude — every exit either completed the rebase or aborts it here.
+    let _guard = RebaseAbortGuard { repo };
     let result = git(
         repo,
         &[
@@ -2488,6 +2490,77 @@ fn rebase_auto_merge_onto(repo: &Path, target: &str) -> Result<StorePullOutcome>
         Err(error) if rebase_in_progress(repo) => Err(abort_failed_store_rebase(repo, error)),
         other => other,
     }
+}
+
+/// Aborts a store rebase still in progress when dropped, so an error, early
+/// return or panic unwind never leaves the store detached mid-rebase. A
+/// completed rebase makes the drop a no-op. A killed process skips `Drop`;
+/// the next store writer recovers that through [`recover_stale_store_rebase`].
+// trace:BUG-2840 | ai:claude
+#[cfg(feature = "native")]
+struct RebaseAbortGuard<'a> {
+    repo: &'a Path,
+}
+
+#[cfg(feature = "native")]
+impl Drop for RebaseAbortGuard<'_> {
+    fn drop(&mut self) {
+        if rebase_in_progress(self.repo) {
+            let _ = git(self.repo, &["rebase", "--abort"]);
+        }
+    }
+}
+
+/// Abort a store rebase that no live AIDA writer owns, keeping its HEAD.
+///
+/// Call only as the outermost holder of the store write lock. Every AIDA
+/// store rebase runs under that lock, so a rebase seen by a fresh holder was
+/// stranded by a process that died mid-rebase. Records the stranded HEAD at
+/// `refs/backup/aida-store-rebase-<ts>`, runs `git rebase --abort` and prints
+/// a one-line notice. Leaves the store untouched (and the write guard's
+/// refusal in force) when the rebase state is incomplete, it is a `git am`,
+/// or the backup ref cannot be written. Returns whether it recovered.
+// trace:BUG-2840 | ai:claude
+#[cfg(feature = "native")]
+pub fn recover_stale_store_rebase(repo: &Path) -> bool {
+    if !is_git_repo(repo) || !rebase_in_progress(repo) {
+        return false;
+    }
+    let Some(git_dir) = git(repo, &["rev-parse", "--absolute-git-dir"])
+        .ok()
+        .filter(|r| r.success)
+        .map(|r| PathBuf::from(r.stdout))
+    else {
+        return false;
+    };
+    let git_written = ["rebase-merge", "rebase-apply"].iter().any(|name| {
+        let state = git_dir.join(name);
+        state.join("head-name").is_file() && !state.join("applying").exists()
+    });
+    let head = git(repo, &["rev-parse", "--verify", "HEAD^{commit}"])
+        .ok()
+        .filter(|r| r.success && !r.stdout.is_empty());
+    let (true, Some(head)) = (git_written, head) else {
+        return false;
+    };
+    let backup = format!(
+        "refs/backup/aida-store-rebase-{}",
+        chrono::Utc::now().format("%Y%m%dT%H%M%S%6fZ")
+    );
+    // An empty old value makes update-ref create-only: never clobber a backup.
+    let saved = git(repo, &["update-ref", &backup, &head.stdout, ""]);
+    if !saved.is_ok_and(|r| r.success) {
+        return false;
+    }
+    let aborted = git(repo, &["rebase", "--abort"]);
+    if !aborted.is_ok_and(|r| r.success) || rebase_in_progress(repo) {
+        return false;
+    }
+    eprintln!(
+        "notice: recovered an interrupted store rebase in {} (no live owner); stranded HEAD saved at {backup}",
+        repo.display()
+    );
+    true
 }
 
 /// True when a rebase is currently in progress in `repo`.
@@ -12636,6 +12709,8 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
 
     mod bug_2209_roster_sync_tests;
     mod bug_2501_pull_tests;
+    // trace:BUG-2840 | ai:claude
+    mod bug_2840_rebase_guard_tests;
     mod store_hook_tests;
 
     /// Only space and tab are blanks around a commit-config line: the

@@ -510,6 +510,8 @@ pub fn with_store_write_lock<T>(root: &Path, f: impl FnOnce() -> Result<T>) -> R
     // trace:BUG-1929 | ai:codex
     if guard.is_outermost() {
         crate::git_ops::ensure_store_hooks_supported(root)?;
+        // trace:BUG-2840 | ai:claude — no live owner: recover a stranded rebase.
+        crate::git_ops::recover_stale_store_rebase(root);
     }
     crate::git_ops::ensure_store_write_safe(root)?;
     f()
@@ -521,6 +523,8 @@ pub fn with_store_write_lock_bounded<T>(root: &Path, f: impl FnOnce() -> Result<
     let guard = acquire_until(root, None, Some(Duration::from_secs(5)), File::metadata)?;
     if guard.is_outermost() {
         crate::git_ops::ensure_store_hooks_supported(root)?;
+        // trace:BUG-2840 | ai:claude — no live owner: recover a stranded rebase.
+        crate::git_ops::recover_stale_store_rebase(root);
     }
     crate::git_ops::ensure_store_write_safe(root)?;
     f()
@@ -550,6 +554,8 @@ pub fn hold_store_write(root: &Path) -> Result<StoreWriteHold> {
     let guard = acquire(root)?;
     if guard.is_outermost() {
         crate::git_ops::ensure_store_hooks_supported(root)?;
+        // trace:BUG-2840 | ai:claude — no live owner: recover a stranded rebase.
+        crate::git_ops::recover_stale_store_rebase(root);
     }
     crate::git_ops::ensure_store_write_safe(root)?;
     Ok(StoreWriteHold {
