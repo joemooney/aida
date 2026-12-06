@@ -1,5 +1,6 @@
 id: 01a24aa2-876c-7c22-8260-877ec812cd2d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-005
+agreed_id: STORY-3544
 title: 'Review PR-5242: [AI:claude] fix(bounded-process): kill pipe holders that outlive the leader in their own group (TASK-4042)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24a80`) for branch `task-4042-tree-timeout-hole`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-06T09:15:15.403905104Z
   session_id: 01a24a80bbd3
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24aba-c918-7580-90f5-66ff4bedb46c
+  author: joe
+  timestamp: 2026-12-06T09:41:24.888463339Z
   changes: []
 filed_at:
   code_sha: 1ed7af424d69b35470e3975374c0bc0b920298f3

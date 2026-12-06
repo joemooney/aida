@@ -1,5 +1,6 @@
 id: 01a24ab2-51b3-7263-af4e-a5bac27a2848
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-005
+agreed_id: TASK-4297
 title: Sweep stale refs/aida/reap-proof/* refs left by a killed applied reap
 description: |
   Applied seat reap fetches origin's branch into refs/aida/reap-proof/<uuid> in the main checkout and deletes it after the ancestry check (aida-cli-lib/src/seat_clone.rs, origin_contains). A process killed between the fetch and the delete leaves the ref behind; nothing sweeps it. The ref points at an origin commit, so it grants nothing, but it accumulates.
@@ -19,6 +20,11 @@ tags:
 - from-implementer:TASK-4195
 - kind:followup-suggestion
 - severity:minor
+history:
+- id: 01a24aba-ccb3-7cc0-a8ef-1d54733582f5
+  author: joe
+  timestamp: 2026-12-06T09:41:25.811149395Z
+  changes: []
 filed_at:
   code_sha: f7c7aa4770e6bcd250c4fb7e02c887adc10aa7cd
   branch: task-4195-reap-descendant-proof

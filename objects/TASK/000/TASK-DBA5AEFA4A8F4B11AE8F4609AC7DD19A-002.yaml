@@ -1,5 +1,6 @@
 id: 01a24a6d-d048-7d63-b8fd-d6e2d7cc675c
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-002
+agreed_id: TASK-4298
 title: 'BUG-2803 AC2: lane-end/watch has no distinct ''publish pending'' state; only the error text says it'
 description: |
   BUG-2803 shipped the binding fix and an actionable error ("publish pending: cannot bind fast gate to the seat head (<cause>) ... aida ship --from-seat <seat>") from aida-cli-lib/src/lane_fast_gate.rs bound_head. It did not add a separate lane-end or watch state for it: the lane still ends through native_error/publication_result as a publication failure whose reason text begins "publish pending". The "NOT PUBLISHED by wrapper" line is not produced by this repo's Rust sources. Also: the fix shape differs from the brief, because native_inner already commits before the gate; the real refusal came from the full teardown probe returning Unknown.
@@ -17,6 +18,11 @@ tags:
 - from-implementer:BUG-2803
 - kind:deviation
 - severity:minor
+history:
+- id: 01a24aba-ccd2-7323-81fd-700a932606a6
+  author: joe
+  timestamp: 2026-12-06T09:41:25.842962622Z
+  changes: []
 filed_at:
   code_sha: 43d37562e4a1cc8f7001596d9830850fc42048a1
   branch: bug-2803-fast-gate-bind

@@ -1,5 +1,6 @@
 id: 01a24a6f-0d4d-7321-80a1-1d1ec27599e1
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-004
+agreed_id: TASK-4296
 title: 'deputy::tests::worker_fixtures flake: ''a deputy named "test" is already running'' when the lib tests run in parallel'
 description: |
   `cargo test --profile agent -p aida-cli-lib --lib -- admission deputy` failed 3 of 3 lane runs with 1-2 different deputy::tests::worker_fixtures tests each time (a_duplicate_of_a_done_id_is_refused, slice2::a_session_cannot_ack_another_sessions_failure, slice2::the_worker_refuses_delegated_jobs_command_policies_and_unknown_policy_rules), all panicking at aida-cli-lib/src/deputy/tests.rs:811 with "a deputy named \"test\" is already running (pid <the test process>)". One of the three runs skipped the BUG-2830 tests, so it is independent of them.
@@ -19,6 +20,11 @@ tags:
 - from-implementer:BUG-2830
 - kind:bug-spotted
 - severity:minor
+history:
+- id: 01a24aba-cc85-7ce2-99f3-bdf2904d954a
+  author: joe
+  timestamp: 2026-12-06T09:41:25.765426644Z
+  changes: []
 filed_at:
   code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
   branch: bug-2830-zombie-admission

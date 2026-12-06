@@ -1,5 +1,6 @@
 id: 01a24a6e-f102-7d41-92ec-69f48238c3c2
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-003
+agreed_id: TASK-4295
 title: 'A dead holder''s admission receipt is kept forever when the claimant cannot judge it (foreign PID namespace): the stuck claim in BUG-2830 is not explained by zombie state'
 description: |
   BUG-2830 assumed admission liveness counts a zombie as alive. It does not: aida_core::proc_identity::observe (aida-core/src/proc_identity.rs:333) already returns Dead(Exited) for /proc/<pid>/stat state Z, and admission_owner::receipts / holders drop Dead rows. The new test admission_owner::tests::bug2830_zombie_holder_is_dead_and_reclaimed passes with no production change to admission.
@@ -21,6 +22,11 @@ tags:
 - from-implementer:BUG-2830
 - kind:bug-spotted
 - severity:major
+history:
+- id: 01a24aba-cc2a-70e1-acd0-72d0dc6a3103
+  author: joe
+  timestamp: 2026-12-06T09:41:25.674164278Z
+  changes: []
 filed_at:
   code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
   branch: bug-2830-zombie-admission
