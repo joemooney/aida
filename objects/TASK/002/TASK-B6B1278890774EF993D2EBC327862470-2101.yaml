@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2101
 agreed_id: TASK-4278
 title: 'STORY-HOME-897 S2: block mode with an audited --skip-pre-pr-review override'
 description: 'Slice 2 of STORY-HOME-897. Depends on S1. ≤250 lines. AC1: mode=block refuses handoff when findings meet fail_on, naming the findings and the SARIF path. AC2: `--skip-pre-pr-review --reason <text>` bypasses it and records an audit entry (who, when, reason, head) on the spec, and the PR body notes the skip. Tests: block refuses; skip with a reason proceeds and is audited; skip without a reason is refused.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T02:59:42.784979395Z
+modified_at: 2026-12-06T03:26:23.548890991Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -96,6 +96,13 @@ comments:
   created_at: 2026-12-06T03:00:04.254434514Z
   modified_at: 2026-12-06T03:00:04.254434514Z
   session_id: 01a2493bb6f6
+- id: 01a24963-713c-7d40-9bbd-9c0a2858a9c8
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — TASK-4278 (completing), request changes. Reviewed all 12 files and 556 lines of the generated landed diff for PR-5220 at protected main 4f34af082874f156e57f26630887466dfc04c819 and landed tree 080f080cc222ecd2ebd5749241ff0cb3e7ad6903. The attested PR head is e337b0fe63984b7a289202fa0a1d55e85d5d69ed. Its merge base is 4e6016279f46b38aa87236f7c513655dd60ea560. The PR is two commits behind the pinned base. Neither intervening commit changes the scenarios below. The core arm-name change leaves the explicitly selected single-pass arm unchanged. FULL CI run 47596430338 succeeded at the exact PR head. The implementer’s linked validation reports seven focused pre-PR tests passed. This review used source and existing evidence.. No triage reason was given.'
+  created_at: 2026-12-06T03:26:23.548889125Z
+  modified_at: 2026-12-06T03:26:23.548889125Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
   author: joe
@@ -137,6 +144,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24963-713c-7d40-9bbd-9bf0081ada55
+  author: joe
+  timestamp: 2026-12-06T03:26:23.548685363Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
   branch: main
@@ -146,23 +162,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — TASK-4278 (completing), request changes. Reviewed all 12 files and 556 lines of the generated landed diff for PR-5220 at protected main 4f34af082874f156e57f26630887466dfc04c819 and landed tree 080f080cc222ecd2ebd5749241ff0cb3e7ad6903. The attested PR head is e337b0fe63984b7a289202fa0a1d55e85d5d69ed. Its merge base is 4e6016279f46b38aa87236f7c513655dd60ea560. The PR is two commits behind the pinned base. Neither intervening commit changes the scenarios below. The core arm-name change leaves the explicitly selected single-pass arm unchanged. FULL CI run 47596430338 succeeded at the exact PR head. The implementer’s linked validation reports seven focused pre-PR tests passed. This review used source and existing evidence.
-
-    TASK-4278 acceptance worksheet
-    - AC1 “mode=block refuses handoff when findings meet fail_on, naming the findings and the SARIF path” — unverified. The successful single-batch fixture exercises threshold refusal and SARIF. A failed later batch discards a known qualifying finding and the ship path continues (finding 1).
-    - AC2 “`--skip-pre-pr-review --reason <text>` bypasses it and records an audit entry (who, when, reason, head) on the spec, and the PR body notes the skip” — unverified. The helper test covers author, reason, supplied head and body text in its default-store fixture, and Comment::new sets created_at. A configured store can be missed, and ordinary ship can stamp a different head from the one pushed (findings 2 and 3).
-    - Required test, block refuses — verified by the checked-in threshold/SARIF fixture and the implementer’s passing `cargo test --profile agent -p aida-cli-lib --lib -- pre_pr` evidence for the fixture case. The host-to-forge route and partial-batch case remain uncovered.
-    - Required test, skip with a reason proceeds and is audited — verified by the helper-level success and unknown-spec failure assertions in that same test run. The host-to-forge path remains uncovered (finding 4).
-    - Required test, skip without a reason is refused — verified by the missing and whitespace-only reason parser assertions in that same test run.
-    - S1 dependency — verified by merged TASK-4279 commit 002b885e5bd at both the merge base and the pinned protected base. The landed fixture still covers trusted merge-base policy, warn and off.
-    - Slice limit ≤250 lines — verified by the merge-base and landed diff numstats, each with 221 additions and 29 deletions.
-
-    Blocking findings 1–3 miss the completing task’s acceptance in the changed code. Finding 4 covers the new sensitive host publication path under ADR-76. Findings 5–6 are deferred follow-ups. The parent story’s later rework and adversarial slices are outside this task.
-  recovery_hint: address the review findings, move TASK-4278 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T02:59:42.784979395Z
