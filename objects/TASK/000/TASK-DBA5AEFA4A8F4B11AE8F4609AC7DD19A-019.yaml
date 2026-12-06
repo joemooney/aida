@@ -1,0 +1,32 @@
+id: 01a24d67-5df8-7020-8db3-71ec049aa3c1
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-019
+title: Admission refusals print no path for a primary or unknown checkout (BUG-2844 part B)
+description: |
+  Part B of BUG-2844 (advisor signoff, 2026-12-06 15:00), filed separately because AIDA allows one lane per spec and part A runs first.
+
+  On 2026-12-05 an agent deleted dell1's primary checkout because an admission refusal printed its path as `clone=`. BUG-2845 (#5233) relabels it but still prints the path.
+
+  Acceptance:
+  1. When the holder's checkout is a primary, the refusal says "claimed from the primary checkout on HOST (not a seat; never delete it)" and prints no path.
+  2. When the kind is unknown: "claimed from a checkout on HOST (kind unknown; never delete it)", and no path.
+  3. A refusal about a proven seat keeps the information needed to recover it.
+  4. The seat-recovery playbook (edit the template master, then sync) says to use `aida worktree dismiss` for seats, and never to delete a path taken from a refusal.
+  5. Tests cover all three refusals.
+
+  Limits: at most 150 changed lines; strict review. Start only after #5233 has landed.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T22:09:09.624451419Z
+modified_at: 2026-12-06T22:09:09.624451419Z
+req_type: Task
+tags:
+- machinery
+- safety
+filed_at:
+  code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ccd40f136b
