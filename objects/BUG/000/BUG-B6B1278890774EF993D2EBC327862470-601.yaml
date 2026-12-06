@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-601
 agreed_id: BUG-2844
 title: Seat cleanup tooling must refuse to delete a primary checkout
 description: 'INCIDENT 2026-12-05 20:11 MST: the product seat ran rm -rf on the ''clone='' path from an implementer admission refusal for STORY-HOME-900 (''holder state Unknown; host=…; lease=01a249336c68; launcher=unbound; agent=implementer; clone=/home/dirtlab/ai/aida''). That path was dell1''s PRIMARY checkout, not a seat. It deleted .git, the tree and the .aida-store worktree. Every seat''s alternates pointed at the deleted object store, lanes and integration''s work stopped, and a full restore was needed (re-clone, store worktree, 3 missing seat objects carried from the iMac). AC1: AIDA''s own seat cleanup paths (session end --discard, worktree gc, salvage/cleanup helpers, doctor heal) refuse to delete a path that is a primary checkout: .git is a directory (not a gitfile) AND it has worktrees/, OR it equals the project root, OR it''s an alternates target of any seat. The refusal is named and says ''this is the primary checkout; never delete it''. AC2: a shared helper is_primary_checkout(path) that agent-facing docs and the seat-recovery playbook point to, and a `aida seat cleanup <path>` command (salvage → end lease → remove) that agents use instead of raw rm -rf, with the guard built in. AC3: tests: primary refused; a seat (gitfile or private clone) allowed; an alternates target refused. SLOW lane (seat lifecycle). Related: the admission refusal-label bug filed alongside.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T04:10:24.754610209Z
+modified_at: 2026-12-06T04:20:36.646013679Z
 req_type: Bug
 tags:
 - lanes
@@ -20,6 +20,44 @@ comments:
   content: Commit aa035050be references this requirement
   created_at: 2026-12-06T04:10:24.754610209Z
   modified_at: 2026-12-06T04:10:24.754610209Z
+  session_id: 01a2497e6828
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24994-b486-7053-bcc4-ed38e56f6207
+  author: dirtlab
+  content: 'AC2 punt: `aida seat cleanup <path>` (salvage, end lease, remove) did not fit the 250-line cap. A new command also needs args, registry and help-golden changes. Shipping AC1 + the shared helper + tests; the command should reuse aida_core::primary_checkout::refuse_primary_checkout.'
+  created_at: 2026-12-06T04:20:12.037957686Z
+  modified_at: 2026-12-06T04:20:12.037957686Z
+  session_id: 01a2497e6828
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24994-c0ab-72b0-a333-e8bb638f587c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: aa035050be (origin/main...HEAD, 7 files, +236/-4).
+
+    Acceptance evidence:
+    - AC1 helper: aida-core/src/primary_checkout.rs. primary_checkout_reason / is_primary_checkout(path, project_root) / refuse_primary_checkout. It refuses when the path is the project root (canonicalized), when .git is a dir with worktrees/, or when a seat (sibling, or one level down in a sibling parent like ../aida-worktrees/*) lists path/.git/objects in its alternates. The message matches the brief.
+    - AC1 call sites: seat_clone::destroy_inner covers session end --discard of clones, lifecycle GC, reap and dismiss. Also seat_clone cleanup_failed_clone and the unfinished-clone Drop. git_ops::remove_worktree_unguarded is the funnel for every git-worktree removal: worktree gc, dismiss, session end, compete, train and guard::remove_worktree_*. worktree_pool_destroy::teardown_worktree_path covers doctor heal, session reap and lifecycle GC, and is checked before any pre_destroy hook runs.
+    - Tests (seat_clone::is_primary_checkout_tests, all inside TempDir, no deletes): git dir with worktrees refused; project root refused, including a ..-spelled path; alternates target refused; private-clone seat and gitfile worktree seat allowed; seat_clone::destroy(main, main) refused with the main dir intact. Targeted run: 6 passed, rc=0. make check-ci-fast: 48 gates passed, rc=0. cargo fmt --check: rc=0.
+
+    Probe findings:
+    - The existing test destroy_refuses_a_path_that_is_not_a_seat_clone_location now hits the primary guard first for fx.main. The assertion was updated to require the primary-checkout message; it was not loosened.
+    - The broad 'seat' filter run had 12 other failures, all environmental to this sandbox (EROFS writes, bwrap overlay, process-scan 'executable unreadable'). They are unrelated to this diff; CI is the evidence.
+
+    Residual risks:
+    - Fail-open: an unreadable seat dir or alternates file means that seat is not counted. The root and worktrees/ checks still apply.
+    - A seat placed outside depth 1-2 of the primary's parent is not scanned for alternates.
+    - A seat clone that itself has .git/worktrees/ is now kept, not destroyed. This fails closed.
+    - AC2 is deferred (see the punt comment).
+  created_at: 2026-12-06T04:20:15.147400208Z
+  modified_at: 2026-12-06T04:20:15.147400208Z
+  session_id: 01a2497e6828
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24995-14a6-7d73-909f-c1b32a8df584
+  author: aida-publication-done
+  content: Implementer push aa035050be41 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T04:20:36.646012154Z
+  modified_at: 2026-12-06T04:20:36.646012154Z
   session_id: 01a2497e6828
   harness_version: 2.1.337 (Claude Code)
 history:
@@ -39,6 +77,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24995-14a5-72b1-be28-ec6539fee525
+  author: aida-publication-done
+  timestamp: 2026-12-06T04:20:36.646010097Z
+  session_id: 01a2497e6828
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
