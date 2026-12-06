@@ -27,6 +27,7 @@
 use std::path::{Path, PathBuf};
 
 use aida_core::git_ops::RemoteCredentialsExt as _;
+use aida_core::{node_alias::ThreadMapGuard, RequirementsStore};
 use anyhow::{Context, Result};
 use colored::Colorize as _;
 
@@ -1978,6 +1979,24 @@ pub(crate) fn host_trailer_store(
     (Some(store), path, aliases)
 }
 
+// trace:BUG-2827 | ai:codex
+fn checked_host_trailer_store(main: &Path) -> Result<(Option<RequirementsStore>, ThreadMapGuard)> {
+    use aida_core::store_locate::{locate_distributed_store_from, StoreMiss};
+    const STORE_REFUSAL: &str =
+        "refusing to publish: the configured host store did not supply the requirement graph";
+    let configured = match locate_distributed_store_from(main) {
+        Ok(path) if path.join("objects").is_dir() => Some(path),
+        Ok(_) | Err(StoreMiss::StoreMissing { .. }) => anyhow::bail!("{STORE_REFUSAL}"),
+        Err(_) => None,
+    };
+    let (store, loaded_path, aliases) = host_trailer_store(main);
+    anyhow::ensure!(
+        configured.is_none() || configured == loaded_path,
+        "{STORE_REFUSAL}"
+    );
+    Ok((store, aliases))
+}
+
 // trace:BUG-2827 | ai:codex — resolve aliases the same way as merge completion.
 fn resolve_seat_trailer(
     store: Option<&aida_core::RequirementsStore>,
@@ -2266,19 +2285,7 @@ pub(crate) fn run_from_with_reconciliation(
         uuid::Uuid::parse_str(target_id.trim()).is_err(),
         "refusing to publish: UUID targets are unsupported; pass a spec ID"
     );
-    use aida_core::store_locate::{locate_distributed_store_from, StoreMiss};
-    const STORE_REFUSAL: &str =
-        "refusing to publish: the configured host store did not supply the requirement graph";
-    let configured = match locate_distributed_store_from(&main) {
-        Ok(path) if path.join("objects").is_dir() => Some(path),
-        Ok(_) | Err(StoreMiss::StoreMissing { .. }) => anyhow::bail!("{STORE_REFUSAL}"),
-        Err(_) => None,
-    };
-    let (store, loaded_path, _aliases) = host_trailer_store(&main);
-    anyhow::ensure!(
-        configured.is_none() || configured == loaded_path,
-        "{STORE_REFUSAL}"
-    );
+    let (store, _aliases) = checked_host_trailer_store(&main)?;
     let (spec, target_keys) = {
         let target = store
             .as_ref()
@@ -2353,7 +2360,7 @@ pub(crate) fn run_from_with_reconciliation(
     }
     let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
-    let checked = check_staged(&main, &staged, &opts, store.as_ref());
+    let checked = check_staged(&main, &staged, &opts);
     drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
     // A plain publish never writes the seat unless the pinned remote head is
     // missing from its committed history. Live/dirty seats remain publishable
@@ -2391,7 +2398,7 @@ pub(crate) fn run_from_with_reconciliation(
                 merged = true;
                 let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
                 staged = stage_bundle(&main, &branch, &bytes, false)?;
-                check_staged(&main, &staged, &opts, store.as_ref())?;
+                check_staged(&main, &staged, &opts)?;
             }
             Ok(())
         })();
@@ -2707,12 +2714,7 @@ pub(crate) fn publication_subject_since(
 /// diff stat against the default branch, the STORY-469 trailer check and an
 /// explicit spec's match. A refusal here deletes the quarantine ref.
 // trace:BUG-HOME-038 trace:TASK-B6B1278890774EF993D2EBC327862470-138 | ai:claude
-fn check_staged(
-    main: &Path,
-    staged: &Staged,
-    opts: &FromSeatOptions,
-    store: Option<&aida_core::RequirementsStore>,
-) -> Result<()> {
+fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<()> {
     let (quarantine, tip) = (&staged.reference, &staged.tip);
     eprintln!(
         "  {} bundle verified ({tip}){}",
@@ -2736,6 +2738,8 @@ fn check_staged(
     for line in stat.lines() {
         eprintln!("    {line}");
     }
+    let (store, _aliases) = checked_host_trailer_store(main)?;
+    let store = store.as_ref();
     if store.is_none() {
         eprintln!(
             "{} ship --from-seat: no requirement store reachable; trailer spec-IDs are not \
@@ -3041,22 +3045,17 @@ fn generic_rework_title(title: &str) -> bool {
         .eq_ignore_ascii_case("address CI failures and review findings")
 }
 
-// trace:TASK-2891 | ai:codex
+// trace:TASK-2891 trace:BUG-2827 | ai:codex
 fn publication_title(main: &Path, spec: &str, subject: &str) -> Result<String> {
     if !generic_rework_title(subject) {
         return seat_pr_title(None, subject);
     }
     let store = crate::load_store_for_lookup(main);
-    let requirement = store.as_ref().and_then(|store| {
-        store.requirements.iter().find(|r| {
-            r.spec_id
-                .as_deref()
-                .is_some_and(|id| id.eq_ignore_ascii_case(spec))
-                || r.agreed_id
-                    .as_deref()
-                    .is_some_and(|id| id.eq_ignore_ascii_case(spec))
-        })
-    });
+    let requirement = store
+        .as_ref()
+        .map(|store| store.get_requirement_unambiguous(spec))
+        .transpose()?
+        .flatten();
     seat_pr_title(requirement, subject)
 }
 

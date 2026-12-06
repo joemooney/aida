@@ -2010,6 +2010,40 @@ fn title_spec(title: &str) -> aida_core::Requirement {
     req
 }
 
+// trace:BUG-2827 | ai:codex
+#[test]
+fn bug_2827_slice_2_refuses_a_trailer_rejected_during_bundling() {
+    let fx = fixture();
+    let branch = "seat-rejected-during-bundle";
+    let (clone, _) = seat_with_commit(&fx, "rejected", "c0ffee282701", branch, "fix: x (BUG-1)");
+    let remote_ref = format!("refs/heads/{branch}");
+    let before = git_ok(&fx.origin, &["rev-parse", "main"]);
+    git_ok(&fx.origin, &["update-ref", &remote_ref, &before]);
+
+    let storage = aida_core::Storage::new(fx.main.join("requirements.yaml"));
+    let mut store = aida_core::RequirementsStore::new();
+    store.requirements.push(title_spec("Seat change"));
+    storage.save(&store).unwrap();
+    store.requirements[0].status = aida_core::RequirementStatus::Rejected;
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &|main, clone, branch| {
+            let bytes = test_bundle(main, clone, branch)?;
+            storage.save(&store)?;
+            Ok(bytes)
+        },
+        commit: &no_commit,
+        forge: &|_| panic!("forge reached with --no-pr"),
+        after_open: &|_, _| {},
+    };
+    let result = crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, true), &deps);
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), before);
+    let err = result.unwrap_err().to_string();
+    assert!(
+        err.contains("BUG-1") && err.contains("resolves to a rejected spec"),
+        "{err}"
+    );
+}
+
 // trace:TASK-2891 | ai:codex
 #[test]
 fn task_2891_spec_title_preserves_attribution_and_authority() {
@@ -2081,21 +2115,25 @@ fn task_2891_spec_title_preserves_attribution_and_authority() {
 /// Drive real bundle publication with a spec-backed title, then the rework
 /// path against an existing generic PR. Failed retitles must not report a
 /// successful review handoff; descriptive author titles remain untouched.
-// trace:TASK-2891 | ai:codex
+// trace:TASK-2891 trace:BUG-2827 | ai:codex
 #[test]
 fn task_2891_publication_opens_and_repairs_spec_titles() {
     let fx = fixture();
+    let node = "B6B1278890774EF993D2EBC327862470";
+    let id = format!("TASK-{node}-042");
     let (clone, _) = seat_with_commit(
         &fx,
         "titles",
         "c0ffee289100",
         "seat-titles",
-        "[AI:codex] fix: address CI failures and review findings (BUG-1)",
+        &format!("[AI:codex] fix: address CI failures and review findings ({id})"),
     );
     let mut store = aida_core::RequirementsStore::new();
-    store.requirements.push(title_spec(
-        "fix(regen): validate committed fractional aggregates",
-    ));
+    let mut req = title_spec("fix(regen): validate committed fractional aggregates");
+    req.spec_id = Some(format!("TASK-{node}-0042"));
+    req.req_type = aida_core::RequirementType::Task;
+    req.agreed_id = Some("BUG-1".into());
+    store.requirements.push(req);
     aida_core::Storage::new(fx.main.join("requirements.yaml"))
         .save(&store)
         .unwrap();
@@ -2105,9 +2143,11 @@ fn task_2891_publication_opens_and_repairs_spec_titles() {
     };
     let handoffs = std::cell::Cell::new(0);
     let run = |forge: &crate::forge::fake::RecordingForge| {
+        let mut options = opts(&clone, false, false);
+        options.spec = Some(id.clone());
         crate::ship_from_seat::run_from(
             &fx.main,
-            opts(&clone, false, false),
+            options,
             &crate::ship_from_seat::Deps {
                 bundle: &test_bundle,
                 commit: &no_commit,
@@ -2118,7 +2158,10 @@ fn task_2891_publication_opens_and_repairs_spec_titles() {
     };
     let expected = "[AI:codex] fix(regen): validate committed fractional aggregates (BUG-1)";
     run(&forge).unwrap();
-    assert_eq!(forge.opened.lock().unwrap()[0].title, expected);
+    assert_eq!(
+        forge.opened.lock().unwrap()[0].title,
+        expected.replace("BUG-1", &id)
+    );
     forge.metadata_branch = "seat-titles".into();
     forge.open_for_branch = crate::forge::ChangeLookup::Found(crate::forge::ChangeRef {
         id: 77,
