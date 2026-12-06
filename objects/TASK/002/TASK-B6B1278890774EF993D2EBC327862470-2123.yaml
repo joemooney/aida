@@ -20,10 +20,30 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:06:35.557038096Z
-modified_at: 2026-12-06T18:04:06.530542354Z
+modified_at: 2026-12-06T18:37:23.325392634Z
 req_type: Task
 tags:
 - decomposed
+comments:
+- id: 01a24ca5-7c4d-7803-81e3-193e86c5f02c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d; reviewed the empty origin/main...HEAD diff and the full native pending HEAD diff, with no untracked additions. Pending patch SHA-256 ccc8fc37deb1935872d05bb3abe6344fd594d45222e718e88caccb5a3a5d6eab. Ten changed files and 300 changed lines.
+
+    AC1: [evidence: behavioral-test] The scheduled injected report combines emergency and floor-reclaim bytes with the final free-space reading (aida-cli-lib/src/doctor/disk.rs:161; disk_growth_guard_warns_above_floor_and_honors_threshold). The tempdir round-trip checks append and seven-day trimming (aida-cli-lib/src/tests/story_1916_disk_emergency_tests.rs:1611). Human and TOON status fixtures cover the rate and insufficient history.
+
+    AC2: [evidence: behavioral-test] The injected report checks the 30 GiB/day default, a 50 GiB/day threshold, and disable at zero after the floor has been restored (aida-cli-lib/src/tests/bug_1675_disk_headroom_light_tests.rs:456). The pure test covers steady space, a 40 GiB loss, 40 GiB of reclaim masking growth, insufficient samples, and interleaved foreign-host evidence (aida-cli-lib/src/tests/story_1916_disk_emergency_tests.rs:1590). The test asserts the growth detail reaches the scheduled failure reason (aida-cli-lib/src/maintenance_schedule.rs:4763). TOML parsing confirmed the 30-minute cadence, enabled advisor route, matching scaffold prompt, and policy key classification.
+
+    Deep pass reviewed exact host matching and the config key across callers, serde timestamp/JSON and TOML handling, empty and multi-row histories, and refusal on unreadable history. Samples after the baseline include reclaimed bytes; the baseline's reclaim is excluded. The history uses a bounded regular-file read, a nonblocking writer lock and atomic replacement. The new writer is limited to the scheduled report and its fixed local telemetry file and lock. It carries growth detail into the advisor route and regenerates the writer inventory. Mount topology or capacity changes can resemble consumption in the aggregate series. Filed draft follow-up TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-014. Rate computation also depends on a successful current probe and a recent comparable time window.
+
+    Validation: cargo fmt --all -- --check exited 0. make check-ci-fast exited 0 with 48 gates passed. Initial targeted run executed 54 tests and returned 101 because the existing task_2325_f1_emergency_scratch_restricts_to_pressured_filesystem_device fixture failed at its second setup. The growth tests passed in that run.
+    The second parallel run executed 56 tests and returned 101 with three existing emergency setup failures. Filed draft test follow-up TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-015. The final launcher rerun selected those same 56 tests with --test-threads=1 and exited 0 with 56 passed and 0 failed, including each previously failing fixture. All three growth tests passed in every run. The native publication dry run accepted TASK-4310 as the current trailer for this lease and refused the TASK-HOME-2123 trailer. The commit body references STORY-2711.
+  created_at: 2026-12-06T18:37:23.325392634Z
+  modified_at: 2026-12-06T18:37:23.325392634Z
+  session_id: 01a24c8641d0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c1f-32ff-7e02-9e58-3b4da5a8deb8
   author: joe
