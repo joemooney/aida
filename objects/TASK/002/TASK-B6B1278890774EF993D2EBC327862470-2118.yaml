@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-06T21:54:52.926496514Z
+modified_at: 2026-12-06T21:55:46.395183075Z
 req_type: Task
 tags:
 - floor
@@ -108,6 +108,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 request changes for PR #5259 at original head 2f9f1bc4100e2e03a76a5a9835f1d6c093cf780d. Reviewed the complete landed diff on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19 (landed tree 41ee99da51c02ebad02c6a03d869b913a8b0324a). The PR completes the S2a task and references BUG-2633 for the parent work.. No triage reason was given.'
   created_at: 2026-12-06T21:54:52.926489721Z
   modified_at: 2026-12-06T21:54:52.926489721Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d5a-f3ba-7583-9786-c9acce05bac3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4306):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 2f9f1bc4100e
+    Recorded: 2026-12-06T21:31:35.933209334+00:00
+    Findings:
+    1. TASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874: The claimed “env removals (GH_TOKEN, GITHUB_TOKEN, GIT_ASKPASS, credential helper vars…)” omit GITLAB_TOKEN. For an implementer in Warn or HostOnly with a write token supplied through GITLAB_TOKEN, lines 123–136 return a scrub list that removes AIDA_GITLAB_TOKEN alone. AIDA's existing GitLab mutation credential resolver explicitly accepts GITLAB_TOKEN as its fallback (remote_create.rs:954–965, 1040–1053). Add the standard GitLab env key to the pure policy and assert it in scoped modes.
+    2. TASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874: The claimed “env overrides and mask paths (~/.config/gh, …)” leave out the S2 sketch's requirement to redirect gh to an empty launch-owned config directory. For an implementer in Warn or HostOnly with an inherited GH_CONFIG_DIR outside ~/.config/gh, the output at lines 123–150 preserves that selector and masks only the default path. gh help environment confirms GH_CONFIG_DIR takes precedence and XDG_CONFIG_HOME supplies the fallback ahead of ~/.config. Add a declarative requirement to redirect gh config into launch-owned empty state, with unit coverage. The later wiring slice can supply the actual path.
+    3. TASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874: The claimed credential-prompt removals and overrides leave configured Git askpass active. For an implementer in Warn or HostOnly with core.askPass set and GIT_ASKPASS and SSH_ASKPASS removed, lines 130–145 only disable terminal prompts and clear credential.helper. Git's documented credential prompt order still selects core.askPass. The returned plan should disable the configured askpass route as well, preserving the seat's existing forced Git config entries, with a focused unit assertion.
+    4. TASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874: The changed credential policy lacks independent assertions for GITHUB_ENTERPRISE_TOKEN, AIDA_GITHUB_TOKEN, AIDA_GITLAB_TOKEN, SSH_ASKPASS and GIT_SSH removals and the GCM_INTERACTIVE=never override. In lines 241–273 every scoped row is compared to a reference from the same function, and the explicit assertions omit these outputs. Deleting any one of them from its constant leaves every assertion intact by inspection. Assert the full scoped policy against independent expected values. Add completing-task criterion traces to the applicable unit tests, which currently trace the parent BUG-2633 only.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T21:55:35.994949244Z
+  modified_at: 2026-12-06T21:55:35.994949244Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
