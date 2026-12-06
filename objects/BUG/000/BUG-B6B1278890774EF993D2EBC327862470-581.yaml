@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T11:03:19.500593092Z
+modified_at: 2026-12-06T11:31:45.058548559Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3bcd7e6e
@@ -316,6 +316,19 @@ comments:
   created_at: 2026-12-06T10:46:16.093191019Z
   modified_at: 2026-12-06T10:46:16.093191019Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b1f-cd22-7131-9175-fa593552f543
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: a36753a0f0; CI-only ratchet round on PR #5210 per advisor ruling (claude-advisor-125), no logic change.
+    Evidence: lane job 'cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths review_publication' rc=0, 99 passed / 0 failed, including both formerly red story_1888 tests and both bug_2824 publication tests at their new mount; cargo fmt --all -- --check rc=0; make check-ci-fast rc=0.
+    Changes: gate/orchestrator_leaves.rs adds git_ops::fetch_store_tip and pull_rebase_fetched, drops stale pull_rebase (rg confirms review_publication.rs no longer names it) - this is the human-merge inventory item for advisor signoff. The two bug_2824 tests moved verbatim (diff of dedented body is empty) into gate/tests/bug_2824_publication_tests.rs, mounted under #[cfg(test)]; no FACADE_EXTERNAL_LEAVES entry added.
+    Probe finding fixed: the move left three stale rows in scripts/store-writers.toml (store-writer inventory ratchet red in check-ci-fast); regenerated, removals only.
+    Residual: raw diff is ~280 lines because the test move shows as delete+add; non-moved delta is about 15 lines. Review findings 1-3 are untouched this round (FINAL-round status unchanged per ruling).
+  created_at: 2026-12-06T11:31:45.058548559Z
+  modified_at: 2026-12-06T11:31:45.058548559Z
+  session_id: 01a24b062d02
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
