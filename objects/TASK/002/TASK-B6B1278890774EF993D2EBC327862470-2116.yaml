@@ -8,15 +8,21 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T20:57:09.842373237Z
+modified_at: 2026-12-06T21:25:40.138118445Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:07b9dc94
 - deferred-comment:finding-hash:140d28f4
+- deferred-comment:finding-hash:154c82f7
 - deferred-comment:finding-hash:21b32d95
 - deferred-comment:finding-hash:2d18e864
+- deferred-comment:finding-hash:2f474154
+- deferred-comment:finding-hash:2f64b0a3
 - deferred-comment:finding-hash:3ade2b7f
 - deferred-comment:finding-hash:5328589c
+- deferred-comment:finding-hash:5493e96f
+- deferred-comment:finding-hash:5bd4e133
+- deferred-comment:finding-hash:8466cbcc
 - deferred-comment:finding-hash:8720c997
 - deferred-comment:finding-hash:a12298c2
 - deferred-comment:finding-hash:b53be19f
@@ -339,6 +345,84 @@ comments:
   created_at: 2026-12-06T20:57:09.842363418Z
   modified_at: 2026-12-06T20:57:09.842363418Z
   session_id: 01a24d011000
+- id: 01a24d3d-2db1-7273-89ac-9ecab1904595
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:154c82f7
+
+    from-review:TASK-4301
+    Reviewed sha: 32764c5ef6618e6f534a152f695068344ce7fa54
+
+    Deferred follow-up. .gitlab-ci.yml:260–269 writes aida/latest for every successful tag run. A retry of an older tag after a newer tag can roll the public latest download back when duplicate files are allowed. Make promotion monotonic. GitLab duplicate package behavior is documented at https://docs.gitlab.com/user/packages/generic_packages/.
+  created_at: 2026-12-06T21:23:04.753166581Z
+  modified_at: 2026-12-06T21:23:04.753166581Z
+  session_id: 01a24d37cd48
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d3d-a623-7f13-b1b5-25d4a794a3d9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5bd4e133
+
+    from-review:TASK-4301
+    Reviewed sha: 32764c5ef6618e6f534a152f695068344ce7fa54
+
+    Deferred follow-up. .gitlab-ci.yml:228–229 makes a single required release API request after the archive succeeds. A transient API timeout or 503 ends the job even with download budget left. Retry transient metadata failures within the bounded readiness loop while preserving immediate integrity refusal.
+  created_at: 2026-12-06T21:23:35.587197052Z
+  modified_at: 2026-12-06T21:23:35.587197052Z
+  session_id: 01a24d37cd48
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d3e-2dbf-7891-a604-b07d20d243a2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f474154
+
+    from-review:TASK-4301
+    Reviewed sha: 32764c5ef6618e6f534a152f695068344ce7fa54
+
+    Deferred follow-up. .gitlab-ci.yml:242–249 checks archive names and now inspects aida, but still allows a matching upstream archive to carry an incorrect aida-flow link destination or substitute nonexecutables for aida-server or aida-porcelain. Check executable entry types and the producer's aida-flow link target in .github/workflows/release.yml:64–71.
+  created_at: 2026-12-06T21:24:10.303022804Z
+  modified_at: 2026-12-06T21:24:10.303022804Z
+  session_id: 01a24d37cd48
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d3e-a9a1-75e3-b1a2-0d62fc6bba73
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f64b0a3
+
+    from-review:TASK-4301
+    Reviewed sha: 32764c5ef6618e6f534a152f695068344ce7fa54
+
+    Deferred follow-up. .gitlab-ci.yml:175–179 changes the unrelated Pages job from the prebuilt image to a per-run APT install. A Pages run that could use the prebuilt image now fails during a package mirror outage. Restore the prebuilt runtime or scope that migration separately, and account for the earlier test and documentation changes outside the YAML-only task description.
+  created_at: 2026-12-06T21:24:42.017881381Z
+  modified_at: 2026-12-06T21:24:42.017881381Z
+  session_id: 01a24d37cd48
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d3f-1c1c-7b83-a18c-c777b91fe48d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8466cbcc
+
+    from-review:TASK-4301
+    Reviewed sha: 32764c5ef6618e6f534a152f695068344ce7fa54
+
+    Deferred follow-up. docs/advanced/gitlab-ci-runner.md:122 still promises two mirrored architectures. scripts/install.sh:92–97 and :124–136 still send GitLab ARM64 installs to a package that future tags will omit, and docs/advanced/multi-hub-sync.md:170–182 still describes both assets as built on GitLab. Document GitHub for ARM64, return an architecture-specific GitLab installer error, and correct both guides.
+  created_at: 2026-12-06T21:25:11.324239892Z
+  modified_at: 2026-12-06T21:25:11.324239892Z
+  session_id: 01a24d37cd48
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d3f-8caa-7251-8c9c-1fa29a79c0c6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5493e96f
+
+    from-review:TASK-4301
+    Reviewed sha: 32764c5ef6618e6f534a152f695068344ce7fa54
+
+    Deferred follow-up. aida-ci-guards/gitlab_release_mirror_tests.rs:3–64 covers permanent download absence, a byte-identical success at both destinations, and wrong version and SHA refusals. It still leaves wrong release metadata, a digest mismatch, an unexpected or duplicate member, and a successful curl exit with a non-201 HTTP status outside the committed fixture. Add those refusal cases with zero inappropriate PUTs.
+  created_at: 2026-12-06T21:25:40.138115242Z
+  modified_at: 2026-12-06T21:25:40.138115242Z
+  session_id: 01a24d37cd48
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b69-2bbb-7731-b729-1087db06faba
   author: aida-session-start
