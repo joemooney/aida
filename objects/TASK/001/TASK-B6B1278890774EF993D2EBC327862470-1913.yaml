@@ -12,10 +12,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T11:28:15.688653796Z
+modified_at: 2026-12-06T12:52:06.019890366Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
+- deferred-comment:finding-hash:11b97ec6
+- deferred-comment:finding-hash:6509c6f7
+- deferred-comment:finding-hash:8c946880
 - deferred-comment:finding-hash:bea65178
 - finding-hash:20e45639
 - from-review:STORY-3131
@@ -133,6 +136,42 @@ comments:
   created_at: 2026-12-06T11:28:15.688650802Z
   modified_at: 2026-12-06T11:28:15.688650802Z
   session_id: 01a24af15e48
+- id: 01a24b68-3e18-7000-a710-a4a860c5ae37
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6509c6f7
+
+    from-review:TASK-4042
+    Reviewed sha: 3f95ab193b4976f9edbe00b9562f89147b3a34a9
+
+    aida-cli-lib/src/bounded_process.rs:338: Keep detached descendants alive when they have released the bounded run's pipes. A tracked separate-session daemon may close both streams before making its descriptors unreadable. If a different helper holds a pipe past the leader's exit, hidden && member(pid) kills the daemon too. The pinned base leaves this detached daemon alive. Cover a run with both a stuck writer and a detached non-writer.
+  created_at: 2026-12-06T12:50:52.568799464Z
+  modified_at: 2026-12-06T12:50:52.568799464Z
+  session_id: 01a24b64a764
+- id: 01a24b68-bc77-7410-bf83-fa7b76be7dac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:11b97ec6
+
+    from-review:TASK-4042
+    Reviewed sha: 3f95ab193b4976f9edbe00b9562f89147b3a34a9
+
+    aida-cli-lib/src/bounded_process.rs:256: Enforce the stated tracking cap before opening each child handle. The 64-entry condition is only checked when moving to another parent, so one parent with many children can retain a pidfd for every child in one pass, up to FD exhaustion, before the timeout check. This resource use is new relative to the pinned base, which retains no per-descendant handles. The cap also counts stale handles throughout the run.
+  created_at: 2026-12-06T12:51:24.919974468Z
+  modified_at: 2026-12-06T12:51:24.919974468Z
+  session_id: 01a24b64a764
+- id: 01a24b69-5d03-7f90-a0e6-efdba382d9ac
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8c946880
+
+    from-review:TASK-4042
+    Reviewed sha: 3f95ab193b4976f9edbe00b9562f89147b3a34a9
+
+    aida-cli-lib/src/bounded_process.rs:572: Previously deferred in TASK-4042 as finding-hash:bea65178. Keep post-timeout cleanup within a wall-clock budget. The new path synchronously traverses every visible process and its readable descriptor entries up to three times, including when no pipe identity was obtained, then starts another 500 ms grace. The pinned base adds no global descriptor traversal and skips the second grace after leader timeout.
+  created_at: 2026-12-06T12:52:06.019886387Z
+  modified_at: 2026-12-06T12:52:06.019886387Z
+  session_id: 01a24b64a764
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
