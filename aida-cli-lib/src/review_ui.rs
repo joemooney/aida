@@ -1801,14 +1801,14 @@ impl WorkbenchState {
                     }
                     if !fb.thumbs_up_by.is_empty() {
                         parts.push(format!(
-                            "👍 {} ({})",
+                            "👍  {} ({})",
                             fb.thumbs_up_by.len(),
                             fb.thumbs_up_by.join(", ")
                         ));
                     }
                     if !fb.thumbs_down_by.is_empty() {
                         parts.push(format!(
-                            "👎 {} ({})",
+                            "👎  {} ({})",
                             fb.thumbs_down_by.len(),
                             fb.thumbs_down_by.join(", ")
                         ));

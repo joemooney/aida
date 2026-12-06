@@ -1920,7 +1920,7 @@ fn print_sync_report(report: &SyncReport, json: bool) -> Result<()> {
             })
             .unwrap_or_else(|| "no runs".to_string());
         println!(
-            "  - {:<20} {} · {} run(s) · ✓{} 👍{} 👎{} 💬{}",
+            "  - {:<20} {} · {} run(s) · ✓ {} 👍  {} 👎  {} 💬  {}",
             s.scope, run_info, s.run_count, s.approvals, s.thumbs_up, s.thumbs_down, s.comments
         );
     }
