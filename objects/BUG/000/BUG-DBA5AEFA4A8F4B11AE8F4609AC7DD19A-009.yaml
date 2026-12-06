@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T23:19:15.109708682Z
+modified_at: 2026-12-06T23:19:45.998869529Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -269,6 +269,12 @@ comments:
   modified_at: 2026-12-06T23:02:40.750980094Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24da8-024e-76a3-9ad3-c44d2a861480
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-a1-seat-lock` at head `eded6402dcaed54830e8d0c9b4770a965653644a`.'
+  created_at: 2026-12-06T23:19:45.998866014Z
+  modified_at: 2026-12-06T23:19:45.998866014Z
+  session_id: 01a24da35fd8
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
