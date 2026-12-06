@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 05:18: recurring; #5240 train on green; 4 reworks queued; 3 reviews launching.'
+due_since: 2026-12-06T12:35:58.656695662Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-06T12:12:08.975687426Z
+  job: session-hygiene
+  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
