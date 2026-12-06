@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-06T20:26:25.230080865Z
+modified_at: 2026-12-06T20:35:48.657234695Z
 req_type: Task
 tags:
 - decomposed
@@ -104,6 +104,23 @@ comments:
   created_at: 2026-12-06T19:27:24.974151184Z
   modified_at: 2026-12-06T19:27:24.974151184Z
   session_id: 01a24caf5523
+- id: 01a24d11-e7cc-7ad1-b01e-b435a3c4b203
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 91950dc77a50bc929cc7e39eda50983de2af4f4f. Reviewed origin/main...HEAD, the native pending diff, and the untracked inventory. The pending change is the single generated GC row at docs/internal/cli-format-json-audit.md:349.
+
+    Audit repair: [evidence: behavioral-test] Both previously failing BUG-1502 checks passed in the 14-test audit suite. The branch binary agreed with all 861 documented outcomes. The row is COULD NOT VERIFY because the dedicated JSON output in aida-cli-lib/src/gc_cmd.rs:85 is outside the audit's executed probe list. The global pin uses that same projection via aida-cli-lib/src/output_policy.rs:99.
+
+    AC1: [evidence: behavioral-test] In an isolated Git fixture, human output included both collectors and the two JSON spellings returned the same report. The existing eligible/retained fixture at aida-cli-lib/src/gc_cmd.rs:96 is queued as an additional targeted check.
+
+    AC2: [evidence: behavioral-test] The basic preview left the fixture intact. A separate reviewer-session fixture confirmed that a terminal forge observation can still cause a Git fetch and leave the imported object behind after temporary-ref cleanup. Filed TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-016 with the reproduction. This behavior predates the audit repair. The brief limits this patch to generated audit content.
+
+    Deep pass covered command-name and flag agreement, generator table parsing and duplicate paths, empty and multiple report rows, and lifecycle authority. The umbrella dispatch uses a read policy and exposes no apply flag. Unknown lifecycle evidence retains work, and no authority or refusal tests were weakened. Formatting passed. The two guard runs and fast gate are pending.
+  created_at: 2026-12-06T20:35:48.657234695Z
+  modified_at: 2026-12-06T20:35:48.657234695Z
+  session_id: 01a24d07fbe5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
