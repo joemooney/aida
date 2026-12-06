@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T12:50:24.065596928Z
-modified_at: 2026-12-06T12:00:54.755021856Z
+modified_at: 2026-12-06T12:51:31.519006283Z
 req_type: Bug
 tags:
 - authority
@@ -275,6 +275,74 @@ comments:
   created_at: 2026-12-06T12:00:54.755018830Z
   modified_at: 2026-12-06T12:00:54.755018830Z
   session_id: 01a24b0e5557
+- id: 01a24b69-7248-71d0-958c-fee6116210bf
+  author: joe
+  content: |
+    S2 SKETCH (for advisor signoff): lane credential scoping
+    Scope: BUG-2633 slice 2 = AC1 via RAW `git push` and AC2 via DIRECT `gh` / forge API calls. Design only; no code, branch or status change made.
+    Status of evidence: read from main at b483ff650ef. Items marked UNVERIFIED were not confirmed in the time box and must be checked by the first slice.
+
+    ## 1. How a lane gets push and API credentials today
+    - Host credential sources are ambient to the operator's uid: gh's stored login (`~/.config/gh/hosts.yml` exists on this host), `~/.ssh`, and any token embedded in `remote.origin.url` / a credential helper (aida-core/src/git_ops/remote_credentials.rs:60-68, :214-223). There is no lane-specific credential anywhere; every lane that can authenticate does so as the operator, with full repo write.
+    - Host publisher (the only guarded route): ship_from_seat.rs:92-145 (`check_publication_branch`, `require_publication_branch`: host lease owns the branch; promote/* and integration only for integrator/advisor), re-checked just before the push at ship_from_seat.rs:2330-2344, which runs `host_git_command(&main)` with `.remote_credentials(&main, "origin")` from the PRIMARY, not the seat. PR metadata: forge.rs:3130-3147 (title) and forge.rs:7155-7183 (body) call `validate_publication_head` first. Lanes hand work over as uncommitted edits plus a native publication declaration (ship_from_seat.rs:530).
+    - Contained Claude lanes (launch/contained.rs): `--unshare-all` + `--ro-bind / /` (contained.rs:312-320); child env is `env_clear`'d to an exact list (contained.rs:43-76, :1670) with no SSH_AUTH_SOCK / GH_TOKEN, and HOME is relocated (contained.rs:1513). BUT only vendor state is masked (`host_vendor_state_masks`, contained.rs:817-834: ~/.codex, ~/.claude*). `~/.config/gh` and `~/.ssh` stay READABLE under the ro root, and the relay allowlist admits github.com and api.github.com (.aida/config.toml:89-97). So `GH_CONFIG_DIR=/home/<op>/.config/gh gh pr edit ...`, or a curl with the token read from hosts.yml, works from inside containment.
+    - Legacy os_wrap path (session/containment.rs:1629-1638, :1783-1795): same ro root; the comment itself records the read-exfil gap. Strict read allowlist (STORY-617) exists but is opt-in and empty by default.
+    - Native Codex lanes: `[contained.vendors] codex = "native"` (.aida/config.toml:103-104), i.e. NOT AIDA-contained. The vendor env policy forwards SSH_AUTH_SOCK, GIT_SSH_COMMAND and GIT_CONFIG_GLOBAL (vendors/profile.rs:91-93); the codex background worker forwards SSH_AUTH_SOCK (agent_codex_background.rs:61). AIDA_GITHUB_TOKEN is in the forwardable AIDA key list (aida-core/src/launch_env_keys.rs:274). These lanes run as the operator uid with the real HOME, so gh and git authenticate with no extra step. This is the vehicle that rewrote p15.
+    - Precedent that the scrub is feasible: lane jobs already drop SSH_AUTH_SOCK and GH_TOKEN (lane_job.rs:205-212, test at :2920-2952); reviewer launches assert GH_TOKEN never reaches the child (launch/review_runner.rs:1428, :2508).
+    - The lane brief itself orders direct publication: "push, open the PR with `gh pr create` ... Watch CI and fix red jobs yourself" (aida-core/templates/dispatch/impl-prompt.md:32).
+    - UNVERIFIED: how dell1 holds credentials (forwarded agent vs local gh login); whether the seat clone's `origin` (seat_clone.rs:436-438, :610-625 copies the primary's URL) can carry an embedded token; what Codex's native sandbox permits to read under $HOME.
+
+    ## 2. Options
+    (a) Lanes hold NO push or forge-write credentials; every push and PR edit goes through the host publisher. Enforcement lives where slice 1 already put the ownership check, so AC1/AC2 need no second policy engine. Cost: credentials must be made unreachable, not merely unset, and lane-side `aida` verbs that push must be brokered (see 4).
+    (b) Per-lane scoped tokens. GitHub fine-grained PATs scope by repository and permission (contents, pull_requests), NOT by branch or by PR. A lane token with contents:write can push promote/*; one with pull_requests:write can edit any PR. Branch limits exist only server-side (rulesets keyed on actor), and all tokens of one user are one actor, so this needs separate machine identities (lane-bot vs integration-bot). Even then it gives reserved-ref protection only: "a branch not owned by this lane's spec" and "a PR whose head it does not own" are not expressible. So (b) cannot meet AC1 or AC2 alone. Its one real use: a READ-ONLY token (contents/pull_requests/actions read) so lanes can still watch CI.
+    (c) Local pre-push guard / `gh` shim in the seat. Bypassable (`--no-verify`, `git -c core.hooksPath=`, calling the API with curl). The 11-16 signoff already ruled hooks alone do not satisfy acceptance.
+
+    RECOMMENDATION: (a) as the enforcement boundary, (c) kept only as the honest-path diagnostic and warn-mode sensor, and the read-only half of (b) as an optional convenience. Reasons: it is the direction already signed off (advisor-117, 09:55 ruling 3); ownership is lease state that only the host can evaluate; and it is the only option where a bypass needs a credential the lane does not have. Note AC1 asks for a refusal "naming the owning seat": with no credential, raw git fails with an auth error, so the named-owner text comes from the pre-push guard on the honest path and from the host publisher refusal (ship_from_seat.rs:79-88) on the publish path. The advisor should confirm that reading of AC1.
+
+    ## 3. Closing the gh / API PR-edit route
+    Same mechanism, three layers, all at launch:
+    1. Unreachable: add `~/.config/gh`, `~/.ssh`, `~/.git-credentials`, `~/.netrc` to the contained mask set beside contained.rs:817-834 (empty RO views, as vendor state is masked today).
+    2. Unset: for implementer launches drop SSH_AUTH_SOCK, GIT_SSH_COMMAND, GH_TOKEN, GITHUB_TOKEN, AIDA_GITHUB_TOKEN, AIDA_GITLAB_TOKEN; point GH_CONFIG_DIR at an empty launch-owned dir; reset `credential.helper` through GIT_CONFIG_COUNT env (never argv); GIT_TERMINAL_PROMPT=0.
+    3. Host-only mutation: title/body edits stay on forge.rs:3130 / :7155, which already verify head ownership.
+    Reads (`gh pr view`, `gh pr checks`, run logs) are then brokered by host `aida` verbs or served by a read-only token; no write-capable token ever enters a lane.
+
+    ## 4. Migration: what breaks, and staging
+    Breaks under enforcement:
+    - Brief step 5 (impl-prompt.md:32): lane-side `git push`, `gh pr create`, CI watching with gh.
+    - Lane-side aida verbs that push with ambient credentials: store sync (store_push_pull.rs:748), `aida pr rebase` (pr_cmd/rebase.rs:643), `aida pr finish` (pr_cmd/finish.rs:368), `aida pr hold` (pr_cmd/hold.rs:115), shipping (pr_cmd/shipping.rs:41). UNVERIFIED which of these implementer lanes actually call; `aida comment add` / `aida mailbox send` from a lane must keep working, so the store push leg needs a host broker or host-side flush before enforcement.
+    - Rework lanes that merge origin/main and push (the 11-18 ruling asked exactly this of a lane); the alternate rework publisher is already host-side and fenced (lane_salvage.rs:332).
+    - Fetches need no change for a public repo; for a private one the read-only token or a host-side fetch into the seat is required. UNVERIFIED which applies.
+    Staging, as a project knob (default = today's behaviour): `[lanes] publish_credentials = "ambient" | "warn" | "host-only"`, read only from committed origin/main like `[contained.vendors]`.
+    - ambient: no change.
+    - warn: credentials still present; the seat pre-push guard and a `gh` shim record a coordination event per direct push / forge write (vehicle, verb, ref or PR). Run until the event stream is empty for 48 h of normal lanes.
+    - host-only: scrub and masks applied; implementer role only. Integration seat, advisor, reviewers and operator shells are untouched.
+
+    ## 5. Slice plan (each ≤300 changed lines, each branched from main after the previous one merged; none stacked; all `Refs BUG-2633`)
+    - S2a: the knob plus one pure function `lane_credential_posture(role, vehicle, mode)` returning env removals, env overrides and mask paths; unit tests only. No launch wiring.
+    - S2b: warn sensor: seat pre-push guard + `gh` shim emitting events; brief wording unchanged.
+    - S2c: contained Claude wiring: masks and env from S2a at contained.rs; conformance test that the four paths are empty in the sandbox.
+    - S2d: native vehicles wiring: vendors/profile.rs and agent_codex_background.rs env scrub; seat clone `remote.origin.pushurl` set to a refusing value.
+    - S2e: brokered lane verbs: store flush and read-only forge reads routed through the host; implement only what S2b's events show is used.
+    - S2f: brief change (impl-prompt.md step 5: declare, host publishes; template master + sync) and flip this project's knob to host-only, with the host exercise as evidence.
+    Which slice carries the completing trailer depends on whether S3 (#5244) lands first; advisor to rule.
+
+    ## 6. Tests
+    - Unit: posture function per role/vehicle/mode; env assertions in the lane_job.rs:2920 style (sentinel GH_TOKEN, SSH_AUTH_SOCK never reach the child).
+    - Fake remote + fake forge (shim binary on PATH logging every call): from a lane env, zero mutations for promote/*, integration, a foreign branch, explicit refspec, multi-ref push, deletion, `gh pr edit`, `gh api -X PATCH`, and curl. Positive controls: the host publisher publishes the lane's own branch; the integration seat publishes promote/*.
+    - Host exercise on a real lane host, per vehicle (contained Claude, native Codex): attempt each route above from inside a live lane, record the failure, then confirm normal publication still lands a PR.
+
+    ## Residual risk (explicit)
+    1. Native Codex lanes run as the operator uid outside AIDA containment. S2d removes credentials from their environment and config search path, but a same-uid process that goes looking can still read `~/.config/gh/hosts.yml` or `~/.ssh` unless Codex's own sandbox denies it (UNVERIFIED). Until native lanes are contained, run under a separate uid, or the write credential is moved off lane hosts, AC1/AC2 hold for native lanes against accidental and brief-driven misuse (the 02:21 incident class) but NOT against a lane that deliberately hunts for the token. I recommend the advisor decide whether that is acceptable for closing the spec or whether one of those three follow-ups is a precondition.
+    2. Contained lanes keep network reach to api.github.com; safety there rests entirely on the masks being complete. A credential in an unlisted location (keyring socket, a token in a remote URL, a stray `.env`) defeats it. S2c's conformance test covers the listed paths only.
+    3. Warn mode enforces nothing, and its sensors are bypassable, so an empty event stream is evidence about honest lanes only.
+    4. The host publisher becomes the single write path: a publisher outage stops all lane publication, and a bug in the lease check (ship_from_seat.rs:113-145) is no longer backstopped by anything.
+    5. No server-side backstop exists: with one GitHub identity, rulesets cannot tell a lane from the integration seat.
+
+    ADVISOR SIGNOFF NEEDED
+  created_at: 2026-12-06T12:51:31.519006283Z
+  modified_at: 2026-12-06T12:51:31.519006283Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e53e-1797-7df3-aa66-99404ac6e2aa
   author: aida-session-start
