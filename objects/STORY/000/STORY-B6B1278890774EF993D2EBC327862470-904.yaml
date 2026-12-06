@@ -8,9 +8,13 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:26:57.564877606Z
-modified_at: 2026-12-06T00:28:01.293362598Z
+modified_at: 2026-12-06T00:53:50.505647066Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:571ed4c1
+- deferred-comment:finding-hash:c2f1882d
+- deferred-comment:finding-hash:d077523f
+- deferred-comment:finding-hash:f4ed4c83
 - usability
 - user-facing
 relationships:
@@ -63,6 +67,54 @@ comments:
   created_at: 2026-12-06T00:28:01.293359356Z
   modified_at: 2026-12-06T00:28:01.293359356Z
   session_id: 01a24898956e
+- id: 01a248d6-7a85-7073-8a30-c8d1d6c2d062
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:571ed4c1
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-904
+    Reviewed sha: 7f97618b483b4b619b5eae74e07e6347712d1806
+
+    The new AGY native stamp activates Codex-only publication behavior. With an opted-in regular AGY worktree, `aida ship -m '<subject> (SPEC)'` enters native_publication::declare, which requires a clone lease, and plain `aida ship` hits a Codex read-only-Git refusal (pr_cmd/mod.rs:3576–3634, native_publication.rs:98). The AGY launcher neither provisions the Codex clone nor runs its host commit step (agent_launch.rs:7133 and 7491). With the same trusted TOML and containment off, pinned main gives AGY the ordinary ship path. Separate the posture display from the Codex host-publication selector.
+  created_at: 2026-12-06T00:52:25.349928116Z
+  modified_at: 2026-12-06T00:52:25.349928116Z
+  session_id: 01a248cedcb4
+- id: 01a248d6-eef4-7441-86ee-0a0d1a935cda
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2f1882d
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-904
+    Reviewed sha: 7f97618b483b4b619b5eae74e07e6347712d1806
+
+    The interactive opt-in changes where contained headless paths refuse. With headless vendor AGY, containment enabled and trusted agy = "native", run_harvest_agent passes require_child_containment, then spawn_vendor_headless_forking creates its log and starts the tee before LaunchContext rejects AGY's existing headless argv. CI-fix can similarly pass its early gate and reach CI lookup and log/grant setup (harvest.rs:817, session/headless.rs:474–529, phase_driver_trait.rs:4166–4335). Pinned main refuses those requests in the containment preflight. Scope the opt-in to interactive agent new or preserve early conformance refusal on these headless entry points.
+  created_at: 2026-12-06T00:52:55.156154742Z
+  modified_at: 2026-12-06T00:52:55.156154742Z
+  session_id: 01a248cedcb4
+- id: 01a248d7-5b7f-7e10-a01f-93ab53ca8409
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f4ed4c83
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-904
+    Reviewed sha: 7f97618b483b4b619b5eae74e07e6347712d1806
+
+    The changed shared policy also makes `aida config permissions show` misreport AGY. With AGY configured as the headless default, containment enabled and only the AGY opt-in committed, permission_posture_for_agent now reads Native, attributes it to `codex = "native"`, reports ready, and suppresses the default-headless-vendor refusal finding (config_cmd.rs:1959–1989, 2127–2136, 2330–2372). Headless AGY still refuses in session/headless.rs:1102. Pinned main reports the refusal. Keep the headless warning and name the actual source/surface in the permission report.
+  created_at: 2026-12-06T00:53:22.943438327Z
+  modified_at: 2026-12-06T00:53:22.943438327Z
+  session_id: 01a248cedcb4
+- id: 01a248d7-c729-7c21-a63d-9db24aa16cc1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d077523f
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-904
+    Reviewed sha: 7f97618b483b4b619b5eae74e07e6347712d1806
+
+    The story uses the literal `aida agent new agy`, but AgentNewCommand defines the `antigravity` subcommand without an `agy` alias and rewrite_agent_default_new leaves explicit `agent new` unchanged. The new policy alias operates on TOML keys, outside CLI parsing. Track the pre-existing CLI alias gap separately.
+  created_at: 2026-12-06T00:53:50.505643580Z
+  modified_at: 2026-12-06T00:53:50.505643580Z
+  session_id: 01a248cedcb4
 history:
 - id: 01a24892-5fd8-7ca2-bb75-86a753c2ed14
   author: joe
