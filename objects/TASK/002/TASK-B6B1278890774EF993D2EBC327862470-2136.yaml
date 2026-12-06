@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:24:05.383597905Z
-modified_at: 2026-12-06T18:38:52.890706466Z
+modified_at: 2026-12-06T19:02:15.465150859Z
 req_type: Task
 tags:
 - allocation
@@ -38,6 +38,22 @@ comments:
     Validation so far: cargo fmt --all -- --check and git diff --check passed. FAST and targeted Cargo tests are running or queued in the lane runner.
   created_at: 2026-12-06T18:38:52.890706466Z
   modified_at: 2026-12-06T18:38:52.890706466Z
+  session_id: 01a24c8b2cd4
+  harness_version: codex-cli 0.167.0
+- id: 01a24cbc-40f8-7a00-9fc6-45ac0d9021a7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review — final validation
+    Reviewed HEAD: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+    Reviewed native diff SHA-256 ebc9c191be51b02b8d1dbe8cceba84f61ad06124eb181076c6ee23e5d8d94fc5. The final patch has 121 changed lines and no untracked additions.
+
+    AC1: [evidence: behavioral-test] The staging guard portion passed work_transfer_host_sweeps_exclude_planted_registry at aida-cli-lib/src/child_store_commit.rs:414. The final fixture checks that the host advances an unrelated object while a protected tracked deletion stays out of the commit. The prior fixture incorrectly assumed a successful Git no-op when the protected deletion was the only dirty path. Production code was unchanged during this fix.
+
+    Both targeted Cargo runs returned zero. aida-core git_ops:: ran 226 tests and aida-cli-lib child_store_commit ran 11. The help golden comparison passed. cargo fmt --all -- --check, git diff --check, and the final make check-ci-fast returned zero.
+
+    Remaining S3 work is the committed record schema and reader, release --to and its local dispenser stop, root-only transfer publication, and AC2 refusal and racing-transfer coverage. This is a partial declaration.
+  created_at: 2026-12-06T19:02:15.465150859Z
+  modified_at: 2026-12-06T19:02:15.465150859Z
   session_id: 01a24c8b2cd4
   harness_version: codex-cli 0.167.0
 history:
