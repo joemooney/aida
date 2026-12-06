@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T06:47:53.902182815Z
+modified_at: 2026-12-06T08:31:16.622875183Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -206,6 +206,22 @@ comments:
   created_at: 2026-12-06T06:47:53.902179033Z
   modified_at: 2026-12-06T06:47:53.902179033Z
   session_id: 01a249ee7759
+- id: 01a24a7a-92ce-70e3-8db7-4c0e6c908071
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4f51085ca2d0b6873b1547a79928ecdd461740a9. Reviewed the merge-base diff against origin/main and the working-tree resolution over staged parent 1c1801055ba163513e805907c340b57ba2bbda60. The working-tree marker scan, rustfmt, whitespace check and store-writer inventory passed.
+
+    AC1: [evidence: behavioral-test] PASS. pre_pr_block_refuses_at_threshold_and_names_archived_findings and pre_pr_from_seat_handler_gates_open_and_audits_configured_store passed. The latter retains the first high finding after malformed output in the next batch, finds it in SARIF, and counts zero forge opens. The merge resolution in review_prepare.rs preserves explicit and automatic SARIF writes and carries the typed block even if archiving fails.
+
+    AC2: [evidence: behavioral-test] PASS. pre_pr_skip_requires_reason, pre_pr_skip_bypasses_review_only_after_audit and the host seat fixture passed. They cover missing and blank reasons, a wrong remote head, zero opens after failed audit, and one open after writing to the configured .team-store. The host fixture checks the full pushed SHA and the body notice before an unclosed HTML comment. It also checks the host retry command. Ordinary ship pushes the captured SHA and derives its body from that same SHA in pr_cmd/shipping.rs.
+
+    Deep pass checked severity and ref normalization, quoted paths and Markdown, multiple batches, and the zero/one forge-open cases. Direct PR ship reaches the policy gate, ship accepts a reason only with the explicit override, and native seats cannot apply the override themselves. The remote tip check precedes the audit, with the usual concurrent remote-update window for a branch-based forge open. Eight targeted pre-PR tests passed. The automatic SARIF regression and fast gate are pending at comment time. Publication is declared Refs-only for the host to stage and commit.
+  created_at: 2026-12-06T08:31:16.622875183Z
+  modified_at: 2026-12-06T08:31:16.622875183Z
+  session_id: 01a24a7199a9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
   author: joe
