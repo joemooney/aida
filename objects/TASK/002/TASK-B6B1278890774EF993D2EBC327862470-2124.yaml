@@ -1,0 +1,33 @@
+id: 01a24c20-3c93-7c33-8ec8-d1fa29fd115c
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2124
+title: 'STORY-2711 S5: disk guard reports stale non-v2 CI runner-cache target dirs (report only)'
+description: |-
+  Operator comment 2026-11-11: /var/cache/aida-ci reached 340G because pre-v2 `target`, `target-0` and `target-1` dirs went stale; only `target-v2-$CI_CONCURRENT_ID` is live. Main has only a total-size cap (doctor/disk.rs:614 `ci_cache_findings`, :586 `ci_cache_finding`, config at :532 `ci_cache_config`, TASK-3910). Add a report-only finding listing top-level entries under the configured `ci_cache_dir` that do not match `target-v2-*`, with their sizes (budgeted walk reusing `ci_cache_bytes`), when their total is above a threshold (new key `ci_cache_stale_warn_gib`, default 10). Never delete anything and never report live `target-v2-*` slots as stale.
+
+  ## Acceptance
+  1. With `target-0` (stale) and `target-v2-1` (live) under the cache dir and stale bytes above the threshold, the disk-headroom check emits a `disk-headroom-ci-cache-stale` finding naming `target-0` and its size and not `target-v2-1`; below the threshold or with no non-v2 dirs, nothing.
+  2. The check removes nothing (both dirs present afterwards) and an inconclusive (budget-exceeded) walk yields no finding rather than a wrong size.
+
+  ## Tests
+  - Pure verdict function over injected (name, size) entries.
+  - Temp-dir fixture with target-0 / target-v2-1, asserting finding text and that both dirs survive.
+
+  Size estimate: ~130 lines. Depends on: none. Vendor: codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T16:11:50.803325490Z
+modified_at: 2026-12-06T16:11:50.803325490Z
+req_type: Task
+tags:
+- decomposed
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
