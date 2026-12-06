@@ -7,6 +7,9 @@ use std::path::{Path, PathBuf};
 
 pub const BINDING_FILE: &str = "aida-work-node.toml";
 pub const COUNTER_FILE: &str = "aida-work-dispenser.toml";
+/// The counter's copy outside `.git`, in the clone root's `.aida/`.
+// trace:BUG-2849 | ai:claude
+pub const MIRROR_FILE: &str = "work-dispenser-mirror.toml";
 
 /// Additive representation: legacy NodeConfig keeps its original meanings.
 /// No host, user, email, friendly name or path can enter this serialization.
@@ -161,6 +164,117 @@ pub fn bound_counter_state(path: &Path) -> Result<Option<DispenserState>> {
     Ok(Some(state))
 }
 
+/// Where `common`'s counter is mirrored: the clone root's `.aida/`, which
+/// outlives `.git`. `None` for a bare or separate Git directory.
+// trace:BUG-2849 | ai:claude
+pub fn mirror_path(common: &Path) -> Option<PathBuf> {
+    (common.file_name()? == ".git").then_some(())?;
+    Some(common.parent()?.join(".aida").join(MIRROR_FILE))
+}
+
+/// Copy the bound counter's node and high-water outside `.git`, before the
+/// counter itself is replaced, so the mirror is never behind it. A failed
+/// copy warns and never fails the dispense. Each copy also keeps the file
+/// excluded from Git: a mirror that reached a shared branch would hand this node
+/// to every clone of it.
+// trace:BUG-2849 | ai:claude
+pub(crate) fn mirror_counter(counter: &Path, state: &DispenserState) {
+    let Some(common) = counter.parent() else {
+        return;
+    };
+    let Some(mirror) = mirror_path(common) else {
+        return;
+    };
+    if counter.file_name().is_none_or(|n| n != COUNTER_FILE) || state.sequences.is_empty() {
+        return;
+    }
+    let write = || -> Result<()> {
+        std::fs::create_dir_all(mirror.parent().context("invalid mirror path")?)?;
+        let exclude = common.join("info/exclude");
+        let line = format!("/.aida/{MIRROR_FILE}");
+        let text = std::fs::read_to_string(&exclude).unwrap_or_default();
+        if !text.lines().any(|l| l.trim() == line) {
+            std::fs::create_dir_all(common.join("info"))?;
+            let sep = if text.is_empty() || text.ends_with('\n') {
+                ""
+            } else {
+                "\n"
+            };
+            std::fs::write(&exclude, format!("{text}{sep}{line}\n"))?;
+        }
+        crate::write_atomic_mode(
+            &mirror,
+            toml::to_string_pretty(state)?,
+            crate::OWNER_WRITABLE_MODE,
+        )?;
+        Ok(())
+    };
+    if let Err(e) = write() {
+        eprintln!(
+            "warning: cannot mirror the ID counter to {}: {e:#}",
+            mirror.display()
+        );
+    }
+}
+
+/// The counter a clone that lost its own should resume: the mirror's node,
+/// with each type raised to the highest number that node has filed in the
+/// store. `None` without a mirror, or when Git tracks it (it arrived with a
+/// clone, so it is another clone's). With `bound`, the mirror must name that
+/// node. A mirror with no high-water at all refuses: never infer zero.
+// trace:BUG-2849 | ai:claude
+fn recover(root: &Path, common: &Path, bound: Option<&str>) -> Result<Option<DispenserState>> {
+    let Some(mirror) = mirror_path(common) else {
+        return Ok(None);
+    };
+    let Some(mut state) = read::<DispenserState>(&mirror)? else {
+        return Ok(None);
+    };
+    let IdMode::Distributed { node_id } = state.mode.clone() else {
+        bail!("invalid WORK counter mirror mode in {}", mirror.display());
+    };
+    WorkBinding {
+        version: 1,
+        node_id: node_id.clone(),
+    }
+    .validate()?;
+    if let Some(bound) = bound {
+        ensure_bound(&state, bound, &mirror)?;
+    }
+    let clone_root = common.parent().context("invalid clone root")?;
+    let tracked = crate::git_ops::host_fetch_git_command(clone_root)
+        .args(["ls-files", "--error-unmatch", "--"])
+        .arg(&mirror)
+        .output()?;
+    match tracked.status.code() {
+        Some(0) => return Ok(None),
+        Some(1) => {}
+        _ => bail!(
+            "cannot tell whether Git tracks {}: {}",
+            mirror.display(),
+            String::from_utf8_lossy(&tracked.stderr).trim()
+        ),
+    }
+    for (stem, _) in crate::object_store::list_objects(&root.join("objects"))? {
+        let Some(key) = crate::id_identity::IdKey::parse(&stem) else {
+            continue;
+        };
+        let Some((typ, node)) = key.prefix.rsplit_once('-') else {
+            continue;
+        };
+        if let (true, Ok(seq)) = (node.eq_ignore_ascii_case(&node_id), key.seq.parse::<u32>()) {
+            let high = state.sequences.entry(typ.to_string()).or_default();
+            *high = (*high).max(seq);
+        }
+    }
+    anyhow::ensure!(
+        state.sequences.values().any(|n| *n > 0),
+        "WORK counter mirror {} records no issued ID for node {node_id}; remove it to bind a fresh node",
+        mirror.display()
+    );
+    Ok(Some(state))
+}
+
 /// Raise the bound clone's counter so each type's next dispense is above
 /// `floor[type]` (a counter already past it is left alone), under the
 /// counter's dispense lock. Returns the counter file's prior text so a
@@ -192,7 +306,8 @@ pub fn raise_counter(
             }
         }
         if changed {
-            // trace:BUG-2555 | ai:claude
+            mirror_counter(&counter, &state); // trace:BUG-2849 | ai:claude
+                                              // trace:BUG-2555 | ai:claude
             crate::write_atomic_mode(
                 &counter,
                 toml::to_string_pretty(&state)?,
@@ -216,6 +331,7 @@ pub fn restore_counter(root: &Path, prior: &str) -> Result<()> {
 /// Establish binding and persistent provider before init's first allocation.
 /// Store writer precedes the common dispenser lock. Restart after publishing
 /// the counter but before publishing the binding recovers that same UUID.
+/// A clone whose counter is gone resumes its mirrored node (see [`recover`]).
 pub fn bootstrap(root: &Path) -> Result<Option<WorkBinding>> {
     #[cfg(unix)]
     crate::transport_policy::refuse_unsupported(root)?;
@@ -227,16 +343,33 @@ pub fn bootstrap(root: &Path) -> Result<Option<WorkBinding>> {
         let counter = common.join(COUNTER_FILE);
         crate::BlockRegistry::with_dispense_lock(&counter, || {
             if let Some(b) = load(root)? {
-                let state: DispenserState =
-                    read(&counter)?.context("WORK counter missing; explicit recovery required")?;
+                let state: DispenserState = match read(&counter)? {
+                    Some(state) => state,
+                    // trace:BUG-2849 | ai:claude
+                    None => {
+                        let state = recover(root, &common, Some(&b.node_id))?
+                            .context("WORK counter missing; explicit recovery required")?;
+                        mirror_counter(&counter, &state);
+                        crate::write_atomic_mode(
+                            &counter,
+                            toml::to_string_pretty(&state)?,
+                            crate::OWNER_WRITABLE_MODE,
+                        )?;
+                        state
+                    }
+                };
                 ensure_bound(&state, &b.node_id, &counter)?;
                 return Ok(Some(b));
             }
             let mut state: DispenserState = match read(&counter)? {
                 Some(state) => state,
-                None => DispenserState::new(IdMode::Distributed {
-                    node_id: uuid::Uuid::new_v4().simple().to_string(),
-                }),
+                // trace:BUG-2849 | ai:claude
+                None => match recover(root, &common, None)? {
+                    Some(state) => state,
+                    None => DispenserState::new(IdMode::Distributed {
+                        node_id: uuid::Uuid::new_v4().simple().to_string(),
+                    }),
+                },
             };
             let node_id = match &state.mode {
                 IdMode::Distributed { node_id } => node_id.clone(),
@@ -256,7 +389,8 @@ pub fn bootstrap(root: &Path) -> Result<Option<WorkBinding>> {
                 // both records is cold bootstrap. Never infer a zero high-water.
                 // trace:BUG-2017 | ai:codex
                 merge_legacy_state(root, &legacy, &mut state)?;
-                // trace:BUG-2555 | ai:claude
+                mirror_counter(&counter, &state); // trace:BUG-2849 | ai:claude
+                                                  // trace:BUG-2555 | ai:claude
                 crate::write_atomic_mode(
                     &counter,
                     toml::to_string_pretty(&state)?,
@@ -843,6 +977,125 @@ mod tests {
         .is_err());
         assert!(!common.join(COUNTER_FILE).exists());
         assert!(bootstrap(d.path()).is_err());
+    }
+
+    // trace:BUG-2849 | ai:claude
+    fn mirror_of(root: &Path) -> PathBuf {
+        mirror_path(&crate::allocation_authority::common_dir(root).unwrap()).unwrap()
+    }
+    fn lose_git_state(root: &Path) {
+        let common = crate::allocation_authority::common_dir(root).unwrap();
+        std::fs::remove_file(common.join(COUNTER_FILE)).unwrap();
+        std::fs::remove_file(common.join(BINDING_FILE)).unwrap();
+    }
+    fn next_id(root: &Path) -> String {
+        crate::allocation_authority::dispenser(root, None)
+            .unwrap()
+            .next_id("BUG")
+            .unwrap()
+    }
+
+    /// AC1-AC3: every dispense mirrors the node and high-water outside
+    /// `.git`; with the counter (and binding) gone, bootstrap re-binds the
+    /// same node and the next ID is above every issued one.
+    // trace:BUG-2849 | ai:claude
+    #[test]
+    fn bug_2849_recovers_the_same_node_above_every_issued_id() {
+        let d = tempfile::tempdir().unwrap();
+        crate::git_ops::init(d.path()).unwrap();
+        let first = bootstrap(d.path()).unwrap().unwrap();
+        assert!(!mirror_of(d.path()).exists());
+        let issued: Vec<_> = (0..3).map(|_| next_id(d.path())).collect();
+        assert_eq!(issued[2], format!("BUG-{}-003", first.node_id));
+        let mirror = mirror_of(d.path());
+        assert!(!mirror.starts_with(d.path().join(".git")));
+        assert_eq!(
+            std::fs::read(&mirror).unwrap(),
+            std::fs::read(counter_path(d.path()).unwrap()).unwrap()
+        );
+        let exclude = std::fs::read_to_string(d.path().join(".git/info/exclude")).unwrap();
+        assert!(exclude.contains("/.aida/work-dispenser-mirror.toml\n"));
+        // Counter alone lost: the kept binding resumes its mirrored counter.
+        std::fs::remove_file(counter_path(d.path()).unwrap()).unwrap();
+        assert_eq!(bootstrap(d.path()).unwrap().unwrap().node_id, first.node_id);
+        assert_eq!(next_id(d.path()), format!("BUG-{}-004", first.node_id));
+        // Counter and binding both lost, as after a new `.git`.
+        lose_git_state(d.path());
+        assert_eq!(bootstrap(d.path()).unwrap().unwrap().node_id, first.node_id);
+        assert_eq!(next_id(d.path()), format!("BUG-{}-005", first.node_id));
+        // A mirror for another node never satisfies a kept binding.
+        std::fs::remove_file(counter_path(d.path()).unwrap()).unwrap();
+        let other = std::fs::read_to_string(&mirror)
+            .unwrap()
+            .replace(&first.node_id, &"a".repeat(32));
+        std::fs::write(&mirror, other).unwrap();
+        let refused = format!("{:#}", bootstrap(d.path()).unwrap_err());
+        assert!(refused.contains("binding mismatch"), "{refused}");
+        assert!(!counter_path(d.path()).unwrap().exists());
+    }
+
+    /// A mirror behind the store never lowers the high-water: the highest
+    /// number the node filed in the store wins, per type.
+    // trace:BUG-2849 | ai:claude
+    #[test]
+    fn bug_2849_store_max_wins_over_a_stale_mirror() {
+        let d = tempfile::tempdir().unwrap();
+        crate::git_ops::init(d.path()).unwrap();
+        let first = bootstrap(d.path()).unwrap().unwrap();
+        assert_eq!(next_id(d.path()), format!("BUG-{}-001", first.node_id));
+        let upper = first.node_id.to_ascii_uppercase();
+        let shard = d.path().join("objects/BUG/000");
+        std::fs::create_dir_all(&shard).unwrap();
+        for stem in [
+            format!("BUG-{upper}-637"),
+            format!("BUG-{upper}-040"),
+            format!("TASK-{upper}-012"),
+            format!("BUG-{}-900", "A".repeat(32)),
+            "BUG-2849".to_string(),
+        ] {
+            std::fs::write(shard.join(format!("{stem}.yaml")), "").unwrap();
+        }
+        lose_git_state(d.path());
+        assert_eq!(bootstrap(d.path()).unwrap().unwrap().node_id, first.node_id);
+        assert_eq!(next_id(d.path()), format!("BUG-{}-638", first.node_id));
+        let provider = crate::allocation_authority::dispenser(d.path(), None).unwrap();
+        assert_eq!(provider.next("TASK").unwrap(), 13);
+    }
+
+    /// No mirror, or one Git tracks (it came with a clone, so it is another
+    /// clone's): today's behaviour, a fresh node.
+    // trace:BUG-2849 | ai:claude
+    #[test]
+    fn bug_2849_no_mirror_binds_a_fresh_node() {
+        let d = tempfile::tempdir().unwrap();
+        crate::git_ops::init(d.path()).unwrap();
+        let first = bootstrap(d.path()).unwrap().unwrap();
+        next_id(d.path());
+        let mirror = mirror_of(d.path());
+        let kept = std::fs::read(&mirror).unwrap();
+        lose_git_state(d.path());
+        std::fs::remove_file(&mirror).unwrap();
+        let second = bootstrap(d.path()).unwrap().unwrap();
+        assert_ne!(second.node_id, first.node_id);
+        assert_eq!(next_id(d.path()), format!("BUG-{}-001", second.node_id));
+
+        lose_git_state(d.path());
+        std::fs::write(&mirror, kept).unwrap();
+        let out = crate::test_git::git_command()
+            .arg("-C")
+            .arg(d.path())
+            .args(["add", "-f", "--"])
+            .arg(&mirror)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let third = bootstrap(d.path()).unwrap().unwrap();
+        assert_ne!(third.node_id, first.node_id);
+        assert_ne!(third.node_id, second.node_id);
     }
 
     // Under a umask of 002 (dell1's shells) every rewrite of the counter

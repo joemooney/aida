@@ -218,6 +218,13 @@ impl Sealed<'_> {
     pub(crate) fn apply(self) -> Result<()> {
         self.revalidate()?;
         if let Some(bytes) = self.counter_bytes {
+            // trace:BUG-2849 | ai:claude
+            if let Some(state) = std::str::from_utf8(&bytes)
+                .ok()
+                .and_then(|t| toml::from_str(t).ok())
+            {
+                mirror_counter(&counter_path(self.candidate.root)?, &state);
+            }
             publish_bytes(&counter_path(self.candidate.root)?, &bytes)
                 .map_err(|_| anyhow::anyhow!("Admitted WORK counter persistence could not be confirmed; inspect local state before retry"))?;
         }
