@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T21:34:49.918177813Z
+modified_at: 2026-12-06T21:35:11.408577233Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -174,6 +174,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-p-009-sketch` at head `ccd40f136b6e8f74f034f6866ad857a96a625d19`.'
   created_at: 2026-12-06T21:34:49.918174542Z
   modified_at: 2026-12-06T21:34:49.918174542Z
+  session_id: 01a24d43d619
+- id: 01a24d48-4430-7513-a06e-5f9193221eef
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-p-009-sketch` at head `ccd40f136b6e8f74f034f6866ad857a96a625d19`.'
+  created_at: 2026-12-06T21:35:11.408573999Z
+  modified_at: 2026-12-06T21:35:11.408573999Z
   session_id: 01a24d43d619
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
