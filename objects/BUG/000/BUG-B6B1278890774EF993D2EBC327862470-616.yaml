@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T17:34:57.404024513Z
+modified_at: 2026-12-06T17:39:36.735234576Z
 req_type: Bug
 tags:
 - night-shift
@@ -59,6 +59,13 @@ comments:
     Next slice: replace the repeated sibling filter with a single index, run the 600-lease throughput regression, and close the whole-tick deadline residual for in-flight teardown without interrupting safety-critical mutations. The current working diff exceeds the 300 changed-line target. Formatting, whitespace, and the two inventory checks pass. Final lane test and FAST results are pending. There is no PR-head CI evidence in this native seat.
   created_at: 2026-12-06T17:34:57.404024513Z
   modified_at: 2026-12-06T17:34:57.404024513Z
+  session_id: 01a24c58cb90
+  harness_version: codex-cli 0.167.0
+- id: 01a24c70-96e9-7b43-a535-af4bb1701e53
+  author: dirtlab
+  content: 'Validation update for the native working tree at reviewed HEAD eacf5def68fc13cd3795457cd72b1e01a5d20838. Lane job j20261206T172546794-2-0 exited 0. aida-cli-lib: 2 passed, 0 failed. aida-core: 1 passed, 0 failed. cargo fmt --all -- --check and git diff --check exited 0. The final make check-ci-fast rerun is j20261206T172616004-2-0.'
+  created_at: 2026-12-06T17:39:36.735234576Z
+  modified_at: 2026-12-06T17:39:36.735234576Z
   session_id: 01a24c58cb90
   harness_version: codex-cli 0.167.0
 history:
