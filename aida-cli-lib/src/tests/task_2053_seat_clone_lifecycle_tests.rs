@@ -3572,6 +3572,7 @@ fn task_2053_bwrap_task_3858_stash_only_clone_hygiene_summary() {
         &[],
         &Default::default(),
         lease.started_at,
+        OriginProof::Observe,
     );
     assert_eq!(row.verdict, "skip");
     let outcome = crate::session_hygiene::HygieneOutcome {
@@ -3584,4 +3585,87 @@ fn task_2053_bwrap_task_3858_stash_only_clone_hygiene_summary() {
         assert!(summary.contains("commit(s) on refs/stash"), "{summary}");
         assert!(!summary.contains("git "), "{summary}");
     }
+}
+
+/// Origin's branch gained an update-branch merge nobody here fetched: preview is
+/// read-only and unknown; an applied reap proves ancestry or keeps the seat.
+// trace:TASK-4195 | ai:claude
+#[test]
+fn task_4195_bwrap_unfetched_origin_descendant_is_unknown_in_preview_and_reaped_on_apply() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat(&fx, "descendant", "c0ffee004195");
+    seat_commit(&clone, "published.txt");
+    seat_git(&clone, &["push", "-q", "origin", "feat"]);
+    git_ok(&clone, &["update-ref", "-d", "refs/remotes/origin/feat"]);
+    let tree = ["commit-tree", "feat^{tree}", "-p", "feat", "-p", "main"];
+    let merge = seat_git(&fx.origin, &[&tree[..], &["-m", "update branch"]].concat());
+    git_ok(&fx.origin, &["update-ref", "refs/heads/feat", &merge]);
+    let mut lease = crate::list_leases(&fx.main).remove(0);
+    lease.pid_namespace = crate::agent_registry::current_pid_namespace();
+    lease.active_pid = Some(999_999_999);
+    let lease_file = crate::lease_path(&fx.main, &lease.id);
+    std::fs::write(&lease_file, toml::to_string_pretty(&lease).unwrap()).unwrap();
+    let store = fx.main.join(".aida-store");
+    std::fs::create_dir_all(&store).unwrap();
+    aida_core::git_ops::init(&store).unwrap();
+    aida_core::git_ops::configure_user(&store, "Test", "test@example.com").unwrap();
+    let mut req = aida_core::Requirement::new("Finished work".into(), "body".into());
+    req.spec_id = Some(lease.scope.clone());
+    req.status = aida_core::RequirementStatus::Completed;
+    let backend = crate::test_env::home_fixture_backend(&store).unwrap();
+    backend.add_requirement(req).unwrap();
+    std::fs::write(
+        fx.main.join(".aida/config.toml"),
+        "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n",
+    )
+    .unwrap();
+    let _ambient = fixture_pr_history(&fx);
+    let refs = || git_ok(&fx.main, &["for-each-ref"]);
+    let before = refs();
+    let preview = crate::session_reap::scan_reapable(&fx.main);
+    assert!(preview.reapable.is_empty(), "{preview:?}");
+    let reason = &preview.skipped[0].reason;
+    assert!(reason.contains("publication proof unknown"), "{reason}");
+    assert!(!reason.contains("origin does not have"), "{reason}");
+    let has = |oid: &str| {
+        git(&fx.main)
+            .args(["cat-file", "-e", oid])
+            .output()
+            .unwrap()
+            .status
+    };
+    assert!(!has(&merge).success(), "preview fetched origin's commit");
+    assert_eq!(refs(), before, "preview changed host refs");
+    // A fetch that cannot land keeps the seat: `refs/aida` is a file here.
+    let blocker = fx.main.join(".git/refs/aida");
+    std::fs::write(&blocker, "").unwrap();
+    let (kept, scan) = crate::session_reap::reap_quiet_with_report(&fx.main);
+    assert!(kept.leases.is_empty(), "{scan:?}");
+    assert!(
+        scan.skipped[0].reason.contains("not be fetched"),
+        "{scan:?}"
+    );
+    assert!(clone.is_dir() && lease_file.is_file());
+    std::fs::remove_file(&blocker).unwrap();
+    // The proof itself moves no ref and leaves no temporary ref behind.
+    let lease = crate::list_leases(&fx.main).remove(0);
+    let row = crate::session_reap::scan_clone_lease(
+        &fx.main,
+        &lease,
+        true,
+        &[],
+        &Default::default(),
+        lease.started_at,
+        OriginProof::Corroborate,
+    );
+    assert_eq!(row.verdict, "reap", "{row:?}");
+    assert!(has(&merge).success());
+    assert_eq!(refs(), before, "the ancestry proof changed host refs");
+    let (applied, _) = crate::session_reap::reap_quiet_with_report(&fx.main);
+    assert!(applied.leases[0].1.starts_with("reaped"), "{applied:?}");
+    assert!(!clone.exists() && !lease_file.exists());
+    assert!(!refs().contains("refs/aida/"), "temporary ref left behind");
 }

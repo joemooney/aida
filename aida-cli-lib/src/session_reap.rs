@@ -48,6 +48,7 @@ use crate::doctor_cmd::{
     branch_content_fully_landed, branch_paths_match_default, classify_agent_worktree,
     AgentWorktreeFacts, AgentWorktreeVerdict,
 };
+use crate::seat_clone::OriginProof;
 use crate::status_prs::collect_unshipped_work_items_bounded;
 use crate::{
     active_worktree_paths, agent_registry, aggregate_session_activity_into_roles, awaiting_you,
@@ -907,7 +908,14 @@ fn scan_reapable_with_events(
     project_root: &std::path::Path,
     emit_detected_events: bool,
 ) -> ReapReport {
-    let mut report = scan_reapable_leases(project_root);
+    // Only a real pass may fetch to prove publication. trace:TASK-4195 | ai:claude
+    use OriginProof::{Corroborate, Observe};
+    let proof = if emit_detected_events {
+        Corroborate
+    } else {
+        Observe
+    };
+    let mut report = scan_reapable_leases(project_root, proof);
     let summaries = requirement_summaries(project_root);
     report.unshipped_work =
         collect_unshipped_work_items(project_root, &summaries, false, emit_detected_events);
@@ -928,9 +936,9 @@ pub(crate) fn detect_unshipped_work(project_root: &std::path::Path, deadline: st
 }
 
 // trace:BUG-2626 | ai:codex
-fn scan_reapable_leases(project_root: &std::path::Path) -> ReapReport {
+fn scan_reapable_leases(project_root: &std::path::Path, proof: OriginProof) -> ReapReport {
     let _confirmation_sweep = crate::forge_confirmation::Sweep::new();
-    scan_reapable_with(project_root, |pr| reap_pr_terminal(project_root, pr))
+    scan_proving(project_root, proof, |pr| reap_pr_terminal(project_root, pr))
 }
 
 fn reap_pr_terminal(project_root: &std::path::Path, pr: u32) -> Option<bool> {
@@ -949,6 +957,15 @@ pub(crate) fn scan_reapable_with(
     project_root: &std::path::Path,
     pr_terminal: impl Fn(u32) -> Option<bool>,
 ) -> ReapReport {
+    scan_proving(project_root, OriginProof::Observe, pr_terminal)
+}
+
+// trace:TASK-4195 | ai:claude
+fn scan_proving(
+    project_root: &std::path::Path,
+    proof: OriginProof,
+    pr_terminal: impl Fn(u32) -> Option<bool>,
+) -> ReapReport {
     let leases = list_leases(project_root);
     let mut report = ReapReport::default();
     report.orphan_pins = crate::seat_clone::orphan_pins(project_root); // trace:TASK-2053 | ai:claude
@@ -956,7 +973,7 @@ pub(crate) fn scan_reapable_with(
         return report;
     }
 
-    let mut scan = lease_scanner(project_root, &leases, pr_terminal);
+    let mut scan = lease_scanner(project_root, &leases, proof, pr_terminal);
     for lease in &leases {
         scan(lease, &mut report);
     }
@@ -970,6 +987,7 @@ pub(crate) fn scan_reapable_with(
 fn lease_scanner<'a>(
     project_root: &'a std::path::Path,
     leases: &[SessionLease],
+    proof: OriginProof,
     pr_terminal: impl Fn(u32) -> Option<bool> + 'a,
 ) -> impl FnMut(&SessionLease, &mut ReapReport) + 'a {
     let default_ref = resolve_default_branch_ref(project_root);
@@ -1046,7 +1064,15 @@ fn lease_scanner<'a>(
             if let Some(name) = lease.worktree_path.file_name() {
                 report.clone_cache_names.insert(name.to_owned());
             }
-            let row = scan_clone_lease(project_root, lease, spec_finished, &live, &active, now);
+            let row = scan_clone_lease(
+                project_root,
+                lease,
+                spec_finished,
+                &live,
+                &active,
+                now,
+                proof,
+            );
             match row.verdict {
                 "reap" => report.reapable.push(row),
                 _ => report.skipped.push(row),
@@ -1435,6 +1461,7 @@ pub(crate) fn scan_clone_lease(
     live: &[process_probe::LiveSession],
     active: &std::collections::HashSet<std::path::PathBuf>,
     now: chrono::DateTime<chrono::Utc>,
+    proof: OriginProof,
 ) -> ReapRow {
     let owner_gone = crate::leases::lease_owner_gone(lease);
     let process_exited = session_process_exited(
@@ -1463,7 +1490,9 @@ pub(crate) fn scan_clone_lease(
             let probe = crate::seat_clone::probe_observing_origin(
                 project_root,
                 &lease.worktree_path,
+                branch,
                 &shipped,
+                proof,
             );
             if let crate::seat_clone::Probe::Known(facts) = &probe {
                 branch_tip = facts.head.clone();
@@ -2660,7 +2689,7 @@ fn reap_quiet_with(
         if !classified.contains(&lease.id) {
             let started = Instant::now();
             let classify = scan.get_or_insert_with(|| {
-                lease_scanner(project_root, &leases, move |pr| {
+                lease_scanner(project_root, &leases, OriginProof::Corroborate, move |pr| {
                     (!expired()).then(|| pr_terminal(pr)).flatten()
                 })
             });
@@ -2793,7 +2822,7 @@ pub(crate) fn reap_quiet_with_report(project_root: &std::path::Path) -> (QuietRe
             )
         })
         .collect();
-    let report = scan_reapable_leases(project_root);
+    let report = scan_reapable_leases(project_root, OriginProof::Corroborate);
     release_orphan_pins(project_root, &report.orphan_pins); // trace:TASK-2053 | ai:claude
     if report.reapable.is_empty() {
         return (

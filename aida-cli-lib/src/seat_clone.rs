@@ -2497,14 +2497,7 @@ pub(crate) fn refresh_origin_branch(
     branch: &str,
     timeout: std::time::Duration,
 ) -> bool {
-    let valid = !timeout.is_zero()
-        && !branch.is_empty()
-        && !branch.starts_with('-')
-        && git(main)
-            .args(["check-ref-format", "--branch", branch])
-            .output()
-            .is_ok_and(|out| out.status.success());
-    if !valid {
+    if timeout.is_zero() || !valid_origin_branch(main, branch) {
         return false;
     }
     let tracking = format!("refs/remotes/origin/{branch}");
@@ -2567,10 +2560,118 @@ pub(crate) fn probe_counting_origin(
     })
 }
 
+fn valid_origin_branch(main: &Path, branch: &str) -> bool {
+    !branch.is_empty()
+        && !branch.starts_with('-')
+        && git(main)
+            .args(["check-ref-format", "--branch", branch])
+            .output()
+            .is_ok_and(|out| out.status.success())
+}
+
+/// How far a reap scan may go to prove a seat's commits are on origin.
+// trace:TASK-4195 | ai:claude
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum OriginProof {
+    /// Preview and counts: origin's advertisement only, nothing fetched.
+    Observe,
+    /// Applied reap: may fetch origin's branch into a temporary ref.
+    Corroborate,
+}
+
 /// Reap scans can consult origin's advertised heads without fetching.
+/// When origin's `branch` is at a commit this host lacks, the advertisement
+/// proves nothing: [`OriginProof::Observe`] reports unknown, and
+/// [`OriginProof::Corroborate`] excuses the seat's HEAD only once host git
+/// shows origin's branch contains it. A failed fetch stays unknown (kept).
 /// trace:TASK-3902 | ai:codex
-pub(crate) fn probe_observing_origin(main: &Path, clone: &Path, shipped: &[String]) -> Probe {
-    probe_origin(main, clone, shipped, None, |_, _| false)
+// trace:TASK-4195 | ai:claude
+pub(crate) fn probe_observing_origin(
+    main: &Path,
+    clone: &Path,
+    branch: &str,
+    shipped: &[String],
+    proof: OriginProof,
+) -> Probe {
+    let probe = probe_origin(main, clone, shipped, None, |_, _| false);
+    let Probe::Known(facts) = &probe else {
+        return probe;
+    };
+    if facts.unpushed == 0 {
+        return probe;
+    }
+    let Some(advertised) = unfetched_origin_branch_oid(main, branch, facts.head.as_deref()) else {
+        return probe;
+    };
+    let unknown = |why: &str| {
+        Probe::Unknown(format!(
+            "publication proof unknown: origin's `{branch}` is at {}, not fetched here; {why}",
+            &advertised[..12]
+        ))
+    };
+    if proof == OriginProof::Observe {
+        return unknown("an applied reap verifies it");
+    }
+    // The probe's HEAD is seat-written: only a full object id reaches git.
+    let head = facts.head.clone().filter(|head| is_full_oid(head));
+    match head
+        .as_deref()
+        .and_then(|head| origin_contains(main, branch, head))
+    {
+        None => unknown("it could not be fetched to verify"),
+        Some(false) => probe,
+        Some(true) => {
+            let excused: Vec<String> = shipped.iter().cloned().chain(head).collect();
+            match probe_until(main, clone, &excused, None) {
+                again @ Probe::Known(_) => again,
+                _ => probe,
+            }
+        }
+    }
+}
+
+/// Origin's current `branch` commit unless it is `head` or main has it (read-only).
+// trace:TASK-4195 | ai:claude
+fn unfetched_origin_branch_oid(main: &Path, branch: &str, head: Option<&str>) -> Option<String> {
+    if !valid_origin_branch(main, branch) {
+        return None;
+    }
+    let reference = format!("refs/heads/{branch}");
+    let cmd = origin_read_command(main, &["ls-remote", "--refs", "origin", &reference]);
+    let out = crate::command_output_with_timeout(cmd, ORIGIN_REFRESH_CAP)?;
+    if !out.status.success() {
+        return None;
+    }
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let mut rows = stdout.lines().filter_map(|line| line.split_once('\t'));
+    let (oid, _) = rows.find(|(oid, name)| *name == reference && is_full_oid(oid))?;
+    let object = format!("{oid}^{{commit}}");
+    let present = git(main).args(["cat-file", "-e", &object]).output();
+    (head != Some(oid) && !present.is_ok_and(|out| out.status.success())).then(|| oid.to_owned())
+}
+
+/// Whether origin's `branch` contains `head`: the branch is fetched into a
+/// temporary ref (never `refs/remotes/*`; `--refmap=` also stops git's
+/// opportunistic tracking update), ancestry is checked by host git in main,
+/// and the ref is deleted. `None` when the fetch or the check has no answer.
+// trace:TASK-4195 | ai:claude
+fn origin_contains(main: &Path, branch: &str, head: &str) -> Option<bool> {
+    let temp = format!("refs/aida/reap-proof/{}", uuid::Uuid::new_v4());
+    let quiet = ["fetch", "--quiet", "--no-tags", "--no-write-fetch-head"];
+    let mut fetch = origin_read_command(main, &quiet);
+    fetch
+        .args(["--refmap=", "origin"])
+        .arg(format!("+refs/heads/{branch}:{temp}"));
+    let fetched = crate::command_output_with_timeout(fetch, ORIGIN_REFRESH_CAP)
+        .is_some_and(|out| out.status.success());
+    let ancestor = ["merge-base", "--is-ancestor", head, &temp];
+    let code = fetched.then(|| git(main).args(ancestor).output().ok()?.status.code());
+    let _ = git(main).args(["update-ref", "-d", &temp]).output();
+    match code.flatten() {
+        Some(0) => Some(true),
+        Some(1) => Some(false),
+        _ => None,
+    }
 }
 
 fn probe_origin(
