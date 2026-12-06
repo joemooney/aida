@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2102
 agreed_id: TASK-4277
 title: 'STORY-HOME-897 S3: spec_tags triggers and rework-round escalation (bounded)'
 description: 'Slice 3 of STORY-HOME-897. Depends on S1. ≤250 lines. AC1: spec_tags (e.g. security, keystone, architecture) trigger the pass for specs carrying those tags. AC2: min_rework_round triggers a full base..HEAD sweep when the spec''s rework round is ≥ N, surfacing the prior independent-review refusal reasons alongside the scan. It runs at most max_escalations_per_round (default 1) per round, so an implementer can''t loop. Tests for the tag trigger, the round trigger and the cap.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-06T03:53:30.070001521Z
+modified_at: 2026-12-06T04:02:22.691600611Z
 req_type: Task
 tags:
 - review-adoption
@@ -70,6 +70,12 @@ comments:
   modified_at: 2026-12-06T03:53:30.070001521Z
   session_id: 01a249649bfb
   harness_version: codex-cli 0.167.0
+- id: 01a24984-6363-7863-866e-61b1507037ac
+  author: aida-publication-done
+  content: Implementer push 233090259fa1 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T04:02:22.691598738Z
+  modified_at: 2026-12-06T04:02:22.691598738Z
+  session_id: 01a249649bfb
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
@@ -109,6 +115,14 @@ history:
   session_id: 01a249649bfb
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24984-6363-7863-866e-61a8eb99fa69
+  author: aida-publication-done
+  timestamp: 2026-12-06T04:02:22.691597015Z
+  session_id: 01a249649bfb
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
   branch: main
