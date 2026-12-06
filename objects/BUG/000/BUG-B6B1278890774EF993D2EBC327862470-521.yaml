@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-06T14:42:16.490315186Z
+modified_at: 2026-12-06T14:42:44.454330718Z
 req_type: Bug
 tags:
 - data-loss
@@ -147,6 +147,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2760-sketch` at head `73d10d701c3741fdeca4fdc530fe90317d7439b2`.'
   created_at: 2026-12-06T14:42:16.490306407Z
   modified_at: 2026-12-06T14:42:16.490306407Z
+  session_id: 01a24bca45b2
+- id: 01a24bce-a866-70b1-b7ec-1002fe2a8f7c
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2760-sketch` at head `73d10d701c3741fdeca4fdc530fe90317d7439b2`.'
+  created_at: 2026-12-06T14:42:44.454324513Z
+  modified_at: 2026-12-06T14:42:44.454324513Z
   session_id: 01a24bca45b2
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
