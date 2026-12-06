@@ -215,3 +215,192 @@ fn bug_1505_audit_flags_legacy_keys_and_missing_sha_without_rewriting() {
         legacy
     );
 }
+
+/// BUG-2633: the incident verdict, a promotion review carrying two specs'
+/// findings, as the BUG-2531 lane's rework pointer resolved it.
+// trace:BUG-2633 | ai:claude
+fn promotion_verdict(findings: &[&str]) -> RecordedVerdict {
+    let mut v = rc("CHANGES REQUESTED", Some("935002c0aaaa"));
+    v.reviewed_branch = Some("promote/integration-15".to_string());
+    v.comment_url = Some("https://github.com/o/r/pull/4128#issuecomment-9".to_string());
+    v.summary = Some("promotion 15 completion claims are wrong".to_string());
+    v.findings = findings.iter().map(|f| f.to_string()).collect();
+    v.surviving_findings = v.findings.clone();
+    v
+}
+
+fn scoped_brief(tmp: &TempDir, v: &RecordedVerdict, files: &[&str]) -> String {
+    let labels = vec!["BUG-2531".to_string()];
+    let mut scope = lane_scope(tmp.path(), "PR-4128", &labels, v).expect("a promotion is foreign");
+    scope.files.extend(files.iter().map(|f| f.to_string()));
+    rework_findings_comment_scoped("BUG-2531", "PR #4128", v, Some(&scope)).expect("blocking")
+}
+
+fn assert_brief(brief: &str, has: &[&str], lacks: &[&str]) {
+    for text in has {
+        assert!(brief.contains(text), "{text:?} missing: {brief}");
+    }
+    for text in lacks {
+        assert!(!brief.contains(text), "{text:?} leaked: {brief}");
+    }
+}
+
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_promotion_verdict_brief_keeps_only_the_lanes_findings() {
+    let tmp = TempDir::new().unwrap();
+    let v = promotion_verdict(&[
+        "bug-2531: the lease check reads a stale index",
+        "BUG-2530: completion claim lacks a test",
+        "BUG-25311 and vendor/src/lease.rs:9 are someone else's",
+        "src/lease.rs:40 unwraps a missing lease",
+    ]);
+    let brief = scoped_brief(&tmp, &v, &["src/lease.rs"]);
+    let has = [
+        "REVIEW FINDINGS TO ADDRESS (BUG-2531):\nVerdict:",
+        "\n1. bug-2531: the lease check reads a stale index",
+        "\n2. src/lease.rs:40 unwraps a missing lease",
+        "\n- src/lease.rs:40 unwraps a missing lease",
+        "Work target: BUG-2531's own branch and pull request",
+    ];
+    let lacks = ["BUG-2530", "BUG-25311", "4128", "935002c", "promote/"];
+    assert_brief(&brief, &has, &lacks);
+}
+
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_unattributable_promotion_findings_give_the_explicit_none_message() {
+    let tmp = TempDir::new().unwrap();
+    // Neither the findings nor the fallback summary cite the lane's spec.
+    for findings in [&["BUG-2530: completion claim lacks a test"][..], &[]] {
+        let brief = scoped_brief(&tmp, &promotion_verdict(findings), &[]);
+        let has = [
+            "Findings: none attributable to BUG-2531.",
+            "Contract: no change is required by this brief",
+        ];
+        let lacks = [
+            "BUG-2530",
+            "4128",
+            "completion claim",
+            "at least one commit",
+        ];
+        assert_brief(&brief, &has, &lacks);
+    }
+}
+
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_single_spec_verdict_brief_is_unchanged() {
+    let tmp = TempDir::new().unwrap();
+    let labels = vec!["BUG-2531".to_string()];
+    let mut own = promotion_verdict(&["rename the helper", "BUG-2530 needs a test"]);
+    own.reviewed_branch = Some("bug-2531-lease-check".to_string());
+    assert!(lane_scope(tmp.path(), "PR-4100", &labels, &own).is_none());
+    // A review recorded under the spec's own label is never filtered.
+    let promoted = promotion_verdict(&["rename the helper"]);
+    assert!(lane_scope(tmp.path(), "BUG-2531", &labels, &promoted).is_none());
+    let brief = rework_findings_comment("BUG-2531", "PR #4100", &own).unwrap();
+    let has = [
+        "REVIEW FINDINGS TO ADDRESS (PR #4100):\nVerdict:",
+        "Reviewed commit: 935002c",
+        "Review comment: https://github.com/o/r/pull/4128#issuecomment-9",
+        "\n1. rename the helper\n2. BUG-2530 needs a test",
+        "\n- BUG-2530 needs a test",
+        "Contract: produce at least one commit",
+    ];
+    assert_brief(&brief, &has, &["Work target"]);
+}
+
+fn git(dir: &std::path::Path, args: &[&str]) -> String {
+    let id = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
+    let mut cmd = crate::test_git::git_command();
+    let out = cmd.current_dir(dir).args(id).args(args).output().unwrap();
+    assert!(out.status.success(), "git {args:?}: {out:?}");
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+fn commit(dir: &std::path::Path, file: &str, subject: &str) {
+    std::fs::write(dir.join(file), subject).unwrap();
+    git(dir, &["add", "."]);
+    git(dir, &["commit", "-q", "--no-gpg-sign", "-m", subject]);
+}
+
+// Finding 2: a verdict with no branch is the lane's own only when a ref at
+// the reviewed commit confirms it; a promotion ref or no evidence scopes it.
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_branchless_verdict_is_scoped_unless_its_head_is_confirmed() {
+    let tmp = TempDir::new().unwrap();
+    let labels = vec!["BUG-2531".to_string()];
+    let mut v = promotion_verdict(&["rename the helper"]);
+    v.reviewed_branch = None;
+    let scoped = |v: &RecordedVerdict| lane_scope(tmp.path(), "PR-4128", &labels, v).is_some();
+    assert!(scoped(&v), "no repository confirms the head");
+    git(tmp.path(), &["init", "-q", "-b", "bug-2531-work"]);
+    commit(tmp.path(), "lease.rs", "fix lease (BUG-2531)");
+    v.reviewed_sha = Some(git(tmp.path(), &["rev-parse", "HEAD"]));
+    assert!(
+        !scoped(&v),
+        "the lane's own branch is at the reviewed commit"
+    );
+    git(tmp.path(), &["branch", "promote/integration-15"]);
+    assert!(scoped(&v), "a promotion head is at the reviewed commit");
+    v.reviewed_branch = Some("refs/remotes/origin/promote/integration-15".to_string());
+    assert!(
+        scoped(&v),
+        "a remote-tracking promotion branch is a promotion"
+    );
+}
+
+// Finding 3: a finding that sends the lane to a pull request, or that mixes
+// another spec's instruction, is withheld even though it cites the spec.
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_promotion_targeted_and_mixed_findings_are_withheld() {
+    let tmp = TempDir::new().unwrap();
+    let v = promotion_verdict(&[
+        "BUG-2531 was incorrectly credited. Correct the completion list in PR #4128's body",
+        "Fix BUG-2531's lease check and add the test BUG-2530 lacks",
+        "BUG-2531: edit the promotion's changelog entry",
+        "BUG-2531: the lease check reads a stale index",
+    ]);
+    let brief = scoped_brief(&tmp, &v, &[]);
+    let has = [
+        "\n1. BUG-2531: the lease check reads a stale index",
+        "\nWithheld: 3 finding(s)",
+    ];
+    let lacks = ["4128", "BUG-2530", "completion list", "changelog", "\n2. "];
+    assert_brief(&brief, &has, &lacks);
+}
+
+// Finding 4: only files of single-spec commits the reviewed head contains are
+// the lane's, and a path is cited exactly.
+// trace:BUG-2633 | ai:claude
+#[test]
+fn bug_2633_file_attribution_is_the_lanes_reviewed_contribution() {
+    let tmp = TempDir::new().unwrap();
+    let dir = tmp.path();
+    git(dir, &["init", "-q", "-b", "promote/integration-15"]);
+    commit(dir, "lease.rs", "fix lease (BUG-2531)");
+    commit(dir, "squash.rs", "squash two specs (BUG-2531, BUG-2530)");
+    let mut v = promotion_verdict(&[
+        "lease.rs.bak:1 is a stray backup",
+        "Lease.rs:2 differs only in case",
+        "squash.rs:3 belongs to the squash",
+        "promotion.rs:4 is on another ref",
+        "lease.rs:40 unwraps a missing lease",
+    ]);
+    v.reviewed_sha = Some(git(dir, &["rev-parse", "HEAD"]));
+    git(dir, &["checkout", "-q", "-b", "elsewhere"]);
+    commit(dir, "promotion.rs", "mentions the spec (BUG-2531)");
+    let brief = scoped_brief(&tmp, &v, &[]);
+    let has = [
+        "\n1. lease.rs:40 unwraps a missing lease",
+        "\nWithheld: 4 finding(s)",
+    ];
+    assert_brief(
+        &brief,
+        &has,
+        &[".bak", "Lease.rs", "squash", "promotion.rs", "\n2. "],
+    );
+}
