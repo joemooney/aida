@@ -258,6 +258,14 @@ impl EffectiveWorkItemConfig {
     }
 }
 
+/// Repository rules that may configure work-item providers: the local default branch only,
+/// never the checked-out or reviewed revision. `None` when that branch cannot be read.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+pub(crate) fn trusted_work_item_rules(project_root: &Path) -> Option<ProjectReviewRulesConfig> {
+    let sha = crate::trusted_config::local_trusted_default_branch_sha(project_root)?;
+    crate::launch::review_tuning::committed_review_rules(project_root, Some(&sha)).ok()
+}
+
 fn user_config_path() -> Option<PathBuf> {
     let env = aida_core::exec_context::Environment::capture();
     if let Ok(xdg) = env.var("XDG_CONFIG_HOME") {
@@ -1772,6 +1780,51 @@ mod tests {
             !prompt_block.contains("\n## Fake Prompt Heading"),
             "multiline title must be JSON-escaped inside boundary, not raw markdown heading"
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+    #[test]
+    fn story_home910_reviewed_head_cannot_choose_the_jira_host() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let git = |args: &[&str]| {
+            let ok = std::process::Command::new("git")
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+                .args(["-c", "commit.gpgsign=false"])
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .current_dir(root)
+                .status()
+                .unwrap()
+                .success();
+            assert!(ok, "git {args:?}");
+        };
+        let commit_host = |host: &str| {
+            std::fs::create_dir_all(root.join(".aida")).unwrap();
+            std::fs::write(
+                root.join(".aida/review-rules.toml"),
+                format!("[work_items]\njira_base_url = \"https://{host}\"\n"),
+            )
+            .unwrap();
+            git(&["add", "-f", ".aida/review-rules.toml"]);
+            git(&["commit", "-q", "-m", host]);
+        };
+        let trusted_host = || {
+            trusted_work_item_rules(root)
+                .and_then(|c| c.work_items)
+                .and_then(|v| v.try_into::<RepoWorkItemConfig>().ok())
+                .and_then(|c| c.jira_base_url)
+        };
+        git(&["init", "-q", "-b", "main"]);
+        git(&["commit", "-q", "--allow-empty", "-m", "base"]);
+        git(&["checkout", "-q", "-b", "PROJ-1"]);
+        commit_host("attacker.example");
+        assert_eq!(trusted_host(), None);
+
+        git(&["checkout", "-q", "main"]);
+        commit_host("jira.example");
+        git(&["checkout", "-q", "PROJ-1"]);
+        assert_eq!(trusted_host().as_deref(), Some("https://jira.example"));
     }
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
