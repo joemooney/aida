@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T22:06:36.108579264Z
+modified_at: 2026-12-06T22:28:43.372953007Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -223,6 +223,17 @@ comments:
   created_at: 2026-12-06T22:06:36.108574483Z
   modified_at: 2026-12-06T22:06:36.108574483Z
   session_id: 01a24d601dfa
+- id: 01a24d79-d5bb-7bd2-8ea8-e86e18586bba
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 15:25 MST): slice A of BUG-2868 is split in two, in this order. The punt was right.
+    A1. LOCK, at most 250 changed lines: one per-seat flock held from the first check to the last deletion, taken by session end, launch, reap and GC. Whoever can't get it reports "still ending" with the pid and changes nothing; whoever gets it re-reads everything first. Use the lane's probe (a second end while the first is paused) as the test that fails on main. The 45 s kill stays as it is in A1; the kernel drops the lock when the child dies.
+    A2. WAIT WITHOUT KILLING, at most 250 changed lines, after A1 has landed: the child finishes in its own session under the lock and logs to a file; messages are read from disk.
+    Both: codex, strict review, trailer Refs BUG-2868, deletion order unchanged. Work that waited for "slice A" waits for A1, except BUG-2760 slice 3, which waits for A2.
+  created_at: 2026-12-06T22:28:43.372953007Z
+  modified_at: 2026-12-06T22:28:43.372953007Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
