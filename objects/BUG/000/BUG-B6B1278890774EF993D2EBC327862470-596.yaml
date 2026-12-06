@@ -8,12 +8,43 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-06T02:26:52.904010006Z
+modified_at: 2026-12-06T02:59:52.393572006Z
 req_type: Bug
 tags:
 - fast-lane
 - usability
 - user-facing
+comments:
+- id: 01a2494b-2a21-79a2-9396-4513b6250e3f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4f34af082874f156e57f26630887466dfc04c819. The merge-base diff from origin/main is empty in the native seat. Reviewed the 250-line working-tree diff and confirmed there were no untracked additions.
+
+    AC1: [evidence: behavioral-test] The synthetic hand-started Agy case verifies that whoami prints the address, the direct send accepts it, and the message records it as the return address. See aida-cli-lib/src/mailbox_cmd.rs:2858 and aida-core/src/mailbox_identity.rs:1036. The audience tests also verify the session address appears alongside precisely the existing authorized addresses.
+
+    AC2: [evidence: behavioral-test] The reply regression has a live implementer reader and an offline original sender. It verifies the exact session destination, full parent ID, and original thread in aida-cli-lib/src/mailbox_cmd.rs:2478.
+
+    Deep-pass findings and fixes
+
+    1. Checked the send and inbox spelling. CLI input trims and folds case, and addresses are stored in canonical lowercase. Existing role, user, and handle aliases cannot claim a session address.
+    2. Checked JSON compatibility, replica enrichment, and malformed addresses. The return address is optional on old messages; contradictory replica metadata follows the existing refusal path.
+    3. Checked offline routing, live shared-role readers, and ambiguous parent prefixes. The reply uses the same mailbox snapshot for parent resolution and threading. A conflicting destination on a reply with a recorded return address is refused before the reply is written.
+    4. Filtered blank registry session IDs so they cannot produce one shared digest. Updated three exact-audience regressions to require the new address while preserving their original inbox isolation checks.
+    5. Checked mailbox reader scope. The return address uses session evidence or a Linux process identity and is never added from role or alias spelling. The patch does not alter grants, leases, or admission.
+
+    Residual limits: The process fallback lasts for the harness or shell process lifetime. Older messages whose sender was recorded only as a role have no recoverable session address. Legacy named-seat replies retain their seat semantics. Automated senders that do not have a CLI session continue to omit the optional return address.
+
+    Validation on the native worktree
+
+    - `AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- mailbox` returned 0, with 177 passed and 0 failed (lane job j20261206T024858771-2-0).
+    - `cargo fmt --all -- --check` returned 0.
+    - `make check-ci-fast` returned 0 on the repeat (lane job j20261206T024903231-2-0).
+  created_at: 2026-12-06T02:59:52.393572006Z
+  modified_at: 2026-12-06T02:59:52.393572006Z
+  session_id: 01a2492b96e2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
