@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-602
 agreed_id: BUG-2845
 title: Implementer admission refusal prints the primary checkout as 'clone=', next to cleanup advice, so it reads like a seat to delete
 description: 'INCIDENT 2026-12-05 20:11 MST (see the primary-delete-guard bug): the refusal ''implementer admission refused for STORY-…-900: holder state Unknown; host=disrad-dvp98b3puw, worker PID=unknown, lease=01a249336c68, launcher=unbound, agent=implementer, clone=/home/dirtlab/ai/aida'' labels the PRIMARY checkout as clone=. Agents (and the seat-recovery playbook''s ''salvage the clone, prune stale'' advice) read clone= as a disposable seat path. AC1: the refusal labels the path''s kind: primary=<path> vs seat=<path> (private clone or worktree), using the same is_primary_checkout helper. AC2: when the holder''s path is the primary, the message says ''primary checkout: never delete; prune the stale lease with `aida session leases --prune-stale --yes`'' and gives no seat-cleanup advice. AC3: a test for each label. Off machinery (message text only) unless the helper lives in seat lifecycle code.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:24:40.368600825Z
-modified_at: 2026-12-06T20:11:31.969402205Z
+modified_at: 2026-12-06T20:23:06.322350173Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:add8af71
@@ -121,6 +121,12 @@ comments:
   modified_at: 2026-12-06T20:11:31.969402205Z
   session_id: 01a24cdf5848
   harness_version: codex-cli 0.167.0
+- id: 01a24d06-4552-7482-8abe-7ed4909ad306
+  author: aida-publication-done
+  content: Implementer push 1a0d20a9a6c1 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T20:23:06.322349650Z
+  modified_at: 2026-12-06T20:23:06.322349650Z
+  session_id: 01a24cdf5848
 history:
 - id: 01a24971-8b3d-76d0-bb0b-1520199874ce
   author: joe
@@ -186,6 +192,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d06-4552-7482-8abe-7ec94be20bdb
+  author: aida-publication-done
+  timestamp: 2026-12-06T20:23:06.322347882Z
+  session_id: 01a24cdf5848
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
