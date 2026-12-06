@@ -114,6 +114,17 @@ fn run_review(
                 }
                 Ok(crate::cmdkit::Flow::Continue)
             }
+            // Standalone Git repositories without `.aida-store` can also run
+            // `aida review propose-fixes` and `aida review waivers` directly.
+            // trace:STORY-3120 | ai:antigravity
+            Some(crate::ReviewCommand::ProposeFixes(propose_args)) => {
+                crate::review_prepare::handle_review_propose_fixes(propose_args)?;
+                Ok(crate::cmdkit::Flow::Return)
+            }
+            Some(crate::ReviewCommand::Waivers(waiver_args)) => {
+                crate::review_prepare::handle_review_waivers(waiver_args)?;
+                Ok(crate::cmdkit::Flow::Return)
+            }
             _ => Ok(crate::cmdkit::Flow::Continue),
         },
         Some(crate::cmdkit::StoreCtx::Distributed { .. }) => Ok(crate::cmdkit::Flow::Continue),
@@ -260,6 +271,12 @@ pub(crate) fn handle_review_command(
         }
         // trace:STORY-3076 | ai:antigravity
         ReviewCommand::Prepare(args) => crate::review_prepare::handle_review_prepare(args, storage),
+        // trace:STORY-3120 | ai:antigravity
+        ReviewCommand::ProposeFixes(args) => {
+            crate::review_prepare::handle_review_propose_fixes(args)
+        }
+        // trace:STORY-3120 | ai:antigravity
+        ReviewCommand::Waivers(args) => crate::review_prepare::handle_review_waivers(args),
         // trace:BUG-775 | ai:claude
         ReviewCommand::Record {
             no_carry,
