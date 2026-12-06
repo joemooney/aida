@@ -949,21 +949,19 @@ fn signed_receipts_refuse_resumed_author_tampering_and_invalid_local_authority()
         &store_b,
         &["commit", "-qm", "malformed publication fixture"],
     );
+    // It answers as unreadable (BUG-2846): never an approval, and the local
+    // cache is not consulted behind it.
     let current = current(&f.b, &["PR-7"]).unwrap();
-    assert!(rv::parse_recorded_verdict(&current.body)
-        .unwrap()
-        .kind
-        .blocks_done());
+    let forged = rv::parse_recorded_verdict(&current.body).unwrap();
+    assert!(!forged.kind.approves() && unreadable_reason(&forged).is_some());
     // A committed symlink is never read as a receipt blob.
     std::fs::remove_file(&path).unwrap();
     std::os::unix::fs::symlink("/dev/null", &path).unwrap();
     git_ok(&store_b, &["add", "-A"]);
     git_ok(&store_b, &["commit", "-qm", "unsafe publication fixture"]);
     let refused = super::current(&f.b, &["PR-7"]).unwrap();
-    assert!(rv::parse_recorded_verdict(&refused.body)
-        .unwrap()
-        .kind
-        .blocks_done());
+    let refused = rv::parse_recorded_verdict(&refused.body).unwrap();
+    assert!(!refused.kind.approves() && unreadable_reason(&refused).is_some());
 }
 
 #[test]
