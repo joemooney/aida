@@ -11,7 +11,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T09:09:05.535822174Z
-modified_at: 2026-12-06T00:30:57.927627995Z
+modified_at: 2026-12-06T01:14:51.396014955Z
 req_type: Bug
 comments:
 - id: 01a2484c-fb89-7231-8dc3-70d14cbbfe7b
@@ -39,6 +39,18 @@ comments:
   created_at: 2026-12-05T23:26:08.088976179Z
   modified_at: 2026-12-05T23:26:08.088976179Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a248eb-0484-7e02-8006-18450e4e24d8
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bceb4e664b. New gate/review_marker.rs::read_snapshot opens the marker once (lstat NotFound -> None; then read_bounded_regular_file: O_NOFOLLOW|O_NONBLOCK, regular file, same uid, <=16 KiB) and returns the raw body and parse() of those same bytes. review_watch::blocks_review_dispatch uses it instead of the bounded read followed by review_marker::read (second open via read_to_string). Field cross-checks are kept and now compare against one snapshot.
+    Probes: a replacement between lstat and open by a symlink gives ELOOP, a FIFO is non-blocking and not a regular file, a removal fails to open. All three return Err, and reviewer_marker_block maps Err to a conservative block (fail closed). Behaviour otherwise unchanged. Store-writer inventory row moved to the new site.
+    Tests: bug_2822_snapshot_body_and_parse_agree_under_replacement (2000 reads against a writer thread that keeps renaming in markers with alternating heads); bug_2822_snapshot_refuses_symlink_oversize_and_fifo (FIFO returns in <5s). Targeted run: 379 passed, 0 failed. cargo fmt --check is clean.
+    Residual: the field-equality ensure!s in blocks_review_dispatch can no longer catch a mismatch (one snapshot). They are kept as duplicate-key checks to keep the diff minimal.
+  created_at: 2026-12-06T01:14:51.396014955Z
+  modified_at: 2026-12-06T01:14:51.396014955Z
+  session_id: 01a248c27ac2
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24630-414b-7a70-8ae4-b1de740b0ea9
