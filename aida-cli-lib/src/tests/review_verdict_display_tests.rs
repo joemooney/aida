@@ -313,7 +313,7 @@ fn bug_2633_single_spec_verdict_brief_is_unchanged() {
 
 fn git(dir: &std::path::Path, args: &[&str]) -> String {
     let id = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
-    let mut cmd = std::process::Command::new("git");
+    let mut cmd = crate::test_git::git_command();
     let out = cmd.current_dir(dir).args(id).args(args).output().unwrap();
     assert!(out.status.success(), "git {args:?}: {out:?}");
     String::from_utf8_lossy(&out.stdout).trim().to_string()
