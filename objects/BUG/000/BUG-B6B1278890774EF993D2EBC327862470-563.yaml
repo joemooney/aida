@@ -25,10 +25,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T13:35:51.391921019Z
+modified_at: 2026-12-06T22:05:23.190093517Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
+- deferred-comment:finding-hash:3ac65e03
 comments:
 - id: 01a2325e-2a72-7e93-926d-ad401364bf9a
   author: joe
@@ -264,6 +265,19 @@ comments:
   created_at: 2026-12-06T13:35:51.391915459Z
   modified_at: 2026-12-06T13:35:51.391915459Z
   session_id: 01a24b6b1410
+- id: 01a24d63-e976-7c11-a052-79fdc8449bd3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ac65e03
+
+    from-review:BUG-2803
+    Reviewed sha: 93e340216542615e52a1b4b349062e7cf9fd0171
+
+    Preserve off-branch accounting uncertainty when the leased head already matches the PR. At aida-cli-lib/src/ship_from_seat.rs:953–966, a full-probe timeout plus a matching PR head becomes a Known result with zero unpushed commits. A stash or other local branch can still have unpushed work, but record_queue_exit can write a durable NoChange receipt. The pinned base leaves the full-probe refusal visible. Retain the uncertainty while preserving independent teardown checks. This is the previously deferred BUG-2803 finding 14e080fd.
+  created_at: 2026-12-06T22:05:23.190089097Z
+  modified_at: 2026-12-06T22:05:23.190089097Z
+  session_id: 01a24d5aaf5f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
   author: aida-session-start
