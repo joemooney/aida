@@ -20,8 +20,24 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-06T20:12:37.912936414Z
+modified_at: 2026-12-06T22:29:24.803415392Z
 req_type: Bug
+comments:
+- id: 01a24d7a-99f3-7d82-8843-da19d1aac4d8
+  author: joe
+  content: |-
+    ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 15:40 MST): approved, HIGH, one codex lane, strict review.
+    MEASURED after the clean-up of 13:33, so the old backlog is not the cause: at 15:28 the primary had 3,246 loose objects, 6 packs, 434 worktrees and 6,967 reflog files. The pull that owned the slot was in `git reflog expire --all` under gc, and reviewer pulls had waited up to 18 minutes.
+    SCOPE, at most 200 changed lines: acceptance 1, 2 and 4.
+    1. The pull publishes its result and releases the shared slot before any clean-up starts.
+    2. One clean-up at a time per repository, through the existing store-repack lock. A pull that finds it busy goes on without waiting.
+    3. Back off by time: after an attempt, completed or not, no new automatic attempt for at least 30 minutes. The attempt is recorded before gc starts, so a kill counts. `aida doctor` shows the last attempt, its result and the object counts.
+    4. The test uses a slow fake gc and no sleeps.
+    Acceptance 3: don't add any prune or reflog option. The threshold of 500 and AIDA_STORE_GC_AUTO stay as they are.
+  created_at: 2026-12-06T22:29:24.803415392Z
+  modified_at: 2026-12-06T22:29:24.803415392Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-73c4-78f2-a56a-509b071e7bd9
   author: joe
