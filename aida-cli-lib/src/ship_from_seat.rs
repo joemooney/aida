@@ -314,10 +314,9 @@ pub(crate) fn pending_message_check(
     );
     let store = crate::load_store_for_lookup(main);
     let commits = vec![("(pending)".to_string(), subject)];
-    let trailer_ids = trailer_ids_checked(&commits, |id| {
-        crate::trace::resolve_spec_in_store(store.as_ref(), id)
-    })
-    .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
+    let trailer_ids =
+        trailer_ids_checked(&commits, |id| resolve_seat_trailer_spec(store.as_ref(), id))
+            .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
     if let Some(explicit) = explicit_spec {
         explicit_spec_check(store.as_ref(), explicit, &trailer_ids)
             .map_err(|e| anyhow::anyhow!("{e:#}. Nothing was committed"))?;
@@ -1976,6 +1975,7 @@ where
             crate::trace::SpecResolution::Live => continue,
             crate::trace::SpecResolution::Rejected => crate::trace::TrailerVerdict::Rejected,
             crate::trace::SpecResolution::Missing => crate::trace::TrailerVerdict::Nonexistent,
+            crate::trace::SpecResolution::Ambiguous => crate::trace::TrailerVerdict::Ambiguous,
         };
         violations.push(crate::trace::TrailerViolation {
             sha: sha.clone(),
@@ -1985,12 +1985,49 @@ where
         });
     }
     if !violations.is_empty() {
-        anyhow::bail!(
-            "{}",
-            crate::trace::format_trailer_guard_refusal("ship --from-seat", &violations).join("\n")
-        );
+        anyhow::bail!("{}", seat_trailer_refusal(&violations));
     }
     Ok(trailer_ids)
+}
+
+/// The refusal for trailer IDs that failed the store lookup, on one line:
+/// callers that keep only an error's first line must still show every commit,
+/// ID and reason, and the next step. Seat publication has no `--force`.
+// trace:BUG-2811 trace:BUG-2804 | ai:claude
+fn seat_trailer_refusal(violations: &[crate::trace::TrailerViolation]) -> String {
+    let references: Vec<String> = violations
+        .iter()
+        .map(|v| format!("{} ({}) {}", v.sha, v.spec_id, v.verdict.reason()))
+        .collect();
+    format!(
+        "ship --from-seat: {} commit trailer reference(s) failed the spec lookup in the host's \
+         requirement store: {}. Check each ID with `aida show <SPEC-ID>`, fix the trailer inside \
+         the seat, then publish again",
+        violations.len(),
+        references.join("; ")
+    )
+}
+
+/// Resolve a seat commit's trailer ID as `aida show` does: origin or agreed
+/// form, any case or zero padding, and never a guess between two specs. With
+/// no store reachable every ID passes, as in `resolve_spec_in_store`.
+// trace:BUG-2811 trace:BUG-2804 | ai:claude
+pub(crate) fn resolve_seat_trailer_spec(
+    store: Option<&aida_core::RequirementsStore>,
+    id: &str,
+) -> crate::trace::SpecResolution {
+    use crate::trace::SpecResolution;
+    let Some(store) = store else {
+        return SpecResolution::Live;
+    };
+    match store.get_requirement_unambiguous(id) {
+        Ok(Some(req)) if req.status == aida_core::RequirementStatus::Rejected => {
+            SpecResolution::Rejected
+        }
+        Ok(Some(_)) => SpecResolution::Live,
+        Ok(None) => SpecResolution::Missing,
+        Err(_) => SpecResolution::Ambiguous,
+    }
 }
 
 /// An explicit `aida ship <SPEC> --from-seat` spec must be one the seat's
@@ -2630,7 +2667,7 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<
     }
     let trailer_ids =
         seat_trailer_check(&staged.repo, &format!("{base_oid}..{quarantine}"), |id| {
-            crate::trace::resolve_spec_in_store(store.as_ref(), id)
+            resolve_seat_trailer_spec(store.as_ref(), id)
         })?;
     if let Some(explicit) = opts.spec.as_deref() {
         explicit_spec_check(store.as_ref(), explicit, &trailer_ids)?;
