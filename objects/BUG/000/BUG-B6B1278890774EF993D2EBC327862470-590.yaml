@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T01:00:00.212343Z
+modified_at: 2026-12-06T01:22:26.529853601Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -215,6 +215,13 @@ comments:
   created_at: 2026-12-06T01:01:16.880188Z
   modified_at: 2026-12-06T01:01:16.880188Z
   session_id: 01a248a490dc
+- id: 01a248f1-f5e3-7463-9ea0-238f0bae72b0
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 18:20 MST): Round 3 (Claude, ≤150 on top of r2): close the AC1 gaps; held setup and the final boarding handoff must also release or yield admission, not only the slow member read. Only the round-2 binding findings; nothing new.'
+  created_at: 2026-12-06T01:22:26.403144501Z
+  modified_at: 2026-12-06T01:22:26.403144501Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
