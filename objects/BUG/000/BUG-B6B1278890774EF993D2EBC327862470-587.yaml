@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-587
 agreed_id: BUG-2830
 title: 'Zombie auto-train worker holds train admission forever: deputy shell run never reaps its loop children, and admission liveness counts a zombie as alive'
 description: 'Observed 2026-12-05 08:34 MST on the iMac. The default deputy `aida deputy shell run` (PID 962706, up 11h40m) is the parent of the advisor loop workers and NEVER reaps them: it has 11 defunct [aida] children, the oldest 11h34m. One zombie, PID 2419038 (exited ~2h30m ago as the ''legacy auto-train'' worker), is still recorded as the train-admission owner. Because a zombie stays in the process table with an unchanged start identity, admission_owner liveness treats it as LIVE. Every manual or operator train since then gets ''admission busy: PID 2419038 … purpose legacy auto-train; gave up after waiting 180s'' (6 refusals for drive-mode #5156 between 07:17 and 08:30), and `aida advisor loops drain` does not help, because a zombie never reaches a tick boundary to release its claim. Two defects: (1) deputy shell run must reap exited children (waitpid / SIGCHLD); (2) the admission and lease liveness probes must treat a zombie (/proc/PID/stat state Z, or waitid WNOWAIT) as DEAD, so its claims are reclaimable. Acceptance: AC1, a loop child that exits under the deputy is reaped, and no defunct children accumulate. AC2, an admission claim whose owner PID is a zombie is reclaimed as dead by the next claimant, with a test that keeps a child unreaped. AC3, `aida advisor loops drain` reports a zombie claim holder as dead rather than waiting on it.'
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T15:34:50.289872866Z
-modified_at: 2026-12-06T11:15:49.788369434Z
+modified_at: 2026-12-06T13:06:40.998842883Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:61ee23a2
@@ -212,6 +212,22 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24b76-b699-7c33-93b0-8200f9cb03fb
+  author: aida-auto-bump
+  timestamp: 2026-12-06T13:06:40.921902138Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a24b76-b6e6-73a0-ab05-3e9dc1c5843d
+  timestamp: 2026-12-06T13:06:40.998839482Z
+  agent: aida
+  commit_sha: 9aa2a844fbc5b824b077fea682c8e1f409d9e5fc
+  summary: 'Round 2 APPROVE for PR #5240 at 4c76d7e8cd0ee4cec26eb6a7cacfdaff926e9a38. Reviewed landed tree a51d0f61ee6d1638be752f1e92132dd11a339a6b against protected main a4e4fed53b369e500f91b5478c09f72623b66423. The head is one commit behind. That base commit leaves all five reviewed paths untouched, and no finding depends on it. BUG-2830 (bug protocol): met. The diff touches aida-cli-lib/src/deputy_shell/tests.rs and adds inline regressions in admission_owner.rs and review_watch_service.rs. AC1 PASS for the recorded inherited worker. Pinned main retired the dead worker without collecting it. The previous head d9e5b65636dcd371afd51ee997ca8d82680a58af discarded the recorded worker on an unsuccessful wait. The current head keeps its identity, child grant and last exit on Pending, and the next tick can collect it and retire the grant. The new service test injects a transient stat failure, checks that the state survives, then collects a real child with exit code 7. The waitpid-zero case shares the Pending branch and has no dedicated kernel fixture. AC2 PASS. The unreaped-zombie regression exercises receipt removal through the next manual claimant and confirms the pinned base’s existing dead-owner predicate. AC3 PARTIAL. Status omits the zombie and drain itself returns without waiting for the holder, but its fixed message contains no holder-specific dead status. The old drain output and the test’s coverage wording remain a deferred follow-up under the advisor’s round-two ruling. Retained all three previously filed, advisor-deferred findings: lost exit status across failed retirement, cross-boot identity hardening at the reap boundary, and drain output/test coverage. No unresolved blocking finding in the round-two scope. At review time the exact head passed the FAST source gates, FAST compile and required Ubuntu Build. The merge-hold status was pending and FULL shards were skipped. No local tests or builds run under reviewer policy. The implementer reported the focused tests passed with the known deputy fixture collision excluded.'
+  punted:
+  - 'punted: Round 1 — BUG-2830 PARTIAL. Reviewed PR head d9e5b65636dcd371afd51ee997ca8d82680a58af as landed tree d3a2212409f431174beb4ca9658d18b4217e0d62 on protected main b86ccafa2463c08423c69e8ce94a8ee131d628d8. The head is two commits behind. The intervening commits did not change the reviewed paths or evidence for these findings. AC1 — A loop child that exits under the deputy is reaped, and no defunct children accumulate. unverified The ordinary post-exec path is covered by the implementer''s reported runs of the supervisor and reaping-helper regressions. An unsuccessful first reap can still leave a zombie permanently, as finding 1 details. AC2 — An admission claim whose owner PID is a zombie is reclaimed as dead by the next claimant, with a test that keeps a child unreaped. verified by source tracing the unchanged Dead(Exited) and admission receipt cleanup paths, plus the implementer-reported passing cargo test --profile agent -p aida-cli-lib --lib -- admission deputy bug2830 --skip deputy::tests::worker_fixtures. The regression keeps a real child unreaped through the next manual train''s successful claim and checks removal of the old receipt. AC3 — aida advisor loops drain reports a zombie claim holder as dead rather than waiting on it. unverified The admission test verifies that holders() omits the zombie, and drain returns after journaling without waiting on a holder. The literal drain command does not report the zombie as dead on either pinned main or this change. Its output never inspects the holder. The advisor should track the pre-existing command-reporting gap as a linked follow-up. Finding 4 covers the misleading evidence in this diff. BUG-2830 bug protocol, PR touches at least one test file — met. The diff includes deputy_shell/tests.rs and additional test cases in admission_owner.rs and review_watch_service.rs. Exact-head GitHub FAST gates, compile, aggregate Build (ubuntu-latest), and merge-hold status passed. Full test shards were skipped. The implementer reported 238 targeted tests passed with the independently flaky deputy worker fixture group excluded. This review performed source inspection and did not execute local tests. The reaping failure is a source finding and does not depend on waiting for CI.'
+  review_verdict: approved
 filed_at:
   code_sha: 094a41507f831c9167998adf88f73565f6e5fd6c
   branch: main
@@ -225,3 +241,5 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T08:26:07.282750175Z
   implemented_by: dirtlab
+  completed_at: 2026-12-06T13:06:40.921895047Z
+  completion_sha: 9aa2a844fbc5b824b077fea682c8e1f409d9e5fc
