@@ -225,10 +225,34 @@ fn node_valid(node: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
-fn run(mut cmd: Command) -> Result<Vec<u8>> {
+// Tests swap the publication reader and its bound, to hold a started read
+// past its deadline. trace:BUG-2846 | ai:claude
+#[cfg(test)]
+thread_local! {
+    pub(crate) static READER: std::cell::Cell<Option<(fn(&Path, &[&str]) -> Command, Duration)>> =
+        const { std::cell::Cell::new(None) };
+}
+fn reader(root: &Path, args: &[&str]) -> Command {
+    #[cfg(test)]
+    if let Some((reader, _)) = READER.get() {
+        return reader(root, args);
+    }
+    let mut cmd = Command::new("git");
+    cmd.current_dir(root).args(args);
+    cmd
+}
+/// A command that ran to its exit, whatever its status; `Err` is one that
+/// could not start or outlived its bound.
+fn output(mut cmd: Command) -> Result<std::process::Output> {
     cmd.env("GIT_TERMINAL_PROMPT", "0");
-    let out = super::kernel_deps::bounded_review_output(cmd, Duration::from_secs(10), CAP as u64)
-        .context("review publication command failed or timed out")?;
+    let bound = Duration::from_secs(10);
+    #[cfg(test)]
+    let bound = READER.get().map_or(bound, |(_, bound)| bound);
+    super::kernel_deps::bounded_review_output(cmd, bound, CAP as u64)
+        .context("review publication command failed or timed out")
+}
+fn run(cmd: Command) -> Result<Vec<u8>> {
+    let out = output(cmd)?;
     ensure!(
         out.status.success(),
         "review publication command refused: {}",
@@ -241,9 +265,7 @@ fn run(mut cmd: Command) -> Result<Vec<u8>> {
     Ok(out.stdout)
 }
 fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
-    let mut cmd = Command::new("git");
-    cmd.current_dir(root).args(args);
-    run(cmd)
+    run(reader(root, args))
 }
 fn text(bytes: Vec<u8>) -> Result<String> {
     Ok(String::from_utf8(bytes)?.trim().to_string())
@@ -945,48 +967,48 @@ fn body(r: &Receipt) -> Result<String> {
 /// The change's current head as this node's code checkout knows it: the tip
 /// of the reviewed branch (`origin/<branch>`, else the local branch). When no
 /// branch resolves, publications that all name one head answer; several
-/// heads with no resolvable branch cannot be ordered (`None`).
-fn current_head(root: &Path, receipts: &[&(Receipt, Signed, String)]) -> Option<String> {
+/// heads with no resolvable branch cannot be ordered (`None`). A branch probe
+/// that could not run or timed out is an error, never an unfetched branch.
+fn current_head(root: &Path, receipts: &[&(Receipt, Signed, String)]) -> Result<Option<String>> {
     let mut tips = std::collections::BTreeSet::new();
     for branch in receipts.iter().filter_map(|(r, ..)| r.branch.as_deref()) {
-        if let Some(tip) = branch_tip(root, branch) {
+        if let Some(tip) = branch_tip(root, branch)? {
             tips.insert(tip);
         }
     }
     if tips.len() == 1 {
-        return tips.into_iter().next();
+        return Ok(tips.into_iter().next());
     }
     let heads: std::collections::BTreeSet<String> = receipts
         .iter()
         .map(|(r, ..)| r.head.to_ascii_lowercase())
         .collect();
-    if heads.len() == 1 {
+    Ok(if heads.len() == 1 {
         heads.into_iter().next()
     } else {
         None
-    }
+    })
 }
-fn branch_tip(root: &Path, branch: &str) -> Option<String> {
+/// `Ok(None)` is a branch this checkout does not have: the probe ran and
+/// named no commit. A probe that could not run or outlived its bound is an
+/// error, so head inference never reads it as an absent ref.
+// trace:BUG-2846 | ai:claude
+fn branch_tip(root: &Path, branch: &str) -> Result<Option<String>> {
     if branch.is_empty() || branch.starts_with('-') || branch.contains("..") {
-        return None;
+        return Ok(None);
     }
-    ["refs/remotes/origin/", "refs/heads/"]
-        .iter()
-        .find_map(|prefix| {
-            git(
-                root,
-                &[
-                    "rev-parse",
-                    "--verify",
-                    "-q",
-                    &format!("{prefix}{branch}^{{commit}}"),
-                ],
-            )
-            .ok()
-            .and_then(|out| text(out).ok())
-            .filter(|sha| sha.len() == 40)
-            .map(|sha| sha.to_ascii_lowercase())
-        })
+    for prefix in ["refs/remotes/origin/", "refs/heads/"] {
+        let rev = format!("{prefix}{branch}^{{commit}}");
+        let out = output(reader(root, &["rev-parse", "--verify", "-q", &rev]))
+            .with_context(|| format!("the tip of branch {branch} could not be read"))?;
+        let sha = String::from_utf8_lossy(&out.stdout)
+            .trim()
+            .to_ascii_lowercase();
+        if out.status.success() && sha.len() == 40 {
+            return Ok(Some(sha));
+        }
+    }
+    Ok(None)
 }
 
 /// The current publication of ONE change: verified, unrevoked, causal
@@ -1086,7 +1108,7 @@ fn select_effective(
     );
     let change_head = match expected_head {
         Some(h) => h.trim().to_ascii_lowercase(),
-        None => match current_head(root, &relevant) {
+        None => match current_head(root, &relevant)? {
             Some(h) => h,
             None => {
                 // No head to order by: absent here, never a standing refusal.
@@ -1560,7 +1582,7 @@ pub(crate) fn publish_change_authorship(
         return;
     }
     let result = branch_tip(start, branch)
-        .with_context(|| format!("cannot resolve the pushed tip of {branch}"))
+        .and_then(|tip| tip.with_context(|| format!("cannot resolve the pushed tip of {branch}")))
         .and_then(|tip| publish_authorship(start, change, specs, &tip, Some(branch)));
     if let Err(e) = result {
         eprintln!(

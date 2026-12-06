@@ -1456,3 +1456,60 @@ fn bug_2718_signed_projection_matches_only_its_local_approval() {
     let policy = approval::ship_approval_policy(&f.b, &[], Some("main"), &candidates);
     approval::drain_merge_approval_gate(&candidates, &policy, Some(&f.sha), 7).unwrap();
 }
+
+/// Publications that name two heads, on a node whose branch probes time out,
+/// are unreadable: never an unfetched branch behind which a cached local
+/// verdict could answer.
+// trace:BUG-2846 | ai:claude
+#[test]
+fn bug_2846_two_heads_with_timed_out_branch_probes_are_unreadable_not_unfetched() {
+    if !available() {
+        return;
+    }
+    let f = Fixture::new();
+    {
+        let _env = env(&f.temp.path().join("home-b"));
+        f.collect(&f.record("request-changes", "reviewer-session"))
+            .unwrap();
+    }
+    let h2 = {
+        let _env = env(&f.temp.path().join("home-a"));
+        f.sync(&f.a);
+        let h2 = f.rework();
+        publish_change_authorship(&f.a, ChangeKey::pr(7), "main", &["STORY-1".into()]);
+        h2
+    };
+    let _env = env(&f.temp.path().join("home-b"));
+    write(&f.b, CONFIG, serde_json::to_vec(&f.third).unwrap());
+    git_ok(&f.b, &["fetch", "-q", "origin"]);
+    f.sync(&f.b);
+    f.collect(&f.record_at("approved", "reviewer-c", &h2))
+        .unwrap();
+    git_ok(&f.b, &["checkout", "-q", "--detach"]);
+    git_ok(&f.b, &["update-ref", "-d", "refs/heads/main"]);
+    git_ok(&f.b, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    // A ref that is really absent is still an unfetched branch.
+    assert!(current(&f.b, &["PR-7"]).is_none());
+    // The same reads, with every branch-tip probe started and never answering.
+    fn stalled_probe(root: &Path, args: &[&str]) -> Command {
+        let mut cmd = Command::new("sleep");
+        cmd.arg("30");
+        if !args.contains(&"-q") {
+            cmd = Command::new("git");
+            cmd.current_dir(root).args(args);
+        }
+        cmd
+    }
+    READER.set(Some((stalled_probe, Duration::from_secs(3))));
+    let read = current(&f.b, &["PR-7"]);
+    READER.set(None);
+    let verdict = read
+        .and_then(|v| rv::parse_recorded_verdict(&v.body))
+        .unwrap();
+    assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
+    let why = unreadable_reason(&verdict).unwrap();
+    assert!(
+        why.contains("the tip of branch main could not be read"),
+        "{why}"
+    );
+}
