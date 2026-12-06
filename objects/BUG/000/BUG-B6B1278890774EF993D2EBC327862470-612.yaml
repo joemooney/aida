@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:40:42.949501200Z
-modified_at: 2026-12-06T22:31:44.289703099Z
+modified_at: 2026-12-06T22:38:52.717738949Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:194cf0cf
@@ -77,6 +77,13 @@ comments:
   created_at: 2026-12-06T14:38:29.899050563Z
   modified_at: 2026-12-06T14:38:29.899050563Z
   session_id: 01a24bbefe27
+- id: 01a24d82-932d-7ea0-8b37-c712fa6da89c
+  author: dirtlab
+  content: |-
+    FOLLOW-UP for BUG-2856 (PR #5250 @b482383b606). Joe decided on 2026-12-06 to land this PR without another independent review. Product read the diff at this head.
+    Still open from the earlier review: both grep fallbacks can show one matched line from an excluded file if its tracked filename contains a newline (Pass-0) or a colon pattern (same-package callee), because the parsers accept fragments that don't start with "<rev>:". Fix: require that prefix, and use -z output in the callee lookup. It needs a deliberately crafted filename.
+  created_at: 2026-12-06T22:38:52.717738949Z
+  modified_at: 2026-12-06T22:38:52.717738949Z
 history:
 - id: 01a24bcc-2500-7353-8e1a-ab4706ed7572
   author: joe
