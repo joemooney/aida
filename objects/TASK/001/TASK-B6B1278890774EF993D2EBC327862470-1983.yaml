@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-06T12:13:48.073902688Z
+modified_at: 2026-12-06T12:28:09.424023640Z
 req_type: Task
 relationships:
 - rel_type:
@@ -546,6 +546,16 @@ comments:
     The existing ledger compatibility, recipient and sidecar ownership, timestamp boundary, due-publication, writer inventory and production restart findings remain outside this merge repair. The historical whole-PR scope exception is still with Joe. This is an implementer self-review for a Refs-only repair. Independent Codex review remains pending.
   created_at: 2026-12-06T12:13:48.073902688Z
   modified_at: 2026-12-06T12:13:48.073902688Z
+  session_id: 01a24b40b533
+  harness_version: codex-cli 0.167.0
+- id: 01a24b53-7193-7cd2-80ab-20a488110c9b
+  author: dirtlab
+  content: |
+    ## Implementer self-review validation
+
+    Reviewed HEAD: 8f2cee7d48ee5a0170c093fe65a5143ec2bb4899 and resolved scheduler blob c580fcb26d5bb752920596632f127a39ff203b15. The launcher executed both route-mail regressions and both landing-health routing tests successfully. The FAST run passed all 48 gates. Refs-only publication has been declared for the host-staged merge. The two-trip test seeds the ledger directly and the rotation test covers one trip. Independent Codex review remains pending.
+  created_at: 2026-12-06T12:28:09.424023640Z
+  modified_at: 2026-12-06T12:28:09.424023640Z
   session_id: 01a24b40b533
   harness_version: codex-cli 0.167.0
 history:
