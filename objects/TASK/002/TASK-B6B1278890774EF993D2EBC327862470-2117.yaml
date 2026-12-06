@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T21:15:53.572311593Z
+modified_at: 2026-12-06T21:44:30.632074511Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:0430ba91
@@ -232,6 +232,13 @@ comments:
   created_at: 2026-12-06T21:15:53.884447444Z
   modified_at: 2026-12-06T21:15:53.884447444Z
   session_id: 01a24d31a787
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d4f-bd6c-70b2-9053-a0dca5944d53
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:25 MST): one CODEX round on #5260 from head 3badf96d6c5. Fix the one blocking finding: in landing_lane.rs, brace and other glob validation applies only to configured machinery entries. A literal Git filename that contains braces or a backslash is a valid path and reaches matching. Add docs/{locale}.md to satellite_only_is_fast and correct the backslash fixture. Every other unusual path (absolute, empty, ''..'', NUL) still classifies Slow. The literal-directory finding stays deferred to the activation work. Cap 40 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:43:21.196943297Z
+  modified_at: 2026-12-06T21:43:21.196943297Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b77-3446-79d2-bf29-b7bbaded1556
