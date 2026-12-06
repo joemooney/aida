@@ -1,0 +1,31 @@
+id: 01a24c79-3d1d-7782-a149-60d2023fbe3c
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-011
+title: 'Release: drop the arm64 (aarch64) build from GitHub release artifacts'
+description: |-
+  Joe 2026-12-06 10:09 (relayed by the integration seat): "for the foreseeable future an arm64 binary for aida will not be needed."
+
+  Scope: .github/workflows/release.yml, scripts/release.sh, and the test fixtures and docs that name aida-linux-arm64.tar.gz or the aarch64 target.
+
+  ## Acceptance
+  1. A release builds and uploads only the x86_64 linux tarball (non-linux artifacts unchanged); no aarch64 cross-compile job runs.
+  2. Release tests and docs no longer expect an arm64 asset.
+
+  Out of scope: do NOT delete already-published arm64 assets.
+
+  Size: ≤200 lines. Vendor: codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:49:03.645314238Z
+modified_at: 2026-12-06T17:49:03.645314238Z
+req_type: Task
+tags:
+- ci
+- release
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: acbf3d6368
