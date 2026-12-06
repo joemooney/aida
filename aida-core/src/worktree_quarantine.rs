@@ -258,7 +258,7 @@ fn recheck(quarantine: &Path, admin: &Path, pin: &IndexPin, force: bool) -> Resu
 fn git(cwd: &Path) -> Command {
     let mut cmd = host_git_command(cwd);
     let kept: Vec<_> = cmd.get_envs().map(|(key, _)| key.to_owned()).collect();
-    for (key, _) in std::env::vars_os() {
+    for (key, _) in crate::exec_context::Environment::capture().to_pairs() {
         if key.as_encoded_bytes().starts_with(b"GIT_") && !kept.contains(&key) {
             cmd.env_remove(key);
         }
