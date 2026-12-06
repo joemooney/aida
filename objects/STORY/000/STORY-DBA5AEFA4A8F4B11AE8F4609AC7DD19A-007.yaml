@@ -1,0 +1,42 @@
+id: 01a24ad1-29df-79e1-93cd-ecec633bded7
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-007
+title: 'Review PR-5238: [AI:claude] fix(allocation): mirror the WORK dispenser outside .git and recover the same node (BUG-2849)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a24aad`) for branch `bug-2849-dispenser-mirror`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5238>
+  - Branch: `bug-2849-dispenser-mirror` → `main`
+
+  ## Covers
+
+  - BUG-2849
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5238` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T10:05:51.455209422Z
+modified_at: 2026-12-06T10:05:58.524081555Z
+req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a249e5-567c-7090-b345-8b096c1c8fd7
+  created_at: 2026-12-06T10:05:58.524042925Z
+  created_by: dirtlab
+history:
+- id: 01a24ad1-4eec-7dd0-9d0d-96218cca9f57
+  author: dirtlab
+  timestamp: 2026-12-06T10:06:00.940402713Z
+  changes: []
+filed_at:
+  code_sha: b86ccafa2463c08423c69e8ce94a8ee131d628d8
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b86ccafa24
