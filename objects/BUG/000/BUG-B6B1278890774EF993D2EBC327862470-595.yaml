@@ -11,12 +11,12 @@ description: |-
   AC1: `aida agent new <vendor>` accepts aliases (agy -> antigravity; also gemini if it maps to the same launcher), shown in --help.
   AC2: ONE shared flag set for every vendor (--role, --rotate, --resume/--no-resume, --permission-mode, --description, --model …), defined once and flattened into each vendor. A flag a vendor can't honour gives a clear message naming the vendor and flag (e.g. 'antigravity has no permission modes; ignoring --permission-mode' or a refusal with a reason), never a clap 'unexpected argument'. Tests: the same argv parses for claude, codex and agy; an unsupported flag gives the named message.
   Off machinery (CLI parsing only), so FAST lane per Joe's 2026-12-05 ruling. The launch POSTURE refusal is a separate slow-lane spec.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T03:58:41.019675485Z
+modified_at: 2026-12-06T04:10:38.875588330Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c71f47c
@@ -121,6 +121,12 @@ comments:
   modified_at: 2026-12-06T03:58:41.019675485Z
   session_id: 01a24969a117
   harness_version: codex-cli 0.167.0
+- id: 01a2498b-f59b-76a2-97a6-6607d5f796f9
+  author: aida-publication-done
+  content: Implementer push 40deda2f8e54 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T04:10:38.875435480Z
+  modified_at: 2026-12-06T04:10:38.875435480Z
+  session_id: 01a24969a117
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
@@ -189,6 +195,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2498b-f59b-76a2-97a6-65f4e992f7d4
+  author: aida-publication-done
+  timestamp: 2026-12-06T04:10:38.875430945Z
+  session_id: 01a24969a117
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
