@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T17:13:33.811740652Z
+modified_at: 2026-12-06T17:21:37.002989730Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:3ade2b7f
@@ -146,6 +146,25 @@ comments:
   modified_at: 2026-12-06T16:57:10.129920041Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24c60-1d8c-7e40-922b-f1a7c6307c0f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 018678025543b8f9e81cfe8b20dd8459e373a455. Reviewed the origin/main merge-base diff, integration-relative changes, and the native working diff. No untracked additions. The mirror and runner docs before the rework matched the reviewed PR head d8a2943ef34. The additional origin/main files came from integration. The advisor ruling keeps both architectures. This rework changes 44 lines across two files.
+
+    AC1: [evidence: behavioral-test] The shell fixture executed the actual YAML block at .gitlab-ci.yml:205. It checked four byte-identical PUTs, confinement of the job token to PUTs and an executable sentinel that stayed untouched. Both real v0.17.0 GitHub archives also passed the same job with four simulated registry PUTs. The launcher executed gitlab_release_mirror_refuses_missing_assets with one pass, including the bounded 30-attempt refusal. The digest and member checks at .gitlab-ci.yml:228–249 precede every registry write. The upload check at .gitlab-ci.yml:252–258 refuses transport failures and any status other than 201.
+
+    AC2: [evidence: configuration-validation] The release still waits for mirror-linux-assets and uses its tag rule. Parsed YAML confirmed both tag-specific package links at .gitlab-ci.yml:262–280. The relay contract test test_upstream_adapter_lane_receipts_use_the_committed_inventory passed against the working configuration.
+
+    AC3: [evidence: configuration-validation] The root and two local includes contain no scheduled pipeline rule or iMac rebuild job. The runner doc at docs/advanced/gitlab-ci-runner.md:122 describes verification for both archives.
+
+    Cross-reference probes matched the GitHub producer's names and the exact release tag. Format probes covered a near-match tag, absolute and traversal names, embedded newlines, and appended tar records. Multiplicity probes covered missing and duplicate members, extra members, missing and duplicate asset metadata, and digest mismatch on each architecture. The 17-case local fixture also rejected HTTP 200, 204, 302 and 500. Both downloads are data-only, and the HTTP 201 check applies to each authenticated PUT. Existing test coverage remains in place. The lane's gate state showed no accessible PR-5257 verdict, so the review fixes are based on the binding ruling and the spec comments.
+
+    Live GitLab authenticated writes and release creation await a tag pipeline. A failed later PUT may leave earlier writes visible, as already tracked for latest promotion.
+  created_at: 2026-12-06T17:21:37.002989730Z
+  modified_at: 2026-12-06T17:21:37.002989730Z
+  session_id: 01a24c5ade78
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24b69-2bbb-7731-b729-1087db06faba
   author: aida-session-start
