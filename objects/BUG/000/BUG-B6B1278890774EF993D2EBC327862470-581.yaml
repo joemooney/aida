@@ -317,6 +317,13 @@ comments:
   modified_at: 2026-12-06T10:46:16.093191019Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b18-7f76-7511-8564-51af4bc01306
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 04:27 MST): CI-only round on top of c17eb7c6b16, ≤15 lines: run python3 scripts/check-store-writers.py --regenerate and commit ONLY scripts/store-writers.toml (delete the 3 stale gate/review_publication.rs bug_2824_tests rows; add rows for gate/tests/bug_2824_publication_tests.rs only if the regenerate asks). No source change. Run make check-ci-fast before publishing; it must pass.'
+  created_at: 2026-12-06T11:23:46.422648177Z
+  modified_at: 2026-12-06T11:23:46.422648177Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a24b1f-cd22-7131-9175-fa593552f543
   author: dirtlab
   content: |-
