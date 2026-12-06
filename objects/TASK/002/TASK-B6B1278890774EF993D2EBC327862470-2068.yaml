@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T01:19:33.185000165Z
-modified_at: 2026-12-05T20:24:27.313931743Z
+modified_at: 2026-12-06T03:20:44.711778853Z
 req_type: Task
 tags:
 - strict
@@ -371,6 +371,22 @@ comments:
   created_at: 2026-12-05T20:24:27.313925611Z
   modified_at: 2026-12-05T20:24:27.313925611Z
   session_id: 01a2478549a2
+- id: 01a2495f-06ab-7e60-aecf-801b05d8c206
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 49caf94a33ef86e39a06bce9c336c81c2a280838. Reviewed the merge-base diff against origin/main and the pending native working diff. The Round A fix changes only the existing test in aida-cli-lib/src/pr_train_promotion.rs. There are no untracked source files.
+
+    - AC1: [evidence: behavioral-test] The fixture runs advisor_train_handler with a committed hold on PR 41 and a second candidate, PR 42. After the fixture commits enabled policy, the existing assertion observes only PR 42 at the member-check boundary (lines 218–225). The earlier rollback and writer-role assertions are retained.
+    - AC2: [evidence: behavioral-test] The new disabled-policy assertion observes both PRs at that same boundary while the hold is committed (lines 211 and 218–224). The fixture also observes both PRs after release and checks the production diagnostic for the holder and timestamp (lines 163–169 and 226–235). The train-check view uses the shared reason reader in pr_train_check.rs:553. The fixture stops at member checks. F3, F9, F11 and disabled-policy read isolation remain deferred.
+
+    Deep-pass probes matched the numeric PR IDs and committed policy key to their consumers, checked the TOML boolean and JSON timestamp/null representations, and followed the two candidates through the disabled, enabled and released cases. The existing staged-only release case covers an uncommitted change. The promotion writer requires a validated advisor or integrator grant under the write lock. Automatic admission propagates policy or record read errors and filters held candidates before member checks. The pending test-only change alters no authority path and retains all previous assertions.
+
+    Validation so far. The workspace cargo fmt check and all 48 gates in make check-ci-fast passed (j20261206T023758024-1817094-0). git diff --check passed. The first focused run timed out during compilation (j20261206T023752729-1814637-0). Its retry (j20261206T025259332-2-0) was still compiling when this review was recorded.
+  created_at: 2026-12-06T03:20:44.711778853Z
+  modified_at: 2026-12-06T03:20:44.711778853Z
+  session_id: 01a24934289b
 history:
 - id: 01a23457-5100-7132-97e1-c106bcb4cf8b
   author: joe
