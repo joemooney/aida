@@ -1,14 +1,8 @@
 job: session-hygiene-route
-last_run: 2026-12-06T10:28:12.842022265Z
+last_run: 2026-12-06T10:58:08.512743829Z
 last_by:
   seat: advisor
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: 'Advisor 03:10: recurring; main b86ccafa246; Fable r2s in review; p93 pending #5218 floor review.'
-due_since: 2026-12-06T10:48:26.972320379Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-06T10:31:09.985049557Z
-  job: session-hygiene
-  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
+note: 'Advisor 03:58: recurring; p96 on train #5246, p93 next; 4 reviews live (5244, 5210, 5243, 5055).'
