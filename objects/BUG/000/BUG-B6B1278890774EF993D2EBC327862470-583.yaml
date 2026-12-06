@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T21:52:05.692583025Z
+modified_at: 2026-12-06T21:52:38.417682632Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -352,6 +352,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2826 completing-spec review of eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19; landed tree fd7d595822f0fd7926458e3cbf13e98097e0aa85. The original head is two commits behind main. None of the findings depends on the intervening base changes.. No triage reason was given.'
   created_at: 2026-12-06T21:52:05.692578252Z
   modified_at: 2026-12-06T21:52:05.692578252Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d58-3d68-7962-8c26-8f7036b34758
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2826):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: eafda9e99a54
+    Recorded: 2026-12-06T21:32:44.031057986+00:00
+    Findings:
+    1. aida-cli-lib/src/review_commands.rs:3240–3265 and :3939–3946 admit title coverage by resolved spec identity, then check authorship using the raw verdict key, branch and commit trailers. aida-cli-lib/src/gate/review_authority.rs:1248 compares scope strings. For branch A, a qualified title B outside A's coverage, and a previously recorded author of B whose scope uses B's native ID on a different branch, an approval targeting B's unambiguous agreed short ID omits the native ID from the author check when the commit subjects supply neither spelling. The approval can receive exact-head credit for B even though the recorder matches B's author. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 refuses the same request because B is outside branch coverage. Previous head 843a4cc88cafa05487fa993c6f87f08b404268cc: yes, the same UUID coverage and raw author-scope comparison are present. Compare author scopes by resolved identity for newly eligible title claims and assert that this case refuses before granting verdict credit.
+    2. BUG-2826 AC2 says 'the refusal message names both the branch-derived and the trailer-derived spec.' In a supported legacy display-ID collision, use branch TASK-<node>-138 and title '(TASK-<node>-140)' with both distinct specs carrying agreed ID TASK-500. The two qualified IDs resolve independently, and recording under TASK-<node>-138 is correctly refused. The new message at aida-cli-lib/src/gate/trailer_coverage.rs:336–339 says the title names TASK-500 and the branch names TASK-500 because :67 collects friendly IDs. The refusal includes the requested native ID A but never identifies native ID B. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retained its branch claim and had no title-mismatch message. Previous head 843a4cc88cafa05487fa993c6f87f08b404268cc: yes, it uses the same friendly-ID projection and format. Use unambiguous handles in the mismatch diagnostic and test the legacy collision.
+    3. ADR-76 coverage gap in the approval gate's production title transport at aida-cli-lib/src/review_commands.rs:4020–4063 and aida-cli-lib/src/pr_service.rs:82–121. Every new title-sensitive recorder assertion injects a (subject, title) tuple at the early return at :4026. Returning None at :4063 would leave those tests unchanged while the production approval gate silently reverted to the branch claim and wrote credit for displaced A. Existing transport fixtures do not assert title precedence at the recorder boundary. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 had no title transport on this decision path. Previous head 843a4cc88cafa05487fa993c6f87f08b404268cc: yes, it used the same early fixture return with the same untested transport handoff. Add a recorder regression using the existing PATH-isolated forge fixture seam with differing branch and title metadata. Assert that B gets credit and A is refused before a verdict write.
+    4. Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.
+    5. Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title '(A)', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T21:52:38.248239457Z
+  modified_at: 2026-12-06T21:52:38.248239457Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
