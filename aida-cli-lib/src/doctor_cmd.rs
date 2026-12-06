@@ -26,16 +26,15 @@ use aida_core::git_ops::RemoteCredentialsExt as _;
 use anyhow::{Context, Result};
 use colored::Colorize;
 
-/// Authority for the bare repair sweep: a direct human operator, or (only
-/// when the default branch opts in) an advisor's active dispatch mandate.
-/// Knob off, the operator refusal is returned unchanged.
-// trace:TASK-3895 | ai:claude
-pub(crate) fn authorize_repair_heal(
-    root: &std::path::Path,
-    operator: Result<()>,
-) -> Result<Option<crate::repair_journal::SweepAuthority>> {
+/// Direct human authority is required for the write path. Check opted-in
+/// advisor requests separately so a missing mandate and an unavailable
+/// release boundary have distinct diagnostics.
+// trace:TASK-3895 | ai:codex
+fn authorize_repair_heal(root: &std::path::Path, operator: Result<()>) -> Result<()> {
+    use crate::gate::{dispatch_authority::check_serve_grant, mandate, mandate::Scope};
+
     let Err(refusal) = operator else {
-        return Ok(None);
+        return Ok(());
     };
     let enabled = crate::trusted_config::read_origin_default_config(root)
         .and_then(|body| body.parse::<toml::Value>().ok())
@@ -43,7 +42,23 @@ pub(crate) fn authorize_repair_heal(
     if enabled != Some(true) {
         return Err(refusal);
     }
-    crate::repair_journal::dead_sweep_mandate(root).map(Some)
+
+    let now = chrono::Utc::now();
+    let grant = check_serve_grant(root, now)?;
+    let mandate::MandateState::Active(active) = mandate::current_state() else {
+        anyhow::bail!("repair sweep requires an active mandate");
+    };
+    anyhow::ensure!(
+        active.principal.trim() == grant.principal.trim()
+            && active.covers(Scope::Dispatch)
+            && active.is_active_at(now),
+        "repair sweep requires a matching advisor grant and dispatch scope"
+    );
+    // The journal lock serializes journal writers. It cannot fence tree
+    // access by other processes or keep a closed change from reopening.
+    anyhow::bail!(
+        "mandate repair sweep kept all reservations. It cannot guarantee tree quiescence and a settled PR through publication. Run the sweep as a direct human operator."
+    )
 }
 
 // trace:STORY-1728 | ai:claude
@@ -414,11 +429,10 @@ pub(crate) fn handle_doctor_command(
                 // forge and the lease registry prove finished, salvage first.
                 // trace:TASK-3891 | ai:claude
                 if repair && id.is_none() && attest.is_none() {
-                    let mandate = authorize_repair_heal(&root, operator_only())?;
+                    authorize_repair_heal(&root, operator_only())?;
                     let lines = crate::repair_journal::RepairGuard::release_dead_reservations(
                         &root,
                         &mut crate::repair_journal::ForgeProbe,
-                        mandate.as_ref(),
                     )?;
                     if lines.is_empty() {
                         println!("No held repair reservations");

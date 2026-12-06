@@ -29,6 +29,106 @@ fn hermetic(cmd: &mut Command) {
         .env_remove("GIT_INDEX_FILE");
 }
 
+// The lease comes from worktree enter. Seed the repair journal at the point
+// where a conflict pickup would have retained that lease and its tree.
+// trace:TASK-3895 | ai:codex
+#[test]
+fn task_3895_mandate_cli_keeps_reservation_and_salvage_untouched() {
+    const USER: &str = "aida-bug-1947-test";
+    let session = Session::start();
+    let root = &session.repo;
+    let config = root.join(".aida/config.toml");
+    let grant = support::ensure_seat_for(&session.home, root, USER, "advisor", &[]).unwrap();
+    let lease_path = root
+        .join(".aida/sessions")
+        .join(format!("{}.toml", session.id));
+    let lease = std::fs::read_to_string(&lease_path).unwrap();
+    let lease_fields: toml::Table = toml::from_str(&lease).unwrap();
+    let head = test_git::git_command()
+        .current_dir(&session.worktree)
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .unwrap();
+    assert!(head.status.success(), "{}", text(&head));
+    let head = String::from_utf8(head.stdout).unwrap();
+    let entry = serde_json::json!({
+        "key": {"repository": root, "pr": 4376, "original_head": head.trim()},
+        "lane_id": session.id,
+        "tree_path": session.worktree,
+        "branch": lease_fields["branch"].as_str().unwrap(),
+        "base": head.trim(),
+        "spawn": "unknown",
+        "original_conflict_paths": ["src/lib.rs"],
+        "reserved_at": chrono::Utc::now().to_rfc3339(),
+        "dispatched_by": "direct-rework"
+    });
+    let before =
+        serde_json::to_vec(&serde_json::json!({"version": 1, "entries": [entry]})).unwrap();
+    let journal = root.join(".aida/repair-journal.json");
+    std::fs::write(&journal, &before).unwrap();
+    let retained_edit = session.worktree.join("retained-edit");
+    std::fs::write(&retained_edit, "unpublished work").unwrap();
+
+    let heal = || {
+        aida(root, &session.home)
+            .env("AIDA_SESSION_GRANT", &grant)
+            .env("AIDA_SESSION_ROLE", "advisor")
+            .env("AIDA_AGENT_NAME", "repair-sweep-fixture")
+            .args(["doctor", "heal", "repair-reservations"])
+            .output()
+            .unwrap()
+    };
+    let assert_refused = |out: Output, expected: &str| {
+        assert!(
+            !out.status.success() && text(&out).contains(expected),
+            "{}",
+            text(&out)
+        );
+        assert_eq!(std::fs::read(&journal).unwrap(), before);
+        assert_eq!(std::fs::read_to_string(&lease_path).unwrap(), lease);
+        assert_eq!(
+            std::fs::read_to_string(&retained_edit).unwrap(),
+            "unpublished work"
+        );
+        assert!(!root.join(".aida/salvage").exists());
+    };
+    assert_refused(heal(), "AIDA-managed agent");
+
+    let contents = std::fs::read_to_string(&config).unwrap();
+    std::fs::write(
+        &config,
+        format!("{contents}\n[repair]\nmandate_dead_sweep = true\n"),
+    )
+    .unwrap();
+    git(root, &["add", "-f", ".aida/config.toml"]);
+    git(root, &["commit", "-qm", "enable mandate sweep"]);
+    git(root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    git(
+        root,
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/main",
+        ],
+    );
+    assert_refused(heal(), "repair sweep requires an active mandate");
+
+    let start = aida(root, &session.home);
+    let mut tty = Command::new("script");
+    tty.env_clear().current_dir(root).envs(
+        start
+            .get_envs()
+            .filter_map(|(key, value)| value.map(|value| (key, value))),
+    );
+    tty.env("AIDA_TEST_BIN", env!("CARGO_BIN_EXE_aida")).args([
+        "-qec",
+        "\"$AIDA_TEST_BIN\" mandate start --scope dispatch",
+        "/dev/null",
+    ]);
+    run_ok(tty, "start dispatch mandate at TTY");
+    assert_refused(heal(), "cannot guarantee tree quiescence");
+}
+
 fn git(repo: &Path, args: &[&str]) {
     let mut cmd = test_git::git_command();
     cmd.current_dir(repo).args(args);

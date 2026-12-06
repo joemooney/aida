@@ -263,6 +263,52 @@ mod tests {
         }
     }
 
+    // trace:TASK-3895 | ai:codex
+    #[test]
+    fn task_3895_origin_config_ignores_foreign_git_dir() {
+        const ROOT_ENV: &str = "AIDA_TASK_3895_CONFIG_ROOT";
+        const TRUSTED: &str = "[repair]\nmandate_dead_sweep = true\n";
+        if let Some(root) = aida_core::exec_context::Environment::capture().get(ROOT_ENV) {
+            assert_eq!(
+                read_origin_default_config(Path::new(root)).as_deref(),
+                Some(TRUSTED)
+            );
+            return;
+        }
+
+        let repo = Repo::new();
+        let foreign = Repo::new();
+        for (fixture, body) in [
+            (&repo, TRUSTED),
+            (&foreign, "[repair]\nmandate_dead_sweep = false\n"),
+        ] {
+            fixture.write_config(body);
+            fixture.git(&["add", "."]);
+            fixture.git(&["commit", "-qm", "default config"]);
+            fixture.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+            fixture.git(&[
+                "symbolic-ref",
+                "refs/remotes/origin/HEAD",
+                "refs/remotes/origin/main",
+            ]);
+        }
+        let output = Command::new(aida_testkit::test_exec::current_test_runner())
+            .args([
+                "--exact",
+                "trusted_config::tests::task_3895_origin_config_ignores_foreign_git_dir",
+            ])
+            .env(ROOT_ENV, repo.path())
+            .env("GIT_DIR", foreign.path().join(".git"))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+    }
+
     #[test]
     fn reads_default_branch_copy_not_worktree_copy() {
         let r = Repo::new();
