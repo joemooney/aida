@@ -145,7 +145,12 @@ impl EffectiveWorkItemConfig {
             .and_then(|v| v.try_into().ok())
             .unwrap_or_default();
         let user_cfg = load_user_work_item_config().unwrap_or_default();
-        Self::merge(repo_cfg, user_cfg, std::env::var("JIRA_BASE_URL").ok())
+        let env = aida_core::exec_context::Environment::capture();
+        Self::merge(
+            repo_cfg,
+            user_cfg,
+            env.var("JIRA_BASE_URL").ok().map(str::to_string),
+        )
     }
 
     pub(crate) fn merge(
@@ -166,7 +171,8 @@ impl EffectiveWorkItemConfig {
             .map(|p| p.trim().to_ascii_uppercase())
             .filter(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
             .collect();
-        if let Ok(env_projs) = std::env::var("JIRA_PROJECTS") {
+        let env = aida_core::exec_context::Environment::capture();
+        if let Ok(env_projs) = env.var("JIRA_PROJECTS") {
             for p in env_projs.split(',') {
                 let norm = p.trim().to_ascii_uppercase();
                 if !norm.is_empty() && norm.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
@@ -206,13 +212,14 @@ impl EffectiveWorkItemConfig {
 }
 
 fn user_config_path() -> Option<PathBuf> {
-    if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
+    let env = aida_core::exec_context::Environment::capture();
+    if let Ok(xdg) = env.var("XDG_CONFIG_HOME") {
         let trimmed = xdg.trim();
         if !trimmed.is_empty() {
             return Some(PathBuf::from(trimmed).join("aida/review-work-items.toml"));
         }
     }
-    std::env::var("HOME")
+    env.var("HOME")
         .ok()
         .map(|h| PathBuf::from(h).join(".config/aida/review-work-items.toml"))
 }
@@ -871,22 +878,19 @@ pub(crate) fn resolve_custom_cmd_work_item(
 }
 
 fn resolve_github_issue(project_root: &Path, number: u64) -> Result<Option<WorkItem>> {
-    let mut cmd = Command::new("gh");
-    cmd.args([
-        "issue",
-        "view",
-        &number.to_string(),
-        "--json",
-        "number,title,url,state,body,labels",
-    ])
-    .current_dir(project_root);
-    let Some(stdout) = run_bounded_provider_cmd(cmd, "gh issue view")
-        .ok()
-        .flatten()
-    else {
-        return Ok(None);
+    let stdout = match crate::forge_observed::observe_github_issue_json(
+        project_root,
+        number,
+        PROVIDER_TIMEOUT,
+    ) {
+        crate::forge_observed::Observed::Known(text) => text,
+        crate::forge_observed::Observed::Pending(_)
+        | crate::forge_observed::Observed::Transient(_) => return Ok(None),
     };
-    parse_github_issue_json(&stdout)
+    if stdout.len() > PROVIDER_OUTPUT_CAP {
+        return Ok(None);
+    }
+    parse_github_issue_json(stdout.as_bytes())
 }
 
 pub(crate) fn parse_github_issue_json(bytes: &[u8]) -> Result<Option<WorkItem>> {
@@ -971,14 +975,17 @@ fn resolve_jira_issue(
     let Some(clean_base) = sanitize_https_base_url(base_url) else {
         return Ok(None);
     };
-    let Ok(token) = std::env::var("JIRA_API_TOKEN") else {
+    let env = aida_core::exec_context::Environment::capture();
+    let Ok(token) = env.var("JIRA_API_TOKEN") else {
         return Ok(None);
     };
     if token.trim().is_empty() {
         return Ok(None);
     }
-    let email = std::env::var("JIRA_EMAIL")
+    let email = env
+        .var("JIRA_EMAIL")
         .ok()
+        .map(str::to_string)
         .filter(|s| !s.trim().is_empty());
 
     let url = format!("{clean_base}/rest/api/3/issue/{key}");

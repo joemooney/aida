@@ -32,7 +32,8 @@ pub(crate) fn run_user_work_item_cmd(
     cmd.arg(key).current_dir(project_root);
     // Strip AIDA authority/grant environment variables so external work-item helper scripts
     // cannot inherit AIDA session grants or impersonate a privileged seat.
-    for (k, _) in std::env::vars_os() {
+    let env = aida_core::exec_context::Environment::capture();
+    for (k, _) in env.to_pairs() {
         if let Some(name) = k.to_str() {
             if name.starts_with("AIDA_") {
                 cmd.env_remove(name);
