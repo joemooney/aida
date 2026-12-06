@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:42:19.160637867Z
-modified_at: 2026-12-06T00:51:28.401148291Z
+modified_at: 2026-12-06T00:54:16.744371120Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5b5cc7da
@@ -118,6 +118,11 @@ history:
   session_id: 01a2482029de
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a248d8-cf2b-7520-a531-2cc87e537bfe
+  author: joe
+  timestamp: 2026-12-06T00:54:58.091726608Z
+  session_id: 01a248cedf77
+  changes: []
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -132,3 +137,19 @@ attention_reason:
   detail: The AC1 implementation is preserved in the native worktree. The patch totals 301 changed lines including tests and inventory, exceeding the 250-line publication limit in the pickup brief.
   raised_by: implementer
   raised_at: 2026-12-05T21:56:44.109775431Z
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes. Full-sweep review of PR #5211 at 3600e51f72705ab3fd78f15e3a2048d26de28d3f against pinned main d623cf29a333548743c2b00d56a967d590ecca16 and landed tree b05217a2f62e0ad12f45c7d6ac273b6090c2fc3d. Merge base 2ce8f42c1b9103bb9162779588355fde89789514. Inspected all 12 files.
+    STORY-3502 (STORY-HOME-900) acceptance walk
+    AC1 — Deterministic throughput report: unverified. Source independently confirms text and JSON dispatch, sorting, reuse of stalled-review scanning, and reporting of dead receipts. The implemented report fails the claimed behavior for fresh tip age, approved-and-green PR classification, real train dry-run refusals, yielding holders, retained lane blockers, ownership and action routing, and --fail-on-findings. The self-review explicitly defers live lanes per host; the audit prints that omission.
+    AC2 — Shipped schedule defaults, routing and escalation: unverified. The diff adds no init or doctor seeding, product/advisor route, consecutive-run escalation, or operator delivery. The PR body describes these as beyond slice 1, but the title currently uses a completing trailer.
+    AC3 — Product role procedure and finding-class fixtures: unverified. The diff adds no product-role template procedure and lacks a fixture for each finding class. The PR body describes a command slice, but the title currently uses a completing trailer.
+    The generated worksheet found no dedicated acceptance section. These rows use the canonical story's inline AC1–AC3 and the PR body. No criterion was pre-marked N/A in the worksheet. Review scope is currently completing due to the title, although the body and advisor comment describe AC1 slice 1.
+    Exact-head CI lib-0 failed two TASK-3792 train-fetch tests. The aggregate Build job failed because the test lane failed. CI logs: https://github.com/joemooney/aida/actions/runs/47587302712/job/145885272578 and https://github.com/joemooney/aida/actions/runs/47587302712/job/145891265073. The implementer's prior targeted pass is supplementary evidence. No local builds or tests were run.
+    PR head is four commits behind pinned main. The concurrent scripts/store-writers.toml edits add completion and stalled-review inventory entries that survive in the landed tree. No finding depends on that intervening inventory change.
+  recovery_hint: address the review findings, move STORY-B6B1278890774EF993D2EBC327862470-900 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T00:54:16.744371120Z
