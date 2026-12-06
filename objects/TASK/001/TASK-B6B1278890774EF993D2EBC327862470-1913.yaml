@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
 
   The process-tree timeout has a cleanup hole when the child exits before its separate-group descendant. bounded_process.rs reaps the leader with try_wait and only later finds an inherited pipe still open at :407-418. By then the reparented descendant is absent from collect_process_tree(pid) and killpg of the original group cannot reach it. The new timeout fixture keeps both leaders alive with wait and misses this branch. Preserve descendant identity across leader exit or use a lifetime-scoped mechanism, and test the case where a leader exits before its helper.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T12:52:06.019890366Z
+modified_at: 2026-12-06T12:52:24.431906672Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -172,6 +172,12 @@ comments:
   created_at: 2026-12-06T12:52:06.019886387Z
   modified_at: 2026-12-06T12:52:06.019886387Z
   session_id: 01a24b64a764
+- id: 01a24b69-a832-7bc1-a28e-4d883f25ba82
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T12:52:25.266572927Z
+  modified_at: 2026-12-06T12:52:25.266572927Z
+  session_id: 01a24b64a764
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
@@ -241,6 +247,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24b69-a832-7bc1-a28e-4d79ba2a6e4a
+  author: aida-orchestrator
+  timestamp: 2026-12-06T12:52:25.266568200Z
+  session_id: 01a24b64a764
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
   branch: pr-4931
@@ -254,3 +268,16 @@ implementation_info:
   implemented_at: 2026-12-06T09:15:34.994225401Z
   implemented_by: dirtlab
   reopened_at_sha: b86ccafa2463c08423c69e8ce94a8ee131d628d8
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2 for TASK-4042. Reviewed landed tree f23b825f58f9eb3ef9d788dbf96491aea73896bb against protected main b483ff650ef00cfc7d1669abb448f8493f447188 and attributed the changes using merge base b86ccafa2463c08423c69e8ce94a8ee131d628d8. The original PR head is two commits behind main. Neither base commit changes bounded_process.rs or affects these findings.
+
+    Acceptance walk — PASS for the ordinary separate-session holder after leader exit, supported by the focused fixture in plain and forwarding modes. The new scan checks PID namespace alignment and uses a pidfd for signal delivery. The existing head evidence also covers non-UTF-8 process names and a tracked helper whose main thread exited. FAIL for preserving run identity across leader exit when a hidden holder is orphaned between polls, and for restricting signals to run members. Two independent membership errors can authorize SIGKILL of an unrelated process. Follow-ups retained for an unreadable non-writer, the per-run tracking cap, and the already-filed cleanup deadline.
+
+    GitHub FAST gates, FAST compilation, aggregate Build (ubuntu-latest), and merge-hold-gate passed at the reviewed head. The author reported eight passing bounded_process tests at that head. Review used source and existing evidence without local tests. The separate review claim could not be written because the claim location is on a read-only filesystem.
+  recovery_hint: address the review findings, move TASK-4042 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T12:52:24.431906672Z
