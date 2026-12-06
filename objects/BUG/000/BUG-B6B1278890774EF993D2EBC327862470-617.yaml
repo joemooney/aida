@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T18:53:09.744104821Z
+modified_at: 2026-12-06T19:09:55.136560271Z
 req_type: Bug
 tags:
 - lock
@@ -79,6 +79,24 @@ comments:
   created_at: 2026-12-06T18:47:16.560142220Z
   modified_at: 2026-12-06T18:47:16.560142220Z
   session_id: 01a24c87187b
+- id: 01a24cc3-44e3-7062-85be-f242bb106e8c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: dd137b008c015cbacbf8e261acb84adabdfd8799. Reviewed the merge-base diff against origin/main and the native working-tree delta (no untracked additions). Partial slice for PR #5274, Refs BUG-2861.
+
+    - AC1: [evidence: behavioral-test] The original single-add test measures one canonical object and one cache row under the caller's store guard in the healthy case, then one canonical object and zero cache rows under that guard with schema drift. The refresh must restore 202 rows, including TASK-202. CI job 146182411049 showed fixture commits failing for lack of a Git identity. An explicit no-auto-commit test reproduced the 201-versus-202 failure in a single process before the fix. The fix gives an invalid projection its own persisted stamp through the existing metadata writer and treats it as missing on reads and restamps. The test retains a committed fixture with local Git identity and explicitly exercises unborn HEAD.
+    - AC2: [evidence: behavioral-test] The outermost-release test in store_lock.rs checks one operation-labelled diagnostic. Warning emission is at release. The existing ambient classification includes both diagnostic variables.
+    - AC3: [evidence: behavioral-test] The sleeping-marker regression in bug_2565_store_pull_coalesce_tests.rs exercises one live marker, a shorter waiter deadline, and the 30-second clamp. Independent pulls still meet ordinary store serialization.
+
+    Deep pass: strict freshness and transactional rebuild deduplication both reject the invalid stamp. The blank stamp remains valid after a successful rebuild of an unborn store; two empty SHAs cannot establish that a concurrent rebuild saw the same canonical data. Freshness compares stamps and redo generations, without an mtime or byte-count fallback. The persistent value contains a space and cannot be a Git ref. Healthy one-row stamp advancement requires the pre-write HEAD. The changed cache error path grants no canonical write authority; read-only cache refusal, held-refresh refusal, and ordinary pull locking remain covered by existing tests. No assertion was relaxed.
+
+    Residual scope: canonical ID and hypothesis scans, index/oplog writes, and warning-at-release behavior are outside this round. PR #5274 contains the red reproduction and repair details. The full lane validation is still running at the time of this comment.
+  created_at: 2026-12-06T19:09:55.136560271Z
+  modified_at: 2026-12-06T19:09:55.136560271Z
+  session_id: 01a24cb31c20
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
