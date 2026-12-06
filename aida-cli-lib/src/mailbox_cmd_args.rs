@@ -134,8 +134,7 @@ pub enum MailboxCommand {
     Send {
         /// Recipient: an agent id or handle (e.g. `codex`), a role, `person:<name>`, or
         /// `seat:<name>` for whichever session holds that seat (e.g. `seat:integration`).
-        /// Omit with `--in-reply-to` to answer the original sender's seat, else its role, else
-        /// its id; pass `--broadcast` to reach everyone.
+        /// Use `session:<id>` for a session address. Replies follow the original sender.
         #[clap(long)]
         to: Option<String>,
 

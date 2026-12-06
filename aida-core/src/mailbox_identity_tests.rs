@@ -518,7 +518,8 @@ fn story_home_096_watched_row_reads_its_own_handle_and_role_only() {
         ),
     );
     let facts = MailIdentityFacts::watched_with(&armed, live).unwrap();
-    assert_eq!(inbox_identities(&facts), vec!["seat-a", "implementer"]);
+    let address = facts.session_mail().unwrap();
+    assert_eq!(inbox_identities(&facts), ["seat-a", "implementer", address]);
     let audience = ResolvedAudience::from_facts(&facts);
     assert!(audience.narrowed_to("advisor").is_none());
     assert!(audience.narrowed_to("claude").is_none(), "no vendor group");

@@ -92,6 +92,7 @@ pub(crate) fn mail(id: &str, to: &str, ts: i64, urgent: bool) -> Message {
         from_source: aida_core::mailbox::SenderSource::Explicit,
         from_role: None,
         from_seat: None,
+        from_session: None,
         relayed_from: None,
     }
 }
@@ -572,7 +573,8 @@ fn story1843_bound_child_never_sees_inherited_parent_mail() {
     }
     let facts = bound_facts("child-seat", "claude");
     let audience = ResolvedAudience::from_facts(&facts);
-    assert_eq!(audience.private_keys(), ["child-seat"]);
+    let key = facts.session_mail().unwrap();
+    assert_eq!(audience.private_keys(), ["child-seat", key]);
 
     let view = view_from(&r.main, &r.store, &audience);
     let shown: Vec<&str> = view

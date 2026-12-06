@@ -90,6 +90,7 @@ pub struct IdentityEnv {
     client_sessions: Vec<(&'static str, String)>,
     /// `CLAUDE_PID`, when it parses.
     claude_pid: Option<u32>,
+    session_mail: Option<String>,
 }
 
 impl IdentityEnv {
@@ -107,7 +108,7 @@ impl IdentityEnv {
         .into_iter()
         .filter_map(|(vendor, key)| nonempty_env(key).map(|v| (vendor, v)))
         .collect();
-        Self {
+        let mut env = Self {
             user,
             aliases: ALIAS_ENVS.into_iter().filter_map(nonempty_env).collect(),
             role: nonempty_env("AIDA_SESSION_ROLE"),
@@ -116,11 +117,22 @@ impl IdentityEnv {
             payload_session: std::env::var("AIDA_HOOK_PAYLOAD")
                 .ok()
                 .and_then(|raw| session_id_from_payload(&raw)),
+            session_mail: None,
             client_sessions,
             claude_pid: std::env::var("CLAUDE_PID")
                 .ok()
                 .and_then(|p| p.trim().parse().ok()),
-        }
+        };
+        let fallback =
+            nonempty_env("ANTIGRAVITY_SESSION_ID").or_else(|| nonempty_env("AIDA_SESSION_ID"));
+        env.session_mail = env
+            .payload_session
+            .as_ref()
+            .or(env.client_sessions.first().map(|(_, id)| id))
+            .or(fallback.as_ref())
+            .map(|id| session_mail_address("session", id))
+            .or_else(process_mail_address);
+        env
     }
 
     pub fn user(&self) -> &str {
@@ -379,6 +391,7 @@ pub enum BindingRefusal {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionBindingFacts {
     handle: String,
+    session: Option<String>,
     vendor: String,
     /// The handle reservation's recipient UUID, when the reservation names
     /// this row (slice D1). `None`: a UUID-less reader.
@@ -466,6 +479,7 @@ impl SessionBindingFacts {
             .and_then(|agents| reservation_recipient(agents, &handle, &parsed.id, &sessions));
         Ok(Self {
             handle,
+            session: Some(session_mail_address("registry", &parsed.id)),
             vendor,
             recipient,
             seat: parsed.seat.filter(|s| !s.trim().is_empty()),
@@ -485,6 +499,7 @@ impl SessionBindingFacts {
     pub(crate) fn fixture(handle: &str, vendor: &str) -> Self {
         Self {
             handle: handle.to_string(),
+            session: None,
             vendor: vendor.to_string(),
             recipient: None,
             seat: None,
@@ -741,6 +756,7 @@ impl SessionBinding {
 /// private: production builds it only through [`Self::observed`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MailIdentityFacts {
+    session_mail: Option<String>,
     own_handle: Option<String>,
     own_recipient: Option<RecipientUuid>,
     own_vendor: Option<String>,
@@ -776,6 +792,10 @@ impl MailIdentityFacts {
         // that failed verification gives no seat either. Only a session
         // with no row at all reads the seat from its environment.
         // trace:STORY-2745 | ai:claude
+        let session_mail = match &binding {
+            SessionBinding::Bound(b) => b.session.clone(),
+            _ => env.session_mail,
+        };
         let (own_handle, own_vendor, own_recipient, unverified, seat) = match binding {
             SessionBinding::Bound(b) => {
                 (Some(b.handle), Some(b.vendor), b.recipient, false, b.seat)
@@ -789,6 +809,7 @@ impl MailIdentityFacts {
                 .is_some_and(|h| !h.eq_ignore_ascii_case(&env.user)))
             && catalog.contains(&env.user);
         Self {
+            session_mail,
             own_handle,
             own_recipient,
             own_vendor,
@@ -852,6 +873,7 @@ impl MailIdentityFacts {
             .parent()
             .and_then(|agents| reservation_recipient(agents, &handle, &parsed.id, &sessions));
         Ok(Self {
+            session_mail: Some(session_mail_address("registry", &parsed.id)),
             own_handle: Some(handle.clone()),
             own_recipient,
             own_vendor: None,
@@ -874,6 +896,10 @@ impl MailIdentityFacts {
     /// The bound session's handle, when there is one.
     pub fn own_handle(&self) -> Option<&str> {
         self.own_handle.as_deref()
+    }
+
+    pub fn session_mail(&self) -> Option<&str> {
+        self.session_mail.as_deref()
     }
 
     /// The bound session's recipient UUID, when its reservation names it.
@@ -920,6 +946,7 @@ impl MailIdentityFacts {
         env_vendor: Option<&str>,
     ) -> Self {
         Self {
+            session_mail: None,
             own_handle: own_handle.map(str::to_string),
             own_recipient: None,
             own_vendor: own_vendor.map(str::to_string),
@@ -959,8 +986,10 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
     let own_handle = facts.own_handle.as_deref();
     let user = &facts.user;
     let mut ids: Vec<(String, IdentityClass)> = Vec::new();
-    let mut push = |ids: &mut Vec<(String, IdentityClass)>, id: String, class| {
-        if !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id)) {
+    let push = |ids: &mut Vec<(String, IdentityClass)>, id: String, class| {
+        if !id.to_ascii_lowercase().starts_with("session:")
+            && !ids.iter().any(|(i, _)| i.eq_ignore_ascii_case(&id))
+        {
             ids.push((id, class));
         }
     };
@@ -999,9 +1028,28 @@ pub fn classified_identities(facts: &MailIdentityFacts) -> Vec<(String, Identity
     if let Some(handle) = own_handle {
         push(&mut ids, handle.to_string(), IdentityClass::Private);
     }
+    if let Some(address) = facts.session_mail() {
+        ids.push((address.to_owned(), IdentityClass::Private));
+    }
     ids
 }
 
+// trace:BUG-2839 | ai:codex
+fn session_mail_address(source: &str, id: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(format!("{source}:{}", id.trim()));
+    format!("session:{digest:x}")
+}
+fn process_mail_address() -> Option<String> {
+    let probe = crate::process_probe::ProbeSource::system();
+    let chain = probe.ancestry(std::process::id()).unwrap_or_default();
+    let pid = chain
+        .iter()
+        .find(|p| p.harness().is_some() || p.name == crate::vendors::AGY_EXECUTABLE)
+        .map_or_else(|| unsafe { libc::getsid(0) } as u32, |p| p.identity.pid);
+    let identity = crate::proc_identity::ProcIdentity::capture(pid).ok()?;
+    Some(session_mail_address("process", &format!("{identity:?}")))
+}
 /// The mail address of a named seat, `seat:<name>` (lowercase, trimmed);
 /// `None` for a blank or malformed name.
 // trace:STORY-2745 | ai:claude
