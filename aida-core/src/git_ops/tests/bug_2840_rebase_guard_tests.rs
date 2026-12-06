@@ -17,7 +17,18 @@ fn write_commit(repo: &Path, file: &str, body: &str, message: &str) {
 /// A repository on `aida-store` stopped mid-rebase onto `up`: the first pick
 /// applied, the second conflicts. Returns the branch tip before the rebase.
 fn stop_mid_rebase(repo: &Path) -> String {
-    let started = git(repo, &["rebase", "up"]).unwrap();
+    let started = git(
+        repo,
+        &[
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "rebase",
+            "up",
+        ],
+    )
+    .unwrap();
     assert!(!started.success, "rebase should stop on the conflict");
     assert!(rebase_in_progress(repo));
     run(repo, &["rev-parse", "ORIG_HEAD"])
