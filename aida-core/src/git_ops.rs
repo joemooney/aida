@@ -1556,7 +1556,11 @@ fn stage_resolved_paths(repo: &Path, paths: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// Stage all changes (tracked and untracked) in a subdirectory.
+// trace:TASK-HOME-2136 | ai:codex
+pub const WORK_TRANSFERS: &str = "registry/work_transfers.yaml";
+
+/// Stage pending changes for a store sweep, excluding the WORK transfer registry.
+/// trace:TASK-HOME-2136 | ai:codex
 pub fn add_all(repo: &Path, subdir: &str) -> Result<()> {
     // trace:BUG-1929 | ai:claude
     refuse_embedded_repos(repo)?;
@@ -1566,10 +1570,23 @@ pub fn add_all(repo: &Path, subdir: &str) -> Result<()> {
         refuse_unmerged_store_paths(repo)?;
     }
     ensure_index_lock_clear_for_write(repo, 10, 100)?;
-    let result = git_with_index_lock_retry(repo, &["add", "-A", subdir])?;
+    let exclude = format!(":(top,exclude,literal){WORK_TRANSFERS}");
+    let result = git_with_index_lock_retry(repo, &["add", "-A", "--", subdir, &exclude])?;
     if !result.success {
         anyhow::bail!("git add -A {} failed: {}", subdir, result.stderr);
     }
+    // Exclusion cannot clear earlier staged entries, and a directory/file
+    // replacement can remove a tracked entry as a side effect of staging.
+    refuse_staged_work_transfers(repo)
+}
+
+fn refuse_staged_work_transfers(repo: &Path) -> Result<()> {
+    let registry = format!(":(top,literal){WORK_TRANSFERS}");
+    let staged = git(repo, &["diff", "--cached", "--quiet", "--", &registry])?;
+    anyhow::ensure!(
+        staged.success,
+        "WORK transfer registry already staged or unreadable"
+    );
     Ok(())
 }
 
@@ -1651,7 +1668,10 @@ pub fn commit_paths(repo: &Path, message: &str, paths: &[&str]) -> Result<()> {
     let (_h, public_email) = read_public_identity();
     let redact = commit_redaction_args(public_email.as_deref());
     let mut argv: Vec<&str> = redact.iter().map(String::as_str).collect();
-    argv.extend_from_slice(&["commit", "-q", "-m", message, "--"]);
+    // Child sweeps pass filenames from porcelain. A metacharacter in one
+    // filename must not select a different, protected path.
+    // trace:TASK-HOME-2136 | ai:codex
+    argv.extend_from_slice(&["--literal-pathspecs", "commit", "-q", "-m", message, "--"]);
     argv.extend_from_slice(paths);
     if is_store_tree(repo) {
         validate_store_worktree_paths(repo, paths)?;
@@ -1673,6 +1693,9 @@ fn commit_with_lock_recovery(
     paths: Option<&[&str]>,
 ) -> Result<GitResult> {
     if is_store_tree(repo) {
+        if paths.is_none() {
+            refuse_staged_work_transfers(repo)?;
+        }
         validate_store_index_paths(repo, paths)?;
     }
     ensure_index_lock_clear_for_write(repo, 10, 100)?;

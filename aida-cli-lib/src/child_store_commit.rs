@@ -58,6 +58,7 @@ impl StoreBaseline {
                         .into_iter()
                         .flat_map(|e| {
                             e.paths()
+                                .filter(|p| !reserved_transfer_path(p))
                                 .map(|p| (p.to_string(), e.state(store, p)))
                                 .collect::<Vec<_>>()
                         })
@@ -169,12 +170,20 @@ pub(crate) fn commit_store_writes_since(
         aida_core::git_ops::validate_store_worktree_paths(store, &pending)?;
         for path in &paths {
             if store.join(path).symlink_metadata().is_ok() {
-                aida_core::git_ops::add_all(store, path)?;
+                aida_core::git_ops::add_all(store, &format!(":(top,literal){path}"))?;
             } else {
                 // Gone from the worktree: stage the deletion if the index
                 // still has it (a rename's source already staged is not).
                 let rm = aida_core::git_ops::host_git_command(store)
-                    .args(["rm", "--cached", "--ignore-unmatch", "-q", "--", path])
+                    .args([
+                        "--literal-pathspecs",
+                        "rm",
+                        "--cached",
+                        "--ignore-unmatch",
+                        "-q",
+                        "--",
+                        path,
+                    ])
                     .output()?;
                 anyhow::ensure!(
                     rm.status.success(),
@@ -373,17 +382,24 @@ fn parse_porcelain_v2(stdout: &str) -> Vec<StatusEntry> {
     entries
 }
 
+// trace:TASK-HOME-2136 | ai:codex
+fn reserved_transfer_path(path: &str) -> bool {
+    let registry = aida_core::git_ops::WORK_TRANSFERS;
+    path == registry
+        || path
+            .strip_prefix(registry)
+            .is_some_and(|tail| tail.starts_with('/'))
+}
+
 /// Store paths whose status entry or content differs from `baseline`,
 /// sorted. A deleted path and a rename's source are included.
 // trace:BUG-2185 | ai:claude
 fn changed_paths_since(store: &Path, baseline: &StoreBaseline) -> anyhow::Result<Vec<String>> {
     let mut changed = BTreeSet::new();
     for entry in store_status(store)? {
-        let touched = entry
-            .paths()
-            .any(|p| baseline.dirty.get(p) != Some(&entry.state(store, p)));
-        if touched {
-            changed.extend(entry.paths().map(str::to_string));
+        let paths = || entry.paths().filter(|p| !reserved_transfer_path(p));
+        if paths().any(|p| baseline.dirty.get(p) != Some(&entry.state(store, p))) {
+            changed.extend(paths().map(str::to_string));
         }
     }
     Ok(changed.into_iter().collect())
@@ -392,6 +408,68 @@ fn changed_paths_since(store: &Path, baseline: &StoreBaseline) -> anyhow::Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // trace:TASK-HOME-2136 | ai:codex
+    #[test]
+    fn work_transfer_host_sweeps_exclude_planted_registry() {
+        use aida_core::git_ops as store_git;
+        let (_tmp, store) = store_fixture();
+        let baseline = StoreBaseline::capture(&store);
+        let registry = store.join(store_git::WORK_TRANSFERS);
+        std::fs::create_dir_all(registry.parent().unwrap()).unwrap();
+        std::fs::write(&registry, "planted").unwrap();
+        std::fs::write(store.join("objects/old.yaml"), object("child update")).unwrap();
+
+        assert_eq!(
+            commit_store_writes_since(&store, &baseline, "child").unwrap(),
+            ["objects/old.yaml"]
+        );
+        std::fs::write(store.join("objects/old.yaml"), object("pending update")).unwrap();
+        assert!(store_git::commit_pending_store_changes_on_host(&store).unwrap());
+        assert_eq!(
+            porcelain(&store).trim(),
+            format!("?? {}", store_git::WORK_TRANSFERS)
+        );
+
+        git(&store, &["add", "--", store_git::WORK_TRANSFERS]);
+        git(&store, &["commit", "-qm", "authorized record fixture"]);
+        let baseline = StoreBaseline::capture(&store);
+        let wildcard = "registry/work_transfers.yam?";
+        std::fs::write(store.join(wildcard), "ordinary file").unwrap();
+        std::fs::write(&registry, "planted tracked edit").unwrap();
+        assert_eq!(
+            commit_store_writes_since(&store, &baseline, "child").unwrap(),
+            [wildcard]
+        );
+        assert_eq!(
+            porcelain(&store).trim(),
+            format!("M {}", store_git::WORK_TRANSFERS)
+        );
+        let baseline = StoreBaseline::capture(&store);
+        std::fs::remove_file(&registry).unwrap();
+        assert!(commit_store_writes_since(&store, &baseline, "child")
+            .unwrap()
+            .is_empty());
+        std::fs::write(
+            store.join("objects/old.yaml"),
+            object("pending after deletion"),
+        )
+        .unwrap();
+        assert!(store_git::commit_pending_store_changes_on_host(&store).unwrap());
+        assert_eq!(
+            porcelain(&store).trim(),
+            format!("D {}", store_git::WORK_TRANSFERS)
+        );
+
+        git(&store, &["add", "-u", "--", store_git::WORK_TRANSFERS]);
+        let head = store_git::head_sha(&store).unwrap();
+        let err = store_git::commit_pending_store_changes_on_host(&store).unwrap_err();
+        assert!(err
+            .to_string()
+            .contains("WORK transfer registry already staged"));
+        assert!(store_git::commit(&store, "subsequent store-wide commit").is_err());
+        assert_eq!(store_git::head_sha(&store).unwrap(), head);
+    }
 
     // trace:BUG-2490 | ai:codex — committed objects must satisfy the schema.
     fn object(title: &str) -> String {
