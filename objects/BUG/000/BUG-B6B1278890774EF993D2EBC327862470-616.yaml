@@ -23,12 +23,24 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T16:20:35.686266103Z
+modified_at: 2026-12-06T16:25:45.248826789Z
 req_type: Bug
 tags:
 - night-shift
 - performance
 - reap
+relationships:
+- rel_type: References
+  target_id: 01a2045f-1065-7741-8be6-94fb52fde9b5
+  created_at: 2026-12-06T16:25:08.406358070Z
+  created_by: joe
+history:
+- id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
+  author: joe
+  timestamp: 2026-12-06T16:26:39.393931435Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
