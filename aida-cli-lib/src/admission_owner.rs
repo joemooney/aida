@@ -1179,41 +1179,119 @@ impl std::fmt::Display for AssemblyYield {
 }
 impl std::error::Error for AssemblyYield {}
 
-/// Between member gates of an automatic pass (no car in flight): yield to
-/// anyone the auto-train would yield to between passes. A long assembly
-/// over many open PRs otherwise outlasts a manual train's wait bound.
+/// A worker pass, as its claim watcher sees it: busy (recovering a retained
+/// train or boarding), assembling (no car in flight: the watcher may give the
+/// claim up), yielded (it may no longer board), or done.
 // trace:BUG-2833 | ai:claude
-pub(crate) fn assembly_checkpoint(root: &Path) -> Result<()> {
-    match yield_reason(root, "legacy auto-train") {
-        Some(reason) => Err(AssemblyYield(reason).into()),
-        None => Ok(()),
+#[derive(Default)]
+pub(crate) struct AssemblyGate(std::sync::atomic::AtomicU8);
+use std::sync::atomic::Ordering::SeqCst;
+const BUSY: u8 = 0;
+pub(crate) const ASSEMBLING: u8 = 1;
+const YIELDED: u8 = 2;
+const DONE: u8 = 3;
+thread_local! {
+    static GATE: std::cell::RefCell<Option<std::sync::Arc<AssemblyGate>>> =
+        const { std::cell::RefCell::new(None) };
+}
+impl AssemblyGate {
+    /// Scope a pass on this thread; the gate is done when the guard drops.
+    pub(crate) fn enter() -> (std::sync::Arc<Self>, impl Drop) {
+        struct Leave(std::sync::Arc<AssemblyGate>);
+        impl Drop for Leave {
+            fn drop(&mut self) {
+                self.0 .0.store(DONE, SeqCst);
+                GATE.with(|g| g.borrow_mut().take());
+            }
+        }
+        let gate = std::sync::Arc::new(Self::default());
+        GATE.with(|g| *g.borrow_mut() = Some(gate.clone()));
+        (gate.clone(), Leave(gate))
     }
+    pub(crate) fn state(&self) -> u8 {
+        self.0.load(SeqCst)
+    }
+    /// The watcher's yield: won only while the pass is assembling.
+    pub(crate) fn try_yield(&self) -> bool {
+        self.0
+            .compare_exchange(ASSEMBLING, YIELDED, SeqCst, SeqCst)
+            .is_ok()
+    }
+    fn step(from: u8, to: u8) -> Result<()> {
+        GATE.with(|g| {
+            match g
+                .borrow()
+                .as_ref()
+                .map(|g| g.0.compare_exchange(from, to, SeqCst, SeqCst))
+            {
+                Some(Err(YIELDED)) => {
+                    Err(AssemblyYield("a waiting land, ship, manual train or drain".into()).into())
+                }
+                _ => Ok(()),
+            }
+        })
+    }
+}
+
+/// Assembly starts (no car in flight); outside a worker pass, nothing.
+// trace:BUG-2833 | ai:claude
+pub(crate) fn assembly_open() {
+    let _ = AssemblyGate::step(BUSY, ASSEMBLING);
+}
+
+/// `Err(AssemblyYield)` once the watcher gave the claim up.
+// trace:BUG-2833 | ai:claude
+pub(crate) fn assembly_checkpoint() -> Result<()> {
+    AssemblyGate::step(ASSEMBLING, ASSEMBLING)
+}
+
+/// Before recovery or boarding: keep the claim, or stop if it was given up.
+// trace:BUG-2833 | ai:claude
+pub(crate) fn assembly_close() -> Result<()> {
+    AssemblyGate::step(ASSEMBLING, BUSY)
 }
 
 fn skips_file(root: &Path) -> PathBuf {
     directory(root).join("auto-train.skips")
 }
 
-/// Record why the auto-train's latest poll left each PR (number, head,
-/// reason) off its train, replacing the previous record.
+/// Record why the latest complete judgment left each PR (number, head
+/// judged, reason) off the auto-train, and when.
 // trace:BUG-2833 | ai:claude
-pub(crate) fn record_skips(root: &Path, skips: &[(u64, String, String)]) -> Result<()> {
-    std::fs::create_dir_all(directory(root))?;
-    write_atomic(&skips_file(root), &serde_json::to_vec(skips)?)
+pub(crate) fn record_skips(root: &Path, skips: &[(u64, String, String)]) {
+    let body = serde_json::json!({ "observed_at": Utc::now(), "skips": skips });
+    if let Err(error) = std::fs::create_dir_all(directory(root))
+        .map_err(anyhow::Error::from)
+        .and_then(|()| write_atomic(&skips_file(root), body.to_string().as_bytes()))
+    {
+        eprintln!("auto-train: could not record skipped PRs: {error:#}");
+    }
 }
 
-/// `auto-train skips #N at <head>: <reason>`, one per recorded skip. An
-/// unreadable record shows nothing: it is a report, never a gate.
+/// One line per recorded skip, dated by the poll that observed it. A bad
+/// record (non-regular, oversized, malformed) shows nothing: a report only.
 // trace:BUG-2833 | ai:claude
 pub(crate) fn skip_lines(root: &Path) -> Vec<String> {
-    let rows: Vec<(u64, String, String)> = std::fs::read_to_string(skips_file(root))
-        .ok()
-        .and_then(|body| serde_json::from_str(&body).ok())
-        .unwrap_or_default();
-    rows.iter()
-        .map(|(pr, head, reason)| {
-            let head = head.get(..8).unwrap_or(head);
-            format!("auto-train skips #{pr} at {head}: {reason}")
+    #[derive(Deserialize)]
+    struct Record {
+        observed_at: DateTime<Utc>,
+        skips: Vec<(u64, String, String)>,
+    }
+    let Some(record) =
+        aida_core::seat_clone_detect::read_regular_file_result_with_limit(&skips_file(root), 65536)
+            .ok()
+            .filter(|body| body.len() <= 65536)
+            .and_then(|body| serde_json::from_str::<Record>(&body).ok())
+    else {
+        return Vec::new();
+    };
+    let at = record.observed_at.format("%Y-%m-%d %H:%M:%SZ");
+    record
+        .skips
+        .iter()
+        .map(|(pr, head, reason)| match head.get(..8).unwrap_or(head) {
+            "" => format!("auto-train skipped #{pr} as of its poll at {at}: {reason}"),
+            head => format!("auto-train skipped #{pr} at {head} as of its poll at {at}: {reason}"),
         })
         .collect()
 }

@@ -4254,15 +4254,27 @@ mod task3924_waiter_status_tests {
         let root = temp.path();
         let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor"]);
         let why = "a human ships it";
-        crate::admission_owner::record_skips(root, &[(5152, "aaaaaaaaaaaa".into(), why.into())])
-            .unwrap();
-        let value = status_value(root, "running", None, &[], None, &[]).unwrap();
-        let lines = status_lines("running", &value, None, &[]);
-        let line = format!("{NAME}: auto-train skips #5152 at aaaaaaaa: {why}");
-        assert!(lines.contains(&line), "{lines:?}");
-        crate::admission_owner::record_skips(root, &[]).unwrap();
-        let value = status_value(root, "running", None, &[], None, &[]).unwrap();
-        let lines = status_lines("running", &value, None, &[]);
-        assert!(!lines.iter().any(|l| l.contains("auto-train skips")), "{lines:?}");
+        crate::admission_owner::record_skips(root, &[(5152, "aaaaaaaaaaaa".into(), why.into())]);
+        let skips = || {
+            let value = status_value(root, "running", None, &[], None, &[]).unwrap();
+            let lines = status_lines("running", &value, None, &[]);
+            lines.into_iter().filter(|l| l.contains("auto-train skipped")).collect::<Vec<_>>()
+        };
+        let lines = skips();
+        let at = format!("{NAME}: auto-train skipped #5152 at aaaaaaaa as of its poll at ");
+        assert!(lines.len() == 1 && lines[0].starts_with(&at), "{lines:?}");
+        assert!(lines[0].ends_with(&format!(": {why}")), "{lines:?}");
+        crate::admission_owner::record_skips(root, &[]);
+        assert!(skips().is_empty());
+        // Malformed, oversized or a FIFO: nothing shown, status never hangs.
+        // trace:BUG-2833 | ai:claude
+        let file = root.join(".aida/admission-owner/auto-train.skips");
+        for body in ["{not json".to_string(), " ".repeat(70_000)] {
+            std::fs::write(&file, body).unwrap();
+            assert!(skips().is_empty());
+        }
+        std::fs::remove_file(&file).unwrap();
+        assert!(std::process::Command::new("mkfifo").arg(&file).status().unwrap().success());
+        assert!(skips().is_empty());
     }
 }

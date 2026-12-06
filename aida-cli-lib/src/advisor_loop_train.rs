@@ -151,7 +151,9 @@ pub(super) fn run(root: &Path) -> Result<()> {
 /// full pass then judges (and reports) that change exactly as before.
 // trace:BUG-2769 trace:TASK-3917 | ai:claude
 fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
-    use crate::pr_train::{AutomaticPrescan, MemberGateError::Refused};
+    use crate::pr_train::{
+        AutomaticPrescan, MemberGateError::Refused, MemberGateError::Unavailable,
+    };
     let main = crate::main_worktree_root_from(root);
     if crate::pr_train::automatic_recovery_needed(&main)? {
         return Ok(true);
@@ -176,10 +178,20 @@ fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
             None => Err(Refused("automatic trains require GitHub".into())),
             Some(p) if p.abandoned => Ok(()),
             Some(p) if p.base() != change.base => Err(Refused("another base".into())),
-            Some(p) => p.admits(change.id),
+            // A refusal of a moved head is not kept. trace:BUG-2833 | ai:claude
+            Some(p) => match (p.admits(change.id), crate::pr_train::judged_head()) {
+                (Err(Refused(_)), Some(head)) if head != change.head => {
+                    Err(Unavailable("its head moved".into()))
+                }
+                (verdict, _) => verdict,
+            },
         })
     })?;
-    record_refusals(&main, refused);
+    // Every open PR is judged only when none is wanted; a pass that runs
+    // records its own full judgment. trace:BUG-2833 | ai:claude
+    if !wanted {
+        record_refusals(&main, refused);
+    }
     Ok(wanted)
 }
 
@@ -194,9 +206,7 @@ fn record_refusals(root: &Path, refused: &Refusals) {
         .map(|(pr, (head, _, reason))| (*pr, head.clone(), reason.clone()))
         .collect();
     skips.sort();
-    if let Err(error) = crate::admission_owner::record_skips(root, &skips) {
-        eprintln!("auto-train: could not record skipped PRs: {error:#}");
-    }
+    crate::admission_owner::record_skips(root, &skips);
 }
 
 /// A refused change is judged again after this, or when its head moves.
@@ -367,14 +377,20 @@ pub(super) fn run_passes(
             && crate::pr_train::automatic_recovery_needed(&crate::main_worktree_root_from(root))
                 .unwrap_or(false);
         let (stop, stopped) = std::sync::mpsc::channel::<()>();
+        let held = admission.is_some();
         let outcome = std::thread::scope(|scope| {
-            if admission.is_some() {
+            // trace:BUG-2833 | ai:claude
+            let (gate, leave) = crate::admission_owner::AssemblyGate::enter();
+            if held {
                 scope.spawn(move || watch_hold(root, held_since, recovering, stopped));
+                let claim = &mut admission;
+                scope.spawn(move || watch_assembly(root, &gate, claim));
             }
             let outcome = crate::gate::landing_merge::auto_train_pass(stand_down, &mut pass);
-            drop(stop);
+            drop((stop, leave));
             outcome
         });
+        admission = None; // trace:BUG-2769 trace:BUG-2833 | ai:claude
         match outcome {
             Err(line) => {
                 eprintln!("auto-train: {line}");
@@ -404,8 +420,34 @@ pub(super) fn run_passes(
             }
             Ok(Err(error)) => record_pass_failure(root, error)?,
         }
-        admission = None; // trace:BUG-2769 | ai:claude
         idle(root, idle_seconds, &mut admission)?;
+    }
+}
+
+/// While a pass assembles (no car in flight), give its claim up the moment a
+/// land, ship, manual train or drain waits: a slow forge read in assembly
+/// cannot outlast the waiter's bound. The pass then cannot board.
+// trace:BUG-2833 | ai:claude
+fn watch_assembly(
+    root: &Path,
+    gate: &crate::admission_owner::AssemblyGate,
+    claim: &mut Option<crate::admission_owner::Claim>,
+) {
+    use crate::admission_owner::ASSEMBLING;
+    let mut state = gate.state();
+    while state <= ASSEMBLING {
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        state = gate.state();
+        let Some(why) = (state == ASSEMBLING)
+            .then(|| crate::admission_owner::yield_reason(root, ADMISSION_PURPOSE))
+            .flatten()
+        else {
+            continue;
+        };
+        if gate.try_yield() {
+            *claim = None;
+            eprintln!("auto-train: admission yielded mid-assembly: {why}");
+        }
     }
 }
 
@@ -826,10 +868,10 @@ mod bug2769_idle_admission_tests {
         assert_eq!(*asked.borrow(), [1, 1], "unreadable evidence is not kept");
     }
 
-    /// BUG-2833 AC1 through the real worker loop: a pass that holds the claim
-    /// while it gates member after member (no car in flight), for far longer
-    /// than a manual train's bound, yields to a manual train that starts
-    /// waiting; the manual train is admitted inside its bound.
+    /// BUG-2833 AC1 through the real worker loop: a pass blocked in one forge
+    /// read longer than a manual train's bound while assembling (no car in
+    /// flight) gives its claim up to that waiter inside the bound, before the
+    /// read or any bookkeeping returns; the pass then cannot board.
     // trace:BUG-2833 trace:BUG-2833.AC1 | ai:claude
     #[test]
     fn bug2833_assembling_auto_train_yields_to_a_waiting_manual_train_within_its_bound() {
@@ -852,19 +894,20 @@ mod bug2769_idle_admission_tests {
                     || Ok(true),
                     move || {
                         passes.fetch_add(1, Ordering::SeqCst);
-                        let until = Instant::now() + Duration::from_secs(60);
-                        while Instant::now() < until {
-                            crate::admission_owner::assembly_checkpoint(&pass_root)?;
-                            gated.fetch_add(1, Ordering::SeqCst);
-                            std::thread::sleep(Duration::from_millis(50));
-                        }
-                        Ok(())
+                        crate::admission_owner::assembly_open();
+                        gated.fetch_add(1, Ordering::SeqCst);
+                        std::thread::sleep(Duration::from_secs(15));
+                        let error = crate::admission_owner::assembly_close().unwrap_err();
+                        assert!(error.is::<crate::admission_owner::AssemblyYield>());
+                        let held = claims(&pass_root);
+                        assert!(!held.iter().any(|p| p == ADMISSION_PURPOSE), "{held:?}");
+                        Err(error)
                     },
                 )
             })
         };
         wait_for("the pass gates members under the claim", || {
-            gated.load(Ordering::SeqCst) >= 3
+            gated.load(Ordering::SeqCst) >= 1
                 && claims(&root).iter().any(|p| p == ADMISSION_PURPOSE)
         });
         let started = Instant::now();
@@ -872,6 +915,7 @@ mod bug2769_idle_admission_tests {
             .unwrap()
             .expect("the manual train takes its own claim");
         assert!(started.elapsed() < bound, "{:?}", started.elapsed());
+        assert!(!worker.is_finished(), "the slow read is still running");
         assert!(crate::admission_owner::manual_waiters(&root).is_empty());
         assert_eq!(
             passes.load(Ordering::SeqCst),
@@ -906,10 +950,10 @@ mod bug2769_idle_admission_tests {
         };
         assert!(wanted_among(&changes, &mut refused, REJUDGE, judge).unwrap());
         record_refusals(root, &refused);
-        assert_eq!(
-            crate::admission_owner::skip_lines(root),
-            [format!("auto-train skips #5152 at aaaaaaaa: {supervised}")]
-        );
+        let lines = crate::admission_owner::skip_lines(root);
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].starts_with("auto-train skipped #5152 at aaaaaaaa as of its poll at "));
+        assert!(lines[0].ends_with(&format!(": {supervised}")), "{lines:?}");
         let moved = [change(5152, "cccccccccccc"), change(5156, "bbbbbbbbbbbb")];
         let admit = |_: &forge::Change| -> Verdict { Ok(Ok(())) };
         assert!(wanted_among(&moved, &mut refused, REJUDGE, admit).unwrap());
