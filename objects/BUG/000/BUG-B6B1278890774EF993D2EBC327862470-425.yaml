@@ -10,12 +10,12 @@ description: |
   Effect: suppose a relay misses the TASK-3119 handoff (it does not adopt the new grant before its own expires). It then holds the seat and mails a manual renewal command, even though a valid, mandate-renewed grant exists. This fails safe (the seat holds; it does not die), so it was not a merge blocker.
 
   Acceptance: (1) hold()/renewed() accept a TASK-3119 replacement whose receipt supersedes the relay's grant chain root, and adopt it when adopt=true. Grants with any other origin stay excluded. (2) Regression test: an expired direct grant plus a mandate-issued replacement for the same seat makes hold() return None. An unrelated origin-bearing grant still makes it hold.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:44:45.755994732Z
-modified_at: 2026-12-06T18:11:50.809635373Z
+modified_at: 2026-12-06T18:22:41.735780780Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a97db3e5
@@ -146,6 +146,12 @@ comments:
   modified_at: 2026-12-06T18:11:50.809635373Z
   session_id: 01a24c7d1fba
   harness_version: codex-cli 0.167.0
+- id: 01a24c98-0847-7d83-bc97-9d0de08f97f1
+  author: aida-publication-done
+  content: Implementer push a46f6ad6ab96 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T18:22:41.735779881Z
+  modified_at: 2026-12-06T18:22:41.735779881Z
+  session_id: 01a24c7d1fba
 history:
 - id: 01a1ebd7-c084-7293-af4f-5b7d27e30dbc
   author: joe
@@ -201,6 +207,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24c98-0847-7d83-bc97-9cf9abc7491a
+  author: aida-publication-done
+  timestamp: 2026-12-06T18:22:41.735777027Z
+  session_id: 01a24c7d1fba
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 10e85b9e277e9fd087b922c0979e17161b7923a2
   branch: main
