@@ -401,6 +401,11 @@ const NOT_A_SPEC_ID: &[(&str, &str)] = &[
     ),
     ("triage --scope", "a subsystem name"),
     ("burndown readiness --specs", "a count of expected specs"),
+    // trace:BUG-2827 | ai:claude
+    (
+        "ship <spec>",
+        "IS a spec ID: the handler resolves the raw value under the host's alias map",
+    ),
 ];
 
 /// Ratchet: every argument in the real command tree whose id or value name
