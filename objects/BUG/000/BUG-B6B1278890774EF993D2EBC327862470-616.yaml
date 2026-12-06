@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T22:52:39.741893626Z
+modified_at: 2026-12-06T22:54:32.428551618Z
 req_type: Bug
 tags:
 - night-shift
@@ -179,6 +179,26 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:30 MST): one CODEX round on #5276 from head b6ac32697ee. Restore what main already does, and keep only the checkpoint. (1) Put back main''s with_forge_lookup_deadline_at wrapper around the reap, and test it through the production entry point. (2) Check the deadline again immediately before starting a teardown; a teardown that has started is left alone. (3) The stored cursor is the ordered OUTER position and never moves past a lease that wasn''t examined; the in-flight sibling is recorded separately, and only that one is quarantined. Test with A and C sharing a tree and B between them, for a soft expiry and for a kill. (4) Check the budget between GC, inventory and scanner setup, name the operation that was interrupted, and build the scanner only when there is a lease to classify. (5) One test goes from a soft expiry during classification to the cursor reloaded from disk and the next probe. Update the PR description to the current change. The shared-registration finding for an already missing worktree is on main too: list it on BUG-2860, don''t fix it here. Stays (Refs BUG-2860). At most 120 changed lines in this round, and the PR stays under 300 in total. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
   created_at: 2026-12-06T22:52:32.346642726Z
   modified_at: 2026-12-06T22:52:32.346642726Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d90-e85c-7383-9854-0825dfa813b7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5276):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b6ac32697eea
+    Recorded: 2026-12-06T22:14:45.957637460+00:00
+    Findings:
+    1. AC1 says to “bound any per-lease git/forge call.” The advisor withdrew the new blanket Git bounds and asked to restore main's probe caps. RealExec::reap_saved removes pinned main's existing with_forge_lookup_deadline_at(deadline, ...) wrapper too (base shift.rs:1801). For a dead review lease whose terminal PR read starts with four seconds left, main restricts that read and its credential/config discovery to the remaining four seconds. This head supplies a deadline only to expired(), so those reads can use their ordinary timeouts and retry budget beyond the tick. The modified session_reap_defers_slow_terminal_evidence test manually restores the production wrapper that was removed. Preserve the existing read deadline for forge evidence and test the production entry point.
+    2. AC1 limits deadline overrun, and the revised slice permits finishing a teardown already in progress. If the final sibling or a single eligible lease finishes classification just after the tick deadline, the new path clears the classification marker and calls reap_one at lines 2691–2712 with no deadline check. It can start a destructive worktree teardown or host hook after the deadline and leave only the scheduler's hard kill to stop it. Pinned main checked expiration after classification and immediately before starting teardown, retaining the cursor when it yielded. Keep that admission boundary and leave any teardown that has already started alone.
+    3. AC2 says the cursor advances for work visited and resumes past work finished. With sorted leases A, B, C, where A and C share a tree and B is unrelated, the scan of A jumps to C within the sibling group. If time expires before entering C, lines 2672–2674 save C as the next session even though B was never examined and A never reached teardown. If instead the process dies inside C, shift.rs:599–606 likewise replaces the ordered cursor with C and then skips C. Both paths bypass B until a new full sweep, and a repeatable soft expiry can bypass B every sweep. Pinned main retained A on a soft yield and did not move the stored cursor past unvisited B on a kill. Persist the ordered outer cursor independently of the nested in-flight identity, quarantine only the interrupted sibling, and cover both cases with a nonadjacent sibling fixture.
+    4. The setup checkpoint combines registry GC, inventory and scanner initialization under “setup lease inventory”, and drops main's deadline check after GC. A slow GC that returns at expiry now starts inventory and scanner initialization anyway, while a watchdog kill inside GC is logged as an inventory failure and suppresses inventory for 24 hours. The scanner also initializes when every lease is skipped or the inventory is empty, where pinned main used lazy initialization. Check the budget between setup operations, name the interrupted operation accurately, and avoid constructing the scanner before there is a lease to classify.
+    5. The new shared-resource KEEP check runs only on the reap_one path. If quarantined lease B and a releasable lease A name the same already-missing worktree, the early release_gone path can clear their shared Git registration before the check at lines 2698–2705 runs. Pinned main had the same registration cleanup without quarantine. Apply the new preservation check to this path as well, so the promise to leave a quarantined lease's shared resources in place covers registration cleanup.
+    6. AC4's evidence does not connect deadline exhaustion to a persisted resume cursor through the production path. The SIGKILL fixture reloads the file but calls recover_reap directly with expired() always false. The slow-evidence fixture supplies its own forge deadline context, checks that the cursor is None, and reuses the in-memory state. The first fixture verifies hard-kill attribution, while both would pass with the production deadline wrapper removed. Cover soft expiry during classification, reload the on-disk cursor, and assert probe order and KEEP behavior through the production deadline and recovery wiring.
+    7. The PR body still describes the superseded 13-file patch, blanket read bounds and two no-progress passes. The reviewed three-file change instead checkpoints operations and quarantines interrupted work on restart. Update the PR body to the replacement slice and attach evidence for the current head, so readers can distinguish the old lane results from this review.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T22:54:32.028712752Z
+  modified_at: 2026-12-06T22:54:32.028712752Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
