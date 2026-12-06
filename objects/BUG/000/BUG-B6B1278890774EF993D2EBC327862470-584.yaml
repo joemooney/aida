@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T17:59:02.576050372Z
+modified_at: 2026-12-06T18:05:10.389040554Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -215,6 +215,18 @@ comments:
   created_at: 2026-12-06T17:59:02.832125375Z
   modified_at: 2026-12-06T17:59:02.832125375Z
   session_id: 01a24c7d59f9
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c87-fc0f-7482-b85a-9e49b6521a0d
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 11:04 MST): one more CODEX round on #5195 from head 011a6abf01f. Exactly these three changes, nothing else. Expected size at most 150 changed lines including tests.
+    (1) FAIL CLOSED BEFORE THE FIRST VETO. When a distributed store is configured for the host but that configured path did not supply the graph, refuse before the first hold veto and before any side effect. Check that the configured path supplied it: load_store_uncounted can fall through to a legacy store, so having some store is not proof. Do NOT refuse merely because no store is configured: main allows that with a warning. The admitted target and the keys the veto checked must be the same resolved identity. Test: a hold recorded under the full ID, a short HOME target, the store unreadable at the start and restored inside the injected deps.bundle closure. Expect a refusal and no push.
+    (2) REMOVE UUID TARGET ADMISSION. Refuse a UUID target up front, as main does, and replace the UUID hold test with the test in (1). This also removes the deferred raw-UUID finding.
+    (3) NATIVE DECLARATION. Pass the raw positional spec to declare(), canonicalise only after the native branch, and resolve both the lease scope and the explicit spec through resolve_scope_in() under host_trailer_store(). Test through the positional short spec (TASK-HOME-N) with a conflicting ambient alias map installed. Non-native ship keeps today's argument handling.
+    GATE: the targeted bug_2827, task_2902, bug_2459 and task_2712 tests, plus cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.
+  created_at: 2026-12-06T18:05:10.031842101Z
+  modified_at: 2026-12-06T18:05:10.031842101Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
