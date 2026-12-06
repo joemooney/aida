@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T06:10:35.339848221Z
+modified_at: 2026-12-06T06:50:58.139991389Z
 req_type: Story
 tags:
 - lanes
@@ -21,6 +21,19 @@ comments:
   created_at: 2026-12-06T03:38:00.671519771Z
   modified_at: 2026-12-06T03:38:00.671519771Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24a1e-bcdc-7b12-9619-b61605a7abec
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0a0ec80dd4 (S1 of 3; Refs only).
+    Acceptance evidence (S1 scope): [behavioral-test] host_halt::tests::host_halt_blocks_with_named_message_and_resume_unblocks (named refusal 'host dell1 halted by joe: incident recovery', resume unblocks, --all halts every host); host_halt_expired_resumes_with_notice (expired halt allows launch, prints NOTICE naming 'aida host resume'); host_halt_corrupt_or_unreadable_record_blocks (corrupt JSON and an unreadable all-hosts record both block; resume removes a corrupt record; bad host names rejected); host_halt_checked_by_queue_work_and_lane_run_before_launch (source-order: check precedes session start and exec in handle_queue_work; lane-run.sh checks before exec). tests/test_lane_run.py: halted host (exit 10) refuses before queue work; an older binary (other exit) falls through to queue work, which re-checks.
+    Probes: hostnames are lowercased and trimmed on both write and check; record names reject path separators, a leading '.' or '_'; a hostname that is not a valid record name can still be halted via --all; any read error other than NotFound fails closed; the store commit is skipped unless the store has its own .git (no stray staging in a parent repo).
+    Fixes during review: removed a filter that would have skipped every record when the hostname is literally 'all' (fail-open); halt refuses when no .aida-store exists instead of creating one.
+    Residual risks: (1) queue work checks once per pickup before any lease/worktree write, not after worktree setup, so a halt placed in that window applies from the next launch; (2) the record is committed to the local store branch and reaches other hosts on the next store sync; (3) 'aida host status' labels any stray file in coordination/host-halts as UNREADABLE though only <host>.json/_all.json gate launches; (4) diff exceeds the 250-line budget: ~420 hand-written lines (338 in host_halt.rs, ~95 of them tests) plus 249 generated help-golden lines and 6 inventory rows.
+  created_at: 2026-12-06T06:50:58.139991389Z
+  modified_at: 2026-12-06T06:50:58.139991389Z
+  session_id: 01a249f98d86
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
