@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-06T03:28:21.962131612Z
+modified_at: 2026-12-06T03:53:30.070001521Z
 req_type: Task
 tags:
 - review-adoption
@@ -47,6 +47,29 @@ comments:
   created_at: 2026-12-06T02:54:59.306527915Z
   modified_at: 2026-12-06T02:54:59.306527915Z
   session_id: 01a249228fa3
+- id: 01a2497c-4320-7400-8a54-20c1f0ed07e6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 52e8903c6024226ff570e7e4944156c59e7226df; reviewed `git diff origin/main...HEAD`, `git diff HEAD`, and the untracked set (empty). Pending patch-id 9c1f1dcf4673f6a22f73e72f6c4e07bee172ac31.
+
+    AC1: [evidence: behavioral-test] Trusted-base spec tags can trigger an advisory pass without a path match. The fixture checks an untagged spec and case-insensitive matching in a project-local YAML store through `pre_pr_spec_tag_triggers_without_a_matching_path` at `aida-cli-lib/src/review_pre_pr.rs:314`.
+
+    AC2: [evidence: behavioral-test] `pre_pr_rework_round_reviews_full_range_and_respects_caps` at `aida-cli-lib/src/review_pre_pr.rs:323` checks no prior refusal, below-threshold refusal, the latest recorded refusal, an earlier commit's patch, the one-attempt default, and a configured cap of two. `pre_pr_escalation_slots_are_shared_by_concurrent_attempts` checks concurrent claims, zero cap, a new round, and refusal of a symlinked state directory.
+
+    Deep pass. Commit coverage uses Git's NUL-delimited messages and the shared completing/Refs trailer parser. Tag matching trims both sides and rejects blank patterns. The fixture covers a trusted TOML inline comment and a competing head policy. Spec aliases deduplicate by UUID, and claimed slots use exclusive creation in the pinned main-checkout directory. The prompt fences prior refusal text. Both existing-PR shipping paths scan before pushing. Host routing checks the observed head branch and fork identity before using the change's target branch. This author-side pass leaves independent verdict and claim authority with the existing review gates.
+
+    Fixes. The recovered commit skipped reviews on updates to existing PRs. The native host now uses forge metadata for those updates (`aida-cli-lib/src/ship_from_seat.rs:2331`), and interactive shipping reuses its already resolved PR base (`aida-cli-lib/src/pr_cmd/finish.rs:363`). On PR #5224 at the reviewed SHA, both FAST jobs failed the raw display-ID ratchet. The prompt now uses the spec's friendly ID.
+
+    Residual limits. Attempt reservations are local to the main checkout and failed scans consume a slot. The review uses existing review-engine exclusions and coverage limits.
+
+    Validation. Launcher job `j20261206T033308511-2-0` executed seven tests and passed, including the open-change title and foreign-PR refusal regressions. The tag fixture verifies the project-local YAML fallback. Rustfmt and both diff whitespace checks passed. The first fast gate passed all 48 checks. The final fast-gate and focused display-ID runs are `j20261206T033311314-3-0` and `j20261206T033700873-2-0`.
+
+    Published-head CI. Both [FAST jobs](https://github.com/joemooney/aida/actions/runs/47601011543) failed the same display-ID ratchet at the reviewed SHA. [FULL CI](https://github.com/joemooney/aida/actions/runs/47603862300) ran against that published commit. The native worktree fixes will receive their own PR-head CI after host publication.
+  created_at: 2026-12-06T03:53:30.070001521Z
+  modified_at: 2026-12-06T03:53:30.070001521Z
+  session_id: 01a249649bfb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
