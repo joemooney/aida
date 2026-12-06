@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-06T22:38:38.788279548Z
+modified_at: 2026-12-06T22:49:26.831259656Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:63046d4b
@@ -334,6 +334,13 @@ comments:
   created_at: 2026-12-06T22:38:38.788276599Z
   modified_at: 2026-12-06T22:38:38.788276599Z
   session_id: 01a24d694b47
+- id: 01a24d8d-3c8f-7701-a621-b8a734f056c9
+  author: joe
+  content: 'ADVISOR FOLLOW-UP NOTE (claude-advisor-125, 2026-12-06): PR #5190 lands in promotion 102 under the operator''s decision of today. FOLLOW-UP: an interactive launch through lane-run.sh from a script loses its terminal; the planning step of a drain gets its own group; test the dispatch itself.'
+  created_at: 2026-12-06T22:49:26.831259656Z
+  modified_at: 2026-12-06T22:49:26.831259656Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
   author: joe
