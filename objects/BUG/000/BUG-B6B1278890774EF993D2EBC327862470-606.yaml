@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T17:37:14.651877635Z
+modified_at: 2026-12-06T18:39:46.153172105Z
 req_type: Bug
 tags:
 - allocation
@@ -478,6 +478,28 @@ comments:
   content: 'Lane recovery: no open PR; retained branch `bug-2849-dispenser-mirror` at head `ede38135fb4a818971a7957a9a0c9c54be364a7a`.'
   created_at: 2026-12-06T17:37:14.651871549Z
   modified_at: 2026-12-06T17:37:14.651871549Z
+- id: 01a24ca7-aa35-75f2-bde4-61bba62567f9
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d. HEAD equals origin/main. Reviewed the native worktree diff and checked for untracked additions. The patch has 300 changed lines, including the store-writer inventory.
+
+    AC1: [evidence: behavioral-test] The host and compatibility-contained paths reserve the ID in the store mirror before returning it. `work_binding::tests::bug_2849_store_mirror` exercises the store alias, a fresh linked separate-Git-directory process with protected Git metadata and primary runtime, and the host's next allocation after the child reserves an unfiled ID. It verifies that a mirror failure preserves the prior Git counter and that `git add -A .` stages nothing. The linked-worktree and contained allocation tests also passed. `child_store_commit::tests::bug_2180_clean_or_non_git_store_is_a_no_op` verifies that a mirror-only child change leaves no store commit.
+
+    Probe findings: The allocator takes the store lock before the dispense lock. The contained path opens the existing dispense lock read-only. The mirror takes the maximum sequence for the same WORK node and keeps foreign-node evidence at an ignored archive name. Git must positively report each mirror destination as untracked and ignored. The bytes and runtime directories are synced before the ID is returned. The test child reads its fixture marker through the existing Environment API after the first fast gate reported an unapproved direct environment read.
+
+    Deferred from S1: Prepared intake starts above host and contained reservations. Prepared mirror publication requires its own slice under the line cap. It must admit the exact mirror destination and sealed TOML bytes, then publish that mirror before the Git counter. AC1 remains open for prepared allocation. Committed-store recovery and namespace transfer remain in the later signed-off slices.
+
+    The host path is in `aida-core/src/dispenser.rs:317`, the contained path is in `aida-core/src/allocation_authority.rs:1426`, and the host exclusion setup is in `aida-core/src/git_ops.rs:1274`. Prepared candidate initialization reads the mirror floor in `aida-core/src/work_candidate.rs:304`.
+
+    Validation: Final core job `j20261206T182203083-2-0` exited 0 with 327 tests passed. In CLI jobs `j20261206T175922580-2-0` (patch) and `j20261206T181549651-2-0` (unmodified origin/main), 10 tests passed and the same test failed with exit 101. The overlap was exactly `session::tests::contained_headless_args_use_strict_sandbox_settings`, reporting `the worktree must be writable: []` on both. `cargo fmt --all -- --check` and `git diff --check` exited 0. The ExecContext ledger has zero additions.
+
+    Final gate `j20261206T182310766-2-0` ran `make check-ci-fast` and exited 0.
+  created_at: 2026-12-06T18:39:46.153172105Z
+  modified_at: 2026-12-06T18:39:46.153172105Z
+  session_id: 01a24c76da47
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe

@@ -18,11 +18,28 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:24:05.383597905Z
-modified_at: 2026-12-06T18:09:47.205710975Z
+modified_at: 2026-12-06T18:38:52.890706466Z
 req_type: Task
 tags:
 - allocation
 - decomposed
+comments:
+- id: 01a24ca6-da2a-7041-ac14-b44ec5df84c0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+    The origin/main merge-base diff is empty. Reviewed the native working-tree diff (116 changed lines, SHA-256 f91de656569987a14bda590d00e6b899b0100833358d5d311660c1aa5c874ed8) and checked that there are no untracked additions.
+
+    AC1: [evidence: behavioral-test] Staging protection only. aida-core/src/git_ops.rs:1564 protects broad staging and aida-cli-lib/src/child_store_commit.rs:386 excludes the reserved path from child sweep discovery. The regression at aida-cli-lib/src/child_store_commit.rs:414 exercises planted files, tracked edits and deletions, pre-staged deletions, and literal wildcard filenames through both host sweeps. Targeted Cargo results are pending. The transfer record schema and reader, release writer and local allocator stop, and root transfer writer are outside this partial publication.
+    AC2: [evidence: behavioral-test] Deferred with the commands. Remaining evidence covers typed non-root, contained, no-terminal and active-lease refusals and a single winner under concurrent publication.
+
+    Probes: Both sweeps use the same registry path. Explicit path staging, deletion and commit treat Git wildcard names literally. The added regression covers no ordinary changes and ordinary changes adjacent to a protected path, as well as untracked and tracked records. A scratch-repository probe found that replacing the registry directory with a file can stage the protected deletion indirectly. Added a post-stage index check to refuse that case and preserve the original committed record. No authority is granted by this slice, an unreadable index refuses the broad sweep, and no existing test was weakened.
+    Validation so far: cargo fmt --all -- --check and git diff --check passed. FAST and targeted Cargo tests are running or queued in the lane runner.
+  created_at: 2026-12-06T18:38:52.890706466Z
+  modified_at: 2026-12-06T18:38:52.890706466Z
+  session_id: 01a24c8b2cd4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c6b-265d-74c3-a704-41d03994293d
   author: joe

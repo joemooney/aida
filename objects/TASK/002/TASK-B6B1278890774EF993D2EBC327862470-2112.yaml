@@ -10,12 +10,12 @@ description: |-
   2. A dependency-direction guard (a test or CI guard script, wired into make check-ci-fast or the existing ratchet framework) fails if aida-core or anything under aida-cli-lib/src/gate/ imports `aida_review`, and if `aida-review` depends on aida-cli-lib.
   3. The guard has a negative test (a fixture import is rejected) and passes on the tree.
   4. ≤150 counted lines (D1: a byte-identical git mv counts 0, only as its own R100 commit; there are no moves in S1). No gate/ edits.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T18:16:59.720172855Z
+modified_at: 2026-12-06T18:39:12.618928332Z
 req_type: Task
 tags:
 - crate-extraction
@@ -210,6 +210,36 @@ comments:
   modified_at: 2026-12-06T17:29:00.904611736Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ca7-08f9-7ae3-83d3-9b6c733950af
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6b5cf046ecbe83cba248036020302b4536da911c and the native-seat working changes, including the untracked scripts/review-crate-loads.txt. Merge base acbf3d6368a2fdcf5fa957475a6ca5bc575e375d.
+
+    - AC1 [evidence: configuration-validation]. Cargo.toml and Cargo.lock register the skeleton and its aida-core and aida-term dependencies. The Rust source matches the previous reviewed round, including the advisor-directed removal of the LaunchVendor export. Exact export-surface automation and Rust ratchet-set reconciliation were deferred by the earlier ruling.
+    - AC2 and AC3 [evidence: behavioral-test]. scripts/check-review-crate-direction.py resolves the locked, all-features Cargo graph offline without a target filter. tests/test_review_crate_direction.py covers graph refusals for dev/build/target and legacy keys, renames, implicit and replaced helpers, and the core edge. It covers gate refusals for the resolved custom library and extern names, path attributes, inline and nested attributes, comment-separated tokens, generated loads, and all three include macros. Binary and clean source fixtures pass. A separate scan used the real gate tree with dependency evidence supplied by the test harness. It accepted the 245 pinned sites and rejected a same-line change to an approved source load. CI gate classification audit passed.
+    - AC4 [evidence: manual-inspection]. Reviewed the pinned merge-base diff and added the untracked inventory to the count. The complete slice is 298 insertions and two deletions, with zero moves and zero files changed under aida-cli-lib/src/gate/. This uses the round 3 allowance of 300 counted lines. The redesign round itself is 225 insertions and 172 deletions, including the 53-line allowlist.
+
+    Adversarial pass
+
+    - Checked Cargo's package names and resolved extern identifiers independently. Found and fixed an identity assumption so closure checks also refuse a forbidden package resolved under a different package ID.
+    - Reused the Rust token lexer for raw identifiers, literals, nested block comments and line positions. A path attribute and macro call retain their original spelling in the pinned inventory. Checked multiple same-file sites and mutation at the same file and line.
+    - Missing Cargo evidence, malformed textual load syntax, stale approvals and unreadable or unexpected gate entries refuse. Undecodable payloads are skipped as directed. The source guard checks lexical references inside the gate tree. It does not resolve arbitrary macro expansion or re-exports declared outside that tree.
+    - No runtime authority path or gate implementation changed. The refusal fixtures exercise the new CI rule. Compared the Python lexer and gate-dependency ratchets with their existing tests. No existing test was ignored.
+
+    Validation
+
+    - Lane job j20261206T181737602-2-0 ran `cargo test --profile agent -p aida-cli-lib --lib -- story_2539_vendor_literal_ratchet`. Exit 0, three tests passed.
+    - The focused Python suites ran 45 tests successfully. The five review-direction tests also passed after the final token and graph changes.
+    - `git diff --check origin/main` and the untracked allowlist whitespace check passed.
+    - `cargo fmt --all -- --check` passed inside the Check formatting step of lane job j20261206T182102157-2-0.
+    - `make check-ci-fast` finished with exit 2. All five review-direction fixtures passed within that run. The real workspace check stopped when offline Cargo metadata needed `android_system_properties v0.1.5`, which is missing from the lane's read-only Cargo cache. The new guard is absent on origin/main, so a baseline run cannot establish an overlap for this failure.
+    - Publication blocked at AC2 workspace verification. Run `cargo fetch --locked` on the host that supplies the lane cache, then rerun the FAST gate. Native edits left for host recovery. No completion declaration.
+  created_at: 2026-12-06T18:39:04.866245840Z
+  modified_at: 2026-12-06T18:39:04.866245840Z
+  session_id: 01a24c928c3b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
   author: joe
@@ -306,6 +336,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24ca7-2739-7520-8a2e-3ecfb64c022f
+  author: dirtlab
+  timestamp: 2026-12-06T18:39:12.697857836Z
+  session_id: 01a24c928c3b
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
@@ -319,6 +358,11 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+attention_reason:
+  category: blocked-dependency
+  detail: Round 3 AC acc845fa workspace verification is blocked. The Rust ratchet passed three tests and formatting passed, and the new guard passed all five fixtures. make check-ci-fast exited 2 when locked all-target offline Cargo metadata needed android_system_properties v0.1.5 in the read-only lane cache. Run cargo fetch --locked on the host that supplies the cache, then rerun FAST before publication. Native edits are retained without a completion declaration.
+  raised_by: implementer
+  raised_at: 2026-12-06T18:39:12.618928332Z
 failure_reason:
   phase: reviewer
   phase_index: 3
