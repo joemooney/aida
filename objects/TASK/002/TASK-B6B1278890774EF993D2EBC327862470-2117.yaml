@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T13:28:39.638490982Z
+modified_at: 2026-12-06T13:33:32.694949320Z
 req_type: Task
 tags:
 - fast-lane
@@ -51,6 +51,30 @@ comments:
   content: Commit b1eefc3701 references this requirement
   created_at: 2026-12-06T13:28:39.638490982Z
   modified_at: 2026-12-06T13:28:39.638490982Z
+  session_id: 01a24b80ccf3
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b8f-4e96-7393-9020-2fee1cccedac
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b1eefc3701 (diff origin/main...HEAD: 2 files, +300).
+
+    ### Acceptance evidence
+    - AC1 [unit]: `gate/landing_lane.rs` `parse()` -> `LanesConfig`/`LanesConfigError`; `BUILTIN_FLOOR` (.aida/**, .github/**, .gitlab-ci.yml, .gitlab/**, **/Cargo.toml, **/build.rs) checked before config; module doc notes #[path]/include! is F2 or Slow. Registered in gate/mod.rs.
+    - AC2/3 [unit]: satellite_only_is_fast, one_machinery_hit_makes_the_whole_change_slow, an_empty_diff_is_slow, a_floor_hit_is_slow_with_an_empty_machinery_list (8 floor paths, nested Cargo.toml/build.rs, plus near-miss names stay Fast), each_malformed_config_arm_is_slow (absent, unparseable, missing section x2, mode missing/unknown/non-string, machinery missing/empty/non-array/non-string item, bad glob, ./ and / prefixes, brace set), review_all_is_slow, a_non_normal_changed_path_is_slow, a_single_star_does_not_cross_directories. Lane job: 8 passed, rc=0.
+    - AC4 [manual]: 300 changed lines; trace comments present; rg shows no callers outside the module; no git or file reads.
+
+    ### Probe findings
+    - P1 consistency: one `abnormal()` validates both globs and paths; matching is case-sensitive on both sides, `require_literal_separator` so `*` never crosses `/`.
+    - P2 format: the `glob` crate treats `{a,b}` literally, so a brace glob would never match and silently make machinery Fast. FIXED (b1eefc3701): braces are BadGlob (Slow). `a**/b` is already rejected by Pattern::new.
+    - P3 multiplicity: 0 paths Slow; N paths, first floor/machinery hit wins, any hit is Slow.
+    - P5 authority: every error arm, unknown mode, empty list, odd path fails closed; no callers yet, so no refusal path is weakened.
+
+    ### Residual risks
+    - Cargo.lock and `path =` deps are not on the floor (Cargo.toml is); the advisor may want Cargo.lock added in F2/F7.
+    - Mode matching is exact (`By-Path` is malformed), deliberate.
+  created_at: 2026-12-06T13:33:32.694949320Z
+  modified_at: 2026-12-06T13:33:32.694949320Z
   session_id: 01a24b80ccf3
   harness_version: 2.1.337 (Claude Code)
 history:
