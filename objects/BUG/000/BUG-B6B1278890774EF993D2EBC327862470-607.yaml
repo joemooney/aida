@@ -1,0 +1,25 @@
+id: 01a24a27-5bde-7ca1-9ee4-d0808dace713
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-607
+agreed_id: BUG-2850
+title: Stacked PRs that repeat a parent spec ID in their title block the parent's train with no hint at the fix
+description: '2026-12-05 23:5x: train for #5196 (STORY-3120) refused ''STORY-3120 already has open change #5201'' because the stacked child PR #5201''s title also carried (STORY-3120 STORY-HOME-886). The advisor had to diagnose it and retitle #5201 by hand; the train had already failed twice and left an orphan train branch (train/4413f100…-1, f8262b6f4c3, no PR). Stacked PR series are the natural shape for large features such as the review adoption work. AC1: the duplicate-change refusal names BOTH PRs and says which one''s title to change (''#5201 claims STORY-3120 in its title; a stacked child should use Refs STORY-3120 in the body''). AC2: `aida ship` / PR title validation warns when a PR''s base is another open PR''s branch and its title repeats a spec that the base PR claims. AC3: a failed train attempt''s branch with no PR is cleaned up by the train''s own recovery (or reported by `aida land stalls`).'
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T07:00:23.134380661Z
+modified_at: 2026-12-06T07:00:23.134380661Z
+req_type: Bug
+tags:
+- review-adoption
+- train
+- usability
+filed_at:
+  code_sha: fc1104580d65f631faa40344458e488e11e5c415
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4f650133a47
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
