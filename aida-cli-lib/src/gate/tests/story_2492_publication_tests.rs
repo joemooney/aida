@@ -1516,11 +1516,12 @@ fn bug_2846_two_heads_with_timed_out_branch_probes_are_unreadable_not_unfetched(
     // a read failure, not the exit-1 answer of an absent ref.
     fn fatal_probe(root: &Path, args: &[&str]) -> Command {
         let mut cmd = Command::new("git");
-        cmd.current_dir(root).args(args);
+        cmd.current_dir(root);
         if args.contains(&"-q") {
-            cmd = Command::new("sh");
-            cmd.args(["-c", "echo 'fatal: unable to read ref data' >&2; exit 128"]);
+            // Git itself fails the read: no repository at this git dir.
+            cmd.arg("--git-dir").arg(root.join("no-such-git-dir"));
         }
+        cmd.args(args);
         cmd
     }
     READER.set(Some((fatal_probe, Duration::from_secs(10))));
@@ -1533,7 +1534,7 @@ fn bug_2846_two_heads_with_timed_out_branch_probes_are_unreadable_not_unfetched(
     let why = unreadable_reason(&verdict).unwrap();
     assert!(
         why.contains("the tip of branch main could not be read")
-            && why.contains("fatal: unable to read ref data"),
+            && why.contains("fatal: not a git repository"),
         "{why}"
     );
 }
