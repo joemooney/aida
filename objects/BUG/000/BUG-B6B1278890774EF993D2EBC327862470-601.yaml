@@ -218,6 +218,18 @@ comments:
   modified_at: 2026-12-06T21:58:25.496046705Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d69-d643-7430-8682-3778ece0dec9
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 15:10 MST) on BUG-2844 part C, after the dell1 count: 393 of 413 seats there have no pin, at most 20 could pass.
+    - The proof does not get weaker, no second kind of proof is added, and pins are not recreated.
+    - The old seats get a ONE-TIME reviewed clean-up before C lands. Step 1 is a read-only list: path, size, age, lease, live process, and whether every ref is on origin (fresh read) with nothing uncommitted. Git runs only from the primary or a throwaway repository, never with a seat's own config or hooks. Nothing is deleted in step 1. The advisor decides on step 2 from that list.
+    - Any seat the list can't prove saved is kept.
+    - C is coded after BUG-2868 slice A, as ruled, and lands after the clean-up.
+  created_at: 2026-12-06T22:11:06.637170773Z
+  modified_at: 2026-12-06T22:11:06.637170773Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
