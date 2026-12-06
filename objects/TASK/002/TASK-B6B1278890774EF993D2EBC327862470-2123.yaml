@@ -15,12 +15,12 @@ description: |-
   - Finding fires/silent cases through the injected-halves report builder used by bug_1675_disk_headroom_light_tests.rs.
 
   Size estimate: ~250 lines. Depends on: none. Vendor: codex.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:06:35.557038096Z
-modified_at: 2026-12-06T19:57:22.053600346Z
+modified_at: 2026-12-06T19:58:40.735992252Z
 req_type: Task
 tags:
 - decomposed
@@ -140,6 +140,13 @@ comments:
   modified_at: 2026-12-06T19:57:21.932859846Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cef-e85f-7273-a100-ca1d5f4325a2
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for PR #5278, original head 45889e66b30c895fa663f968e5f6d9a3083fe46d. Reviewed the complete 10-file landed diff for tree 9f611f0228915b8057d89172571d7e8c7ea7b71e against pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4 and attributed the changes through merge base acbf3d6368a2fdcf5fa957475a6ca5bc575e375d. The head is one commit behind. Main’s intervening commit only changes review/findings plumbing, outside the guard and tests. No finding depends on code that main has since changed. Pinned main runs the same reclaim paths and has no growth sample writer or growth finding. The dropped-sample and false-warning scenarios arise from the PR’s new feature and miss its claimed behavior.. No triage reason was given.'
+  created_at: 2026-12-06T19:58:40.735990579Z
+  modified_at: 2026-12-06T19:58:40.735990579Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c1f-32ff-7e02-9e58-3b4da5a8deb8
   author: joe
@@ -203,6 +210,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24cef-e85f-7273-a100-ca0d3746508f
+  author: joe
+  timestamp: 2026-12-06T19:58:40.735969747Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
@@ -212,22 +228,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for PR #5278, original head 45889e66b30c895fa663f968e5f6d9a3083fe46d. Reviewed the complete 10-file landed diff for tree 9f611f0228915b8057d89172571d7e8c7ea7b71e against pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4 and attributed the changes through merge base acbf3d6368a2fdcf5fa957475a6ca5bc575e375d. The head is one commit behind. Main’s intervening commit only changes review/findings plumbing, outside the guard and tests. No finding depends on code that main has since changed. Pinned main runs the same reclaim paths and has no growth sample writer or growth finding. The dropped-sample and false-warning scenarios arise from the PR’s new feature and miss its claimed behavior.
-
-    Acceptance worksheet, TASK-4310 (origin TASK-b6b1278890774ef993d2ebc327862470-2123, completing). The PR body’s Refs STORY-2711 is parent context.
-    - TASK-b6b1278890774ef993d2ebc327862470-2123.ac55d681 — unverified
-    - TASK-b6b1278890774ef993d2ebc327862470-2123.ac9761cc — unverified
-
-    AC1 partial evidence: cargo test -p aida-cli-lib disk_growth_history_appends_and_trims covers append and seven-day pruning, and cargo test -p aida-cli-lib disk_growth_guard_warns_above_floor_and_honors_threshold covers a scheduled append using the post-reclaim free reading and combined reclaim estimates. Source inspection confirms human status formatting and the TOON fixture asserts the insufficient-history output. Contention can drop a successful run’s sample, and reclaim estimates can diverge from bytes actually freed.
-    AC2 partial evidence: cargo test -p aida-cli-lib disk_growth_guard_warns_above_floor_and_honors_threshold covers above-floor emission, a threshold higher than the computed rate, zero disable, and growth-only failure routing. cargo test -p aida-cli-lib disk_growth_rate_accounts_for_reclaim_and_ignores_other_hosts covers steady free space, free-space loss, reclaim adjustment, insufficient history and other-host exclusion. Cross-filesystem and logical-byte reclaim accounting can emit false warnings.
-    Both rows came prelisted as untraced by aida criteria. The diff adds behavioral fixtures for both, but the fixtures do not add criterion-qualified trace markers.
-
-    Existing exact-head FAST CI passed (fast gates, fast compile, aggregate Build and merge-hold gate). The full test shards were skipped. The implementer’s recorded prepublication self-review reports the three growth tests passed and a serial targeted run of 56 tests passed. Review used source and existing evidence. No local tests ran. Three acceptance blockers require changes. Deferred findings cover existing TASK-4331 for topology changes, malformed-history recovery, test traceability and human rendering, operator documentation, and combined advisor routing.
-  recovery_hint: address the review findings, move TASK-4310 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T19:35:20.563774252Z
