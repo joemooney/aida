@@ -622,3 +622,38 @@ fn bug_2710_ample_budget_matches_unbounded_reap_decisions() {
         assert_eq!(std::fs::read_to_string(notes).unwrap(), "unsaved");
     }
 }
+
+// trace:BUG-2667 | ai:codex
+#[test]
+fn session_reap_defers_slow_terminal_evidence() {
+    use std::time::{Duration, Instant};
+    let (_tmp, root, tree, lease) = finished_review(2667);
+    let id = Some(lease.id.as_str());
+    let skipped = super::reap_quiet(&root, id, || true);
+    assert!(skipped.reaped == 0 && skipped.sub_phases.is_empty());
+    assert_eq!(skipped.next_session.as_deref(), id);
+    let deadline = Instant::now() + Duration::from_secs(4);
+    let called = std::cell::Cell::new(false);
+    let slow = |_| {
+        called.set(true);
+        let mut cmd = std::process::Command::new("/bin/sleep");
+        cmd.arg("30");
+        assert!(matches!(
+            crate::forge_lookup::forge_lookup_output(cmd),
+            Ok(None)
+        ));
+        None
+    };
+    let expired = || Instant::now() >= deadline;
+    let deferred = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
+        super::reap_quiet_with(&root, None, expired, slow)
+    });
+    assert!(called.get() && Instant::now() < deadline + Duration::from_secs(3));
+    assert_eq!(deferred.next_session.as_deref(), id);
+    assert_eq!(deferred.reaped, 0);
+    assert!(tree.exists() && lease_path(&root, &lease.id).exists());
+    let resumed = super::reap_quiet_with(&root, id, || false, |_| Some(true));
+    let names: Vec<_> = resumed.sub_phases.iter().map(|(name, _)| *name).collect();
+    assert_eq!(names, ["gc", "list", "classify", "teardown", "orphan-pins"]);
+    assert_eq!((resumed.reaped, resumed.next_session), (1, None));
+}

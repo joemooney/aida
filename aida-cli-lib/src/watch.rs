@@ -321,6 +321,7 @@ fn run_tag(run_uuid: &str) -> String {
 // trace:TASK-990 | ai:claude
 fn describe(ek: &EventKind) -> (&'static str, String) {
     match ek {
+        EventKind::StoreGcSkippedLowMemory => ("store-gc-skipped-low-memory", "low memory".into()),
         EventKind::RelayParentGrantRenewal { receipt } => (
             "relay-parent-grant-renewal",
             format!("relay parent renewal: {}", receipt["outcome"]),
@@ -692,6 +693,10 @@ fn describe(ek: &EventKind) -> (&'static str, String) {
             } else {
                 "plan recorded".to_string()
             },
+        ),
+        EventKind::CompletionWithheld { .. } => (
+            "completion-withheld",
+            "unchecked acceptance criteria".into(),
         ),
         EventKind::Unknown => (
             "unknown",

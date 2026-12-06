@@ -2181,6 +2181,10 @@ type ContributionFixture = (&'static str, fn(&mut AwaitingReport));
 
 fn contribution_fixtures() -> Vec<ContributionFixture> {
     vec![
+        // trace:TASK-HOME-2092 | ai:codex
+        ("completion_withheld", |r| {
+            r.completion_withheld.push("BUG-11".into());
+        }),
         // trace:TASK-3452 | ai:codex
         ("ci_relay_skipped", |r| {
             r.ci_relay_skipped.push(crate::ci_relay::SkippedAttempt {

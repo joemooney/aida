@@ -7390,11 +7390,19 @@ pub(crate) fn pr_state_batch(
     root: &Path,
     timeout: std::time::Duration,
 ) -> Result<Vec<serde_json::Value>> {
+    read_pr_batch(root, timeout, "")
+}
+
+pub(crate) fn read_pr_batch(
+    root: &Path,
+    timeout: std::time::Duration,
+    extra: &str,
+) -> Result<Vec<serde_json::Value>> {
     let (host, project) = pr_state_repository(root)?;
     let mut cmd = Command::new("gh");
     pr_state_pin(&mut cmd, root, &host);
     cmd.args(["pr", "list", "--repo", &format!("{host}/{project}"), "--state", "open", "--limit", "1000", "--json",
-        "number,url,title,state,headRefOid,headRefName,baseRefOid,baseRefName,mergeable,mergeStateStatus,isDraft,labels,statusCheckRollup"]);
+        &format!("number,url,title,state,headRefOid,headRefName,baseRefOid,baseRefName,mergeable,mergeStateStatus,isDraft,labels,statusCheckRollup{extra}")]);
     let out = crate::command_output_with_timeout(cmd, timeout)
         .context("PR state probe failed or timed out")?;
     anyhow::ensure!(
