@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-06T13:24:16.078526270Z
+modified_at: 2026-12-06T13:44:35.581831264Z
 req_type: Task
 tags:
 - floor
@@ -45,6 +45,30 @@ comments:
     - Masks apply for every vehicle (posture is what the lane should have); a native vehicle cannot mount them, which S2d must handle (sketch residual risk 1). Vehicle is kept in the signature for that wiring.
   created_at: 2026-12-06T13:24:16.078526270Z
   modified_at: 2026-12-06T13:24:16.078526270Z
+  session_id: 01a24b84bd89
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b99-6bfd-7370-833c-258c0f17f9aa
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2f9f1bc4100e (PR #5259), diff origin/main...HEAD = 2 files, +282.
+
+    **Acceptance evidence**
+    - AC1 [behavioral-test]: `credential_mode_parses_supported_values_and_defaults_to_ambient`, `credential_mode_unknown_values_are_typed_errors_not_ambient` (credential_posture.rs tests). Unknown, non-string or non-table values give a typed CredentialModeError, never ambient.
+    - AC2 [behavioral-test]: `posture_matrix_scopes_only_implementer_in_warn_or_host_only` covers all 6 roles x 3 vehicles x 3 modes (54 cells) and the env, mask and git_config contents.
+    - AC3 [diff inspection]: only launch/mod.rs registration (dead_code allowed) plus the new module. No wiring, no template change.
+    - AC4: +282 lines, under 300.
+    - Gates: targeted cargo test via lane job exit 0 (3 passed, recompiled at HEAD); cargo fmt --check exit 0; make check-ci-fast exit 0 (503 ok, 0 FAIL).
+
+    **Probe findings and fixes**
+    - P1/P4 fixed in 2f9f1bc: an env override of GIT_CONFIG_COUNT=1 would have replaced seat_clone::sandbox_git_config_env's forced core.hooksPath=/dev/null and core.fsmonitor slots once wired. Moved the credential.helper reset into a separate `git_config` field, and a test asserts no override key starts with GIT_CONFIG_.
+    - P2: a TOML inline comment after the value is covered by a test. Matching is exact and case-sensitive (whitespace and case variants are tested as errors).
+    - P3: an empty posture for 0 scoped cells and an identical posture for every scoped cell are both asserted.
+    - P5: this is a policy-only function. The fail-closed parse is tested. There is no grant path yet.
+
+    **Residual risks**: (1) Warn strips credentials, following the brief and acceptance, where the sketch made it sensor-only. (2) Native vehicles cannot apply masks, so S2d must surface that (sketch residual 1). (3) The credential env list is a denylist, so an unlisted source (a keyring socket, a token in a remote URL) is out of scope here, per sketch residual 2. (4) The deviation is the 4th struct field, git_config.
+  created_at: 2026-12-06T13:44:35.581831264Z
+  modified_at: 2026-12-06T13:44:35.581831264Z
   session_id: 01a24b84bd89
   harness_version: 2.1.337 (Claude Code)
 history:
