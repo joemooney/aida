@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444591Z
-modified_at: 2026-12-06T10:42:38.417749599Z
+modified_at: 2026-12-06T10:43:06.241964083Z
 req_type: Story
 tags:
 - review-adoption
@@ -19,6 +19,13 @@ comments:
   created_at: 2026-12-05T23:21:42.599071948Z
   modified_at: 2026-12-05T23:21:42.599071948Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24af4-15bc-7d60-9dc2-6d697beeb233
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-06 03:33 MST): APPROVED for a SKETCH-ONLY Fable lane (no code; ends in a punt with ADVISOR SIGNOFF NEEDED). Scope: (1) the aida-review crate boundary: map every review* and launch/review* module''s dependencies on aida-cli-lib and aida-core internals (codegraph plus rg, with file:line); the minimal trait seams (forge, store, ledger, gate facade); what must stay in aida-cli-lib; (2) a measured build-time estimate (cargo --timings, before and after the projection); (3) a slice plan, each ≤300 lines, that NEVER moves or edits a gate/ file and never stacks PRs; (4) a short section on the fast/slow machinery path-set as a project knob. Joe''s strategic ask; the extraction itself needs Joe''s sign-off after mine.'
+  created_at: 2026-12-06T10:43:06.241964083Z
+  modified_at: 2026-12-06T10:43:06.241964083Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
