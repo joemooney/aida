@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-06T14:54:46.015221565Z
+modified_at: 2026-12-06T15:22:42.105410464Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -151,6 +151,21 @@ comments:
   created_at: 2026-12-06T14:54:42.378000782Z
   modified_at: 2026-12-06T14:54:42.378000782Z
   session_id: 01a24bd66338
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24bf4-73b2-7050-a7f5-a3ad6da948b5
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 08:22 MST) on the rework-base redesign (BUG-2804 + BUG-2811): APPROVED.
+    - D1: record the launch commit plus append-only seen/ refs, and walk from the tip without crossing a merge into a proven base tip. This REPLACES the 12-04 suggestion of subtracting origin/<base>, because that subtraction is the F1 fail-open; the sketch shows it. Agreed.
+    - Host rework merges become --no-ff.
+    - Typed BaseLookup: only ConfirmedAbsent falls back; Transient gets 3 tries then refuses; Unusable refuses at once.
+    - Fetch into a private ref, never the shared tracking ref. Dry-run never touches the forge or origin.
+    - Keep/drop from #5039 as listed.
+    - Slices 1→4 serial, never stacked. Slice 1 (resolver plus refusal text) is independent and may lane now. Slices 3 and 4 decide what may publish: STRICT Claude review. Any slice that needs a gate/ edit splits out as a floor slice.
+    - No backfill, as stated. BUG-2811 owns slices 3-4 (its AC1/AC2); BUG-2804 completes on slice 3 (AC1/AC4) plus slice 1 (AC2/AC3). Each slice says Refs or Completes accordingly.
+  created_at: 2026-12-06T15:22:42.105410464Z
+  modified_at: 2026-12-06T15:22:42.105410464Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
