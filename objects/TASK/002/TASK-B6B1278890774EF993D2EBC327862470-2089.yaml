@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:04:33.798546705Z
-modified_at: 2026-12-05T05:58:37.897340438Z
+modified_at: 2026-12-06T18:41:38.020641173Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -74,6 +74,13 @@ comments:
   created_at: 2026-12-05T05:58:38.268512156Z
   modified_at: 2026-12-05T05:58:38.268512156Z
   session_id: 01a244c4bf66
+- id: 01a24ca9-5e73-7b40-bfe2-602d7093b1ec
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06, from product''s 11:18 triage): one CODEX round on #5147 from head 802ecc9ce02. Fix exactly the BLOCKING findings in the recorded verdict at that head, nothing else. Use the configured max_rounds everywhere the constant 3 is used. Test with a configured value other than 3. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T18:41:37.907381095Z
+  modified_at: 2026-12-06T18:41:37.907381095Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24461-5ee2-78f0-9563-4b6ce06729e9
   author: joe
