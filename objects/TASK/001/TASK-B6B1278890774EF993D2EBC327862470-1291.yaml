@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T04:09:03.418936684Z
-modified_at: 2026-12-05T09:01:38.357860051Z
+modified_at: 2026-12-06T14:35:53.035036445Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37000a50
@@ -170,6 +170,20 @@ comments:
   created_at: 2026-12-05T09:01:38.584221721Z
   modified_at: 2026-12-05T09:01:38.584221721Z
   session_id: 01a245688d91
+- id: 01a24bc9-a0a8-7123-b1ff-0f37106893a3
+  author: joe
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: a23409e7d2f984a75664ac63584e36a3292f2790, merge parent 73d10d701c3741fdeca4fdc530fe90317d7439b2, and the native working-tree resolution for PR #5155.
+
+    - AC1: `reports_holder_across_pid_namespaces` covers the visible ancestor row, the hidden writer with a colliding PID, and a stale same-boot sidecar after a sibling takes the lock. `armed_store_timeout_reports_foreign_record_without_reading_lock_metadata` exercises contended acquisition and timeout with a real flock, an armed deadline and fixture procfs. AIDA criteria links both tests.
+    - AC2: `falls_back_when_holder_cmdline_is_unreadable` covers comm, exe and PID-only diagnostics with and without a visible row, including a matching sidecar with a parsed operation. The visible-row fixture supplies rewritten first-field argument text and verifies only the comm label is emitted. AIDA criteria links the test.
+    - Adversarial pass: Checked device/inode and row revalidation, missing and replacement rows, PID reuse, operation binding, foreign PID collisions, boot mismatch, escaped comm, and symlink refusal. The merge preserves matching parsed operations. An armed timeout consumes only completed background observations. Existing cache-pressure and bounded-admission refusals still pass.
+    - Validation: Initial targeted launcher run passed all 13 store-lock tests. The final-source rerun and fast gate are scheduled through the launcher. Sidecar-only attribution remains advisory and may be unavailable if a probe stalls. Namespace tests use fixture procfs.
+  created_at: 2026-12-06T14:35:53.035036445Z
+  modified_at: 2026-12-06T14:35:53.035036445Z
+  session_id: 01a24bbde2e3
 history:
 - id: 01a20bc1-f5c0-7f00-89a2-78dae81d9158
   author: joe
