@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T11:25:45.800405347Z
+modified_at: 2026-12-06T11:34:10.491673284Z
 req_type: Bug
 tags:
 - lanes
@@ -866,6 +866,12 @@ comments:
   modified_at: 2026-12-06T11:25:45.800405347Z
   session_id: 01a24ae2440f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b22-053b-7f61-801f-299fee9282f8
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2761-s1a-owner-lock` at head `unavailable`.'
+  created_at: 2026-12-06T11:34:10.491669538Z
+  modified_at: 2026-12-06T11:34:10.491669538Z
+  session_id: 01a24ae2440f
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
