@@ -1,0 +1,31 @@
+id: 01a24c80-ca69-71a1-ac0e-d21dec8f7234
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-013
+title: 'BUG-2833 S3: split the auto-train handler into plan, run and publish'
+description: |-
+  Slice S3 of the signed-off BUG-2833 sketch "train worker yield redesign" (advisor signoff 2026-12-06 ~10:54, with amendments A1-A5). Read `aida show BUG-2833 --comments --full`: the sketch (sections 3 and 6) and the signoff after it.
+
+  ## Acceptance
+  1. The auto-train handler is split into `plan`, `run` and `publish` with NO behavior change; existing train tests pass unmodified.
+  2. Amendment A3: `plan` writes nothing shared (no push, PR, label, comment or journal entry) and builds in its own scratch checkout and refs.
+  3. The PR body states, with evidence, whether `verified::preflight` and `regen::regenerate` are safe to run without the admission claim. If they cannot run that way, STOP and report it on BUG-2833: S4 depends on the answer.
+
+  ## Tests
+  - A fake-forge run of `plan` records zero writes. An existing end-to-end train fixture passes through all three phases unchanged.
+
+  Cap: ≤300 changed lines; if over, split `publish` out first. Vendor: codex. Independent of S1 and S2; branch from main. Use "Refs BUG-2833 S3"; no parenthesized BUG-2833 trailer.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:57:18.569958816Z
+modified_at: 2026-12-06T17:57:18.569958816Z
+req_type: Task
+tags:
+- decomposed
+- train
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: acbf3d6368
