@@ -55,14 +55,6 @@
   for_role: implementer
   added_by_machine: imac
 - user_id: claude-product-12
-  requirement_id: 01a1ee23-569e-76f1-b521-debaa3ac009e
-  position: -2500
-  added_by: claude-product-12
-  note: BUG-2618 S2 (cached pr state/list protection display).
-  added_at: 2026-11-18T10:13:25.125651110Z
-  for_role: implementer
-  added_by_machine: imac
-- user_id: claude-product-12
   requirement_id: 01a1ee23-f69a-7d42-9818-5c0bba97be5d
   position: -2250
   added_by: claude-product-12
