@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T12:19:53.610845134Z
+modified_at: 2026-12-06T12:20:41.918730632Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -163,6 +163,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 for BUG-2846 at 43665f1f3b9618e50ce1623cf866e92f898e8162. Reviewed the full landing diff from protected main a4e4fed53b369e500f91b5478c09f72623b66423 to tree 2f532774afb881b572f5ca3f84b08c5207ac1848. The head is two commits behind main. The finding is in branch-head inference and does not depend on either intervening base commit.. No triage reason was given.'
   created_at: 2026-12-06T12:19:53.610843223Z
   modified_at: 2026-12-06T12:19:53.610843223Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b4c-9c29-7150-8690-7b8406b4e3f7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2846):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 43665f1f3b96
+    Recorded: 2026-12-06T11:43:02.941905163+00:00
+    Findings:
+    1. BUG-2846 AC1 requires “the read result distinguishes Unknown(timeout/IO) from a real published verdict.” At aida-cli-lib/src/gate/review_publication.rs:996–1013, branch_tip treats every completed unsuccessful rev-parse as a missing ref. Consider a checkout with two valid unsuperseded publications for different heads, a cached local RequestChanges, and no caller-supplied head. If Git exits 128 with a fatal read diagnostic for the code checkout's ref data, both probes can be discarded and current_head returns Ok(None). select_effective then returns an empty selection, so choose_current in gate/review_verdict.rs can return the cached RequestChanges. The expected result is Unknown with a retry reason and no cached verdict. Pinned main a4e4fed53b369e500f91b5478c09f72623b66423 also discarded these failures. This blocks because AC1 expressly covers I/O during review-verdict reads and this PR changes the branch probe path to distinguish failure from absence. Preserve completed Git read failures and extend the two-head fixture with a fatal exit alongside the clean miss and deadline cases.
+    2. The round-2 advisor ruling on BUG-2846 set a cap of 200 changed lines. The fix commit 43665f1f3b9618e50ce1623cf866e92f898e8162 contains 199 additions and 54 deletions against its parent 924c29c20a3, for 253 changed lines with the base sync excluded. Record the variance against the ruling.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T12:20:41.641147793Z
+  modified_at: 2026-12-06T12:20:41.641147793Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
