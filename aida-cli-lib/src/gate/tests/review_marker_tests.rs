@@ -1,4 +1,5 @@
 use super::*;
+use std::time::Duration;
 
 fn claim(pr: u64, head: &str, started_at: u64, ttl: u64) -> Marker {
     Marker {
@@ -744,7 +745,51 @@ fn bug_2822_snapshot_refuses_symlink_oversize_and_fifo() {
         read_snapshot(dir.path(), 8).is_err(),
         "oversize must refuse"
     );
+}
 
+/// Re-run one test of this binary in a child that the parent kills and reaps
+/// past `deadline`, so a blocking regression fails instead of hanging the run.
+// trace:BUG-2822 | ai:claude
+pub(crate) fn run_test_child_with_deadline(test: &str, env_key: &str, deadline: Duration) {
+    let mut child = std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+        .args(["--exact", test, "--test-threads=1"])
+        .env(env_key, "1")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let started = std::time::Instant::now();
+    while child.try_wait().unwrap().is_none() {
+        if started.elapsed() > deadline {
+            child.kill().ok();
+            child.wait().ok();
+            panic!("{test} did not finish within {deadline:?}: the marker read blocked");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let output = child.wait_with_output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("1 passed"),
+        "{stdout}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+// trace:BUG-2822 | ai:claude
+#[test]
+fn bug_2822_snapshot_refuses_fifo_within_deadline() {
+    const CHILD: &str = "AIDA_BUG_2822_SNAPSHOT_FIFO_CHILD";
+    if aida_core::exec_context::Environment::capture()
+        .get(CHILD)
+        .is_none()
+    {
+        let module = module_path!().split_once("::").unwrap().1;
+        let test = format!("{module}::bug_2822_snapshot_refuses_fifo_within_deadline");
+        return run_test_child_with_deadline(&test, CHILD, Duration::from_secs(30));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(markers_dir(dir.path())).unwrap();
     let fifo = std::ffi::CString::new(
         marker_path(dir.path(), 9)
             .into_os_string()
@@ -752,10 +797,5 @@ fn bug_2822_snapshot_refuses_symlink_oversize_and_fifo() {
     )
     .unwrap();
     assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
-    let started = std::time::Instant::now();
     assert!(read_snapshot(dir.path(), 9).is_err(), "FIFO must refuse");
-    assert!(
-        started.elapsed() < std::time::Duration::from_secs(5),
-        "FIFO must not block"
-    );
 }

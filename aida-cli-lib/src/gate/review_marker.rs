@@ -640,7 +640,7 @@ pub(crate) fn hold(root: &Path, m: Marker) -> std::io::Result<MarkerGuard> {
 
 #[cfg(test)]
 #[path = "tests/review_marker_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 // trace:TASK-2335 | ai:agy
 #[cfg(test)]

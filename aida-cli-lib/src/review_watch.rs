@@ -2211,6 +2211,15 @@ fn probe_unneeded(store: &Store, change: &forge::Change) -> Result<Option<String
     probe_unneeded_with_coverage(store, change, || dispatch_carried_approval(store, change))
 }
 
+// Test seam: runs once, right after admission's single marker read, so a test
+// can replace the marker between that read and any later (regressed) open.
+// trace:BUG-2822 | ai:claude
+#[cfg(test)]
+thread_local! {
+    static AFTER_MARKER_SNAPSHOT: std::cell::Cell<Option<fn(&Path, u64)>> =
+        const { std::cell::Cell::new(None) };
+}
+
 /// Watch admission requires evidence that a matching marker ended or belongs to the caller.
 // trace:TASK-HOME-2091 trace:BUG-2806 | ai:codex
 fn blocks_review_dispatch(root: &Path, pr: u64, head: &str) -> anyhow::Result<bool> {
@@ -2223,6 +2232,10 @@ fn blocks_review_dispatch(root: &Path, pr: u64, head: &str) -> anyhow::Result<bo
     let Some((body, m)) = read_snapshot(root, pr).context("cannot read review marker")? else {
         return Ok(false);
     };
+    #[cfg(test)]
+    if let Some(hook) = AFTER_MARKER_SNAPSHOT.take() {
+        hook(root, pr);
+    }
     let field = |name: &str| {
         let mut values = body.lines().filter_map(|line| {
             let (key, value) = line.split_once('=')?;
