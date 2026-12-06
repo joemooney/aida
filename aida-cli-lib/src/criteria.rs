@@ -213,6 +213,12 @@ fn criteria_report_from_parts(
     }
 }
 
+pub(crate) fn is_advisory_acceptance_item(text: &str) -> bool {
+    let body = explicit_label(text).map_or(text, |(_, body)| body);
+    EvidenceType::from_text(body) == EvidenceType::BehavioralTest
+        && is_post_deployment_criterion(body)
+}
+
 /// Shallow, advisory detection of outcome criteria whose evidence can only
 /// exist after the shipping change has been deployed. These are deliberately
 /// excluded from the untraced/blocking set; a human should confirm and split
@@ -257,17 +263,21 @@ pub(crate) fn parse_acceptance_criteria(spec: &str, description: &str) -> Vec<Cr
     // trace:BUG-1219 | ai:codex
     // Parse both supported section forms. A malformed/migrating spec that has
     // both must not silently lose the inline criteria to heading precedence.
+    acceptance_items(description)
+        .map(|(text, _)| criterion_from_text(spec, &text))
+        .collect()
+}
+
+pub(crate) fn acceptance_items(description: &str) -> impl Iterator<Item = (String, bool)> {
     [
         headed_acceptance_criteria(description),
         inline_acceptance_criteria(description),
     ]
     .into_iter()
     .flatten()
-    .map(|text| criterion_from_text(spec, &text))
-    .collect()
 }
 
-fn headed_acceptance_criteria(description: &str) -> Vec<String> {
+fn headed_acceptance_criteria(description: &str) -> Vec<(String, bool)> {
     acceptance_criteria_after(description, |line| {
         line.trim().strip_prefix('#').is_some_and(|title| {
             let title = title.trim_start_matches('#').trim();
@@ -279,12 +289,16 @@ fn headed_acceptance_criteria(description: &str) -> Vec<String> {
     })
 }
 
-fn inline_acceptance_criteria(description: &str) -> Vec<String> {
+fn inline_acceptance_criteria(description: &str) -> Vec<(String, bool)> {
     acceptance_criteria_after(description, is_inline_acceptance_marker)
 }
 
 // trace:TASK-HOME-2094 | ai:codex
-fn acceptance_criteria_after(description: &str, is_marker: impl Fn(&str) -> bool) -> Vec<String> {
+// trace:TASK-HOME-2092 | ai:codex
+fn acceptance_criteria_after(
+    description: &str,
+    is_marker: impl Fn(&str) -> bool,
+) -> Vec<(String, bool)> {
     let mut lines = lines_outside_code(description, None);
     let Some((end, marker)) = lines.find(|(_, line)| is_marker(line)) else {
         return Vec::new();
@@ -366,8 +380,10 @@ fn is_inline_acceptance_marker(line: &str) -> bool {
         || marker.eq_ignore_ascii_case("Acceptance criteria:")
 }
 
-fn collect_bulleted_criteria<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> Vec<String> {
-    let mut criteria: Vec<String> = Vec::new();
+fn collect_bulleted_criteria<'a>(
+    lines: impl Iterator<Item = (usize, &'a str)>,
+) -> Vec<(String, bool)> {
+    let mut criteria: Vec<(String, bool)> = Vec::new();
     let mut saw_blank = false;
     for (_, line) in lines {
         let trimmed = line.trim();
@@ -379,7 +395,7 @@ fn collect_bulleted_criteria<'a>(lines: impl Iterator<Item = (usize, &'a str)>) 
             continue;
         }
         if let Some(text) = bullet_text(trimmed) {
-            criteria.push(text.to_string());
+            criteria.push((text.to_string(), trimmed.starts_with("- [ ] ")));
             saw_blank = false;
             continue;
         }
@@ -387,7 +403,7 @@ fn collect_bulleted_criteria<'a>(lines: impl Iterator<Item = (usize, &'a str)>) 
             break;
         }
         if line.chars().next().is_some_and(char::is_whitespace) {
-            if let Some(current) = criteria.last_mut() {
+            if let Some((current, _)) = criteria.last_mut() {
                 current.push(' ');
                 current.push_str(trimmed);
             }
