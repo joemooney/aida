@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T20:24:14.601400508Z
+modified_at: 2026-12-06T21:16:54.541145412Z
 req_type: Bug
 tags:
 - allocation
@@ -538,6 +538,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-06T20:04:10.315815058Z
   modified_at: 2026-12-06T20:04:10.315815058Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d37-86a0-7883-aa8b-78677380ca96
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:13 MST): one CODEX round on #5279 from head 78fd4f48ef7. The signed design stands: the mirror stays in the store worktree. Fix the three major defects by narrowing where the guarantee lives. (1) Launch setup uses only the store already verified and granted for that checkout (the one contained_store_write_paths_for returns). It never resolves a store from working-tree config, and it refuses on a mismatch. (2) Keeping the mirror out of Git is enforced where the store stages and commits: that path is always excluded there, whatever the ignore rules say, and a tracked mirror refuses. The ignore rule becomes a convenience and is written by the existing lock-rule writer under the store lock, not by a second read-modify-rename. (3) Any remaining Git probe scrubs GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE and checks both HEAD and the index. Add the two missing tests named in the verdict (the prepared allocation handoff, and a compatibility launch from a binding that predates this PR). The two p2 findings stay out. Cap 200 changed lines. If codex refuses the containment part, stop and report it so it can move to Claude. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:16:54.304605920Z
+  modified_at: 2026-12-06T21:16:54.304605920Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
