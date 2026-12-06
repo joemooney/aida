@@ -1,0 +1,19 @@
+{
+  "id": "ede30f00-383c-4be7-9623-a10fa69531ee",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796562347333,
+  "body": "Opened PR #5255 (https://github.com/joemooney/aida/pull/5255) on independent branch `story-home-910-work-item-provider` (head a42b43b487e) for STORY-HOME-910 (`STORY-b6b1278890774ef993d2ebc327862470-910`, tagged `review-adoption`).\n\nZero file/spec overlap with PR #5250 (`BUG-2856`, currently OPEN & CI-green).\n\nLocal verification passed before push:\n- `cargo test -p aida-cli-lib --lib`: 20/20 passed (`review_work_items`, `review_hub`, `review_ui`, `story_2326_launch_ratchet_tests`, `unmigrated_display_id_print_sites_only_go_down`, `help_surface_matches_golden_snapshot`)\n- `node --check` on `review_workbench.html`: passed\n- `cargo fmt --all -- --check`, `check-portability.sh`, `check-store-writers.py` (4010/4010), `check-ratchets.py --only-set` (362/362), `external-prose-classifiers.py --check`, and 11 Python ratchet tests: all passed.\n",
+  "subject": "PR #5255 (STORY-HOME-910) opened — pluggable WorkItemProvider + Workbench Work Items view",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
