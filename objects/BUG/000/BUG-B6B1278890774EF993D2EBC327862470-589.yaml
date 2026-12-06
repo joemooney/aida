@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-06T02:08:01.058596025Z
+modified_at: 2026-12-06T02:28:10.355369222Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:cf9c6a1f
@@ -156,6 +156,12 @@ comments:
   content: Implementer validation update for reviewed HEAD 38a3e639fe183cefed7164d4255d2591b8477863 and the identical pending patch. AC1 and AC2 Rust evidence passed. The lane retry j20261206T013927416-2-0 executed queue_work_wires_isolation_to_headless_launches (work.rs:11070) and group_kill_leaves_sibling_running (work.rs:11103), with 2 passed and 0 failed. The native publication declaration is recorded.
   created_at: 2026-12-06T02:08:01.058596025Z
   modified_at: 2026-12-06T02:08:01.058596025Z
+  session_id: 01a248f0720d
+- id: 01a2492e-23f3-7c42-898a-79ac1394b49c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2832-s1` at head `9433c1b0dc51ae21b9643866f01805fe4580fe50`.'
+  created_at: 2026-12-06T02:28:10.355363568Z
+  modified_at: 2026-12-06T02:28:10.355363568Z
   session_id: 01a248f0720d
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
