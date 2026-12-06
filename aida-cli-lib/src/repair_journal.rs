@@ -1593,7 +1593,7 @@ mod tests {
         let foreign = tempfile::tempdir().unwrap();
         git(foreign.path(), &["init", "-qb", "main"]);
         // GIT_DIR names a foreign repo only in a child, so no parallel test sees it.
-        let child = std::process::Command::new(std::env::current_exe().unwrap())
+        let child = std::process::Command::new(crate::test_exec::current_test_runner())
             .args([
                 "--exact",
                 "repair_journal::tests::task_3895_knob_read_child",
