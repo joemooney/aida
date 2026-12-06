@@ -206,6 +206,27 @@ mod tests {
         assert!(started.elapsed() < Duration::from_secs(15));
     }
 
+    /// The pinned store fetch a publication retry runs before taking the
+    /// lock is bounded with no lock held.
+    // trace:BUG-2824 | ai:claude
+    #[test]
+    fn bug_2824_unlocked_pull_rebase_fetch_from_a_hung_remote_times_out() {
+        let dir = tempfile::tempdir().unwrap();
+        let (hub, repo) = (dir.path().join("hub"), dir.path().join("repo"));
+        git(dir.path(), &["init", "-q", "--bare", "hub"]);
+        git(dir.path(), &["init", "-q", "repo"]);
+        git(&repo, &["remote", "add", "origin", hub.to_str().unwrap()]);
+        let stall = ["config", "remote.origin.uploadpack", "sleep 30; false"];
+        git(&repo, &stall);
+        let started = Instant::now();
+        TEST_DEADLINE.with(|d| d.set(Some(Duration::from_secs(1))));
+        let r = super::super::fetch_store_tip(&repo, "origin", "main");
+        TEST_DEADLINE.with(|d| d.set(None));
+        let err = r.expect_err("a hung fetch must time out");
+        assert!(format!("{err:#}").contains("timed out"), "{err:#}");
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+
     /// One budget covers output collection: a helper that keeps a pipe open
     /// after the direct child exits cannot hold the caller past the deadline.
     // trace:BUG-2824 | ai:claude

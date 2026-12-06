@@ -332,8 +332,9 @@ fn publisher(root: &Path) -> Result<Option<Publisher>> {
 }
 
 /// Preserve concurrent publications. A rejected exact push of immutable
-/// evidence rebases it on the winner, inside the store writer lock (the
-/// lock is reentrant, and the pull takes the sync lock beneath it), so no
+/// evidence fetches the winner outside the store writer lock, then rebases
+/// onto that pinned tip inside it (the lock is reentrant, and the rebase
+/// takes the sync lock beneath it), so no network call holds the lock and no
 /// other local store writer interleaves between the rebase and the check.
 /// No snapshot rollback/reset is ever performed.
 fn persist(store: &Path, files: &[(String, Vec<u8>)], immutable: bool) -> Result<()> {
@@ -405,9 +406,14 @@ fn persist_checked(
         );
         // Distinct immutable paths rebase cleanly. Never structurally auto-merge
         // a conflicting pending operator roster edit: that could undo revocation.
+        // The fetch is the network half: it runs with a deadline BEFORE the
+        // writer lock, so a stalled hub never excludes other store writers.
+        // Under the lock the pinned tip is applied and the result re-validated.
+        // trace:BUG-2824 | ai:claude
+        let fetched = git_ops::fetch_store_tip(store, "origin", &branch)?;
         tip = with_store_write_lock(store, || -> Result<String> {
             git_ops::ensure_store_write_safe(store)?;
-            git_ops::pull_rebase(store, "origin", &branch)?;
+            git_ops::rebase_onto_fetched(store, &fetched)?;
             let tip = head(store)?;
             for (rel, bytes) in files {
                 ensure!(
@@ -1821,5 +1827,76 @@ mod story_2696_tests {
         assert!(serde_json::from_value::<Receipt>(value).is_err());
         receipt.version = 3;
         assert!(verify(&receipt, &signed, &roster).is_err());
+    }
+}
+
+/// Gate-level stand-in for the launcher regression: a post-verdict publication
+/// whose retry fetch stalls on the hub. The fixture stalls with `sh`.
+// trace:BUG-2824 | ai:claude
+#[cfg(all(test, unix))]
+mod bug_2824_tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn bug_2824_stalled_publication_retry_leaves_the_store_write_lock_free() {
+        if !tests::available() {
+            return;
+        }
+        let f = tests::Fixture::new_with_forge(false);
+        let (a, b) = (f.a.join(".aida-store"), f.b.join(".aida-store"));
+        let home = f.temp.path().join("home-2824");
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("AIDA_HOME", Some(home.to_str().unwrap())),
+            ("AIDA_CONTAINED", None),
+            ("AIDA_SESSION_ID", None),
+        ]);
+        // A publishes first, so B's first push loses the race and B retries.
+        persist(&a, &[("note-a.txt".to_string(), b"a".to_vec())], true).unwrap();
+        // B's hub then stalls every fetch until the test releases it.
+        let (started, release) = (f.temp.path().join("started"), f.temp.path().join("release"));
+        let stall = format!(
+            "touch '{}'; while [ ! -e '{}' ]; do sleep 0.1; done; false",
+            started.display(),
+            release.display()
+        );
+        git(&b, &["config", "remote.origin.uploadpack", &stall]).unwrap();
+        let store = b.clone();
+        let publication = std::thread::spawn(move || {
+            persist(&store, &[("note-b.txt".to_string(), b"b".to_vec())], true)
+        });
+        // Watchdog: every wait below is bounded, so a hang fails the test.
+        let wait = |what: &str, done: &dyn Fn() -> bool| {
+            let end = Instant::now() + Duration::from_secs(45);
+            while !done() {
+                assert!(Instant::now() < end, "watchdog: {what}");
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        };
+        wait("the retry fetch never reached the hub", &|| {
+            started.exists()
+        });
+        // An independent writer acquires the lock while the fetch is stalled.
+        let (tx, rx) = std::sync::mpsc::channel();
+        let contender = b.clone();
+        std::thread::spawn(move || {
+            let got = aida_core::db::with_store_write_lock(&contender, || Ok(()));
+            let _ = tx.send(got.is_ok());
+        });
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(10)),
+            Ok(true),
+            "the stalled publication fetch held the store write lock"
+        );
+        assert!(!publication.is_finished(), "the fetch was not stalled");
+        std::fs::write(&release, b"").unwrap();
+        wait("the publication never returned", &|| {
+            publication.is_finished()
+        });
+        let error = publication.join().unwrap().unwrap_err();
+        assert!(
+            format!("{error:#}").contains("store fetch failed"),
+            "{error:#}"
+        );
     }
 }

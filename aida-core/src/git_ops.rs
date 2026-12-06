@@ -2100,6 +2100,17 @@ pub fn reject_option_like(what: &str, value: &str) -> Result<()> {
 /// Keep configured tracking-ref updates, but never read or write FETCH_HEAD.
 // trace:TASK-1604 | ai:codex
 fn fetch_rebase_target(repo: &Path, remote: &str, branch: &str) -> Result<String> {
+    fetch_rebase_target_within(repo, remote, branch, None)
+}
+
+/// [`fetch_rebase_target`]; `limit` bounds the fetch even with no lock held.
+// trace:BUG-2824 | ai:claude
+fn fetch_rebase_target_within(
+    repo: &Path,
+    remote: &str,
+    branch: &str,
+    limit: Option<std::time::Duration>,
+) -> Result<String> {
     // trace:STORY-B6B1278890774EF993D2EBC327862470-097 | ai:claude
     let remote = &store_pull_remote(repo, remote, branch);
     reject_option_like("remote", remote)?;
@@ -2110,17 +2121,20 @@ fn fetch_rebase_target(repo: &Path, remote: &str, branch: &str) -> Result<String
     let target = format!("refs/aida/store-pull/{}", uuid::Uuid::new_v4());
     let refspec = format!("{source}:{target}");
     let result = (|| {
-        let fetched = remote_git(
-            repo,
+        let args = [
+            "fetch",
+            "--no-write-fetch-head",
+            "--no-tags",
             remote,
-            &[
-                "fetch",
-                "--no-write-fetch-head",
-                "--no-tags",
-                remote,
-                &refspec,
-            ],
-        )?;
+            &refspec,
+        ];
+        let fetched = match limit {
+            Some(limit) => {
+                let cmd = host_remote_git_command(repo, remote);
+                run_git_result_with_deadline(cmd, &args, &[], limit)?
+            }
+            None => remote_git(repo, remote, &args)?,
+        };
         anyhow::ensure!(fetched.success, "store fetch failed: {}", fetched.stderr);
         let commit = git(
             repo,
@@ -2177,6 +2191,21 @@ pub use remote_credentials::{
 pub fn pull_rebase(repo: &Path, remote: &str, branch: &str) -> Result<()> {
     // trace:TASK-1604 | ai:codex
     let target = fetch_rebase_target(repo, remote, branch)?;
+    rebase_onto_fetched(repo, &target)
+}
+
+/// The network half of [`pull_rebase`], for a caller that must not hold the
+/// store write lock across it: fetch `branch` with a deadline and return the
+/// pinned tip for [`rebase_onto_fetched`] to apply under the lock.
+// trace:BUG-2824 | ai:claude
+pub fn fetch_store_tip(repo: &Path, remote: &str, branch: &str) -> Result<String> {
+    fetch_rebase_target_within(repo, remote, branch, Some(locked_remote::deadline()))
+}
+
+/// The local half of [`pull_rebase`]: rebase onto an already-fetched commit
+/// behind the same admission and evidence checks. It makes no network call.
+// trace:BUG-2824 | ai:claude
+pub fn rebase_onto_fetched(repo: &Path, target: &str) -> Result<()> {
     // trace:BUG-2162 | ai:claude
     evidence::with_sync_lock(repo, || {
         // trace:BUG-2501 | ai:codex — public pulls do not adopt pending work or recovery.
@@ -2187,9 +2216,9 @@ pub fn pull_rebase(repo: &Path, remote: &str, branch: &str) -> Result<()> {
         if has_tracked_changes_checked(repo)? {
             return Err(DirtyStoreRefusal("store pull refused: uncommitted changes; commit or stash the store before retrying".into()).into());
         }
-        let gate = evidence::preflight(repo, &target)?;
+        let gate = evidence::preflight(repo, target)?;
         // trace:BUG-2501 | ai:codex
-        if let StorePullOutcome::AutoMerged { notes } = rebase_auto_merge_onto(repo, &target)? {
+        if let StorePullOutcome::AutoMerged { notes } = rebase_auto_merge_onto(repo, target)? {
             for note in notes {
                 eprintln!("{note}");
             }
