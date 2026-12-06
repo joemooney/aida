@@ -1,0 +1,31 @@
+id: 01a24c80-857b-70e2-b9c2-93fa7d798fb6
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-012
+title: 'BUG-2833 S2: per-object locks for abandoned-train retirement and ci:full requests'
+description: |-
+  Slice S2 of the signed-off BUG-2833 sketch "train worker yield redesign" (advisor signoff 2026-12-06 ~10:54, with amendments A1-A5). Read `aida show BUG-2833 --comments --full`: the sketch (section 3 item 6; rows 15, 18, 19) and the signoff after it.
+
+  ## Acceptance
+  1. Retiring an abandoned train takes a per-object lock (`retire-<train>`), re-observes the train under it, then writes. Two passes retiring the same train produce one retirement, and the loser accepts "already closed".
+  2. Requesting or reapplying the `ci:full` label takes a per-object lock (`ci-full-<pr>`), re-reads the PR head under it, then writes. A stale read never rewrites the label.
+  3. Manual trains use the same locks with a bounded wait. No code path waits for admission while holding one of these locks.
+
+  ## Tests
+  - Both sides retire one train: one mutation. A head that moves between the read and the lock causes no label write. A held lock makes a manual train stop waiting at its bound.
+
+  Cap: ≤300 changed lines. Vendor: codex. Independent of S1 and S3; branch from main. Use "Refs BUG-2833 S2"; no parenthesized BUG-2833 trailer.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:57:00.923365441Z
+modified_at: 2026-12-06T17:57:00.923365441Z
+req_type: Task
+tags:
+- decomposed
+- train
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: acbf3d6368
