@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T22:06:47.592569869Z
+modified_at: 2026-12-06T22:19:43.442372378Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -164,6 +164,26 @@ comments:
   content: 'Round 4 keeps three review findings deferred per the advisor ruling: store-sized scans in delete_one_uncommitted, schema repair under the store writer lock on single-spec deletion, and source-stamp invalidation lost under SQLite writer contention.'
   created_at: 2026-12-06T22:06:47.592569869Z
   modified_at: 2026-12-06T22:06:47.592569869Z
+  session_id: 01a24d5e131d
+  harness_version: codex-cli 0.167.0
+- id: 01a24d71-0c34-7561-8387-27342031d7c8
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 896f813af82d431f6724a5e30c53f76d857a43e3 (origin/main merge), plus the pending native-seat diff against HEAD and the merge-base PR diff. Pending patch SHA-256: c341da935cb628ace36c5a3f2f66f66ff4d4fc3adce004737df506cb29b99f08. The patch touches two files, changes 149 lines, and has no untracked additions.
+
+    AC1: [evidence: behavioral-test] Covered slice. aida-core/src/db/cache.rs:2367 checks the captured generation before any projection changes. aida-core/src/db/cached_git_backend.rs:1183 reloads after a conflict and invalidates after three attempts. The barrier in aida-core/src/db/cached_git_backend.rs:3050 proves the new row survives on unborn and committed stores with healthy and missing-author_id schemas. It also retains the one-row/zero-row write observations under the store lock. The test-only control on the 59ebbf6dcde cache sources exited 101 with “lost row in (auto_commit, schema drift) cases: [(false, false), (false, true)]”. The final cache run exited 0 with 205 passed and one previously ignored.
+
+    AC2: [evidence: behavioral-test] Inspected the existing PR slice. aida-core/src/db/store_lock.rs:115 reports the elapsed hold after outermost release. Its test at line 642 passed in the cache run.
+
+    AC3: [evidence: behavioral-test] Existing PR coverage at aida-cli-lib/src/tests/bug_2565_store_pull_coalesce_tests.rs:877 checks both the 30-second override cap and fallback after a one-second budget. The coalescer and its documentation agree on the default and cap. This test was outside the current round's selected test set.
+
+    Adversarial probes covered consistency between generation reads and writes, legacy metadata without a generation, both source-HEAD forms, zero committed rows versus an existing store, and a projection change while another connection was paused. Rollback preserves prior rows and the generation on write failure. The existing PR adds timing diagnostics through the registered ambient keys and leaves launch authority with the existing gates. The three advisor-deferred findings are recorded separately. Publication stays Refs-only and independent review follows publication.
+
+    Validation passed: targeted aida-core tests (205 passed, one ignored), aida-ci-guards (53 passed), the selected aida-cli-lib gate and registry tests (75 passed), cargo fmt --all -- --check, git diff --check, and make check-ci-fast (48 passed). A second CLI run against the final tree was started to confirm the earlier CLI result.
+  created_at: 2026-12-06T22:19:43.442372378Z
+  modified_at: 2026-12-06T22:19:43.442372378Z
   session_id: 01a24d5e131d
   harness_version: codex-cli 0.167.0
 history:
