@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
 
   aida-cli-lib/src/pr_train_check.rs:553 and aida-cli-lib/src/pr_train_regen.rs:255 — the newly reachable E2 fallback runs `ls-tree`, `cat-file`, and scratch-index Git commands through `host_git`'s direct `Command::output()`, outside the scoped `--check --timeout` runner. A slow ledger blob/index read can stall past the report deadline. If the fallback later returns a timeout-related error, `stack_eligible` labels it a completed ejection (`Evidence::Read`). Use the scoped runner for these Git calls and report a car interrupted during stacking as `not-checked`; cover expiry inside a ledger fallback.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-06T19:46:42.859125966Z
+modified_at: 2026-12-06T21:14:14.754737022Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -461,6 +461,13 @@ comments:
   modified_at: 2026-12-06T19:12:46.682473258Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d35-505a-7ca0-826b-1ea110da9f18
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T21:14:29.338888036Z
+  modified_at: 2026-12-06T21:14:29.338888036Z
+  session_id: 01a24d31a3e0
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
@@ -731,6 +738,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d35-505a-7ca0-826b-1e932bba42b0
+  author: aida-orchestrator
+  timestamp: 2026-12-06T21:14:29.338880487Z
+  session_id: 01a24d31a3e0
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 6c7dd7ef2f3073f5f378b661c9daf566c019eb44
@@ -740,3 +756,24 @@ filed_at:
   aida_build_sha: 855db7bd928
   vendor: claude
   session: 01a22aa3cc10
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    TASK-3724 (origin ID TASK-b6b1278890774ef993d2ebc327862470-1761), completing, round 5 — FAIL. Reviewed all eight files in the merge-base diff at 4386e6e7b4dabf966d1b3cd9f214cf5d598aa3d8. The generated worksheet has no formal Acceptance or Verify section. The rows below use the requirement description and recorded advisor briefs. The verified rows rely on source inspection and the indicated regression evidence.
+
+    - Run E2 ledger blob, tree and scratch-index Git under the scoped check deadline — verified by ledger_car_tree → host_git → deadline_output, the bounded carry-over Git adapters, and the stalled cat-file regression in task3653_stacked_plan_accepts_disjoint_store_writer_rows.
+    - Report interrupted E2 as not-checked, never as a completed ejection, across fallback callers — unverified. The configured-ledger branch preserves typed errors from rev-parse, merge-base, diff-tree, configured diff, patch-id and cat-file, with a false-clock regression. The unreadable-config floor probe still discards its typed timeout (finding 1).
+    - Keep the completed prefix and mark every remaining candidate affected by an independent E2 timeout not-checked — unverified. The configured-ledger three-car regression checks this, but an independently timed-out unreadable-config probe leaves the timeout latch unset (finding 1).
+    - Preserve successful scoped E2 reads and ordinary conflict decisions — verified by the successful disjoint-row check, its comparison with build_with, and the existing ordinary conflict fixture.
+    - Preserve TASK-4223 policy diagnostics and never advance the tip with the floor probe — verified by the policy-dependent Unknown assertions in the unreadable-config fixture and the separate ordinary-conflict fixture. Finding 1 concerns the timed-out probe.
+    - Declare the new gate dependency and preserve the configured Git diff regression — verified by the TimedOut entry in FACADE_EXTERNAL_LEAVES, the exact-head FAST gates pass, and the argv wrapper scanning for the diff token after Git's -c option.
+    - Keep GitTimedOut out of the reusable carry-over ledger — verified by a_content_change_drops_the_approval_and_the_ledger_says_why, which asserts no append, event or stored answer for the timeout and demonstrates the deterministic refusal can be written and reused with the same fixture refs. The test-only fix survives both base merges.
+
+    Finding 1 — aida-cli-lib/src/pr_train_check.rs:699–729 (TASK-3724). The claimed behavior is “report a car interrupted during stacking as `not-checked`,” including an E2 timeout reported independently of the clock check. Use the disjoint store-writers fixture with a completed first car, an ordinary stacking conflict on the second, unreadable human-gate config, and a later candidate. Stall the floor-policy E2 cat-file command and hold the follow-up expired predicate false, as in the existing independent-timeout fixture. add_ledger_car returns Err(Some(TimedOut)), but is_ok() at line 706 drops that error. The guard only examines the strict-car result, so the interrupted second car falls through to Evidence::Read with “would be ejected,” and the next car is evaluated against the old tip. Preserve the probe timeout through the match and mark the interrupted car and suffix NotChecked while retaining the completed prefix. Add a regression for the unreadable-config timeout path. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 also reduces the probe to a boolean. This blocks on the PR’s claimed E2 timeout behavior at its changed tuple match, with no net-safety regression claimed against main. Previous head d34ce3362fd73c814aace3dd69f4450ea722ccc9: no. Its stack helper takes Option<&TrainEntry> and has no unreadable-policy E2 probe. The two later main commits leave the relevant code unchanged.
+
+    The PR is two commits behind pinned origin/main ccd40f136b6e8f74f034f6866ad857a96a625d19. The merge base is a0e19da1119b545a74317d8ebb11f0c220daa6c4. Neither later base commit changes the relevant stacking or carry-over files. Exact-head FAST gates passed and FAST compile was pending at review time. The implementer recorded passing targeted tests for the earlier conflict-resolution tree. No local tests were run in this review. The initial claim write was refused by the read-only filesystem.
+  recovery_hint: address the review findings, move TASK-3724 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T21:14:14.754737022Z
