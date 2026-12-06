@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:33:35.230282686Z
-modified_at: 2026-12-06T12:24:20.668455556Z
+modified_at: 2026-12-06T12:47:06.576454591Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -135,6 +135,23 @@ comments:
   created_at: 2026-12-06T12:16:15.194771382Z
   modified_at: 2026-12-06T12:16:15.194771382Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b64-cb50-7482-83e9-24c3cc8c22bf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0f706856cc (round 2; origin/main...HEAD 3 files, round diff +185/-78 in 2 files).
+
+    Acceptance evidence [behavioral-test], lane job rc=0, 6 passed 0 failed: four task_4195_bwrap_* fixtures, the unchanged exact-tip bug_2473 fixture, clone_reap_verdicts. cargo fmt --check rc=0. make check-ci-fast rc=0 (48 gates).
+
+    Findings: 2,3,4,5,6,7 fixed with a test each; 8 deferred per ruling. Finding 1 disputed with evidence: destroy's probe_counting_origin falls back to the clone's observed branch and refreshes refs/remotes/origin/<branch>, and a single reap_quiet_with_report on a fresh fixture removes the seat (new test). Finding 6 is resolved by writing no ref at all (fetch has no destination), so no failed-delete test exists.
+
+    Probes: authority path is still only 'excuse HEAD when host git shows the origin-advertised commit contains it'; it now also requires a clean checkout on the session branch before any origin lookup. Fail-open check: ls-remote failure keeps the old skip; fetch failure, missing objects or a merge-base error read unknown (kept); not-an-ancestor keeps unpublished. HEAD is seat-written and reaches git only as a full hex id. No existing test weakened; the blocked-namespace step was replaced by a read-only object directory.
+
+    Residual risks: round diff is 185 added / 263 total changed lines against the 200 cap; preview can now read reap without fetching when the advertised commit is already held; a divergent tip with HEAD absent from main reads unknown instead of unpublished; no mutation run against the new fixtures; commit was pushed before check-ci-fast (lane instruction), gate passed at the pushed head.
+  created_at: 2026-12-06T12:47:06.576454591Z
+  modified_at: 2026-12-06T12:47:06.576454591Z
+  session_id: 01a24b4fb81e
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-7173-71d1-9a83-3e47ca28986e
