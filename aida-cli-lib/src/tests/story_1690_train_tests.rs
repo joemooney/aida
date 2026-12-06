@@ -7443,33 +7443,68 @@ esac
     }
 }
 
-// trace:BUG-2796 | ai:codex
+// trace:BUG-2796 trace:TASK-3717 | ai:codex
 #[test]
 #[cfg(target_os = "linux")]
 fn train_interrupt_reaps_the_pull_and_stops_its_group() {
     use std::process::Command;
     let environment = aida_core::exec_context::Environment::capture();
     if let Some(dir) = environment.get("AIDA_TEST_TRAIN_INTERRUPT_DIR") {
+        let mode = environment.var("AIDA_TEST_TRAIN_PULL_MODE").unwrap();
         let mut pull = Command::new("/bin/sh");
         pull.current_dir(dir).args([
             "-c",
             r#"echo $$ > leader
+               if [ "$2" = graceful ]; then
+                   trap ': > terminated' TERM
+                   kill -"$1" "$PPID"
+                   while :; do :; done
+               elif [ "$2" = many ]; then
+                   exec python3 -c 'import os
+for _ in range(8):
+    if os.fork() == 0: os._exit(0)'
+               fi
+               trap '' TERM
+               (sleep 30 & echo $! > orphan)
+               awk -v parent="$PPID" '$1 == "PPid:" { exit ($2 != parent) }' "/proc/$(cat orphan)/status" || exit 8
+               [ "$2" = leader-exit ] && exit 0
                sleep 30 &
                echo $! > descendant
                kill -"$1" "$PPID"
                wait"#,
             "pull",
             environment.var("AIDA_TEST_TRAIN_SIGNAL").unwrap(),
+            mode,
         ]);
-        journal::post_landing_pull(pull, std::time::Duration::from_secs(5)).unwrap();
+        let result = journal::post_landing_pull(
+            pull,
+            std::path::Path::new(dir),
+            std::time::Duration::from_secs(5),
+        );
+        if mode == "many" && result.is_err() {
+            // The isolated driver owns only pull children. Reap residue from a failing run.
+            while unsafe { libc::waitpid(-1, std::ptr::null_mut(), libc::WNOHANG) } > 0 {}
+        }
+        result.unwrap();
+        if matches!(mode, "leader-exit" | "many") {
+            signal_hook::low_level::raise(libc::SIGINT).unwrap();
+            std::thread::park_timeout(std::time::Duration::from_secs(5));
+        }
         panic!("train survived the interrupt");
     }
-    for (signal, code) in [("INT", 130), ("TERM", 143)] {
+    for (signal, code, mode) in [
+        ("INT", 130, "stubborn"),
+        ("TERM", 143, "stubborn"),
+        ("INT", 130, "graceful"),
+        ("INT", 130, "leader-exit"),
+        ("INT", 130, "many"),
+    ] {
         let tmp = tempfile::tempdir().unwrap();
         let result = Command::new(crate::aida_bin::current_executable_path().unwrap())
             .args(["--exact", std::thread::current().name().unwrap()])
             .env("AIDA_TEST_TRAIN_INTERRUPT_DIR", tmp.path())
             .env("AIDA_TEST_TRAIN_SIGNAL", signal)
+            .env("AIDA_TEST_TRAIN_PULL_MODE", mode)
             .status()
             .unwrap();
         assert_eq!(result.code(), Some(code));
@@ -7478,12 +7513,15 @@ fn train_interrupt_reaps_the_pull_and_stops_its_group() {
             std::fs::read_to_string(format!("/proc/{}/stat", pid.trim())).ok()
         };
         assert!(proc_stat("leader").is_none(), "pull was not reaped");
-        // The orphan's system reaper may still have its zombie. Scheduler
-        // delivery of the group SIGKILL can also lag the leader's wait.
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
-        while proc_stat("descendant").is_some_and(|s| !s.contains(") Z ")) {
-            assert!(std::time::Instant::now() < until, "descendant survived");
-            std::thread::sleep(std::time::Duration::from_millis(10));
+        assert_eq!(tmp.path().join("terminated").exists(), mode == "graceful");
+        {
+            let pgid = std::fs::read_to_string(tmp.path().join("leader")).unwrap();
+            // SAFETY: signal 0 only checks whether the group exists.
+            assert_eq!(unsafe { libc::killpg(pgid.trim().parse().unwrap(), 0) }, -1);
+            assert_eq!(
+                std::io::Error::last_os_error().raw_os_error(),
+                Some(libc::ESRCH)
+            );
         }
     }
 }
