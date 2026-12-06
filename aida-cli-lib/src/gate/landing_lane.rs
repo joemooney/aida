@@ -11,7 +11,7 @@
 //! built-in floor (so editing the list or CI is always Slow); every doubt is
 //! Slow. `#[path]`/`include!` targets of machinery are invisible to a path
 //! classifier: F2 handles them or classifies Slow. Pure: F2 reads git.
-// trace:STORY-HOME-903 trace:TASK-4303 | ai:claude — no callers until F2's `decide`.
+// trace:STORY-HOME-903 trace:TASK-4303 | ai:codex — no callers until F2's `decide`.
 #![cfg_attr(not(test), allow(dead_code))]
 
 /// Always machinery, whatever the project's list says.
@@ -36,7 +36,7 @@ pub(crate) enum Lane {
 /// `[landing.lanes] mode`: `review-all` (every change needs an independent
 /// approval) or `by-path` (a change touching no machinery path is Fast).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum LanesMode {
+enum LanesMode {
     ReviewAll,
     ByPath,
 }
@@ -44,8 +44,8 @@ pub(crate) enum LanesMode {
 /// A well-formed `[landing.lanes]` section.
 #[derive(Debug, Clone)]
 pub(crate) struct LanesConfig {
-    pub(crate) mode: LanesMode,
-    pub(crate) machinery: Vec<glob::Pattern>,
+    mode: LanesMode,
+    machinery: Vec<glob::Pattern>,
 }
 
 /// Why the lanes config cannot be used ([`classify`] treats each as Slow);
@@ -66,7 +66,7 @@ pub(crate) enum LanesConfigError {
 impl std::fmt::Display for LanesConfigError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Absent => write!(f, "the default branch has no .aida/config.toml"),
+            Self::Absent => write!(f, "the default branch has no .aida/config.toml file"),
             Self::Unparseable(e) => write!(f, "the config does not parse ({e})"),
             Self::MissingSection => write!(f, "`[landing.lanes]` is missing"),
             Self::BadMode(m) => write!(f, "`[landing.lanes] mode` is {m}, not a known value"),
