@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-06T13:42:32.734826406Z
+modified_at: 2026-12-06T13:43:04.389680487Z
 req_type: Task
 tags:
 - containment
@@ -130,6 +130,29 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for completing TASK-HOME-2111 (TASK-4292). Reviewed all 11 files in the landed diff at pinned main d8e75e9432afd1403ed2746fc962f96150670332, which also equals the merge base. The original PR head ca6333c11988b0de45c988321cc20bbdea66f11a has the same tree as the landed tree 2fe4244f1ac0f31eca85f189c75faece04713270. Request changes.. No triage reason was given.'
   created_at: 2026-12-06T13:42:32.734819502Z
   modified_at: 2026-12-06T13:42:32.734819502Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b98-0716-7582-a0b5-7e6436e4aaef
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4292):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ca6333c11988
+    Recorded: 2026-12-06T07:44:26.457502677+00:00
+    Findings:
+    1. Both required FAST lanes fail STORY-2539. The audit event in agent_new_antigravity adds a fifth literal:antigravity where pinned main and the ledger have four. Use the vendor name from the launch config or descriptor. Workspace and test compilation passed, and the aggregate failed because both FAST lanes were red.
+    2. AC1 requires operator opt-in at a terminal. A known uncontained agent session with a terminal and an otherwise valid delegating grant satisfies refuse_agy_launch_posture without operator involvement. With containment defaults enabled, pinned main refuses this same launch before delegation. Require operator authorization for the override and cover a seated automated caller with terminal I/O. The repo already distinguishes terminal I/O from operator authorization in inline_grant_eligible.
+    3. AC1 promises that the opt-in launches a registered Antigravity session with posture none. With containment defaults enabled, combining the new flag with a named resume can instead launch a different vendor: maybe_handle_agent_resume_or_duplicate resolves the named entry without filtering its vendor and returns before the fresh Antigravity path. Pinned main refuses at the knob before this branch. Make the option fresh-only or enforce the same vendor and opt-in contract on the resume path.
+    4. AC2 explicitly requires a test that proves the opted-out session cannot pass a containment-requiring gate. The fake child exits after printing two variables. The test then calls aida_contained_env in the test process and separately calls refuse_uncontainable_agent_tool with a constant vendor. The latter refuses independently of the child environment or grant, so the test cannot detect a containment-requiring gate accepting this session. Exercise a real containment-dependent boundary with the launched child and its actual identity and environment.
+    5. AC4 calls for an audit event on each opted-out launch. The new event reports that agy launched before binary resolution, launch admission and the actual spawn. A launch with agy absent still records a successful-looking event. With a scoped launch, the event records the requested base instead of the resolved child cwd, which can be the lease worktree. Bind the audit to the actual outcome and the resolved launch cwd, or distinguish attempts and their outcomes explicitly.
+    6. AC4 requires an audit row for every opted-out launch. With a readable project and an events path that cannot be opened for append, the new call to events::emit swallows the error and the launch still proceeds. Use a checked audit sink and make an audit refusal visible before permitting the opt-out to proceed.
+    7. AC4 requires the audit to identify who opted in. The new operator field uses current_user_id, which prefers the queue and agent handle AIDA_USER over the operator principal and accepts an empty value. An operator terminal using an alternate queue identity records that handle as the operator. Record the operator identity from the appropriate identity domain and test it with AIDA_USER distinct from the operator.
+    8. AC6 says headless guidance is unchanged. A flagless agent-new Antigravity invocation with AIDA_HEADLESS=1 and containment defaults enabled previously reached the shared Agy refusal, with the supported vendor guidance. The new early knob branch always suggests the interactive opt-in even when headless. Preserve the existing diagnostic in that invocation and test the flagless headless case. The separate session headless preflight is unchanged.
+    9. The spec requires fake-agy tests through the real agent-new entry point. Both tests call agent_new_antigravity directly with a boolean, bypassing parsing and dispatch of the new CLI flag. The success fixture also supplies no spec and observes neither scoped lease nor child grant. Drive the parsed command or subprocess end to end and assert the usual scoped registration, lease and grant as required by AC1.
+    10. The spec brief requests a 200-line slice. The landed diff adds 271 lines across 11 files even without counting deletions. The PR body acknowledges the overage. Trim the slice or obtain a scoped exception.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T13:43:04.214850822Z
+  modified_at: 2026-12-06T13:43:04.214850822Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
