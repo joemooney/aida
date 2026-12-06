@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T11:07:35.338358016Z
+modified_at: 2026-12-06T11:25:45.800405347Z
 req_type: Bug
 tags:
 - lanes
@@ -857,6 +857,13 @@ comments:
     - Nothing consumes the reader or the field yet (module carries allow(dead_code)).
   created_at: 2026-12-06T11:07:35.338358016Z
   modified_at: 2026-12-06T11:07:35.338358016Z
+  session_id: 01a24ae2440f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b1a-51c8-7671-a568-6eced2dfb04b
+  author: dirtlab
+  content: 'S1a published: PR #5249 (https://github.com/joemooney/aida/pull/5249), head 6d3ef4c8f5. Since the self-review at 6fa9401bb3 the only change is 7 generated rows in scripts/store-writers.toml (store-writer inventory ratchet). make check-ci-fast rc=0 at this head; targeted tests 448 passed rc=0; cargo fmt --check rc=0. Open for the advisor: the slice is ~650 added lines against the 300 cap (breakdown in the PR body), and the round-5 findings quoted in the launch were disputed as stale (PR #4583 closed, resolved on main by #4607).'
+  created_at: 2026-12-06T11:25:45.800405347Z
+  modified_at: 2026-12-06T11:25:45.800405347Z
   session_id: 01a24ae2440f
   harness_version: 2.1.337 (Claude Code)
 history:
