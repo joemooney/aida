@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T03:02:06.759748201Z
+modified_at: 2026-12-06T03:03:26.683565672Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c71f47c
@@ -125,6 +125,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24950-0dfc-79a1-9f68-8e9be58c87dc
+  author: joe
+  timestamp: 2026-12-06T03:05:12.956209772Z
+  session_id: 01a249442c65
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
@@ -140,3 +145,18 @@ attention_reason:
   detail: The required broad agent_launch test gate exited 101 in the native lane. Its launch fixtures could not read the private clone profile or process cwd. Publication needs a green run in an environment that supports those fixtures. The patch covers the reported agy command within the 250-line limit. Complete cross-vendor flag unification remains open.
   raised_by: implementer
   raised_at: 2026-12-06T00:00:58.800091290Z
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes for PR #5217 at f363aec6eff9926db285366031c418552c8ef776. The PR body says Fixes BUG-2838, so the two criteria in the full spec description apply. The generated worksheet found no structured acceptance section; the description supplies AC1 and AC2.
+    BUG-2838 AC1 (visible agy alias) — verified by the Antigravity visible alias declaration at agent_launch_args.rs:1567, the help golden on the successful exact-head CI lib-1 lane, and the PR’s focused parser-test report. The conditional gemini alias does not apply because the launch registry lists only agy and antigravity and default-vendor tests treat gemini as unrecognized.
+    BUG-2838 AC2 (one shared flag set defined once, with named unsupported-option diagnostics and regression coverage) — unverified. The reported argv and model variant parse according to the focused evidence, and warnings for the three options are wired through dispatch, but the PR leaves both duplicate declarations and concrete clap rejections in scope.
+    BUG-2838 (bug protocol): the PR touches at least one test file — met. It changes aida-cli-lib/src/tests/agent_launcher_tests.rs and the CLI help golden.
+    Reviewed the full pinned landing diff from main 4f34af082874f156e57f26630887466dfc04c819 to tree c288e81ea4fd47e34d729759542b3ca603ec78e5, and attributed the findings using merge base 002b885e5bde9c4328743a89f3406a0cd12be255. The original head is three commits behind; none of the findings depends on intervening base changes.
+    Exact-head FULL CI failed because the contracts lane rejected the manual’s --final citation (job 145914386307); the FULL aggregate propagated that failure. The earlier FAST aggregate failed when fast compile was cancelled. Both FULL library lanes succeeded. The reviewer used source, forge logs and the PR’s reported evidence without running local builds or tests.
+    The incomplete claimed acceptance blocks. The manual drift and warning-test gap are additional findings.
+  recovery_hint: address the review findings, move BUG-2838 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T03:03:26.683565672Z
