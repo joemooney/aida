@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T04:15:06.587304765Z
+modified_at: 2026-12-06T04:47:19.659994363Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -122,6 +122,25 @@ comments:
   modified_at: 2026-12-06T03:27:19.813781015Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a249ad-8ab5-7930-949b-72f8e1f20ea2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cc1b83c35698d686f5629a7632f72b6a2053a507
+    Reviewed the merge-base diff against origin/main, the native working-tree diff, and the untracked file list. Native patch ID 2a199d6348de6e8e4c3ffdecd24e9ebe9a227fff contains 150 changed lines.
+
+    AC1: [evidence: behavioral-test] PASS. The pre_pr_from_seat_handler_gates_open_and_audits_configured_store test at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:523 reports a high finding in the first batch and malformed output in the second. The refusal names the retained finding, SARIF path, and incomplete-run cause and makes zero forge opens. The existing threshold test checks archive creation and below-threshold behavior. The no-known-match error still reaches the existing advisory warning at aida-cli-lib/src/review_pre_pr.rs:61.
+
+    AC2: [evidence: behavioral-test] PASS. The same host test exercises a refusal when the audit store cannot be resolved, then verifies one open with the pushed SHA in its body and a matching reason and SHA in the configured .team-store comment. The helper tests cover the required reason, failed spec lookup, and stored author. The comment constructor supplies the timestamp. Ordinary publication pins the source SHA for both push and commit message reads at aida-cli-lib/src/pr_cmd/shipping.rs:35. A temporary Git fixture advanced the local branch inside its pre-push hook and verified that origin and the upstream still identified the pinned commit. The shared override re-observes origin before recording at aida-cli-lib/src/review_pre_pr.rs:70.
+
+    Deep pass. Checked severity normalization and exact threshold equality, canonical commit IDs and branch ref construction, quoted TOML store resolution, and zero, one, and multiple review batches. Checked malformed runner output after valid findings, an absent requirements store, and a local branch advancing mid-push. Existing ordinary ship and host seat admission still apply. Only the explicit ship override skips review, and store, head, or audit failure returns before the forge open. The forge API takes a branch name, so the origin confirmation is a point-in-time check. The original host fixture's dry-run and body assertions remain covered. Findings 5 and 6 remain deferred by the advisor.
+
+    Validation. The first host fixture needed synthetic store enrollment before seeding its existing spec. The final pre_pr lane job j20261206T042843329-2-0 exited 0 with eight tests. The two batch validation and error regressions in j20261206T042406957-2-0 exited 0. Formatting and the store-writer inventory passed. FAST j20261206T042308194-2-0 exited 0. The final FAST rerun j20261206T043503299-2-0 is in progress. The native seat has not created the rework commit, so there is no exact-head hosted CI result for this patch yet.
+  created_at: 2026-12-06T04:47:19.659994363Z
+  modified_at: 2026-12-06T04:47:19.659994363Z
+  session_id: 01a2498fcf76
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
   author: joe
