@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T23:19:45.998869529Z
+modified_at: 2026-12-06T23:20:08.444154601Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -274,6 +274,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2868-a1-seat-lock` at head `eded6402dcaed54830e8d0c9b4770a965653644a`.'
   created_at: 2026-12-06T23:19:45.998866014Z
   modified_at: 2026-12-06T23:19:45.998866014Z
+  session_id: 01a24da35fd8
+- id: 01a24da8-59fc-77b1-a305-2a7bc23c9f67
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2868-a1-seat-lock` at head `eded6402dcaed54830e8d0c9b4770a965653644a`.'
+  created_at: 2026-12-06T23:20:08.444149528Z
+  modified_at: 2026-12-06T23:20:08.444149528Z
   session_id: 01a24da35fd8
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
