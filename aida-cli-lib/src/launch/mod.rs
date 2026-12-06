@@ -30,6 +30,7 @@ pub(crate) mod parent;
 #[allow(dead_code)]
 pub(crate) mod resources;
 pub(crate) mod review_challenger;
+pub(crate) mod review_propose_fixes;
 pub(crate) mod review_runner;
 pub(crate) mod review_tuning;
 pub(crate) mod spawn;

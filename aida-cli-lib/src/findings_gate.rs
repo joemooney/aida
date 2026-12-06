@@ -146,6 +146,9 @@ pub(crate) fn findings_promote_auto_complete_write(
     match outcome {
         completion::AtomicCompletion::Completed => Ok(PromoteAutoComplete::Completed),
         completion::AtomicCompletion::AlreadyCompleted => Ok(PromoteAutoComplete::AlreadyCompleted),
+        completion::AtomicCompletion::Withheld => {
+            anyhow::bail!("{display_id}: completion withheld (unchecked acceptance criteria)")
+        }
         completion::AtomicCompletion::Gone => anyhow::bail!(
             "{display_id} no longer exists: it was deleted while promoting, so nothing was \
              changed."
@@ -535,6 +538,22 @@ pub(crate) fn handle_findings_command(
     store_path: &std::path::Path,
 ) -> Result<()> {
     match cmd {
+        // trace:TASK-4201 | ai:codex
+        FindingsCommand::Replay { spec, pr } => {
+            let req = backend
+                .get_requirement_unambiguous(spec)?
+                .ok_or_else(|| not_found::requirement_not_found(spec, Some(store_path)))?;
+            anyhow::ensure!(
+                req.status == aida_core::RequirementStatus::Completed,
+                "{spec} must be Completed to replay findings"
+            );
+            let project_root = crate::kernel::find_project_root()?;
+            let verdict = completion_verdict(&project_root, spec)
+                .filter(|verdict| verdict.kind.approves())
+                .with_context(|| format!("no current recorded approval for {spec}"))?;
+            let filed = emit_verdict_findings(&project_root, store_path, spec, "", *pr, &verdict)?;
+            println!("Delivered {filed} outstanding findings for {spec}.");
+        }
         FindingsCommand::List {
             pr,
             source,
@@ -2050,7 +2069,12 @@ pub(crate) fn emit_nonblocking_findings_on_completion(
     if let Err(e) =
         try_emit_nonblocking_findings_on_completion(project_root, store_path, spec_id, sha, pr_hint)
     {
-        eprintln!("warning: could not carry forward non-blocking findings for {spec_id}: {e:#}");
+        // trace:TASK-4201 | ai:codex
+        let pr = pr_hint.map_or_else(String::new, |number| format!(" --pr {number}"));
+        eprintln!(
+            "warning: could not carry forward non-blocking findings for {spec_id}: {e:#}; \
+             after recovery run `aida findings replay {spec_id}{pr}`"
+        );
     }
 }
 
@@ -2329,10 +2353,15 @@ pub(crate) fn emit_verdict_findings<'a>(
         }
         req.modified_at = chrono::Utc::now();
     })?;
-    anyhow::ensure!(
-        !missing_parent,
-        "deferred findings require a canonical source spec for linked follow-ups: {spec_upper}"
-    );
+    // trace:TASK-4197 | ai:codex
+    if missing_parent {
+        let delivery = if comment {
+            "for comments on that spec (see `aida show <SPEC> --comments`)"
+        } else {
+            "for linked follow-ups"
+        };
+        anyhow::bail!("deferred findings require a canonical source spec {delivery}: {spec_upper}");
+    }
     if let Some(id) = sweep_id {
         record_role_activity(&id, "findings-add");
     }

@@ -178,6 +178,10 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     "AIDA_REVIEW_RESOLVED_MODEL",
     "AIDA_REVIEW_RESOLVED_EFFORT",
     "AIDA_REVIEW_CHALLENGER_EFFORT",
+    // Operator SARIF archive location and auto-save toggle for review prepare/ui;
+    // never inherited by launched vendor children. trace:STORY-3120 | ai:antigravity
+    "AIDA_REVIEW_SARIF_DIR",
+    "AIDA_REVIEW_SAVE_SARIF",
     "AIDA_AGENT_CMD",
     "AIDA_ADD_NO_REMOTE_SYNC",
     "AIDA_ADVISOR_HANDSHAKE",
@@ -325,6 +329,8 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     // Pull diagnostics are local to the invocation, not forwarded to children.
     // trace:BUG-2589 | ai:codex
     "AIDA_PULL_TIMING",
+    // Invocation-local train check diagnostics. trace:BUG-2813 | ai:codex
+    "AIDA_TRAIN_CHECK_TIMINGS",
     "AIDA_PUNT_REQUEST_FILE",
     "AIDA_PUNT_RESPONSE_FILE",
     "AIDA_PUNT_SIGNAL_FILE",

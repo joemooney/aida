@@ -462,6 +462,7 @@ mod tests {
     #[test]
     fn you_channels_flattens_every_populated_channel_with_counts() {
         let report = AwaitingReport {
+            completion_withheld: Vec::new(),
             ci_relay_skipped: Vec::new(),
             idle_eligible: Vec::new(),
             review_watch_skipped: Vec::new(),
