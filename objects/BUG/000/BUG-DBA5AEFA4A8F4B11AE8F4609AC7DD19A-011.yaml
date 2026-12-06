@@ -11,13 +11,24 @@ description: |
   2. Other tests in review_prepare.rs that start a script they've just written get the same remedy.
   3. The test still proves that one transient runner failure is retried exactly once. No sleeps, no #[ignore], no weaker assertions.
   Tests only, at most 80 changed lines.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T23:09:36.898041704Z
-modified_at: 2026-12-06T23:09:36.898041704Z
+modified_at: 2026-12-06T23:12:25.032960311Z
 req_type: Bug
+history:
+- id: 01a24da1-47c8-7d82-b50b-d524db4dd7ee
+  author: joe
+  timestamp: 2026-12-06T23:12:25.032951778Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
+execution_mode: drain
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
