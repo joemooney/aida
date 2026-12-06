@@ -5,7 +5,7 @@
 //! ([`typed_gate_member_with`] behind the two rider checks), in read-only
 //! mode, so the report cannot drift from the train. Read-only means no label,
 //! hold, journal, gate-ledger, event or activity write; the gate still
-//! refreshes remote-tracking refs, as any fetch does.
+//! fetches objects for its dry stack.
 //!
 //! The PRs that pass the gate are then stacked in order on origin's default
 //! branch with the train's own car step, so a PR the train would eject behind
@@ -922,6 +922,15 @@ pub(crate) fn next_actors(
     project_root: &Path,
     prs: &[u64],
 ) -> Result<std::collections::BTreeMap<u64, NextActor>> {
+    next_actors_with_timeout(project_root, prs, Duration::from_secs(9))
+}
+
+// trace:STORY-HOME-900 | ai:codex
+pub(crate) fn next_actors_with_timeout(
+    project_root: &Path,
+    prs: &[u64],
+    timeout: Duration,
+) -> Result<std::collections::BTreeMap<u64, NextActor>> {
     if prs.is_empty() {
         return Ok(Default::default());
     }
@@ -931,7 +940,7 @@ pub(crate) fn next_actors(
         all_open: false,
         json: false,
         skip_full_check: false,
-        timeout: Duration::from_secs(9),
+        timeout,
     };
     let (_, rows, mut probes) =
         collect_checks(&opts, || Ok((project_root.to_owned(), main_worktree)), true)?;

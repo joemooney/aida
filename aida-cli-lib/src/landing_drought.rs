@@ -406,7 +406,7 @@ fn full_tier_gap(rollup: &serde_json::Value) -> Option<&'static str> {
     }
 }
 
-fn last_landing(root: &Path, base: &str) -> Result<Option<DateTime<Utc>>> {
+pub(crate) fn last_landing(root: &Path, base: &str) -> Result<Option<DateTime<Utc>>> {
     for rev in [format!("origin/{base}"), base.to_owned()] {
         let out = std::process::Command::new("git")
             .args(["log", "-1", "--format=%cI", &rev, "--"])
@@ -462,6 +462,16 @@ fn ledger_at_head(
     } else {
         AtHead::Settled
     })
+}
+
+// trace:STORY-HOME-900 | ai:codex
+pub(crate) fn approved_at_head(root: &Path, number: u64, head: &str) -> Result<bool> {
+    let records = project::change_verdicts_checked(root, ChangeKey::pr(number))
+        .map_err(anyhow::Error::msg)?;
+    Ok(matches!(
+        ledger_at_head(records, head)?,
+        AtHead::Approved(_)
+    ))
 }
 
 /// Fail closed like the ship gate: a PR needs supervision unless every spec

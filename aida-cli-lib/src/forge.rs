@@ -2420,20 +2420,25 @@ impl GitHubForge {
         Ok(out)
     }
 
-    fn landing_required_checks(&self, change: &ChangeRef) -> Result<Vec<String>> {
-        let required_out = self.landing_gh(&[
-            "pr",
-            "checks",
-            &change.id.to_string(),
-            "--required",
-            "--json",
-            "name",
-        ])?;
+    pub(crate) fn landing_required_checks(&self, pr: u64) -> Result<Vec<String>> {
+        let number = pr.to_string();
+        let mut args = vec!["pr", "checks", &number, "--required", "--json", "name"];
+        if let Some(repo) = self.metadata_repo.as_deref() {
+            args.extend(["--repo", repo]);
+        }
+        let required_out = self.landing_gh(&args)?;
         anyhow::ensure!(
             matches!(required_out.status.code(), Some(0 | 1 | 8)),
             "gh pr checks --required failed: {}",
             String::from_utf8_lossy(&required_out.stderr)
         );
+        if required_out.stdout.is_empty() && !required_out.status.success() {
+            return required_checks_from_output(
+                false,
+                "",
+                &String::from_utf8_lossy(&required_out.stderr),
+            );
+        }
         crate::landing_health::required_names(&String::from_utf8_lossy(&required_out.stdout))
     }
 
@@ -2946,7 +2951,7 @@ impl Forge for GitHubForge {
     ) -> Result<Option<crate::landing_health::StepEvidence>> {
         let mut evidence = crate::landing_health::StepEvidence::default();
         // trace:STORY-2849 | ai:codex — coverage and logs enrich raw step evidence.
-        let required = match self.landing_required_checks(change) {
+        let required = match self.landing_required_checks(change.id) {
             Ok(names) => names,
             Err(error) => {
                 evidence

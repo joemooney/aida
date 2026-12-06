@@ -24,7 +24,7 @@
 // trace:STORY-1690 | ai:claude
 
 #[path = "pr_train_check.rs"]
-mod check;
+pub(crate) mod check;
 #[path = "pr_train_timing.rs"]
 pub(crate) mod timing;
 pub(crate) use check::{next_actors, pr_train_check_handler, CheckOptions, NextActor};
@@ -2670,6 +2670,28 @@ impl MemberChecks for LiveChecks<'_> {
         Ok(labels)
     }
     fn fetch_head(&mut self, head_ref: &str) -> std::result::Result<(), String> {
+        // trace:STORY-HOME-900 | ai:codex
+        if self.read_only {
+            if head_ref.contains([':', '*']) {
+                return Err("invalid branch name in forge metadata".into());
+            }
+            let opts = [
+                "--no-write-fetch-head",
+                "--no-auto-maintenance",
+                "--no-recurse-submodules",
+                "--refmap=",
+            ];
+            let spec = format!("refs/heads/{head_ref}");
+            let args = [
+                &["fetch", "--quiet", "--no-tags"][..],
+                &opts,
+                &["origin", &spec],
+            ]
+            .concat();
+            return origin_git(self.main_worktree, &args)
+                .map(|_| ())
+                .map_err(|e| format!("{e:#}"));
+        }
         origin_git(
             self.main_worktree,
             &[

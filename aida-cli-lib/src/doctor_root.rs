@@ -1991,6 +1991,7 @@ pub(crate) static DOCTOR_CATEGORY_ALIASES: &[(&[&str], &str)] = &[
     // `.done` acknowledgement. trace:STORY-1699 | ai:claude
     // trace:STORY-2849 | ai:codex
     (&["stalled-reviews"], "stalled-reviews"),
+    (&["throughput"], "throughput"),
     (&["landing-health"], "landing-health"),
     // trace:STORY-3131 | ai:claude
     (&["landing-drought", "drought"], "landing-drought"),

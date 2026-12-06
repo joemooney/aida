@@ -1171,6 +1171,8 @@ pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<String> {
 // trace:BUG-2703 | ai:claude
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct HolderView {
+    #[serde(skip)]
+    verdict: Verdict,
     pub(crate) pid: u32,
     pub(crate) purpose: String,
     /// `claim` or `waiting`.
@@ -1178,11 +1180,27 @@ pub(crate) struct HolderView {
     pub(crate) since: Option<DateTime<Utc>>,
 }
 
+// trace:STORY-HOME-900 | ai:codex
+impl HolderView {
+    pub(crate) fn liveness(&self) -> &'static str {
+        match self.verdict {
+            Verdict::Alive => "live",
+            Verdict::Dead(aida_core::proc_identity::DeadReason::Exited) => "zombie",
+            Verdict::Dead(_) => "dead",
+            Verdict::ForeignUnknown(_) => "unknown",
+        }
+    }
+}
+
 /// Every claim receipt and waiting intent, as recorded. Read-only and
 /// lock-free: never unlinks, and a row it cannot parse (a leftover from an
 /// interrupted write) is skipped, so one bad file never hides the rest.
 // trace:BUG-2703 | ai:claude
 pub(crate) fn holders(root: &Path) -> Result<Vec<HolderView>> {
+    holder_snapshot(root, false)
+}
+
+pub(crate) fn holder_snapshot(root: &Path, include_dead: bool) -> Result<Vec<HolderView>> {
     let dir = directory(root);
     if !dir.is_dir() {
         return Ok(Vec::new());
@@ -1205,11 +1223,10 @@ pub(crate) fn holders(root: &Path) -> Result<Vec<HolderView>> {
             let Ok(row) = serde_json::from_str::<Receipt>(&body) else {
                 continue;
             };
-            if !matches!(
-                aida_core::proc_identity::observe(&row.identity, true),
-                Verdict::Dead(_)
-            ) {
+            let verdict = aida_core::proc_identity::observe(&row.identity, true);
+            if include_dead || !matches!(verdict, Verdict::Dead(_)) {
                 rows.push(HolderView {
+                    verdict,
                     pid: row.identity.pid,
                     purpose: row.purpose,
                     state: "claim",
@@ -1220,13 +1237,10 @@ pub(crate) fn holders(root: &Path) -> Result<Vec<HolderView>> {
             let Some(row) = parse_intent(&body) else {
                 continue;
             };
-            if row.in_effect(Utc::now())
-                && !matches!(
-                    aida_core::proc_identity::observe(&row.identity, true),
-                    Verdict::Dead(_)
-                )
-            {
+            let verdict = aida_core::proc_identity::observe(&row.identity, true);
+            if row.in_effect(Utc::now()) && !matches!(verdict, Verdict::Dead(_)) {
                 rows.push(HolderView {
+                    verdict,
                     pid: row.identity.pid,
                     purpose: row.purpose,
                     state: "waiting",
@@ -1698,6 +1712,18 @@ mod tests {
         assert_eq!(rows.len(), 1, "{rows:?}");
         assert_eq!(rows[0].purpose, "legacy review-watch");
         assert_eq!(rows[0].state, "claim");
+    }
+
+    #[test]
+    fn throughput_reports_dead_receipts_without_reaping_them() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let mut owner = ProcIdentity::capture(std::process::id()).unwrap();
+        owner.starttime += 1;
+        let receipt = write_test_receipt(root, owner, "legacy auto-train");
+        assert!(holders(root).unwrap().is_empty());
+        assert_eq!(holder_snapshot(root, true).unwrap()[0].liveness(), "dead");
+        assert!(receipt.is_file());
     }
 
     /// Review round 3, finding 3: a review controller that gave its claim up
