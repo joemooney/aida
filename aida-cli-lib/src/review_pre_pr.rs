@@ -10,7 +10,6 @@ struct Policy {
     fail_on: Option<String>,
     paths: Vec<String>,
     min_changed_lines: usize,
-    // trace:TASK-4277 | ai:codex
     spec_tags: Vec<String>,
     min_rework_round: Option<usize>,
     max_escalations_per_round: Option<usize>,
@@ -20,6 +19,29 @@ pub(crate) fn pre_pr_review(root: &Path, target: &str, head: &str) {
     if let Err(err) = run(root, target, head, &mut std::io::stderr()) {
         eprintln!("  warning: pre-PR review incomplete ({err:#}); continuing handoff");
     }
+}
+
+// trace:TASK-4277 | ai:codex
+pub(crate) fn review_existing_change(
+    root: &Path,
+    forge: &dyn crate::forge::Forge,
+    branch: &str,
+    head: &str,
+    output: &mut dyn std::io::Write,
+) -> Result<()> {
+    use crate::forge::ChangeLookup;
+    let change = match forge.change_for_branch(branch)? {
+        ChangeLookup::Found(change) if change.id != 0 => change,
+        ChangeLookup::Found(_) | ChangeLookup::NoChange => return Ok(()),
+        other => anyhow::bail!("could not identify the open change: {other:?}"),
+    };
+    let meta = forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
+    crate::ship_from_seat::require_publication_change(
+        branch,
+        &meta.head_ref,
+        meta.is_cross_repository,
+    )?;
+    run(root, &meta.base_ref, head, output)
 }
 
 fn run(root: &Path, target: &str, head: &str, output: &mut dyn std::io::Write) -> Result<()> {
@@ -40,10 +62,34 @@ fn run(root: &Path, target: &str, head: &str, output: &mut dyn std::io::Write) -
     let severity = policy.fail_on.as_deref().unwrap_or("high");
     let rank = aida_core::review_engine::severity_rank(severity)
         .with_context(|| format!("invalid pre_pr_review.fail_on {severity:?}"))?;
+    let paths = compile_exclusions(&policy.paths).context("compile pre_pr_review.paths")?;
     let range = format!("{base}..{head}");
-    let Some(rework_context) = select_trigger(root, &range, &policy)? else {
+    let args = [
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--find-renames",
+        "--numstat",
+        "-z",
+        &range,
+        "--",
+    ];
+    let stats = git_bytes(root, &args.map(OsStr::new))?;
+    let (matched, lines) = change_stats(&stats, &paths)?;
+    if stats.is_empty() {
         return Ok(());
-    };
+    }
+    let project = crate::main_worktree_root_from(root);
+    let mut store_path = project.join(".aida-store");
+    if !store_path.try_exists()? {
+        store_path = aida_core::resolve_requirements_path_in(&project, None, None, Path::new(""))
+            .unwrap_or(store_path);
+    }
+    let storage = Storage::new(store_path);
+    let (tagged, rework_context) = spec_triggers(root, &project, &storage, &range, &policy)?;
+    if rework_context.is_empty() && (!(matched || tagged) || lines < policy.min_changed_lines) {
+        return Ok(());
+    }
 
     let args = ReviewPrepareArgs {
         from: Some(base),
@@ -52,11 +98,14 @@ fn run(root: &Path, target: &str, head: &str, output: &mut dyn std::io::Write) -
         ab_arm: Some("single-pass".into()),
         no_codegraph: true,
         sarif: Some(format!(".aida/reviews/pre-pr-{}.sarif", uuid::Uuid::new_v4()).into()),
-        pre_pr_rework_context: rework_context,
         ..Default::default()
     };
-    let storage = Storage::new(crate::main_worktree_root_from(root).join(".aida-store"));
-    review_prepare(&args, &storage, root.to_owned(), Some((rank, output)))
+    review_prepare(
+        &args,
+        &storage,
+        root.to_owned(),
+        Some((rank, output, &rework_context)),
+    )
 }
 
 fn change_stats(stats: &[u8], paths: &[(&str, CompiledGlob)]) -> Result<(bool, usize)> {
@@ -87,71 +136,60 @@ fn change_stats(stats: &[u8], paths: &[(&str, CompiledGlob)]) -> Result<(bool, u
 }
 
 // trace:TASK-4277 | ai:codex
-fn select_trigger(root: &Path, range: &str, policy: &Policy) -> Result<Option<String>> {
-    let paths = compile_exclusions(&policy.paths).context("compile pre_pr_review.paths")?;
-    let args = [
-        "diff",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--find-renames",
-        "--numstat",
-        "-z",
-        range,
-        "--",
-    ];
-    let stats = git_bytes(root, &args.map(OsStr::new))?;
-    let (matched, lines) = change_stats(&stats, &paths)?;
-    let mut ordinary = matched;
-    let mut rework_context = String::new();
-    if !stats.is_empty() && (!policy.spec_tags.is_empty() || policy.min_rework_round.is_some()) {
-        let messages = range_commit_messages(root, range)?;
-        let coverage = crate::review_gates::review_coverage_from_commits(&messages);
-        let project = crate::main_worktree_root_from(root);
-        let storage = Storage::new(project.join(".aida-store"));
-        if (!coverage.delivered.is_empty() || !coverage.slice_refs.is_empty())
-            && storage.path().try_exists()?
-        {
-            let store = storage.load_for_read()?;
-            let mut seen = BTreeSet::new();
-            for id in coverage.delivered.iter().chain(&coverage.slice_refs) {
-                let Some(spec) = store.get_requirement_by_spec_id(id) else {
-                    continue;
-                };
-                if !seen.insert(spec.id) {
-                    continue;
-                }
-                ordinary |= policy.spec_tags.iter().any(|tag| {
-                    let tag = tag.trim();
-                    !tag.is_empty()
-                        && spec
-                            .tags
-                            .iter()
-                            .any(|value| value.trim().eq_ignore_ascii_case(tag))
-                });
-                let Some(minimum) = policy.min_rework_round else {
-                    continue;
-                };
-                let Some(findings) = crate::queue_cmd::latest_findings_block(&spec.comments) else {
-                    continue;
-                };
-                let round = crate::queue_cmd::rework_round_from_comments(&spec.comments);
-                let cap = policy.max_escalations_per_round.unwrap_or(1);
-                if round >= minimum && reserve_escalation(&project, spec.id, round, cap)? {
-                    use std::fmt::Write as _;
-                    writeln!(
-                        rework_context,
-                        "## Prior independent review findings for {} (rework round {round})\n{}\n",
-                        spec.display_id(),
-                        fenced(findings),
-                    )?;
-                }
-            }
+fn spec_triggers(
+    root: &Path,
+    project: &Path,
+    storage: &Storage,
+    range: &str,
+    policy: &Policy,
+) -> Result<(bool, String)> {
+    if (policy.spec_tags.is_empty() && policy.min_rework_round.is_none())
+        || !storage.path().try_exists()?
+    {
+        return Ok((false, String::new()));
+    }
+    let messages = range_commit_messages(root, range)?;
+    let coverage = crate::review_gates::review_coverage_from_commits(&messages);
+    if coverage.delivered.is_empty() && coverage.slice_refs.is_empty() {
+        return Ok((false, String::new()));
+    }
+    let store = storage.load_for_read()?;
+    let mut seen = BTreeSet::new();
+    let mut tagged = false;
+    let mut context = String::new();
+    for id in coverage.delivered.iter().chain(&coverage.slice_refs) {
+        let Some(spec) = store
+            .get_requirement_by_spec_id(id)
+            .filter(|spec| seen.insert(spec.id))
+        else {
+            continue;
+        };
+        tagged |= policy.spec_tags.iter().map(|tag| tag.trim()).any(|tag| {
+            !tag.is_empty()
+                && spec
+                    .tags
+                    .iter()
+                    .any(|value| value.trim().eq_ignore_ascii_case(tag))
+        });
+        let (Some(minimum), Some(findings)) = (
+            policy.min_rework_round,
+            crate::queue_cmd::latest_findings_block(&spec.comments),
+        ) else {
+            continue;
+        };
+        let round = crate::queue_cmd::rework_round_from_comments(&spec.comments);
+        let cap = policy.max_escalations_per_round.unwrap_or(1);
+        if round >= minimum && reserve_escalation(project, spec.id, round, cap)? {
+            use std::fmt::Write as _;
+            writeln!(
+                context,
+                "## Prior independent review findings for {} (rework round {round})\n{}\n",
+                spec.friendly_id(),
+                fenced(findings)
+            )?;
         }
     }
-    Ok(
-        (!rework_context.is_empty() || (ordinary && lines >= policy.min_changed_lines))
-            .then_some(rework_context),
-    )
+    Ok((tagged, context))
 }
 
 fn reserve_escalation(project: &Path, spec: uuid::Uuid, round: usize, cap: usize) -> Result<bool> {
@@ -204,7 +242,7 @@ mod tests {
         std::fs::write(root.join("auth.rs"), "fn old() {}\n").unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         let base = crate::test_git::commit_fixture(&root);
-        git_text(&root, &["update-ref", "refs/remotes/origin/main", &base]).unwrap();
+        git_text(&root, &["update-ref", "refs/remotes/origin/release", &base]).unwrap();
         std::fs::write(root.join("auth.rs"), "fn new() {}\n").unwrap();
         git_text(&root, &["add", "--", "auth.rs"]).unwrap();
         crate::test_git::commit_fixture(&root);
@@ -215,7 +253,6 @@ mod tests {
         };
         let head_policy = format!("[pre_pr_review]\nmode = 'warn'\npaths = ['{path}']\n");
         std::fs::write(&rules, head_policy).unwrap();
-        std::fs::write(root.join("auth.rs"), "fn new() {}\n").unwrap();
         git_text(&root, &["add", "--", ".aida/review-rules.toml"]).unwrap();
         assert!(crate::test_git::git_command()
             .current_dir(&root)
@@ -223,11 +260,9 @@ mod tests {
                 "-c",
                 "user.name=fixture",
                 "-c",
-                "user.email=fixture@localhost",
-                "commit",
-                "-qm",
-                "handoff (Refs TASK-4277)",
+                "user.email=fixture@localhost"
             ])
+            .args(["commit", "-qm", "handoff (Refs TASK-4277)"])
             .status()
             .unwrap()
             .success());
@@ -235,7 +270,9 @@ mod tests {
         if let Some(spec) = spec {
             let mut store = aida_core::RequirementsStore::new();
             store.add_requirement(spec);
-            Storage::new(root.join(".aida-store")).save(&store).unwrap();
+            Storage::new(root.join("requirements.yaml"))
+                .save(&store)
+                .unwrap();
         }
         use std::os::unix::fs::PermissionsExt;
         std::fs::write(&runner, r#"#!/bin/sh
@@ -243,11 +280,21 @@ cat >"$0.prompt"
 echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"auth.rs","severity":"high","category":"bug","message":"high finding"},{"path":"auth.rs","severity":"low","category":"style","message":"low finding"}]}'
 "#).unwrap();
         std::fs::set_permissions(&runner, std::fs::Permissions::from_mode(0o700)).unwrap();
-        for _ in 1..attempts {
-            run(&root, "main", &head, &mut std::io::sink()).unwrap();
-        }
+        let mut forge = crate::forge::fake::RecordingForge::new();
+        forge.metadata_base = "release".into();
+        forge.open_for_branch = crate::forge::ChangeLookup::Found(crate::forge::ChangeRef {
+            id: 42,
+            url: String::new(),
+            branch: forge.metadata_branch.clone(),
+            base: String::new(),
+            title: None,
+        });
         let mut output = Vec::new();
-        run(&root, "main", &head, &mut output).unwrap();
+        for _ in 0..attempts {
+            output.clear();
+            review_existing_change(&root, &forge, &forge.metadata_branch, &head, &mut output)
+                .unwrap();
+        }
         let archives = std::fs::read_dir(root.join(".aida/reviews"))
             .into_iter()
             .flatten()

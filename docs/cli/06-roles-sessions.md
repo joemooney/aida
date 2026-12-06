@@ -989,11 +989,12 @@ This host step replaces the advisor's manual auto-publish workaround.
 For `aida review prepare --write`, an explicit file extension takes precedence over `--format`. Use `.json` for JSON or another extension for Markdown. The dedicated `--json` flag forces JSON.
 `aida review prepare --commit HEAD --format json --write out.md` writes Markdown.
 
-## Advisory review before opening a PR
+## Advisory review before PR handoff
 
 Commit `.aida/review-rules.toml` on the trusted target branch to configure
 the review that `aida ship` and host-side `aida ship --from-seat` can run before
-opening a PR. AIDA reads the policy at the merge base with the target branch.
+opening a PR or pushing updates to an open PR. AIDA reads the policy at the
+merge base with the change's target branch.
 
 ```toml
 [pre_pr_review]
