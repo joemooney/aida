@@ -8,12 +8,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:24:40.368600825Z
-modified_at: 2026-12-06T06:44:51.021546606Z
+modified_at: 2026-12-06T06:46:28.061507171Z
 req_type: Bug
 tags:
 - lanes
 - safety
 - usability
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a24a18-0feb-7f13-aff0-f9a0c9416362
+  created_at: 2026-12-06T06:46:28.061491851Z
+  created_by: dirtlab
 comments:
 - id: 01a24a07-e661-7091-ba1c-3748dfbdc27f
   author: dirtlab
@@ -81,6 +87,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24a1a-a74f-7cc3-8d04-9896560361f0
+  author: dirtlab
+  timestamp: 2026-12-06T06:46:30.479919836Z
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
