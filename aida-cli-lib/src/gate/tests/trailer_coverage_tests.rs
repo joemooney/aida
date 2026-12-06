@@ -667,6 +667,36 @@ fn bug_2826_the_title_trailer_wins_over_the_branch_name() {
     );
 }
 
+// trace:BUG-2826 | ai:codex
+#[test]
+fn bug_2826_qualified_title_adds_only_its_own_outside_credit() {
+    use crate::gate::review_verdict::{read_recorded_verdict, VerdictKind};
+
+    let mut store = incident_store();
+    let title_id = id_of(&store, NODE_140);
+    store.requirements[1]
+        .relationships
+        .push(rel(RelationshipType::SupersededBy, title_id));
+    let fallback = TrailerCoverage::for_pr(&store, BRANCH, &[], Some(3159)).unwrap();
+    assert!(fallback.uncovered(&store, NODE_140).is_some());
+    assert!(fallback.uncovered(&store, NODE_139).is_some());
+
+    let (root, head) = incident_project(&store);
+    let title = format!("feat(x): slice ({NODE_140})");
+    let record = |spec| record_approval(root.path(), &head, spec, Some(&title));
+    let err = record(NODE_139)
+        .expect_err("a spec related only to the title claim must be refused")
+        .to_string();
+    assert!(err.contains("nothing was recorded"), "{err}");
+    assert!(read_recorded_verdict(root.path(), NODE_139).is_none());
+    assert!(read_recorded_verdict(root.path(), "PR-3159").is_none());
+
+    record(NODE_140).expect("the qualified title spec records outside branch coverage");
+    let verdict = read_recorded_verdict(root.path(), NODE_140).expect("the title spec gets credit");
+    assert_eq!(verdict.kind, VerdictKind::Approved);
+    assert_eq!(verdict.reviewed_sha.as_deref(), Some(head.as_str()));
+}
+
 // trace:BUG-2826 | ai:claude
 #[test]
 fn bug_2826_the_branch_decides_without_a_title_trailer() {
