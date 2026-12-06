@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4301",
+  "publishes": [
+    {
+      "at": "2026-12-06T23:15:09.503546435Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T16:47:05.532415143Z",
+      "spec": "TASK-4301",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5257,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d8a2943ef34aa5e4c2f881037812005fb42484f8"
+      }
+    },
+    {
+      "ts": "2026-12-06T19:28:15.084028402Z",
+      "spec": "TASK-4301",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5257,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "290fb72e580d9107ca37cc95c4d6bfce0ae5a676"
+      }
+    },
+    {
+      "ts": "2026-12-06T19:29:28.000098275Z",
+      "spec": "TASK-4301",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes. TASK-4301 AC1 requires checking the archive's embedded version. The job checks GitHub release attachment metadata and archive digest, so an older build attached to the right release is still published. The x86-64-only scope follows the later advisor ruling. AC2 and AC3 pass the source review. Seven deferred follow-ups cover latest rollback, metadata retry, archive entry types, Pages scope, installer guidance, coverage and trace attribution.\n\nTASK-4301 (TASK-b6b1278890774ef993d2ebc327862470-2116), completing scope. The generated worksheet points to the description, which states AC1–AC3 inline. I applied the later advisor ruling relaying Joe's decision to mirror x86-64 only and to verify it without executing downloaded code.\n\nAC1 — unverified. The exact-head CI guard verifies the bounded 30-attempt missing-archive refusal. Source inspection verifies the same validated bytes are sent to aida/<tag>/ and aida/latest/ and that downloads are never executed. The tag, filename, uploaded state and digest prove which GitHub release attachment was downloaded, while the required embedded-version comparison is missing. See the blocking finding.\nAC2 — verified by .gitlab-ci.yml:262–278, which uses the same tag rules, requires mirror-linux-assets to succeed, and creates the release object with the tagged x86-64 package link. Evidence is the configuration and GitLab release job semantics. Live authenticated publishing and release creation were not exercised by PR CI.\nAC3 — verified by the merge-base diff and inspection of both GitLab CI includes. The nightly default-branch schedule selector and GitLab tag-time Cargo rebuild job are removed. MR, retained relay and manual validation remain. Exact-head CI passed the committed-inventory relay contract.\nAC1/AC2 ARM64 portion — not-applicable-because Joe's later ruling explicitly drops ARM64 from the GitLab mirror.\nAdvisor checks — verified by source inspection for no execution of downloaded binaries, duplicate or unexpected member names, and non-201 rejection. Archive entry types and link targets remain a follow-up. BUG-2857's tag-notes cap is present in the reviewed ancestry through eacf5def68fc13cd3795457cd72b1e01a5d20838.\n\nReviewed exact head 290fb72e580d9107ca37cc95c4d6bfce0ae5a676. The merge base with integration is 32d0b649bad84b98f7875e32a572ff3a5c0bdd2e. The head is four commits behind origin/integration at 02af0122b76ddfed19d6fd5efbca3f48c882385a. The four commits' net merge-base diff changes only the shard-union fixture test, so no finding depends on code the PR base has since changed. The pinned trusted default is origin/main at a0e19da1119b545a74317d8ebb11f0c220daa6c4. The review-delivery changes visible in the main-relative comparison already belong to integration ancestry. Exact-head GitHub FULL CI passed (run 47680727521), including the missing-asset Rust test and the committed-inventory relay contract. The GitLab tag publish was outside that run. No local tests or builds were run.",
+        "recovery_hint": "address the review findings, move TASK-4301 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T19:47:13.179818937Z",
+      "spec": "TASK-4301",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:25:43.032188841Z",
+      "spec": "TASK-4301",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5257,
+        "verdict": "APPROVED",
+        "reviewed_sha": "32764c5ef6618e6f534a152f695068344ce7fa54"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:15:08.991948816Z",
+      "spec": "TASK-4301",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "eded6402dcaed54830e8d0c9b4770a965653644a",
+        "pr": 5293,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
