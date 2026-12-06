@@ -1,0 +1,34 @@
+id: 01a24c1b-6d25-7420-9613-78ff3e1d0d6b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2123
+title: 'STORY-2711 S4: disk guard records per-host growth telemetry and warns on 24h growth rate'
+description: |-
+  The disk-headroom guard (doctor/disk.rs:10 `disk_headroom_light_report`, run by the `disk-headroom-guard` job every 30m) keeps only dedupe state in `<main>/.aida/disk-guard-state.json` (disk_emergency.rs:889 GuardState) and has no history, so it cannot warn before the floor is hit. On 2026-11-17/18 dell1 lost ~68 GiB in 2h. Add per-host growth telemetry: each guard run appends (timestamp, host, free bytes, bytes reclaimed by floor_reclaim/emergency this run) to a bounded local history (keep ~7 days), and the guard computes the 24h net consumption rate (free-space drop plus reclaimed bytes). A new `[doctor.disk_headroom] growth_warn_gib_per_day` key (default 30) raises a finding when exceeded.
+
+  ## Acceptance
+  1. After each guard run the history has one more sample with free bytes and reclaimed bytes; entries older than the retention window are dropped; the disk-guard status block (disk_emergency.rs:1131 `render_status`) shows the 24h growth rate (or "insufficient history").
+  2. With samples showing consumption above `growth_warn_gib_per_day` over 24h, the guard emits a `disk-headroom-growth` finding even while free space is above the floor; below the threshold, or with growth_warn_gib_per_day = 0, no finding.
+
+  ## Tests
+  - Pure rate function over injected samples: steady, above-threshold, reclaim-masked growth (free flat but reclaimed 40 GiB counts as 40 GiB/day), too-few samples.
+  - History append/trim round-trip in a temp dir.
+  - Finding fires/silent cases through the injected-halves report builder used by bug_1675_disk_headroom_light_tests.rs.
+
+  Size estimate: ~250 lines. Depends on: none. Vendor: codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T16:06:35.557038096Z
+modified_at: 2026-12-06T16:06:35.557038096Z
+req_type: Task
+tags:
+- decomposed
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
