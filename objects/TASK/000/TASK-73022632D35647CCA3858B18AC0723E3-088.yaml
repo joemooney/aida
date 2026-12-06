@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T13:51:30.928680784Z
+modified_at: 2026-12-06T14:03:45.528655373Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03509ce4
@@ -297,6 +297,22 @@ comments:
   modified_at: 2026-12-06T13:51:24.537175043Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24baa-f83a-7752-b2ad-dc6a8d1f0466
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4709eaf976ddb69ec255efa9f5fda5d178e4fa0e with the pending 75-line native-seat patch. Inspected the merge-base diffs against origin/main and origin/integration, the working diff, and the untracked file inventory.
+
+    AC1: [evidence: behavioral-test] For the round-4 telemetry finding, review_prepare.rs:5890 and :7721 use the same inspected-link SARIF formatter as the explicit report. The committed retarget regression at review_prepare.rs:9997 reads the actual archive and matches its full note against the explicit SARIF note, including the path and both targets. It checks the archived invocation's success flag and review ID as well.
+
+    The format probe checked the old target's escaped newline and the shared URI encoding. The iterator emits one notification per inspected row and leaves the archive untouched when the set is empty. Coverage and gate decisions are computed before the archive is written. The existing fixture also verified that an uninspected workspace link and a submodule bump still fail coverage.
+
+    Targeted test job j20261206T135149263-2-0 exited 0 with one test passed. cargo fmt --all -- --check, git diff --check, and the 362-test ratchet check exited 0. Fast gate job j20261206T135212288-2-0 exited 0 with all 48 gates passed. The forge Build check was green at the existing PR head d52a26d98068. CI for the host-published patch follows publication.
+  created_at: 2026-12-06T14:03:45.528655373Z
+  modified_at: 2026-12-06T14:03:45.528655373Z
+  session_id: 01a24b9e1e1f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
