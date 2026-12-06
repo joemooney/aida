@@ -20,12 +20,12 @@ description: |-
   - AC1: when the host commits a lane's pending work, publication binds the fast gate to the resulting seat head: re-run the fast gate on it, or bind the existing pass when the committed tree equals the gated tree (tree-hash equality). It must not fail closed on a tree-identical commit.
   - AC2: if binding is genuinely impossible, the lane exits with an actionable message naming , and the watch/lane-end reports it as 'publish pending' (not a generic failure).
   - AC3: tests: pending work committed by the host after a passing gate on the same tree publishes successfully; a tree that differs from the gated one still refuses.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T08:17:11.485179899Z
+modified_at: 2026-12-06T08:17:36.528918557Z
 req_type: Bug
 comments:
 - id: 01a2325e-2a72-7e93-926d-ad401364bf9a
@@ -90,6 +90,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24a6e-0f71-7760-afe8-611be6ed8c1b
+  author: dirtlab
+  timestamp: 2026-12-06T08:17:36.625708572Z
+  session_id: 01a24a591137
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drive
 filed_at:
   code_sha: c4dc7d0134843fdda7f1a754ce5b0831ac091276
@@ -98,3 +107,7 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: c4dc7d01348
   vendor: claude
+implementation_info:
+  implemented: true
+  implemented_at: 2026-12-06T08:17:36.528918557Z
+  implemented_by: dirtlab
