@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T04:31:06.826478330Z
+modified_at: 2026-12-06T04:53:03.571978915Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3deaeab8
@@ -201,6 +201,29 @@ comments:
   created_at: 2026-12-06T04:31:07.004646626Z
   modified_at: 2026-12-06T04:31:07.004646626Z
   session_id: 01a2499ad6cc
+- id: 01a249b2-ca1f-7022-af3a-b6a5dee57ccc
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9d0b52c1b75ebc49568a8932786302026b21135d. Reviewed the origin/main merge-base diff, this native worktree's 132 changed lines for round 2, and the untracked file list.
+
+    - AC1: [evidence: behavioral-test] `bug_2826_the_title_trailer_wins_over_the_branch_name` (aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:631) injects forge title and branch metadata at the recorder boundary. It verifies exact-head approval credit for the title spec and absence of any verdict when the displaced branch spec is requested, even with a supersede link.
+    - AC2: [evidence: behavioral-test] The same case asserts that the refusal names both specs and checks the success note. The reversed claim order and lease-only scope cases emit no mismatch. The PR-3159 incident case at line 296 injects the original title and verifies the bare ID refusal with no verdict.
+
+    Probe findings and fixes:
+
+    1. The recorder uses the shared squash title parser, including the case, padding, and Refs rules. Parsing occurs before the gate call and the frozen inventory guard passed.
+    2. The fallback regression at line 672 covers missing or plain titles, Refs-only titles, and a mixed-case repeated ID marked Refs.
+    3. The gate compares resolved UUID sets from the title and branch name. Lease scopes contribute fallback coverage. Explicit multi-ID titles retain all eligible direct claims.
+    4. A bare title ID can confirm existing coverage. A new title claim outside existing coverage requires a qualified ID that resolves unambiguously. Relationship expansion cannot add new credit outside the prior coverage or restore an explicitly displaced branch claim.
+    5. The PR-bound approval path still requires reviewer authority, independent authorship and an exact head. The new checks run before the verdict write. The incident and displaced-claim recorder regressions both check the refusal path.
+
+    Validation: frozen orchestrator inventory test passed (j20261206T043631960-2-0), all 20 trailer coverage tests passed (j20261206T043640137-3-0), and make check-ci-fast passed (j20261206T043719093-3-0). The native lane ran the Rust tests with the agent profile. Rustfmt and git diff --check passed. The recorder regressions use injected forge metadata. Live forge and hosted CI validation remain pending host publication.
+  created_at: 2026-12-06T04:53:03.571978915Z
+  modified_at: 2026-12-06T04:53:03.571978915Z
+  session_id: 01a249a14e56
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
