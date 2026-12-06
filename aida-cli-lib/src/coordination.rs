@@ -1010,7 +1010,17 @@ pub(crate) fn shared_heal_id(claim: &Claim, now: DateTime<Utc>) -> Option<String
 // A holder without exact death evidence retains Unknown. Legacy claims carry
 // no lease binding at all; bound claims name the lease they were minted for.
 // trace:BUG-2586 | ai:codex
-fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
+fn implementer_refusal(scope: &str, holder: &Claim, path: &Path, project_root: &Path) -> String {
+    let (checkout_kind, checkout_hint) =
+        if holder_checkout_is_primary(Path::new(&holder.clone_path), project_root) {
+            (
+                "primary",
+                ". primary checkout: never delete it; clear a stale lease with \
+                 `aida session leases --prune-stale --yes`",
+            )
+        } else {
+            ("seat", "")
+        };
     // Prescribe the heal only when the heal path would accept it.
     // trace:BUG-2773 | ai:claude
     let now = Utc::now();
@@ -1034,10 +1044,10 @@ fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
     };
     format!(
         "implementer admission refused for `{scope}`: holder state Unknown; \
-         host={}, worker PID=unknown, lease={}, launcher=unbound, agent={}, clone={}, \
+         host={}, worker PID=unknown, lease={}, launcher=unbound, agent={}, {checkout_kind}={}, \
          invocation={}, creator PID={} (not worker evidence). Shared claim: {}. \
          --force-claim requires positive death evidence for the exact holder. \
-         Inspect `aida doctor check leases`; {next}",
+         Inspect `aida doctor check leases`; {next}{checkout_hint}",
         holder.host,
         holder.lease_id.as_deref().unwrap_or("unbound"),
         holder.agent,
@@ -1046,6 +1056,25 @@ fn implementer_refusal(scope: &str, holder: &Claim, path: &Path) -> String {
         holder.pid,
         path.display(),
     )
+}
+
+// TODO(BUG-2844): use is_primary_checkout
+// trace:BUG-2845 | ai:codex
+fn holder_checkout_is_primary(holder_path: &Path, project_root: &Path) -> bool {
+    if !holder_path.is_absolute() {
+        return false;
+    }
+    let Ok(holder_path) = holder_path.canonicalize() else {
+        return false;
+    };
+    // A private seat also has a .git directory. Resolve the main worktree from
+    // the invoking checkout so no Git command runs against the claim's path.
+    aida_core::seat_clone_detect::seat_clone_root(&holder_path).is_none()
+        && (holder_path.join(".git").is_dir()
+            || aida_core::git_ops::list_worktree_paths(project_root)
+                .first()
+                .and_then(|main| main.canonicalize().ok())
+                .is_some_and(|main| holder_path == main))
 }
 
 /// Read + parse a claim file, if present and well-formed. A missing file or a
@@ -1305,7 +1334,10 @@ pub(crate) fn acquire_claim_bound(
                         if !bound_holder_is_dead(&holder, clone_path)
                             && !(force && exited_holder_is_dead(&holder, Utc::now()))
                         {
-                            anyhow::bail!("{}", implementer_refusal(scope, &holder, &held_path));
+                            anyhow::bail!(
+                                "{}",
+                                implementer_refusal(scope, &holder, &held_path, clone_path)
+                            );
                         }
                         salvage_exited_claim(&holder)?;
                         anyhow::ensure!(
@@ -3092,7 +3124,12 @@ mod tests {
         holder.claim_id = Some("other-host-generation".into());
         holder.lease_id = None;
         assert_ne!(hostname(), "dell1");
-        let hint = implementer_refusal("BUG-2773", &holder, Path::new("/store/claim.toml"));
+        let hint = implementer_refusal(
+            "BUG-2773",
+            &holder,
+            Path::new("/store/claim.toml"),
+            Path::new(&holder.clone_path),
+        );
         assert!(
             hint.contains(
                 "on host dell1, heal the holder only if `aida doctor check leases` lists it"
@@ -3100,6 +3137,57 @@ mod tests {
             "{hint}"
         );
         assert!(!hint.contains("doctor heal stale-leases --id"), "{hint}");
+    }
+
+    #[test]
+    // trace:BUG-2845 | ai:codex
+    fn bug2845_refusal_labels_primary_and_advises_against_deletion() {
+        let temp = tempfile::tempdir().unwrap();
+        let primary = temp.path().join("project checkout");
+        std::fs::create_dir_all(primary.join(".git")).unwrap();
+        let mut holder = session_claim("node", &hostname(), u32::MAX, "2026-06-16T11:59:00Z");
+        holder.clone_path = primary.display().to_string();
+        let claim = temp.path().join("claim.toml");
+        let refusal = implementer_refusal("BUG-2845", &holder, &claim, &primary);
+        assert!(
+            refusal.contains(&format!("primary={},", primary.display())),
+            "{refusal}"
+        );
+        assert!(refusal.ends_with("primary checkout: never delete it; clear a stale lease with `aida session leases --prune-stale --yes`"), "{refusal}");
+        assert!(!refusal.contains("seat="), "{refusal}");
+    }
+
+    #[test]
+    // trace:BUG-2845 | ai:codex
+    fn bug2845_refusal_labels_worktree_and_private_clone_as_seats() {
+        let temp = tempfile::tempdir().unwrap();
+        let primary = temp.path().join("project checkout");
+        std::fs::create_dir(&primary).unwrap();
+        crate::test_git::commit_fixture(&primary);
+        let worktree = temp.path().join("linked worktree");
+        let out = crate::test_git::git_command()
+            .current_dir(&primary)
+            .args(["worktree", "add", "--detach"])
+            .arg(&worktree)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        let private = temp.path().join("aida-seat-private");
+        std::fs::create_dir_all(private.join(".git")).unwrap();
+        let mut holder = session_claim("node", &hostname(), u32::MAX, "2026-06-16T11:59:00Z");
+        let claim = temp.path().join("claim.toml");
+        for seat in [worktree, private] {
+            holder.clone_path = seat.display().to_string();
+            let refusal = implementer_refusal("BUG-2845", &holder, &claim, &primary);
+            assert!(
+                refusal.contains(&format!("seat={},", seat.display())),
+                "{refusal}"
+            );
+            assert!(
+                !refusal.contains("primary=") && !refusal.contains("never delete"),
+                "{refusal}"
+            );
+        }
     }
 
     #[test]
