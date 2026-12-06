@@ -219,6 +219,12 @@ comments:
   modified_at: 2026-12-06T05:30:43.191567756Z
   session_id: 01a249d3d558
   harness_version: 2.1.337 (Claude Code)
+- id: 01a249d6-93be-7a12-8988-2e10cf6d288a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2824-store-lock-scope` at head `a4c1b4a6440d2ad9fccdfc3d01cfc073ae247027`.'
+  created_at: 2026-12-06T05:32:09.022827298Z
+  modified_at: 2026-12-06T05:32:09.022827298Z
+  session_id: 01a249d3d558
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
   author: joe
