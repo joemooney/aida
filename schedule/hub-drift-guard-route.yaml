@@ -9,6 +9,6 @@ note: '10:59: aida remote status shows main, aida-store and release v0.17.0 in s
 due_since: 2026-12-06T18:10:18.234312612Z
 due_reason: on CronJobFailed:hub-drift-guard
 due_failure:
-  trip_id: hub-drift-guard@2026-12-06T19:10:12.263887736Z
+  trip_id: hub-drift-guard@2026-12-06T19:35:12.447029338Z
   job: hub-drift-guard
   error: 'exit 1: '
