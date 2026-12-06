@@ -9,12 +9,12 @@ description: |
   - AC1: in ship_from_seat.rs (~:2241-2255), a TRANSIENT branch lookup, a failed metadata read or unusable metadata no longer silently takes the launcher-track fallback used for a confirmed 'no open PR'. Use a typed lookup error: retry with a bounded backoff, then REFUSE with a clear message; only a confirmed absence uses the fallback.
   - AC2: before the trailer walk (~:2611-2626), fetch the resolved base ref so the local origin tracking tip is current; a seat that merged a base newer than the host's stale tracking tip doesn't revalidate inherited trailers.
   - Tests: a transient lookup error → retried, then refused (not a fallback); a stale local tracking tip behind a base already merged into the seat → ship succeeds after the fetch.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-06T15:22:42.105410464Z
+modified_at: 2026-12-06T15:34:32.671808262Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -167,6 +167,13 @@ comments:
   modified_at: 2026-12-06T15:22:42.105410464Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24bfe-15df-7872-be2a-7c8b017a5ce2
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: sketch posted for advisor signoff. No triage reason was given.'
+  created_at: 2026-12-06T15:34:32.671797146Z
+  modified_at: 2026-12-06T15:34:32.671797146Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
   author: joe
@@ -224,6 +231,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24bfe-15df-7872-be2a-7c7b074e30ce
+  author: joe
+  timestamp: 2026-12-06T15:34:32.671790576Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
@@ -234,9 +250,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: sketch posted for advisor signoff
-  lean: Approve D1 (merge-aware walk with recorded launch and seen base tips), D2 (check inherited commits when a seat fast-forwards or rebases), D3 (four serial slices)
-  raised_by: implementer
-  raised_at: 2026-12-06T14:54:46.015221565Z
