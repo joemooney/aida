@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-593
 agreed_id: BUG-2836
 title: 'landing-health guard always times out (exit 124): the guard is blind'
 description: 'Observed 2026-12-05: .aida/schedule.log has 815 runs of task=landing-health-guard (doctor check landing-health --fail-on-findings) ending status=124 (timed out before reporting), including 21:01Z, 21:50Z and 22:15Z today. Each timeout routes landing-health-guard-route to a seat as ''not a finding'', so the guard has been silently blind while landing stalled for hours. AC1: doctor check landing-health completes within its schedule bound on this repo (profile and bound its slow step, e.g. per-PR forge calls, using cached/batched forge data like landing-drought). A test with a fake forge asserts it finishes under the bound with N open PRs. AC2: a timeout counts as a guard-health finding after K consecutive timeouts (default 3) and escalates to the operator (''landing guard unhealthy''), instead of a silent per-run route. Related: STORY-3131, STORY-3321, STORY-HOME-900.'
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-06T07:30:30.297718550Z
+modified_at: 2026-12-06T07:30:35.172602947Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:480a4a19
@@ -277,6 +277,13 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T07:30:32.735521015Z
   changes: []
+- id: 01a24a43-0224-7543-97ab-4a937c6f0477
+  author: aida-pr-open
+  timestamp: 2026-12-06T07:30:35.172600476Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
