@@ -16,10 +16,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-06T07:16:07.170035447Z
+modified_at: 2026-12-06T07:45:15.636545269Z
 req_type: Task
 tags:
 - containment
+- deferred-comment:finding-hash:1af4e916
 - usability
 - user-facing
 relationships:
@@ -99,6 +100,18 @@ comments:
   created_at: 2026-12-06T07:16:07.170029362Z
   modified_at: 2026-12-06T07:16:07.170029362Z
   session_id: 01a249e96144
+- id: 01a24a50-7174-7d00-81ef-f4447289e4aa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1af4e916
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2111
+    Reviewed sha: ca6333c11988b0de45c988321cc20bbdea66f11a
+
+    The spec brief requests a 200-line slice. The landed diff adds 271 lines across 11 files even without counting deletions. The PR body acknowledges the overage. Trim the slice or obtain a scoped exception.
+  created_at: 2026-12-06T07:45:15.636541587Z
+  modified_at: 2026-12-06T07:45:15.636541587Z
+  session_id: 01a24a444b73
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
