@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T19:41:32.737610079Z
+modified_at: 2026-12-06T19:54:31.187309432Z
 req_type: Bug
 tags:
 - lock
@@ -106,6 +106,12 @@ comments:
   modified_at: 2026-12-06T19:41:32.737609960Z
   session_id: 01a24cb31c20
   harness_version: codex-cli 0.167.0
+- id: 01a24cec-1993-7c43-bcaf-cb0ec7b2e177
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2861-add-lock-hold` at head `59ebbf6dcde0bf406f166face3b8c9767ba581bf`.'
+  created_at: 2026-12-06T19:54:31.187303480Z
+  modified_at: 2026-12-06T19:54:31.187303480Z
+  session_id: 01a24cb31c20
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
