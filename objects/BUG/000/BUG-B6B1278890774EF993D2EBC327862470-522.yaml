@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: `aida queue rework` / a lane-run resume ADOPTS an existing retained clone + journal entry for the SAME spec/PR (no force-claim, no salvage, no attestation) and continues from its staged merge, verifying the tree matches the journal (original_head, conflict paths) before adopting; any mismatch → refuse with guidance.
   - AC2: A test where a punted conflict lane (staged merge + journal entry + retained lease) is resumed by the next dispatch, which finishes the merge in the same seat.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T09:51:58.297034747Z
+modified_at: 2026-12-06T09:58:12.839971906Z
 req_type: Bug
 tags:
 - lanes
@@ -667,6 +667,125 @@ comments:
   modified_at: 2026-12-05T12:53:49.949224079Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ac9-f065-7651-b28d-e0f09cb616a2
+  author: dirtlab
+  content: |
+    # S1 SKETCH (for advisor signoff): supervisor-held owner lock for retained conflict-repair seats
+
+    Implements the 2026-12-05 12:55Z ruling (direct-worker boundary, group quiescence enforced). Design only: no code, no PR, nothing tested. Code refs are main @ b86ccafa24. Short paths: `headless.rs` = aida-cli-lib/src/session/headless.rs, `work.rs` = aida-cli-lib/src/queue_cmd/work.rs, `contained.rs` = aida-cli-lib/src/launch/contained.rs, `proc_identity.rs` = aida-core/src/proc_identity.rs; others are under aida-cli-lib/src/.
+
+    ## 0. What the code does today
+    - **A supervisor already exists.** The launcher process runs `run_vendor_headless_child` (headless.rs:2662), spawns the worker and blocks until it is reaped: plain path spawn :2896-2899, wait :2951; contained path spawn :2815, wait :2845.
+    - **Worker identity exists on the plain path only.** `prepare_command`/`finish` (headless.rs:2880, :2908; proc_identity.rs:597, :632) produce a `HolderRecord` = node, generation, `ProcIdentity{boot_id, pidns_inode, pid, starttime}` (proc_identity.rs:11-17, :440-447), stamped on the lease (session/lease_lock.rs:172, :218-219). The contained path calls `stamp_lease_active_pid` (headless.rs:2828), which captures a foreign pid and is therefore always a *refused* record (lease_lock.rs:167; proc_identity.rs:505-509).
+    - **No process group.** headless.rs never calls `process_group`; teardown walks parent pointers, and only for a lingering vendor (headless_linger.rs:288-318). The contained worker is bwrap's child under `--unshare-all --die-with-parent --new-session` (contained.rs:313-317); the launcher's direct child is the host helper, with PDEATHSIG (contained.rs:2170).
+    - **Spawn sites that bypass that function:** forked launch (headless.rs:606), Codex resume (`spawn_vendor_headless_resume_granted`, headless.rs:3383, which stamps nothing), and interactive `exec` (session/interactive.rs:861, :1488), which leaves no parent at all.
+    - **Owner evidence is a point-in-time pid observation, three times over:** force-claim (work.rs:4602 → pr_lease_takeover.rs:189-198), resume adoption (work.rs:5218-5221 → leases.rs:5044-5055), journal release (repair_journal.rs:267-271). None says anything about the worker's descendants.
+    - **The symptom.** A plain dispatch bails at work.rs:4532-4537 ("held by a contained seat's private clone"). `--force-claim` bails at work.rs:4616 or :4675, because a staged merge is unpublished work that the reclaim rule refuses to destroy (pr_lease_takeover.rs:249-262). Adoption is offered only under `--resume` (work.rs:5218) and only on a `Dead` verdict (leases.rs:5047).
+    - The TASK-3717 identity gate is not on main yet (`stop_pull` at pr_train_journal.rs:181-184 still signals a bare pgid), so S1 carries its own copy of the rule (§3).
+
+    ## 1. Supervisor: placement, lifetime, lock, heartbeat
+    - **Which process:** the existing launcher, at `run_vendor_headless_child`. No new process and no shim. A new `OwnerSupervisor` guard is created before the spawn and consumed after the reap, on both branches. Codex resume and the forked launch get the same guard (slice S1c). Interactive `exec` gets none and stays operator-only; conflict repairs already refuse that route (#4607, test at seat_clone.rs:4827).
+    - **Lock K:** `<main>/.aida/sessions/<lease_id>.owner.lock`, opened `O_NOFOLLOW|O_CLOEXEC`, mode 0600, `flock(LOCK_EX|LOCK_NB)` taken **before** the spawn. The constructor asserts `FD_CLOEXEC` with `F_GETFD`. The fd is never dup'd, never placed on a pass list (contained.rs:2153-2166 stays unchanged) and never unlocked explicitly: it is released only by closing it.
+    - The launcher must not `fork` without `exec` while holding K (a forked copy shares the open file description; cf. pr_train_journal.rs:169). Lane-job children are plain `Command` spawns inside the launcher, so CLOEXEC covers them.
+    - **Heartbeat:** a supervisor thread rewrites `heartbeat_at` in the owner record (§2) every 15 s by atomic rename. It is corroborating, never granting: K held with a heartbeat older than 60 s reads `Held (supervisor unresponsive)`. The same record is what an off-host reader sees, and it always resolves to `Unknown` there.
+
+    ## 2. Worker identity record
+    `<main>/.aida/sessions/<lease_id>.owner.json`, written atomically with fsync, by the supervisor only:
+    ```
+    protocol = 1, lease_id, generation (uuid, fresh per spawn)
+    supervisor: ProcIdentity     worker: ProcIdentity     pgid
+    group_mode: "pgid" | "pidns" (+ the namespace inode)
+    state: Armed | Running | WorkerExited{status} | GroupKilled | Released | NotSignalled{why}
+    heartbeat_at
+    ```
+    - The lease gains one optional field, `owner_lock = {protocol, generation}`. **This is the lease-schema change that needs signoff.** A lease without it is legacy: operator-only, exactly as today.
+    - **pidfd:** on Linux ≥ 5.3 the supervisor calls `pidfd_open` on the child immediately after spawn, while the retained `Child` pins the pid, and keeps it in memory (CLOEXEC) for the direct-worker kill. It is not persistable. The persisted identity is always `ProcIdentity` (pid, starttime, boot id, pid namespace), which is also the fallback when `pidfd_open` returns ENOSYS or EPERM.
+    - Plain path: `worker` is the `finish()` identity. Contained path: `worker` is the helper (our real child); the sandbox worker's pid and start come from the receipt (contained.rs:2334) and go beside it.
+
+    ## 3. Exit path: exact order and crash windows
+    Plain path: the worker is spawned with `process_group(0)` (pgid = worker pid) and PDEATHSIG(SIGKILL), added in the existing pre_exec hook (proc_identity.rs:611).
+    1. `waitid(P_PID, WEXITED|WNOWAIT)`: death is observed and the leader **stays a zombie**. A zombie pins both its pid and the pgid, so the group id cannot be recycled.
+    2. Write `WorkerExited{status}`.
+    3. **Identity check (TASK-3717 rule).** Re-read `/proc/<pid>/stat`: starttime, boot id and pid namespace equal the record, the state is `Z`, and `getpgid(pid) == pid`. On any mismatch or unreadable field, send nothing, write `NotSignalled{why}` and stop here; a reader then sees `Unknown`.
+    4. `killpg(pgid, SIGKILL)`: one signal, sent while the zombie still pins the group.
+    5. Poll `/proc/*/stat` for a non-zombie process with that pgrp, up to 5 s. `kill(-pgid, 0)` cannot be the probe here, because the zombie leader keeps the group present. On timeout write `NotSignalled{"group not empty"}`.
+    6. Write `GroupKilled`, then run the existing lane-record finish (headless.rs:2970).
+    7. Reap the leader, write `Released`, close K.
+
+    Contained path: the helper is spawned with `process_group(0)`; steps 1-4 apply to the helper. The sandbox tree dies with its pid-namespace init (`--die-with-parent`). Step 5 instead checks that no `/proc/<pid>/ns/pid` carries the recorded namespace inode, the same check the egress probe makes (containment/supervisor.rs:470-473).
+
+    | Window | Record on disk | K | What a reader concludes |
+    |---|---|---|---|
+    | Supervisor dies while the worker runs | Running | free | PDEATHSIG kills the worker; crash recovery (§6) |
+    | Dies between steps 1 and 4 | WorkerExited | free | crash recovery (group not yet killed) |
+    | Dies between steps 4 and 6 | WorkerExited | free | crash recovery (group already empty, so it passes) |
+    | Dies between steps 6 and 7 | GroupKilled | free | Released (terminal) |
+    | Step 3 or 5 failed | NotSignalled | free after exit | Unknown → operator attest |
+
+    ## 4. Long-lived daemons outside the group
+    - **Lane jobs are already outside.** The lane-job runner starts a private sccache server per job and stops it (lane_job.rs:288-316). Those processes descend from the launcher, not from the worker.
+    - **Native workers that run cargo directly** (host `rustc-wrapper = sccache`): the first client would start the shared server inside the worker's group, and step 4 would then kill a server other lanes are compiling through. So the supervisor runs `sccache --start-server` itself before the spawn, under `setsid` (the pre_exec pattern at aida-core/src/db/refresh_worker.rs:191-194) with stdio on /dev/null, treats "already running" as success, and repeats it every 5 minutes from the heartbeat thread, inside sccache's 600 s idle timeout. It does this only when the wrapper resolves to sccache (lane_host.rs:193).
+    - **General rule:** a daemon the launcher wants to keep is started by the supervisor under `setsid`, never by the worker. Anything the worker starts is in the group and dies at step 4.
+    - **Escapees.** A descendant that calls `setsid` itself leaves the group and survives. It holds no K, so it cannot block release, but it can still write into the seat. This is the residual risk of the group boundary the ruling chose; see decision D1.
+
+    ## 5. How force-claim and rework resume the seat
+    One reader replaces the three pid checks for any lease that carries `owner_lock`: `owner_release_evidence(main, lease) -> Released{why} | Held{why} | Unknown{why}`.
+    1. No `owner_lock`, or the record's generation differs from the lease's → `Unknown` (legacy path).
+    2. Node differs → `Unknown`. Same node with a different boot id → `Released(Reboot)`, as in proc_identity.rs:299-309.
+    3. Try `LOCK_EX|LOCK_NB` on K (O_NOFOLLOW). If it fails → `Held`, naming the supervisor pid.
+    4. K acquired and the state is `GroupKilled` or `Released` → `Released`. K acquired with any other state → crash recovery (§6).
+    5. The caller keeps K until its own lease write completes, so two dispatchers cannot both adopt.
+
+    Consumers:
+    - **Rework / lane-run resume.** Orphan selection (work.rs:5218-5221) no longer needs `--resume` when the scope's retained lease is a clone with a live journal entry for its tree (`for_tree`, repair_journal.rs:772). `lease_adoption_refusal` (leases.rs:5044) takes its verdict from the reader. The branch preflight then skips the clone through its existing `adopted` filter (work.rs:4474-4478, :4503-4506) instead of bailing at :4532. Session start adopts and moves the journal entry (session_start.rs:3744), which is existing machinery.
+    - **Force-claim.** In `check_exited_branch_clone` (work.rs:4602): `Released` plus a live journal entry routes to the same adoption and never to `destroy`; `Held` refuses naming the supervisor; `Unknown` keeps today's message. A clone without a journal entry keeps today's reclaim rule.
+    - **Journal release.** `reservation_lease` (repair_journal.rs:267) uses the reader. S6 (mandate release) builds on this.
+    - The AC1 tree verification (original_head and conflict paths against the journal) runs after `Released` and before adoption. It is S4 and is not changed here.
+
+    ## 6. Failure modes
+    - **Supervisor crash (SIGKILL, OOM).** K frees and the record is non-terminal. Recovery never signals, because the group leader may already be reaped (TASK-3717: never signal a group whose leader was reaped). It observes: (a) the worker identity is `Dead` (proc_identity.rs:292); (b) no non-zombie process on this boot has `pgrp == pgid` (or the recorded namespace inode). Both hold → `Released(SupervisorCrashed)`. A live worker → `Held`. Any process in that pgrp, whether a survivor or a reused id → `Unknown` → operator attest (doctor_cmd.rs:420). This path is observed rather than enforced, and it fails closed.
+    - **Host reboot.** A boot-id mismatch gives `Released(Reboot)`. A stale lock file is harmless, since flock state does not survive a reboot.
+    - **PID reuse.** In the normal path the zombie pin makes reuse impossible before the single signal. In recovery nothing is signalled, and a reused id can only cause a refusal.
+    - **bwrap.** K never enters the sandbox: `close_range(3, ~0, CLOEXEC)` plus the allow-list (contained.rs:2175-2181) already closes it, and S1 adds nothing to the list. The TASK-2705 fd hygiene is untouched.
+    - **A duplicate fd unlocking K early** (the SPIKE-716 finding). Impossible by construction: one fd, CLOEXEC, never dup'd, never inherited.
+    - **Supervisor hung or SIGSTOPped.** K is held and the heartbeat is stale → `Held (supervisor unresponsive)`. The operator kills the launcher; the worker then dies by PDEATHSIG and the crash path applies.
+    - **flock unsupported on the filesystem** (NFS without locks). `Armed` fails at acquisition → no `owner_lock` → legacy lease. Never fail-open.
+    - **Lock or record file removed or replaced.** Generation mismatch or missing file → `Unknown`.
+    - **PDEATHSIG fires on the death of the spawning thread, not the process.** The spawn stays on the thread that later waits. S1a asserts that with a test.
+
+    ## 7. Change list and slices (each ≤ 300 lines including tests)
+    - **S1a (~280): primitive and record.** New `session/owner_lock.rs`: `OwnerLock` (open, CLOEXEC assert, try-lock), the owner record with atomic write, the heartbeat thread, `owner_release_evidence` steps 1-4. `leases.rs`: the optional `owner_lock` field (~15). Tests T1, T2, T7.
+    - **S1b (~290): plain path.** headless.rs:2880-2975: guard creation, `process_group(0)` and PDEATHSIG, pidfd, the `waitid(WNOWAIT)` exit sequence replacing the tail of the wait at :2951 (`wait_reaping_after_result_holding` keeps its linger logic but leaves the final reap to the guard; headless_linger.rs:171, ~40 lines). Identity-checked `kill_owned_group` in owner_lock.rs (~60). Tests T3, T4.
+    - **S1c (~250): contained, Codex resume, forked launch.** headless.rs:2801-2877 (guard and helper group), :606 and :3383-3545 (same guard); the namespace-gone check lifted out of containment/supervisor.rs into a shared function (~40). Tests T5, T9.
+    - **S1d (~200): sccache pre-start.** `ensure_shared_sccache()` in lane_host.rs (~70), called from the guard and the heartbeat. Test T6.
+    - **S1e (~260): consumers.** leases.rs:5036-5055, work.rs:4602-4620 and :5218-5221, repair_journal.rs:244-272, crash recovery (§6). Tests T8, T10.
+    - Order: S1a → S1b → S1c ∥ S1d → S1e. S2 (journal schema) is independent of all five; S4 adoption verification follows S1e.
+
+    ## 8. Test plan
+    All behavioural, with real processes and no injected booleans.
+    - **T1.** K is CLOEXEC: a spawned child shows no fd on the lock inode (`/proc/<pid>/fd`); an outside try-lock fails while the supervisor lives and succeeds after it exits.
+    - **T2.** Reader matrix: no `owner_lock`, generation mismatch, foreign node, changed boot id, held, each terminal state.
+    - **T3.** Plain path: the worker forks a same-group child that ignores SIGTERM, then exits. After the guard returns that child is gone, the state is `Released` and K is free.
+    - **T4.** Identity gate: with the recorded starttime altered, no signal is sent to a real, live group (it survives), the state is `NotSignalled` and the reader says `Unknown`. The genuine leader's group is killed.
+    - **T5.** Contained: after the helper exits no process carries the namespace inode; an fd-listing probe inside the sandbox shows that K is absent.
+    - **T6.** A `setsid` daemon started by the supervisor survives step 4 and does not block release. A daemon the worker starts in-group is killed. The pre-start is a no-op when a server is already running.
+    - **T7.** PDEATHSIG and thread: SIGKILL the supervisor → the worker is dead within 1 s and K is free.
+    - **T8.** Crash recovery: supervisor killed at each window of §3 → `Released` when the group is empty, `Unknown` when a process holds the pgrp, `Held` when the worker is alive.
+    - **T9.** Codex resume and the forked launch write the record and release K on exit.
+    - **T10 (the symptom, BUG-2761 AC2).** A punted conflict lane leaves a staged merge, a journal entry and a retained lease. The next `aida queue rework` dispatch adopts the same clone with no `--force-claim`, no salvage and no attestation. `--force-claim` on the same seat adopts rather than refusing. While the first supervisor is still alive, both refuse with `Held`.
+
+    ## Decisions for the advisor
+    - **D1. Escapees.** Is the group boundary enough, with `setsid` escapees accepted as a residual and caught only by S4's tree verification at adoption? The alternative is to make the supervisor a child subreaper and sweep adopted orphans, which is larger and interacts with the `Subreaper` holder refusal (proc_identity.rs:428-431). Recommendation: accept the residual.
+    - **D2. Crash recovery by observation.** Is "worker dead and no process in the recorded pgrp" acceptable as `Released` after a supervisor crash, given that nothing can be signalled safely there? The alternative is operator attest for every supervisor crash. Recommendation: accept.
+    - **D3. sccache keep-alive.** Re-issue `--start-server` every 5 minutes (recommended), or set `SCCACHE_IDLE_TIMEOUT=0` on the pre-started server?
+    - **D4. Force-claim converging on adoption** when a live journal entry exists, instead of refusing: confirm.
+    - **D5. Not verified here:** whether sccache's server leaves the client's process group on its own (SPIKE-716 could not run it); the pre-start makes that irrelevant. Whether `waitid(WNOWAIT)` composes with the `Child` held by the linger wait without a double reap; S1b settles this first.
+
+    ADVISOR SIGNOFF NEEDED
+  created_at: 2026-12-06T09:57:57.989739443Z
+  modified_at: 2026-12-06T09:57:57.989739443Z
+  session_id: 01a24ac43635
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
@@ -906,6 +1025,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24aca-2a68-76d1-b130-a830be01b95f
+  author: dirtlab
+  timestamp: 2026-12-06T09:58:12.840071330Z
+  session_id: 01a24ac43635
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
@@ -914,3 +1042,9 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 5d24023de56
   vendor: claude
+attention_reason:
+  category: design-fork
+  detail: 'S1 sketch posted for advisor signoff; implementation waits for signoff. No code, PR or push in this lane. The Round 5 findings quoted in the launch are against PR #4583, which is CLOSED; its replacement #4607 (db12a82c74) is on main with the run_pickup_launch rollback test (tests/task_2807_pickup_launch_rollback_tests.rs:581) and the reworded message (seat_clone.rs:4341), so no commit was made for them.'
+  lean: Sign off the sketch with D1, D2 and D4 accepted as recommended and D3 = re-issue --start-server from the heartbeat; then start S1a.
+  raised_by: implementer
+  raised_at: 2026-12-06T09:58:12.839971906Z
