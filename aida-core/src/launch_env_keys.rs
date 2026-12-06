@@ -271,6 +271,8 @@ pub const DROPPED_AIDA_KEYS: &[&str] = &[
     "AIDA_FROM_PR_NUMBER",
     "AIDA_FROM_PR_REVIEW",
     "AIDA_GH_VERIFY_RETRIES",
+    // Drop this token from agent launches to keep it scoped to Git credential handling. trace:TASK-3874 | ai:codex
+    "AIDA_GIT_CREDENTIAL_TOKEN",
     "AIDA_GITHUB_TOKEN",
     "AIDA_GITLAB_LIVE_HOST",
     "AIDA_GITLAB_TOKEN",

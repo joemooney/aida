@@ -302,26 +302,22 @@ fn record_risk_evidence(root: &Path, change: ChangeKey, event: &mut GateEvent) {
     // yields STRICT through assess; carryover retains its protected base.
     // trace:BUG-2737 | ai:codex
     let risk_base = if change.forge == super::ChangeForge::Pr && change.number != 0 {
-        event
-            .head
-            .as_deref()
-            .zip(origin.filter(|_| local.is_some()))
-            .and_then(|(head, origin)| {
-                crate::forge::review_risk_pr_base(root, &origin, change.number, head)
-            })
+        event.head.as_deref().and_then(|head| {
+            crate::forge::review_risk_pr_base(root, local.as_ref()?, &origin?, change.number, head)
+        })
     } else {
-        event.base_tip.clone()
+        event.base_tip.clone().map(|base| (base, None))
     };
     let mut risk = crate::review_risk::assess(
         root,
         local.as_ref(),
-        risk_base.as_deref(),
+        risk_base.as_ref(),
         event.head.as_deref(),
     );
     changed = changed || local.as_ref().is_some_and(|local| !local.unchanged());
     if changed {
         (event.base_ref, event.base_tip, event.patch_id) = (None, None, None);
-        risk = crate::review_risk::assess(root, None, risk_base.as_deref(), event.head.as_deref());
+        risk = crate::review_risk::assess(root, None, risk_base.as_ref(), event.head.as_deref());
         risk.reasons
             .push("Git directory changed while evidence was read".into());
     }
