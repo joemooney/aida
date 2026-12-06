@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T22:28:22.281795598Z
+modified_at: 2026-12-06T22:29:01.700325850Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -297,6 +297,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 request changes for PR-5239 at 93e340216542615e52a1b4b349062e7cf9fd0171. Reviewed all nine files in landed tree c3df98d9d7bdfeda1474412fef58ed9329acb144 against protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The head is seven commits behind. The findings are attributable to the merge-base diff and do not rely on intervening base changes. Exact-head FAST build, compile and gates passed in run 47654922178. FULL shards were skipped and merge-hold-gate was pending. The implementer reported 76 focused passes. No reviewer-local tests or builds ran.. No triage reason was given.'
   created_at: 2026-12-06T22:28:22.281787908Z
   modified_at: 2026-12-06T22:28:22.281787908Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d79-8da0-7210-9893-4b2a106f2f94
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2803):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 93e340216542
+    Recorded: 2026-12-06T22:00:51.440573724+00:00
+    Findings:
+    1. BUG-b6b1278890774ef993d2ebc327862470-563.AC2 requires 'the lane exits with an actionable message' and reports 'publish pending'. After a successful native check and a Clean second post-exit commit result, a persistent porcelain-v2 status timeout makes both the full probe and the first binding_probe in exit_probe fail. At aida-cli-lib/src/ship_from_seat.rs:939–949, .ok()? discards the binding failure before the new PublishPending arm is reached. The exit at lines 986–992 reports 'could not inspect clean lane for pending publication' with no recovery command or typed disposition. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 also fails generically. Previous head fd1fd81d5c0080a5885a69a9108254c159359810: yes, its inline fallback discards the same binding error with .ok()?. Preserve the typed refusal when binding facts cannot be obtained for retained committed work, and cover a binding read failure that starts after the gate passes through the queue-exit boundary.
+    2. BUG-b6b1278890774ef993d2ebc327862470-563.AC2 requires 'the watch/lane-end reports it as publish pending'. For a successful advisor-resume child followed by an unreadable committed seat, run_queue_resume_to_exit returns PublishPending, but aida-cli-lib/src/phase_driver_trait.rs:3668–3675 converts it to PhaseFailure::new. That constructor gives it FailureKind::Failed, and the drain emits status failed with kind tool-exit (aida-cli-lib/src/auto_complete.rs:3257–3335). The recovery command survives in the error prose, but the terminal watch disposition is generic and can go through generic failure handling. The fresh drain also sees a child exit status, without a publish-pending handoff consumed by run_implementer. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 emits no publish-pending disposition. Previous head fd1fd81d5c0080a5885a69a9108254c159359810: yes, native errors lost the type in the Spawn arm and wrapped publication errors used generic Failed. Carry the typed result through the drain's terminal reporting and test that boundary. The standalone Attempt emission test covers a different consumer.
+    3. Keep skipped check receipts bound to the original SHA. In aida-cli-lib/src/lane_fast_gate.rs:1187–1209, the changed-head route accepts any native_ready non-red receipt. native_rounds sets native_ready even for skipped(timeout) at line 863. A clean same-tree successor of that receipt therefore passes publication_ready and then check_import without any passing check for the tree. BUG-b6b1278890774ef993d2ebc327862470-563.AC1 authorizes rerunning the gate or carrying an existing pass. The exact-SHA infrastructure exception in pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 refuses a different SHA. Previous head fd1fd81d5c0080a5885a69a9108254c159359810: yes, its changed-head route also filters on native_ready alone. Require a passing marker for changed-SHA transfer, or re-run the check before granting the successor publication authority. Cover a skipped receipt with equal trees.
+    4. Serialize successful settlement with receipt rebinding. In aida-cli-lib/src/lane_fast_gate.rs:1197–1209 rebind holds receipt_lock while reading a ready receipt and writing its successor, but published at lines 1235–1239 writes without that lock. If a concurrent publication settles after rebind's locked read and before its write, rebind restores native_ready and pending on the new SHA, allowing check_import to accept an already consumed receipt. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 cannot restore a consumed receipt through publication_ready because it only reads. Previous head fd1fd81d5c0080a5885a69a9108254c159359810: yes, its unconditional stale-copy write had the same interleaving with published. Make the settlement writers participate in the same receipt transaction and cover settlement as well as release and reservation replacement.
+    5. Preserve off-branch accounting uncertainty when the leased head already matches the PR. At aida-cli-lib/src/ship_from_seat.rs:953–966, a full-probe timeout plus a matching PR head becomes a Known result with zero unpushed commits. A stash or other local branch can still have unpushed work, but record_queue_exit can write a durable NoChange receipt. The pinned base leaves the full-probe refusal visible. Retain the uncertainty while preserving independent teardown checks. This is the previously deferred BUG-2803 finding 14e080fd.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T22:29:01.472720838Z
+  modified_at: 2026-12-06T22:29:01.472720838Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
