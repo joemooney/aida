@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 03:10: recurring; main b86ccafa246; Fable r2s in review; p93 pending #5218 floor review.'
+due_since: 2026-12-06T10:48:26.972320379Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-06T10:31:09.985049557Z
+  job: session-hygiene
+  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'

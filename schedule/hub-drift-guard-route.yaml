@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 03:10: recurring; main b86ccafa246; Fable r2s in review; p93 pending #5218 floor review.'
+due_since: 2026-12-06T10:48:26.972320379Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-06T10:31:09.985049557Z
+  job: hub-drift-guard
+  error: 'exit 1: '
