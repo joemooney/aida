@@ -6,7 +6,8 @@
 //!
 //! Security & trust boundaries:
 //! - Repo `[work_items]` config is read strictly from the trusted default branch
-//!   `.aida/review-rules.toml` (never PR head).
+//!   `.aida/review-rules.toml` (never PR head), and can never set the Jira host:
+//!   that comes only from `JIRA_BASE_URL` or the operator config below.
 //! - Operator config (`~/.config/aida/review-work-items.toml`) requires absolute
 //!   `XDG_CONFIG_HOME`/`HOME`, rejects symlinks and group/world-writable files, and
 //!   is the ONLY source honored for `work_item_cmd`.
@@ -14,7 +15,7 @@
 //!   operator-owned non-symlink executable, isolated outside the reviewed checkout,
 //!   with a minimal environment allowlist (never `AIDA_*` grants).
 //! - Host credentials (`JIRA_API_TOKEN`, `JIRA_EMAIL`, `gh`/`glab` tokens) stay on
-//!   the host and are bound only to authorized Jira origins.
+//!   the host and go only to the Jira origin the operator configured.
 //! - External ticket text is capped (8 KiB/item, 32 KiB total), structurally framed
 //!   as untrusted data BEFORE any remote field in prompts, redacted from `--post-comment`
 //!   by default, and HTML-escaped with `http(s)://`-only links in the Workbench UI.
@@ -115,6 +116,7 @@ pub(crate) struct WorkItemGroup {
 pub(crate) struct RepoWorkItemConfig {
     #[serde(default)]
     pub enabled: bool,
+    /// Parsed only to tell the operator that it is ignored.
     #[serde(default)]
     pub jira_base_url: Option<String>,
     #[serde(default)]
@@ -150,10 +152,8 @@ pub(crate) struct UserWorkItemConfig {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct EffectiveWorkItemConfig {
     pub enabled: bool,
+    /// Receives the Jira credentials, so it is only ever set from operator env/config.
     pub jira_base_url: Option<String>,
-    /// True only when `jira_base_url` was authorized by operator env/config or verified
-    /// trusted default-branch rules. Jira credentials are never sent otherwise.
-    pub jira_url_authorized: bool,
     pub jira_projects: BTreeSet<String>,
     pub jira_ac_field: Option<String>,
     pub work_item_cmd: Option<Vec<String>>,
@@ -165,25 +165,31 @@ impl EffectiveWorkItemConfig {
     /// and host env. Pass `rules_cfg = None` when no trusted default-branch rules are verified.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
     pub(crate) fn load(rules_cfg: Option<&ProjectReviewRulesConfig>) -> Self {
-        let trusted_repo = rules_cfg.is_some();
         let repo_cfg: RepoWorkItemConfig = rules_cfg
             .and_then(|c| c.work_items.clone())
             .and_then(|v| v.try_into().ok())
             .unwrap_or_default();
         let user_cfg = load_user_work_item_config().unwrap_or_default();
         let env = aida_core::exec_context::Environment::capture();
-        Self::merge_with_trust(
+        if repo_cfg.jira_base_url.is_some() {
+            static NOTICE: std::sync::Once = std::sync::Once::new();
+            NOTICE.call_once(|| {
+                eprintln!("note: ignoring jira_base_url in .aida/review-rules.toml; set JIRA_BASE_URL or ~/.config/aida/review-work-items.toml instead");
+            });
+        }
+        Self::merge(
             repo_cfg,
-            trusted_repo,
             user_cfg,
             env.var("JIRA_BASE_URL").ok().map(str::to_string),
             env.var("JIRA_PROJECTS").ok().map(str::to_string),
         )
     }
 
-    pub(crate) fn merge_with_trust(
+    /// No repository file may choose the Jira host, not even on the default branch: without
+    /// `origin/HEAD` that branch is only a guess, and anyone who can push may create it.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+    pub(crate) fn merge(
         repo: RepoWorkItemConfig,
-        repo_is_trusted: bool,
         user: UserWorkItemConfig,
         env_jira_url: Option<String>,
         env_jira_projects: Option<String>,
@@ -195,21 +201,7 @@ impl EffectiveWorkItemConfig {
             .jira_base_url
             .filter(|s| !s.trim().is_empty())
             .and_then(|u| sanitize_https_base_url(&u));
-        let repo_url = if repo_is_trusted {
-            repo.jira_base_url
-                .filter(|s| !s.trim().is_empty())
-                .and_then(|u| sanitize_https_base_url(&u))
-        } else {
-            None
-        };
-
-        let (jira_base_url, jira_url_authorized) = if let Some(u) = env_url.or(user_url) {
-            (Some(u), true)
-        } else if let Some(u) = repo_url {
-            (Some(u), repo_is_trusted)
-        } else {
-            (None, false)
-        };
+        let jira_base_url = env_url.or(user_url);
 
         let mut jira_projects: BTreeSet<String> = repo
             .jira_projects
@@ -249,7 +241,6 @@ impl EffectiveWorkItemConfig {
         Self {
             enabled,
             jira_base_url,
-            jira_url_authorized,
             jira_projects,
             jira_ac_field,
             work_item_cmd,
@@ -845,11 +836,9 @@ pub(crate) fn resolve_work_item(
     }
 
     // 4. Jira Cloud / Data Center read-only HTTPS lookup (`PROJ-123`) on authorized origin.
-    if cfg.jira_url_authorized {
-        if let Some(ref base_url) = cfg.jira_base_url {
-            if looks_like_jira_key(key) {
-                return resolve_jira_issue(base_url, key, cfg.jira_ac_field.as_deref());
-            }
+    if let Some(ref base_url) = cfg.jira_base_url {
+        if looks_like_jira_key(key) {
+            return resolve_jira_issue(base_url, key, cfg.jira_ac_field.as_deref());
         }
     }
 
@@ -1784,7 +1773,7 @@ mod tests {
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
     #[test]
-    fn story_home910_reviewed_head_cannot_choose_the_jira_host() {
+    fn story_home910_work_item_rules_come_from_the_default_branch() {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path();
         let git = |args: &[&str]| {
@@ -1799,32 +1788,54 @@ mod tests {
                 .success();
             assert!(ok, "git {args:?}");
         };
-        let commit_host = |host: &str| {
+        let commit_project = |project: &str| {
             std::fs::create_dir_all(root.join(".aida")).unwrap();
             std::fs::write(
                 root.join(".aida/review-rules.toml"),
-                format!("[work_items]\njira_base_url = \"https://{host}\"\n"),
+                format!("[work_items]\njira_projects = [\"{project}\"]\n"),
             )
             .unwrap();
             git(&["add", "-f", ".aida/review-rules.toml"]);
-            git(&["commit", "-q", "-m", host]);
+            git(&["commit", "-q", "-m", project]);
         };
-        let trusted_host = || {
+        let trusted_projects = || {
             trusted_work_item_rules(root)
                 .and_then(|c| c.work_items)
                 .and_then(|v| v.try_into::<RepoWorkItemConfig>().ok())
-                .and_then(|c| c.jira_base_url)
+                .map(|c| c.jira_projects)
         };
         git(&["init", "-q", "-b", "main"]);
         git(&["commit", "-q", "--allow-empty", "-m", "base"]);
         git(&["checkout", "-q", "-b", "PROJ-1"]);
-        commit_host("attacker.example");
-        assert_eq!(trusted_host(), None);
+        commit_project("HEADONLY");
+        assert_eq!(trusted_projects(), None);
 
         git(&["checkout", "-q", "main"]);
-        commit_host("jira.example");
+        commit_project("MAIN");
         git(&["checkout", "-q", "PROJ-1"]);
-        assert_eq!(trusted_host().as_deref(), Some("https://jira.example"));
+        assert_eq!(trusted_projects(), Some(vec!["MAIN".to_string()]));
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+    #[test]
+    fn story_home910_no_repository_file_can_choose_the_jira_host() {
+        let host = |user: Option<&str>, env: Option<&str>| {
+            let repo: RepoWorkItemConfig =
+                toml::from_str("enabled = true\njira_base_url = \"https://repo.example\"\n")
+                    .unwrap();
+            assert!(repo.jira_base_url.is_some());
+            let user = UserWorkItemConfig {
+                jira_base_url: user.map(str::to_string),
+                ..Default::default()
+            };
+            EffectiveWorkItemConfig::merge(repo, user, env.map(str::to_string), None).jira_base_url
+        };
+        let (user, env) = ("https://user.example", "https://env.example");
+        assert_eq!(host(None, None), None);
+        assert_eq!(host(Some(user), None).as_deref(), Some(user));
+        assert_eq!(host(Some(user), Some(env)).as_deref(), Some(env));
+        // An unusable operator value must not fall back to the repository's host.
+        assert_eq!(host(None, Some("http://env.example")), None);
     }
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
@@ -1862,7 +1873,6 @@ esac
         let cfg = EffectiveWorkItemConfig {
             enabled: true,
             jira_base_url: None,
-            jira_url_authorized: false,
             jira_projects: BTreeSet::new(),
             jira_ac_field: None,
             work_item_cmd: Some(vec![helper.to_string_lossy().into_owned()]),
