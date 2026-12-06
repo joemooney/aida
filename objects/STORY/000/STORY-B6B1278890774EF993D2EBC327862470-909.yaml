@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-909
 agreed_id: STORY-3537
 title: Host/fleet HALT flag that every launcher checks immediately before each launch
 description: 'From the 2026-12-05 dell1 incident: to halt the lane host the advisor had to stop aida-autoland.timer by hand, drain the advisor loops, and message integration to pause. An already-running autoland service run still launched a lane at 20:24:47, mid-recovery (evidence on STORY-HOME-898). AIDA has no deterministic way to say ''host X is halted''. AC1: `aida host halt <host|--all> --reason <text> [--for <dur>]` and `aida host resume <host>` write a shared, store-backed halt record (who, why, when, expiry). AC2: EVERY launcher (aida queue work, scripts/lane-run.sh, the autoland script, review-watch dispatch, the advisor loops worker, the filler, and the reviewer launchers) checks the halt record immediately before each launch, not only at loop start, and refuses with a named message (''host dell1 halted by <who>: <reason>''). AC3: `aida whoami`, `aida doctor` and the seat status lines show an active halt. AC4: a test per launcher entry point; one that bypasses the check fails a ratchet. AC5: resuming is explicit; an expired halt warns but keeps the host halted until resumed (fail closed). SLOW lane (launch/admission machinery). Ships with AIDA so every adopting project gets incident halts. Related: STORY-HOME-898, BUG-2844, BUG-2845.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T08:35:25.020460884Z
+modified_at: 2026-12-06T08:37:03.079124784Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:161f8773
@@ -131,6 +131,13 @@ comments:
   modified_at: 2026-12-06T08:35:24.785398982Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24a7f-dbe7-75a2-a55b-e79e6497c65b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1, request changes for STORY-HOME-909 (canonical STORY-3537), Refs-only S1. The generated worksheet found no standalone Acceptance heading, so the inline AC1–AC5 and binding advisor comments supplied the criteria. Reviewed all nine changed files on pinned main d8e75e9432afd1403ed2746fc962f96150670332 and landed tree 74fa7e7e61127bf828dc27fa4e859c89fa664486. The landed diff is byte-identical to the merge-base diff from fc1104580d65f631faa40344458e488e11e5c415 to the attested head. That one intervening main commit touches train code and train tests only. No finding depends on code changed by that base advance. Existing FAST CI supplies the JSON audit failures and the dependent aggregate failure. Focused Rust and Python passes are implementer-reported. No local build or test ran.. No triage reason was given.'
+  created_at: 2026-12-06T08:37:03.079120996Z
+  modified_at: 2026-12-06T08:37:03.079120996Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
@@ -168,6 +175,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24a7f-dbe7-75a2-a55b-e78eefd41b48
+  author: joe
+  timestamp: 2026-12-06T08:37:03.079099399Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
@@ -177,24 +193,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1, request changes for STORY-HOME-909 (canonical STORY-3537), Refs-only S1. The generated worksheet found no standalone Acceptance heading, so the inline AC1–AC5 and binding advisor comments supplied the criteria. Reviewed all nine changed files on pinned main d8e75e9432afd1403ed2746fc962f96150670332 and landed tree 74fa7e7e61127bf828dc27fa4e859c89fa664486. The landed diff is byte-identical to the merge-base diff from fc1104580d65f631faa40344458e488e11e5c415 to the attested head. That one intervening main commit touches train code and train tests only. No finding depends on code changed by that base advance. Existing FAST CI supplies the JSON audit failures and the dependent aggregate failure. Focused Rust and Python passes are implementer-reported. No local build or test ran.
-
-    Acceptance worksheet
-    AC1 — unverified. The halt and resume syntax and record fields are present, and the implementer reports passing helper tests. The configured store can be bypassed, and a failed commit still returns success, so shared persistence is not established.
-    AC2 (queue work and lane-run.sh) — unverified. Queue work can launch after a halt written during setup, a stale executable can bypass both checks, and the local gate can select the wrong host or store.
-    AC2 (autoland, review-watch dispatch, advisor loops worker, filler, and separate reviewer launch entry points) — not-applicable-because the advisor’s binding scope and the PR body defer the other launcher entry points beyond S1.
-    AC3 — not-applicable-because whoami, doctor, and seat/status visibility are deferred beyond S1.
-    AC4 (S1 entry-point behavior) — unverified. The implementer reports a passing wrapper stub and Rust source-order test. The latter does not exercise direct queue work or prove a late halt stops vendor spawn.
-    AC4 (fleet-wide launcher ratchet and remaining entry-point tests) — not-applicable-because S3 owns the ratchet and S2 owns the remaining launchers.
-    AC5 (binding advisor amendment, valid expired record) — verified by the expiry comparison and NOTICE path in host_halt.rs:73–76 and the implementer-reported host_halt_expired_resumes_with_notice test.
-    AC5 (binding advisor amendment, unreadable or corrupt record) — unverified. The reported helper tests cover malformed JSON and a directory at the record path, but a dangling link becomes absence, a blocking special file can hang the gate, and parseable malformed records can allow launch.
-
-    The structured findings cover the failed CI ratchet, launch timing and fail-open cases, mutation authority and persistence, missing launcher evidence, and CLI follow-ups.
-  recovery_hint: address the review findings, move STORY-B6B1278890774EF993D2EBC327862470-909 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T07:57:22.477763930Z
