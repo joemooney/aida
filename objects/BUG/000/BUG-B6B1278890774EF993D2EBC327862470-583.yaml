@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-05T23:39:27.878776356Z
+modified_at: 2026-12-06T01:03:35.289357579Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -70,6 +70,22 @@ comments:
   created_at: 2026-12-05T23:39:27.878772513Z
   modified_at: 2026-12-05T23:39:27.878772513Z
   session_id: 01a2486ce870
+- id: 01a248e0-b411-77a2-8206-b5ef9267bcf0
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 20cd62860add5dd232c62faf73ceafd31ffcca93 and the native worktree diff. The combined merge-base diff is 150 changed lines.
+
+    AC1: [evidence: behavioral-test] bug_2826_the_title_trailer_wins_over_the_branch_name (aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:629) checks that the title spec is accepted, the branch spec is refused, and an unrelated resolved spec is refused. review_record_refuses_an_approval_under_a_foreign_bare_id (:291) checks that the recorder writes no verdict for an uncovered spec.
+    AC2: [evidence: behavioral-test] The mismatch test checks that both IDs appear in the success note and the refusal. It also checks that reordered IDs and a separate lease scope do not produce a mismatch.
+
+    Probe findings and fixes: (1) The forge adapters already read the title. The recorder uses the same trailer grammar and store resolution as the gate. I corrected the recorder comment to reflect its separate coverage decision. (2) Absent, plain and Refs-only titles exercise branch fallback (:650). (3) I changed the mismatch comparison to use membership and limited the diagnostic to branch-name claims. (4) The mixed-case branch and comma-separated reverse-order title now exercise normalization. (5) The title changes coverage only for approvals bound to a forge PR. The existing grant, implementer-seat, authorship and current-head checks still gate writes. The foreign-key refusal is covered with and without a completing title.
+
+    Validation: rustfmt and git diff --check passed. The gate dependency ratchet reported zero additions, and make check-ci-fast passed all 48 gates. The first targeted Rust run timed out during compilation after 900 seconds and reported a stale target overlay. Retry j20261206T005302705-3-0 is running. Title precedence assertions exercise the recorder's coverage decision in a store fixture. The live forge path and merge-time acceptance were outside this validation.
+  created_at: 2026-12-06T01:03:35.289357579Z
+  modified_at: 2026-12-06T01:03:35.289357579Z
+  session_id: 01a248c41561
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
