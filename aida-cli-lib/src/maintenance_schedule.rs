@@ -374,6 +374,8 @@ struct TaskState {
     last_success_at: Option<DateTime<Utc>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     last_status: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    landing_health_timeouts: Option<i64>,
     /// Newest `events.jsonl` timestamp this job's `on` trigger has consumed.
     // trace:STORY-1226 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1374,6 +1376,16 @@ where
                 };
                 if cursor.is_some_and(|c| ev.ts <= c) {
                     continue;
+                }
+                if let EventKind::CronJobFailed { job, error, .. } = &ev.kind {
+                    let operator = task.name == "landing-health-guard-operator";
+                    let diagnosis = task.name == "landing-health-guard-route";
+                    let unhealthy = error.starts_with(LANDING_UNHEALTHY);
+                    if job == "landing-health-guard"
+                        && (operator && !unhealthy || diagnosis && unhealthy)
+                    {
+                        continue;
+                    }
                 }
                 if newest.is_none_or(|n| ev.ts > n) {
                     newest = Some(ev.ts);
@@ -3847,6 +3859,7 @@ fn command_table() -> &'static [(&'static [&'static str], ScheduledCommand)] {
             ScheduledCommand {
                 display: "doctor check landing-health --fail-on-findings",
                 args: &[
+                    "--format=human",
                     "doctor",
                     "check",
                     "landing-health",
@@ -4210,6 +4223,7 @@ fn record_outcome_local(
         }
     }
     if outcome.status == 0 {
+        entry.landing_health_timeouts = None;
         entry.last_success_at = Some(now);
         // Compaction writes resource-based skips to stderr while exiting successfully.
         // trace:BUG-2686 | ai:codex
@@ -4224,6 +4238,14 @@ fn record_outcome_local(
             }
         }
     } else {
+        let mut guard_error = None;
+        if task.name == "landing-health-guard" {
+            let error = routed_failure_error(outcome.status, &outcome.stderr);
+            guard_error = landing_health_failure(project_root, entry, &error);
+            if guard_error.is_none() {
+                return;
+            }
+        }
         events::emit(
             project_root,
             &Event::new(
@@ -4241,7 +4263,9 @@ fn record_outcome_local(
                             {
                                 watch_failure_error(outcome.status, &outcome.stderr)
                             } else {
-                                routed_failure_error(outcome.status, &outcome.stderr)
+                                guard_error.unwrap_or_else(|| {
+                                    routed_failure_error(outcome.status, &outcome.stderr)
+                                })
                             }
                         },
                         |error| {
@@ -4257,6 +4281,29 @@ fn record_outcome_local(
             ),
         );
     }
+}
+
+// trace:BUG-2832 | ai:codex
+const LANDING_UNHEALTHY: &str = "landing guard unhealthy";
+
+fn landing_health_failure(root: &Path, state: &mut TaskState, error: &str) -> Option<String> {
+    if !error.starts_with(TIMEOUT_EXIT_PREFIX)
+        && !error.ends_with(crate::landing_health::DEADLINE_ERROR)
+    {
+        state.landing_health_timeouts = None;
+        return Some(error.into());
+    }
+    let threshold = crate::read_project_config_value(root)
+        .and_then(|cfg| {
+            let settings = cfg.get("landing_health")?;
+            settings.get("consecutive_timeouts")?.as_integer()
+        })
+        .filter(|&n| n > 0)
+        .unwrap_or(3);
+    let count = state.landing_health_timeouts.get_or_insert(0);
+    *count = count.saturating_add(1);
+    (*count == threshold)
+        .then(|| format!("{LANDING_UNHEALTHY}: {count} consecutive timeouts; {error}"))
 }
 
 /// Keep the watch error and its final cause together in the advisor's trip.
@@ -4746,4 +4793,10 @@ fn landing_health_schedule_fixture() {
     assert_eq!(route.on[0].job.as_deref(), Some("landing-health-guard"));
     assert_eq!(landing_health_route_seat(true), "advisor");
     assert_eq!(landing_health_route_seat(false), "product");
+    let mut state = TaskState::default();
+    let timeout = "exit 124: timed out: fixture";
+    let mut outcomes = [timeout; 6];
+    outcomes[1] = "exit 1: CI red";
+    let routed = outcomes.map(|error| landing_health_failure(root, &mut state, error).is_some());
+    assert_eq!(routed, [false, true, false, false, true, false]);
 }

@@ -9,6 +9,9 @@ use std::{
     path::Path,
 };
 
+// trace:BUG-2832 | ai:codex
+pub(crate) const DEADLINE_ERROR: &str = "landing-health scan exhausted its forge read budget";
+const SCAN_BUDGET: std::time::Duration = std::time::Duration::from_secs(100);
 pub(crate) const CATEGORY: &str = "landing-health";
 
 #[derive(Clone, Debug)]
@@ -392,29 +395,62 @@ pub(crate) fn error_line(log: &str, step: &str) -> String {
 
 /// Unknown evidence is structured coverage, never an actionable finding.
 pub(crate) fn scan(root: &Path) -> Result<(Vec<DoctorFinding>, Vec<String>)> {
+    use crate::forge_lookup::{remaining_call_budget, with_forge_lookup_deadline};
+    with_forge_lookup_deadline(SCAN_BUDGET, || {
+        let result = scan_with_budget(root);
+        anyhow::ensure!(remaining_call_budget(SCAN_BUDGET).is_ok(), DEADLINE_ERROR);
+        result
+    })
+}
+
+fn scan_with_budget(root: &Path) -> Result<(Vec<DoctorFinding>, Vec<String>)> {
     let cfg = crate::read_project_config_value(root);
     let policy = Policy::read(cfg.as_ref())?;
     if !policy.enabled {
         return Ok((Vec::new(), Vec::new()));
     }
-    let forge = crate::forge::forge_for_open_change(root);
+    let forge = crate::forge::forge_for_landing_health(root);
     let refs = forge.landing_open_changes()?;
     let default_branch = crate::forge::default_branch_of(root);
     let (base, tip) = forge.landing_tip(&default_branch)?;
+    let deadline = crate::forge_lookup::forge_lookup_deadline();
+    let read_chunk = |chunk| {
+        crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
+            scan_changes(root, forge.as_ref(), chunk, &default_branch, &base)
+        })
+    };
+    let mut changes = Vec::new();
+    let mut unknown = Vec::new();
+    std::thread::scope(|scope| -> Result<()> {
+        let workers = refs
+            .chunks(refs.len().div_ceil(12).max(1))
+            .map(|chunk| scope.spawn(move || read_chunk(chunk)))
+            .collect::<Vec<_>>();
+        for worker in workers {
+            let (batch, gaps) = worker.join().expect("landing-health reader panicked")?;
+            changes.extend(batch);
+            unknown.extend(gaps);
+        }
+        Ok(())
+    })?;
+    Ok((evaluate(&changes, tip, Utc::now(), &policy), unknown))
+}
+
+fn scan_changes(
+    root: &Path,
+    forge: &dyn crate::forge::Forge,
+    refs: &[crate::forge::ChangeRef],
+    default_branch: &str,
+    base: &str,
+) -> Result<(Vec<Change>, Vec<String>)> {
     let mut changes = Vec::new();
     let mut unknown = Vec::new();
     for change in refs {
-        let status = forge.change_status(&change)?;
-        let mut rows = forge.check_rows(&change)?;
-        let holds = forge.recorded_hold_labels(root, &change)?;
-        let (steps, timeouts) = scan_steps(
-            forge.as_ref(),
-            &change,
-            &default_branch,
-            &base,
-            &mut unknown,
-            &mut rows,
-        );
+        let status = forge.change_status(change)?;
+        let mut rows = forge.check_rows(change)?;
+        let holds = forge.recorded_hold_labels(root, change)?;
+        let (steps, timeouts) =
+            scan_steps(forge, change, default_branch, base, &mut unknown, &mut rows);
         let reason = blocked_reason(&rows, holds, &status);
         changes.push(Change {
             id: change.id,
@@ -423,7 +459,7 @@ pub(crate) fn scan(root: &Path) -> Result<(Vec<DoctorFinding>, Vec<String>)> {
             timeouts,
         });
     }
-    Ok((evaluate(&changes, tip, Utc::now(), &policy), unknown))
+    Ok((changes, unknown))
 }
 
 fn scan_steps(
@@ -650,6 +686,15 @@ esac
 case "$*" in
   *--required*) cat required.json; exit "$(cat required.exit)" ;;
   'pr checks '*) cat checks.json ;;
+  'pr list '*) printf '['
+    for id in $(seq 1 20); do
+      test "$id" = 1 || printf ','
+      printf '{"number":%s,"headRefName":"feature","baseRefName":"main"}' "$id"
+    done
+    printf ']' ;;
+  'repo view '*) printf main ;;
+  'pr view '*labels) printf '{"url":"https://github.com/o/r/pull/%s","state":"OPEN","labels":[]}' "$3" ;;
+  'pr view '*) printf 'OPEN\tMERGEABLE\tAPPROVED\ta\n' ;;
   *'/commits/main') test ! -f fail-tip && cat tip.json ;;
   *'/contents/.github/workflows/new.yml?'*) exit 1 ;;
   *'/contents/'*)
@@ -709,6 +754,16 @@ esac
             serde_json::json!([{"jobs":[job]}]).to_string(),
         )
         .unwrap();
+        aida_core::git_ops::init(root).unwrap();
+        std::fs::write(
+            root.join(".git/config"),
+            "[remote \"origin\"]\nurl = https://github.com/o/r.git\n",
+        )
+        .unwrap();
+        let started = std::time::Instant::now();
+        let (findings, _) = scan(root).unwrap();
+        assert!(findings.iter().any(|f| f.summary.contains("20 open PRs")));
+        assert!(started.elapsed() < crate::maintenance_schedule::SCHEDULED_COMMAND_TIMEOUT);
         let forge = GitHubForge::new(root);
         let change = ChangeRef {
             id: 1,
