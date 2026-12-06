@@ -57,6 +57,22 @@ class InstallDownloadFailure(unittest.TestCase):
         self.assertIn('the download failed', result.stderr)
         self.assertIn('--archive', result.stderr)
 
+    def test_arm64_linux_is_refused_before_curl(self):
+        uname = self.stubs / 'uname'
+        uname.write_text('#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo "$TEST_ARCH";; esac\n')
+        uname.chmod(0o755)
+        self.stub_curl('#!/bin/sh\ntouch curl-called\nexit 1\n')
+        for arch in ('aarch64', 'arm64'):
+            for host in ('github', 'gitlab'):
+                with self.subTest(arch=arch, host=host):
+                    self.env['TEST_ARCH'] = arch
+                    result = self.run_installer('--host', host)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('No arm64 Linux binary is published', result.stderr)
+                    self.assertIn('Build AIDA from source', result.stderr)
+                    self.assertFalse((self.root / 'curl-called').exists())
+                    self.assertFalse(self.prefix.exists())
+
     def test_empty_download_is_refused(self):
         self.stub_curl('#!/bin/sh\n: > "$3"\n')
         result = self.run_installer()
