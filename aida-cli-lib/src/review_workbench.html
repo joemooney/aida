@@ -2395,6 +2395,13 @@ function renderRail() {
       renderAll();
     });
   });
+  if (app.scrollSelectedIntoView) {
+    app.scrollSelectedIntoView = false;
+    const activeRow = mount.querySelector(".finding-row.selected");
+    if (activeRow && typeof activeRow.scrollIntoView === "function") {
+      activeRow.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
 }
 
 function renderDetail() {
@@ -4056,48 +4063,152 @@ document.getElementById("btnExportFeedback").addEventListener("click", async () 
   }
 });
 
-document.getElementById("btnHelp").addEventListener("click", () => {
+let pendingChordKey = null;
+let pendingChordTimer = null;
+
+function isTypingElement(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (el.isContentEditable) return true;
+  return !!(el.closest && el.closest("[contenteditable='true']"));
+}
+
+function isHelpModalOpen() {
+  const backdrop = document.getElementById("modalBackdrop");
+  const title = document.getElementById("modalTitle");
+  return !!(backdrop && backdrop.classList.contains("open") && title && title.textContent === "Keyboard Shortcuts");
+}
+
+function toggleShortcutHelpModal() {
+  if (isHelpModalOpen()) {
+    closeModal();
+    return;
+  }
   openModal(
     "Keyboard Shortcuts",
-    `<div class="shortcut-grid">
-      <div class="shortcut-row"><span>Next / Previous finding</span><span><span class="kbd">j</span> / <span class="kbd">k</span></span></div>
-      <div class="shortcut-row"><span>Apply current fix</span><span class="kbd">a</span></div>
-      <div class="shortcut-row"><span>Propose fix (on-demand)</span><span class="kbd">p</span></div>
-      <div class="shortcut-row"><span>Explain &amp; Alternatives</span><span class="kbd">x</span></div>
-      <div class="shortcut-row"><span>Edit fix inline</span><span class="kbd">e</span></div>
-      <div class="shortcut-row"><span>Undo applied fix</span><span class="kbd">u</span></div>
-      <div class="shortcut-row"><span>Toggle Split / Unified diff</span><span class="kbd">v</span></div>
-      <div class="shortcut-row"><span>Focus search filter</span><span class="kbd">/</span></div>
-      <div class="shortcut-row"><span>Toggle Dark / Light theme</span><span class="kbd">t</span></div>
+    `<div style="display:flex;flex-direction:column;gap:12px;">
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Navigation</div>
+        <div class="shortcut-grid">
+          <div class="shortcut-row"><span>Next / Previous finding</span><span><span class="kbd">j</span> / <span class="kbd">k</span></span></div>
+          <div class="shortcut-row"><span>Previous / Next file</span><span><span class="kbd">[</span> / <span class="kbd">]</span></span></div>
+          <div class="shortcut-row"><span>Go to Home Base</span><span><span class="kbd">g</span> <span class="kbd">h</span></span></div>
+          <div class="shortcut-row"><span>Go to Review</span><span><span class="kbd">g</span> <span class="kbd">r</span></span></div>
+          <div class="shortcut-row"><span>Focus search filter</span><span class="kbd">/</span></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Triage &amp; Actions</div>
+        <div class="shortcut-grid">
+          <div class="shortcut-row"><span>Apply current fix</span><span class="kbd">a</span></div>
+          <div class="shortcut-row"><span>Waive in code (aida-review:allow)</span><span class="kbd">w</span></div>
+          <div class="shortcut-row"><span>Dismiss finding</span><span class="kbd">d</span></div>
+          <div class="shortcut-row"><span>Undo applied fix / waiver</span><span class="kbd">u</span></div>
+          <div class="shortcut-row"><span>Propose fix (on-demand)</span><span class="kbd">p</span></div>
+          <div class="shortcut-row"><span>Edit fix inline</span><span class="kbd">e</span></div>
+          <div class="shortcut-row"><span>Explain &amp; Alternatives</span><span class="kbd">x</span></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">Diff &amp; Interface</div>
+        <div class="shortcut-grid">
+          <div class="shortcut-row"><span>Toggle Split / Unified diff</span><span class="kbd">v</span></div>
+          <div class="shortcut-row"><span>Toggle Dark / Light theme</span><span class="kbd">t</span></div>
+          <div class="shortcut-row"><span>Toggle this cheat-sheet</span><span class="kbd">?</span></div>
+          <div class="shortcut-row"><span>Close modal, menu, or editor</span><span class="kbd">Esc</span></div>
+        </div>
+      </div>
     </div>`,
     `<button class="btn btn-primary" id="mCloseHelp">Got it</button>`
   );
   document.getElementById("mCloseHelp").addEventListener("click", closeModal);
-});
+}
+
+function jumpFindingByFile(list, current, delta) {
+  if (!list.length) return;
+  const distinctFiles = [];
+  for (const item of list) {
+    if (!distinctFiles.includes(item.path)) distinctFiles.push(item.path);
+  }
+  if (!distinctFiles.length) return;
+  const curIdx = current ? distinctFiles.indexOf(current.path) : 0;
+  const nextFile = distinctFiles[(curIdx + delta + distinctFiles.length) % distinctFiles.length];
+  const firstInFile = list.find(item => item.path === nextFile);
+  if (firstInFile) {
+    app.selectedId = firstInFile.id;
+    app.editingId = null;
+    app.scrollSelectedIntoView = true;
+    renderAll();
+  }
+}
+
+document.getElementById("btnHelp").addEventListener("click", toggleShortcutHelpModal);
 
 document.getElementById("modalClose").addEventListener("click", closeModal);
 document.getElementById("modalBackdrop").addEventListener("click", e => { if (e.target.id === "modalBackdrop") closeModal(); });
 
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
+    pendingChordKey = null;
     closeModal();
+    document.querySelectorAll(".dropdown-menu.open").forEach(m => m.classList.remove("open"));
     if (app.editingId !== null) { app.editingId = null; renderDetail(); }
     return;
   }
-  const tag = document.activeElement?.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  if (isTypingElement(document.activeElement)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  if (pendingChordKey === "g") {
+    pendingChordKey = null;
+    if (pendingChordTimer) { clearTimeout(pendingChordTimer); pendingChordTimer = null; }
+    if (e.key === "h") {
+      app.page = "hub";
+      renderPageVisibility();
+      loadHubData(false);
+      return;
+    }
+    if (e.key === "r") {
+      app.page = "workbench";
+      renderPageVisibility();
+      return;
+    }
+  }
+
+  if (e.key === "g") {
+    pendingChordKey = "g";
+    if (pendingChordTimer) clearTimeout(pendingChordTimer);
+    pendingChordTimer = setTimeout(() => { pendingChordKey = null; pendingChordTimer = null; }, 900);
+    return;
+  }
+
+  if (e.key === "?") {
+    e.preventDefault();
+    toggleShortcutHelpModal();
+    return;
+  }
 
   const list = getVisibleFindings();
   const idx = list.findIndex(f => f.id === app.selectedId);
   const current = list[idx];
 
-  if (e.key === "j" && list.length) { app.selectedId = list[(idx + 1) % list.length].id; renderAll(); }
-  else if (e.key === "k" && list.length) { app.selectedId = list[(idx - 1 + list.length) % list.length].id; renderAll(); }
-  else if (e.key === "/") { e.preventDefault(); document.getElementById("searchInput").focus(); }
+  if (e.key === "j" && list.length) {
+    app.selectedId = list[(idx + 1) % list.length].id;
+    app.scrollSelectedIntoView = true;
+    renderAll();
+  }
+  else if (e.key === "k" && list.length) {
+    app.selectedId = list[(idx - 1 + list.length) % list.length].id;
+    app.scrollSelectedIntoView = true;
+    renderAll();
+  }
+  else if (e.key === "]" && list.length) { jumpFindingByFile(list, current, 1); }
+  else if (e.key === "[" && list.length) { jumpFindingByFile(list, current, -1); }
+  else if (e.key === "/") { e.preventDefault(); document.getElementById("searchInput")?.focus(); }
   else if (e.key === "v") { app.diffView = app.diffView === "split" ? "unified" : "split"; renderDetail(); }
-  else if (e.key === "t") { document.getElementById("btnTheme").click(); }
-  else if (e.key === "?") { document.getElementById("btnHelp").click(); }
+  else if (e.key === "t") { document.getElementById("btnTheme")?.click(); }
   else if (e.key === "a" && current && current.mode === "confirmed" && current.status === "pending" && current.suggestion_code) { doApply(current.id, null); }
+  else if (e.key === "w" && current && current.mode === "confirmed" && (current.status === "pending" || current.status === "dismissed")) { e.preventDefault(); openAcknowledgeModal(current); }
   else if (e.key === "u" && current && (current.status === "applied" || current.status === "acknowledged")) { doUndo(current.id); }
   else if (e.key === "p" && current && current.mode === "confirmed" && current.status === "pending" && !current.suggestion_code) { doPropose(current.id); }
   else if (e.key === "x" && current) { document.getElementById("actExplain")?.click(); }
