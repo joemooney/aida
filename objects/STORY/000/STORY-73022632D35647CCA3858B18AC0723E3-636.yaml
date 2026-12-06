@@ -1,0 +1,47 @@
+id: 01a2492e-4579-7062-8b98-68047630ca1c
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-636
+title: 'Review PR-5222: [AI:claude] fix(mandate): read human gates from the default branch, not origin/main (BUG-2841)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2491b`) for branch `bug-2841-gates-default-branch`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5222>
+  - Branch: `bug-2841-gates-default-branch` → `main`
+
+  ## Covers
+
+  - BUG-2841
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5222` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T02:28:18.937914583Z
+modified_at: 2026-12-06T02:28:25.833378775Z
+req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a248a5-5400-7a82-aa3f-453a7269caac
+  created_at: 2026-12-06T02:28:25.833345583Z
+  created_by: dirtlab
+history:
+- id: 01a2492e-6b1c-7e90-9de1-ad2e7ca6fc8c
+  author: dirtlab
+  timestamp: 2026-12-06T02:28:28.572065098Z
+  session_id: 01a2491b3464
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
+filed_at:
+  code_sha: af5eae3a55e978c73f0118bb7f932f15bb384d41
+  branch: bug-2841-gates-default-branch
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d623cf29a3
+  vendor: claude
+  session: 01a2491b3464
+  harness_version: 2.1.337 (Claude Code)
