@@ -193,6 +193,154 @@ fn kill_bounded_child(pid: u32, forward: bool) {
     }
 }
 
+/// Pins one of this run's pipes and names it as `/proc/<pid>/fd` links do.
+/// The retained duplicate keeps the pipe's inode from being reused while the
+/// name is compared.
+// trace:TASK-4042 | ai:claude
+#[cfg(target_os = "linux")]
+fn pipe_identity(
+    pipe: &impl std::os::fd::AsFd,
+) -> Option<(std::os::fd::OwnedFd, std::path::PathBuf)> {
+    use std::os::fd::AsRawFd;
+    let keep = pipe.as_fd().try_clone_to_owned().ok()?;
+    let name = std::fs::read_link(format!("/proc/self/fd/{}", keep.as_raw_fd())).ok()?;
+    name.to_str()?.starts_with("pipe:[").then_some((keep, name))
+}
+
+/// `(ppid, starttime)` from `/proc/<pid>/stat`. Split from bytes after the
+/// name, which may hold any byte, `)` and invalid UTF-8 included.
+#[cfg(target_os = "linux")]
+fn proc_stat(pid: u32) -> Option<(u32, u64)> {
+    let stat = std::fs::read(format!("/proc/{pid}/stat")).ok()?;
+    let at = stat.windows(2).rposition(|w| w == b") ")?;
+    let mut fields = std::str::from_utf8(&stat[at + 2..]).ok()?.split(' ');
+    Some((fields.nth(1)?.parse().ok()?, fields.nth(17)?.parse().ok()?))
+}
+
+/// True when `/proc` numbers processes as `pidfd_open` does: `NSpid` is this
+/// pid alone. A procfs of an ancestor PID namespace lists two or more.
+#[cfg(target_os = "linux")]
+fn procfs_is_own_namespace(status: &str, pid: u32) -> bool {
+    let ids = status.lines().find_map(|line| line.strip_prefix("NSpid:"));
+    ids.is_some_and(|ids| ids.trim() == pid.to_string())
+}
+
+/// Pins whatever process has `pid` now. What `/proc/<pid>` says afterwards is
+/// about that process whenever a later [`pidfd_signal`] succeeds: the number
+/// is not reused before the pinned process is reaped.
+#[cfg(target_os = "linux")]
+fn pin(pid: u32) -> Option<std::os::fd::OwnedFd> {
+    use std::os::fd::FromRawFd;
+    // SAFETY: `pidfd_open` takes integers and returns a new descriptor or -1.
+    let raw = unsafe { libc::syscall(libc::SYS_pidfd_open, pid as libc::pid_t, 0) };
+    // SAFETY: a non-negative return is a fresh descriptor nothing else owns.
+    (raw >= 0).then(|| unsafe { std::os::fd::OwnedFd::from_raw_fd(raw as libc::c_int) })
+}
+
+/// Signals the pinned process (0 only probes); false once it has been reaped.
+#[cfg(target_os = "linux")]
+fn pidfd_signal(pin: &std::os::fd::OwnedFd, sig: libc::c_int) -> bool {
+    use std::os::fd::AsRawFd;
+    let none = std::ptr::null::<libc::siginfo_t>();
+    // SAFETY: signal delivery only; a null siginfo is allowed.
+    unsafe { libc::syscall(libc::SYS_pidfd_send_signal, pin.as_raw_fd(), sig, none, 0) == 0 }
+}
+
+/// Pins the untracked children of every tracked process, leader first. Polled
+/// while the leader lives, so a helper is known as the run's before the
+/// leader's exit reparents it, even one that hides its descriptors.
+// trace:TASK-4042 | ai:claude
+#[cfg(target_os = "linux")]
+fn track_descendants(tracked: &mut Vec<(u32, std::os::fd::OwnedFd)>) {
+    let mut next = 0;
+    while next < tracked.len() && tracked.len() < 64 {
+        let parent = tracked[next].0;
+        next += 1;
+        let tasks = std::fs::read_dir(format!("/proc/{parent}/task"));
+        for task in tasks.into_iter().flatten().flatten() {
+            let kids = std::fs::read_to_string(task.path().join("children"));
+            for kid in kids.iter().flat_map(|kids| kids.split_ascii_whitespace()) {
+                let kid = kid.parse().unwrap_or(parent);
+                let fresh = tracked.iter().all(|t| t.0 != kid);
+                // Pinned first, then checked: a reused number is not a child.
+                let pinned = fresh.then(|| pin(kid)).flatten();
+                let child = |_: &_| proc_stat(kid).is_some_and(|s| s.0 == parent);
+                tracked.extend(pinned.filter(child).map(|fd| (kid, fd)));
+            }
+        }
+    }
+}
+
+/// SIGKILLs this run's processes that still write to one of `pipes`.
+///
+/// TASK-4042: a descriptor can be passed to anyone, so a holder must also be
+/// the run's: tracked, or started no earlier than the leader (`since`), as
+/// every ancestor up to a tracked process or to an ancestor of this process,
+/// where the run's orphans are reparented. A tracked process with unreadable
+/// descriptors is killed too. Each process is pinned before it is read and
+/// signalled only through that pin; with no pin or a foreign procfs, nothing
+/// is sent. Read ends are skipped: a sibling thread's child holds them.
+// trace:TASK-4042 | ai:claude
+#[cfg(target_os = "linux")]
+fn kill_run_holders(
+    pipes: &[&std::path::Path],
+    tracked: &[(u32, std::os::fd::OwnedFd)],
+    since: u64,
+) {
+    use std::os::unix::fs::PermissionsExt;
+    let own = std::process::id();
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    if !procfs_is_own_namespace(&status, own) {
+        return;
+    }
+    let mut reapers = vec![1];
+    let mut up = own;
+    while let Some((ppid, _)) = proc_stat(up).filter(|s| s.0 > 1 && reapers.len() < 64) {
+        reapers.push(ppid);
+        up = ppid;
+    }
+    let live = |t: &(u32, std::os::fd::OwnedFd), pid| t.0 == pid && pidfd_signal(&t.1, 0);
+    let member = |pid: u32| tracked.iter().any(|t| live(t, pid));
+    let owned = |mut pid: u32| {
+        for _ in 0..64 {
+            match proc_stat(pid) {
+                _ if member(pid) => return true,
+                Some((up, start)) if start >= since && up != own => {
+                    if reapers.contains(&up) {
+                        return true;
+                    }
+                    pid = up;
+                }
+                _ => return false,
+            }
+        }
+        false
+    };
+    for entry in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let pid = entry.file_name().to_str().and_then(|n| n.parse().ok());
+        let Some((pid, pinned)) = pid.filter(|p| *p != own).and_then(|p| Some((p, pin(p)?))) else {
+            continue;
+        };
+        // Per thread: an exited main thread hides the process-level directory.
+        let (mut hidden, mut writes) = (true, false);
+        let tasks = std::fs::read_dir(format!("/proc/{pid}/task"));
+        for task in tasks.into_iter().flatten().flatten() {
+            let Ok(fds) = std::fs::read_dir(task.path().join("fd")) else {
+                continue;
+            };
+            hidden = false;
+            writes |= fds.flatten().any(|fd| {
+                let fd = fd.path();
+                std::fs::symlink_metadata(&fd).is_ok_and(|m| m.permissions().mode() & 0o200 != 0)
+                    && std::fs::read_link(&fd).is_ok_and(|name| pipes.contains(&name.as_path()))
+            });
+        }
+        if (writes && owned(pid)) || (hidden && member(pid)) {
+            pidfd_signal(&pinned, libc::SIGKILL);
+        }
+    }
+}
+
 /// Test hooks (TASK-3792), kept in a cfg(test) module so the ambient-input
 /// inventory never sees them as production inputs.
 #[cfg(test)]
@@ -264,6 +412,13 @@ fn run_bounded(
     let pid = child.id();
     let mut stdout_pipe = child.stdout.take().expect("stdout was piped");
     let mut stderr_pipe = child.stderr.take().expect("stderr was piped");
+    // trace:TASK-4042 | ai:claude
+    #[cfg(target_os = "linux")]
+    let pipe_ids = [pipe_identity(&stdout_pipe), pipe_identity(&stderr_pipe)];
+    #[cfg(target_os = "linux")]
+    let run_start = proc_stat(pid).map_or(u64::MAX, |stat| stat.1);
+    #[cfg(target_os = "linux")]
+    let mut tracked = Vec::from_iter(pin(pid).map(|fd| (pid, fd)));
     let (stdout_tx, stdout_rx) = std::sync::mpsc::channel();
     let (stderr_tx, stderr_rx) = std::sync::mpsc::channel();
     // trace:TASK-2053 | ai:claude
@@ -329,6 +484,8 @@ fn run_bounded(
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
             Ok(None) => {
+                #[cfg(target_os = "linux")]
+                track_descendants(&mut tracked);
                 // trace:STORY-1917 | ai:claude
                 #[cfg(unix)]
                 if let Some(sig) = forwarding.as_mut().and_then(|f| f.take()) {
@@ -395,13 +552,32 @@ fn run_bounded(
     let mut stdout = recv_until(&stdout_rx, read_deadline);
     let mut stderr = recv_until(&stderr_rx, read_deadline);
     let mut status = status;
-    if !killed && (stdout.is_none() || stderr.is_none()) {
+    if stdout.is_none() || stderr.is_none() {
         #[cfg(unix)]
-        kill_bounded_child(pid, forward);
+        if !killed {
+            kill_bounded_child(pid, forward);
+        }
+        // TASK-4042: the leader may be reaped by now and a holder may sit in
+        // a group of its own, out of reach of both the tree walk and the
+        // group kill. Whatever still writes to an unfinished pipe is killed
+        // by identity; a forking holder gets a few passes.
+        // trace:TASK-4042 | ai:claude
+        #[cfg(target_os = "linux")]
+        {
+            let open: Vec<&std::path::Path> = [stdout.is_none(), stderr.is_none()]
+                .iter()
+                .zip(&pipe_ids)
+                .filter_map(|(open, id)| id.as_ref().filter(|_| *open).map(|id| id.1.as_path()))
+                .collect();
+            for _ in 0..3 {
+                track_descendants(&mut tracked);
+                kill_run_holders(&open, &tracked, run_start);
+            }
+        }
         let grace = std::time::Instant::now() + std::time::Duration::from_millis(500);
         stdout = stdout.or_else(|| recv_until(&stdout_rx, grace));
         stderr = stderr.or_else(|| recv_until(&stderr_rx, grace));
-        if start.elapsed() >= timeout {
+        if !killed && start.elapsed() >= timeout {
             status = None;
         }
     }
@@ -430,11 +606,12 @@ mod task_3792_tests {
     use super::*;
     use std::time::{Duration, Instant};
 
-    /// True once `pid` is gone or a zombie awaiting its reaper.
+    /// True once `pid` is gone, or a zombie with no thread left running.
     fn stopped(pid: &str) -> bool {
-        std::fs::read_to_string(format!("/proc/{pid}/stat"))
-            .map(|stat| stat.rsplit_once(") ").unwrap().1.starts_with('Z'))
-            .unwrap_or(true)
+        let threads = std::fs::read_dir(format!("/proc/{pid}/task")).map_or(0, |t| t.count());
+        let stat = std::fs::read(format!("/proc/{pid}/stat")).unwrap_or_default();
+        let state = stat.rsplit(|b| *b == b')').next().unwrap_or_default();
+        threads <= 1 && (stat.is_empty() || state.starts_with(b" Z"))
     }
 
     fn wait_stopped(pid: &str) -> bool {
@@ -477,5 +654,135 @@ mod task_3792_tests {
             }
             _ => panic!("a finished leader with closed pipes must complete"),
         }
+    }
+
+    // The leader exits at once; its helper moved into a session of its own
+    // and holds both pipes, where neither the tree walk nor the group kill
+    // reaches it. The timeout still bounds the call and kills the helper.
+    // trace:TASK-4042 | ai:claude
+    #[test]
+    fn task_4042_exited_leader_with_setsid_pipe_holder_is_bounded_and_killed() {
+        let dir = tempfile::tempdir().unwrap();
+        for forwarding in [false, true] {
+            let pid_file = dir.path().join(format!("helper-{forwarding}"));
+            let mut cmd = std::process::Command::new("sh");
+            cmd.args([
+                "-c",
+                "setsid sh -c 'echo $$ > \"$1\"; exec sleep 30' sh \"$1\" & \
+                 until [ -s \"$1\" ]; do sleep 0.01; done; echo partial; exit 0",
+                "sh",
+            ])
+            .arg(&pid_file)
+            .stdin(std::process::Stdio::null());
+            let started = Instant::now();
+            let out = if forwarding {
+                let bound = Duration::from_secs(1);
+                command_output_with_timeout_forwarding(cmd, bound, u64::MAX)
+                    .unwrap()
+                    .0
+            } else {
+                command_output_with_timeout_detail(cmd, Duration::from_secs(1))
+            };
+            let elapsed = started.elapsed();
+            assert!(elapsed < Duration::from_secs(3), "{elapsed:?}");
+            assert!(matches!(out, BoundedCommandOutput::TimedOut));
+            let helper = std::fs::read_to_string(&pid_file).unwrap();
+            let helper = helper.trim();
+            assert!(wait_stopped(helper), "setsid pipe holder survived");
+        }
+    }
+
+    /// Runs, in `dir`, a leader that backgrounds the shell command `helper`,
+    /// lingers to be polled and exits. Returns the helper's pid after a timeout.
+    fn detached_helper_run(dir: &std::path::Path, helper: &str) -> String {
+        let script =
+            format!("echo $$ > leader; {helper} & echo $! > helper; sleep 0.3; echo partial");
+        let mut cmd = std::process::Command::new("sh");
+        cmd.args(["-c", &script]).current_dir(dir);
+        cmd.stdin(std::process::Stdio::null());
+        let out = command_output_with_timeout_detail(cmd, Duration::from_secs(1));
+        assert!(matches!(out, BoundedCommandOutput::TimedOut));
+        let helper = std::fs::read_to_string(dir.join("helper")).unwrap();
+        helper.trim().to_owned()
+    }
+
+    // Finding 1: an already-running process handed the run's stdout survives.
+    // trace:TASK-4042 | ai:claude
+    #[test]
+    fn task_4042_external_descriptor_recipient_survives() {
+        let dir = tempfile::tempdir().unwrap();
+        let take =
+            "until [ -s leader ]; do sleep 0.01; done; exec sleep 30 3>/proc/$(cat leader)/fd/1";
+        let mut service = std::process::Command::new("sh");
+        let mut service = service
+            .args(["-c", take])
+            .current_dir(&dir)
+            .spawn()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        let helper = detached_helper_run(dir.path(), "setsid sleep 30");
+        assert!(wait_stopped(&helper), "detached helper survived");
+        let held = std::fs::read_link(format!("/proc/{}/fd/3", service.id())).unwrap();
+        assert!(held.to_string_lossy().starts_with("pipe:["), "{held:?}");
+        assert!(service.try_wait().unwrap().is_none(), "recipient killed");
+        service.kill().unwrap();
+        service.wait().unwrap();
+    }
+
+    // Finding 2: a procfs that numbers this process differently is refused.
+    // trace:TASK-4042 | ai:claude
+    #[test]
+    fn task_4042_refuses_a_procfs_of_another_pid_namespace() {
+        assert!(!procfs_is_own_namespace("Name:\tx\nNSpid:\t4242\t7\n", 7));
+        assert!(!procfs_is_own_namespace("Name:\tx\n", 7));
+        let status = std::fs::read_to_string("/proc/self/status").unwrap();
+        assert!(procfs_is_own_namespace(&status, std::process::id()));
+    }
+
+    // Finding 3: a reaped process's pin refuses; a dead pid cannot be pinned.
+    // trace:TASK-4042 | ai:claude
+    #[test]
+    fn task_4042_signals_only_through_a_live_pin() {
+        let mut child = std::process::Command::new("sleep");
+        let mut child = child.arg("30").spawn().unwrap();
+        let held = pin(child.id()).unwrap();
+        assert!(pidfd_signal(&held, 0));
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert!(!pidfd_signal(&held, libc::SIGKILL), "stale pin signalled");
+        assert!(pin(child.id()).is_none(), "pinned a reaped pid");
+    }
+
+    // Finding 4: the helper's main thread exits and a worker keeps the pipes.
+    // trace:TASK-4042 | ai:claude
+    #[test]
+    fn task_4042_holder_whose_main_thread_exited_is_killed() {
+        let dir = tempfile::tempdir().unwrap();
+        let helper = "setsid python3 -c 'import threading, time, ctypes; \
+            threading.Thread(target=time.sleep, args=(30,)).start(); \
+            ctypes.CDLL(None).pthread_exit(None)'";
+        let helper = detached_helper_run(dir.path(), helper);
+        assert!(wait_stopped(&helper), "worker thread survived");
+    }
+
+    // Finding 5: the helper's name is not UTF-8.
+    // trace:TASK-4042 | ai:claude
+    #[test]
+    fn task_4042_holder_with_a_non_utf8_name_is_killed() {
+        let dir = tempfile::tempdir().unwrap();
+        let helper =
+            "n=$(printf 'sl\\377p'); cp \"$(command -v sleep)\" \"$n\"; setsid \"./$n\" 30";
+        let helper = detached_helper_run(dir.path(), helper);
+        assert!(wait_stopped(&helper), "non-UTF-8 holder survived");
+    }
+
+    // Finding 6: running an unreadable binary hides the helper's descriptors.
+    // trace:TASK-4042 | ai:claude
+    #[test]
+    fn task_4042_holder_with_hidden_descriptors_is_killed() {
+        let dir = tempfile::tempdir().unwrap();
+        let helper = "cp \"$(command -v sleep)\" hid; chmod 111 hid; setsid ./hid 30";
+        let helper = detached_helper_run(dir.path(), helper);
+        assert!(wait_stopped(&helper), "hidden-descriptor holder survived");
     }
 }
