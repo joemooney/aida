@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T20:28:03.776908895Z
+modified_at: 2026-12-06T21:43:01.307088447Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -126,6 +126,15 @@ comments:
   modified_at: 2026-12-06T20:28:03.776900103Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d4f-6fbb-7e73-9d6e-64ea7f5ce39b
+  author: dirtlab
+  content: |
+    Follow-ups from the 14:31 review of #5274 @59ebbf6dcde (2026-12-06). The advisor left all three out of the current round, which only removes the regression. The reviewer calls them pre-existing. In priority order:
+    1. FIRST: a lost invalidation under SQLite writer contention can silently omit an added spec. With a healthy projection stamped at an unborn HEAD, if another writer holds SQLite through both attempts in project_written_requirement (cached_git_backend.rs ~1791), the canonical add succeeds but both the upsert and invalidate_source_head fail. Strict refresh then still treats the old stamp as current. Suggested by the reviewer: keep or check a write generation outside the contended connection, with a regression test for a failed invalidation. The advisor will consider this as the next slice once #5274 has landed.
+    2. Single-spec delete still repairs the schema under the store lock: delete_requirement (cached_git_backend.rs ~2177) calls delete_requirement_with_schema_retry, which can rebuild every cache row before the lock is released.
+    3. Each one-row upsert does store-sized scans under the lock: delete_one_uncommitted (cache.rs ~3936) searches requirements_fts by its UNINDEXED id and hierarchy_edges by author_id with no leading author index. The 200-row test counts inserts, so it can't see this.
+  created_at: 2026-12-06T21:43:01.307088447Z
+  modified_at: 2026-12-06T21:43:01.307088447Z
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
