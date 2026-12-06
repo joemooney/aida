@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-602
 agreed_id: BUG-2845
 title: Implementer admission refusal prints the primary checkout as 'clone=', next to cleanup advice, so it reads like a seat to delete
 description: 'INCIDENT 2026-12-05 20:11 MST (see the primary-delete-guard bug): the refusal ''implementer admission refused for STORY-…-900: holder state Unknown; host=disrad-dvp98b3puw, worker PID=unknown, lease=01a249336c68, launcher=unbound, agent=implementer, clone=/home/dirtlab/ai/aida'' labels the PRIMARY checkout as clone=. Agents (and the seat-recovery playbook''s ''salvage the clone, prune stale'' advice) read clone= as a disposable seat path. AC1: the refusal labels the path''s kind: primary=<path> vs seat=<path> (private clone or worktree), using the same is_primary_checkout helper. AC2: when the holder''s path is the primary, the message says ''primary checkout: never delete; prune the stale lease with `aida session leases --prune-stale --yes`'' and gives no seat-cleanup advice. AC3: a test for each label. Off machinery (message text only) unless the helper lives in seat lifecycle code.'
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:24:40.368600825Z
-modified_at: 2026-12-06T03:43:03.611719212Z
+modified_at: 2026-12-06T06:03:07.019085916Z
 req_type: Bug
 tags:
 - lanes
@@ -30,6 +30,13 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a249f2-ed8b-75a2-8789-43d6dad208cb
+  author: aida-session-start
+  timestamp: 2026-12-06T06:03:07.019083621Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
