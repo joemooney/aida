@@ -667,7 +667,8 @@ fn review_prepare(
     // `rules_cfg` can come from the reviewed HEAD, which must not configure providers.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
     let wi_rules = crate::review_work_items::trusted_work_item_rules(&project_root);
-    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(wi_rules.as_ref());
+    let wi_cfg =
+        crate::review_work_items::EffectiveWorkItemConfig::load(&project_root, wi_rules.as_ref());
     enrich_linked_specs_with_work_items(
         &project_root,
         args,

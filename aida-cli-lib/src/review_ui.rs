@@ -861,6 +861,7 @@ impl WorkbenchState {
 
     fn refresh_active_work_items(&mut self) {
         let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(
+            &self.project_root,
             self.trusted_work_items_rules.as_ref(),
         );
         let mut text = String::new();
@@ -2922,7 +2923,8 @@ fn resolve_single_work_item_unlocked(
     trusted_rules: Option<&aida_core::review_engine::ProjectReviewRulesConfig>,
     key: &str,
 ) -> Result<(Option<crate::review_work_items::WorkItem>, Option<String>)> {
-    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(trusted_rules);
+    let wi_cfg =
+        crate::review_work_items::EffectiveWorkItemConfig::load(project_root, trusted_rules);
     let aida_snapshot = crate::review_work_items::AidaStoreSnapshot::load_once(project_root);
     match crate::review_work_items::resolve_work_item(
         project_root,

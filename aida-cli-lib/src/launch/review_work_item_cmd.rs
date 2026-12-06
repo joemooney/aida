@@ -41,6 +41,21 @@ fn is_allowed_provider_env(name: &str) -> bool {
             .any(|prefix| name.starts_with(prefix))
 }
 
+/// Resolve symlinks and refuse a path inside the project or any of its worktrees, where a
+/// reviewed change could supply the file.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:claude
+pub(crate) fn resolve_outside_project(project_root: &Path, path: &Path) -> Result<PathBuf> {
+    let resolved = path.canonicalize()?;
+    let worktrees = crate::status_prs::list_worktrees(project_root);
+    for root in std::iter::once(project_root).chain(worktrees.iter().map(|w| w.path.as_path())) {
+        // A worktree whose folder is gone cannot contain the file.
+        if root.canonicalize().is_ok_and(|r| resolved.starts_with(r)) {
+            bail!("`{}` is inside the project being reviewed", path.display());
+        }
+    }
+    Ok(resolved)
+}
+
 /// Validate that a user-configured executable is an absolute, non-symlink regular file
 /// owned by the current user (or root) and not group/world-writable.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
@@ -91,7 +106,7 @@ pub(crate) fn validate_operator_executable(exe: &Path) -> Result<()> {
 /// Runs isolated outside the reviewed checkout with an explicit minimal environment allowlist.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 pub(crate) fn run_user_work_item_cmd(
-    _project_root: &Path,
+    project_root: &Path,
     argv: &[String],
     key: &str,
     timeout: Duration,
@@ -107,6 +122,15 @@ pub(crate) fn run_user_work_item_cmd(
     let isolated_cwd = aida_core::home::home_dir()
         .filter(|p| p.is_absolute() && p.is_dir())
         .unwrap_or_else(|| PathBuf::from("/"));
+
+    let exe = resolve_outside_project(project_root, exe)?;
+    // An interpreter's script is as dangerous as the executable itself.
+    for arg in &argv[1..] {
+        let path = isolated_cwd.join(arg);
+        if path.exists() {
+            resolve_outside_project(project_root, &path)?;
+        }
+    }
 
     let mut cmd = Command::new(exe);
     for arg in &argv[1..] {
