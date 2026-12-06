@@ -13,12 +13,12 @@ description: |
 
   AC1: a lane whose spec is TASK-HOME-N publishes successfully with the short `(TASK-HOME-N)` trailer; OR the refusal prints the exact trailer form that publication, review record and merge-time completion will all accept.
   AC2: a regression test covers a TASK-HOME-N spec publishing with the short trailer.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T12:14:02.733814148Z
+modified_at: 2026-12-06T12:28:58.410464366Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -183,6 +183,12 @@ comments:
   modified_at: 2026-12-06T12:14:02.733814148Z
   session_id: 01a24b3b2a5a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b54-30aa-7b00-9f80-9dffe49f4cac
+  author: aida-publication-done
+  content: Implementer push 011a6abf01fd declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T12:28:58.410460843Z
+  modified_at: 2026-12-06T12:28:58.410460843Z
+  session_id: 01a24b3b2a5a
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
@@ -258,6 +264,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24b54-30aa-7b00-9f80-9de78654ea52
+  author: aida-publication-done
+  timestamp: 2026-12-06T12:28:58.410458827Z
+  session_id: 01a24b3b2a5a
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
