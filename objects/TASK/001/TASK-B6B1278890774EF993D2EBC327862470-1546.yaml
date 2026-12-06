@@ -15,16 +15,22 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-06T03:30:04.286487779Z
+modified_at: 2026-12-06T23:36:10.488972148Z
 req_type: Task
 tags:
 - advisor
+- deferred-comment:finding-hash:0509837e
+- deferred-comment:finding-hash:176026c1
+- deferred-comment:finding-hash:32f0d303
+- deferred-comment:finding-hash:4c2b8374
 - deferred-comment:finding-hash:797449cc
 - deferred-comment:finding-hash:7ae31710
 - deferred-comment:finding-hash:85058d26
+- deferred-comment:finding-hash:91505c7c
 - deferred-comment:finding-hash:9799e8e9
 - deferred-comment:finding-hash:abeb3d54
 - deferred-comment:finding-hash:f73366a8
+- deferred-comment:finding-hash:fcfbc079
 - review
 - train
 relationships:
@@ -659,6 +665,84 @@ comments:
   created_at: 2026-12-06T03:30:04.286483243Z
   modified_at: 2026-12-06T03:30:04.286483243Z
   session_id: 01a249143a97
+- id: 01a24db4-0ff5-7150-a4f8-fc52bee4c347
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:176026c1
+
+    from-review:TASK-3923
+    Reviewed sha: 890f527b98fdef7157868a311ea807884476a91c
+
+    Label sync can race explicit clearance in the opposite direction from the already-deferred retry issue. aida-cli-lib/src/review_rule.rs:123–137 commits the hold and releases the lock before delivering spec comments, and :203–207 later applies held labels based on the earlier boolean. When an operator clears the hold while comments are slow, the late ruling sync can re-add aida:merge-hold and remove aida:merge-hold-cleared even though the clearance is already durable. Reconcile from the live hold under the shared serialization boundary. The same call order exists at the previous head.
+  created_at: 2026-12-06T23:32:55.925098781Z
+  modified_at: 2026-12-06T23:32:55.925098781Z
+  session_id: 01a24dacc30e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24db5-2656-7db3-97a1-74cbccb7e7f0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:91505c7c
+
+    from-review:TASK-3923
+    Reviewed sha: 890f527b98fdef7157868a311ea807884476a91c
+
+    The same-head lookup in aida-cli-lib/src/review_rule.rs:91–100 treats any hold kind with a matching short-SHA prefix and full target SHA as an existing ruling, while gate/merge_hold_core.rs:549–550 requires Rework. A same-head Decision record whose free-form detail starts with that prefix makes review rule return 'already carries' without a ruling that the gate recognizes. Use the same typed predicate for identity and reporting.
+  created_at: 2026-12-06T23:34:07.190385677Z
+  modified_at: 2026-12-06T23:34:07.190385677Z
+  session_id: 01a24dacc30e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24db5-a070-77d0-bbbf-36ca0ab04a9f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fcfbc079
+
+    from-review:TASK-3923
+    Reviewed sha: 890f527b98fdef7157868a311ea807884476a91c
+
+    Train status still reports active rides and does not show the FIX-FIRST cause for a candidate that never rode. --check does show it. Retain train-status reporting as the previously deferred part of AC2.
+  created_at: 2026-12-06T23:34:38.448401595Z
+  modified_at: 2026-12-06T23:34:38.448401595Z
+  session_id: 01a24dacc30e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24db6-19d4-7a72-b0ca-041820d99c13
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c2b8374
+
+    from-review:TASK-3923
+    Reviewed sha: 890f527b98fdef7157868a311ea807884476a91c
+
+    Without AIDA_AGENT_NAME and AIDA_AGENT_TYPE, a valid advisor's display attribution falls back to 'aida review record (operator)' in review_recorded_by_from. Use the validated principal for the fallback.
+  created_at: 2026-12-06T23:35:09.524028004Z
+  modified_at: 2026-12-06T23:35:09.524028004Z
+  session_id: 01a24dacc30e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24db6-9273-7591-985f-331fb4559e94
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:32f0d303
+
+    from-review:TASK-3923
+    Reviewed sha: 890f527b98fdef7157868a311ea807884476a91c
+
+    Remove the obsolete train-fix-first.json production reader, its sidecar-only remedy, and the stale inventory references. A stray malformed file can block unrelated trains and the sidecar remedy contradicts explicit clearance.
+  created_at: 2026-12-06T23:35:40.403452904Z
+  modified_at: 2026-12-06T23:35:40.403452904Z
+  session_id: 01a24dacc30e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24db7-07f8-7dc2-82d1-7a61e3b2c3c8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0509837e
+
+    from-review:TASK-3923
+    Reviewed sha: 890f527b98fdef7157868a311ea807884476a91c
+
+    When canonical comment delivery fails after ruling placement, retry fills in the missing comments but skips forge label sync because recorded is false. Recover label sync from authoritative current hold state on retry.
+  created_at: 2026-12-06T23:36:10.488968575Z
+  modified_at: 2026-12-06T23:36:10.488968575Z
+  session_id: 01a24dacc30e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
