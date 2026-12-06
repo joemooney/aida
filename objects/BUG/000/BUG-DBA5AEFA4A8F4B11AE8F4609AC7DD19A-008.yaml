@@ -15,12 +15,12 @@ description: |-
   3. The automatic clean-up never prunes objects or expires reflogs that Git's own defaults would keep.
   4. A test with a slow fake gc shows a second pull finishing while the first one's clean-up is still running.
   Related: BUG-2861 (the write-lock convoy), BUG-2686 (bounded sync GC).
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-06T22:29:24.803415392Z
+modified_at: 2026-12-06T22:31:07.028927894Z
 req_type: Bug
 comments:
 - id: 01a24d7a-99f3-7d82-8843-da19d1aac4d8
@@ -43,6 +43,15 @@ history:
   author: joe
   timestamp: 2026-12-06T20:32:02.500248154Z
   changes: []
+- id: 01a24d7b-7814-7db1-b81b-3a7ac030b56c
+  author: joe
+  timestamp: 2026-12-06T22:31:07.028919992Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
