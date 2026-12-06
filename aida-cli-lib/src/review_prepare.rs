@@ -535,7 +535,7 @@ fn review_prepare(
             }
             _ => Err("unreadable target".into()),
         };
-    let inventory = classify_with_limits(
+    let mut inventory = classify_with_limits(
         &raw_entries,
         &registry,
         &excludes,
@@ -545,12 +545,44 @@ fn review_prepare(
             None => detect_trace(path),
         },
     );
-    // An empty scope is never a pass. A changed file that could not be
-    // reviewed is not an empty scope: it exits 6, not 5.
+    // trace:TASK-3668 | ai:codex
+    if let (Some(base), Some(head)) = (base, head) {
+        let renames: BTreeMap<_, _> = raw_entries
+            .iter()
+            .filter_map(|e| Some((&e.path, e.old_path.as_ref()?)))
+            .collect();
+        for f in &mut inventory.unreviewed_files {
+            let symlink = f.reason == "non_regular:symlink";
+            if !symlink && f.reason != "non_regular:gitlink" {
+                continue;
+            }
+            let old_path = renames.get(&f.path).copied().unwrap_or(&f.path);
+            let old = match f.kind {
+                FileChangeKind::Added => "(absent)".into(),
+                _ => link_endpoint(&project_root, base, old_path, symlink)?,
+            };
+            let new = link_endpoint(&project_root, head, &f.path, symlink)?;
+            let detail = if symlink {
+                format!("{old} → {new}")
+            } else {
+                format!("submodule pointer {old}..{new}. Review this range in the submodule")
+            };
+            f.reason.push_str(": ");
+            f.reason.push_str(&detail);
+        }
+    }
+    // Only a link whose two targets are now recorded leaves the unreviewed
+    // list; it is counted as a reviewed file. trace:BUG-2832 | ai:codex
+    let (links, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut inventory.unreviewed_files)
+        .into_iter()
+        .partition(ExcludedFile::is_inspected_link);
+    inventory.unreviewed_files = rest;
+    let reviewed_link = !links.is_empty();
+    inventory.excluded_files.extend(links);
     // trace:TASK-3953 BUG-2793 | ai:claude
     let mut unreviewed = inventory.unreviewed_files.clone();
     let empty_scope = inventory.reviewable_files.is_empty() && unreviewed.is_empty();
-    let nothing_to_review = empty_scope.then(|| {
+    let nothing_to_review = (empty_scope && !reviewed_link).then(|| {
         let ends = (
             base_ref.as_deref(),
             head_ref.as_deref(),
@@ -1037,8 +1069,7 @@ fn review_prepare(
     } else {
         None
     };
-    // Only unreviewable files changed: no agent runs, and the run is still
-    // verified so it reads NOT REVIEWED, never a pass. trace:BUG-2793 | ai:claude
+    // With no agent batches, verify the inventory directly. trace:BUG-2793 | ai:claude
     if trusted.is_some() && nothing_to_review.is_none() && batches.is_empty() {
         coverage_verification = Some(verify_coverage_ledger(
             &inventory,
@@ -1161,6 +1192,7 @@ fn review_prepare(
             &reported,
             &dismissed_rows,
             &mut telemetry_rec,
+            &bundle.inventory.excluded_files,
         )?;
         bundle.telemetry = Some(telemetry_rec.clone());
     } else if args.record_telemetry || args.ab_arm.is_some() {
@@ -1238,30 +1270,23 @@ fn review_prepare(
         // Zero results for a file nobody reviewed would read as clean. The
         // uri and text are encoded as the findings' locations are.
         // trace:BUG-2793 | ai:claude
-        if !unreviewed.is_empty() {
-            use aida_core::review_engine::{sarif_artifact_uri, sarif_message_text};
-            let notes: Vec<_> = (unreviewed.iter())
-                .map(|f| {
-                    let text =
-                        format!("NOT REVIEWED: {}: {}", f.path, unreviewed_reason(&f.reason));
-                    serde_json::json!({
-                        "level": "error",
-                        "message": { "text": sarif_message_text(&text) },
-                        "locations": [{
-                            "physicalLocation": { "artifactLocation": {
-                                "uri": sarif_artifact_uri(decode_path(&f.path)),
-                                "uriBaseId": "%SRCROOT%",
-                            } },
-                        }],
-                    })
-                })
-                .collect();
+        // An inspected link's two targets are shown too. trace:BUG-2832 | ai:codex
+        let failed = unreviewed.iter().map(|f| {
+            let text = format!("NOT REVIEWED: {}: {}", f.path, unreviewed_reason(&f.reason));
+            sarif_file_notification("error", &f.path, &text)
+        });
+        let notes: Vec<_> = failed
+            .chain(inspected_link_sarif_notes(&bundle.inventory.excluded_files))
+            .collect();
+        if !notes.is_empty() {
             report["runs"][0]["invocations"] = serde_json::json!([{
-                "executionSuccessful": false,
+                "executionSuccessful": unreviewed.is_empty(),
                 "toolExecutionNotifications": notes,
             }]);
-            report["runs"][0]["properties"] =
-                serde_json::json!({ "filesNotReviewed": unreviewed.len() });
+            if !unreviewed.is_empty() {
+                report["runs"][0]["properties"] =
+                    serde_json::json!({ "filesNotReviewed": unreviewed.len() });
+            }
         }
         let sarif_pretty = serde_json::to_string_pretty(&report)?;
         if let Some(path) = &args.sarif {
@@ -5841,6 +5866,50 @@ pub(crate) fn unreviewed_message(files: &[ExcludedFile]) -> String {
     why
 }
 
+/// One `REVIEWED symlink` line per inspected link, naming both targets.
+// trace:BUG-2832 | ai:codex
+pub(crate) fn inspected_link_lines(files: &[ExcludedFile]) -> Vec<(&str, String)> {
+    let links = files.iter().filter(|f| f.is_inspected_link());
+    links
+        .map(|f| {
+            let targets = &f.reason["non_regular:symlink: ".len()..];
+            // A control character in a path cannot forge a line of its own.
+            let path = match f.path.chars().any(char::is_control) {
+                true => format!("{:?}", f.path),
+                false => f.path.clone(),
+            };
+            (
+                f.path.as_str(),
+                format!("REVIEWED symlink: {path}: {targets}"),
+            )
+        })
+        .collect()
+}
+
+// trace:TASK-3668 | ai:codex
+fn inspected_link_sarif_notes(
+    files: &[ExcludedFile],
+) -> impl Iterator<Item = serde_json::Value> + '_ {
+    inspected_link_lines(files)
+        .into_iter()
+        .map(|(path, text)| sarif_file_notification("note", path, &text))
+}
+
+fn sarif_file_notification(level: &str, path: &str, text: &str) -> serde_json::Value {
+    use aida_core::review_engine::{sarif_artifact_uri, sarif_message_text};
+
+    serde_json::json!({
+        "level": level,
+        "message": { "text": sarif_message_text(text) },
+        "locations": [{
+            "physicalLocation": { "artifactLocation": {
+                "uri": sarif_artifact_uri(decode_path(path)),
+                "uriBaseId": "%SRCROOT%",
+            } },
+        }],
+    })
+}
+
 /// The plain-English reason a file could not be reviewed.
 // trace:BUG-2793 | ai:claude
 fn unreviewed_reason(reason: &str) -> String {
@@ -5848,6 +5917,8 @@ fn unreviewed_reason(reason: &str) -> String {
         format!("too large to review in one batch ({size})")
     } else if reason == "binary_file" {
         "binary file".to_owned()
+    } else if let Some(detail) = reason.strip_prefix("non_regular:gitlink: ") {
+        detail.to_owned()
     } else if let Some(kind) = reason.strip_prefix("non_regular:") {
         format!("not a regular file ({kind})")
     } else {
@@ -6011,9 +6082,11 @@ fn collect_git_diff_entries(
             Some(b'D') => (FileChangeKind::Deleted, first, None),
             _ => (FileChangeKind::Modified, first, None),
         };
+        use aida_core::review_engine::NonRegularKind::{self, Other};
         let non_regular = [old_mode, new_mode]
             .into_iter()
-            .find_map(aida_core::review_engine::NonRegularKind::from_git_mode);
+            .find_map(NonRegularKind::from_git_mode)
+            .map(|kind| if code == "T" { Other } else { kind });
         let &(additions, deletions, is_binary) = stats.get(&path).context("missing diff stats")?;
         entries.push(RawDiffEntry {
             path,
@@ -6037,6 +6110,22 @@ fn collect_git_diff_entries(
         )?);
     }
     Ok(entries)
+}
+
+// trace:TASK-3668 | ai:codex
+fn link_endpoint(root: &Path, rev: &str, path: &str, symlink: bool) -> Result<String> {
+    let mut object = std::ffi::OsString::from(format!("{rev}:"));
+    object.push(path_arg(path));
+    let git = |cmd: &str, arg: &str| git_bytes(root, &[cmd.as_ref(), arg.as_ref(), &object]);
+    if !symlink {
+        let oid = String::from_utf8(git("rev-parse", "--verify")?)?;
+        return Ok(oid.trim().into());
+    }
+    // Bound the read even when the tree contains a synthetic link blob.
+    let size: usize = String::from_utf8(git("cat-file", "-s")?)?.trim().parse()?;
+    anyhow::ensure!(size <= 4096, "oversize symlink target: {path}");
+    let target = git("cat-file", "blob")?;
+    Ok(aida_core::git_ops::porcelain_quote(target))
 }
 
 /// Variables `git_text` keeps; GIT_DIR, GIT_CONFIG*, GIT_INDEX_FILE and the
@@ -7613,6 +7702,7 @@ fn persist_review_telemetry_and_sarif(
     confirmed: &[RawReviewFinding],
     dismissed: &[DismissedReviewFinding],
     telemetry: &mut ReviewTelemetryRecord,
+    excluded_files: &[ExcludedFile],
 ) -> Result<String> {
     let sarif_rel = format!(
         ".aida/review-telemetry/sarif/{}.sarif.json",
@@ -7626,7 +7716,13 @@ fn persist_review_telemetry_and_sarif(
         REVIEW_TELEMETRY_EXCLUDE,
     )?;
 
-    let sarif_doc = findings_to_sarif_json_with_telemetry(confirmed, dismissed, Some(telemetry));
+    let mut sarif_doc =
+        findings_to_sarif_json_with_telemetry(confirmed, dismissed, Some(telemetry));
+    let links: Vec<_> = inspected_link_sarif_notes(excluded_files).collect();
+    if !links.is_empty() {
+        sarif_doc["runs"][0]["invocations"][0]["toolExecutionNotifications"] =
+            serde_json::json!(links);
+    }
     let sarif_str = serde_json::to_string_pretty(&sarif_doc)?;
     write_output(project_root, Path::new(&sarif_rel), &sarif_str)?;
 
@@ -9849,6 +9945,102 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         let reason = "NOT REVIEWED: big.rs: one or more review windows lacked reviewed coverage";
         let note = &inv["toolExecutionNotifications"][0]["message"];
         assert_eq!(note["text"], reason);
+
+        // trace:TASK-3668 | ai:codex
+        let link = root.join("link");
+        let old_oid = "1".repeat(base.len());
+        let new_oid = "2".repeat(base.len());
+        let stage_link = |target: &str, oid: &str| {
+            std::os::unix::fs::symlink(target, &link).unwrap();
+            git_text(&root, &["add", "--", "link"]).unwrap();
+            let gitlink = format!("160000,{oid},sub");
+            git_text(&root, &["update-index", "--add", "--cacheinfo", &gitlink]).unwrap();
+            crate::test_git::commit_fixture(&root)
+        };
+        let link_base = stage_link("old\ntarget", &old_oid);
+        std::fs::remove_file(&link).unwrap();
+        stage_link("new-target", &new_oid);
+        let review_link = |path: &str| {
+            let result = handle_review_prepare(
+                &ReviewPrepareArgs {
+                    from: Some(link_base.clone()),
+                    path: vec![path.into()],
+                    write: Some("links.json".into()),
+                    html: Some("links.html".into()),
+                    sarif: Some("links.sarif".into()),
+                    run_review: true,
+                    record_telemetry: true,
+                    ..Default::default()
+                },
+                &store,
+            );
+            let report: ReviewPreparationBundle =
+                serde_json::from_str(&read("links.json")).unwrap();
+            (result, report)
+        };
+        let (result, report) = review_link("link");
+        result.unwrap();
+        // One inspected link is one reviewed file of one. trace:BUG-2832 | ai:codex
+        let cov = report.coverage_verification.unwrap();
+        assert!(cov.passed);
+        assert_eq!((cov.reviewed_count, cov.total_reviewable), (1, 1));
+        let line = r#"REVIEWED symlink: link: "old\ntarget" → new-target"#;
+        let html = read("links.html");
+        assert!(html.contains(&line.replace('"', "&quot;")), "{html}");
+        let sarif: serde_json::Value = serde_json::from_str(&read("links.sarif")).unwrap();
+        let inv = &sarif["runs"][0]["invocations"][0];
+        assert_eq!(inv["executionSuccessful"], true);
+        let note = &inv["toolExecutionNotifications"][0];
+        assert_eq!(note["message"]["text"], line);
+        let uri = &note["locations"][0]["physicalLocation"]["artifactLocation"]["uri"];
+        assert_eq!(uri, "link");
+        let archive_path = report.telemetry.unwrap().sarif_archive_path.unwrap();
+        let archive: serde_json::Value = serde_json::from_str(&read(&archive_path)).unwrap();
+        let archived_inv = &archive["runs"][0]["invocations"][0];
+        assert_eq!(archived_inv["toolExecutionNotifications"][0], *note);
+        assert_eq!(archived_inv["executionSuccessful"], true);
+        assert!(archived_inv["properties"]["reviewId"].is_string());
+        let row = &report.inventory.excluded_files[0];
+        assert!(!row.is_unreviewed());
+        assert_eq!(
+            row.reason,
+            r#"non_regular:symlink: "old\ntarget" → new-target"#
+        );
+
+        let (result, report) = review_link("sub");
+        let err = result.unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 6);
+        assert!(err.to_string().contains(&format!(
+            "sub: submodule pointer {old_oid}..{new_oid}. Review this range in the submodule"
+        )));
+        assert!(!report.coverage_verification.unwrap().passed);
+        assert!(report.inventory.unreviewed_files[0].is_unreviewed());
+
+        // Workspace: nobody read the link's targets, so a ledger that marks
+        // only the regular file reviewed fails. trace:BUG-2832 | ai:codex
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink("unseen", &link).unwrap();
+        std::os::unix::fs::symlink("unseen", root.join("fresh")).unwrap();
+        std::fs::write(root.join("small.rs"), "fn edited() {}\n").unwrap();
+        let ledger = temp.path().join("workspace-ledger.json");
+        let reviewed = r#"{"files":[{"path":"small.rs","status":"reviewed"}]}"#;
+        std::fs::write(&ledger, reviewed).unwrap();
+        let args = ReviewPrepareArgs {
+            path: vec!["small.rs".into(), "link".into(), "fresh".into()],
+            write: Some("links.json".into()),
+            verify_coverage: Some(ledger),
+            ..Default::default()
+        };
+        let err = handle_review_prepare(&args, &store).unwrap_err();
+        assert_eq!(crate::exit_code_for_error(&err), 6, "{err:#}");
+        let report: ReviewPreparationBundle = serde_json::from_str(&read("links.json")).unwrap();
+        let cov = report.coverage_verification.unwrap();
+        assert!(!cov.passed);
+        assert_eq!((cov.reviewed_count, cov.total_reviewable), (1, 3));
+        let rows = cov.not_reviewable_by_batch.iter();
+        let rows: Vec<_> = rows.map(|f| (&*f.path, &*f.reason)).collect();
+        let plain = "non_regular:symlink";
+        assert_eq!(rows, [("fresh", plain), ("link", plain)]);
     }
 
     #[test]
@@ -10891,7 +11083,7 @@ printf '{"findings":[{"path":"%s","severity":"%s","category":"bug","message":"`a
             collect_git_diff_entries(&root, "range", Some(&head), Some(&replacement), &[]).unwrap();
         assert!(changed
             .iter()
-            .any(|e| e.path == "link.rs" && e.non_regular == Some(Symlink)));
+            .any(|e| e.path == "link.rs" && e.non_regular == Some(Other)));
         assert!(collect_batch_dependency_manifests(&root, Some(&replacement), &[], &[]).is_empty());
         for path in [b"Cargo.toml".as_slice(), b"package.json", b"sub"] {
             assert!(

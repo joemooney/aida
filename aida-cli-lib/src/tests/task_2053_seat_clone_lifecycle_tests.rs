@@ -2479,6 +2479,162 @@ fn bug_2415_bwrap_session_end_ends_a_clone_pushed_by_explicit_refspec() {
     assert!(!ref_exists(&fx.main, &pin));
 }
 
+// trace:TASK-4193 | ai:codex
+#[test]
+fn task_4193_bwrap_oversized_origin_advertisement_retains_seat() {
+    use crate::session_reap::{classify_clone_reap, ReapVerdict};
+    use std::io::{BufWriter, Seek, Write};
+    use std::process::Stdio;
+    use std::time::Duration;
+
+    if !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat(&fx, "oversized-advertisement", "c0ffee004193");
+    seat_commit(&clone, "work.txt");
+    let head = git_ok(&clone, &["rev-parse", "HEAD"]);
+    seat_git(
+        &clone,
+        &[
+            "push",
+            "-q",
+            fx.origin.to_str().unwrap(),
+            "HEAD:refs/heads/000-published",
+        ],
+    );
+    let published = "refs/heads/000-published";
+    for dir in [&clone, &fx.main] {
+        git_ok(
+            dir,
+            &["update-ref", "-d", "refs/remotes/origin/000-published"],
+        );
+    }
+    let ordinary_count = || known(probe(&fx.main, &clone)).unpushed;
+    let advertisement = || {
+        let fixture_cap = 2 * ORIGIN_ADVERTISEMENT_CAP;
+        let crate::BoundedCommandOutput::Completed(output) =
+            crate::command_output_with_timeout_capped(
+                origin_read_command(&fx.main, ORIGIN_HEADS_ARGS),
+                Duration::from_secs(20),
+                fixture_cap,
+            )
+        else {
+            panic!("fixture ls-remote did not complete");
+        };
+        assert!(
+            output.status.success(),
+            "ls-remote failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let bytes = output.stdout.len() as u64;
+        assert!(
+            bytes <= fixture_cap,
+            "fixture ls-remote stdout was truncated"
+        );
+        let advertised = std::str::from_utf8(&output.stdout).unwrap();
+        let published_row = format!("{head}\t{published}");
+        assert!(advertised.lines().any(|line| line == published_row));
+        bytes
+    };
+    let classify = || {
+        classify_clone_reap(
+            || probe_observing_origin(&fx.main, &clone, &[]),
+            "feat",
+            true,
+            true,
+            || true,
+        )
+    };
+    assert_eq!(ordinary_count(), 1);
+    assert!(advertisement() <= ORIGIN_ADVERTISEMENT_CAP);
+    let verdict = classify();
+    assert!(matches!(verdict, ReapVerdict::Reap(_)), "{verdict:?}");
+
+    // Long refs to the same tip cross the byte cap with only two distinct OIDs.
+    let prefix = "x".repeat(240) + "/";
+    let prefix = prefix.repeat(4);
+    let mut refs = BufWriter::new(tempfile::tempfile().unwrap());
+    for n in 0..9_000 {
+        writeln!(refs, "create refs/heads/extra/{prefix}{n:05} {head}").unwrap();
+    }
+    let mut refs = refs.into_inner().unwrap();
+    refs.rewind().unwrap();
+    let output = crate::test_git::git_command()
+        .arg("-C")
+        .arg(&fx.origin)
+        .args(["update-ref", "--stdin"])
+        .stdin(Stdio::from(refs))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "update-ref failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // Keep the live probe from opening thousands of loose refs on a busy runner.
+    git_ok(&fx.origin, &["pack-refs", "--all", "--prune"]);
+    let bytes = advertisement();
+    assert!(bytes > ORIGIN_ADVERTISEMENT_CAP, "advertised {bytes} bytes");
+    assert_eq!(ordinary_count(), 1);
+    let verdict = classify();
+    assert!(
+        matches!(&verdict, ReapVerdict::Skip(reason) if reason.contains("holds 1 commit(s)")),
+        "{verdict:?}"
+    );
+}
+
+// trace:TASK-4193 | ai:codex
+#[test]
+fn task_4193_origin_capture_stops_at_cap_plus_one() {
+    use std::process::Command;
+    use std::time::Duration;
+
+    let mut cmd = Command::new("head");
+    cmd.args([
+        "-c",
+        &(2 * ORIGIN_ADVERTISEMENT_CAP).to_string(),
+        "/dev/zero",
+    ]);
+    let crate::BoundedCommandOutput::Completed(output) =
+        capture_origin_advertisement(cmd, Duration::from_secs(20))
+    else {
+        panic!("oversized origin capture did not complete");
+    };
+    assert_eq!(output.stdout.len() as u64, ORIGIN_ADVERTISEMENT_CAP + 1);
+}
+
+// trace:TASK-4193 | ai:codex
+#[cfg(unix)]
+#[test]
+fn task_4193_successful_origin_output_rejects_overflow_on_either_stream() {
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{ExitStatus, Output};
+
+    let limit = ORIGIN_ADVERTISEMENT_CAP as usize;
+    let oid = "a".repeat(40);
+    let mut output = Output {
+        status: ExitStatus::from_raw(0),
+        stdout: format!("{oid}\trefs/heads/main\n").into_bytes(),
+        stderr: vec![b'x'; limit],
+    };
+    assert_eq!(parse_origin_oids(&output, ORIGIN_HEADS_CAP), [oid.clone()]);
+    output.stderr.push(b'x');
+    assert!(
+        parse_origin_oids(&output, ORIGIN_HEADS_CAP).is_empty(),
+        "successful ls-remote with valid stdout credited an OID despite oversized stderr"
+    );
+
+    output.stderr.clear();
+    output.stdout.resize(limit, b'\n');
+    assert_eq!(parse_origin_oids(&output, ORIGIN_HEADS_CAP), [oid]);
+    output.stdout.push(b'\n');
+    assert!(
+        parse_origin_oids(&output, ORIGIN_HEADS_CAP).is_empty(),
+        "successful ls-remote credited an OID despite oversized stdout"
+    );
+}
+
 /// BUG-051: an untracked file refuses session end, and the refusal names it.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-051.ac225260 | ai:claude
 // trace:BUG-B6B1278890774EF993D2EBC327862470-051.Tests | ai:claude
