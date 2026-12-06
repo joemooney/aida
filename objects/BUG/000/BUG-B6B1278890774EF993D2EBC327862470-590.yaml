@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T01:51:43.288431811Z
+modified_at: 2026-12-06T02:28:48.078850051Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -249,6 +249,26 @@ comments:
   created_at: 2026-12-06T01:24:05.321997065Z
   modified_at: 2026-12-06T01:24:05.321997065Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2492e-b74e-71f0-88ab-7d0a7f0464ab
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 68c3bc5482 (round 3, 146 changed lines over 2 commits on top of d23374eef6 + merge of origin/main).
+    Fixes per finding:
+    1 (AC1 boarding handoff): assembly_close now re-reads yield_reason under the gate and yields (ASSEMBLING->YIELDED) when a waiter is published; the read is the final waiter decision. Test bug2833_boarding_handoff_yields_to_a_waiter_published_after_the_last_poll (no watcher, waiter recorded after open, close -> AssemblyYield; a closed gate cannot be yielded).
+    2 (AC1 held setup): pr_train_handler opens the gate before the landing-policy read and runs assembly_checkpoint before and after the automatic claim check, so a yielded pass takes/keeps no claim (the automatic Ok(None) receipt check is unchanged).
+    3 (inventory): GitHub list_changes passes --limit 1000 (gh default was 30).
+    4 (partial pass): an Unavailable abort writes the settled refusals with an explicit 'incomplete: it stopped at #N' line.
+    5 (size): one 1 MiB bound for writer and reader; rows beyond it are cut and counted in the 'incomplete' line. 500-row supervised report tested (501 lines incl. partial).
+    6 (ADR-76): the boarding handoff (assembly_close) moved before select_train_members, so sort_for_stacking and the review locks run under BUSY; a yield holds no review lock.
+    7 (timestamps): each row carries its own judgment time (Refusals keep the pre-scan time; status says 'as judged at').
+    8 (head attribution): JUDGED_HEAD is set from the metadata read before member_metadata_refusal.
+    Gates: cargo test -p aida-cli-lib --lib bug2833 (5 ok), review_watch::train (57 ok), pr_train (355 ok); cargo fmt --check rc=0; make check-ci-fast rc=0 (48 gates).
+    Residual risks: finding 6 is covered by ordering plus the gate-level test, not a real-review-lock collision test; finding 8 and the overflow cut have no dedicated test; a full pass that fails before judging (setup error, yield) leaves the previous report in place.
+  created_at: 2026-12-06T02:28:48.078850051Z
+  modified_at: 2026-12-06T02:28:48.078850051Z
+  session_id: 01a2490c772d
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
