@@ -131,6 +131,10 @@ fi
 release_remote=${AIDA_RELEASE_REMOTE:-origin}
 release_base=${AIDA_RELEASE_BASE:-main}
 release_branch="release/v$new"
+# Keep PR creation and recovery independent of the size of the tag notes.
+# trace:BUG-2809 | ai:codex
+# trace:BUG-2832 | ai:codex
+release_pr_body='Bump the workspace version for release. See CHANGELOG.md for release history and the annotated release tag for the full per-commit notes.'
 
 # BUG-2193 (folded into TASK-1721): `aida pr ship` holds the base branch's
 # merge-lease (aida-cli-lib/src/merge_lock.rs, STORY-1171) while it checks,
@@ -317,7 +321,7 @@ ${indent}git switch -c $release_branch
 ${indent}git add ${manifest_paths[*]:-Cargo.toml Cargo.lock <member Cargo.toml files> CHANGELOG.md}
 ${indent}AIDA_RELEASE=1 git commit -m "chore: release v$new"
 ${indent}git push $release_remote $release_branch
-${indent}gh pr create --base $release_base --head $release_branch --title "chore: release v$new"
+${indent}gh pr create --base $release_base --head $release_branch --title "chore: release v$new" --body '$release_pr_body'
 ${indent}gh pr checks <PR> --watch                      # wait for checks
 ${indent}gh pr merge <PR> --squash --match-head-commit <release-branch-sha> --delete-branch
 ${indent}git fetch $release_remote $release_base       # merged SHA: gh pr view <PR> --json mergeCommit
@@ -335,7 +339,7 @@ if [ "$dry_run" = "1" ]; then
     echo "  3. release the lease, then ask for confirmation"
     echo "  4. retake the lease; commit the bump on branch $release_branch (AIDA_RELEASE=1)"
     echo "  5. push branch: git push $release_remote $release_branch; release the lease"
-    echo "  6. open the PR: gh pr create --base $release_base --head $release_branch --title \"chore: release v$new\""
+    echo "  6. open the PR: gh pr create --base $release_base --head $release_branch --title \"chore: release v$new\" --body '$release_pr_body'"
     echo "  7. wait for checks: gh pr checks <PR> --watch"
     echo "  8. retake the lease; squash-merge: gh pr merge <PR> --squash --match-head-commit <release-branch-sha>"
     echo "  9. tag the merged SHA: git tag -a v$new <merged-sha>"
@@ -368,7 +372,7 @@ if [ "$prepare_only" != "1" ]; then
         cat <<EOM >&2
 error: branch $release_branch already exists (locally or on $release_remote), probably from
 an earlier release run that stopped partway. Either finish that release PR:
-  gh pr create --base $release_base --head $release_branch --title "chore: release v$new"   # if no PR is open yet
+  gh pr create --base $release_base --head $release_branch --title "chore: release v$new" --body '$release_pr_body'   # if no PR is open yet
   gh pr view $release_branch                                                                # if one is
 or delete the branch and re-run:
   git push $release_remote --delete $release_branch; git branch -D $release_branch
@@ -762,11 +766,11 @@ lease_release
 # Open the PR and wait for its checks. The lease is not held while CI runs.
 # trace:TASK-1721 | ai:claude
 if ! pr_url=$(gh pr create --base "$release_base" --head "$release_branch" \
-    --title "chore: release v$new" --body-file "$notes_file"); then
+    --title "chore: release v$new" --body "$release_pr_body"); then
     cat <<EOM >&2
 error: gh pr create failed; $release_branch ($release_head) is pushed but no PR is open.
 Nothing was merged or tagged. Either open the PR by hand and finish the release:
-  gh pr create --base $release_base --head $release_branch --title "chore: release v$new" --body-file $notes_file
+  gh pr create --base $release_base --head $release_branch --title "chore: release v$new" --body '$release_pr_body'
   gh pr checks <PR> --watch
   gh pr merge <PR> --squash --match-head-commit $release_head --delete-branch
   git fetch $release_remote $release_base && git tag -a v$new <merged-sha> -F $notes_file

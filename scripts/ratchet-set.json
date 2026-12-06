@@ -87,7 +87,7 @@
         "test_verify_observation_citations",
         "t3869_path_text_form_is_lossless_and_injective",
         "s7_s8_telemetry_f_beta_codegraph_and_consolidation",
-        "ab_arm_adversarial_requires_exact_arm_name",
+        "ab_arm_adversarial_matches_exact_names_and_hyphen_prefixes",
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
         "snippetless_identifier_matches_require_boundaries",
@@ -560,11 +560,12 @@
       "target": [
         "--lib"
       ],
-      "scope": "filter",
-      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "scope": "module",
+      "filter": "review_launch::tests::task_40",
       "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
       "tests": [
-        "task_4014_default_off_matches_pre_pr_launch"
+        "task_4014_default_off_matches_pre_pr_launch",
+        "task_4021_direct_reviewer_uses_ledger_timestamp_and_round"
       ]
     },
     {
