@@ -289,11 +289,8 @@ pub(crate) fn review_record_refusal(
     review_record_check(&store, branch, &scopes, title, pr, spec)
 }
 
-/// BUG-2826: a PR title's resolving completion trailer replaces the branch
-/// (name and lease) claim, so a slice on a parent-named branch records under
-/// the slice; without one the branch decides. Uncovered specs stay refused.
 // trace:BUG-2826 | ai:claude
-pub(crate) fn review_record_check(
+fn review_record_check(
     store: &RequirementsStore,
     branch: &str,
     lease_scopes: &[String],
@@ -301,28 +298,26 @@ pub(crate) fn review_record_check(
     pr: u64,
     spec: &str,
 ) -> Result<Option<String>, String> {
-    let title_ids: Vec<String> = parse::title_completion_ids(title.unwrap_or_default())
-        .into_iter()
-        .filter(|id| matches!(store.get_requirement_unambiguous(id), Ok(Some(_))))
-        .collect();
-    let branch_cov = TrailerCoverage::for_pr(store, branch, lease_scopes, Some(pr));
+    let title_ids = parse::title_completion_ids(title.unwrap_or_default());
     let title_cov = TrailerCoverage::for_pr(store, "", &title_ids, Some(pr));
-    let Some(cov) = title_cov.as_ref().or(branch_cov.as_ref()) else {
-        return Ok(None);
+    let Some(cov) = title_cov else {
+        return TrailerCoverage::for_pr(store, branch, lease_scopes, Some(pr))
+            .and_then(|cov| cov.record_refusal(store, spec, pr))
+            .map_or(Ok(None), Err);
     };
-    // A mismatch: the title trailer decides, but the branch claims otherwise.
-    let mismatch = match (&title_cov, &branch_cov) {
-        (Some(t), Some(b)) if t.claimed != b.claimed => Some(format!(
-            "PR-{pr}'s title trailer names {} but its branch names {}; the title trailer \
-             decides which spec this review is recorded under",
-            t.claimed.join(", "),
-            b.claimed.join(", ")
-        )),
-        _ => None,
-    };
+    let mismatch = TrailerCoverage::for_pr(store, branch, &[], None)
+        .filter(|b| b.claimed.iter().collect::<BTreeSet<_>>() != cov.claimed.iter().collect())
+        .map(|b| {
+            format!(
+                "PR-{pr}'s title trailer names {} but its branch names {}; the title trailer takes precedence",
+                cov.claimed.join(", "),
+                b.claimed.join(", ")
+            )
+        });
     match (cov.record_refusal(store, spec, pr), mismatch) {
-        (Some(refusal), m) => Err(m.map_or(refusal.clone(), |m| format!("{refusal} ({m})"))),
-        (None, m) => Ok(m.map(|m| format!("note: {m}"))),
+        (Some(refusal), Some(note)) => Err(format!("{refusal} ({note})")),
+        (Some(refusal), None) => Err(refusal),
+        (None, note) => Ok(note.map(|note| format!("note: {note}"))),
     }
 }
 

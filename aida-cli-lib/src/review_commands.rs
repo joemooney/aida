@@ -3242,22 +3242,19 @@ fn handle_review_record_context_with_policy_at(
             pr_title = title;
             Ok(subject)
         })?;
-        // BUG-HOME-048: an approval for PR N is recorded only under a spec PR
-        // N covers — the same coverage check that decides which title
-        // trailers complete — so a foreign bare id (`TASK-139`) cannot carry
-        // an approval the ship gate would accept.
+        // Refuse foreign approval keys after resolving the PR's recording claim.
         // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
         if let (Some(n), Some(head)) = (review_pr_number(spec, pr), author_branch.as_deref()) {
-            match crate::gate::trailer_coverage::review_record_refusal(
+            if let Some(note) = crate::gate::trailer_coverage::review_record_refusal(
                 &project_root,
                 head,
                 pr_title.as_deref(),
                 n,
                 spec,
-            ) {
-                Err(refusal) => anyhow::bail!(refusal),
-                Ok(Some(note)) => eprintln!("{note}"),
-                Ok(None) => {}
+            )
+            .map_err(anyhow::Error::msg)?
+            {
+                eprintln!("{note}");
             }
         }
         let authors = crate::gate::review_author::review_recorder_authors(
@@ -4009,9 +4006,8 @@ pub(crate) fn review_pr_subject_from_forge(
     review_pr_subject_and_title_from_forge(project_root, n).map(|(subject, _)| subject)
 }
 
-/// [`review_pr_subject_from_forge`] plus the PR title (`None` if injected).
 // trace:BUG-2826 | ai:claude
-pub(crate) fn review_pr_subject_and_title_from_forge(
+fn review_pr_subject_and_title_from_forge(
     project_root: &std::path::Path,
     n: u64,
 ) -> Result<(ReviewPrSubject, Option<String>)> {
