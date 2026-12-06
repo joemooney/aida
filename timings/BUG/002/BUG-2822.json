@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2822",
+  "publishes": [
+    {
+      "at": "2026-12-06T23:48:41.520762173Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T23:26:09.824124227Z",
+      "spec": "BUG-2822",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T01:45:52.298222671Z",
+      "spec": "BUG-2822",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5216,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "bceb4e664b5c25706e03a7057dbc5db838fbe4a1"
+      }
+    },
+    {
+      "ts": "2026-12-06T01:46:48.122372583Z",
+      "spec": "BUG-2822",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep for completing BUG-2822 (canonical origin BUG-73022632d35647cca3858b18ac0723e3-008). The generated worksheet has no explicit Acceptance or Verify section, so the rows below come from the requirement description.\nChecked read supplies the parsed marker and dispatch metadata from one bounded regular-file snapshot — verified by source inspection of review_marker::read_snapshot, dispatch_io::read_bounded_regular_file, and blocks_review_dispatch. The same UTF-8 string feeds parse and the dispatch field checks. The helper uses a nonblocking, no-follow open, validates the opened file and UID, and caps the read at 16 KiB.\nKeep dispatch liveness separate from the merge verdict — verified by the pinned landed diff and the existing reviewer_marker_admission tests in aida-cli-lib/src/tests/task_1993_review_watch_tests.rs. The holder and expiry checks stay in dispatch, read errors still block dispatch, and the merge verdict path has no changes.\nAdd a targeted test for replacement between marker reads that proves admission returns promptly and conservatively — unverified. The two new helper tests can pass with the old double-open admission call site restored. Neither forces replacement at the admission boundary or checks the dispatch outcome.\nBUG-2822 bug protocol — PR touches at least one test file: met (aida-cli-lib/src/gate/tests/review_marker_tests.rs).\nReviewed all four changed files, including the relocated read-only writer-inventory entry, against pinned main d623cf29a333548743c2b00d56a967d590ecca16 and landed tree 10c5231873782774a4a935c1207027366ecb6a50. Confirmed attribution against merge base 4e6016279f46b38aa87236f7c513655dd60ea560. The PR is one commit behind main. That base commit changes review-launch history and its tests/ratchet, and neither finding depends on it.\nCI pending at review time on the original head. Fast gates and merge-hold passed, fast compile was pending, and the full test shards were skipped in the fast tier. The implementer reported 379 focused tests passed. Review evidence is source inspection and existing CI. Request changes for the missing admission regression, with the FIFO test deadline also recorded.",
+        "recovery_hint": "address the review findings, move BUG-2822 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T03:47:08.005945202Z",
+      "spec": "BUG-2822",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T05:35:22.980758792Z",
+      "spec": "BUG-2822",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5216,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ed71282f833c68fa8422c8bad156867ffc11d5ef"
+      }
+    },
+    {
+      "ts": "2026-12-06T05:35:30.930541008Z",
+      "spec": "BUG-2822",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 for BUG-2822 (BUG-73022632d35647cca3858b18ac0723e3-008). Reviewed the landed tree ae4c6b5144fc9d18b104e7ae17d3a63ee96ba551 against pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa. This draft attests the original PR head ed71282f833c68fa8422c8bad156867ffc11d5ef.\n\n- PASS — One bounded snapshot. The pinned base opens the marker again via read_to_string after the checked read. The landed watcher uses one same-UID, size-bounded regular-file open with O_NOFOLLOW and O_NONBLOCK. Raw field checks and the parsed marker use the same bytes. Missing markers and read errors retain distinct outcomes, and errors block dispatch.\n- PASS — Dispatch liveness remains separate from the merge verdict. The watcher alone calls the new snapshot API. The merge marker and verdict paths keep their existing readers and authority checks.\n- PASS — Targeted replacement regression. The new admission-level test swaps a matching live claim for a FIFO at the snapshot boundary, verifies a prompt live-claim block and verifies a subsequent attempt blocks on the refused FIFO. Both FIFO tests run in exact-test children subject to a 30-second parent deadline that kills and reaps a stuck child. This closes both round-one findings. The author reports eight focused tests passed at this head.\n- FAIL — The claimed 150-line floor limit is exceeded. The pinned-base landed diff and the merge-base PR diff both show 200 additions and 13 deletions, with 156 additions in the two test files. Request changes on the floor scope criterion. The one-commit base advance affects events.rs and does not contribute to the count or alter any of these conclusions.\n\nExact-head FAST gates, FAST compilation and Build (ubuntu-latest) succeeded. The merge-hold status was pending at review time. Review used source and existing evidence only.",
+        "recovery_hint": "address the review findings, move BUG-2822 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:48:41.192406527Z",
+      "spec": "BUG-2822",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "a81a838508fc8e4e6623b60fcacfbbab39e2bede",
+        "pr": 5216,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
