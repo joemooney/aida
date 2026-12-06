@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T21:43:01.307088447Z
+modified_at: 2026-12-06T21:44:47.239246183Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -135,6 +135,13 @@ comments:
     3. Each one-row upsert does store-sized scans under the lock: delete_one_uncommitted (cache.rs ~3936) searches requirements_fts by its UNINDEXED id and hierarchy_edges by author_id with no leading author index. The 200-row test counts inserts, so it can't see this.
   created_at: 2026-12-06T21:43:01.307088447Z
   modified_at: 2026-12-06T21:43:01.307088447Z
+- id: 01a24d50-9e50-7671-a66a-b9b04f4bbbda
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:45 MST): one CODEX round on #5274 from head 59ebbf6dcde. TOP PRIORITY. Fix the one blocking finding of the second independent review (draft at 2026-12-06T21:31Z; the launcher could not save its text, so it is repeated here). On a store with no Git HEAD: refresh A loads the objects and pauses before its SQLite transaction; a spec is added; refresh B projects it and stamps the empty HEAD; A then resumes, refresh_head_reached (cache.rs:626) rejects B''s empty stamp, and A''s full refill (cache.rs:2366-2411) replaces B''s rows with the older copy and marks it fresh. Main skips that refill, so this is a regression. FIX: keep a projection generation in the cache database, increased in the SAME SQLite transaction as every upsert, delete, invalidation and refill. A refill reads it BEFORE loading objects and compares it inside its own transaction; if it changed, roll back and reload, with a small retry limit, and at the limit leave the cache marked stale, never fresh. Don''t special-case an empty HEAD. TEST: one deterministic barrier test of exactly that order, on an unborn store and on one with commits, with a healthy schema and with the missing author_id column; it must fail at 59ebbf6dcde. The three deferred findings (store-sized scans in delete_one_uncommitted, schema repair on delete, invalidation lost under SQLite contention) stay out; list them in a comment on BUG-2861. Stays (Refs BUG-2861). Cap 150 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:44:18.768977758Z
+  modified_at: 2026-12-06T21:44:18.768977758Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
