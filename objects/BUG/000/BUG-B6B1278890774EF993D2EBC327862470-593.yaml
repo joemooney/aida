@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-06T00:07:35.226655485Z
+modified_at: 2026-12-06T01:07:36.148237485Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -20,6 +20,24 @@ comments:
   modified_at: 2026-12-05T23:12:19.826146846Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a248e4-60b4-7c10-87b6-a9616dc6bd59
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 4e6016279f46b38aa87236f7c513655dd60ea560. The origin/main merge-base diff is empty, so I reviewed the 200 changed lines in the pending native worktree and confirmed there are no untracked additions. The touched paths match the seat's origin/integration base.
+
+    AC1: [evidence: behavioral-test] The 20-PR fake forge exercised the scan within its schedule ceiling in landing_health.rs:674. A 35-second baseline trace captured 74 gh launches, including 31 version checks. The scan now shares one 100-second deadline across at most twelve workers and caches base/workflow reads and CLI resolution in forge.rs:2240. A six-worker live probe exhausted the budget after 100.48 seconds. The live probe of the final worker count is pending a launcher binary build.
+
+    AC2: [evidence: behavioral-test] maintenance_schedule.rs:4774 checks suppression below the threshold, reset after another failure, and one escalation per timeout streak. The advisor/product path still passes landing_health_tick_routes_to_live_codex_advisor_or_product. [evidence: configuration-validation] TOML inspection confirmed the enabled CronJobFailed binding and the operator seat at .aida/config.toml:727.
+
+    Probe findings and fixes: Checked exact endpoint and failure-marker matching, percent-encoded branch names, zero/one/many PR chunks, and concurrent readers sharing an absolute deadline. Failed forge responses are not cached. The operator route uses existing human-visible due-job delivery. A stalled or wide live inventory can still exhaust the read budget, which now contributes to an operator escalation.
+
+    Validation: targeted test result: ok. 5 passed; 0 failed. cargo fmt --all -- --check exited 0. The ratchet manifest matches 343 tests. make check-ci-fast exited 0 with 48 gates passed.
+  created_at: 2026-12-06T01:07:36.148237485Z
+  modified_at: 2026-12-06T01:07:36.148237485Z
+  session_id: 01a248acaafc
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2486d-3f29-74b0-8050-99738f23d101
   author: joe
