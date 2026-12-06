@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-904
 agreed_id: STORY-3525
 title: 'Let Joe run agy as an AIDA agent: explicit native (uncontained) opt-in for antigravity, like codex = native'
 description: 'Joe 2026-12-05: `aida agent new antigravity --role advisor --no-resume` refuses: ''agy shared AIDA boundary is pending fresh all-tool conformance for its outer-only posture; raw Git/store writes are denied and require mediated host operations; auth/refresh host inventory is incomplete; refusing to launch. Supported [contained.vendors] settings: claude = "aida", codex = "native" (explicit opt-in in the trusted default-branch config) …''. So Joe runs agy by hand, outside AIDA: no handle, no addressable mailbox, no lease or grant tracking. That''s strictly worse for safety and coordination than a registered native session. SLOW LANE (containment and trust boundary; launch/agy.rs, the contained.vendors policy); needs a sketch and advisor signoff, and Joe''s decision on posture. Proposal: AC1: `[contained.vendors] antigravity = "native"` in the TRUSTED default-branch config (the same opt-in rule as codex) lets `aida agent new agy` launch a registered, native-sandbox (not AIDA-contained) session, with a visible posture marker in `aida agent list` and its receipt. Without the opt-in, the refusal stays. AC2: the refusal message names the exact opt-in line and where it goes, instead of steering to --vendor claude. AC3: native agy sessions get a handle, mailbox identity, lease and grant like codex native.'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:26:57.564877606Z
-modified_at: 2026-12-05T23:45:07.560557169Z
+modified_at: 2026-12-06T00:26:53.886736405Z
 req_type: Story
 tags:
 - usability
@@ -51,6 +51,12 @@ comments:
   modified_at: 2026-12-06T00:14:38.087657783Z
   session_id: 01a24898956e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a248bf-1c3e-7fb0-bddb-364506a585e6
+  author: aida-publication-done
+  content: Implementer push 7f97618b483b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T00:26:53.886735886Z
+  modified_at: 2026-12-06T00:26:53.886735886Z
+  session_id: 01a24898956e
 history:
 - id: 01a24892-5fd8-7ca2-bb75-86a753c2ed14
   author: joe
@@ -96,6 +102,14 @@ history:
   session_id: 01a24898956e
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a248bf-1c3e-7fb0-bddb-36392416ba83
+  author: aida-publication-done
+  timestamp: 2026-12-06T00:26:53.886734102Z
+  session_id: 01a24898956e
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
