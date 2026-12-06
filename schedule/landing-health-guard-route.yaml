@@ -9,6 +9,6 @@ note: 'Same 06:35 trip. Each of the 9 PRs fails on its own ratchet; the ''shard'
 due_since: 2026-12-06T16:21:13.984283517Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2026-12-06T16:04:08.440925460Z
+  trip_id: landing-health-guard@2026-12-06T17:29:25.119063374Z
   job: landing-health-guard
-  error: "exit 1: landing-health: probable infrastructure or base cause: 7 open PRs fail check Build (ubuntu-latest), step Require every CI lane; error: Build (ubuntu-latest)\tRequire every CI lane\t2026-12-06T16:07:15.7843667Z ##[error]Process completed with exit code 1.; PRs {5211, 5234, 5235, 5257, 5260, 5263, 5265}; probable infrastructure or base cause: 4 open PRs fail check CI (fast compile), step Ratchet set; error: CI (fast compile)\tRatchet set\t2026-12-06T15:56:07.0169232Z ^[[1m^[[92m   Compiling^[[0m thiserror-impl v2.0.18; PRs {5234, 5235, 5263, 5265}"
+  error: "exit 1: landing-health: probable infrastructure or base cause: 6 open PRs fail check Build (ubuntu-latest), step Require every CI lane; error: Build (ubuntu-latest)\tRequire every CI lane\t2026-12-06T17:33:40.7640229Z ##[error]Process completed with exit code 1.; PRs {5211, 5234, 5235, 5263, 5271, 5273}; probable infrastructure or base cause: 5 open PRs fail check CI (fast compile), step Ratchet set; error: CI (fast compile)\tRatchet set\t2026-12-06T17:30:55.0705370Z ^[[1m^[[91merror^[[0m: test failed, to rerun pass `-p aida-ci-guards --lib`; PRs {5234, 5235, 5263, 5271, 5273}"

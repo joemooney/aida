@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 09:23: recurring; store drained; reviews relaunching; 3 gc slices approved.'
+due_since: 2026-12-06T17:51:50.834942587Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-06T17:29:25.119063374Z
+  job: stalled-reviews
+  error: 'exit 1: '

@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 09:23: recurring; store drained; reviews relaunching; 3 gc slices approved.'
+due_since: 2026-12-06T17:51:50.834942587Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-06T17:29:25.119063374Z
+  job: hub-drift-guard
+  error: 'exit 1: '
