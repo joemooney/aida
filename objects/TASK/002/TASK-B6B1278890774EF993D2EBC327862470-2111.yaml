@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-06T07:15:51.394639473Z
+modified_at: 2026-12-06T07:16:07.170035447Z
 req_type: Task
 tags:
 - containment
@@ -92,6 +92,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-home-2111-agy-uncontained` at head `ca6333c11988b0de45c988321cc20bbdea66f11a`.'
   created_at: 2026-12-06T07:15:51.394636211Z
   modified_at: 2026-12-06T07:15:51.394636211Z
+  session_id: 01a249e96144
+- id: 01a24a35-c382-7d72-936a-143fa027e601
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2111-agy-uncontained` at head `unavailable`.'
+  created_at: 2026-12-06T07:16:07.170029362Z
+  modified_at: 2026-12-06T07:16:07.170029362Z
   session_id: 01a249e96144
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
