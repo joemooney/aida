@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2101
 agreed_id: TASK-4278
 title: 'STORY-HOME-897 S2: block mode with an audited --skip-pre-pr-review override'
 description: 'Slice 2 of STORY-HOME-897. Depends on S1. ≤250 lines. AC1: mode=block refuses handoff when findings meet fail_on, naming the findings and the SARIF path. AC2: `--skip-pre-pr-review --reason <text>` bypasses it and records an audit entry (who, when, reason, head) on the spec, and the PR body notes the skip. Tests: block refuses; skip with a reason proceeds and is audited; skip without a reason is refused.'
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-05T20:12:52.059900862Z
+modified_at: 2026-12-06T00:20:14.511681491Z
 req_type: Task
 tags:
 - review-adoption
@@ -36,6 +36,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a248b9-042f-7230-9c03-377e98f3e330
+  author: aida-session-start
+  timestamp: 2026-12-06T00:20:14.511677349Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
   branch: main
