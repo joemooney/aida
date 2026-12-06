@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-06T16:03:36.146773119Z
+modified_at: 2026-12-06T16:38:17.795484929Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -173,6 +173,42 @@ comments:
   created_at: 2026-12-06T15:34:32.671797146Z
   modified_at: 2026-12-06T15:34:32.671797146Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c38-73c3-73f2-bf17-7b2e7f9e874f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 01bc26c4a526468cace6bd4f2c5d1edf09019384 (slice 1; 166 changed lines)
+
+    - BUG-2804 AC2 [behavioral-test]: `bug_2811_seat_trailer_lookup_matches_show` covers live, re-padded origin form, rejected, ambiguous, missing and no-store. The second test publishes a re-padded origin ID through run_from.
+    - BUG-2804 AC3 [behavioral-test]: `bug_2811_seat_refusal_lists_every_reference_on_its_first_line` checks a completing and a Refs violation on the first line, origin unmoved and the quarantine ref dropped.
+    - Not covered: BUG-2804 AC1/AC4 and BUG-2811 AC1/AC2 (slices 2-4). BaseLookup is not in this slice: the sketch puts the enum in slice 2 and its use in slice 4, although the brief's test list mentions it.
+    - Probes: all three seat call sites use the new resolver. An ambiguous ID now refuses where the first match used to pass (live store has 0 collisions). A missing store still passes every ID, unchanged. No existing test was changed.
+
+    Gates: make check-ci-fast rc=0 (j20261206T161054000-3-0). The targeted cargo run is rc=101 in this lane (j20261206T160712834-3-0: 476 passed, 10 failed):
+    - 9 seat_publish_tests fail with "invalid rework PR base". The same 9 fail on unmodified origin/main eacf5def68 in this lane (j20261206T162158683-22-0). Cause: validate_rework_base (seat_clone.rs:3424) runs host git in ".", which is refused when the test process's cwd is a seat clone. Same class as TASK-3133.
+    - task_2712_bg_lane_failed_exit_commits_salvage_with_refs is intermittent: it failed in 2 wide runs with this change (j20261206T160712834-3-0, j20261206T162921450-34-0) and passed in 2 narrower ones; it passed its one baseline run, which was also narrower. It fails because its injected post-exit step is never called, before any code changed here. TASK-3168 reports the same symptom in the lane runner.
+    - With the 9 skipped: 475 passed, 1 failed (that test). Both new tests plus the four task_2712_bg_lane tests alone: rc=0 (j20261206T163535606-56-0).
+
+    The brief forbids publishing on a non-zero gate, so the PR is held for the advisor.
+
+    ### PR body to use when the hold is lifted
+
+    Slice 1 of the signed-off rework-base redesign: the trailer resolver and the refusal text.
+
+    Refs BUG-2804 BUG-2811 slice 1. Covers BUG-2804 AC2 and AC3; AC1 and AC4 follow in slice 3.
+
+    **Changes**
+    - Seat publication, the `--commit-pending` check and lane salvage resolve trailer IDs through `get_requirement_unambiguous`, as `aida show` does. A re-padded origin-form ID now resolves.
+    - An ID that names two specs is now refused; before, the first match passed.
+    - The refusal puts every SHA, ID and reason, the lookup that failed and the next step on its first line. It no longer suggests `--force`, which seat publication does not have.
+
+    **Scope reading:** the brief's test list mentions each `BaseLookup` variant and the ConfirmedAbsent fallback. The sketch puts that enum in slice 2 and its use in slice 4, and the brief says not to start those, so neither is here. `aida pr ship` and `aida trace gate` keep their current resolver.
+
+    🤖 Generated with [Claude Code](https://claude.com/claude-code)
+  created_at: 2026-12-06T16:38:17.795484929Z
+  modified_at: 2026-12-06T16:38:17.795484929Z
+  session_id: 01a24c185f69
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c

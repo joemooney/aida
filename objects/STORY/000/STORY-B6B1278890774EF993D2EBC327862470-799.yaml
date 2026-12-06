@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-06T15:52:10.563518148Z
+modified_at: 2026-12-06T16:38:01.293136296Z
 req_type: Story
 tags:
 - linked:BUG-2618
@@ -91,6 +91,26 @@ comments:
   created_at: 2026-12-06T15:52:10.563514328Z
   modified_at: 2026-12-06T15:52:10.563514328Z
   session_id: 01a24be63121
+- id: 01a24c38-3394-7b61-bf8e-93c0d1a067af
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d6a3a1fc3a18d90025059328f5f2ff5f6a553b97. Reviewed the origin/main merge-base diff, the native worktree diff, and the untracked-file inventory. The pending patch adds five lines to aida-cli-lib/src/tests/golden/cli_help_snapshot.txt at line 50562. No untracked files were present.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/pr_state_tests.rs:405 checks the fresh hit, the TTL boundary, the refresh handoff, and a cold subprocess timeout reported as unavailable. The default TTL is 10 seconds in aida-cli-lib/src/landing_policy.rs:167.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/pr_state_tests.rs:454 checks the train owner and hold in the same protected row. The shared protection and source renderers are in aida-cli-lib/src/pr_state.rs:266 and :337 and aida-cli-lib/src/pr_list.rs:87.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/pr_state_tests.rs:63 verifies the protection flag for Held, BehindBase, and InFlight in the human and JSON projections.
+    - AC4: [evidence: behavioral-test] The cache, cold timeout, held protection, and train-owner fixtures passed. The targeted help snapshot, pr_state, and pr_list run completed with 41 passed, 0 failed, 0 ignored (j20261206T161859873-2-0).
+
+    The five probes covered forge row keys and SHA comparison, JSON shape and snapshot ordering, empty and multiple rows and reservations, malformed cache reads and the TTL boundary, and the authority boundary. The cache and lock write advisory evidence. Train owner lookup reads a bounded, matching ownership record and creates no ownership lock. A cold timeout yields unavailable evidence and a nonzero exit. The pending patch changes only the generated test fixture and retains every existing test.
+
+    The GitHub fast compile job on the published head failed help_surface_matches_golden_snapshot because the catalog includes the hidden refresh flag. The fixture now matches the catalog and that test passed locally. Git diff whitespace checks passed. The tests exercise local fixtures and a subprocess timeout. Hosted validation of the corrected tree will follow host publication.
+
+    The native lane fast gate completed with 48 gates passed (j20261206T161911816-2-0).
+  created_at: 2026-12-06T16:38:01.293136296Z
+  modified_at: 2026-12-06T16:38:01.293136296Z
+  session_id: 01a24c257b73
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
