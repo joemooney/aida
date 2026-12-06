@@ -12,10 +12,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T09:26:25.661852267Z
+modified_at: 2026-12-06T10:10:01.710797684Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
+- deferred-comment:finding-hash:bea65178
 - finding-hash:20e45639
 - from-review:STORY-3131
 relationships:
@@ -65,6 +66,19 @@ comments:
   created_at: 2026-12-06T09:26:25.661849324Z
   modified_at: 2026-12-06T09:26:25.661849324Z
   session_id: 01a24a80bbd3
+- id: 01a24ad4-fb6e-78e1-a76a-d768669cfceb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bea65178
+
+    from-review:TASK-4042
+    Reviewed sha: 1ed7af424d69b35470e3975374c0bc0b920298f3
+
+    aida-cli-lib/src/bounded_process.rs:510: Keep post-timeout cleanup within a wall-clock budget. On a busy host the new path synchronously traverses every visible process and its readable fd entries up to three times before starting another 500 ms pipe grace period. It scans even when no pipe identity was obtained. The pinned base adds no global descriptor traversal and skips the second grace period after a leader timeout. Skip empty scans and enforce a cleanup deadline that includes discovery, signal delivery and pipe collection.
+  created_at: 2026-12-06T10:10:01.710789055Z
+  modified_at: 2026-12-06T10:10:01.710789055Z
+  session_id: 01a24ace2ad1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
   author: joe
