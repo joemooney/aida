@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:33:35.230282686Z
-modified_at: 2026-12-06T09:31:43.165029332Z
+modified_at: 2026-12-06T09:43:06.646822493Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -74,6 +74,12 @@ comments:
   modified_at: 2026-12-06T09:25:31.489210579Z
   session_id: 01a24a91049a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24abc-5696-79c0-970d-56076257b89c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4195-reap-descendant-proof` at head `unavailable`.'
+  created_at: 2026-12-06T09:43:06.646818774Z
+  modified_at: 2026-12-06T09:43:06.646818774Z
+  session_id: 01a24a91049a
 history:
 - id: 01a23f30-7173-71d1-9a83-3e47ca28986e
   author: joe
