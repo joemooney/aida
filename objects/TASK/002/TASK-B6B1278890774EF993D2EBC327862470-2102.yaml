@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-06T04:03:23.850879278Z
+modified_at: 2026-12-06T04:03:36.397674025Z
 req_type: Task
 tags:
 - review-adoption
@@ -81,6 +81,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4277-pre-pr-triggers` at head `233090259fa1ad3dbd0ec0c19bc3e4be79267a41`.'
   created_at: 2026-12-06T04:03:23.850875469Z
   modified_at: 2026-12-06T04:03:23.850875469Z
+  session_id: 01a249649bfb
+- id: 01a24985-834d-7592-a7fc-f53d6ee35453
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4277-pre-pr-triggers` at head `unavailable`.'
+  created_at: 2026-12-06T04:03:36.397669930Z
+  modified_at: 2026-12-06T04:03:36.397669930Z
   session_id: 01a249649bfb
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
