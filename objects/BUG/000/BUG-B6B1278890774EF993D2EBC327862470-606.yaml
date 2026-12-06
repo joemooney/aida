@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T10:03:31.034109083Z
+modified_at: 2026-12-06T10:04:36.915396098Z
 req_type: Bug
 tags:
 - allocation
@@ -194,6 +194,12 @@ comments:
   content: Implementer push 4555bdcab707 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T10:03:31.034108393Z
   modified_at: 2026-12-06T10:03:31.034108393Z
+  session_id: 01a24aadcaf2
+- id: 01a24ad0-06b3-7142-be9c-2dca84f5b5c9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2849-dispenser-mirror` at head `4555bdcab70710c544002b205b0fcd0b6be7635c`.'
+  created_at: 2026-12-06T10:04:36.915392446Z
+  modified_at: 2026-12-06T10:04:36.915392446Z
   session_id: 01a24aadcaf2
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
