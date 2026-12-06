@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-06T05:56:08.889257115Z
+modified_at: 2026-12-06T06:55:40.887065612Z
 req_type: Task
 tags:
 - containment
@@ -43,6 +43,35 @@ comments:
     - None. Design per brief: --uncontained marks the launch posture explicit (same class as --bypass-sandbox), so the [agents] contained knob is skipped for that launch only; env and contained parent still win.
   created_at: 2026-12-06T05:56:08.889257115Z
   modified_at: 2026-12-06T05:56:08.889257115Z
+  session_id: 01a249e96144
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24a23-0d57-7a02-a492-690e1af97adb
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 3d7fa0887f (diff origin/main...HEAD).
+
+    ### Acceptance evidence
+    - AC1: `refuse_agy_launch_posture` (agent_launch.rs) + `bypass_sandbox || uncontained` as the explicit posture into `agent_new_with_config_wake` skips the [agents] contained knob for that launch only. Test `uncontained_agy_registers_with_posture_none_and_stays_uncontained` drives `agent_new_antigravity` with a fake agy on PATH: child env AIDA_CONTAINMENT_POSTURE=none, AIDA_CONTAINED unset, registry row agent_type=antigravity. `uncontained_is_refused_without_a_terminal_or_under_containment`: no TTY, AIDA_CONTAINED=1, AIDA_HEADLESS=1 all refuse; agy never spawned. Headless paths (session/headless.rs, containment.rs) untouched.
+    - AC2: same test: with the child env, `aida_contained_env()` is false and the headless containment gate `refuse_uncontainable_agent_tool("antigravity")` still refuses. No new posture value; `none` is the existing fail-closed value.
+    - AC3: agents.toml byte-identical after the launch; a following launch without the flag (child env, posture none) is refused naming --uncontained.
+    - AC4: new silent `EventKind::UncontainedLaunch {vendor, operator, cwd}` (+ ts, spec, seat) in .aida/events.jsonl on each non-preview launch; asserted in the launch test. Monitor contract bumped to 1.13.0 with fixture + migration note. The agent registry has no posture field, so `aida agent list` does not show it: follow-up needed (posture column in the registry).
+    - AC5: warning constant `AGY_UNCONTAINED_WARNING`; the path-isolated parent asserts it on the child stderr.
+    - AC6: knob refusal names `aida agent new antigravity --uncontained` and not `--vendor claude`; the headless gate message is asserted not to mention --uncontained.
+
+    ### Probe findings
+    - Authority: the only grant is `--uncontained` on `agent new antigravity`; reachable only with stdin+stdout TTY, AIDA_HEADLESS empty/unset, and no contained parent (existing guard runs first). load_agents_contained errors propagate (fail closed). No existing test weakened: bug_2151 task_1781 only adapted to the new signature, same assertion.
+    - Audit is emitted before the launch body, so a launch that later fails (e.g. lease conflict) still leaves an audit row: an over-record, not an under-record.
+
+    ### Fixes during review
+    - Moved the project-root lookup after the contained-parent refusal (task_1781 requires refusal before any project lookup).
+
+    ### Residual risks
+    - Diff is ~280 lines incl. tests/golden/docs, over the 200-line brief cap; the audit event kind plumbing (events/watch/timing/monitor contract) and the end-to-end fixture account for the excess.
+    - An uncontained (non-AIDA) agent holding a real pty could pass the TTY check; same trust boundary as other operator-at-terminal checks.
+    - Help golden was hand-edited (lane source is read-only to the runner) and verified by help_surface_matches_golden_snapshot.
+  created_at: 2026-12-06T06:55:40.887065612Z
+  modified_at: 2026-12-06T06:55:40.887065612Z
   session_id: 01a249e96144
   harness_version: 2.1.337 (Claude Code)
 history:
