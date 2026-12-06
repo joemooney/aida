@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-23T02:10:15.075061Z
-modified_at: 2026-12-06T22:34:57.716166437Z
+modified_at: 2026-12-06T22:36:13.518635264Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:b0232c82
@@ -341,6 +341,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 requests changes for two premature reservation release paths and a missing regression for namespace admission. Reviewed original head ed087b05750c5e0575d2b56826e1f1268cce1005 using the landed diff against protected main 2f3b2f06058843e23af9cbf900b901434e91b1af. The base is one commit ahead and changes two unrelated test files. No finding depends on that commit. Exact-head FAST CI passed with test shards skipped (run 47495029556). The implementer reported six targeted tests passed on the working diff. This review used source and existing evidence without local builds or tests.. It was punted on: blocked-dependency: Fresh-base pickup required. The store records the iMac disk-fix reboot in BUG-2823, and BUG-2715 (#5141) is on origin/main at 4bd4ad780c. This native seat was provisioned on retained PR #4402 branch bug-b6b1278890774ef993d2ebc327862470-482 at b9364510fb, 281 commits behind and 5 ahead of origin/main, with a 663-line existing diff. Git metadata is read-only in the seat. Relaunch Codex from origin/main with a new branch name and the authorized --over-wip. No source changes, validation runs, or publication declaration in this seat.. No triage reason was given.'
   created_at: 2026-12-06T22:34:57.716158625Z
   modified_at: 2026-12-06T22:34:57.716158625Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d80-2379-7b41-abe6-213d079359d8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2721):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: ed087b05750c
+    Recorded: 2026-12-05T08:48:13.488408648+00:00
+    Findings:
+    1. aida-cli-lib/src/codex_bg_receipt.rs:183 and aida-cli-lib/src/agent_codex_background.rs:1225 — Recovery can release the scope while an ordinary detached worker helper is still running in the recorded worktree. A helper that starts a new session can keep the exact environment supplied by build_worker_exec and still have no attempt UUID in its argv or environment, because the production worker builder never passes that UUID. With the original launcher, supervisor and worker gone, pinned main 2f3b2f06058843e23af9cbf900b901434e91b1af sees the helper in the worktree and refuses. This head skips cwd and can return Clear, revoke the grant and release the admission reservation. The same scan lets --retire-unknown archive a partially readable receipt with complete recorded identities in this scenario. Carry durable attempt evidence through production launch and conservatively account for pre-existing receipts, while preserving the cwd-only exclusion. Add a recovery regression using a surviving helper from the production worker environment.
+    2. aida-cli-lib/src/codex_bg_receipt.rs:251 and :360 — A Linux thread-group leader can enter state Z after its main thread calls pthread_exit while other threads keep running. For a recorded worker in that state, the new observer reports Dead(Exited) and recovery accepts it. The /proc root scan lists the leader, skips it unconditionally in recovery, and never sees its other threads. Pinned main 2f3b2f06058843e23af9cbf900b901434e91b1af previously refused on the matching PID/start or worker group. The PR can therefore revoke the grant and release or retire the attempt with a live worker still in the recorded group. Require proof that the thread group has exited or retain ambiguous recorded group/session evidence, and test recovery with a zombie leader and a live sibling thread.
+    3. aida-cli-lib/src/codex_bg_receipt.rs:351 and :911 — The new PID-namespace admission boundary has no receipt-level negative regression. The changed fixtures use the current namespace and absent or live local PIDs, so they do not catch a mutation that discards the persisted namespace and substitutes the reader's namespace. In an ordinary host view that mutation can allow an absent numeric PID to release a foreign receipt. Add a foreign namespace fixture with an absent local PID, and check that ordinary recovery and unknown retirement retain the receipt and scope. Pinned main 2f3b2f06058843e23af9cbf900b901434e91b1af had no persisted receipt namespace or corresponding recovery branch. This gap concerns the new seat admission boundary.
+    4. docs/cli/06-roles-sessions.md:477 — The operator guide says --retire-unknown rules out worktree occupancy. That accurately described pinned main 2f3b2f06058843e23af9cbf900b901434e91b1af, but the shared scanner disables cwd inspection for retirement in this PR. Update the recovery and retirement descriptions to explain the actual evidence they use, including the behavior when PID namespace evidence is missing or incompatible.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T22:36:13.049124202Z
+  modified_at: 2026-12-06T22:36:13.049124202Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
