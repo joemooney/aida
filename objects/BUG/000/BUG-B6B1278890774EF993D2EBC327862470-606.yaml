@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-606
 agreed_id: BUG-2849
 title: 'WORK node dispenser state lives only in .git, with no recovery command: losing the primary orphans the node id'
 description: 'Incident 2026-12-05: dell1''s primary checkout was deleted and re-cloned. Its WORK node binding (node 73022632d35647cca3858b18ac0723e3; 736 issued IDs, highest NNN 637) was lost because the dispenser state (node id plus high-water) lives only in the git common dir as .git/aida-work-dispenser.toml (aida-core/src/work_binding.rs:9, 227). `aida node acquire --hijack <id>` is refused on WORK clones (''WORK binding is opaque; global registration options require HOME authority'', node_cmd.rs:68), and no recovery subcommand exists, so the only supported path was a bare acquire that minted a NEW node (dba5aefa4a8f4b11ae8f4609ac7dd19a). That''s collision-safe (IDs are node-namespaced) but breaks numbering continuity, and lanes failed ID allocation until it was done (''this clone has no AIDA node binding yet''). AC1: mirror the dispenser node id and high-water to a recoverable location (the store, or a sibling file outside .git) on every dispense. AC2: `aida node recover` (or acquire on a fresh clone) re-binds the SAME WORK node from that mirror, with a high-water ≥ the max issued ID found in the store for that node (never lower). AC3: a test deletes .git/aida-work-dispenser.toml, recovers, and the next ID is above every issued one. Slow lane (allocation).'
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T08:55:18.522870014Z
+modified_at: 2026-12-06T09:27:42.771038674Z
 req_type: Bug
 tags:
 - allocation
@@ -202,6 +202,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a24aae-3db3-79b0-b440-56f9da0b5820
+  author: aida-session-start
+  timestamp: 2026-12-06T09:27:42.771035920Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 4f650133a474c1fa96ab202a70bc3923d1d760fa
   branch: main
