@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-03T06:34:22.279262216Z
-modified_at: 2026-12-05T06:31:53.966573412Z
+modified_at: 2026-12-06T20:27:11.041883886Z
 req_type: Bug
 comments:
 - id: 01a244d6-e595-74c0-8ff9-3c910e9b9a8d
@@ -76,6 +76,11 @@ comments:
   modified_at: 2026-12-05T06:29:57.251280004Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d0a-0141-71b3-af8f-fec18679736e
+  author: dirtlab
+  content: 'See also BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-009: on 2026-12-06 a dell1 seat folder (BUG-2849) went missing. That case has a likely explanation, an interrupted session end, and it doesn''t explain the primary checkout deletion recorded here.'
+  created_at: 2026-12-06T20:27:11.041883886Z
+  modified_at: 2026-12-06T20:27:11.041883886Z
 history:
 - id: 01a23ab3-88c7-7a80-bdc2-2bd5aa4d11ec
   author: joe
