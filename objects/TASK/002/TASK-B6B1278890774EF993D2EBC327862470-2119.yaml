@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-06T19:25:32.098873929Z
+modified_at: 2026-12-06T19:27:24.974157546Z
 req_type: Task
 tags:
 - decomposed
@@ -97,6 +97,12 @@ comments:
   content: Implementer push 25e2e4f42715 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T19:25:32.098873122Z
   modified_at: 2026-12-06T19:25:32.098873122Z
+  session_id: 01a24caf5523
+- id: 01a24cd3-492e-70b1-9252-77215dd2b95e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2119-gc-dry-run-report` at head `25e2e4f42715f17cf24614cf9f95727388f54e07`.'
+  created_at: 2026-12-06T19:27:24.974151184Z
+  modified_at: 2026-12-06T19:27:24.974151184Z
   session_id: 01a24caf5523
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
