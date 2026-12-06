@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:26:57.564877606Z
-modified_at: 2026-12-06T00:26:53.886736405Z
+modified_at: 2026-12-06T00:28:01.293362598Z
 req_type: Story
 tags:
 - usability
@@ -56,6 +56,12 @@ comments:
   content: Implementer push 7f97618b483b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T00:26:53.886735886Z
   modified_at: 2026-12-06T00:26:53.886735886Z
+  session_id: 01a24898956e
+- id: 01a248c0-238d-71e2-bd72-54548d16bb4b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-904-agy-native` at head `7f97618b483b4b619b5eae74e07e6347712d1806`.'
+  created_at: 2026-12-06T00:28:01.293359356Z
+  modified_at: 2026-12-06T00:28:01.293359356Z
   session_id: 01a24898956e
 history:
 - id: 01a24892-5fd8-7ca2-bb75-86a753c2ed14
