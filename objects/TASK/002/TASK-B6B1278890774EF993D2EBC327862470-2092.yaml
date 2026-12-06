@@ -16,12 +16,12 @@ description: |
   - AC2: an Operator (interactive human) completion of the same spec succeeds and records the override with the unchecked criteria in history.
 
   Size <=300 changed lines. Vendor: codex.
-status: InProgress
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:25:49.302505684Z
-modified_at: 2026-12-05T20:50:15.234509484Z
+modified_at: 2026-12-06T00:07:47.654030808Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:2fe20015
@@ -382,6 +382,11 @@ comments:
   created_at: 2026-12-05T20:50:15.234503794Z
   modified_at: 2026-12-05T20:50:15.234503794Z
   session_id: 01a247ce880b
+- id: 01a248ad-9dd3-74f3-8e49-f099668a221e
+  author: aida-auto-bump
+  content: 'Auto-completion warning: TASK-B6B1278890774EF993D2EBC327862470-2092 was In Progress when merge 4507e7fcf4128b0a67caf179cf2966a3e31127b2 completed it; verify that no active round remains.'
+  created_at: 2026-12-06T00:07:47.411431240Z
+  modified_at: 2026-12-06T00:07:47.411431240Z
 history:
 - id: 01a24474-fbc3-76f3-8333-23aa3dff4206
   author: joe
@@ -476,6 +481,23 @@ history:
   author: joe
   timestamp: 2026-12-05T12:31:36.432170402Z
   changes: []
+- id: 01a248ad-9dd3-74f3-8e49-f0aba3d856a4
+  author: aida-auto-bump
+  timestamp: 2026-12-06T00:07:47.411440929Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Completed
+processing_record:
+- id: 01a248ad-9ec6-7631-9c5a-ff9c64107e29
+  timestamp: 2026-12-06T00:07:47.654025407Z
+  agent: aida
+  commit_sha: 4507e7fcf4128b0a67caf179cf2966a3e31127b2
+  summary: 'Round 3 delta review from approved ad6547fb7c96c54e3c09bdf877aad9502d29cd41 against pinned main 2a866b9906d5207d2c3cc9a455565c6d79e8c2bb. AC1 PASS: the resolved monitor fixture retains CompletionWithheld and main''s StoreGcSkippedLowMemory in exact EventKind::known_names order at the original PR head and in the projected landed tree. The delta leaves completion veto, deduplication, awaiting, and dry-run behavior intact. AC2 PASS: the prior approval covers operator override and its history record, and the delta leaves both paths intact. The store-writer inventory edit only repositions the existing stalled-review journal reader, preserving its read-only disposition, shared-lock evidence, and all row data. No findings. The PR head is two commits behind the pinned base. FAST gates, FAST compile, the required aggregate build, and the merge-hold gate passed on the exact head. No local builds or tests were run.'
+  punted:
+  - 'punted: Round 1, head 00abea34655d (1 commit behind main; no finding depends on the newer base). TASK-HOME-2092 AC1 is verified by completion_seam_withholds_and_audits_override (agent-identity edit plus reconcile apply: spec stays Done, store HEAD unchanged, exactly one CompletionWithheld across two retries, completion::awaiting lists it, dry-run stdout shows ''withheld'' and not ''would flip''). auto_bump_holds_bug_1288 verifies the released-closure-hold flip veto. AC2 is verified by the same test''s Operator leg (completes; history has completion_override with the unchecked text under the grant principal). The atomic variant evaluates the predicate on the locked copy (completion.rs:255). C3 batch-continue and C4 add-only hold, and the advisory-criterion carry-over is tested. One blocking finding: under ADR-76 the refusal paths of the new caller_authority decision (non-TTY, headless env, child or non-operator grant) have no test, so the C1 guards can be mutated away undetected. Non-blocking follow-ups: silent exit-0 withheld on retry, checkbox grammar limited to ''- [ ]'', untested `aida awaiting` wiring, marker-before-event crash window. CI fast compile and gates are green at the head; the full suite is not run at the fast tier.'
+  - 'punted: Independent Claude reviewer, round 2 (recorded by the advisor after a stalled store rebase refused the reviewer''s handoff). REQUEST CHANGES at e94f6af40c5b (2 commits behind main; the only overlapping base file, scripts/store-writers.toml, does not affect these findings). Acceptance walk for TASK-HOME-2092. AC1 is verified by completion_seam_withholds_and_audits_override (auto_bump_done_tests.rs). It covers an agent-identity edit twice and a reconcile apply twice; the spec stays Done, the store HEAD is unchanged, there is exactly one CompletionWithheld, and four notices print. The dry-run prints ''completion withheld'' and never ''would flip'', and completion::awaiting lists the spec. The awaiting command wiring is untested, already a deferred finding. The closure-hold release path is covered by auto_bump_holds_bug_1288. AC2 is verified by the same fixture''s operator leg, which records a completion_override history entry under the grant principal with the unchecked text. The round-1 C1 blocker is resolved: completion_caller_authority_refuses_operator_bypasses covers no TTY, AIDA_HEADLESS, AIDA_HEADLESS_LANE, both deputy JOB_ENV keys, a non-operator seat and a delegated child grant. The atomic variant evaluates the veto on the copy read under the lock with Evidence. The advisory carry-over is covered. Blocking: (1) the monitor-contract fixture and VERSION were not updated for the new CompletionWithheld event kind, so CI (contracts) is red; reproduced locally. (2) CI (lib-1) is red at this head while main is green; the failing test could not be identified from this sandbox. One p3 follow-up: a withheld legacy edit silently drops the other fields edited in the same command. Previous-head comparison is not required (round 1).'
+  review_verdict: approved
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -486,11 +508,7 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Independent Claude reviewer, round 2 (recorded by the advisor after a stalled store rebase refused the reviewer''s handoff). REQUEST CHANGES at e94f6af40c5b (2 commits behind main; the only overlapping base file, scripts/store-writers.toml, does not affect these findings). Acceptance walk for TASK-HOME-2092. AC1 is verified by completion_seam_withholds_and_audits_override (auto_bump_done_tests.rs). It covers an agent-identity edit twice and a reconcile apply twice; the spec stays Done, the store HEAD is unchanged, there is exactly one CompletionWithheld, and four notices print. The dry-run prints ''completion withheld'' and never ''would flip'', and completion::awaiting lists the spec. The awaiting command wiring is untested, already a deferred finding. The closure-hold release path is covered by auto_bump_holds_bug_1288. AC2 is verified by the same fixture''s operator leg, which records a completion_override history entry under the grant principal with the unchecked text. The round-1 C1 blocker is resolved: completion_caller_authority_refuses_operator_bypasses covers no TTY, AIDA_HEADLESS, AIDA_HEADLESS_LANE, both deputy JOB_ENV keys, a non-operator seat and a delegated child grant. The atomic variant evaluates the veto on the copy read under the lock with Evidence. The advisory carry-over is covered. Blocking: (1) the monitor-contract fixture and VERSION were not updated for the new CompletionWithheld event kind, so CI (contracts) is red; reproduced locally. (2) CI (lib-1) is red at this head while main is green; the failing test could not be identified from this sandbox. One p3 follow-up: a withheld legacy edit silently drops the other fields edited in the same command. Previous-head comparison is not required (round 1).'
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2092 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-05T10:25:34.196406598Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T00:07:47.411437006Z
+  completion_sha: 4507e7fcf4128b0a67caf179cf2966a3e31127b2
