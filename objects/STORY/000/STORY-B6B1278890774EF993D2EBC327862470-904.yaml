@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-904
 agreed_id: STORY-3525
 title: 'Let Joe run agy as an AIDA agent: explicit native (uncontained) opt-in for antigravity, like codex = native'
 description: 'Joe 2026-12-05: `aida agent new antigravity --role advisor --no-resume` refuses: ''agy shared AIDA boundary is pending fresh all-tool conformance for its outer-only posture; raw Git/store writes are denied and require mediated host operations; auth/refresh host inventory is incomplete; refusing to launch. Supported [contained.vendors] settings: claude = "aida", codex = "native" (explicit opt-in in the trusted default-branch config) …''. So Joe runs agy by hand, outside AIDA: no handle, no addressable mailbox, no lease or grant tracking. That''s strictly worse for safety and coordination than a registered native session. SLOW LANE (containment and trust boundary; launch/agy.rs, the contained.vendors policy); needs a sketch and advisor signoff, and Joe''s decision on posture. Proposal: AC1: `[contained.vendors] antigravity = "native"` in the TRUSTED default-branch config (the same opt-in rule as codex) lets `aida agent new agy` launch a registered, native-sandbox (not AIDA-contained) session, with a visible posture marker in `aida agent list` and its receipt. Without the opt-in, the refusal stays. AC2: the refusal message names the exact opt-in line and where it goes, instead of steering to --vendor claude. AC3: native agy sessions get a handle, mailbox identity, lease and grant like codex native.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:26:57.564877606Z
-modified_at: 2026-12-06T00:55:10.633303402Z
+modified_at: 2026-12-06T03:29:50.658771254Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:571ed4c1
@@ -121,6 +121,13 @@ comments:
   created_at: 2026-12-06T00:55:27.672360853Z
   modified_at: 2026-12-06T00:55:27.672360853Z
   session_id: 01a248cedcb4
+- id: 01a24966-9a42-75e3-b8d3-dc57f29cbd69
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep review of STORY-HOME-904 (STORY-3525), a completing spec. The generated worksheet refers to the description because it has no standalone Acceptance section. All six files in the 11,795-byte landed diff were reviewed against pinned main d623cf29a333548743c2b00d56a967d590ecca16 and attributed against merge base 4e6016279f46b38aa87236f7c513655dd60ea560. Original head 7f97618b483b4b619b5eae74e07e6347712d1806 is one commit behind. The intervening base commit touches review launch and its ratchet, and no finding depends on that change.. No triage reason was given.'
+  created_at: 2026-12-06T03:29:50.658767105Z
+  modified_at: 2026-12-06T03:29:50.658767105Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-5fd8-7ca2-bb75-86a753c2ed14
   author: joe
@@ -182,6 +189,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24966-9a42-75e3-b8d3-dc4696a6c275
+  author: joe
+  timestamp: 2026-12-06T03:29:50.658744668Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
@@ -191,18 +207,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full-sweep review of STORY-HOME-904 (STORY-3525), a completing spec. The generated worksheet refers to the description because it has no standalone Acceptance section. All six files in the 11,795-byte landed diff were reviewed against pinned main d623cf29a333548743c2b00d56a967d590ecca16 and attributed against merge base 4e6016279f46b38aa87236f7c513655dd60ea560. Original head 7f97618b483b4b619b5eae74e07e6347712d1806 is one commit behind. The intervening base commit touches review launch and its ratchet, and no finding depends on that change.
-
-    AC1 — unverified. Trusted [contained.vendors] antigravity = "native" permits the Antigravity entry point under the containment default and the helper tests cover both spellings, missing policy, branch-local policy and conflicting aliases. The spawned command lacks an established native sandbox, policy lookup can diverge from the launch project, and neither the list nor receipt records the posture. The exact `agy` CLI spelling also lacks a pre-existing command alias.
-    AC2 — unverified. With containment enabled and no trusted AGY key, the refusal now lists a valid opt-in and the trusted file, but still directs the operator to Claude.
-    AC3 — verified by source inspection of prepare_agent_launch_attempt_inner, run_agent_generation_with_io, register_spawned_agent_with_row, and issue_launch_child_with_delegation. A role-bearing, spec-scoped launch gets the normal handle reservation, AIDA_USER mailbox identity, spec lease and role grant. An unscoped advisor launch follows the existing Codex convention and has no spec lease.
-
-    Request changes for the claimed sandbox, target-project policy binding, missing list/receipt posture, incomplete refusal guidance, and untested launch path. Findings also cover the Codex-only ship routing, delayed headless refusal, misleading permission report, and the pre-existing CLI alias follow-up. TASK-4289 tracks future headless support outside the interactive acceptance criteria. FAST compile, FAST gates, aggregate Build and merge-hold-gate passed at the original head. FAST did not execute the full test shards. No local tests or builds were run.
-  recovery_hint: address the review findings, move STORY-B6B1278890774EF993D2EBC327862470-904 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T00:55:10.633303402Z
