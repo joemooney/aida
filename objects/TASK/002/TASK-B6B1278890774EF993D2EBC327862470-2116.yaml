@@ -8,11 +8,18 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T17:33:22.080972802Z
+modified_at: 2026-12-06T19:28:11.815050232Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:07b9dc94
+- deferred-comment:finding-hash:140d28f4
+- deferred-comment:finding-hash:21b32d95
+- deferred-comment:finding-hash:2d18e864
 - deferred-comment:finding-hash:3ade2b7f
 - deferred-comment:finding-hash:5328589c
+- deferred-comment:finding-hash:8720c997
+- deferred-comment:finding-hash:a12298c2
+- deferred-comment:finding-hash:b53be19f
 - deferred-comment:finding-hash:e597214a
 relationships:
 - rel_type:
@@ -178,6 +185,97 @@ comments:
   created_at: 2026-12-06T17:33:22.080967024Z
   modified_at: 2026-12-06T17:33:22.080967024Z
   session_id: 01a24c5ade78
+- id: 01a24cd0-fb1c-7050-9b39-cf9e4f5bf8cb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2d18e864
+
+    from-review:TASK-4301
+    Reviewed sha: 290fb72e580d9107ca37cc95c4d6bfce0ae5a676
+
+    Deferred follow-up. .gitlab-ci.yml:250–260 unconditionally writes aida/latest on every successful tag run. Retrying v1.2.2 after v1.2.3 makes the public latest URL serve v1.2.2 because GitLab serves the most recently uploaded duplicate. Pinned main had no automatic latest writes. The previous two-architecture partial-update problem is gone, but the rollback portion of the already-filed TASK-4301 follow-up remains. See https://docs.gitlab.com/user/packages/generic_packages/.
+  created_at: 2026-12-06T19:24:53.916276738Z
+  modified_at: 2026-12-06T19:24:53.916276738Z
+  session_id: 01a24ccbb4cd
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cd1-816d-7960-b9b0-a872c3cefab4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:07b9dc94
+
+    from-review:TASK-4301
+    Reviewed sha: 290fb72e580d9107ca37cc95c4d6bfce0ae5a676
+
+    Deferred follow-up. .gitlab-ci.yml:228–229 retries the archive transfer but gives its required GitHub release metadata request a single attempt. Once the archive download succeeds, a transient API timeout or 503 exits immediately, even with time remaining in the polling budget. Keep retryable metadata failures within a bounded upstream readiness loop and retain immediate refusal for confirmed integrity mismatches.
+  created_at: 2026-12-06T19:25:28.301446282Z
+  modified_at: 2026-12-06T19:25:28.301446282Z
+  session_id: 01a24ccbb4cd
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cd2-02c0-7230-ace2-9fb4c85c8860
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:21b32d95
+
+    from-review:TASK-4301
+    Reviewed sha: 290fb72e580d9107ca37cc95c4d6bfce0ae5a676
+
+    Deferred follow-up. .gitlab-ci.yml:230–248 compares member names only. A malformed upstream archive with the four expected names and the matching GitHub digest can substitute a link for an executable, or give aida-flow the wrong link target. It is published despite differing from the source layout in .github/workflows/release.yml:64–71. Validate the regular executable entries and the expected aida-flow link target without extracting or executing the archive.
+  created_at: 2026-12-06T19:26:01.408148474Z
+  modified_at: 2026-12-06T19:26:01.408148474Z
+  session_id: 01a24ccbb4cd
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cd2-83ce-7d61-8a02-7dbdcdea445f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b53be19f
+
+    from-review:TASK-4301
+    Reviewed sha: 290fb72e580d9107ca37cc95c4d6bfce0ae5a676
+
+    Deferred follow-up. .gitlab-ci.yml:175–179 moves Pages from the prebuilt image to an image that must reach an APT mirror on every tag or manual Pages run. Where the prebuilt image works but the package mirror is unavailable, this previously working publish now fails. The TASK-4301 description scopes the change to the GitLab release mirror YAML. Retain the existing Pages runtime or scope its migration separately, and account for the related test/docs changes outside the declared file scope.
+  created_at: 2026-12-06T19:26:34.446033946Z
+  modified_at: 2026-12-06T19:26:34.446033946Z
+  session_id: 01a24ccbb4cd
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cd3-05b2-7851-8de8-08f5cd9190e1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a12298c2
+
+    from-review:TASK-4301
+    Reviewed sha: 290fb72e580d9107ca37cc95c4d6bfce0ae5a676
+
+    Deferred follow-up. .gitlab-ci.yml:215 and :275–278 implement the authorized x86-64-only GitLab mirror, but scripts/install.sh:92–97 and :124–136 still advertise and request a GitLab ARM64 object on ARM64 hosts. That object will be absent for new tags. Document the GitHub path for ARM64 in the installer guidance and give an architecture-specific error for the GitLab path. Update docs/advanced/gitlab-ci-runner.md:122 and docs/advanced/multi-hub-sync.md:170–182, which still describe two GitLab assets or local GitLab builds.
+  created_at: 2026-12-06T19:27:07.698916723Z
+  modified_at: 2026-12-06T19:27:07.698916723Z
+  session_id: 01a24ccbb4cd
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cd3-8369-7e01-b5d2-f1892a41f8ce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8720c997
+
+    from-review:TASK-4301
+    Reviewed sha: 290fb72e580d9107ca37cc95c4d6bfce0ae5a676
+
+    Deferred follow-up. aida-ci-guards/gitlab_release_mirror_tests.rs:3–17 runs only the permanently absent archive path. The reviewed head's checked-in fixture gives no coverage to a successful byte-identical upload to both paths, wrong release metadata or digest, malformed member layout, or a curl-success HTTP response other than 201. Add those fixture cases to guard the changed release behavior. This is release publishing coverage outside ADR-76's gate and authority paths.
+  created_at: 2026-12-06T19:27:39.881671165Z
+  modified_at: 2026-12-06T19:27:39.881671165Z
+  session_id: 01a24ccbb4cd
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cd4-0027-7932-8267-2546835cef6f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:140d28f4
+
+    from-review:TASK-4301
+    Reviewed sha: 290fb72e580d9107ca37cc95c4d6bfce0ae5a676
+
+    Deferred follow-up. aida-ci-guards/gitlab_release_mirror_tests.rs:1 uses TASK-HOME-2116, which the exact-head GitHub trace-coverage job reports as lacking a recognized anchor or live trailer. Use the current TASK-4301 trace ID or the full origin ID to restore trace coverage for the new guard.
+  created_at: 2026-12-06T19:28:11.815046755Z
+  modified_at: 2026-12-06T19:28:11.815046755Z
+  session_id: 01a24ccbb4cd
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b69-2bbb-7731-b729-1087db06faba
   author: aida-session-start
