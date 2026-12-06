@@ -1,6 +1,7 @@
 //! `aida session start` and its preflight, pool and dirty-tree gates (STORY-1488 slice 1)
 // trace:STORY-1488 | ai:claude
 
+use crate::forge::OpenChangesUnreachable;
 use crate::process_retry::RetryEtxtbsy;
 #[cfg(test)]
 use crate::{distributed_mode_declared_from, validate_session_start_args, Requirement};
@@ -467,11 +468,65 @@ pub(crate) fn pickup_pr_branch(
     spec: &str,
     explicit: Option<&str>,
 ) -> Result<Option<(u64, String)>> {
+    pickup_pr_branch_with_retry(forge, spec, explicit, |notice| {
+        use std::time::Duration;
+        // Leave time for the second lookup and the caller's head confirmation.
+        let Ok(budget) = crate::forge_lookup::remaining_call_budget(Duration::from_secs(19)) else {
+            return false;
+        };
+        let max_wait = budget.saturating_sub(Duration::from_secs(4)).as_millis() as u64;
+        let min_wait = 5_000;
+        if max_wait < min_wait {
+            return false;
+        }
+        let mut jitter = [0; 2];
+        let _ = getrandom::getrandom(&mut jitter);
+        let millis = min_wait + u64::from(u16::from_ne_bytes(jitter)) % (max_wait - min_wait + 1);
+        eprintln!("{notice}");
+        std::thread::sleep(Duration::from_millis(millis));
+        true
+    })
+}
+
+// trace:BUG-2825 | ai:codex
+pub(crate) fn pickup_pr_branch_with_retry(
+    forge: &dyn crate::forge::Forge,
+    spec: &str,
+    explicit: Option<&str>,
+    wait_for_retry: impl FnOnce(&str) -> bool,
+) -> Result<Option<(u64, String)>> {
     // Cluster, feature and path ownership have no single PR head.
     if !single_spec_pickup_scope(spec) {
         return Ok(None);
     }
-    let mut changes = forge.open_changes_for_spec(spec)?;
+    let lookup = || forge.open_changes_for_spec(spec);
+    // Reserve backoff and follow-up time within the caller's absolute deadline.
+    let deadline = crate::forge_lookup::forge_lookup_deadline();
+    let first_deadline = deadline
+        .and_then(|end| end.checked_sub(std::time::Duration::from_secs(10)))
+        .filter(|end| *end > std::time::Instant::now());
+    let first = crate::forge_lookup::with_forge_lookup_deadline_at(first_deadline, lookup);
+    let mut changes = match first {
+        Err(error) if error.is::<OpenChangesUnreachable>() => {
+            if !wait_for_retry(&format!("{error}; retrying once")) {
+                return Err(error);
+            }
+            let retry_deadline =
+                deadline.and_then(|end| end.checked_sub(std::time::Duration::from_secs(1)));
+            let retry = crate::forge_lookup::with_forge_lookup_deadline_at(retry_deadline, lookup);
+            retry.map_err(|error| {
+                let message = match error.downcast_ref::<OpenChangesUnreachable>() {
+                    Some(failure) => format!(
+                        "cannot establish open changes for {spec}: {}",
+                        failure.reason.escape_debug()
+                    ),
+                    None => format!("{error:#}"),
+                };
+                anyhow::anyhow!("{message} (retried once)")
+            })?
+        }
+        result => result?,
+    };
     // trace:BUG-2656 | ai:codex
     if changes.len() > 1 {
         if let Some(branch) = explicit {

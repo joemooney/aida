@@ -1087,7 +1087,7 @@ fn story_2690_explicit_done_pickup_reuses_the_open_pr_branch() {
         crate::test_exec::write_executable(
             &gh,
             format!(
-                "#!/bin/sh\ncase \"$2\" in\nview) printf '%s\\n' '{metadata}' ;;\nlist) printf '%s\\n' '{rows}' '{second}' ;;\n*) exit 1 ;;\nesac\n"
+                "#!/bin/sh\ncase \"$2\" in\nview) printf '%s\\n' '{metadata}' ;;\nlist) if [ -f stall-first-list ]; then rm stall-first-list; sleep 30; fi; printf '%s\\n' '{rows}' '{second}' ;;\n*) exit 1 ;;\nesac\n"
             ),
         );
     };
@@ -1108,7 +1108,12 @@ fn story_2690_explicit_done_pickup_reuses_the_open_pr_branch() {
         crate::gate::ledger::ChangeKey::pr(4052),
         "story-2821".to_string(),
     ));
+    // Exhaust the real first lookup deadline, then require the retry and open-head proof.
+    // trace:BUG-2825 | ai:codex
+    let stall = dir.path().join("stall-first-list");
+    std::fs::write(&stall, "").unwrap();
     assert_eq!(resolve(true).unwrap().done_rework_change, expected);
+    assert!(!stall.exists(), "the first forge read must hit the stall");
 
     let req = storage.load().unwrap().requirements.remove(0);
     storage.queue_remove("u", &req.id).unwrap();
