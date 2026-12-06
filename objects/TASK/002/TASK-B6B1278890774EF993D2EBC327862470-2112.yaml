@@ -1,5 +1,6 @@
 id: 01a24b2f-b078-74f1-bce7-def466eb0493
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2112
+agreed_id: TASK-4299
 title: 'STORY-HOME-903 S1: aida-review crate skeleton plus dependency-direction guard'
 description: |-
   Slice S1 of the signed-off STORY-HOME-903 extraction (advisor signoff 2026-12-06 04:36 D1-D4; Joe's operator signoff 04:42, recorded on STORY-HOME-903). Strictly serial: S2 starts from main only after S1 lands; never stacked.
@@ -30,6 +31,10 @@ history:
   timestamp: 2026-12-06T11:53:11.746400522Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24b3d-5a2d-7db0-8b66-ca0d79f33bec
+  author: joe
+  timestamp: 2026-12-06T12:04:01.709626980Z
   changes: []
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423

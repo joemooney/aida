@@ -1,5 +1,6 @@
 id: 01a24b31-66cd-7233-abb4-977c2cb5420a
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-910
+agreed_id: STORY-3547
 title: Pluggable WorkItemProvider (AIDA, Jira, GitHub/GitLab Issues, custom CLI) for AC-aware reviews and Workbench Work-Items-in-Flight view
 description: |-
   ## Problem
@@ -33,6 +34,11 @@ modified_at: 2026-12-06T11:50:58.509741760Z
 req_type: Story
 tags:
 - review-adoption
+history:
+- id: 01a24b3d-55e3-7753-9e3a-3de08d814c07
+  author: joe
+  timestamp: 2026-12-06T12:04:00.611092096Z
+  changes: []
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
   branch: main
