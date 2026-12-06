@@ -18,12 +18,12 @@ description: |-
   4. Tests: a deadline that expires mid-classification stops within the bound and persists the cursor; a resumed tick starts after the last visited lease.
 
   Operator note: a one-time backlog clean-up of the 576 iMac leases (most are stale) is separate and should follow the fix.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T20:06:58.008285439Z
+modified_at: 2026-12-06T20:10:13.044998520Z
 req_type: Bug
 tags:
 - night-shift
@@ -110,6 +110,13 @@ comments:
   modified_at: 2026-12-06T20:06:57.865676846Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cfa-78b4-7aa0-9503-09197ef1798b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Verified a partial classification-deadline and cursor fix, but the native working diff exceeds the 300-line brief and the hard tick cap still needs a safe boundary for in-flight teardown and host hooks. The existing cleanup mutations cannot safely be killed mid-step. The validated worktree is retained without a publication declaration.. No triage reason was given.'
+  created_at: 2026-12-06T20:10:13.044995730Z
+  modified_at: 2026-12-06T20:10:13.044995730Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
@@ -148,6 +155,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24cfa-78b4-7aa0-9503-09046cbabbc7
+  author: joe
+  timestamp: 2026-12-06T20:10:13.044979363Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
@@ -157,8 +173,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Verified a partial classification-deadline and cursor fix, but the native working diff exceeds the 300-line brief and the hard tick cap still needs a safe boundary for in-flight teardown and host hooks. The existing cleanup mutations cannot safely be killed mid-step. The validated worktree is retained without a publication declaration.
-  raised_by: implementer
-  raised_at: 2026-12-06T17:48:43.930230160Z
