@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T10:24:55.865762254Z
+modified_at: 2026-12-06T11:07:35.338358016Z
 req_type: Bug
 tags:
 - lanes
@@ -825,6 +825,39 @@ comments:
   created_at: 2026-12-06T10:20:32.816552709Z
   modified_at: 2026-12-06T10:20:32.816552709Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b09-ae2a-70a3-8b96-1da196b05331
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 6fa9401bb3 (branch bug-2761-s1a-owner-lock, fresh from origin/main b86ccafa24). Slice S1a only, Refs-only.
+
+    **SIZE: over the cap.** 646 added lines against the 300 ruling: owner_lock.rs 291, owner_lock_tests.rs 282, leases.rs 15, session/mod.rs 4, plus 54 one-line `owner_lock: None` edits in existing SessionLease literals (50 files). The sketch's ~15-line estimate for the field missed those literals; a raw TOML key would avoid them but lease rewriters (update_lease_branch etc.) drop keys that are not on the typed struct, so the field is a real struct field. Advisor call: accept, or split (field + literals / primitive / reader).
+
+    **Round-5 findings (PR #4583): disputed as stale, no change.** #4583 is closed; its successor #4607 is merged. Finding 1 is covered on main by bug_2761_pickup_rollback_retires_only_an_unspawned_attempts_reservation (tests/task_2807_pickup_launch_rollback_tests.rs:581). Finding 2's message was already reworded (seat_clone.rs:4341). Both are outside S1a.
+
+    **Acceptance evidence**
+    - T1: [evidence: behavioral-test] killed_supervisor_frees_the_lock_and_takes_its_worker_with_it: a real supervisor process holds K; its spawned worker has no fd on the lock inode (the probe is shown to see the supervisor's own fd); an outside try-lock fails while it lives and succeeds after SIGKILL.
+    - T2: [evidence: behavioral-test] reader_matrix_covers_every_refusal_and_terminal_state: no owner_lock, generation mismatch, foreign node, changed boot id, held (and held with a stale heartbeat), Released, GroupKilled, NotSignalled, Armed, WorkerExited, record removed.
+    - T7: [evidence: behavioral-test] same process test: SIGKILL the supervisor, worker dead within 1 s, K free, reader says Released(SupervisorCrashed). The PDEATHSIG hook there is test-local; S1a owns no spawn helper, so the spawning-thread assertion stays with S1b (D5).
+    - D2: [evidence: behavioral-test] crash_observation_releases_only_a_dead_worker_with_an_empty_group: live worker = Held, dead worker with a live process in the group = Unknown, pid-namespace record = Unknown, dead worker and empty group = Released. Real processes.
+    - Lease field: [evidence: behavioral-test] a_lease_parses_with_and_without_the_owner_lock_field (old lease parses, key not emitted when absent, round trip).
+    - Gates: cargo test -p aida-cli-lib --lib -- owner_lock leases: 448 passed, 0 failed, rc=0. cargo fmt --all -- --check rc=0. make check-ci-fast: see PR body.
+
+    **Probe findings and fixes**
+    - try_acquire(create) did not create .aida/sessions; fixed.
+    - Two ratchets caught the tests (portability /proc literal, raw env read); fixed with a Linux cfg and the captured Environment.
+    - Reader re-reads the record after taking K so a state written between the first read and the lock is not missed.
+
+    **Residual risks**
+    - The contained (pid-namespace) check is not implemented: such a record reads Unknown until S1c. Fail-closed.
+    - While the reader briefly holds K, a second reader sees Held and a supervisor arming at that instant would fail to acquire. S1b should retry briefly; S1e keeps K across the lease write (step 5).
+    - Refusal paths with no test: symlinked lock file (O_NOFOLLOW), unsupported protocol, malformed record. All return Unknown by construction.
+    - The record's temp file has a fixed per-pid name and is opened without O_EXCL; it lives in the owner-only sessions directory.
+    - Nothing consumes the reader or the field yet (module carries allow(dead_code)).
+  created_at: 2026-12-06T11:07:35.338358016Z
+  modified_at: 2026-12-06T11:07:35.338358016Z
+  session_id: 01a24ae2440f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
