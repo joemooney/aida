@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-06T21:37:56.187720645Z
+modified_at: 2026-12-06T21:38:36.346293481Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -480,6 +480,20 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: TASK-3724 (origin ID TASK-b6b1278890774ef993d2ebc327862470-1761), completing, round 5 — FAIL. Reviewed all eight files in the merge-base diff at 4386e6e7b4dabf966d1b3cd9f214cf5d598aa3d8. The generated worksheet has no formal Acceptance or Verify section. The rows below use the requirement description and recorded advisor briefs. The verified rows rely on source inspection and the indicated regression evidence.. No triage reason was given.'
   created_at: 2026-12-06T21:37:56.187718191Z
   modified_at: 2026-12-06T21:37:56.187718191Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d4b-63e3-7e20-8c85-655156820ac6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3724):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4386e6e7b4da
+    Recorded: 2026-12-06T21:14:04.328186194+00:00
+    Findings:
+    1. aida-cli-lib/src/pr_train_check.rs:699–729 (TASK-3724). The claimed behavior is “report a car interrupted during stacking as `not-checked`,” including an E2 timeout reported independently of the clock check. Use the disjoint store-writers fixture with a completed first car, an ordinary stacking conflict on the second, unreadable human-gate config, and a later candidate. Stall the floor-policy E2 cat-file command and hold the follow-up expired predicate false, as in the existing independent-timeout fixture. add_ledger_car returns Err(Some(TimedOut)), but is_ok() at line 706 drops that error. The guard only examines the strict-car result, so the interrupted second car falls through to Evidence::Read with “would be ejected,” and the next car is evaluated against the old tip. Preserve the probe timeout through the match and mark the interrupted car and suffix NotChecked while retaining the completed prefix. Add a regression for the unreadable-config timeout path. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 also reduces the probe to a boolean. This blocks on the PR’s claimed E2 timeout behavior at its changed tuple match, with no net-safety regression claimed against main. Previous head d34ce3362fd73c814aace3dd69f4450ea722ccc9: no. Its stack helper takes Option<&TrainEntry> and has no unreadable-policy E2 probe. The two later main commits leave the relevant code unchanged.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T21:38:36.131362371Z
+  modified_at: 2026-12-06T21:38:36.131362371Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
