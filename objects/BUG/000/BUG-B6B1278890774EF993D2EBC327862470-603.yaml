@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-603
 agreed_id: BUG-2846
 title: A review-verdict read timeout is synthesised as request-changes, so autoland and stalls treat it as a real CR
 description: 'Observed 2026-12-05 21:05 MST: `aida land stalls` printed ''review publication refused: review publication command failed or timed out'' six times during heavy IO and store contention (8 queued db syncs earlier). The run covered PRs 5190, 5192, 5196, 5199, 5201, 5209, 5210, 5211, 5213, 5215, 5216, 5217, 5218, 5220, 5222, 5223, 5224 and 5225; many showed state UNKNOWN or BLOCKED. Advisor diagnosis: aida-cli-lib/src/gate/review_publication.rs:~1319 (resolve_current) fails closed on a read timeout by SYNTHESISING a request-changes verdict. Merge stays safe, but autoland and the stalls view read that synthetic CR as real, so they can spawn spurious rework lanes (cost: lane slots, tokens, seat churn) and mislabel PRs to operators. AC1: the read result distinguishes Unknown(timeout/IO) from a real published verdict. AC2: dispatch consumers (autoland''s CR detection, review-watch, `aida land stalls`, rework queueing) treat Unknown as ''no decision'': no rework launch, no CR display (show ''verdict unreadable (timeout)''). AC3: merge and train gates stay fail-closed: Unknown blocks landing exactly as today. AC4: tests: a forced read timeout gives Unknown, which blocks the train and does NOT queue a rework. SLOW lane (gate/).'
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T08:50:26.052716486Z
+modified_at: 2026-12-06T09:02:21.814305530Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -145,6 +145,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a24a97-0876-7240-b1af-762936b29359
+  author: aida-session-start
+  timestamp: 2026-12-06T09:02:21.814303837Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
