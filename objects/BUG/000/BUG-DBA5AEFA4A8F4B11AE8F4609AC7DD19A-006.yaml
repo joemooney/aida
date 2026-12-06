@@ -1,0 +1,31 @@
+id: 01a24ca0-e7ee-7641-851e-2bfa75b4389a
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006
+title: landing-health blames shared infrastructure when only the aggregate CI check is common to the red PRs
+description: |-
+  Observed 2026-12-06: `landing-health-guard` fired twice (trips at 17:29Z and 17:54Z) with "probable infrastructure or base cause: 6 open PRs fail check Build (ubuntu-latest), step Require every CI lane". It was a false alarm both times. "Require every CI lane" is the aggregate job: it fails whenever ANY lane fails. The PRs behind it failed different tests for different reasons (story_2326, node_alias_display, story_1888, story_1728, story_2539, and two train tests).
+
+  ## Acceptance
+  1. Grouping uses the underlying failing job and step, plus the failing test or error where the log gives one. The aggregate check never counts as a shared cause on its own.
+  2. Several PRs failing the SAME underlying job, step and error are still reported as a probable shared cause.
+  3. When only the aggregate failure can be read (the lane logs are unavailable), the result says the cause is unknown, not infrastructure.
+
+  ## Tests
+  - Six PRs with different lane failures under one red aggregate: no shared-cause finding. Three PRs with the same lane error: one finding naming that lane. Aggregate only: unknown.
+
+  Size: ≤200 lines. Vendor: codex. New work: waits behind the WIP limit (advisor, 2026-12-06).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T18:32:23.278282312Z
+modified_at: 2026-12-06T18:32:23.278282312Z
+req_type: Bug
+tags:
+- ci
+- landing-health
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: acbf3d6368
