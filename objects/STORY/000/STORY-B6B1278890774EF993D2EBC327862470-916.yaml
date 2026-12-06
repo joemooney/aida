@@ -22,11 +22,64 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:47:58.502080495Z
-modified_at: 2026-12-06T17:47:58.502080495Z
+modified_at: 2026-12-06T20:53:46.651817870Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:4bddbe02
+- deferred-comment:finding-hash:5e394785
+- deferred-comment:finding-hash:94622408
+- deferred-comment:finding-hash:f1af8ae7
 - review-adoption
+comments:
+- id: 01a24d20-f874-7093-a365-57e3eeefd7d4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4bddbe02
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-916
+    Reviewed sha: 52bd5a1387908b9f94310b887641aec049a3e373
+
+    aida-cli-lib/src/review_workbench.html:3757 — The w shortcut offers an action the Workbench cannot perform. With a pending confirmed finding whose file is excluded or unavailable, press w and supply a rationale. The dialog offers Insert Waiver Comment, then the POST fails on the missing file or anchor. Pinned main hides Acknowledge in Code when h.hasFile is false (lines 2338–2342 on the PR). On Home Base the same new shortcut can open a waiver for a hidden Workbench finding. Restrict the shortcut to the active review and actionable findings.
+  created_at: 2026-12-06T20:52:16.116118283Z
+  modified_at: 2026-12-06T20:52:16.116118283Z
+  session_id: 01a24d1a4458
+- id: 01a24d21-76b1-7eb1-be51-7b81405a5e09
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:94622408
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-916
+    Reviewed sha: 52bd5a1387908b9f94310b887641aec049a3e373
+
+    aida-cli-lib/src/review_workbench.html:3684 — The new file jump can discard an inline draft without a save or cancel. Edit a finding, type a draft, move focus to a non-text control, then press ]. The handler clears editingId, and reopening the editor seeds editDraft from the stored suggestion or existing block. With only one visible file, the jump can do this while staying in that file and even selecting the same finding. Pinned main leaves the draft alone on ]. Preserve the draft or require explicit cancellation, and keep selection when there is no other visible file.
+  created_at: 2026-12-06T20:52:48.433419824Z
+  modified_at: 2026-12-06T20:52:48.433419824Z
+  session_id: 01a24d1a4458
+- id: 01a24d21-e7bb-7b60-9d14-34d8956c12e4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5e394785
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-916
+    Reviewed sha: 52bd5a1387908b9f94310b887641aec049a3e373
+
+    aida-cli-lib/src/review_workbench.html:3731 — Holding ? generates repeated keydown events that alternate the new help toggle between open and closed. A single physical press can finish with the modal closed. Pinned main's repeated ? leaves help open. Ignore repeat events for the help toggle.
+  created_at: 2026-12-06T20:53:17.371598621Z
+  modified_at: 2026-12-06T20:53:17.371598621Z
+  session_id: 01a24d1a4458
+- id: 01a24d22-5a1b-7841-8fee-7e6267e2973c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f1af8ae7
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-916
+    Reviewed sha: 52bd5a1387908b9f94310b887641aec049a3e373
+
+    aida-cli-lib/src/review_workbench.html:3697 — The supplied aida criteria inventory identifies AC1, AC2 and AC3 as untraced. The entire diff is one HTML file with no new tests. FAST CI and the reported syntax check supply no browser behavior assertions. Add coverage for AC1 shortcut help and dispatch, AC2 typing guards and Escape, and AC3 rail selection, focus and scrolling.
+  created_at: 2026-12-06T20:53:46.651814289Z
+  modified_at: 2026-12-06T20:53:46.651814289Z
+  session_id: 01a24d1a4458
 history:
 - id: 01a24cb4-ae10-7ef0-b26e-a346c991694d
   author: joe
