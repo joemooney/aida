@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:04:33.798546705Z
-modified_at: 2026-12-06T18:42:46.009776351Z
+modified_at: 2026-12-06T18:43:18.992588730Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -86,6 +86,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 review of PR 5147 at 802ecc9ce025f01afe4a9f19c9b36ff9c84617da against protected main 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653, landed tree 7a410607daa2d9b6fb15ddfc00f24dd143ec0966. The complete landed diff is 148 changed lines. The landed tree matches the reviewed head tree. The shared dispatch guard uses 3 instead of the resolved cap, which can dispatch at a lower configured cap and block below a higher one.. No triage reason was given.'
   created_at: 2026-12-06T18:42:46.009771421Z
   modified_at: 2026-12-06T18:42:46.009771421Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24caa-e7e5-7973-a020-12ee772290d3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4276):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 802ecc9ce025
+    Recorded: 2026-12-05T05:58:28.293324344+00:00
+    Findings:
+    1. TASK-b6b1278890774ef993d2ebc327862470-2089.AC1 requires AdvisorRuling with “round cap” and both numbers at or above the resolved cap. The new guard at aida-cli-lib/src/land.rs:481 and its diagnostic at :487 use MAX_CONTENT_ROUNDS=3 instead of the resolved [review] max_rounds (aida-cli-lib/src/review_watch.rs:3192). With the pinned base’s cap of 4 and four blocking content rounds, an idle ordinary PR with a conflict or a current request-changes verdict reports cap 3 where AC1 requires 4. The base dispatched the conflict and already referred current request-changes to the advisor, so the conflict guard is an improvement there, but the claimed reason is wrong. With a valid resolved cap of 2 (also the review-watch default), two rounds still produce DispatchRework in both paths, as on the base, where AC1 requires AdvisorRuling with count 2 and cap 2. Use the resolved cap at the shared dispatch transition. The supplied tracing list names AC1, and the new table at aida-cli-lib/src/tests/story_2768_land_tests.rs:330 derives expectations from the implementation constant. Exercise non-3 resolved caps and check both action and diagnostic for conflicts and current request-changes.
+    2. TASK-b6b1278890774ef993d2ebc327862470-2089.AC2 requires “below the cap the derivation is unchanged.” With the pinned base’s [review] max_rounds=4 (.aida/config.toml:593), three readable blocking content rounds, no live lane and no rework stop, the new check at aida-cli-lib/src/land.rs:481 changes a conflicted ordinary PR from Conflict/DispatchRework on 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653 to Blocked/AdvisorRuling. A required red CI check without a conflict in CI-gated mode likewise changes from CiFailed/DispatchRework to Blocked/AdvisorRuling. Both are below the resolved cap. The supplied tracing list names AC2, and the new table only checks 2 as its below-cap case. Preserve these dispatch decisions at 3 of 4 and add coverage for that boundary.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T18:43:18.629394213Z
+  modified_at: 2026-12-06T18:43:18.629394213Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
