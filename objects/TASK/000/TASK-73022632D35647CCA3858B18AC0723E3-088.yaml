@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T01:16:16.900498075Z
+modified_at: 2026-12-06T01:16:31.016954325Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5a772fdf
@@ -222,6 +222,11 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a248ec-fa2d-7631-9d7d-e1021402dad9
+  author: joe
+  timestamp: 2026-12-06T01:16:59.821700957Z
+  session_id: 01a248e844a0
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: b3923d00d78c15fee71d10f0ddc344ef7e7ba46b
@@ -232,3 +237,11 @@ filed_at:
   vendor: claude
   session: 01a22744075c
   harness_version: 2.1.319 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: Round 2 requests changes on PR-5200 at 59e9270f3e6e86d79402d629c09223fa588fd8d4. TASK-3668 is the sole completing spec. The worksheet has no formal acceptance section, so the three clauses of the advisor ruling supply the criteria. FAIL AC1, committed symlink retargets can bypass exit 6 and show both targets in JSON, Markdown and terminal cards, but count as zero reviewed files and disappear from HTML and SARIF. PASS AC2, the committed gitlink bump keeps exit 6 and failed coverage, names the path and full old..new range, and instructs the reviewer to inspect it in the submodule. The enriched row retains the unreviewed classifier label. PASS AC3, non_regular:other stays uncovered, including Git type changes. Round 1’s incorrect trace was corrected, and the new Git-backed CLI fixture covers the basic committed retarget and pointer bump. Workspace verification still drops symlinks that lack target evidence, and that coverage branch remains untested. Findings describe the source-derived behavior and round 1 comparisons. Pinned trusted main d623cf29a333548743c2b00d56a967d590ecca16. Pinned current integration de7a7d762f34c0cec8ea0ed59ee327492520acd7, nine base-side commits ahead; integration merge base a2bfcb1d1bf1fbd1cbfcf0ce67e2c9dc02a82fd7. The intervening changes to review_prepare.rs add advisory pre-PR wiring, and changes to review_engine.rs affect review configuration and adversarial-arm selection. None alter the coverage classifier, counters, endpoint handling, workspace comparison, or HTML/SARIF paths underlying these findings. Exact-head GitHub FAST gates, FAST compilation, and Build (ubuntu-latest) passed. Full test shards were skipped and merge-hold-gate was pending. No local tests or builds were run under reviewer policy.
+  recovery_hint: address the review findings, move TASK-3668 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T01:16:31.016954325Z
