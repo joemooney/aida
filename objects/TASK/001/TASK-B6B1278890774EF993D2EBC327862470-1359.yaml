@@ -13,7 +13,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T15:56:28.023504035Z
-modified_at: 2026-12-05T13:50:27.627296378Z
+modified_at: 2026-12-06T23:04:28.390744569Z
 req_type: Task
 tags:
 - small
@@ -294,6 +294,13 @@ comments:
   content: PR-5014 at fac298c10b2ce24fd0c54c555fa1487c25ec19f8 conflicts with the protected base; resolve the conflict before review
   created_at: 2026-12-05T13:50:27.287590578Z
   modified_at: 2026-12-05T13:50:27.287590578Z
+- id: 01a24d9a-00df-75c1-98de-262c019d7e89
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:30 MST): one CODEX round on #5014 from head 71a15632c2d. Fix the two blocking findings, nothing else. (1) A typed timeout of the origin revalidation between pages keeps the completed pages and emits a partial report with coverage and phase timings, even when the outer deadline hasn''t passed. Spawn failures, bad exits and an invalid origin still fail. (2) In plan_routes only an earlier REWORK route for the same head suppresses a rework wake; an inspect route doesn''t. One test for each that fails at 71a15632c2d. The open_change_count finding is on main too and stays deferred. Stays (Refs TASK-3875). At most 60 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T23:04:28.127286642Z
+  modified_at: 2026-12-06T23:04:28.127286642Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a20e46-2d83-7c31-8cc5-ed43e5b20553
   author: joe
