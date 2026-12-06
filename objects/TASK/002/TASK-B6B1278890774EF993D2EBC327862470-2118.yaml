@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-06T21:31:39.897325486Z
+modified_at: 2026-12-06T21:53:42.359695135Z
 req_type: Task
 tags:
 - floor
@@ -96,6 +96,13 @@ comments:
   created_at: 2026-12-06T21:31:40.258936187Z
   modified_at: 2026-12-06T21:31:40.258936187Z
   session_id: 01a24d40a9d8
+- id: 01a24d59-3757-7f01-aebe-bb1d67f55415
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:45 MST): one CODEX round on #5259 from head 2f9f1bc4100. Fix the four findings in the pure policy; no wiring. Add GITLAB_TOKEN to the removals. Add a declarative requirement to point GH_CONFIG_DIR at an empty launch-owned directory. Disable a configured core.askPass while keeping the seat''s existing forced Git config entries. Replace the self-referential assertions with one literal table of the full expected policy for each mode, so that removing any single entry fails a test. Cap 110 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:53:42.231785796Z
+  modified_at: 2026-12-06T21:53:42.231785796Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
   author: joe
