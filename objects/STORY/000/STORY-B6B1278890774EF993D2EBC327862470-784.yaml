@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-06T15:01:11.755358952Z
+modified_at: 2026-12-06T15:02:24.818042902Z
 req_type: Story
 relationships:
 - rel_type:
@@ -61,6 +61,12 @@ comments:
   content: Implementer push 5fc5a2ecc18b declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T15:00:03.487130053Z
   modified_at: 2026-12-06T15:00:03.487130053Z
+  session_id: 01a24bb317c7
+- id: 01a24be0-ab32-78c2-8fd8-be408a7f15e5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2862-s1-precode-preflight` at head `5fc5a2ecc18b161c7726af009bfb70097fe31956`.'
+  created_at: 2026-12-06T15:02:24.818038597Z
+  modified_at: 2026-12-06T15:02:24.818038597Z
   session_id: 01a24bb317c7
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
