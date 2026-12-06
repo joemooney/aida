@@ -8,10 +8,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-06T02:37:36.974834454Z
+modified_at: 2026-12-06T03:42:57.733051036Z
 req_type: Bug
 tags:
 - adoption
+- deferred-comment:finding-hash:665b007c
+- deferred-comment:finding-hash:9f757e27
 - machinery
 - user-facing
 relationships:
@@ -56,6 +58,30 @@ comments:
   created_at: 2026-12-06T02:37:36.974830616Z
   modified_at: 2026-12-06T02:37:36.974830616Z
   session_id: 01a2491b3464
+- id: 01a24972-3371-7c62-8885-a6527f4cdbb4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9f757e27
+
+    from-review:BUG-2841
+    Reviewed sha: af5eae3a55e978c73f0118bb7f932f15bb384d41
+
+    The cache key, gate load and reported branch are resolved separately in mandate_gates.rs:35–76 and :107–124. If origin/HEAD moves between the load and the final lookup, the display can label the old gates with the new branch. The fast path also reads a one-hop loose target while Git follows symbolic refs recursively, allowing the cache key and load to refer to different refs. Pinned main 4f34af082874 used one fixed branch name and had neither default-branch inconsistency. Build display text and its cache key from the same resolved ref and commit, and cover a branch change where both refs initially share a commit.
+  created_at: 2026-12-06T03:42:30.769413074Z
+  modified_at: 2026-12-06T03:42:30.769413074Z
+  session_id: 01a2496c4246
+- id: 01a24972-9cc5-76a0-9bda-b4893cd944ea
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:665b007c
+
+    from-review:BUG-2841
+    Reviewed sha: af5eae3a55e978c73f0118bb7f932f15bb384d41
+
+    The Human gates section at docs/cli/04-git-lifecycle.md:1399 describes only origin/main. That matched pinned main 4f34af082874 and becomes incorrect when this PR reads the committed layer from a non-main default. Document the actual lookup order and the remote-tracking trust boundary.
+  created_at: 2026-12-06T03:42:57.733047010Z
+  modified_at: 2026-12-06T03:42:57.733047010Z
+  session_id: 01a2496c4246
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
