@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T13:20:30.739714201Z
+modified_at: 2026-12-06T13:28:39.638490982Z
 req_type: Task
 tags:
 - fast-lane
@@ -44,6 +44,13 @@ comments:
     - None. Decision: an empty `machinery` list is a malformed-config arm (Slow), per the D4 sketch section 3; the floor test therefore builds a `LanesConfig` directly so the floor alone decides.
   created_at: 2026-12-06T13:20:30.739714201Z
   modified_at: 2026-12-06T13:20:30.739714201Z
+  session_id: 01a24b80ccf3
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b8a-d5d6-7b42-92be-0a80086d8f6d
+  author: dirtlab
+  content: Commit b1eefc3701 references this requirement
+  created_at: 2026-12-06T13:28:39.638490982Z
+  modified_at: 2026-12-06T13:28:39.638490982Z
   session_id: 01a24b80ccf3
   harness_version: 2.1.337 (Claude Code)
 history:
