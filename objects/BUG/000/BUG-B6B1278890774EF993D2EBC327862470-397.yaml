@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T12:50:24.065596928Z
-modified_at: 2026-12-06T20:15:17.501344646Z
+modified_at: 2026-12-06T20:16:13.751148589Z
 req_type: Bug
 tags:
 - authority
@@ -372,6 +372,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Recorded by the advisor (claude-advisor-125) from the independent codex reviewer''s completed but uncollected draft (draft-593d1269, written 2026-12-06 11:08 MST). The launcher could not collect it because its grant was invalid. The advisor checked all four findings against the code at this head and agrees with them. Reviewer''s summary: REQUEST CHANGES. Reviewed original PR #5244 head 7669ccc9111a686eef7c708ce5bffbd7162ddad9 as landed tree ad3f09b111b5f4c5e9d7381e96ef5c0341b4a27c on protected main acbf3d6368a2fdcf5fa957475a6ca5bc575e375d. This is Refs-only BUG-2633 slice 3. AC1 (push refusal) and AC2 (PR edit refusal) are outside slice 3. AC3 (lane-only promotion brief and work target) FAILS on branchless attribution, Markdown-formatted findings, reachable base history and owned findings with technical terms. AC4 (filtered-brief test portion) PASS for presence and source coverage of the scoped renderer, promotion alias, branchless/no-ref and real Git fixture cases. Push and PR-edit tests are outside this slice. Type protocol BUG-2633 (bug protocol): met; nine files changed, including seven test files. GitHub FAST gates, FAST compilation and required Build succeeded at the exact head. FAST skipped the full shards. The implementer reports 448 focused tests passed. Review evidence is source inspection and existing CI, with no local build or test execution. The head is five commits behind the pinned base; the findings reproduce by inspection in the landed tree and none depends on code changed by those five commits. Previously advisor-deferred topics remain historical follow-ups: stale cross-spec verdict evidence, the no-attributable-work outcome, lookup cost, and broader end-to-end pickup coverage. The fix commit exceeds the advisor''s 250-line scope target (282 changed lines per Git), which is separate from the AC3 failures.. No triage reason was given.'
   created_at: 2026-12-06T20:15:17.501304971Z
   modified_at: 2026-12-06T20:15:17.501304971Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cff-e212-7b12-ab6d-42b971e792ab
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2633):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7669ccc9111a
+    Recorded: 2026-12-06T18:36:00.675471799+00:00
+    Findings:
+    1. BUG-2633 AC3 requires a promotion rework brief to give the lane “only the findings that belong to its spec” and “never point[] the lane at the promotion PR as its target.” At aida-cli-lib/src/review_verdict_display.rs:127–147, take a branchless legacy PR-4128 refusal bound to BUG-2531, with no second spec event, whose reviewed SHA is only visible locally through refs/heads/scratch while the forge head is promote/integration-15. The local ref identifies a commit, but it establishes no association between PR-4128 and the lane's branch. The new code treats scratch as confirmation, returns no scope, and imports PR #4128, its comment URL, and unrelated findings verbatim. Pinned main also rendered the whole verdict. Require evidence tying the reviewed change to the lane's branch before rendering the whole brief, and add a regression with only an unrelated ref at the reviewed SHA.
+    2. BUG-2633 AC3 requires that a promotion brief “never points the lane at the promotion PR as its target.” With a correctly identified promotion for PR-4128, feed the scoped renderer the finding “BUG-2531: update PR **4128**'s body to remove the completion claim.” At aida-cli-lib/src/review_verdict_display.rs:54–60, :85–95 and :238–259, the lane-ID check succeeds and the PR scanner stops at the Markdown asterisks before the number. The renderer copies the instruction verbatim, although the brief should withhold it. The same predicate admits mixed prose such as “BUG-2531: fix the lease and add the test for `BUG-2530`” because extract_all_spec_ids does not split on backticks (pr_lookup.rs:2542–2575). Pinned main copied both findings verbatim. Cover ordinary Markdown formatting and withhold promotion-targeted or inseparably mixed findings.
+    3. BUG-2633 AC3 requires “only the findings that belong to its spec.” At aida-cli-lib/src/review_verdict_display.rs:149–163, let an earlier BUG-2531 commit on the promotion's base touch src/lease.rs. In the reviewed promotion, let only BUG-2530 modify that file and introduce a defect, and have the reviewer report “src/lease.rs:40 unwraps a missing lease.” The new git log walks the whole ancestry of the reviewed SHA, so the older base commit adds src/lease.rs to BUG-2531's file set and the foreign finding reaches that lane. Pinned main also passed the finding through. Limit file attribution to the lane's proven contribution within the reviewed promotion, or withhold ambiguous path-only findings. Add a regression where the old attribution is reachable from the reviewed SHA but is outside the current contribution.
+    4. BUG-2633 AC3 promises the lane the promotion findings “that belong to its spec.” Give a scoped BUG-2531 promotion review the sole lane-actionable finding “BUG-2531: reject malformed UTF-8 in the lane's parser.” At aida-cli-lib/src/review_verdict_display.rs:54–60 and :238–248, the general commit-text scanner treats UTF-8 as a spec ID because its shape accepts arbitrary alphabetic prefixes with numeric suffixes (pr_lookup.rs:2433–2459). The new brief drops the finding and falsely says no change is required, even though it names the lane explicitly and gives no foreign work. Pinned main displayed the requested parser fix. Distinguish actual spec IDs from technical terms in prose and add a positive control.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T20:16:07.698973798Z
+  modified_at: 2026-12-06T20:16:07.698973798Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
