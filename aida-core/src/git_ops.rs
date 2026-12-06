@@ -1215,9 +1215,19 @@ pub fn ensure_aida_runtime_excluded(worktree: &Path) -> Result<bool> {
     ];
     let migrations = &[(LEGACY_AIDA_RUNTIME_EXCLUDE, AIDA_RUNTIME_EXCLUDE)];
     if let Some(clone) = crate::seat_clone_detect::seat_clone_root(worktree) {
-        return update_clone_exclude_entries(&clone, entries, migrations);
+        return update_clone_exclude_entries(&clone.join(".git"), entries, migrations);
     }
     update_exclude_entries(&resolve_exclude_path(worktree)?, entries, migrations)
+}
+
+/// Add one exclude entry to the Git directory `git` through the pinned,
+/// link-refusing writer; an exclude it cannot read is kept and reported.
+// trace:BUG-2849 | ai:claude
+pub(crate) fn ensure_git_dir_excludes(git: &Path, entry: &str) -> Result<bool> {
+    #[cfg(target_os = "linux")]
+    return update_clone_exclude_entries(git, &[entry], &[]);
+    #[cfg(not(target_os = "linux"))]
+    update_exclude_entries(&git.join("info/exclude"), &[entry], &[])
 }
 
 /// Anchored root-runtime exclude written by [`ensure_aida_runtime_excluded`].
@@ -1326,7 +1336,7 @@ fn update_exclude_entries(
 // trace:STORY-2630 | ai:codex
 #[cfg(target_os = "linux")]
 fn update_clone_exclude_entries(
-    clone: &Path,
+    git: &Path,
     entries: &[&str],
     migrations: &[(&str, &str)],
 ) -> Result<bool> {
@@ -1346,7 +1356,7 @@ fn update_clone_exclude_entries(
             .open(path)
             .with_context(|| format!("pin clone metadata directory {}", path.display()))
     };
-    let git_dir = open_directory(&clone.join(".git"))?;
+    let git_dir = open_directory(git)?;
     let git_path = PathBuf::from(format!("/proc/self/fd/{}", git_dir.as_raw_fd()));
     let info_dir = open_directory(&git_path.join("info"))?;
     let info_path = PathBuf::from(format!("/proc/self/fd/{}", info_dir.as_raw_fd()));

@@ -208,6 +208,7 @@ impl Sealed<'_> {
         [
             (COUNTER_FILE, self.counter_bytes.as_deref()),
             (BINDING_FILE, self.binding_bytes.as_deref()),
+            (MIRROR_FILE, self.counter_bytes.as_deref()), // trace:BUG-2849 | ai:claude
         ]
         .into_iter()
         .filter_map(|(name, bytes)| bytes.map(|bytes| (name, bytes)))
@@ -218,13 +219,9 @@ impl Sealed<'_> {
     pub(crate) fn apply(self) -> Result<()> {
         self.revalidate()?;
         if let Some(bytes) = self.counter_bytes {
+            // The admitted counter bytes, under their admitted mirror name.
             // trace:BUG-2849 | ai:claude
-            if let Some(state) = std::str::from_utf8(&bytes)
-                .ok()
-                .and_then(|t| toml::from_str(t).ok())
-            {
-                mirror_counter(&counter_path(self.candidate.root)?, &state);
-            }
+            mirror_bytes(&counter_path(self.candidate.root)?, &bytes)?;
             publish_bytes(&counter_path(self.candidate.root)?, &bytes)
                 .map_err(|_| anyhow::anyhow!("Admitted WORK counter persistence could not be confirmed; inspect local state before retry"))?;
         }

@@ -63,13 +63,15 @@ pub(crate) fn handle_node_command(cmd: &NodeCommand, store_path: &std::path::Pat
                         && hostname.is_none()
                         && email.is_none()
                         && node_name.is_none()
-                        && hijack.is_none()
                         && !remote_only,
                     "WORK binding is opaque; global registration options require HOME authority"
                 );
-                let binding = aida_core::work_binding::bootstrap(store_path)?.ok_or_else(|| {
-                    anyhow::anyhow!("allocation mode changed during WORK repair; retry")
-                })?;
+                // `--hijack <node>` authorizes resuming that node from its
+                // counter mirror. trace:BUG-2849 | ai:claude
+                let binding = aida_core::work_binding::bootstrap_as(store_path, hijack.as_deref())?
+                    .ok_or_else(|| {
+                        anyhow::anyhow!("allocation mode changed during WORK repair; retry")
+                    })?;
                 // The node role is prose, never a capitalised token an
                 // operator label could share. trace:STORY-B6B1278890774EF993D2EBC327862470-098 | ai:claude
                 println!(

@@ -3032,6 +3032,24 @@ mod tests {
             assert_eq!(add_bug(root, "host third"), format!("BUG-{node}-005"));
         }
 
+        /// A contained mint cannot write the mirror; the store object it
+        /// files under the store lock is its record, and recovery reads it.
+        // trace:BUG-2849 | ai:claude
+        #[test]
+        fn bug_2849_f3_contained_ids_survive_counter_loss() {
+            let Some((dir, node)) = bound_clone() else {
+                return;
+            };
+            assert_eq!(add_bug(dir.path(), "host"), format!("BUG-{node}-001"));
+            {
+                let _ro = ReadOnlyGit::new(dir.path());
+                assert_eq!(add_bug(dir.path(), "seat"), format!("BUG-{node}-002"));
+            }
+            std::fs::remove_file(crate::work_binding::counter_path(dir.path()).unwrap()).unwrap();
+            crate::work_binding::bootstrap(dir.path()).unwrap();
+            assert_eq!(add_bug(dir.path(), "host"), format!("BUG-{node}-003"));
+        }
+
         #[test]
         fn concurrent_contained_seats_never_share_an_id() {
             let Some((dir, node)) = bound_clone() else {

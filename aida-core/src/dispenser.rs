@@ -278,7 +278,7 @@ impl FileDispenser {
         // The mode is explicit: the reader refuses a counter that its group
         // may write, which is what a umask of 002 would otherwise leave.
         // trace:BUG-2555 | ai:claude
-        crate::work_binding::mirror_counter(&self.path, state); // trace:BUG-2849 | ai:claude
+        crate::work_binding::mirror_counter(&self.path, state)?; // trace:BUG-2849 | ai:claude
         crate::write_atomic_mode(&self.path, content, crate::OWNER_WRITABLE_MODE)?;
         Ok(())
     }
