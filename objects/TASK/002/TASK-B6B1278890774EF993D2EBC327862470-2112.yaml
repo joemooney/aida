@@ -15,12 +15,18 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T18:40:11.152075591Z
+modified_at: 2026-12-06T22:15:31.347304503Z
 req_type: Task
 tags:
 - crate-extraction
 - deferred-comment:finding-hash:1897d671
+- deferred-comment:finding-hash:4b705977
+- deferred-comment:finding-hash:4c8602f1
 - deferred-comment:finding-hash:618bd709
+- deferred-comment:finding-hash:6a4fa20a
+- deferred-comment:finding-hash:be65079c
+- deferred-comment:finding-hash:dcdef323
+- deferred-comment:finding-hash:e248304e
 - deferred-comment:finding-hash:fb8d41e7
 - fast-lane
 - review
@@ -246,6 +252,84 @@ comments:
   created_at: 2026-12-06T18:40:11.152070603Z
   modified_at: 2026-12-06T18:40:11.152070603Z
   session_id: 01a24c928c3b
+- id: 01a24d6a-c3bb-7462-8b5c-9b16d561bb4b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e248304e
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2112
+    Reviewed sha: bfc4e2bdee2587aa5fd1ba705d0f0b69c3641d9e
+
+    The round-three guard dropped the round-two source confinement check and fixture for review calling into CLI source by file path. A cross-crate Rust source load from aida-review or a dependency can now couple it to files owned by aida-cli-lib without any Cargo edge. Preserve the earlier source-confinement property if the extraction still requires it and restore the round-two regression fixture.
+  created_at: 2026-12-06T22:12:52.283640673Z
+  modified_at: 2026-12-06T22:12:52.283640673Z
+  session_id: 01a24d668a1c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d6b-3f4d-7470-b8b4-5647797eefa1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6a4fa20a
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2112
+    Reviewed sha: bfc4e2bdee2587aa5fd1ba705d0f0b69c3641d9e
+
+    scripts/check-review-crate-direction.py:97–104 sends every UTF-8 gate file to the Rust lexer. A non-Rust text fixture with an unmatched double quote would fail FAST with an unterminated quoted literal, even if no Rust code loads the fixture. The passing binary fixture only exercises the UTF-8 decode exception. Distinguish known Rust sources from unrelated text data and cover both cases.
+  created_at: 2026-12-06T22:13:23.917975050Z
+  modified_at: 2026-12-06T22:13:23.917975050Z
+  session_id: 01a24d668a1c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d6b-b841-7e93-96b5-7eb9864473fd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:be65079c
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2112
+    Reviewed sha: bfc4e2bdee2587aa5fd1ba705d0f0b69c3641d9e
+
+    .github/workflows/ci.yml:1428–1430 populates Cargo's cache on CI hosts only. The implementer's lane run hit a missing target dependency despite the five fixtures passing. In a local read-only Cargo cache the same class of failure can prevent make check-ci-fast from evaluating the workspace guard. Document the all-target cache prerequisite and how a lane gets it, or arrange host-side hydration.
+  created_at: 2026-12-06T22:13:54.881917891Z
+  modified_at: 2026-12-06T22:13:54.881917891Z
+  session_id: 01a24d668a1c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d6c-314f-78c2-ab7c-e3223a7ed023
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4b705977
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2112
+    Reviewed sha: bfc4e2bdee2587aa5fd1ba705d0f0b69c3641d9e
+
+    The supplied untraced criteria TASK-b6b1278890774ef993d2ebc327862470-2112.ac35669f and .ac2608ef have no dedicated automated assertions for the export allowlist and slice size. Workspace compile plus pinned source and diff inspection establish these checks for this slice. Preserve that evidence and track the deferred exact-export assertion if the surface grows.
+  created_at: 2026-12-06T22:14:25.871587788Z
+  modified_at: 2026-12-06T22:14:25.871587788Z
+  session_id: 01a24d668a1c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d6c-a823-72d0-bfdc-b8f2145774a8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4c8602f1
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2112
+    Reviewed sha: bfc4e2bdee2587aa5fd1ba705d0f0b69c3641d9e
+
+    The signed parent sketch calls for reconciling scripts/ratchet-set.json per slice. S1 adds a FAST Python gate via ci-gate-tiers.toml and leaves the Rust ratchet manifest unchanged. Record the agreed scope or update the applicable inventory.
+  created_at: 2026-12-06T22:14:56.291644275Z
+  modified_at: 2026-12-06T22:14:56.291644275Z
+  session_id: 01a24d668a1c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d6d-3113-75a0-80c2-9b4138b410bb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dcdef323
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2112
+    Reviewed sha: bfc4e2bdee2587aa5fd1ba705d0f0b69c3641d9e
+
+    The PR description still describes a no-Cargo guard, an aida-core source scan and hard-coded name matching. Update the PR evidence for the resolved Cargo graph, pinned source loads, 300-line cap and exact-head CI run.
+  created_at: 2026-12-06T22:15:31.347300070Z
+  modified_at: 2026-12-06T22:15:31.347300070Z
+  session_id: 01a24d668a1c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
   author: joe
