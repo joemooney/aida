@@ -121,7 +121,7 @@ pub(crate) fn parse(body: Option<&str>) -> Result<LanesConfig, LanesConfigError>
 /// match the other side, so it must not silently loosen the list.
 fn abnormal(path: &str) -> bool {
     path.contains('\0')
-        || path.contains('\\')
+        || path.contains(['\\', '{', '}']) // `glob` has no brace sets: never matches
         || path.split('/').any(|part| matches!(part, "" | "." | ".."))
 }
 
@@ -263,7 +263,7 @@ mod tests {
             format!("{lanes}[\"a/[\"] => `a/[` is invalid"),
             format!("{lanes}[\"./a/**\"] => `./a/**` is invalid"),
             format!("{lanes}[\"/a/**\"] => `/a/**` is invalid"),
-            format!("{lanes}[\"a//b\"] => `a//b` is invalid"),
+            format!("{lanes}[\"{{a,b}}/**\"] => `{{a,b}}/**` is invalid"),
         ] {
             let (body, want) = case.split_once(" => ").unwrap();
             let config = parse(Some(body));
