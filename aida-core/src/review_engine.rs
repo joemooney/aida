@@ -260,6 +260,29 @@ pub struct ProjectReviewRulesConfig {
     /// Optional default A/B arm label from `.aida/review-rules.toml`.
     #[serde(default)]
     pub ab_arm: Option<String>,
+    /// Optional sibling-defect propagation follow-up pass toggle from `.aida/review-rules.toml`.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub follow_up_pass: Option<bool>,
+    /// Optional Pass-0 host-brokered lookup toggle from trusted `.aida/review-rules.toml`
+    /// (defaults to `true`; set `false` to skip the extra low-effort lookup call).
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub pass0_lookup: Option<bool>,
+    /// Maximum number of batches allowed to run Pass-0 lookup per review (clamped to `1..=8`,
+    /// default `4`), read only from the trusted base.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub max_pass0_batches: Option<usize>,
+    /// Optional secondary finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto`)
+    /// for multi-vendor dual-finder discovery, read only from the trusted base.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub second_finder: Option<String>,
+    /// Optional effort tier for the secondary finder pass, read only from the trusted base.
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default)]
+    pub second_finder_effort: Option<String>,
     // Interpret this table only at the author handoff.
     // trace:TASK-HOME-2100 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -493,7 +516,8 @@ impl PlaybookRegistry {
             checklist: concat!(
                 "- **Behavioral correctness**: Verify edge cases, boundary conditions, and backward compatibility for existing callers.\n",
                 "- **Security**: Check for path traversal, command injection, and unintended authority bypasses.\n",
-                "- **AIDA acceptance**: Confirm every linked requirement acceptance criterion touched by this file is satisfied."
+                "- **AIDA acceptance**: Confirm every linked requirement acceptance criterion touched by this file is satisfied.\n",
+                "- **Documentation & Markdown noise gate (`*.md`)**: On documentation, README, or prompt/skill Markdown files, report ONLY concrete broken paths/links, syntax errors in embedded code or YAML/shell blocks, or direct factual contradictions; do not emit speculative 'what-if' requests for additional prose rules."
             )
             .to_string(),
             active_facets: Vec::new(),
@@ -886,15 +910,46 @@ pub fn classify_raw_path_exclusion(
         return Some(ExclusionReason::AidaSubstrate);
     }
 
-    // Check lockfiles and build outputs.
+    // Check lockfiles, vendored/build output directories (root or nested), and
+    // generated/minified assets. Keep `target/` root-anchored so source modules
+    // like `src/target/mod.rs` are still reviewed.
+    // trace:STORY-3120 | ai:antigravity
+    let dir_parts: Vec<&str> = norm.split('/').collect();
+    let parent_dirs = if dir_parts.len() > 1 {
+        &dir_parts[..dir_parts.len() - 1]
+    } else {
+        &[][..]
+    };
     if matches!(
         file_name,
-        "Cargo.lock" | "package-lock.json" | "pnpm-lock.yaml" | "yarn.lock" | "go.sum"
+        "Cargo.lock"
+            | "package-lock.json"
+            | "pnpm-lock.yaml"
+            | "yarn.lock"
+            | "go.sum"
+            | "uv.lock"
+            | "poetry.lock"
+            | "Gemfile.lock"
+            | "composer.lock"
+            | "flake.lock"
+            | "Podfile.lock"
+            | "bun.lock"
+            | "bun.lockb"
+            | "packages.lock.json"
     ) || norm.starts_with("target/")
-        || norm.starts_with("node_modules/")
-        || norm.starts_with("dist/")
-        || norm.starts_with("vendor/")
+        || parent_dirs
+            .iter()
+            .any(|dir| matches!(*dir, "node_modules" | "dist" | "vendor" | "__pycache__"))
         || norm.contains(".generated.")
+        || file_name.starts_with("zz_generated.")
+        || file_name.ends_with("_generated.go")
+        || file_name.ends_with(".g.dart")
+        || file_name.ends_with(".freezed.dart")
+        || file_name.ends_with(".min.js")
+        || file_name.ends_with(".min.css")
+        || file_name.ends_with(".js.map")
+        || file_name.ends_with(".css.map")
+        || file_name.ends_with(".pb.go")
     {
         return Some(ExclusionReason::GeneratedOrLockfile);
     }
@@ -2042,12 +2097,20 @@ pub struct ReviewTelemetryRecord {
     pub detected_author_agents: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finder_agent: Option<String>,
+    /// Canonical resolved binary path executed for the finder pass.
+    // trace:TASK-3972 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finder_program: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finder_model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finder_effort: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub challenger_agent: Option<String>,
+    /// Canonical resolved binary path executed for the challenger pass.
+    // trace:TASK-3972 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenger_program: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub challenger_model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2320,6 +2383,10 @@ pub fn format_codegraph_batch_context_markdown(
                         out.push_str(&cg_fenced_block("      ", body));
                     }
                 }
+            } else {
+                out.push_str(
+                    "  - **Inbound External Callers**: 0 (no source-code AST call sites found in CodeGraph index — verify whether this symbol is unused/deprecated or whether an active sibling implementation also needs this change; note CodeGraph does not index XML/MSBuild targets, YAML/JSON config, DI containers, or reflection)\n",
+                );
             }
             if !sym.sample_callees.is_empty() {
                 out.push_str("  - **Outbound External Callees**:\n");
@@ -4698,6 +4765,33 @@ fn beta() {
         assert!(md.contains("CodeGraph"), "{md}");
         assert!(md.contains("src/main.rs") && md.contains("line 10"), "{md}");
 
+        let cg_zero = CodegraphReviewContext {
+            index_path: ".codegraph/codegraph.db".into(),
+            total_touched_symbols: 1,
+            total_untouched_external_callers: 0,
+            file_fan_in: Vec::new(),
+            touched_symbols: vec![CodegraphTouchedSymbol {
+                file_path: "src/deprecated.tsx".into(),
+                name: "ShapeLayer".into(),
+                kind: "function".into(),
+                start_line: 10,
+                end_line: 40,
+                signature: None,
+                total_external_callers: 0,
+                untouched_external_callers: 0,
+                sample_callers: Vec::new(),
+                sample_callees: Vec::new(),
+            }],
+        };
+        let md_zero = format_codegraph_batch_context_markdown(
+            &cg_zero,
+            Some(&["src/deprecated.tsx".to_string()]),
+        );
+        assert!(
+            md_zero.contains("Inbound External Callers**: 0"),
+            "{md_zero}"
+        );
+
         let reg = PlaybookRegistry::new(Vec::new()).unwrap();
         let inv = classify_with_exclusions(
             &[RawDiffEntry {
@@ -4932,5 +5026,45 @@ fn beta() {
         let (kept, _) = consolidate_cross_batch_findings(all.to_vec());
         let paths: Vec<&str> = kept.iter().map(|f| f.path.as_str()).collect();
         assert_eq!(paths, vec!["src/lib.rs", "src/b.rs", "src/c.rs"]);
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_nested_generated_and_lockfile_exclusions() {
+        for excluded in [
+            "dist/bundle.js",
+            "frontend/dist/assets/index.js",
+            "packages/ui/node_modules/pkg/index.js",
+            "services/api/vendor/lib/foo.go",
+            "pkg/__pycache__/mod.cpython-312.pyc",
+            "web/static/app.min.js",
+            "web/static/theme.min.css",
+            "web/static/app.js.map",
+            "proto/api.pb.go",
+            "uv.lock",
+            "backend/poetry.lock",
+            "Gemfile.lock",
+            "packages.lock.json",
+            "target/debug/aida",
+        ] {
+            assert_eq!(
+                classify_path_exclusion(excluded, &[]),
+                Some(ExclusionReason::GeneratedOrLockfile),
+                "{excluded} should be excluded as generated/lockfile"
+            );
+        }
+        for reviewable in [
+            "src/vendors/review_runner.rs",
+            "src/target/platform.rs",
+            "src/distribution.rs",
+            "src/dist.ts",
+            "web/static/app.js",
+        ] {
+            assert_eq!(
+                classify_path_exclusion(reviewable, &[]),
+                None,
+                "{reviewable} must remain reviewable"
+            );
+        }
     }
 }
