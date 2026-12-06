@@ -1,0 +1,32 @@
+id: 01a24a6e-f102-7d41-92ec-69f48238c3c2
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-003
+title: 'A dead holder''s admission receipt is kept forever when the claimant cannot judge it (foreign PID namespace): the stuck claim in BUG-2830 is not explained by zombie state'
+description: |
+  BUG-2830 assumed admission liveness counts a zombie as alive. It does not: aida_core::proc_identity::observe (aida-core/src/proc_identity.rs:333) already returns Dead(Exited) for /proc/<pid>/stat state Z, and admission_owner::receipts / holders drop Dead rows. The new test admission_owner::tests::bug2830_zombie_holder_is_dead_and_reclaimed passes with no production change to admission.
+
+  So the 6 refusals naming the dead auto-train's PID need another cause. The likely one (hypothesis, not reproduced; the lane cannot see the host's /proc): the claimant's observation was ForeignUnknown, not Dead. receipts() only removes Dead rows, and acquire_mode (aida-cli-lib/src/admission_owner.rs, the train serialization check before the mode.lock attempt) refuses on any remaining 'legacy auto-train' row. A train run from a sandboxed agent shell (private PID namespace, as in this lane: NSpid differs from the host) gets NamespaceMismatch/IncompleteProcfs for every receipt, so a dead holder's receipt blocks it until an unsandboxed process cleans up. With a drain active no worker respawns, so nothing did.
+
+  Possible fix for the advisor to weigh (architecture-adjacent, overlaps BUG-2833 / PR #5186): every Claim holds a flock on mode.lock for its lifetime, so a successful exclusive try-lock on mode.lock proves every receipt stale regardless of namespace. Check the operator's invocation context for the 2026-12-05 07:17-08:30 refusals first.
+
+  Raised by the implementer while working BUG-2830.
+  Branch: bug-2830-zombie-admission  ·  Commit: d9e5b65636
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T08:18:34.370320690Z
+modified_at: 2026-12-06T08:18:34.370320690Z
+req_type: Task
+tags:
+- from-implementer:BUG-2830
+- kind:bug-spotted
+- severity:major
+filed_at:
+  code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
+  branch: bug-2830-zombie-admission
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d8e75e9432
+  vendor: claude
+  session: 01a24a57b8b5
+  harness_version: 2.1.337 (Claude Code)

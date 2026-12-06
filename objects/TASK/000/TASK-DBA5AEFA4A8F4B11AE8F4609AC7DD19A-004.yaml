@@ -1,0 +1,30 @@
+id: 01a24a6f-0d4d-7321-80a1-1d1ec27599e1
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-004
+title: 'deputy::tests::worker_fixtures flake: ''a deputy named "test" is already running'' when the lib tests run in parallel'
+description: |
+  `cargo test --profile agent -p aida-cli-lib --lib -- admission deputy` failed 3 of 3 lane runs with 1-2 different deputy::tests::worker_fixtures tests each time (a_duplicate_of_a_done_id_is_refused, slice2::a_session_cannot_ack_another_sessions_failure, slice2::the_worker_refuses_delegated_jobs_command_policies_and_unknown_policy_rules), all panicking at aida-cli-lib/src/deputy/tests.rs:811 with "a deputy named \"test\" is already running (pid <the test process>)". One of the three runs skipped the BUG-2830 tests, so it is independent of them.
+
+  Likely cause (not proven): worker::acquire_lock (aida-cli-lib/src/deputy/worker.rs:84) takes a flock; these tests run the worker twice in a row, and a child forked by a concurrent test thread still shares the first run's open file description until it execs, so the second try-lock fails.
+
+  Raised by the implementer while working BUG-2830.
+  Branch: bug-2830-zombie-admission  ·  Commit: d9e5b65636
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T08:18:41.613720958Z
+modified_at: 2026-12-06T08:18:41.613720958Z
+req_type: Task
+tags:
+- from-implementer:BUG-2830
+- kind:bug-spotted
+- severity:minor
+filed_at:
+  code_sha: d9e5b65636dcd371afd51ee997ca8d82680a58af
+  branch: bug-2830-zombie-admission
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d8e75e9432
+  vendor: claude
+  session: 01a24a57b8b5
+  harness_version: 2.1.337 (Claude Code)
