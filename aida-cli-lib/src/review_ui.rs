@@ -23,7 +23,7 @@ use crate::review_hub::{
 };
 use crate::review_prepare::{
     code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
-    ensure_agent_installed, fenced, fenced_suggestion, git_user_identity, pr_forge,
+    ensure_agent_installed, fenced, fenced_suggestion, git_command, git_user_identity, pr_forge,
     read_review_source, run_review_agent, write_output, DiscoveredSarif, COMMENT_CAP,
     MAX_SARIF_INPUT_BYTES, RUN_DEADLINE, SIGN_IN_DEADLINE,
 };
@@ -312,6 +312,10 @@ struct PrDiffSummary {
     files: Vec<PrDiffFileEntry>,
     #[serde(skip_serializing_if = "Option::is_none")]
     note: Option<String>,
+    /// Every changed path, excluded ones included; never sent to the browser.
+    // trace:STORY-3559 | ai:claude
+    #[serde(skip)]
+    all_changed_paths: BTreeSet<String>,
 }
 
 /// One parsed line of a unified file diff (`POST /api/pr-file-diff`).
@@ -1133,6 +1137,14 @@ impl WorkbenchState {
         build_home_base_snapshot(&self.project_root, &self.remote, &self.sync_ref)
     }
 
+    /// The diff explorer's git: the confined review builder, so paths are
+    /// literal and no inherited GIT_* variable or textconv driver applies.
+    // trace:STORY-3559 | ai:claude
+    fn explorer_git(&self, args: &[&str]) -> std::process::Command {
+        let args: Vec<&std::ffi::OsStr> = args.iter().map(std::ffi::OsStr::new).collect();
+        git_command(&self.project_root, &args)
+    }
+
     /// Resolve a safe, verified `(base_sha, head_sha)` pair for the Whole-PR File Diff Explorer.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
     fn resolve_pr_diff_range(&self) -> Result<(String, String)> {
@@ -1143,8 +1155,7 @@ impl WorkbenchState {
             {
                 return None;
             }
-            let mut cmd = std::process::Command::new("git");
-            cmd.current_dir(&self.project_root).args([
+            let cmd = self.explorer_git(&[
                 "rev-parse",
                 "--verify",
                 "--quiet",
@@ -1195,9 +1206,7 @@ impl WorkbenchState {
             let Some(cand_sha) = rev_parse_commit(&cand) else {
                 continue;
             };
-            let mut cmd = std::process::Command::new("git");
-            cmd.current_dir(&self.project_root)
-                .args(["merge-base", &cand_sha, &head]);
+            let cmd = self.explorer_git(&["merge-base", &cand_sha, &head]);
             if let BoundedCommandOutput::Completed(out) =
                 command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, 4096)
             {
@@ -1226,9 +1235,9 @@ impl WorkbenchState {
         // Fetch status (`A`/`M`/`D`/`R...`) via NUL-delimited `--name-status -z -M`.
         let mut status_map: BTreeMap<String, (String, Option<String>)> = BTreeMap::new();
         {
-            let mut cmd = std::process::Command::new("git");
-            cmd.current_dir(&self.project_root).args([
+            let cmd = self.explorer_git(&[
                 "diff",
+                "--no-ext-diff",
                 "--name-status",
                 "-z",
                 "-M",
@@ -1273,9 +1282,9 @@ impl WorkbenchState {
         }
 
         // Fetch additions/deletions/binary flags via `--numstat -z -M`.
-        let mut cmd = std::process::Command::new("git");
-        cmd.current_dir(&self.project_root).args([
+        let cmd = self.explorer_git(&[
             "diff",
+            "--no-ext-diff",
             "--numstat",
             "-z",
             "-M",
@@ -1323,18 +1332,26 @@ impl WorkbenchState {
                 (None, String::from_utf8_lossy(path_b).into_owned())
             };
 
-            if !is_safe_repo_rel_path(&path)
-                || aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), &excludes)
-                    .is_some()
+            let (status, status_old) = status_map
+                .get(&path)
+                .cloned()
+                .unwrap_or_else(|| ("modified".to_string(), None));
+            let old_path = old_path.or(status_old);
+            // Both sides of a rename must be reviewable.
+            // trace:STORY-3559 | ai:claude
+            if [Some(&path), old_path.as_ref()]
+                .into_iter()
+                .flatten()
+                .any(|side| {
+                    !is_safe_repo_rel_path(side)
+                        || aida_core::review_engine::classify_raw_path_exclusion(
+                            side.as_bytes(),
+                            &excludes,
+                        )
+                        .is_some()
+                })
             {
                 continue;
-            }
-            if let Some(ref op) = old_path {
-                if aida_core::review_engine::classify_raw_path_exclusion(op.as_bytes(), &excludes)
-                    .is_some()
-                {
-                    continue;
-                }
             }
 
             let is_binary = add_b == b"-" || del_b == b"-";
@@ -1357,11 +1374,6 @@ impl WorkbenchState {
             total_additions = total_additions.saturating_add(additions);
             total_deletions = total_deletions.saturating_add(deletions);
 
-            let (status, status_old) = status_map
-                .get(&path)
-                .cloned()
-                .unwrap_or_else(|| ("modified".to_string(), None));
-
             let mut confirmed_count = 0usize;
             let mut high_count = 0usize;
             let mut finding_ids = Vec::new();
@@ -1379,7 +1391,7 @@ impl WorkbenchState {
 
             files.push(PrDiffFileEntry {
                 path,
-                old_path: old_path.or(status_old),
+                old_path,
                 status,
                 additions,
                 deletions,
@@ -1405,6 +1417,10 @@ impl WorkbenchState {
             total_deletions,
             files,
             note,
+            all_changed_paths: status_map
+                .into_iter()
+                .flat_map(|(path, (_, old))| std::iter::once(path).chain(old))
+                .collect(),
         })
     }
 
@@ -1415,7 +1431,7 @@ impl WorkbenchState {
         &self,
         req_path: &str,
     ) -> std::result::Result<PrFileDiffResponse, (&'static str, String)> {
-        let path = req_path.trim();
+        let path = req_path;
         if !is_safe_repo_rel_path(path) {
             return Err((
                 "403 Forbidden",
@@ -1437,14 +1453,29 @@ impl WorkbenchState {
         let summary = self
             .build_pr_diff_summary()
             .map_err(|e| ("500 Internal Server Error", format!("{e:#}")))?;
-        let entry = summary.files.iter().find(|f| f.path == path);
-        let old_path = entry.and_then(|e| e.old_path.clone());
-        let status = entry
-            .map(|e| e.status.clone())
-            .unwrap_or_else(|| "modified".to_string());
-        let additions = entry.map(|e| e.additions).unwrap_or(0);
-        let deletions = entry.map(|e| e.deletions).unwrap_or(0);
-        let mut is_binary = entry.is_some_and(|e| e.is_binary);
+        // Only an exact member of the filtered list is ever diffed.
+        // trace:STORY-3559 | ai:claude
+        let Some(entry) = summary.files.iter().find(|f| f.path == path) else {
+            return Err((
+                "404 Not Found",
+                format!("`{path}` is not a reviewable changed file in this comparison"),
+            ));
+        };
+        let old_path = entry.old_path.clone();
+        // Even a literal pathspec selects everything below it when a file was
+        // replaced by a directory. trace:STORY-3559 | ai:claude
+        for side in [Some(path), old_path.as_deref()].into_iter().flatten() {
+            let below = format!("{side}/");
+            if (summary.all_changed_paths.iter()).any(|p| p.starts_with(&below)) {
+                return Err((
+                    "422 Unprocessable Entity",
+                    format!("`{side}` is a file on one side and a folder on the other, so its diff cannot be shown alone"),
+                ));
+            }
+        }
+        let status = entry.status.clone();
+        let (additions, deletions) = (entry.additions, entry.deletions);
+        let mut is_binary = entry.is_binary;
 
         let mut file_findings: Vec<UiFinding> = self
             .findings
@@ -1470,9 +1501,10 @@ impl WorkbenchState {
             });
         }
 
-        let mut cmd = std::process::Command::new("git");
-        cmd.current_dir(&self.project_root).args([
+        let mut cmd = self.explorer_git(&[
             "diff",
+            "--no-ext-diff",
+            "--submodule=short",
             "--no-color",
             "-U3",
             "-M",
@@ -6167,6 +6199,84 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(comments.len(), 1);
         assert_eq!(comments[0].0, 5255);
         assert_eq!(comments[0].1, preview_ok.markdown);
+    }
+
+    /// An allowed name never pulls in an excluded file: not as a glob, not
+    /// through either side of a rename, not as a folder that replaced it.
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_diff_explorer_never_reaches_excluded_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let git = |args: &[&str]| {
+            let status = Command::new("git").current_dir(root).args(args).status();
+            assert!(status.unwrap().success(), "git {args:?} failed");
+        };
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        let body = "fn a() {}\nfn b() {}\nfn c() {}\nfn d() {}\nfn e() {}\n";
+        git(&["init", "-q", "-b", "main"]);
+        write(
+            ".aida/review-rules.toml",
+            "exclude = [\"private/**\", \"hidden.rs\", \"conf/inner.rs\"]\n",
+        );
+        // A configured driver that would leave a file behind if it ever ran.
+        write(".gitattributes", "*.rs diff=probe\n");
+        let ran = root.join("driver-ran");
+        let driver = format!("touch '{}'; cat", ran.display());
+        git(&["config", "diff.probe.textconv", &driver]);
+        git(&["config", "diff.probe.command", &driver]);
+        write("h*.rs", "fn star() {}\n");
+        write("hidden.rs", "fn hidden() {}\n");
+        write("private/from.rs", body);
+        write("to.rs", &body.replace("fn ", "fn other_"));
+        write("conf", "plain\n");
+        git(&["add", "-A"]);
+        crate::test_git::commit_fixture(root);
+
+        git(&["checkout", "-q", "-b", "feature"]);
+        write("h*.rs", "fn star() {}\nfn shown() {}\n");
+        write("hidden.rs", "fn hidden() {}\nfn withheld() {}\n");
+        git(&["mv", "private/from.rs", "from.rs"]);
+        git(&["mv", "to.rs", "private/to.rs"]);
+        std::fs::remove_file(root.join("conf")).unwrap();
+        write("conf/inner.rs", "fn withheld() {}\n");
+        git(&["add", "-A"]);
+        crate::test_git::commit_fixture(root);
+
+        let sarif = root.join("review.sarif");
+        let doc = findings_to_sarif_json_with_suppressed(&[], &[]);
+        std::fs::write(&sarif, doc.to_string()).unwrap();
+        let state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif),
+            ..Default::default()
+        })
+        .unwrap();
+
+        let summary = state.build_pr_diff_summary().unwrap();
+        let listed: Vec<&str> = summary.files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(listed, ["conf", "h*.rs"]);
+        let sent = serde_json::to_string(&summary).unwrap();
+        assert!(!sent.contains("hidden") && !sent.contains("private"));
+
+        let shown = state.build_pr_file_diff("h*.rs").unwrap();
+        let text: Vec<&str> = shown.rows.iter().map(|r| r.text.as_str()).collect();
+        assert!(text.contains(&"fn shown() {}"), "{text:?}");
+        assert!(!text.iter().any(|t| t.contains("withheld")), "{text:?}");
+
+        // Either side of a rename with an excluded side, a glob or folder that
+        // is no listed file, and a name that only matches once trimmed.
+        for path in ["from.rs", "to.rs", "*.rs", " h*.rs"] {
+            let (status, _) = state.build_pr_file_diff(path).unwrap_err();
+            assert_eq!(status, "404 Not Found", "{path}");
+        }
+        let (status, _) = state.build_pr_file_diff("conf").unwrap_err();
+        assert_eq!(status, "422 Unprocessable Entity");
+        assert!(!ran.exists(), "a configured diff driver ran");
     }
 
     /// A workbench on a confined range review whose telemetry records

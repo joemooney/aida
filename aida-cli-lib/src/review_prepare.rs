@@ -6363,7 +6363,7 @@ fn change_authors(root: &Path, log: &[&str]) -> Result<std::collections::BTreeSe
 /// The confined git command behind [`git_text`], for callers that read the
 /// exit status themselves.
 // trace:STORY-3120 trace:TASK-3969 | ai:claude
-fn git_command(root: &Path, args: &[&OsStr]) -> Command {
+pub(crate) fn git_command(root: &Path, args: &[&OsStr]) -> Command {
     let mut cmd = aida_core::git_ops::host_git_command(root);
     cmd.args(["-c", "core.quotePath=true"]);
     // The builder's own pins survive the clear; inherited variables do not.

@@ -2008,6 +2008,10 @@ let app = {
   selectedFilePath: null,
   fileDiffCache: {},
   fileDiffLoadingPath: null,
+  // Path -> message of a failed diff; only Retry or Refresh asks again.
+  // trace:STORY-3559 | ai:claude
+  fileDiffErrors: new Map(),
+  fileDiffSeq: 0,
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
@@ -3258,7 +3262,7 @@ async function loadPrDiff(forceReload) {
     return;
   }
   app.prDiffLoading = true;
-  if (forceReload) app.fileDiffCache = {};
+  if (forceReload) { app.fileDiffCache = {}; app.fileDiffErrors.clear(); }
   if (app.page === "files") renderFilesView();
   try {
     app.prDiff = await apiJson("GET", "/api/pr-diff");
@@ -3269,8 +3273,8 @@ async function loadPrDiff(forceReload) {
       app.selectedFilePath = app.prDiff.files[0].path;
     }
     if (app.page === "files") {
-      renderFilesView();
       if (app.selectedFilePath) loadPrFileDiff(app.selectedFilePath, forceReload);
+      else renderFilesView();
     }
   } catch (err) {
     app.prDiffLoading = false;
@@ -3284,10 +3288,14 @@ async function loadPrDiff(forceReload) {
 async function loadPrFileDiff(path, forceReload) {
   if (!path) return;
   app.selectedFilePath = path;
-  if (app.fileDiffCache[path] && !forceReload) {
+  // A failed or pending diff is not requested again. trace:STORY-3559 | ai:claude
+  const known = app.fileDiffCache[path] || app.fileDiffErrors.has(path) || app.fileDiffLoadingPath === path;
+  if (known && !forceReload) {
     renderFilesView();
     return;
   }
+  const seq = ++app.fileDiffSeq;
+  app.fileDiffErrors.delete(path);
   app.fileDiffLoadingPath = path;
   renderFilesView();
   try {
@@ -3296,12 +3304,12 @@ async function loadPrFileDiff(path, forceReload) {
     if (app.fileDiffLoadingPath === path) app.fileDiffLoadingPath = null;
     if (app.page === "files") renderFilesView();
   } catch (err) {
-    if (app.fileDiffLoadingPath === path) app.fileDiffLoadingPath = null;
-    if (app.page === "files") {
-      renderFilesView();
-      const mount = document.getElementById("filesDetailMount");
-      if (mount) mount.innerHTML = `<div class="card card-pad empty-state" style="color:var(--crit)">Unable to load diff for <code>${escapeHtml(path)}</code>: ${escapeHtml(err.message)}</div>`;
-    }
+    // A newer request owns the view. trace:STORY-3559 | ai:claude
+    if (seq !== app.fileDiffSeq) return;
+    app.fileDiffLoadingPath = null;
+    if (app.selectedFilePath !== path) return;
+    app.fileDiffErrors.set(path, err.message);
+    if (app.page === "files") renderFilesView();
   }
 }
 
@@ -3438,6 +3446,15 @@ function renderFilesView() {
     return;
   }
   const fdiff = app.fileDiffCache[selPath];
+  if (!fdiff && app.fileDiffErrors.has(selPath)) {
+    mount.innerHTML = `<div class="card card-pad empty-state"><div style="color:var(--crit)">Unable to load diff for <code class="mono">${escapeHtml(selPath)}</code>: ${escapeHtml(app.fileDiffErrors.get(selPath))}</div><button class="btn" id="btnRetryFileDiff" style="margin-top:10px;">↻ Retry</button></div>`;
+    document.getElementById("btnRetryFileDiff").addEventListener("click", () => loadPrFileDiff(selPath, true));
+    return;
+  }
+  if (!fdiff && app.prDiffLoading) {
+    mount.innerHTML = `<div class="card card-pad empty-state"><span class="spinner" style="margin-right:8px;"></span> Loading PR diff…</div>`;
+    return;
+  }
   if (!fdiff) {
     loadPrFileDiff(selPath, false);
     return;
