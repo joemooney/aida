@@ -22955,8 +22955,9 @@ Advanced:
           Model for --run-review
 
       --challenger-effort <LEVEL>
-          Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode,
-          AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)
+          Reasoning effort for the --adversarial challenger. When omitted, cross-vendor mode
+          defaults to `high` and same-vendor mode automatically steps up Challenger effort by one
+          tier (low -> medium -> high -> xhigh)
 
       --challenger-agent <AGENT>
           Challenger agent for --adversarial: `claude`, `codex`, `agy`, `opencode` or `pi`.
@@ -22987,6 +22988,18 @@ Advanced:
 
       --no-codegraph
           Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment
+
+      --follow-up
+          Run an additional confined sibling-defect propagation pass after Pass-1/Pass-2 to check
+          whether confirmed bugs also appear in sibling modified files
+
+      --second-finder <AGENT>
+          Optional secondary Finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto` to
+          pick a verified vendor other than `--agent`) for multi-vendor dual-finder discovery. Novel
+          findings are merged and deduplicated before the `--adversarial` challenger pass
+
+      --second-finder-effort <LEVEL>
+          Reasoning effort for `--second-finder` (defaults to the primary Finder's effort)
 
       --json
           Emit machine-readable JSON output
@@ -56532,7 +56545,7 @@ Working on aida itself
       {
         "name": "challenger-effort",
         "takes_value": true,
-        "help": "Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode, AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
+        "help": "Reasoning effort for the --adversarial challenger. When omitted, cross-vendor mode defaults to `high` and same-vendor mode automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
       },
       {
         "name": "commit",
@@ -56553,6 +56566,11 @@ Working on aida itself
         "name": "fail-on",
         "takes_value": true,
         "help": "Exit with an error when any finding is at or above this severity"
+      },
+      {
+        "name": "follow-up",
+        "takes_value": false,
+        "help": "Run an additional confined sibling-defect propagation pass after Pass-1/Pass-2 to check whether confirmed bugs also appear in sibling modified files"
       },
       {
         "name": "format",
@@ -56623,6 +56641,16 @@ Working on aida itself
         "name": "scan",
         "takes_value": false,
         "help": "Review whole files instead of a change: every tracked file under --path, or the whole repository when --path is omitted"
+      },
+      {
+        "name": "second-finder",
+        "takes_value": true,
+        "help": "Optional secondary Finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto` to pick a verified vendor other than `--agent`) for multi-vendor dual-finder discovery. Novel findings are merged and deduplicated before the `--adversarial` challenger pass"
+      },
+      {
+        "name": "second-finder-effort",
+        "takes_value": true,
+        "help": "Reasoning effort for `--second-finder` (defaults to the primary Finder's effort)"
       },
       {
         "name": "specs",
