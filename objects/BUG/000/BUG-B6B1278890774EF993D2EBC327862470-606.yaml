@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T09:27:42.771038674Z
+modified_at: 2026-12-06T09:54:38.386564911Z
 req_type: Bug
 tags:
 - allocation
@@ -158,6 +158,36 @@ comments:
   created_at: 2026-12-06T08:55:18.381000217Z
   modified_at: 2026-12-06T08:55:18.381000217Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ac6-e4b2-7ce1-926c-eb7905318f9e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4555bdcab7 (round 2; this commit: 7 files, +404/-136, over the 350-line ruling by gross count, net +268).
+
+    Acceptance evidence
+    - AC1 [evidence: behavioral-test] bug_2849_recovers_the_same_node_above_every_issued_id (mirror byte-equal to the counter after each dispense); f1 (a mirror that cannot be written fails the dispense, counter untouched); f2 (separate Git directory); f10_f12 (prepared path publishes the sealed bytes).
+    - AC2 [evidence: behavioral-test] same first test (binding kept: automatic; binding lost: only with the node named), bug_2849_store_max_wins_over_a_stale_mirror, f4 (metadata.yaml IDs), f5 (incomplete inventory refuses), f3 (contained IDs recovered from the store).
+    - AC3 [evidence: behavioral-test] first test: counter deleted, recovered, next IDs are 004 and 005.
+    - Runs at this head: targeted filter 41 passed rc=0; wider allocation/dispenser/transport_prepared/node slice 173 passed rc=0; cargo fmt --check rc=0; make check-ci-fast rc=0.
+
+    Probe findings
+    - Cross-reference: node compared case-insensitively against store text; the CLI-supplied node is regex-escaped and must equal the mirror's node exactly, then passes the 32-hex binding validation before any write.
+    - Format: the prepared path writes inline-table TOML, the ordinary path dotted tables; both parse through the same typed reader.
+    - Multiplicity: a mirror naming another node is renamed aside under a fresh name each time, so repeated rebinds never overwrite earlier evidence.
+    - Authority: trust needs git check-ignore exit 0 plus the path echoed; exit 1, a refused Git command and a failed probe are all untrusted (f6, f11). Cold bootstrap never reads the mirror (f7). Linked exclude or .aida refuses (f8). No existing test was weakened; the tracked-mirror tail of the round-1 no-mirror test moved into f11 with a stricter assertion.
+
+    Fixes during review: regex-escaped the node; qualified two calls so the store-writer inventory keeps the init and save_state rows.
+
+    Residual risks
+    - Finding 3 is disputed in part: a contained seat still does not write the mirror; its store object is the record and recovery reads it.
+    - One git check-ignore per bound dispense. Allocation now fails closed when the mirror path is tracked or re-included, the exclude is linked, unreadable or over 64 KiB, or .aida is a link or foreign-owned.
+    - --hijack on a WORK clone is the recovery authorization but its help text does not say so; no command-level test.
+    - Non-Linux builds use unpinned exclude and .aida paths.
+    - rm -rf of the whole checkout still loses the mirror.
+  created_at: 2026-12-06T09:54:38.386564911Z
+  modified_at: 2026-12-06T09:54:38.386564911Z
+  session_id: 01a24aadcaf2
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
