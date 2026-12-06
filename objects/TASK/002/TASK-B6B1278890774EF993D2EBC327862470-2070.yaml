@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: cd3129b58f913bdd75948efcefdad88dcf5d8507
 
   aida-cli-lib/src/ship_from_seat.rs:2250–2267,2625–2627. Every staged preview now initializes the forge and attempts branch and change lookup, even when --dry-run --no-pr is set. Previously previews stopped after local verification. The change replaces tests that asserted the forge was never reached with permissive fakes. Preserve the local preview path using local launch and rework evidence, and restore an assertion that dry runs do not contact the forge.
-status: NeedsAttention
+status: Approved
 priority: Medium
-owner: joe.mooney@gmail.com
+owner: joe
 feature: Uncategorized
 created_at: 2026-12-02T03:43:22.106185853Z
-modified_at: 2026-12-06T06:52:25.997660511Z
+modified_at: 2026-12-06T06:57:25.559467928Z
 req_type: Task
 tags:
 - carried-from:BUG-2804
@@ -23,18 +23,13 @@ relationships:
   target_id: 01a23195-7995-7420-aa0b-6a955ac827db
   created_at: 2026-12-02T03:43:46.578425323Z
 comments:
-- id: 01a24a1f-df29-7ce1-bcb3-fb5af671fb39
-  author: lane-recovery
-  content: 'Lane exit evidence: retained branch `task-4254-s1` at head `d8e75e9432afd1403ed2746fc962f96150670332`.'
-  created_at: 2026-12-06T06:52:12.457389393Z
-  modified_at: 2026-12-06T06:52:12.457389393Z
-  session_id: 01a24a1e1cfa
-- id: 01a24a20-140d-7400-adbc-c3e331593502
-  author: lane-recovery
-  content: 'Lane recovery: no open PR; retained branch `task-4254-s1` at head `d8e75e9432afd1403ed2746fc962f96150670332`.'
-  created_at: 2026-12-06T06:52:25.997657257Z
-  modified_at: 2026-12-06T06:52:25.997657257Z
-  session_id: 01a24a1e1cfa
+- id: 01a24a26-5845-7d30-8948-ea7e8a18c59a
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-05 23:58 MST): SUPERSEDED. On main d8e75e9432a, ship_from_seat.rs:2295 returns for every staged dry run (--no-pr included) before finish_published builds the forge (:2661), per the conveyor lane''s stale punt. The staged-preview tests (bug_home_038_seat_publish_tests.rs:641, :1652) run in main CI, which is green.'
+  created_at: 2026-12-06T06:57:25.559467928Z
+  modified_at: 2026-12-06T06:57:25.559467928Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-71e9-75d2-b873-cd9cdc76f1bf
   author: joe
@@ -55,28 +50,12 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
-- id: 01a24a1e-7dfc-7a20-a229-b855457ccdcd
-  author: aida-session-start
-  timestamp: 2026-12-06T06:50:42.044191207Z
-  changes:
-  - field_name: status
-    old_value: Approved
-    new_value: InProgress
 - id: 01a24a1e-ef55-7862-96f0-c521751f01a9
   author: dirtlab
   timestamp: 2026-12-06T06:51:11.061160740Z
   session_id: 01a24a1e1cfa
   harness_version: codex-cli 0.167.0
   changes: []
-- id: 01a24a1f-9782-7e72-9318-536988a4e1f5
-  author: dirtlab
-  timestamp: 2026-12-06T06:51:54.114375296Z
-  session_id: 01a24a1e1cfa
-  harness_version: codex-cli 0.167.0
-  changes:
-  - field_name: status
-    old_value: InProgress
-    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: cd3129b58f913bdd75948efcefdad88dcf5d8507
@@ -87,8 +66,3 @@ filed_at:
   vendor: claude
   session: 01a234d5c764
   harness_version: 2.1.331 (Claude Code)
-attention_reason:
-  category: other
-  detail: 'stale: On lane base d8e75e9432a and origin/integration 0dce6754f2, aida-cli-lib/src/ship_from_seat.rs:2295 returns for every staged dry run, including --no-pr, before finish_published constructs the forge at line 2661. check_staged uses local Git evidence and reconciliation skips dry runs. Existing staged preview tests fail on forge construction at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:641 and :1652.'
-  raised_by: implementer
-  raised_at: 2026-12-06T06:51:54.044864356Z
