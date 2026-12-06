@@ -1,0 +1,34 @@
+id: 01a24c72-6292-7291-bafd-eacd664f8f55
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-021
+title: 'Review PR-5274: [AI:codex] fix(store): defer cache repair and bound pull waits (Refs BUG-2861)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24c4f`) for branch `bug-2861-add-lock-hold`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5274>
+  - Branch: `bug-2861-add-lock-hold` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - BUG-2861
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5274` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:41:34.482483844Z
+modified_at: 2026-12-06T17:41:34.482483844Z
+req_type: Story
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68
+  session: 01a24c4fadc4
