@@ -196,7 +196,6 @@ mirror-linux-assets:
   image: debian:trixie-slim
   variables:
     GIT_STRATEGY: none
-  resource_group: aida-release-packages
   before_script:
     - apt-get update && apt-get install -y --no-install-recommends ca-certificates curl tar
   rules: &release_tag_rules
