@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-06T20:20:50.215768735Z
+modified_at: 2026-12-06T20:30:43.726550587Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:63046d4b
@@ -277,6 +277,13 @@ comments:
   created_at: 2026-12-06T20:20:28.652533235Z
   modified_at: 2026-12-06T20:20:28.652533235Z
   session_id: 01a24cfb18f9
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d0d-3f57-7101-8e96-f5369b0ef0ef
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 13:22 MST): one CODEX round on #5190 from head 905b7168084. Fix the three blocking findings at their one cause, in queue_cmd/work.rs: in the auto-complete arm, call isolate_headless_lane_process_group() whenever no_human_mode is Both, without looking at dry_run, resume_dry_run, no_launch or list_sessions. A genuine fully headless preview being isolated too is accepted. The standalone-pickup call stays as it is. Update the source-text wiring test so it fails if any preview flag returns to that condition, and cover the three reported flag combinations if that can be done without starting a real drain. Whether those combinations should launch at all is BUG-2867, not this round. The three deferred findings stay out. Cap 60 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T20:30:43.543955091Z
+  modified_at: 2026-12-06T20:30:43.543955091Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
