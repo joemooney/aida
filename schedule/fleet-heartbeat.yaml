@@ -6,5 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: Recurring; causes unchanged (IO, CR'd PRs in rework, the 4f34af0 landing 80 min ago then the dell1 incident 20:11-20:41 now closed, GitLab release object, seat cleanup by product, fleet covered by product audit).
-due_since: 2026-12-06T05:27:56.847287028Z
+due_since: 2026-12-06T05:29:39.645011200Z
 due_reason: every 1h
