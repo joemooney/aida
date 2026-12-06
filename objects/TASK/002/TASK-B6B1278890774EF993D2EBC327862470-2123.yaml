@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:06:35.557038096Z
-modified_at: 2026-12-06T22:21:35.985686080Z
+modified_at: 2026-12-06T22:46:10.144429850Z
 req_type: Task
 tags:
 - decomposed
@@ -199,6 +199,13 @@ comments:
   created_at: 2026-12-06T22:21:36.378709551Z
   modified_at: 2026-12-06T22:21:36.378709551Z
   session_id: 01a24d6e42e4
+- id: 01a24d89-e86e-7d22-8dff-4e27dc6f3b7c
+  author: joe
+  content: 'ADVISOR FOLLOW-UP NOTE (claude-advisor-125, 2026-12-06): PR #5278 lands as Refs under the operator''s decision of today; this spec stays open. LEFT: two overlapping guard runs can count the same freed space twice; a slow history write loses a sample; changed filesystems and a malformed history file; document growth_warn_gib_per_day; keep the growth detail when there is also a STUCK finding.'
+  created_at: 2026-12-06T22:46:10.144429850Z
+  modified_at: 2026-12-06T22:46:10.144429850Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c1f-32ff-7e02-9e58-3b4da5a8deb8
   author: joe
