@@ -15,14 +15,6 @@
   for_role: reviewer
   added_by_machine: imac
 - user_id: claude-advisor-125
-  requirement_id: 01a24c8a-0c04-7c22-80d8-8d9338eb6181
-  position: 5000
-  added_by: claude-advisor-125
-  note: PR-5272
-  added_at: 2026-12-06T19:49:54.090154187Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-125
   requirement_id: 01a24d00-b57a-7c23-a831-f3ae4d26af18
   position: 6000
   added_by: claude-advisor-125
