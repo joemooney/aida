@@ -378,75 +378,6 @@ fn read_lease_text(path: &std::path::Path, limit: u64, flags: i32) -> std::io::R
     Ok(raw)
 }
 
-// trace:TASK-3680 | ai:codex — classification for the pickup diagnostic only.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum LeaseRefusalKind {
-    McpClaim,
-    LegacyMcpClaim,
-    Session,
-    Unknown,
-}
-
-const LEASE_REFUSAL_KIND_LIMIT: u64 = 1024 * 1024;
-
-fn lease_refusal_kind(name: &str, raw: &str) -> LeaseRefusalKind {
-    use LeaseRefusalKind::*;
-    if raw.len() as u64 > LEASE_REFUSAL_KIND_LIMIT {
-        return Unknown;
-    }
-    let Ok(table) = raw.parse::<toml::Table>() else {
-        return Unknown;
-    };
-    match table.get("mcp_claim") {
-        Some(toml::Value::Boolean(true)) => McpClaim,
-        Some(toml::Value::Boolean(false)) => Session,
-        None if name.starts_with("mcp-claim.") => LegacyMcpClaim,
-        None => Session,
-        Some(_) => Unknown,
-    }
-}
-
-/// Gate the canonical pickup refusal's session-end command on caller and file
-/// identity, using the same project and selector as the suggested command.
-// trace:TASK-3680 | ai:codex
-pub(crate) fn own_session_end_suggestion(
-    root: &std::path::Path,
-    evidence: &LeaseRefusalEvidence,
-    caller_id: Option<&str>,
-    cwd: Option<&std::path::Path>,
-) -> Option<String> {
-    let (path, lease, kind) = evidence;
-    if *kind != LeaseRefusalKind::Session
-        || caller_id != Some(lease.id.as_str())
-        || !crate::session_misc::looks_like_lease_id(&lease.id)
-        || *path != lease_path(root, &lease.id)
-    {
-        return None;
-    }
-    let cwd = cwd?.canonicalize().ok()?;
-    let invocation_root = crate::find_project_root_from(&cwd).ok()?;
-    if invocation_root != lease.worktree_path {
-        return None;
-    }
-    let end_root = crate::session_end::resolve_session_end_root(&invocation_root);
-    if end_root != root.canonicalize().ok()? {
-        return None;
-    }
-    // Check for competing selectors using session end's inventory rules. Read
-    // the candidate separately so a replacement never gets an unbounded read.
-    let end_path = lease_path(&end_root, &lease.id);
-    let mut leases = list_leases_except(&end_root, Some(&end_path));
-    let raw = read_lease_text(&end_path, LEASE_REFUSAL_KIND_LIMIT, libc::O_NOFOLLOW).ok()?;
-    let name = end_path.file_name()?.to_str()?;
-    let current: SessionLease = toml::from_str(&raw).ok()?;
-    if lease_refusal_kind(name, &raw) != LeaseRefusalKind::Session || &current != lease {
-        return None;
-    }
-    leases.push(current);
-    crate::session_end::find_lease_by_id_prefix(&lease.id, &leases).ok()?;
-    Some(format!("aida session end {}", lease.id))
-}
-
 /// The lease's last sign of life: the later of `started_at` and its lease
 /// file's mtime (heartbeats, role changes and lease rewrites bump it — the
 /// same freshness clock `auto_release_decision_for_lease` uses). The file is
@@ -888,14 +819,6 @@ pub(crate) fn worktree_occupant<'a>(
 }
 
 pub(crate) fn list_leases(project_root: &std::path::Path) -> Vec<SessionLease> {
-    list_leases_except(project_root, None)
-}
-
-// trace:TASK-3680 | ai:codex
-fn list_leases_except(
-    project_root: &std::path::Path,
-    excluded: Option<&std::path::Path>,
-) -> Vec<SessionLease> {
     let dir = leases_dir(project_root);
     if !dir.exists() {
         return Vec::new();
@@ -906,8 +829,7 @@ fn list_leases_except(
             let p = entry.path();
             let file_name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             // trace:BUG-1814 | ai:antigravity
-            if excluded == Some(p.as_path())
-                || !file_name.ends_with(".toml")
+            if !file_name.ends_with(".toml")
                 || file_name.ends_with(".manifest.toml")
                 || file_name.ends_with(".activity.toml")
             {
@@ -2362,7 +2284,7 @@ pub(crate) fn read_lease_file_for_gate(
     let attempt = || -> Result<(SessionLease, String), (Option<String>, String)> {
         let content =
             read().map_err(|e| (None, format!("the lease {label} is unreadable: {e}")))?;
-        match toml::from_str::<SessionLease>(&content) {
+        match toml::from_str(&content) {
             Ok(lease) => Ok((lease, content)),
             Err(e) => Err((
                 Some(content),
@@ -2478,10 +2400,10 @@ pub(crate) fn list_leases_strict_all(
         .map(|leases| leases.into_iter().map(|(_, lease, _)| lease).collect())
 }
 
-pub(crate) type LeaseRefusalEvidence = (std::path::PathBuf, SessionLease, LeaseRefusalKind);
+pub(crate) type LeaseRefusalEvidence = (std::path::PathBuf, SessionLease, bool);
 
 /// [`list_leases_strict_all`], keeping the file each lease was read from so a
-/// refusal can name it and classify matching branch blockers from their scan snapshot.
+/// refusal can name it, and classifying matching branch blockers for display.
 // trace:BUG-2698 | ai:claude
 pub(crate) fn list_leases_strict_all_with_paths(
     project_root: &std::path::Path,
@@ -2496,7 +2418,6 @@ fn list_leases_strict_inner(
     any_unparseable_is_unknown: bool,
     refusal_branch: Option<&str>,
 ) -> Result<Vec<LeaseRefusalEvidence>, String> {
-    let limit = u64::MAX;
     let dir = leases_dir(project_root);
     if !dir.exists() {
         return Ok(Vec::new());
@@ -2519,21 +2440,23 @@ fn list_leases_strict_inner(
         // trace:TASK-2813 | ai:claude
         if any_unparseable_is_unknown
             && name.starts_with(crate::worktree_lock::LOCK_ONLY_PREFIX)
-            && read_lease_text(&p, limit, 0)
+            && read_lease_text(&p, u64::MAX, 0)
                 .is_ok_and(|body| crate::worktree_lock::parse_lock_only_entry(&body).is_ok())
         {
             continue;
         }
         let label = p.display().to_string();
-        match read_lease_file_for_gate(&label, || read_lease_text(&p, limit, 0), spec_ids) {
-            LeaseFileRead::Lease(evidence) => {
-                let (lease, raw) = *evidence;
-                let kind = if refusal_branch == Some(lease.branch.as_str()) {
-                    lease_refusal_kind(name, &raw)
-                } else {
-                    LeaseRefusalKind::Unknown
-                };
-                out.push((p, lease, kind));
+        match read_lease_file_for_gate(&label, || read_lease_text(&p, u64::MAX, 0), spec_ids) {
+            LeaseFileRead::Lease(snapshot) => {
+                let (lease, raw) = *snapshot;
+                // trace:TASK-3680 | ai:codex — inspect the already-read TOML for display.
+                let is_claim = refusal_branch == Some(lease.branch.as_str())
+                    && raw
+                        .parse::<toml::Table>()
+                        .ok()
+                        .and_then(|table| table.get("mcp_claim").and_then(toml::Value::as_bool))
+                        .unwrap_or_else(|| name.starts_with("mcp-claim."));
+                out.push((p, lease, is_claim));
             }
             LeaseFileRead::OtherScope if !any_unparseable_is_unknown => {}
             LeaseFileRead::OtherScope => {
