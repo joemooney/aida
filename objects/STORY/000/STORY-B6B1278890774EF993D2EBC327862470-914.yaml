@@ -23,11 +23,103 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:18:34.160762319Z
-modified_at: 2026-12-06T17:18:34.160762319Z
+modified_at: 2026-12-06T20:51:39.757604002Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:019feda4
+- deferred-comment:finding-hash:104d16a3
+- deferred-comment:finding-hash:5c9c1bba
+- deferred-comment:finding-hash:b0558652
+- deferred-comment:finding-hash:b2780342
+- deferred-comment:finding-hash:e0a47bd1
+- deferred-comment:finding-hash:e610620a
 - review-adoption
+comments:
+- id: 01a24d1d-bdb6-7512-af51-728a0ef7e528
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:104d16a3
+
+    from-review:STORY-3557
+    Reviewed sha: f9e53f58f9990136b65117133a90399bd124295f
+
+    aida-cli-lib/src/review_workbench.html:3702–3714,3781–3826,3837,3852. Pending requests can reopen a dismissed publish modal or replace a different modal after Cancel, Escape, or backdrop dismissal, because every completion calls openModal unconditionally. Ensure closed or superseded modal instances ignore responses, including post failures.
+  created_at: 2026-12-06T20:48:44.470292238Z
+  modified_at: 2026-12-06T20:48:44.470292238Z
+  session_id: 01a24d184be3
+- id: 01a24d1e-2f05-7522-a9fa-f7f7f82b27dc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5c9c1bba
+
+    from-review:STORY-3557
+    Reviewed sha: f9e53f58f9990136b65117133a90399bd124295f
+
+    aida-cli-lib/src/review_workbench.html:3801–3810 and aida-cli-lib/src/review_ui.rs:1982–1986. Turning on Include dismissed resets all explicit finding choices and can reselect confirmed findings the reviewer had excluded. Preserve explicit selections when changing which dismissed findings are visible or eligible.
+  created_at: 2026-12-06T20:49:13.477729302Z
+  modified_at: 2026-12-06T20:49:13.477729302Z
+  session_id: 01a24d184be3
+- id: 01a24d1e-a037-76d2-abe5-2d59dd1487f3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:019feda4
+
+    from-review:STORY-3557
+    Reviewed sha: f9e53f58f9990136b65117133a90399bd124295f
+
+    aida-cli-lib/src/review_ui.rs:2068–2078,2088–2117,3920–3932. Turning off Include in-code waivers still prints a selected acknowledged finding's waiver rationale as Disposition, even though the waiver count becomes zero. The same flag also defaults to false for an empty preview request and true for an empty JSON object. Make the control consistently govern emitted waiver details and use one default.
+  created_at: 2026-12-06T20:49:42.455866379Z
+  modified_at: 2026-12-06T20:49:42.455866379Z
+  session_id: 01a24d184be3
+- id: 01a24d1f-1227-7b92-873a-65e36f4210f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b2780342
+
+    from-review:STORY-3557
+    Reviewed sha: f9e53f58f9990136b65117133a90399bd124295f
+
+    aida-cli-lib/src/review_workbench.html:3771–3785. Destination parsing coerces fractional or exponent-form input to its integer prefix and can enable confirmation for that different number. Clearing the field also repopulates the inferred default on refresh. Validate the full input as a positive safe integer and reserve inferred defaults for initial load.
+  created_at: 2026-12-06T20:50:11.623269734Z
+  modified_at: 2026-12-06T20:50:11.623269734Z
+  session_id: 01a24d184be3
+- id: 01a24d1f-8573-7a90-9e4f-0f9cac0c8141
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e0a47bd1
+
+    from-review:STORY-3557
+    Reviewed sha: f9e53f58f9990136b65117133a90399bd124295f
+
+    aida-cli-lib/src/review_ui.rs:2004–2008 and aida-cli-lib/src/review_workbench.html:3742,3853. The advertised GitLab path labels the result PR #N. In a GitLab MR comment, #N refers to an issue. Use the forge's change terminology and reference syntax in the preview, comment, and success message.
+  created_at: 2026-12-06T20:50:41.139861213Z
+  modified_at: 2026-12-06T20:50:41.139861213Z
+  session_id: 01a24d184be3
+- id: 01a24d1f-f8b0-7cf2-8974-6739d026c485
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e610620a
+
+    from-review:STORY-3557
+    Reviewed sha: f9e53f58f9990136b65117133a90399bd124295f
+
+    aida-cli-lib/src/review_ui.rs:2123–2164 and aida-cli-lib/src/review_workbench.html:3755–3758. When the comment hits the byte cap, the response and modal still report the counts before truncation and the success toast repeats that finding count. For example, a capped partial finding is counted in the visible total and as omitted in the note. Distinguish selected, fully included, partial, and omitted items, including waivers.
+  created_at: 2026-12-06T20:51:10.640220359Z
+  modified_at: 2026-12-06T20:51:10.640220359Z
+  session_id: 01a24d184be3
+- id: 01a24d20-6a6d-7162-9966-32ec001f0753
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0558652
+
+    from-review:STORY-3557
+    Reviewed sha: f9e53f58f9990136b65117133a90399bd124295f
+
+    aida-cli-lib/src/review_workbench.html:3830–3834. Copy Markdown reports success immediately even when clipboard access is unavailable or the write is rejected. Await the write and show the result.
+  created_at: 2026-12-06T20:51:39.757600869Z
+  modified_at: 2026-12-06T20:51:39.757600869Z
+  session_id: 01a24d184be3
 history:
 - id: 01a24c6b-234b-7a72-9408-390fae95bd69
   author: joe
