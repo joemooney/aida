@@ -2,55 +2,76 @@ id: 01a2317d-e086-7750-841f-5b0ee0c9f93c
 spec_id: STORY-73022632d35647cca3858b18ac0723e3-562
 agreed_id: STORY-3369
 title: 'Review PR-5032: [AI:codex] fix(train): report E2 ledger timeouts as inconclusive (TASK-3724)'
-description: |
-  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2315f`) for branch `task-b6b1278890774ef993d2ebc327862470-1761`.
+description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2315f`) for branch `task-b6b1278890774ef993d2ebc327862470-1761`.
+
 
   - PR: <https://github.com/joemooney/aida/pull/5032>
+
   - Branch: `task-b6b1278890774ef993d2ebc327862470-1761` → `main`
+
 
   ## Covers
 
+
   - TASK-3724
+
 
   ## Acceptance
 
-  - Generate a structured review prompt with `aida review prompt --pr 5032` and verify each spec's acceptance criteria.
+
+  - Generate a structured review prompt with `aida review prompt --pr 5032` and verify each spec''s acceptance criteria.
+
   - Approve and merge, or request changes by spec id.
+
   - Mark this story `completed` once the PR is merged.
+
+  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-01T12:04:22.790432637Z
-modified_at: 2026-12-06T23:41:39.115117547Z
+created_at: 2026-12-01 12:04:22.790432+00:00
+modified_at: 2026-12-06 23:41:39.115117+00:00
 req_type: Story
 relationships:
 - rel_type:
     custom: implements
   target_id: 01a22aa6-9422-7843-9fc3-2106c01b3f6a
-  created_at: 2026-12-01T12:05:00.378017059Z
+  created_at: 2026-12-01 12:05:00.378017+00:00
   created_by: dirtlab
 comments:
+- id: 01a24dbb-8399-73d2-84be-f864ab0e8955
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5032 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-06 23:41:04.281403+00:00
+  modified_at: 2026-12-06 23:41:04.281403+00:00
 - id: 01a24dbc-0bab-73a2-b824-a549669a76ce
   author: aida-auto-bump
   content: 'Auto-completed: PR #5032 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-06T23:41:39.115317337Z
-  modified_at: 2026-12-06T23:41:39.115317337Z
+  created_at: 2026-12-06 23:41:39.115317+00:00
+  modified_at: 2026-12-06 23:41:39.115317+00:00
 history:
 - id: 01a2317e-7cc4-7fa0-a923-e9cb496430cc
   author: dirtlab
-  timestamp: 2026-12-01T12:05:02.788081725Z
+  timestamp: 2026-12-01 12:05:02.788081+00:00
   session_id: 01a2315f911e
   changes: []
 - id: 01a23e7d-77e3-7031-bffd-9d65119fa4e3
   author: joe
-  timestamp: 2026-12-04T00:38:59.811240136Z
+  timestamp: 2026-12-04 00:38:59.811240+00:00
   session_id: 01a23a95-b640-7682-b6e0-1a0b91a27836
   harness_version: 2.1.335 (Claude Code)
   changes: []
+- id: 01a24dbb-8399-73d2-84be-f87d14eeb088
+  author: aida-auto-bump
+  timestamp: 2026-12-06 23:41:04.281412+00:00
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
 - id: 01a24dbc-0bab-73a2-b824-a557aab12eb8
   author: aida-auto-bump
-  timestamp: 2026-12-06T23:41:39.115322422Z
+  timestamp: 2026-12-06 23:41:39.115322+00:00
   changes:
   - field_name: status
     old_value: Draft
@@ -64,4 +85,4 @@ filed_at:
   session: 01a2315f911e
 implementation_info:
   implemented: false
-  completed_at: 2026-12-06T23:41:39.115316113Z
+  completed_at: 2026-12-06 23:41:39.115316+00:00
