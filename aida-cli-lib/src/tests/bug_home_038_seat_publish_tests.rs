@@ -1539,7 +1539,10 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
     }
     let ambient = fx.root.join("ambient-store");
     aida_core::object_store::write_object(&ambient.join("objects"), &other).unwrap();
-    let _env = crate::test_env::EnvVarsGuard::apply(&[("AIDA_STORE", ambient.to_str())]);
+    let _env = crate::test_env::EnvVarsGuard::apply(&[
+        ("AIDA_STORE", ambient.to_str()),
+        ("AIDA_CONTAINMENT_POSTURE", Some("native")),
+    ]);
     assert_eq!(
         aida_core::store_locate::detect_distributed_store(),
         Some(ambient.clone())
@@ -1572,10 +1575,23 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
     )
     .is_err());
 
-    // trace:BUG-2827 | ai:claude — the automatic wrapper reads the saved short
-    // declaration while the conflicting ambient map is still uninstalled.
+    // trace:BUG-2827 | ai:codex — native positional dispatch with a conflicting ambient map.
     crate::native_publication::prepare(&fx.main, &clone).unwrap();
-    crate::native_publication::declare(&clone, Some("TASK-77"), subject, false, false).unwrap();
+    let aliases = aida_core::node_alias::install_for_thread(ambient_aliases);
+    let args = (crate::pr_cmd::SHIP.command)()
+        .try_get_matches_from(["ship", "TASK-HOME-2094", "-m", subject])
+        .unwrap();
+    let crate::cmdkit::Handler::Early(run) = crate::pr_cmd::SHIP.run else {
+        panic!("ship is an early command");
+    };
+    std::env::set_current_dir(&clone).unwrap();
+    let ctx = crate::cmdkit::DispatchCtx {
+        globals: None,
+        store: None,
+    };
+    run(&args, &ctx).unwrap();
+    std::env::set_current_dir(&fx.main).unwrap();
+    drop(aliases);
     std::fs::write(clone.join("wrapper.txt"), "pending\n").unwrap();
     let wrapped = crate::ship_from_seat::post_exit_commit(
         &fx.main,
@@ -1644,7 +1660,8 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
         ),
     );
 
-    // trace:BUG-2827 | ai:claude — a UUID target is held under its persisted key.
+    // trace:BUG-2827 | ai:codex — a legacy fallback cannot stand in for the
+    // configured graph when the short target's full ID has a hold.
     let held = bug.spec_id.clone().unwrap();
     let hold = crate::punt::hold_signal_path(&fx.main, &held);
     let signal = crate::punt::HoldSignal {
@@ -1658,13 +1675,30 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
         &clone,
         &["commit", "--allow-empty", "-qm", "fix: held (BUG-HOME-36)"],
     );
-    let mut options = opts(&clone, false, true);
-    options.spec = Some(bug.id.to_string());
-    let err = crate::ship_from_seat::run_from(&fx.main, options, &deps)
-        .unwrap_err()
-        .to_string();
-    assert!(err.contains("PUBLISH SKIPPED"), "{err}");
+    aida_core::Storage::new(fx.main.join("requirements.yaml"))
+        .save(&aida_core::RequirementsStore::new())
+        .unwrap();
+    let metadata = host.join("metadata.yaml");
+    std::fs::write(&metadata, "[").unwrap();
+    let blocked = crate::ship_from_seat::Deps {
+        bundle: &|main, clone, branch| {
+            std::fs::remove_file(&metadata)?;
+            test_bundle(main, clone, branch)
+        },
+        ..deps
+    };
+    for (id, reason) in [
+        (bug.id.to_string().as_str(), "UUID targets are unsupported"),
+        ("BUG-HOME-36", "configured host store did not supply"),
+    ] {
+        let mut options = opts(&clone, false, true);
+        options.spec = Some(id.into());
+        let err = crate::ship_from_seat::run_from(&fx.main, options, &blocked).unwrap_err();
+        assert!(err.to_string().contains(reason), "{err}");
+    }
+    assert!(metadata.is_file(), "must refuse before bundling");
     assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+    std::fs::remove_file(metadata).unwrap();
     std::fs::remove_file(&hold).unwrap();
     git_ok(&clone, &["reset", "--hard", &published]);
 

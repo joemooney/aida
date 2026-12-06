@@ -3601,9 +3601,6 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             commit_pending: pending_message,
         });
     }
-    // The from-seat handler resolves the raw argument against the recorded host.
-    // trace:BUG-2827 | ai:codex
-    let spec = spec.as_deref().map(crate::spec_arg::canonical);
     // trace:TASK-2902 | ai:codex
     if native {
         if let Some(subject) = &publication_message {
@@ -3620,6 +3617,8 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             );
         }
     }
+    // trace:BUG-2827 | ai:codex — both seat paths resolve raw IDs against the host.
+    let spec = spec.as_deref().map(crate::spec_arg::canonical);
     // trace:BUG-2696 | ai:claude
     anyhow::ensure!(
         !*partial_slice,
