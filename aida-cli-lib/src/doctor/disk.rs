@@ -23,7 +23,8 @@ pub(crate) fn disk_headroom_light_report(project_root: &std::path::Path) -> Doct
         cfg.as_ref(),
         scheduled,
         || {
-            crate::disk_emergency::run_emergency(project_root, &emergency);
+            crate::disk_emergency::run_emergency(project_root, &emergency)
+                .map_or(0, |outcome| outcome.freed_bytes)
         },
         || disk_headroom_light_report_with(project_root, free, cargo_slot_dir()),
         // trace:STORY-2351 | ai:claude
@@ -107,14 +108,12 @@ pub(super) fn disk_headroom_light_report_finish(
     project_root: &std::path::Path,
     cfg: Option<&toml::Value>,
     scheduled: bool,
-    emergency_run: impl FnOnce(),
+    emergency_run: impl FnOnce() -> u64,
     build_report: impl Fn() -> DoctorReport,
     floor_reclaim: impl FnOnce() -> u64,
     stuck_scan: impl FnMut(u64, &str) -> (u64, Vec<(std::path::PathBuf, u64)>),
 ) -> DoctorReport {
-    if scheduled {
-        emergency_run();
-    }
+    let emergency_freed = if scheduled { emergency_run() } else { 0 };
     let mut report = build_report();
     if scheduled && report.findings.iter().any(is_floor_finding) {
         let freed = floor_reclaim();
@@ -147,12 +146,62 @@ pub(super) fn disk_headroom_light_report_finish(
     if scheduled {
         escalate_stuck_floor(project_root, &mut report.findings, min_free_gib, stuck_scan);
     }
-    report.disk_status = Some(crate::disk_emergency::status(
+    let growth = report_disk_growth(project_root, cfg, scheduled, emergency_freed, &mut report);
+    let mut status = crate::disk_emergency::status(
         project_root,
         min_free_gib,
         crate::disk_emergency::emergency_config(cfg),
-    ));
+    );
+    status.growth_gib_per_day = growth;
+    report.disk_status = Some(status);
     report
+}
+
+// trace:TASK-HOME-2123 | ai:codex
+fn report_disk_growth(
+    root: &std::path::Path,
+    cfg: Option<&toml::Value>,
+    scheduled: bool,
+    emergency_freed: u64,
+    report: &mut DoctorReport,
+) -> Option<f64> {
+    use crate::disk_emergency as de;
+    let host = sysinfo::System::host_name().filter(|host| !host.is_empty())?;
+    let now = chrono::Utc::now();
+    let reclaim = emergency_freed.saturating_add(report.floor_reclaim_freed_bytes.unwrap_or(0));
+    let history = match report.disk_free_bytes.filter(|_| scheduled) {
+        Some(free_bytes) => de::append_growth_sample(
+            root,
+            de::GrowthSample {
+                at: now,
+                host: host.clone(),
+                free_bytes,
+                reclaimed_bytes: reclaim,
+            },
+        ),
+        None => de::read_growth_history(root),
+    }
+    .map_err(|error| eprintln!("warning: disk guard growth history unavailable: {error:#}"))
+    .ok()?;
+    let rate = de::growth_rate(&history, &host, now)?;
+    let threshold = crate::kernel::config_lookup(cfg, "doctor", "disk_headroom")
+        .and_then(|d| d.get("growth_warn_gib_per_day"))
+        .and_then(toml::Value::as_integer)
+        .filter(|v| *v >= 0)
+        .unwrap_or(30);
+    if scheduled && report.disk_free_bytes.is_some() && threshold > 0 && rate > threshold as f64 {
+        report.findings.push(DoctorFinding {
+            category: DISK_HEADROOM_CATEGORY.into(),
+            id: "disk-headroom-growth".into(),
+            summary: format!(
+                "24h disk growth is {rate:.1} GiB/day, above the {threshold} GiB/day threshold"
+            ),
+            action: "Inspect growing files and caches on the guarded filesystems".into(),
+            safe_heal: false,
+        });
+        report.total = report.findings.len();
+    }
+    Some(rate)
 }
 
 /// The re-probed report after the guard's floor reclaim: a floor finding
@@ -262,11 +311,16 @@ pub(super) fn disk_headroom_light_report_probing(
 ) -> DoctorReport {
     let cfg = crate::read_project_config_value(project_root);
     let min_free_gib = disk_headroom_min_free_gib(cfg.as_ref());
-    let mut findings = disk_headroom_findings(free_bytes(project_root), min_free_gib);
+    let mut monitored_free = free_bytes(project_root);
+    let mut findings = disk_headroom_findings(monitored_free, min_free_gib);
     // trace:STORY-1916 | ai:claude
     if let Some(cache_fs) = cache_fs {
+        let cache_free = free_bytes(&cache_fs);
+        monitored_free = monitored_free
+            .zip(cache_free)
+            .map(|(a, b)| a.saturating_add(b));
         findings.extend(
-            disk_headroom_findings(free_bytes(&cache_fs), min_free_gib)
+            disk_headroom_findings(cache_free, min_free_gib)
                 .into_iter()
                 .map(|mut f| {
                     f.id = disk_headroom_finding_id("build-cache").to_string();
@@ -292,7 +346,9 @@ pub(super) fn disk_headroom_light_report_probing(
             CARGO_SLOT_MIN_FREE_GIB,
         ));
     }
-    DoctorReport::from_findings(findings)
+    let mut report = DoctorReport::from_findings(findings);
+    report.disk_free_bytes = monitored_free;
+    report
 }
 
 /// A Rust link step for this workspace needs comfortably more than a GiB of scratch; below this

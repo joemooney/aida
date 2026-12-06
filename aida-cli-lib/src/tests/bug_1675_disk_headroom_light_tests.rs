@@ -262,7 +262,10 @@ fn story_1916_substrate_run_scans_and_marks_a_stuck_floor() {
         tmp.path(),
         cfg.as_ref(),
         true,
-        || ran.set(true),
+        || {
+            ran.set(true);
+            0
+        },
         || disk_headroom_light_report_with(tmp.path(), |_| Some(0), None),
         || 0,
         |_, _| {
@@ -323,7 +326,7 @@ fn story_1916_toon_report_carries_the_disk_status() {
         tmp.path(),
         cfg.as_ref(),
         false,
-        || {},
+        || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(100 * GIB), None),
         || panic!("no floor breach, nothing to reclaim"),
         |_, _| (0, Vec::new()),
@@ -333,6 +336,8 @@ fn story_1916_toon_report_carries_the_disk_status() {
         "disk_floor_gib",
         "disk_ceiling_pct",
         "disk_last_guard_run",
+        "disk_24h_growth",
+        "insufficient history",
         "disk_last_reclaim",
     ] {
         assert!(toon.contains(want), "missing {want}: {toon}");
@@ -353,7 +358,7 @@ fn story_2351_guard_reclaims_before_routing_a_floor_breach() {
         tmp.path(),
         cfg.as_ref(),
         true,
-        || {},
+        || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(free.get()), None),
         || {
             reclaims.set(reclaims.get() + 1);
@@ -371,7 +376,7 @@ fn story_2351_guard_reclaims_before_routing_a_floor_breach() {
         tmp.path(),
         cfg.as_ref(),
         true,
-        || {},
+        || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(GIB), None),
         || 3 * GIB,
         |_, _| (0, Vec::new()),
@@ -406,7 +411,7 @@ fn bug_2681_scheduled_floor_breach_reclaims_lane_overlay() {
         root,
         crate::read_project_config_value(root).as_ref(),
         true,
-        || {},
+        || 0,
         || {
             disk_headroom_light_report_probing(
                 root,
@@ -438,10 +443,60 @@ fn story_2351_manual_check_never_reclaims() {
         tmp.path(),
         cfg.as_ref(),
         false,
-        || {},
+        || 0,
         || disk_headroom_light_report_with(tmp.path(), |_| Some(GIB), None),
         || panic!("a manual check must not reclaim"),
         |_, _| panic!("a manual check must not scan"),
     );
     assert_eq!(report.findings.len(), 1);
+}
+
+// trace:TASK-HOME-2123 | ai:codex
+#[test]
+fn disk_growth_guard_warns_above_floor_and_honors_threshold() {
+    use crate::disk_emergency as de;
+    for config in [
+        "",
+        "growth_warn_gib_per_day = 50",
+        "growth_warn_gib_per_day = 0",
+    ] {
+        let warns = config.is_empty();
+        let tmp = project_with_unloadable_store(60);
+        let root = tmp.path();
+        let cfg: toml::Value = format!("[doctor.disk_headroom]\n{config}").parse().unwrap();
+        de::append_growth_sample(
+            root,
+            de::GrowthSample {
+                at: chrono::Utc::now() - chrono::Duration::days(1),
+                host: sysinfo::System::host_name().unwrap(),
+                free_bytes: 100 * GIB,
+                reclaimed_bytes: 0,
+            },
+        )
+        .unwrap();
+        let free = std::cell::Cell::new(GIB);
+        let report = disk_headroom_light_report_finish(
+            root,
+            Some(&cfg),
+            true,
+            || 15 * GIB,
+            || disk_headroom_light_report_probing(root, |_| Some(free.get()), None, None),
+            || {
+                free.set(100 * GIB);
+                25 * GIB
+            },
+            |_, _| panic!("the re-probe restored the floor"),
+        );
+        assert_eq!(report.total, usize::from(warns));
+        if warns {
+            assert_eq!(report.findings[0].id, "disk-headroom-growth");
+            assert!(disk_headroom_fail_reason(&report.findings)
+                .unwrap()
+                .starts_with("24h disk growth"));
+        }
+        assert_eq!(
+            de::render_growth(report.disk_status.unwrap().growth_gib_per_day),
+            "40.0 GiB/day"
+        );
+    }
 }
