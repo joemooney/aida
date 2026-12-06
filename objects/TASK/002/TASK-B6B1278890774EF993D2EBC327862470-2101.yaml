@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T03:26:23.548890991Z
+modified_at: 2026-12-06T03:27:20.202515060Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -101,6 +101,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — TASK-4278 (completing), request changes. Reviewed all 12 files and 556 lines of the generated landed diff for PR-5220 at protected main 4f34af082874f156e57f26630887466dfc04c819 and landed tree 080f080cc222ecd2ebd5749241ff0cb3e7ad6903. The attested PR head is e337b0fe63984b7a289202fa0a1d55e85d5d69ed. Its merge base is 4e6016279f46b38aa87236f7c513655dd60ea560. The PR is two commits behind the pinned base. Neither intervening commit changes the scenarios below. The core arm-name change leaves the explicitly selected single-pass arm unchanged. FULL CI run 47596430338 succeeded at the exact PR head. The implementer’s linked validation reports seven focused pre-PR tests passed. This review used source and existing evidence.. No triage reason was given.'
   created_at: 2026-12-06T03:26:23.548889125Z
   modified_at: 2026-12-06T03:26:23.548889125Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24964-4d05-7bf1-8049-2726686f5c54
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4278):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e337b0fe6398
+    Recorded: 2026-12-06T02:55:02.365069196+00:00
+    Findings:
+    1. 1. Preserve qualifying findings when a later batch fails. AC1 says “mode=block refuses handoff when findings meet fail_on, naming the findings and the SARIF path.” With a matching block/high policy, a successful first batch reporting a high finding and a later batch returning malformed output, review_batches has already appended the first finding (review_prepare.rs:2064). The later error at lines 1979–1985 discards that accumulation, so the changed block decision at lines 943–963 never runs. The wrapper at review_pre_pr.rs:59–66 warns and returns success. Both ship paths can now create the PR with no block summary or archive for the known finding. Preserve valid batch findings and the incomplete-run diagnostic so a known threshold match still refuses and names its SARIF. Keep the pre-existing advisory result when no qualifying finding is known. Pinned main had advisory behavior only. This PR claims the refusal for that same qualifying finding.
+    2. 2. Write the skip audit to the project's resolved requirements store. AC2 says an explicit skip “bypasses it and records an audit entry ... on the spec.” In a project with a valid configured [deployment].store_path such as .team-store and no default .aida-store, the existing publication lookup resolves the spec in .team-store, but review_pre_pr.rs:69–82 opens <main>/.aida-store directly. Storage::load can create an empty YAML file at that missing path and then the command refuses after the push because the spec is absent. A stale default store could instead receive the audit. Resolve and update the project's configured store using the same project-scoped resolution as existing publication bookkeeping (publication_completion.rs:404 and lane_recovery.rs:218). Add a fixture with a non-default store path. Pinned main's publication lookup honored the configured path, and main afforded no skip that could misdirect an audit or create this file.
+    3. 3. Bind the audit to the head actually handed to the forge. AC2 requires an audit with the “head.” In ordinary ship, if the local branch advances from A to B after the successful push in pr_cmd/shipping.rs:39–49 while origin still points to A, the new call at lines 98–103 gives the override a mutable local ref. review_pre_pr.rs:68–83 resolves B and puts B in both the spec comment and body passed to a forge request that opens the remote branch at A. Expected both records to name A or the handoff to refuse the mismatch before recording. Carry the confirmed pushed head through the creation path and check it against the head being handed off. Pinned main used a mutable ref for its advisory review but emitted no audit or body claim about the PR head. The incorrect audit is new.
+    4. 4. Cover the host seat publication branch through the forge boundary. The changed handoff in ship_from_seat.rs:2406 and :2888–2901 introduces both a refusal and an audited way to skip it. Every existing seat test still passes pre_pr_skip: None, and the new policy and audit tests call review_pre_pr helpers directly. A mutation dropping the result propagation at the seat open boundary, or dropping the override wiring, would leave those new tests green. Add a host publication fixture recording forge calls to establish zero opens on a threshold block or failed audit, and one open with the exact-head body annotation after an audited skip. Pinned main had no blocking/error propagation or audit wiring here. These sensitive paths are newly introduced.
+    5. 5. Deferred follow-up. Put the skip notice where the derived Markdown body cannot hide it. review_pre_pr.rs:83 appends the notice after arbitrary commit-body Markdown. For example, an unclosed HTML comment in a commit body can hide the notice in the rendered PR while the raw body still contains it. Put the notice before the derived body or render it independently. Pinned main had no skip notice. The raw body annotation is present, so this is a presentation follow-up.
+    6. 6. Deferred follow-up. Give a runnable override command in the refusal. The shared refusal at review_pre_pr.rs:21 advertises bare --skip-pre-pr-review --reason flags even for a direct aida pr ship invocation routed through pr_cmd/mod.rs:624. Those flags belong to top-level aida ship, and a seat publication must be retried on the host with --from-seat. Name the applicable command in the refusal so operators do not retry with unsupported flags. Pinned main only warned and did not advertise an override.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T03:27:19.813781015Z
+  modified_at: 2026-12-06T03:27:19.813781015Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
