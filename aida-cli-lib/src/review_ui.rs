@@ -586,7 +586,8 @@ impl WorkbenchState {
                     } else {
                         anchor_status = "stale".to_string();
                     }
-                } else if !lines.is_empty() && start_line <= lines.len() {
+                // trace:BUG-2856 | ai:antigravity
+                } else if !lines.is_empty() && start_line >= 1 && start_line <= lines.len() {
                     let clamped_end = end_line.min(lines.len()).max(start_line);
                     existing_code = Some(lines[start_line - 1..clamped_end].join("\n"));
                     end_line = clamped_end;
