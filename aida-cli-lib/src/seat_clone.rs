@@ -2626,10 +2626,13 @@ fn probe_origin(
 /// none are used, and the count stays conservative.
 const ORIGIN_HEADS_CAP: usize = 5_000;
 
+/// Byte limit per stream, sized for the larger GC advertisement as well.
+const ORIGIN_ADVERTISEMENT_CAP: u64 = 8 * 1024 * 1024;
+
 /// The commit ids origin's branches point at right now (`git ls-remote
 /// --heads origin`, host git in main only, bounded, no prompts), for
-/// [`probe_counting_origin`] to excuse. Empty on any failure, a timeout, or
-/// more than [`ORIGIN_HEADS_CAP`] branches.
+/// [`probe_counting_origin`] to excuse. Empty on failure, timeout, output
+/// overflow, or more than [`ORIGIN_HEADS_CAP`] distinct tips.
 // trace:BUG-2415 | ai:claude
 pub(crate) fn origin_head_oids(main: &Path, timeout: std::time::Duration) -> Vec<String> {
     origin_oids(
@@ -2692,10 +2695,16 @@ fn origin_oids(
         return Vec::new();
     }
     let cmd = origin_read_command(main, args);
-    let Some(out) = crate::command_output_with_timeout(cmd, timeout) else {
+    // trace:BUG-2832 | ai:codex
+    let crate::BoundedCommandOutput::Completed(out) =
+        crate::command_output_with_timeout_capped(cmd, timeout, ORIGIN_ADVERTISEMENT_CAP)
+    else {
         return Vec::new();
     };
-    if !out.status.success() {
+    if !out.status.success()
+        || out.stdout.len() as u64 > ORIGIN_ADVERTISEMENT_CAP
+        || out.stderr.len() as u64 > ORIGIN_ADVERTISEMENT_CAP
+    {
         return Vec::new();
     }
     let mut oids: Vec<String> = String::from_utf8_lossy(&out.stdout)

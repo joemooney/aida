@@ -2479,6 +2479,54 @@ fn bug_2415_bwrap_session_end_ends_a_clone_pushed_by_explicit_refspec() {
     assert!(!ref_exists(&fx.main, &pin));
 }
 
+// trace:BUG-2832 | ai:codex
+#[test]
+fn bug_2832_oversized_origin_advertisement_retains_seat() {
+    use crate::session_reap::{classify_clone_reap, ReapVerdict};
+
+    if !bwrap_live() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat(&fx, "oversized-advertisement", "c0ffee002832");
+    seat_commit(&clone, "work.txt");
+    let head = git_ok(&clone, &["rev-parse", "HEAD"]);
+    seat_git(
+        &clone,
+        &[
+            "push",
+            "-q",
+            fx.origin.to_str().unwrap(),
+            "HEAD:refs/heads/000-published",
+        ],
+    );
+    let classify = || {
+        classify_clone_reap(
+            || probe_observing_origin(&fx.main, &clone, &[]),
+            "feat",
+            true,
+            true,
+            || true,
+        )
+    };
+    assert!(matches!(classify(), ReapVerdict::Reap(_)));
+
+    // Many refs to the same tip exceed the byte cap without exceeding the OID cap.
+    use std::fmt::Write as _;
+    let suffix = "x".repeat(128);
+    let mut refs = String::new();
+    for n in 0..50_000 {
+        writeln!(refs, "{head} refs/heads/extra-{n:05}-{suffix}").unwrap();
+    }
+    assert!(refs.len() as u64 > ORIGIN_ADVERTISEMENT_CAP);
+    std::fs::write(fx.origin.join("packed-refs"), refs).unwrap();
+    let verdict = classify();
+    assert!(
+        matches!(&verdict, ReapVerdict::Skip(reason) if reason.contains("holds 1 commit(s)")),
+        "{verdict:?}"
+    );
+}
+
 /// BUG-051: an untracked file refuses session end, and the refusal names it.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-051.ac225260 | ai:claude
 // trace:BUG-B6B1278890774EF993D2EBC327862470-051.Tests | ai:claude
