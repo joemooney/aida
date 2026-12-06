@@ -13,16 +13,26 @@ description: |-
   - A Refs-only commit range files a non-completing story linked to both specs; a mixed range (one trailer, one Refs) links both and completes only the trailer spec; neither → refuses.
 
   Size estimate: ~150 lines. Vendor: codex.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-06T17:43:32.141764722Z
+modified_at: 2026-12-06T17:52:23.153032460Z
 req_type: Bug
 tags:
 - queue
 - review
+history:
+- id: 01a24c7c-4871-7f61-bf72-500a00b18f29
+  author: joe
+  timestamp: 2026-12-06T17:52:23.153025114Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
