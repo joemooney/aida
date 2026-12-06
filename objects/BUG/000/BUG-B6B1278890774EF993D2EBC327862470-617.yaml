@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T18:04:54.411139903Z
+modified_at: 2026-12-06T18:18:11.758013109Z
 req_type: Bug
 tags:
 - lock
@@ -57,6 +57,22 @@ comments:
   created_at: 2026-12-06T17:42:44.332457065Z
   modified_at: 2026-12-06T17:42:44.332457065Z
   session_id: 01a24c4fadc4
+- id: 01a24c93-ea3e-7bc3-be6d-f3d57dc25ece
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 372c408642e67e0d32b755b62283e3c4485dfa4c. Reviewed the merge-base diff from origin/main, the working diff, and the untracked-file inventory (empty).
+
+    CI-fix acceptance [evidence: behavioral-test] — aida-core/src/launch_env_keys.rs:133–136 registers both diagnostics as ambient, using the existing projection and inventory guard. The 53-test aida-ci-guards run passed, including story_2326_ambient_aida_inputs_have_a_disposition. The launch_policy and store_lock run passed 26 tests, including the one-outermost-release warning test and the bounded cache-projection regression. The formatting step and all 48 fast gates passed. The separately requested CLI-lib gate-path and command-registry checks are pending at this writing.
+
+    Deep pass — the two names match the consumers and documentation byte for byte, with no new normalization or decoding. Absent, single and combined settings use the existing policy projection. Empty, nonnumeric or overflowing thresholds retain the parser's default, and only the exact trace value 1 enables per-release tracing. Both inputs control stderr output after the unlock. The data change adds no authority path or override, and the existing exec_context_projection_excludes_secrets_and_fixture_inputs refusal test passed. No tests or baselines changed.
+
+    Residual scope — this is a Refs-only CI fix. The branch’s wider store-sized index, oplog and admission work was already identified as outside its slice. The existing sleeping-marker regression is at aida-cli-lib/src/tests/bug_2565_store_pull_coalesce_tests.rs:877. The advisor reviews the resulting PR head after publication.
+  created_at: 2026-12-06T18:18:11.758013109Z
+  modified_at: 2026-12-06T18:18:11.758013109Z
+  session_id: 01a24c87187b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
