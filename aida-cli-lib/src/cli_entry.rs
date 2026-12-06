@@ -600,7 +600,9 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
     // is needed) and non-fatal (a presence-file error never breaks the
     // actual command). This is the one consumer-free hook for the primitive;
     // it does NOT change any command's behavior. trace:TASK-756 | ai:claude
-    presence::auto_flip_if_interactive();
+    if cli.command.name() != "gc" {
+        presence::auto_flip_if_interactive();
+    }
 
     // BUG-108: a shell whose worktree was removed by `aida session end`
     // (in this or another terminal) has a dangling cwd — flag it before
