@@ -7,13 +7,21 @@ priority: Medium
 owner: dirtlab
 feature: Uncategorized
 created_at: 2026-12-06T20:31:40.804129278Z
-modified_at: 2026-12-06T20:31:40.804129278Z
+modified_at: 2026-12-06T20:33:12.590513370Z
 req_type: Task
 tags:
 - from-advisor:TASK-4324
 - kind:observation
 - linked:TASK-4324
 - severity:minor
+comments:
+- id: 01a24d0f-88e4-7430-9f1f-7852cb74fd02
+  author: dirtlab
+  content: Confirmed with the branch-built CLI and a temporary local origin. A stub forge returned stable MERGED metadata for a dead reviewer lease whose tip matched its recorded PR head. The newer origin base commit was absent from the local object database before aida gc --format json and present afterward. The report listed the reviewer session as eligible, and refs/aida/confirm was empty after cleanup. No live forge or shared checkout was used.
+  created_at: 2026-12-06T20:33:12.590513370Z
+  modified_at: 2026-12-06T20:33:12.590513370Z
+  session_id: 01a24d07fbe5
+  harness_version: codex-cli 0.167.0
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
