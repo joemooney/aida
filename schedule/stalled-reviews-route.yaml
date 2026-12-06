@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Recurring; causes unchanged. p94 landed 21:4x (4f650133a47); dell1 incident closed 20:41; reworks queued; GitLab release object pending Joe.
+due_since: 2026-12-06T05:27:56.847287028Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-06T05:09:04.021429110Z
+  job: stalled-reviews
+  error: 'exit 1: '
