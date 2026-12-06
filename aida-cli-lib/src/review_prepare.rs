@@ -5,6 +5,7 @@
 //! and snippet-anchored line positioning.
 
 use crate::launch::review_challenger::{self as challenger, AdversarialSummary, RefutedFinding};
+use crate::launch::review_propose_fixes::{self as propose_fixes, ProposeFixesSummary};
 use crate::launch::review_runner::{
     DeadlineExceeded, RunnerCall, RunnerExitFailure, STDERR_CAP, STDOUT_CAP,
 };
@@ -25,17 +26,19 @@ use aida_core::exec_context::Environment;
 #[cfg(test)]
 use aida_core::review_engine::classify_with_exclusions;
 use aida_core::review_engine::{
-    anchor_findings_with, bundle_review_batches, classify_with_limits,
-    compute_addressed_findings_with, compute_severity_weighted_score,
+    anchor_findings_with, bundle_review_batches, classify_waivers_against_base,
+    classify_with_limits, compute_addressed_findings_with, compute_severity_weighted_score,
     consolidate_cross_batch_findings, estimate_review_cost_usd,
     extract_confirmed_findings_from_sarif, findings_to_sarif_json_with_telemetry,
     format_codegraph_batch_context_markdown, format_review_telemetry_report_markdown,
-    parse_unified_diff_new_line_ranges, resolve_ab_arm_assignment,
+    match_finding_waiver, merge_fixes_into_sarif, parse_unified_diff_new_line_ranges,
+    render_unified_patch_for_fixes, render_waivers_report_markdown, resolve_ab_arm_assignment,
     summarize_review_telemetry_by_arm, verify_coverage_ledger, ClassifiedInventory,
     CodegraphCrossFileEdge, CodegraphFileFanIn, CodegraphReviewContext, CodegraphTouchedSymbol,
     CoverageLedger, CoverageVerificationReport, DismissedReviewFinding, FileChangeKind,
-    PlaybookRegistry, ProjectReviewRulesConfig, RawDiffEntry, RawReviewFinding, ResolvedPlaybook,
-    ReviewBatch, ReviewTelemetryRecord, DEFAULT_BATCH_TOKEN_BUDGET, DEFAULT_MAX_FILES_PER_BATCH,
+    InCodeWaiver, MalformedWaiver, PlaybookRegistry, ProjectReviewRulesConfig, RawDiffEntry,
+    RawReviewFinding, ResolvedPlaybook, ReviewBatch, ReviewTelemetryRecord,
+    DEFAULT_BATCH_TOKEN_BUDGET, DEFAULT_MAX_FILES_PER_BATCH,
 };
 use aida_core::review_engine::{anchor_snippet_lines, AnchoredSpan};
 use aida_core::review_engine::{classify_compiled, compile_exclusions, CompiledGlob};
@@ -138,9 +141,37 @@ pub struct ReviewPrepareArgs {
     #[clap(long, requires = "run_review")]
     pub adversarial: bool,
 
+    /// Run a confined post-review pass to propose minimal drop-in code fixes
+    /// for confirmed findings. Populates SARIF 2.1.0 `fixes`, report suggestion
+    /// blocks, and optional `--patch` output. Never modifies the working tree.
+    // trace:STORY-3120 | ai:antigravity
+    #[clap(long, requires = "run_review")]
+    pub propose_fixes: bool,
+
+    /// Minimum severity for `--propose-fixes`: `low`, `medium`, `high`, or
+    /// `critical` (default: `high`).
+    // trace:STORY-3120 | ai:antigravity
+    #[clap(long, value_name = "SEVERITY", requires = "propose_fixes")]
+    #[clap(help_heading = "Advanced")]
+    pub fix_min_severity: Option<String>,
+
+    /// Save validated proposed fixes as a unified `.patch` file inside the
+    /// repository (`git apply --check` compatible; never auto-applied).
+    // trace:STORY-3120 | ai:antigravity
+    #[clap(long, value_name = "PATH", requires = "findings_source")]
+    #[clap(help_heading = "Advanced")]
+    pub patch: Option<PathBuf>,
+
     /// Save the findings as a SARIF 2.1.0 file inside the repository.
     #[clap(long, value_name = "PATH", requires = "findings_source")]
     pub sarif: Option<PathBuf>,
+
+    /// Do not automatically archive a timestamped SARIF 2.1.0 file under
+    /// `.aida/reviews/` (or `AIDA_REVIEW_SARIF_DIR`) after `--run-review`.
+    // trace:STORY-3120 | ai:antigravity
+    #[clap(long, requires = "run_review")]
+    #[clap(help_heading = "Advanced")]
+    pub no_save_sarif: bool,
 
     /// Save a self-contained interactive HTML report inside the repository.
     // trace:STORY-3283 | ai:antigravity
@@ -269,6 +300,28 @@ pub struct LinkedSpecAcceptance {
     pub acceptance_markdown: String,
 }
 
+/// Finding automatically suppressed because an equivalent `aida-review:allow(...)`
+/// comment already existed on the trusted base branch.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AcceptedWaiverFinding {
+    pub finding: RawReviewFinding,
+    pub waiver: InCodeWaiver,
+}
+
+/// Summary of in-code `aida-review:allow(<category>) -- <reason>` waivers observed
+/// during `aida review prepare`.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct WaiverAuditSummary {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub accepted_base_waivers: Vec<AcceptedWaiverFinding>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub new_pr_waivers: Vec<InCodeWaiver>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub malformed_waivers: Vec<MalformedWaiver>,
+}
+
 /// Complete output of `aida review prepare`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ReviewPreparationBundle {
@@ -305,6 +358,20 @@ pub struct ReviewPreparationBundle {
     pub nothing_to_review: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub telemetry: Option<ReviewTelemetryRecord>,
+    /// Summary of the optional post-review confined fix-proposal pass (`--propose-fixes`).
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub propose_fixes: Option<ProposeFixesSummary>,
+    /// Repo-relative path where this run's SARIF 2.1.0 file was saved (either via
+    /// `--sarif` or automatic archiving under `.aida/reviews/` / `AIDA_REVIEW_SARIF_DIR`).
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved_sarif_path: Option<String>,
+    /// In-code `aida-review:allow(...)` waivers observed in reviewed files (accepted
+    /// trusted-base waivers, new PR waivers requiring human audit, and malformed markers).
+    // trace:STORY-3120 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waivers: Option<WaiverAuditSummary>,
 }
 
 impl ReviewPreparationBundle {
@@ -322,7 +389,19 @@ impl ReviewPreparationBundle {
 /// and its message already holds the cause.
 // trace:BUG-2779 STORY-3120 | ai:claude
 pub(crate) fn handle_review_prepare(args: &ReviewPrepareArgs, storage: &Storage) -> Result<()> {
-    review_prepare(args, storage, find_project_root()?, None).map_err(|e| {
+    let project_root = find_project_root()?;
+    handle_review_prepare_in_root(&project_root, args, storage)
+}
+
+/// Execute `aida review prepare` against an explicit checkout/worktree root (used by
+/// detached worktree PR/MR reviews from the Team Review Home Base).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
+pub(crate) fn handle_review_prepare_in_root(
+    project_root: &Path,
+    args: &ReviewPrepareArgs,
+    storage: &Storage,
+) -> Result<()> {
+    review_prepare(args, storage, project_root.to_path_buf(), None).map_err(|e| {
         if e.is::<PartialReviewExit>()
             || e.is::<NothingToReviewExit>()
             || e.is::<UnreviewedFilesExit>()
@@ -346,6 +425,10 @@ fn review_prepare(
         !args.post_comment || args.pr.is_some(),
         "--post-comment needs --pr"
     );
+    let fix_min_severity = match args.fix_min_severity.as_deref() {
+        Some(raw) => Some(propose_fixes::normalize_fix_min_severity(raw)?),
+        None => None,
+    };
     let total_start = std::time::Instant::now();
     let prepare_start = std::time::Instant::now();
     if args.telemetry_report {
@@ -475,6 +558,16 @@ fn review_prepare(
         );
         nothing_to_review_message(&project_root, &mode, ends, &inventory, &args.path)
     });
+    // Warn clearly on stderr when `--from <base>` (targeting HEAD) runs with
+    // uncommitted tracked edits so users don't assume local edits were reviewed.
+    // trace:STORY-3120 | ai:antigravity
+    if nothing_to_review.is_none() && mode == "range" && args.to.is_none() {
+        if let Some(from_ref) = args.from.as_deref() {
+            if let Some(warn) = uncommitted_tracked_files_warning(&project_root, from_ref) {
+                eprintln!("{warn}");
+            }
+        }
+    }
 
     // 4. Bundle reviewable files into semantic, token-bounded batches.
     let max_files = rules_cfg
@@ -563,6 +656,8 @@ fn review_prepare(
 
     // 8. Optional: anchor findings' `existing_code` snippets to exact 1-based line numbers.
     let mut adversarial = None;
+    let mut propose_fixes_summary = None;
+    let mut waiver_audit = WaiverAuditSummary::default();
     let mut runner_metrics = RunnerExecutionMetrics::default();
     let mut finder_agent_name = None;
     let mut finder_program_path = None;
@@ -821,11 +916,101 @@ fn review_prepare(
             result
         };
         let anchored_found = anchor_review_findings(&found);
-        let (consolidated_found, folded_dups) = if batches.len() > 1 {
+        let (mut consolidated_found, folded_dups) = if batches.len() > 1 {
             consolidate_cross_batch_findings(anchored_found)
         } else {
             (anchored_found, Vec::new())
         };
+        // Deterministic in-code waiver matching against trusted base (`merge_base`):
+        // - Waivers ALREADY on trusted base are honored automatically (moved to
+        //   `accepted_base_waivers`, excluded from `--fail-on` and `--propose-fixes`,
+        //   emitted as standard SARIF 2.1.0 `inSource` accepted suppressions).
+        // - New waivers introduced in this PR are surfaced in `new_pr_waivers` for
+        //   human audit and remain fail-closed under `--fail-on`.
+        // trace:STORY-3120 | ai:antigravity
+        let mut base_cache: BTreeMap<String, Option<String>> = BTreeMap::new();
+        let mut load_base = |path: &str| -> Option<String> {
+            base_cache
+                .entry(path.to_string())
+                .or_insert_with(|| {
+                    merge_base.as_deref().and_then(|mb| {
+                        read_review_source(&project_root, Some(mb), path, &excludes)
+                            .ok()
+                            .flatten()
+                    })
+                })
+                .clone()
+        };
+        for rf in &inventory.reviewable_files {
+            let Some(target_text) = content_cache.get(&rf.path) else {
+                continue;
+            };
+            let base_text = load_base(&rf.path);
+            let (valid, bad) =
+                classify_waivers_against_base(&rf.path, target_text, base_text.as_deref());
+            waiver_audit.malformed_waivers.extend(bad);
+            for mut w in valid {
+                if w.is_new_in_pr != Some(false) {
+                    w.is_new_in_pr = Some(true);
+                    waiver_audit.new_pr_waivers.push(w);
+                }
+            }
+        }
+        let mut kept_after_waivers = Vec::with_capacity(consolidated_found.len());
+        let mut accepted_for_threshold = Vec::new();
+        for f in consolidated_found {
+            let target_text = content_cache.get(&f.path);
+            let base_text = load_base(&f.path);
+            if let Some(m) =
+                target_text.and_then(|t| match_finding_waiver(&f, t, base_text.as_deref()))
+            {
+                if m.on_trusted_base {
+                    accepted_for_threshold.push(f.clone());
+                    waiver_audit
+                        .accepted_base_waivers
+                        .push(AcceptedWaiverFinding {
+                            finding: f,
+                            waiver: m.waiver,
+                        });
+                    continue;
+                }
+            }
+            kept_after_waivers.push(f);
+        }
+        consolidated_found = kept_after_waivers;
+        if let (Some(count), Some(threshold)) =
+            (runner_threshold_count.as_mut(), args.fail_on.as_deref())
+        {
+            if !accepted_for_threshold.is_empty() {
+                let waived_exceeding = aida_core::review_engine::findings_exceeding_threshold(
+                    &accepted_for_threshold,
+                    threshold,
+                )
+                .map_err(anyhow::Error::msg)?
+                .len();
+                *count = count.saturating_sub(waived_exceeding);
+            }
+        }
+        // Optional post-Challenger + post-consolidation confined fix-proposal pass:
+        // runs strictly on confirmed findings only, never during Pass-1 Finder and
+        // never on refuted findings. trace:STORY-3120 | ai:antigravity
+        if args.propose_fixes {
+            let min_sev = fix_min_severity.as_deref().unwrap_or("high");
+            let summary = propose_fixes::run_propose_fixes_pass(
+                &call,
+                &mut consolidated_found,
+                min_sev,
+                None,
+                |path| {
+                    content_cache.get(path).cloned().or_else(|| {
+                        read_review_source(&project_root, target_rev, path, &excludes)
+                            .ok()
+                            .flatten()
+                    })
+                },
+            )?;
+            propose_fixes_summary = Some(summary);
+        }
         // Refuted and unchallenged findings are anchored too: they still
         // gate and reach SARIF. Folded cross-batch duplicates also stay in
         // `refuted` so they still count for `--fail-on` (D1 fail-closed).
@@ -885,6 +1070,15 @@ fn review_prepare(
     let verify_elapsed_ms = verify_start.elapsed().as_millis() as u64;
     let total_elapsed_ms = total_start.elapsed().as_millis() as u64;
 
+    let waivers = if waiver_audit.accepted_base_waivers.is_empty()
+        && waiver_audit.new_pr_waivers.is_empty()
+        && waiver_audit.malformed_waivers.is_empty()
+    {
+        None
+    } else {
+        Some(waiver_audit)
+    };
+
     let mut bundle = ReviewPreparationBundle {
         mode,
         base_ref,
@@ -902,6 +1096,9 @@ fn review_prepare(
         second_finder_program: second_finder_program_path.clone(),
         nothing_to_review,
         telemetry: None,
+        propose_fixes: propose_fixes_summary,
+        saved_sarif_path: None,
+        waivers,
     };
 
     // trace:STORY-3120 | ai:codex
@@ -909,7 +1106,7 @@ fn review_prepare(
     // Fail closed: a challenger's refutation never removes a finding from
     // `--fail-on`, so a wrong or prompt-injected challenger cannot turn the
     // gate green; SARIF keeps it as a suppressed result. trace:STORY-3120 | ai:claude
-    let suppressed: Vec<_> = (bundle.adversarial.iter().flat_map(|a| &a.refuted))
+    let mut suppressed: Vec<_> = (bundle.adversarial.iter().flat_map(|a| &a.refuted))
         .map(|r| {
             (
                 r.finding.clone(),
@@ -917,6 +1114,17 @@ fn review_prepare(
             )
         })
         .collect();
+    if let Some(w) = &bundle.waivers {
+        for acc in &w.accepted_base_waivers {
+            suppressed.push((
+                acc.finding.clone(),
+                format!(
+                    "aida-review:allow({}) -- {}",
+                    acc.waiver.category, acc.waiver.reason
+                ),
+            ));
+        }
+    }
     let unchallenged = bundle
         .adversarial
         .as_ref()
@@ -984,6 +1192,26 @@ fn review_prepare(
         bundle.telemetry = Some(telemetry_rec.clone());
     }
 
+    let auto_save_sarif_target = if args.sarif.is_none()
+        && should_auto_save_sarif(args, &rules_cfg, &parent_env)
+        && bundle.nothing_to_review.is_none()
+    {
+        auto_save_sarif_rel_path(
+            &project_root,
+            &parent_env,
+            args.pr,
+            bundle.head_ref.as_deref(),
+            &bundle.mode,
+        )
+    } else {
+        None
+    };
+    if let Some(ref explicit) = args.sarif {
+        bundle.saved_sarif_path = Some(explicit.display().to_string());
+    } else if let Some((ref rel_file, _)) = auto_save_sarif_target {
+        bundle.saved_sarif_path = Some(rel_file.clone());
+    }
+
     if let Some(write_path) = &args.write {
         let rendered = if write_json_report(write_path, args.json, crate::output_format_is_json()) {
             serde_json::to_string_pretty(&bundle)?
@@ -1006,7 +1234,11 @@ fn review_prepare(
         println!("{rendered}");
     }
 
-    let archive = if let Some(path) = &args.sarif {
+    // Preserve a typed pre-PR refusal even if its SARIF cannot be saved.
+    let archive = (|| -> Result<()> {
+        if args.sarif.is_none() && auto_save_sarif_target.is_none() {
+            return Ok(());
+        }
         let mut report = aida_core::review_engine::findings_to_sarif_json_with_suppressed(
             &reported,
             &suppressed,
@@ -1015,7 +1247,11 @@ fn review_prepare(
         let results = report["runs"][0]["results"].as_array_mut();
         let marked = results.into_iter().flatten().skip(findings.len());
         for result in marked.take(unchallenged.len()) {
-            result["properties"] = serde_json::json!({ "unchallenged": true });
+            if let Some(obj) = result["properties"].as_object_mut() {
+                obj.insert("unchallenged".into(), serde_json::Value::Bool(true));
+            } else {
+                result["properties"] = serde_json::json!({ "unchallenged": true });
+            }
         }
         // Zero results would read as a clean pass. trace:TASK-3953 | ai:claude
         if let Some(why) = &bundle.nothing_to_review {
@@ -1033,7 +1269,7 @@ fn review_prepare(
         // trace:BUG-2793 | ai:claude
         if !unreviewed.is_empty() || batch_error.is_some() {
             use aida_core::review_engine::{sarif_artifact_uri, sarif_message_text};
-            let notes: Vec<_> = (unreviewed.iter())
+            let mut notes: Vec<_> = (unreviewed.iter())
                 .map(|f| {
                     let text =
                         format!("NOT REVIEWED: {}: {}", f.path, unreviewed_reason(&f.reason));
@@ -1049,6 +1285,12 @@ fn review_prepare(
                     })
                 })
                 .collect();
+            if let Some(err) = &batch_error {
+                notes.push(serde_json::json!({
+                    "level": "error",
+                    "message": { "text": sarif_message_text(&format!("Review incomplete: {err:#}")) },
+                }));
+            }
             report["runs"][0]["invocations"] = serde_json::json!([{
                 "executionSuccessful": false,
                 "toolExecutionNotifications": notes,
@@ -1056,11 +1298,26 @@ fn review_prepare(
             report["runs"][0]["properties"] =
                 serde_json::json!({ "filesNotReviewed": unreviewed.len() });
         }
-        write_output(&project_root, path, &serde_json::to_string_pretty(&report)?)
-            .with_context(|| format!("write SARIF {}", path.display()))
-    } else {
+        let sarif_pretty = serde_json::to_string_pretty(&report)?;
+        if let Some(path) = &args.sarif {
+            write_output(&project_root, path, &sarif_pretty)
+                .with_context(|| format!("write SARIF {}", path.display()))?;
+        } else if let Some((rel_file, exclude_rule)) = &auto_save_sarif_target {
+            if rules_cfg.sarif_git_ignored.unwrap_or(true) {
+                ensure_review_telemetry_ignored(
+                    &project_root,
+                    &[rel_file.as_str()],
+                    exclude_rule.as_str(),
+                )?;
+            }
+            write_output_no_overwrite(&project_root, Path::new(rel_file), &sarif_pretty)
+                .with_context(|| format!("write archived SARIF {rel_file}"))?;
+            eprintln!(
+                "SARIF saved: {rel_file} (propose fixes: aida review propose-fixes --sarif {rel_file})"
+            );
+        }
         Ok(())
-    };
+    })();
     if let Some((rank, block, output)) = advisory {
         let mut matched = false;
         use std::fmt::Write;
@@ -1095,6 +1352,17 @@ fn review_prepare(
         let html_report = render_bundle_html(&bundle, args.sarif.is_some());
         write_output(&project_root, html_path, &html_report)
             .with_context(|| format!("write HTML report {}", html_path.display()))?;
+    }
+    if let Some(patch_path) = &args.patch {
+        let patch_text = render_unified_patch_for_fixes(findings, |path| {
+            content_cache.get(path).cloned().or_else(|| {
+                read_review_source(&project_root, bundle.head_ref.as_deref(), path, &excludes)
+                    .ok()
+                    .flatten()
+            })
+        });
+        write_output(&project_root, patch_path, &patch_text)
+            .with_context(|| format!("write patch {}", patch_path.display()))?;
     }
 
     // Outward-facing, so opt-in only and before the gates below: a failing
@@ -1149,6 +1417,409 @@ fn review_prepare(
     Ok(())
 }
 
+/// Long help for `aida review propose-fixes`.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) const PROPOSE_FIXES_LONG_HELP: &str = "\
+Propose minimal, validated code fixes for confirmed findings in an existing
+SARIF 2.1.0 review file.
+
+Common uses:
+  aida review propose-fixes --sarif review.sarif --patch fixes.patch
+      Propose fixes for confirmed high/critical findings and save a unified patch.
+  aida review propose-fixes --sarif review.sarif --finding 1,3 --out review-fixed.sarif
+      Propose fixes for specific confirmed findings (1-based) and emit enriched SARIF.
+  aida review propose-fixes --sarif review.sarif --min-severity medium --ref main
+      Include medium findings against files pinned at `main`.
+
+This command runs inside the same zero-tool sandbox as `aida review prepare`,
+reads only git-tracked blobs screened against secret/exclusion rules, validates
+every replacement snippet deterministically, and never modifies your working tree.";
+
+/// Clap arguments for `aida review propose-fixes`.
+// trace:STORY-3120 | ai:antigravity
+#[derive(clap::Args, Debug, Clone, Default)]
+pub struct ReviewProposeFixesArgs {
+    /// Input SARIF 2.1.0 file produced by a previous review. When omitted,
+    /// selects the newest SARIF found in `AIDA_REVIEW_SARIF_DIR`,
+    /// `.aida/reviews/`, `.aida/review-telemetry/sarif/`, or the repo root.
+    #[clap(long, value_name = "PATH")]
+    pub sarif: Option<PathBuf>,
+
+    /// Git revision to read target files from (default: `HEAD`).
+    #[clap(long = "ref", value_name = "REV")]
+    pub git_ref: Option<String>,
+
+    /// Minimum severity to propose fixes for: `low`, `medium`, `high`, or
+    /// `critical` (default: `high`). Ignored when `--finding` selects specific
+    /// finding indices.
+    #[clap(long, value_name = "SEVERITY")]
+    pub min_severity: Option<String>,
+
+    /// 1-based index(es) of confirmed findings from the SARIF file to target
+    /// (comma-separated or repeatable, e.g. `--finding 1,3`).
+    #[clap(long, value_name = "INDICES", value_delimiter = ',')]
+    pub finding: Vec<usize>,
+
+    /// Which agent proposes fixes: `claude`, `codex`, `agy`, `opencode`, or `pi`
+    /// (or set AIDA_REVIEW_RUNNER_CMD to run your own command).
+    #[clap(long, value_name = "AGENT")]
+    pub agent: Option<String>,
+
+    /// Reasoning effort for the fix-proposal pass: low, medium, high, xhigh (claude: max).
+    #[clap(long, value_name = "LEVEL")]
+    #[clap(help_heading = "Advanced")]
+    pub effort: Option<String>,
+
+    /// Model for the fix-proposal pass.
+    #[clap(long, value_name = "MODEL")]
+    #[clap(help_heading = "Advanced")]
+    pub model: Option<String>,
+
+    /// Write an enriched SARIF 2.1.0 file (with standard `fixes` entries) inside
+    /// the repository.
+    #[clap(long, value_name = "PATH")]
+    pub out: Option<PathBuf>,
+
+    /// Write validated fixes as a unified `.patch` file inside the repository
+    /// (`git apply --check` compatible; never auto-applied).
+    #[clap(long, value_name = "PATH")]
+    pub patch: Option<PathBuf>,
+
+    /// Emit machine-readable JSON output.
+    #[clap(long)]
+    #[clap(help_heading = "Advanced")]
+    pub json: bool,
+}
+
+pub(crate) const MAX_SARIF_INPUT_BYTES: u64 = 16 * 1024 * 1024;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct ProposeFixesOutput {
+    sarif_input: String,
+    git_ref: String,
+    summary: ProposeFixesSummary,
+    findings: Vec<RawReviewFinding>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    out_sarif: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    out_patch: Option<String>,
+}
+
+/// Execute `aida review propose-fixes --sarif <PATH>`.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn handle_review_propose_fixes(args: &ReviewProposeFixesArgs) -> Result<()> {
+    review_propose_fixes(args).map_err(|e| anyhow::anyhow!("{e:#}"))
+}
+
+// trace:STORY-3120 | ai:antigravity
+fn review_propose_fixes(args: &ReviewProposeFixesArgs) -> Result<()> {
+    let min_sev =
+        propose_fixes::normalize_fix_min_severity(args.min_severity.as_deref().unwrap_or("high"))?;
+    let project_root = find_project_root()?;
+    let parent_env = Environment::capture().to_pairs();
+    let sarif_path = match &args.sarif {
+        Some(p) => p.clone(),
+        None => discover_sarif_files(&project_root, None, None, &parent_env)
+            .into_iter()
+            .next()
+            .map(|d| d.path)
+            .ok_or_else(|| {
+                anyhow::anyhow!(
+                    "no SARIF review files found in `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`, or repo root; pass `--sarif <PATH>` or run `aida review prepare --run-review`"
+                )
+            })?,
+    };
+
+    let meta = std::fs::metadata(&sarif_path)
+        .with_context(|| format!("read SARIF metadata {}", sarif_path.display()))?;
+    anyhow::ensure!(
+        meta.is_file(),
+        "SARIF input {} must be a regular file",
+        sarif_path.display()
+    );
+    anyhow::ensure!(
+        meta.len() <= MAX_SARIF_INPUT_BYTES,
+        "SARIF input {} exceeds {} MiB limit",
+        sarif_path.display(),
+        MAX_SARIF_INPUT_BYTES / (1024 * 1024)
+    );
+    let raw_sarif = std::fs::read_to_string(&sarif_path)
+        .with_context(|| format!("read SARIF {}", sarif_path.display()))?;
+    let sarif_doc: serde_json::Value = serde_json::from_str(&raw_sarif)
+        .with_context(|| format!("parse SARIF JSON {}", sarif_path.display()))?;
+
+    let mut findings = extract_confirmed_findings_from_sarif(&sarif_doc);
+    let only_indices: Option<BTreeSet<usize>> = if args.finding.is_empty() {
+        None
+    } else {
+        Some(args.finding.iter().copied().collect())
+    };
+    let eligible =
+        propose_fixes::select_eligible_finding_indices(&findings, &min_sev, only_indices.as_ref())?;
+
+    let git_ref = args.git_ref.as_deref().unwrap_or("HEAD");
+    let trusted = trusted_review_base(&project_root, git_ref, Some(git_ref))?;
+    let excludes = compile_exclusions(&trusted.rules.exclude)?;
+
+    let summary = if eligible.is_empty() {
+        ProposeFixesSummary {
+            min_severity: min_sev,
+            eligible: 0,
+            ..Default::default()
+        }
+    } else {
+        let agent = match args.agent.as_deref() {
+            Some(a)
+                if a.trim().eq_ignore_ascii_case("opencode")
+                    || a.trim().eq_ignore_ascii_case("pi") =>
+            {
+                review_vendor_ext(a).map(Some)?
+            }
+            other => run_review_agent(other, &trusted, &parent_env)?,
+        };
+        let mut call = RunnerCall {
+            agent,
+            checkout: &project_root,
+            parent_env: &parent_env,
+            pass: "propose-fixes",
+            deadline: RUN_DEADLINE,
+            stdout_cap: STDOUT_CAP,
+            stderr_cap: STDERR_CAP,
+            tuning: Default::default(),
+        };
+        ensure_agent_installed(&call)?;
+        let flags = (args.effort.as_deref(), args.model.as_deref());
+        call.tuning = resolve_for_run(call.vendor(), &parent_env, flags, &trusted)?;
+        call.sandbox_check(SIGN_IN_DEADLINE)?;
+        call.sign_in_check(SIGN_IN_DEADLINE)?;
+
+        propose_fixes::run_propose_fixes_pass(
+            &call,
+            &mut findings,
+            &min_sev,
+            only_indices.as_ref(),
+            |path| {
+                read_review_source(&project_root, Some(git_ref), path, &excludes)
+                    .ok()
+                    .flatten()
+            },
+        )?
+    };
+
+    if let Some(out_path) = &args.out {
+        let enriched = merge_fixes_into_sarif(&sarif_doc, &findings);
+        write_output(
+            &project_root,
+            out_path,
+            &serde_json::to_string_pretty(&enriched)?,
+        )
+        .with_context(|| format!("write enriched SARIF {}", out_path.display()))?;
+    }
+    if let Some(patch_path) = &args.patch {
+        let patch_text = render_unified_patch_for_fixes(&findings, |path| {
+            read_review_source(&project_root, Some(git_ref), path, &excludes)
+                .ok()
+                .flatten()
+        });
+        write_output(&project_root, patch_path, &patch_text)
+            .with_context(|| format!("write patch {}", patch_path.display()))?;
+    }
+
+    let payload = ProposeFixesOutput {
+        sarif_input: sarif_path.display().to_string(),
+        git_ref: git_ref.to_string(),
+        summary: summary.clone(),
+        findings: findings.clone(),
+        out_sarif: args.out.as_ref().map(|p| p.display().to_string()),
+        out_patch: args.patch.as_ref().map(|p| p.display().to_string()),
+    };
+
+    if args.json || crate::output_format_is_json() {
+        println!("{}", serde_json::to_string_pretty(&payload)?);
+    } else {
+        println!("# AIDA Proposed Fixes\n");
+        println!("- **SARIF input**: {}", code_span(&payload.sarif_input));
+        println!("- **Target ref**: {}", code_span(&payload.git_ref));
+        println!(
+            "- **Confirmed findings**: {} | **Eligible** (`>= {}`): {} | **Applied**: {} | **Rejected**: {}",
+            findings.len(),
+            summary.min_severity,
+            summary.eligible,
+            summary.applied,
+            summary.rejected.len()
+        );
+        if let Some(out_sarif) = &payload.out_sarif {
+            println!("- **Enriched SARIF**: {}", code_span(out_sarif));
+        }
+        if let Some(out_patch) = &payload.out_patch {
+            println!(
+                "- **Unified patch**: {} (validate with `git apply --check {}`)",
+                code_span(out_patch),
+                out_patch
+            );
+        }
+        println!();
+        for (idx, f) in findings.iter().enumerate() {
+            if f.suggestion_code
+                .as_deref()
+                .is_some_and(|s| !s.trim().is_empty())
+            {
+                print!(
+                    "{}",
+                    finding_markdown(&format!("- **Fix #{}**", idx + 1), f)
+                );
+            }
+        }
+        if !summary.rejected.is_empty() {
+            println!("\n## Skipped / Rejected Proposals\n");
+            for rej in &summary.rejected {
+                println!("- Finding #{}: {}", rej.index, code_span(&rej.reason));
+            }
+        }
+    }
+
+    if let Some(cause) = summary.unavailable {
+        anyhow::bail!("propose-fixes pass unavailable: {cause}");
+    }
+    Ok(())
+}
+
+/// Long help for `aida review waivers`.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) const WAIVERS_LONG_HELP: &str = "\
+Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
+tracked source files in the repository.
+
+Common uses:
+  aida review waivers
+      List every accepted risk waiver at HEAD and flag any malformed markers.
+  aida review waivers --from main
+      Highlight waivers newly introduced since `main` (audit required).
+  aida review waivers --category security --write waivers-security.md
+      Export a Markdown security-waiver register inside the repository.
+
+This command is 100% deterministic (zero LLM calls), reads pinned git blobs
+screened against credential/exclusion rules, and works in standalone Git repos.";
+
+/// Clap arguments for `aida review waivers`.
+// trace:STORY-3120 | ai:antigravity
+#[derive(clap::Args, Debug, Clone, Default)]
+pub struct ReviewWaiversArgs {
+    /// Git revision to scan (default: `HEAD`).
+    #[clap(long = "ref", value_name = "REV")]
+    pub git_ref: Option<String>,
+
+    /// Optional base ref (e.g. `main`) to distinguish newly added waivers from
+    /// established base-branch waivers.
+    #[clap(long, value_name = "REF")]
+    pub from: Option<String>,
+
+    /// Filter report to a specific category (e.g. `security`, `bug`, `race`, `perf`).
+    #[clap(long, value_name = "CATEGORY")]
+    pub category: Option<String>,
+
+    /// Emit machine-readable JSON output.
+    #[clap(long)]
+    pub json: bool,
+
+    /// Write report inside the repository (relative paths start at the project root).
+    #[clap(long, value_name = "PATH")]
+    pub write: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct WaiversReportJson {
+    git_ref: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    from_ref: Option<String>,
+    waivers: Vec<InCodeWaiver>,
+    malformed: Vec<MalformedWaiver>,
+}
+
+/// Execute `aida review waivers`.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn handle_review_waivers(args: &ReviewWaiversArgs) -> Result<()> {
+    review_waivers(args).map_err(|e| anyhow::anyhow!("{e:#}"))
+}
+
+// trace:STORY-3120 | ai:antigravity
+fn review_waivers(args: &ReviewWaiversArgs) -> Result<()> {
+    let project_root = find_project_root()?;
+    let git_ref = args.git_ref.as_deref().unwrap_or("HEAD");
+    let rules_cfg = committed_review_rules(&project_root, args.from.as_deref().or(Some(git_ref)))?;
+    let excludes = compile_exclusions(&rules_cfg.exclude)?;
+
+    let raw_list = git_bytes(
+        &project_root,
+        &[
+            OsStr::new("ls-tree"),
+            OsStr::new("-r"),
+            OsStr::new("-z"),
+            OsStr::new("--name-only"),
+            OsStr::new("--end-of-options"),
+            OsStr::new(git_ref),
+        ],
+    )?;
+
+    let cat_filter = args
+        .category
+        .as_deref()
+        .map(|c| c.trim().to_ascii_lowercase())
+        .filter(|c| !c.is_empty());
+
+    let mut waivers = Vec::new();
+    let mut malformed = Vec::new();
+
+    for raw_path in raw_list.split(|&b| b == 0).filter(|s| !s.is_empty()) {
+        let encoded = encode_path(raw_path);
+        let Ok(Some(content)) =
+            read_review_source(&project_root, Some(git_ref), &encoded, &excludes)
+        else {
+            continue;
+        };
+        if !content.contains("aida-review:allow") {
+            continue;
+        }
+        let base_content = args.from.as_deref().and_then(|base_ref| {
+            read_review_source(&project_root, Some(base_ref), &encoded, &excludes)
+                .ok()
+                .flatten()
+        });
+        let (mut file_waivers, file_malformed) =
+            classify_waivers_against_base(&encoded, &content, base_content.as_deref());
+        if let Some(ref want) = cat_filter {
+            file_waivers.retain(|w| w.category.eq_ignore_ascii_case(want));
+        }
+        waivers.extend(file_waivers);
+        malformed.extend(file_malformed);
+    }
+
+    let payload = WaiversReportJson {
+        git_ref: git_ref.to_string(),
+        from_ref: args.from.clone(),
+        waivers,
+        malformed,
+    };
+
+    let rendered = if args.json || crate::output_format_is_json() {
+        serde_json::to_string_pretty(&payload)?
+    } else {
+        render_waivers_report_markdown(
+            &payload.waivers,
+            &payload.malformed,
+            &payload.git_ref,
+            payload.from_ref.as_deref(),
+        )
+    };
+
+    if let Some(write_path) = &args.write {
+        write_output(&project_root, write_path, &rendered)?;
+    } else {
+        println!("{rendered}");
+    }
+    Ok(())
+}
+
 // trace:TASK-3977 BUG-2808 | ai:codex
 fn write_json_report(path: &Path, explicit_json: bool, global_json: bool) -> bool {
     explicit_json
@@ -1158,7 +1829,7 @@ fn write_json_report(path: &Path, explicit_json: bool, global_json: bool) -> boo
 }
 
 // trace:TASK-3862 BUG-2802 | ai:codex
-fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
+pub(crate) fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
     use std::path::Component;
 
     let relative = if path.is_absolute() {
@@ -1199,7 +1870,54 @@ fn write_output(root: &Path, path: &Path, text: &str) -> Result<()> {
         }),
         true,
     )?;
-    replace_output(&dir, name, text)
+    replace_output_mode(&dir, name, text, true)
+}
+
+/// Write a brand-new repo-confined output file atomically without overwriting
+/// any existing destination (`linkat` fails with `EEXIST` if `path` exists).
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn write_output_no_overwrite(root: &Path, path: &Path, text: &str) -> Result<()> {
+    use std::path::Component;
+
+    let relative = if path.is_absolute() {
+        path.strip_prefix(root)
+            .map_err(|_| anyhow::anyhow!("output path outside repository"))?
+    } else {
+        path
+    };
+    let name = relative
+        .file_name()
+        .context("output path requires a file name")?;
+    anyhow::ensure!(
+        relative
+            .components()
+            .all(|c| matches!(c, Component::Normal(_) | Component::CurDir)),
+        "output path escapes repository"
+    );
+    anyhow::ensure!(
+        !path.components().any(|c| c.as_os_str() == ".git"),
+        "output refuses Git metadata"
+    );
+    let destination = root.canonicalize()?.join(relative);
+    for flag in ["--absolute-git-dir", "--git-common-dir"] {
+        let output = git_text(root, &["rev-parse", "--path-format=absolute", flag])?;
+        let metadata = Path::new(output.strip_suffix('\n').context("invalid git directory")?)
+            .canonicalize()?;
+        anyhow::ensure!(
+            !destination.starts_with(metadata),
+            "output refuses Git metadata"
+        );
+    }
+    let parents = relative.parent().into_iter().flat_map(Path::components);
+    let dir = confined_dir(
+        root,
+        parents.filter_map(|c| match c {
+            Component::Normal(part) => Some(part),
+            _ => None,
+        }),
+        true,
+    )?;
+    replace_output_mode(&dir, name, text, false)
 }
 
 fn check_output_leaf(dir: &PinnedDir, name: &OsStr) -> Result<()> {
@@ -1223,9 +1941,31 @@ fn check_output_leaf(dir: &PinnedDir, name: &OsStr) -> Result<()> {
 /// directory is preferred over mutating outside the checkout), and a cleanup
 /// unlink that succeeds is verified afterwards like any other write.
 // trace:BUG-2802 | ai:claude
+#[cfg(test)]
 fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
+    replace_output_mode(dir, name, text, true)
+}
+
+fn replace_output_mode(dir: &PinnedDir, name: &OsStr, text: &str, overwrite: bool) -> Result<()> {
     dir.verify_confined()?;
-    check_output_leaf(dir, name)?;
+    if overwrite {
+        check_output_leaf(dir, name)?;
+    } else {
+        match fd_fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW) {
+            Err(rustix::io::Errno::NOENT) => {}
+            Ok(_) => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::AlreadyExists,
+                    format!(
+                        "archive destination already exists (refusing to overwrite): {}",
+                        name.to_string_lossy()
+                    ),
+                )
+                .into());
+            }
+            Err(e) => return Err(e.into()),
+        }
+    }
     let tmp = format!(".review-{}.tmp", uuid::Uuid::new_v4());
     dir.verify_confined()?;
     let mut file = std::fs::File::from(fd_fs::openat(
@@ -1244,8 +1984,15 @@ fn replace_output(dir: &PinnedDir, name: &OsStr, text: &str) -> Result<()> {
         file.sync_all()?;
         confined_step("replace:synced");
         dir.verify_confined()?;
-        // renameat operates on directory entries and never follows a leaf link.
-        fd_fs::renameat(dir, tmp.as_str(), dir, name)?;
+        if overwrite {
+            // renameat operates on directory entries and never follows a leaf link.
+            fd_fs::renameat(dir, tmp.as_str(), dir, name)?;
+        } else {
+            // linkat fails atomically with EEXIST if `name` was created concurrently,
+            // guaranteeing no existing archive file is ever overwritten.
+            fd_fs::linkat(dir, tmp.as_str(), dir, name, AtFlags::empty())?;
+            let _ = fd_fs::unlinkat(dir, tmp.as_str(), AtFlags::empty());
+        }
         dir.verify_write()
     })();
     if let Err(failed) = placed {
@@ -1524,10 +2271,10 @@ fn pr_comparison(root: &Path, base: &str, head: &str) -> Result<(String, String)
 }
 
 /// Per-batch runner deadline for `--run-review`.
-const RUN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(15 * 60);
+pub(crate) const RUN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 /// Bound on the codex sign-in check that runs before the first batch.
 // trace:TASK-3955 | ai:claude
-const SIGN_IN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(20);
+pub(crate) const SIGN_IN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// The trusted base for `--run-review`: the merge base of the target (the
 /// forge's with `--pr`, `--from` otherwise) and the reviewed head. Workspace,
@@ -2547,7 +3294,7 @@ fn runner_failure(call: &RunnerCall<'_>, batch: &str, e: anyhow::Error) -> anyho
 /// preserving typed resolution errors from trusted installations (for example
 /// a Codex npm wrapper whose native platform binary is missing, TASK-3972 AC3).
 // trace:TASK-3958 TASK-3972 | ai:antigravity
-fn ensure_agent_installed(call: &RunnerCall<'_>) -> Result<()> {
+pub(crate) fn ensure_agent_installed(call: &RunnerCall<'_>) -> Result<()> {
     if let Some(agent) = call.vendor() {
         if call.resolve_vendor_on_path(agent)?.is_none() {
             anyhow::bail!(agent.missing_message("--agent"));
@@ -2602,7 +3349,7 @@ fn ensure_no_read_producers(unconfined: &[&str]) -> Result<()> {
 /// whose tool confinement is unverified (agy) is never a default: it runs only
 /// when named by `--agent`.
 // trace:BUG-2775 STORY-3202 | ai:claude
-fn run_review_agent(
+pub(crate) fn run_review_agent(
     flag: Option<&str>,
     trusted: &TrustedBase,
     env: &[(std::ffi::OsString, std::ffi::OsString)],
@@ -5157,6 +5904,33 @@ fn nothing_to_review_message(
     why
 }
 
+/// Build a concise stderr warning when `--from <base>` (reviewing `<base>..HEAD`)
+/// runs while tracked files in the working tree have uncommitted edits.
+// trace:STORY-3120 | ai:antigravity
+fn uncommitted_tracked_files_warning(root: &Path, from_ref: &str) -> Option<String> {
+    let raw = git_text(root, &["status", "--porcelain", "--untracked-files=no"]).ok()?;
+    let paths: Vec<String> = raw
+        .lines()
+        .filter_map(|line| {
+            let trimmed = line.get(3..)?.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_string())
+        })
+        .collect();
+    if paths.is_empty() {
+        return None;
+    }
+    let preview = if paths.len() <= 3 {
+        paths.join(", ")
+    } else {
+        format!("{}, +{} more", paths[..3].join(", "), paths.len() - 3)
+    };
+    Some(format!(
+        "warning: {} uncommitted tracked file(s) ({preview}) are NOT included in `--from {from_ref}` \
+         (reviews committed {from_ref}..HEAD only); commit them first to include them.",
+        paths.len()
+    ))
+}
+
 // trace:TASK-3862 | ai:codex
 fn git_rev_parse(root: &Path, rev: &str) -> Result<String> {
     let value = git_text(root, &["rev-parse", "--verify", "--end-of-options", rev])?;
@@ -5504,7 +6278,7 @@ fn worktree_entries_with_index(
 /// exclusion screen runs on the exact bytes that are then opened, so no caller can
 /// pass the screen with one name and read another. A refused path reads as
 /// `None`. trace:TASK-3869 | ai:claude
-fn read_review_source(
+pub(crate) fn read_review_source(
     root: &Path,
     rev: Option<&str>,
     path: &str,
@@ -6256,6 +7030,78 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
         push("\n".into(), 0);
     }
 
+    if let Some(pf) = &bundle.propose_fixes {
+        let mut text = String::from("## Proposed Fixes\n\n");
+        text.push_str(&format!(
+            "- **Threshold**: `>= {}` | **Eligible**: {} | **Applied**: {} | **Rejected**: {}\n",
+            pf.min_severity,
+            pf.eligible,
+            pf.applied,
+            pf.rejected.len()
+        ));
+        if let Some(cause) = &pf.unavailable {
+            text.push_str(&format!(
+                "- **Status**: unavailable ({})\n",
+                code_span(cause)
+            ));
+        }
+        text.push('\n');
+        push(text, 0);
+    }
+
+    if let Some(waivers) = &bundle.waivers {
+        let mut text = String::from("## In-Code Waivers (`aida-review:allow`)\n\n");
+        if !waivers.new_pr_waivers.is_empty() {
+            text.push_str(&format!(
+                "### New Waivers Introduced in This Change (Audit Required: {})\n\n",
+                waivers.new_pr_waivers.len()
+            ));
+            for w in &waivers.new_pr_waivers {
+                text.push_str(&format!(
+                    "- {}:{} [{}]: {}\n",
+                    code_span(&w.path),
+                    w.line,
+                    code_span(&w.category),
+                    code_span(&w.reason)
+                ));
+            }
+            text.push('\n');
+        }
+        if !waivers.accepted_base_waivers.is_empty() {
+            text.push_str(&format!(
+                "### Accepted Base-Branch Waivers ({})\n\n",
+                waivers.accepted_base_waivers.len()
+            ));
+            for acc in &waivers.accepted_base_waivers {
+                text.push_str(&format!(
+                    "- {}:{} [{}]: {}\n",
+                    code_span(&acc.waiver.path),
+                    acc.waiver.line,
+                    code_span(&acc.waiver.category),
+                    code_span(&acc.waiver.reason)
+                ));
+            }
+            text.push('\n');
+        }
+        if !waivers.malformed_waivers.is_empty() {
+            text.push_str(&format!(
+                "### Malformed Waiver Markers (Ignored: {})\n\n",
+                waivers.malformed_waivers.len()
+            ));
+            for m in &waivers.malformed_waivers {
+                text.push_str(&format!(
+                    "- {}:{}: {} ({})\n",
+                    code_span(&m.path),
+                    m.line,
+                    code_span(&m.problem),
+                    code_span(&m.raw_text)
+                ));
+            }
+            text.push('\n');
+        }
+        push(text, 0);
+    }
+
     if !bundle.linked_specs.is_empty() {
         push(
             "## Linked AIDA Requirement Acceptance Criteria\n\n".into(),
@@ -6496,7 +7342,16 @@ fn finding_markdown(bullet: &str, f: &RawReviewFinding) -> String {
     let (severity, category) = (code_span(&f.severity), code_span(&f.category));
     let path = code_span(&f.path);
     let body = fenced(&f.message);
-    format!("{bullet} {severity} {category} in {path}{lines}\n{body}")
+    if let Some(suggestion) = f
+        .suggestion_code
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+    {
+        let fix = fenced_suggestion(suggestion);
+        format!("{bullet} {severity} {category} in {path}{lines}\n{body}  Proposed fix:\n{fix}")
+    } else {
+        format!("{bullet} {severity} {category} in {path}{lines}\n{body}")
+    }
 }
 
 /// The longest run of `tick` in `text`.
@@ -6547,6 +7402,15 @@ fn fenced(text: &str) -> String {
     let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
     let body = text.replace('\r', "").replace('\n', "\n  ");
     format!("  {fence}text\n  {body}\n  {fence}\n")
+}
+
+/// `text` as an indented fenced `suggestion` block whose fence outruns any
+/// backtick run inside, so hostile agent output cannot close the fence.
+// trace:STORY-3120 | ai:antigravity
+fn fenced_suggestion(text: &str) -> String {
+    let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
+    let body = text.replace('\r', "").replace('\n', "\n  ");
+    format!("  {fence}suggestion\n  {body}\n  {fence}\n")
 }
 
 // trace:STORY-3120 | ai:antigravity
@@ -6748,7 +7612,11 @@ fn persist_review_telemetry_and_sarif(
     );
     telemetry.sarif_archive_path = Some(sarif_rel.clone());
     let jsonl_rel = ".aida/review-telemetry/reviews.jsonl";
-    ensure_review_telemetry_ignored(project_root, &[&sarif_rel, jsonl_rel])?;
+    ensure_review_telemetry_ignored(
+        project_root,
+        &[&sarif_rel, jsonl_rel],
+        REVIEW_TELEMETRY_EXCLUDE,
+    )?;
 
     let sarif_doc = findings_to_sarif_json_with_telemetry(confirmed, dismissed, Some(telemetry));
     let sarif_str = serde_json::to_string_pretty(&sarif_doc)?;
@@ -6764,6 +7632,9 @@ fn persist_review_telemetry_and_sarif(
 /// telemetry output is not already git-ignored. Anchored at the work-tree
 /// root so it can never hide a user's file elsewhere.
 const REVIEW_TELEMETRY_EXCLUDE: &str = "/.aida/review-telemetry/";
+pub(crate) const DEFAULT_REVIEW_SARIF_DIR: &str = ".aida/reviews";
+pub(crate) const ENV_REVIEW_SARIF_DIR: &str = "AIDA_REVIEW_SARIF_DIR";
+pub(crate) const ENV_REVIEW_SAVE_SARIF: &str = "AIDA_REVIEW_SAVE_SARIF";
 
 /// Make sure every telemetry/SARIF output path is git-ignored before the
 /// first write, so a user cannot commit them by accident. A repository that
@@ -6771,7 +7642,7 @@ const REVIEW_TELEMETRY_EXCLUDE: &str = "/.aida/review-telemetry/";
 /// left untouched; otherwise one line goes into `<git-common-dir>/info/exclude`,
 /// never into the user's `.gitignore`. Idempotent; never stages anything.
 // trace:TASK-3969 | ai:claude
-fn ensure_review_telemetry_ignored(root: &Path, outputs: &[&str]) -> Result<()> {
+fn ensure_review_telemetry_ignored(root: &Path, outputs: &[&str], rule: &str) -> Result<()> {
     use std::io::Write;
     let ignored = |path: &str| {
         git_command(
@@ -6790,10 +7661,7 @@ fn ensure_review_telemetry_ignored(root: &Path, outputs: &[&str]) -> Result<()> 
     )?;
     let exclude = Path::new(common.trim_end_matches('\n')).join("info/exclude");
     let existing = std::fs::read_to_string(&exclude).unwrap_or_default();
-    if !existing
-        .lines()
-        .any(|l| l.trim() == REVIEW_TELEMETRY_EXCLUDE)
-    {
+    if !existing.lines().any(|l| l.trim() == rule) {
         std::fs::create_dir_all(exclude.parent().context("invalid info/exclude path")?)?;
         let mut file = std::fs::OpenOptions::new()
             .create(true)
@@ -6802,15 +7670,265 @@ fn ensure_review_telemetry_ignored(root: &Path, outputs: &[&str]) -> Result<()> 
             .with_context(|| format!("open {}", exclude.display()))?;
         // A leading newline keeps the rule off an unterminated last line.
         let note = "# AIDA review telemetry and SARIF archives (local only)";
-        writeln!(file, "\n{note}\n{REVIEW_TELEMETRY_EXCLUDE}")?;
+        writeln!(file, "\n{note}\n{rule}")?;
     }
     if !outputs.iter().all(|path| ignored(path)) {
         eprintln!(
-            "warning: review telemetry under .aida/review-telemetry/ is not git-ignored \
+            "warning: review archive under {rule} is not git-ignored \
              (a .gitignore rule re-includes it); do not commit it"
         );
     }
     Ok(())
+}
+
+fn env_pair_str<'a>(
+    env: &'a [(std::ffi::OsString, std::ffi::OsString)],
+    key: &str,
+) -> Option<&'a str> {
+    env.iter()
+        .rev()
+        .find(|(k, _)| k == key)
+        .and_then(|(_, v)| v.to_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+/// Determine whether `--run-review` should automatically archive a timestamped SARIF 2.1.0 file.
+// trace:STORY-3120 | ai:antigravity
+fn should_auto_save_sarif(
+    args: &ReviewPrepareArgs,
+    rules: &ProjectReviewRulesConfig,
+    env: &[(std::ffi::OsString, std::ffi::OsString)],
+) -> bool {
+    if !args.run_review || args.no_save_sarif {
+        return false;
+    }
+    if let Some(val) = env_pair_str(env, ENV_REVIEW_SAVE_SARIF) {
+        return match val.to_ascii_lowercase().as_str() {
+            "0" | "false" | "no" | "off" => false,
+            "1" | "true" | "yes" | "on" => true,
+            _ => rules.save_sarif.unwrap_or(true),
+        };
+    }
+    rules.save_sarif.unwrap_or(true)
+}
+
+/// Build the repo-confined `(relative_sarif_file, info_exclude_rule)` pair for auto-saved SARIF.
+/// Returns `None` if `AIDA_REVIEW_SARIF_DIR` points outside the repository (keeping writes strictly
+/// repo-confined via `write_output`).
+// trace:STORY-3120 | ai:antigravity
+fn auto_save_sarif_rel_path(
+    project_root: &Path,
+    env: &[(std::ffi::OsString, std::ffi::OsString)],
+    pr: Option<u64>,
+    head_ref: Option<&str>,
+    mode: &str,
+) -> Option<(String, String)> {
+    use std::path::Component;
+
+    let raw_dir = env_pair_str(env, ENV_REVIEW_SARIF_DIR).unwrap_or(DEFAULT_REVIEW_SARIF_DIR);
+    let raw_path = Path::new(raw_dir);
+    let rel_dir = if raw_path.is_absolute() {
+        raw_path.strip_prefix(project_root).ok()?.to_path_buf()
+    } else {
+        raw_path.to_path_buf()
+    };
+    let clean_parts: Vec<String> = rel_dir
+        .components()
+        .filter_map(|c| match c {
+            Component::Normal(p) => Some(p.to_string_lossy().into_owned()),
+            Component::CurDir => None,
+            _ => Some("..".to_string()),
+        })
+        .collect();
+    if clean_parts.is_empty()
+        || clean_parts
+            .iter()
+            .any(|p| p == ".." || p == ".git" || p.is_empty())
+    {
+        return None;
+    }
+    let dir_str = clean_parts.join("/");
+    let ts = chrono::Utc::now().format("%Y%m%d-%H%M%S%.3f");
+    let unique = uuid::Uuid::new_v4().simple().to_string();
+    let short_id = &unique[..8];
+    let tag_raw = if let Some(n) = pr {
+        format!("pr-{n}")
+    } else if let Some(h) = head_ref {
+        h.chars().take(12).collect()
+    } else {
+        mode.to_string()
+    };
+    let tag: String = tag_raw
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    let tag = tag.trim_matches('-');
+    let suffix = if tag.is_empty() { "review" } else { tag };
+    let rel_file = format!("{dir_str}/{ts}-{short_id}-{suffix}.sarif");
+    let exclude_rule = format!("/{dir_str}/");
+    Some((rel_file, exclude_rule))
+}
+
+/// One SARIF 2.1.0 file discovered for `aida review ui` or `aida review propose-fixes`.
+// trace:STORY-3120 | ai:antigravity
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct DiscoveredSarif {
+    #[serde(skip)]
+    pub path: PathBuf,
+    pub display_path: String,
+    pub label: String,
+    pub source: String,
+    pub modified_epoch_secs: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub findings_count: Option<usize>,
+}
+
+fn is_sarif_filename(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower.ends_with(".sarif") || lower.ends_with(".sarif.json")
+}
+
+fn inspect_sarif_candidate(
+    path: &Path,
+    project_root: &Path,
+    source: &str,
+) -> Option<DiscoveredSarif> {
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if !meta.file_type().is_file() || meta.len() > MAX_SARIF_INPUT_BYTES {
+        return None;
+    }
+    let modified_epoch_secs = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let label = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("review.sarif")
+        .to_string();
+    let display_path = path
+        .strip_prefix(project_root)
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|_| path.display().to_string());
+    let findings_count = std::fs::read_to_string(path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+        .and_then(|doc| {
+            doc.get("runs")?
+                .get(0)?
+                .get("results")?
+                .as_array()
+                .map(Vec::len)
+        });
+    Some(DiscoveredSarif {
+        path: path.to_path_buf(),
+        display_path,
+        label,
+        source: source.to_string(),
+        modified_epoch_secs,
+        findings_count,
+    })
+}
+
+/// Discover SARIF 2.1.0 files across explicit `--sarif`, `--sarif-dir`, `AIDA_REVIEW_SARIF_DIR`,
+/// `.aida/reviews/`, `.aida/review-telemetry/sarif/`, and top-level `<repo>/*.sarif*`.
+/// Returns entries deduplicated by canonical path, sorted newest-first (with explicit `--sarif`
+/// pinned at index 0 when present).
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn discover_sarif_files(
+    project_root: &Path,
+    explicit_sarif: Option<&Path>,
+    extra_dir: Option<&Path>,
+    env: &[(std::ffi::OsString, std::ffi::OsString)],
+) -> Vec<DiscoveredSarif> {
+    let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
+    let mut explicit_item: Option<DiscoveredSarif> = None;
+    let mut found: Vec<DiscoveredSarif> = Vec::new();
+
+    if let Some(p) = explicit_sarif {
+        let abs = if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            project_root.join(p)
+        };
+        if let Ok(canon) = abs.canonicalize() {
+            if seen.insert(canon.clone()) {
+                explicit_item = inspect_sarif_candidate(&canon, project_root, "explicit");
+            }
+        }
+    }
+
+    let mut dirs: Vec<(PathBuf, &str)> = Vec::new();
+    if let Some(dir) = extra_dir {
+        let abs = if dir.is_absolute() {
+            dir.to_path_buf()
+        } else {
+            project_root.join(dir)
+        };
+        dirs.push((abs, "sarif-dir"));
+    }
+    if let Some(env_dir) = env_pair_str(env, ENV_REVIEW_SARIF_DIR) {
+        let p = Path::new(env_dir);
+        let abs = if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            project_root.join(p)
+        };
+        dirs.push((abs, "env"));
+    }
+    dirs.push((project_root.join(DEFAULT_REVIEW_SARIF_DIR), "reviews"));
+    dirs.push((
+        project_root.join(".aida/review-telemetry/sarif"),
+        "telemetry",
+    ));
+    dirs.push((project_root.to_path_buf(), "repo-root"));
+
+    for (dir, source) in dirs {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Some(name) = path.file_name().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            if !is_sarif_filename(name) {
+                continue;
+            }
+            let Ok(canon) = path.canonicalize() else {
+                continue;
+            };
+            if !seen.insert(canon.clone()) {
+                continue;
+            }
+            if let Some(item) = inspect_sarif_candidate(&canon, project_root, source) {
+                found.push(item);
+            }
+        }
+    }
+
+    found.sort_by(|a, b| {
+        b.modified_epoch_secs
+            .cmp(&a.modified_epoch_secs)
+            .then_with(|| b.label.cmp(&a.label))
+    });
+    if let Some(first) = explicit_item {
+        let mut out = Vec::with_capacity(found.len() + 1);
+        out.push(first);
+        out.extend(found);
+        out
+    } else {
+        found
+    }
 }
 
 /// Aggregate `.aida/review-telemetry/reviews.jsonl` (read-only; malformed rows are skipped and counted)
@@ -10730,6 +11848,9 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             second_finder_program: None,
             nothing_to_review: None,
             telemetry: None,
+            propose_fixes: None,
+            saved_sarif_path: None,
+            waivers: None,
         };
         let forge = crate::forge::fake::RecordingForge::new();
         post_review_comment(&forge, 42, &bundle, "out.md").unwrap();
@@ -10830,6 +11951,9 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
             second_finder_program: None,
             nothing_to_review: None,
             telemetry: None,
+            propose_fixes: None,
+            saved_sarif_path: None,
+            waivers: None,
         };
         let full = render_bundle_markdown(&bundle);
         assert!(full.chars().count() > 70_000, "{}", full.len());
@@ -12796,5 +13920,566 @@ func (e *Engine) generateStatisticalSummary() string {
                 && err.contains("reinstall the Codex package"),
             "ensure_agent_installed must preserve reinstall diagnostic, got: {err}"
         );
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_inline_propose_fixes_runs_post_challenger_and_writes_valid_patch() {
+        let temp = tempfile::tempdir().unwrap();
+        let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(&bin).unwrap();
+        let runner = bin.join("runner");
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let store = Storage::new(root.join("requirements.yaml"));
+
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(
+            root.join("src/calc.rs"),
+            "pub fn divide(a: i32, b: i32) -> i32 {\n    a / b\n}\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+
+        let updated_src = "\
+pub fn divide(a: i32, b: i32) -> i32 {
+    let denom = b;
+    a / denom
+}
+
+pub fn label() -> &'static str {
+    \"calc\"
+}
+";
+        std::fs::write(root.join("src/calc.rs"), updated_src).unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+
+        let fix_prompt_path = temp.path().join("propose-fixes-prompt.txt");
+        let finder_json = serde_json::json!({
+            "findings": [
+                {
+                    "path": "src/calc.rs",
+                    "severity": "high",
+                    "category": "bug",
+                    "message": "Division by zero when denom is 0",
+                    "existing_code": "    a / denom",
+                    "start_line": 3,
+                    "end_line": 3
+                },
+                {
+                    "path": "src/calc.rs",
+                    "severity": "high",
+                    "category": "bug",
+                    "message": "Bogus refuted bug",
+                    "existing_code": "    let denom = b;",
+                    "start_line": 2,
+                    "end_line": 2
+                },
+                {
+                    "path": "src/calc.rs",
+                    "severity": "low",
+                    "category": "style",
+                    "message": "Minor style note",
+                    "existing_code": "    \"calc\"",
+                    "start_line": 7,
+                    "end_line": 7
+                }
+            ],
+            "files": [{"path": "src/calc.rs", "status": "reviewed"}]
+        });
+        let verdicts_json = serde_json::json!({
+            "verdicts": [
+                {"index": 0, "verdict": "reproduced"},
+                {"index": 1, "verdict": "refuted", "reason": "false alarm"},
+                {"index": 2, "verdict": "reproduced"}
+            ]
+        });
+        let fixes_json = serde_json::json!({
+            "fixes": [
+                {
+                    "index": 1,
+                    "existing_code": "    a / denom",
+                    "replacement_code": "    if denom == 0 { 0 } else { a / denom }",
+                    "explanation": "Guard division by zero"
+                }
+            ]
+        });
+        let script = format!(
+            "#!/bin/sh\n\
+             if [ \"$AIDA_REVIEW_PASS\" = challenger ]; then\n\
+               cat >/dev/null\n\
+               printf '%s\\n' '{}'\n\
+             elif [ \"$AIDA_REVIEW_PASS\" = propose-fixes ]; then\n\
+               cat > '{}'\n\
+               printf '%s\\n' '{}'\n\
+             else\n\
+               cat >/dev/null\n\
+               printf '%s\\n' '{}'\n\
+             fi\n",
+            verdicts_json,
+            fix_prompt_path.display(),
+            fixes_json,
+            finder_json
+        );
+        crate::test_exec::write_executable(&runner, &script);
+
+        let args = ReviewPrepareArgs {
+            from: Some(base),
+            run_review: true,
+            adversarial: true,
+            propose_fixes: true,
+            json: true,
+            write: Some("out.json".into()),
+            sarif: Some("out.sarif".into()),
+            patch: Some("out.patch".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+
+        // Propose-fixes prompt must include only the confirmed high finding (not refuted, not low).
+        let fix_prompt = std::fs::read_to_string(&fix_prompt_path).unwrap();
+        assert!(fix_prompt.contains("Division by zero when denom is 0"));
+        assert!(!fix_prompt.contains("Bogus refuted bug"));
+        assert!(!fix_prompt.contains("Minor style note"));
+
+        // Bundle records propose_fixes summary and attached suggestion_code.
+        let bundle: ReviewPreparationBundle =
+            serde_json::from_str(&std::fs::read_to_string(root.join("out.json")).unwrap()).unwrap();
+        let pf = bundle.propose_fixes.expect("propose_fixes summary present");
+        assert_eq!(pf.min_severity, "high");
+        assert_eq!(pf.eligible, 1);
+        assert_eq!(pf.applied, 1);
+        assert!(pf.rejected.is_empty());
+        let findings = bundle.anchored_findings.unwrap();
+        assert_eq!(
+            findings[0].suggestion_code.as_deref(),
+            Some("    if denom == 0 { 0 } else { a / denom }")
+        );
+        assert!(findings[1].suggestion_code.is_none());
+
+        // SARIF carries standard SARIF 2.1.0 `fixes` on finding #1 only (not suppressed/low).
+        let sarif: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(root.join("out.sarif")).unwrap())
+                .unwrap();
+        let results = sarif["runs"][0]["results"].as_array().unwrap();
+        assert_eq!(results.len(), 3);
+        assert_eq!(
+            results[0]["fixes"][0]["artifactChanges"][0]["replacements"][0]["insertedContent"]
+                ["text"],
+            "    if denom == 0 { 0 } else { a / denom }\n"
+        );
+        assert!(results[1].get("fixes").is_none());
+        assert!(results[2].get("fixes").is_none());
+        assert!(results[2].get("suppressions").is_some());
+
+        // Patch validates cleanly with `git apply --check` and working tree stays untouched.
+        let check = Command::new("git")
+            .current_dir(&root)
+            .args(["apply", "--check", "out.patch"])
+            .status()
+            .unwrap();
+        assert!(
+            check.success(),
+            "generated patch must pass git apply --check"
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("src/calc.rs")).unwrap(),
+            updated_src
+        );
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_post_hoc_propose_fixes_from_sarif_enforces_filters_and_exclusions() {
+        let temp = tempfile::tempdir().unwrap();
+        let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(&bin).unwrap();
+        let runner = bin.join("runner");
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+
+        git_text(&root, &["init", "-q"]).unwrap();
+        let calc_src = "pub fn add_one(x: u32) -> u32 {\n    x + 1\n}\n";
+        std::fs::write(root.join("src/calc.rs"), calc_src).unwrap();
+        std::fs::write(root.join(".env"), "API_SECRET=super_secret_canary_value\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+
+        let input_sarif = aida_core::review_engine::findings_to_sarif_json_with_suppressed(
+            &[
+                RawReviewFinding {
+                    path: "src/calc.rs".into(),
+                    severity: "medium".into(),
+                    category: "bug".into(),
+                    message: "Potential u32 overflow on x + 1".into(),
+                    existing_code: Some("    x + 1".into()),
+                    start_line: Some(2),
+                    end_line: Some(2),
+                    suggestion_code: None,
+                    resolved_span: Some(AnchoredSpan {
+                        start_line: 2,
+                        end_line: 2,
+                        match_kind: "exact".into(),
+                    }),
+                    anchor_status: Some("exact".into()),
+                },
+                RawReviewFinding {
+                    path: ".env".into(),
+                    severity: "high".into(),
+                    category: "security".into(),
+                    message: "Hardcoded secret".into(),
+                    existing_code: Some("API_SECRET=super_secret_canary_value".into()),
+                    start_line: Some(1),
+                    end_line: Some(1),
+                    suggestion_code: None,
+                    resolved_span: None,
+                    anchor_status: None,
+                },
+            ],
+            &[(
+                RawReviewFinding {
+                    path: "src/calc.rs".into(),
+                    severity: "high".into(),
+                    category: "bug".into(),
+                    message: "Refuted finding must remain suppressed".into(),
+                    existing_code: None,
+                    start_line: Some(1),
+                    end_line: Some(1),
+                    suggestion_code: None,
+                    resolved_span: None,
+                    anchor_status: None,
+                },
+                "refuted by challenger".into(),
+            )],
+        );
+        let sarif_in = root.join("input.sarif");
+        std::fs::write(
+            &sarif_in,
+            serde_json::to_string_pretty(&input_sarif).unwrap(),
+        )
+        .unwrap();
+
+        let prompt_log = temp.path().join("posthoc-prompt.txt");
+        let fixes_json = serde_json::json!({
+            "fixes": [
+                {
+                    "index": 1,
+                    "existing_code": "    x + 1",
+                    "replacement_code": "    x.saturating_add(1)",
+                    "explanation": "Use saturating addition"
+                }
+            ]
+        });
+        let script = format!(
+            "#!/bin/sh\ncat > '{}'\nprintf '%s\\n' '{}'\n",
+            prompt_log.display(),
+            fixes_json
+        );
+        crate::test_exec::write_executable(&runner, &script);
+
+        let args = ReviewProposeFixesArgs {
+            sarif: Some(sarif_in),
+            git_ref: Some("HEAD".into()),
+            finding: vec![1, 2],
+            out: Some("enriched.sarif".into()),
+            patch: Some("posthoc.patch".into()),
+            json: true,
+            ..Default::default()
+        };
+        handle_review_propose_fixes(&args).unwrap();
+
+        // Secret canary in `.env` must NEVER reach the runner prompt!
+        let prompt = std::fs::read_to_string(&prompt_log).unwrap();
+        assert!(prompt.contains("Potential u32 overflow on x + 1"));
+        assert!(!prompt.contains("super_secret_canary_value"));
+        assert!(!prompt.contains("Refuted finding must remain suppressed"));
+
+        // Enriched SARIF keeps suppressed result and attaches standard `fixes` to finding #1.
+        let enriched: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(root.join("enriched.sarif")).unwrap())
+                .unwrap();
+        let results = enriched["runs"][0]["results"].as_array().unwrap();
+        assert_eq!(results.len(), 3);
+        assert_eq!(
+            results[0]["fixes"][0]["artifactChanges"][0]["replacements"][0]["insertedContent"]
+                ["text"],
+            "    x.saturating_add(1)\n"
+        );
+        assert!(results[1].get("fixes").is_none());
+        assert!(results[2].get("suppressions").is_some());
+
+        // Unified patch validates cleanly via `git apply --check`.
+        let check = Command::new("git")
+            .current_dir(&root)
+            .args(["apply", "--check", "posthoc.patch"])
+            .status()
+            .unwrap();
+        assert!(
+            check.success(),
+            "post-hoc patch must pass git apply --check"
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("src/calc.rs")).unwrap(),
+            calc_src
+        );
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_auto_saves_sarif_git_ignored_and_honors_opt_out() {
+        let temp = tempfile::tempdir().unwrap();
+        let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(&bin).unwrap();
+        let runner = bin.join("runner");
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let store = Storage::new(root.join("requirements.yaml"));
+
+        git_text(&root, &["init", "-q"]).unwrap();
+        std::fs::write(root.join("src/a.rs"), "pub fn f() -> i32 { 1 }\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+        std::fs::write(root.join("src/a.rs"), "pub fn f() -> i32 { 2 }\n").unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+
+        let finder_json = serde_json::json!({
+            "findings": [{
+                "path": "src/a.rs",
+                "severity": "high",
+                "category": "bug",
+                "message": "Return value changed unexpectedly",
+                "existing_code": "pub fn f() -> i32 { 2 }",
+                "start_line": 1,
+                "end_line": 1
+            }],
+            "files": [{"path": "src/a.rs", "status": "reviewed"}]
+        });
+        crate::test_exec::write_executable(
+            &runner,
+            &format!("#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{finder_json}'\n"),
+        );
+
+        // 1. Default `--run-review` without `--sarif` auto-saves under `.aida/reviews/` and stays git-ignored.
+        let args = ReviewPrepareArgs {
+            from: Some(base.clone()),
+            run_review: true,
+            json: true,
+            write: Some("bundle.json".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&args, &store).unwrap();
+
+        let bundle: ReviewPreparationBundle =
+            serde_json::from_str(&std::fs::read_to_string(root.join("bundle.json")).unwrap())
+                .unwrap();
+        let saved_rel = bundle
+            .saved_sarif_path
+            .expect("default --run-review must auto-save SARIF");
+        assert!(saved_rel.starts_with(".aida/reviews/"), "{saved_rel}");
+        assert!(root.join(&saved_rel).is_file());
+        let status = git_text(&root, &["status", "--porcelain", "--untracked-files=all"]).unwrap();
+        assert!(!status.contains(".aida/reviews"), "{status}");
+        assert!(!root.join(".gitignore").exists());
+
+        // 1b. A second review completing within the same second writes a distinct archive
+        //     without replacing the first, and `write_output_no_overwrite` refuses clobbering.
+        let orig_contents = std::fs::read_to_string(root.join(&saved_rel)).unwrap();
+        assert!(
+            write_output_no_overwrite(&root, Path::new(&saved_rel), "clobber").is_err(),
+            "write_output_no_overwrite must refuse overwriting an existing archive"
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join(&saved_rel)).unwrap(),
+            orig_contents
+        );
+        handle_review_prepare(&args, &store).unwrap();
+        let bundle2: ReviewPreparationBundle =
+            serde_json::from_str(&std::fs::read_to_string(root.join("bundle.json")).unwrap())
+                .unwrap();
+        let saved_rel_2 = bundle2.saved_sarif_path.expect("second auto-save");
+        assert_ne!(saved_rel_2, saved_rel);
+        assert!(root.join(&saved_rel).is_file() && root.join(&saved_rel_2).is_file());
+
+        // 2. `--no-save-sarif` opts out cleanly.
+        let opt_out = ReviewPrepareArgs {
+            from: Some(base),
+            run_review: true,
+            no_save_sarif: true,
+            json: true,
+            write: Some("bundle-nosave.json".into()),
+            ..Default::default()
+        };
+        handle_review_prepare(&opt_out, &store).unwrap();
+        let b2: ReviewPreparationBundle = serde_json::from_str(
+            &std::fs::read_to_string(root.join("bundle-nosave.json")).unwrap(),
+        )
+        .unwrap();
+        assert!(b2.saved_sarif_path.is_none());
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_uncommitted_tracked_files_warning_reports_dirty_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        git_text(root, &["init", "-q"]).unwrap();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("src/a.rs"), "pub fn a() {}\n").unwrap();
+        std::fs::write(root.join("src/b.rs"), "pub fn b() {}\n").unwrap();
+        git_text(root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(root);
+
+        // Clean repo -> no warning.
+        assert!(uncommitted_tracked_files_warning(root, "main").is_none());
+
+        // Untracked file alone -> no warning (does not spam on scratch files/reports).
+        std::fs::write(root.join("scratch.txt"), "note\n").unwrap();
+        assert!(uncommitted_tracked_files_warning(root, "main").is_none());
+
+        // Modified tracked file -> clear warning naming the file and range.
+        std::fs::write(root.join("src/a.rs"), "pub fn a() { 1 }\n").unwrap();
+        let warn = uncommitted_tracked_files_warning(root, "main").unwrap();
+        assert!(warn.contains("1 uncommitted tracked file(s)"), "{warn}");
+        assert!(warn.contains("src/a.rs"), "{warn}");
+        assert!(warn.contains("main..HEAD"), "{warn}");
+    }
+
+    // trace:STORY-3120 | ai:antigravity
+    #[test]
+    fn story3120_waivers_honor_trusted_base_flag_new_pr_and_audit_report() {
+        let temp = tempfile::tempdir().unwrap();
+        let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(&bin).unwrap();
+        let runner = bin.join("runner");
+        let extra = [("AIDA_REVIEW_RUNNER_CMD", runner.to_str())];
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
+        let store = Storage::new(root.join("requirements.yaml"));
+
+        git_text(&root, &["init", "-q"]).unwrap();
+        // Base commit ALREADY has an established waiver on `split`.
+        std::fs::write(
+            root.join("src/billing.rs"),
+            "// aida-review:allow(bug) -- seats validated >= 1 at API boundary\n\
+             pub fn split(total: u64, seats: u64) -> u64 {\n\
+                 total / seats\n\
+             }\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        let base = crate::test_git::commit_fixture(&root);
+
+        // PR commit touches `src/billing.rs` and adds a NEW waiver on `discount` plus a malformed one.
+        std::fs::write(
+            root.join("src/billing.rs"),
+            "// aida-review:allow(bug) -- seats validated >= 1 at API boundary\n\
+             pub fn split(total: u64, seats: u64) -> u64 {\n\
+                 total / seats\n\
+             }\n\n\
+             // aida-review:allow(bug) -- discount clamped upstream\n\
+             pub fn discount(price: u64, off: u64) -> u64 {\n\
+                 price - off\n\
+             }\n\n\
+             // aida-review:allow(security)\n\
+             pub fn bad_marker() {}\n",
+        )
+        .unwrap();
+        git_text(&root, &["add", "-A"]).unwrap();
+        crate::test_git::commit_fixture(&root);
+
+        // Runner flags BOTH `split` (covered by base waiver) and `discount` (covered only by new PR waiver).
+        let finder_json = serde_json::json!({
+            "findings": [
+                {
+                    "path": "src/billing.rs",
+                    "severity": "high",
+                    "category": "bug",
+                    "message": "Division by zero in split",
+                    "existing_code": "pub fn split(total: u64, seats: u64) -> u64 {",
+                    "start_line": 2,
+                    "end_line": 2
+                },
+                {
+                    "path": "src/billing.rs",
+                    "severity": "high",
+                    "category": "bug",
+                    "message": "Underflow in discount",
+                    "existing_code": "pub fn discount(price: u64, off: u64) -> u64 {",
+                    "start_line": 7,
+                    "end_line": 7
+                }
+            ],
+            "files": [{"path": "src/billing.rs", "status": "reviewed"}]
+        });
+        crate::test_exec::write_executable(
+            &runner,
+            &format!("#!/bin/sh\ncat >/dev/null\nprintf '%s\\n' '{finder_json}'\n"),
+        );
+
+        // With --fail-on high: base waiver suppresses `split`, but new PR waiver on `discount` stays fail-closed!
+        let args = ReviewPrepareArgs {
+            from: Some(base.clone()),
+            run_review: true,
+            no_save_sarif: true,
+            fail_on: Some("high".into()),
+            json: true,
+            write: Some("bundle.json".into()),
+            sarif: Some("out.sarif".into()),
+            ..Default::default()
+        };
+        let err = handle_review_prepare(&args, &store)
+            .expect_err("new PR waiver must NOT silently bypass --fail-on high");
+        assert!(
+            err.to_string().contains("1 findings meet or exceed"),
+            "{err}"
+        );
+
+        let bundle: ReviewPreparationBundle =
+            serde_json::from_str(&std::fs::read_to_string(root.join("bundle.json")).unwrap())
+                .unwrap();
+        let active = bundle.anchored_findings.unwrap();
+        assert_eq!(active.len(), 1);
+        assert!(active[0].message.contains("discount"));
+
+        let w = bundle.waivers.expect("waiver audit summary present");
+        assert_eq!(w.accepted_base_waivers.len(), 1);
+        assert!(w.accepted_base_waivers[0].finding.message.contains("split"));
+        assert_eq!(w.new_pr_waivers.len(), 1);
+        assert!(w.new_pr_waivers[0]
+            .reason
+            .contains("discount clamped upstream"));
+        assert_eq!(w.malformed_waivers.len(), 1);
+
+        // SARIF records `split` as an accepted suppression.
+        let sarif: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(root.join("out.sarif")).unwrap())
+                .unwrap();
+        let results = sarif["runs"][0]["results"].as_array().unwrap();
+        assert_eq!(results.len(), 2);
+        assert!(results[1]["suppressions"][0]["justification"]
+            .as_str()
+            .unwrap()
+            .contains("aida-review:allow(bug)"));
+
+        // `aida review waivers --from <base> --write waivers.md` produces the audit report!
+        let wargs = ReviewWaiversArgs {
+            git_ref: Some("HEAD".into()),
+            from: Some(base),
+            write: Some("waivers.md".into()),
+            ..Default::default()
+        };
+        handle_review_waivers(&wargs).unwrap();
+        let md = std::fs::read_to_string(root.join("waivers.md")).unwrap();
+        assert!(
+            md.contains("Established") && md.contains("NEW (audit required)"),
+            "{md}"
+        );
+        assert!(md.contains("Malformed Waiver Markers"), "{md}");
     }
 }

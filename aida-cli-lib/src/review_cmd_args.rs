@@ -102,6 +102,18 @@ pub enum ReviewCommand {
     #[command(long_about = crate::review_prepare::PREPARE_LONG_HELP)]
     Prepare(crate::review_prepare::ReviewPrepareArgs),
 
+    /// Propose minimal, validated code fixes for confirmed findings in an
+    /// existing SARIF 2.1.0 review file.
+    // trace:STORY-3120 | ai:antigravity
+    #[command(long_about = crate::review_prepare::PROPOSE_FIXES_LONG_HELP)]
+    ProposeFixes(crate::review_prepare::ReviewProposeFixesArgs),
+
+    /// Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers
+    /// across tracked source files and flag malformed or newly added waivers.
+    // trace:STORY-3120 | ai:antigravity
+    #[command(long_about = crate::review_prepare::WAIVERS_LONG_HELP)]
+    Waivers(crate::review_prepare::ReviewWaiversArgs),
+
     /// Record a review verdict for a spec as first-class state.
     ///
     /// A verdict written only as prose (a comment saying "changes
