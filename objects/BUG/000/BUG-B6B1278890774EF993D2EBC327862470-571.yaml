@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-06T17:43:12.220568042Z
+modified_at: 2026-12-06T17:54:06.973787683Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -234,9 +234,9 @@ comments:
     - BUG-2804 AC1/AC4 and BUG-2811 AC1/AC2 are deferred to the later serial slices under the advisor ruling.
     - Deep pass: checked normalization at the three resolver callers and the accepted trailer grammar for both completion and Refs. Reviewed zero, one and multiple references, explicit ambiguity refusal, no-store behavior and push ordering. The slice adds a refusal for ambiguous IDs and retains the pre-existing no-store policy. No existing tests were removed, ignored or weakened.
     - Publication blocker: GitHub CI job 146172110203 failed gate_authority_code_is_on_the_floor at story_1888_gate_paths_tests.rs:562. It identifies seat_trailer_refusal in ship_from_seat.rs and requires a protected gate/ change and human merge. The advisor ruling requires a separate floor slice. I punted BUG-2811 for that split. No branch, test or gate changes were made.
-    - Validation: git diff --check passed. PR #5271's hosted fast source gates passed. At the time of this comment, launcher job j20261206T173913745-2-0 (bug_2811_seat tests) was running and j20261206T173931032-2-0 (make check-ci-fast) was queued. The hosted fast compile failure is the actionable gate result.
+    - Validation: git diff --check passed. Launcher job j20261206T173913745-2-0 ran both bug_2811_seat tests (2 passed). Launcher job j20261206T173931032-2-0 passed make check-ci-fast. PR #5271 passed hosted fast source gates, and its hosted fast compile failed the floor ratchet described above.
   created_at: 2026-12-06T17:43:12.220568042Z
-  modified_at: 2026-12-06T17:43:12.220568042Z
+  modified_at: 2026-12-06T17:54:06.973787360Z
   session_id: 01a24c6f622c
   harness_version: codex-cli 0.167.0
 history:
@@ -321,6 +321,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24c7d-e44a-7f92-a6f8-c008f7fcc7a0
+  author: dirtlab
+  timestamp: 2026-12-06T17:54:08.586990485Z
+  session_id: 01a24c6f622c
+  harness_version: codex-cli 0.167.0
+  changes: []
 execution_mode: drive
 filed_at:
   code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
