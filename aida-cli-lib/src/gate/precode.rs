@@ -9,7 +9,9 @@ pub(crate) fn check(req: &Requirement) -> Result<()> {
     let approval = match &req.precode {
         None => return Ok(()),
         Some(PrecodeGate::Approval(approval)) => approval,
-        Some(PrecodeGate::Invalid(_)) => bail!("{} has an invalid pre-code gate", req.display_id()),
+        Some(PrecodeGate::Invalid(_)) => {
+            bail!("{} has an invalid pre-code gate", req.friendly_id())
+        }
     };
     let condition = match approval.condition {
         PrecodeCondition::None => return Ok(()),
@@ -19,8 +21,10 @@ pub(crate) fn check(req: &Requirement) -> Result<()> {
     if has_clearance(approval) {
         return Ok(());
     }
-    let id = req.display_id();
-    bail!("{id} requires pre-code {condition}. An advisor can record sign-off with `aida edit {id} --precode cleared`.");
+    let id = req.friendly_id();
+    // Edit resolves literal IDs before aliases, so target the stored ID.
+    let target = req.spec_id.clone().unwrap_or_else(|| req.id.to_string());
+    bail!("{id} requires pre-code {condition}. An advisor can record sign-off with `aida edit {target} --precode cleared`.");
 }
 
 fn has_clearance(approval: &PrecodeApproval) -> bool {
@@ -98,5 +102,21 @@ mod tests {
                 serde_yaml::from_str(&format!("{base}precode: {value}\n")).unwrap();
             assert!(check(&req).is_err(), "{value}");
         }
+    }
+
+    #[test]
+    fn story_2862_precode_signoff_command_targets_the_stored_id() {
+        let node = "1234567890abcdef1234567890abcdef";
+        let mut aliases = aida_core::node_alias::NodeAliasMap::default();
+        aliases.set("PICKUP", node).unwrap();
+        let _aliases = aida_core::node_alias::install_for_thread(aliases);
+
+        let mut req = Requirement::new("test".into(), String::new());
+        let id = format!("TASK-{node}-095");
+        req.spec_id = Some(id.clone());
+        req.precode = serde_yaml::from_str("{condition: sketch-signoff}").unwrap();
+
+        let refusal = check(&req).unwrap_err().to_string();
+        assert!(refusal.contains(&format!("aida edit {id} --precode cleared")));
     }
 }

@@ -893,7 +893,6 @@ pub(crate) fn validate_spec_in_store(
         bail!("spec `{spec}` was not found in the requirement store");
     };
 
-    crate::gate::precode::check(req)?;
     // Record any exclusions seen on this requirement into the sticky ledger.
     crate::gate::mandate::note_exclusions(mandate_dir, &spec, std::iter::once(req));
 
@@ -927,6 +926,7 @@ pub(crate) fn validate_spec_in_store(
             );
         }
     }
+    crate::gate::precode::check(req)?;
     Ok(spec)
 }
 
