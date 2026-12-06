@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T19:47:11.225361963Z
+modified_at: 2026-12-06T19:48:26.767900306Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:07b9dc94
@@ -295,6 +295,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes. TASK-4301 AC1 requires checking the archive''s embedded version. The job checks GitHub release attachment metadata and archive digest, so an older build attached to the right release is still published. The x86-64-only scope follows the later advisor ruling. AC2 and AC3 pass the source review. Seven deferred follow-ups cover latest rollback, metadata retry, archive entry types, Pages scope, installer guidance, coverage and trace attribution.. No triage reason was given.'
   created_at: 2026-12-06T19:47:11.225360090Z
   modified_at: 2026-12-06T19:47:11.225360090Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ce6-88aa-7811-94d3-56569d6be65c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4301):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 290fb72e580d
+    Recorded: 2026-12-06T19:24:07.655603593+00:00
+    Findings:
+    1. .gitlab-ci.yml:228–249 — TASK-4301 AC1 says “verify the embedded version matches the tag,” and the latest ruling requires version verification without executing the download. If a GitHub release for v1.2.3 carries the correctly named x86-64 archive built for 1.2.2, GitHub returns tag_name v1.2.3 and a valid SHA-256 of that archive. Every current predicate passes and the wrong embedded version is PUT at both paths. The expected result is refusal before either upload. Compare a version bound to the build artifact against CI_COMMIT_TAG, without executing the archive. The pinned main job builds from the local tag checkout and does not substitute an independently attached GitHub asset for that build.
+    2. Deferred follow-up. .gitlab-ci.yml:250–260 unconditionally writes aida/latest on every successful tag run. Retrying v1.2.2 after v1.2.3 makes the public latest URL serve v1.2.2 because GitLab serves the most recently uploaded duplicate. Pinned main had no automatic latest writes. The previous two-architecture partial-update problem is gone, but the rollback portion of the already-filed TASK-4301 follow-up remains. See https://docs.gitlab.com/user/packages/generic_packages/.
+    3. Deferred follow-up. .gitlab-ci.yml:228–229 retries the archive transfer but gives its required GitHub release metadata request a single attempt. Once the archive download succeeds, a transient API timeout or 503 exits immediately, even with time remaining in the polling budget. Keep retryable metadata failures within a bounded upstream readiness loop and retain immediate refusal for confirmed integrity mismatches.
+    4. Deferred follow-up. .gitlab-ci.yml:230–248 compares member names only. A malformed upstream archive with the four expected names and the matching GitHub digest can substitute a link for an executable, or give aida-flow the wrong link target. It is published despite differing from the source layout in .github/workflows/release.yml:64–71. Validate the regular executable entries and the expected aida-flow link target without extracting or executing the archive.
+    5. Deferred follow-up. .gitlab-ci.yml:175–179 moves Pages from the prebuilt image to an image that must reach an APT mirror on every tag or manual Pages run. Where the prebuilt image works but the package mirror is unavailable, this previously working publish now fails. The TASK-4301 description scopes the change to the GitLab release mirror YAML. Retain the existing Pages runtime or scope its migration separately, and account for the related test/docs changes outside the declared file scope.
+    6. Deferred follow-up. .gitlab-ci.yml:215 and :275–278 implement the authorized x86-64-only GitLab mirror, but scripts/install.sh:92–97 and :124–136 still advertise and request a GitLab ARM64 object on ARM64 hosts. That object will be absent for new tags. Document the GitHub path for ARM64 in the installer guidance and give an architecture-specific error for the GitLab path. Update docs/advanced/gitlab-ci-runner.md:122 and docs/advanced/multi-hub-sync.md:170–182, which still describe two GitLab assets or local GitLab builds.
+    7. Deferred follow-up. aida-ci-guards/gitlab_release_mirror_tests.rs:3–17 runs only the permanently absent archive path. The reviewed head's checked-in fixture gives no coverage to a successful byte-identical upload to both paths, wrong release metadata or digest, malformed member layout, or a curl-success HTTP response other than 201. Add those fixture cases to guard the changed release behavior. This is release publishing coverage outside ADR-76's gate and authority paths.
+    8. Deferred follow-up. aida-ci-guards/gitlab_release_mirror_tests.rs:1 uses TASK-HOME-2116, which the exact-head GitHub trace-coverage job reports as lacking a recognized anchor or live trailer. Use the current TASK-4301 trace ID or the full origin ID to restore trace coverage for the new guard.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T19:48:26.410865746Z
+  modified_at: 2026-12-06T19:48:26.410865746Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
