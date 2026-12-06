@@ -1,5 +1,6 @@
 id: 01a24b67-4449-7b92-b8dc-7062953bbce3
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-006
+agreed_id: TASK-4305
 title: 'aida-review direction guard: cover gate/ reaching review code through aida-cli-lib re-exports'
 description: |
   scripts/check-review-crate-direction.py refuses the token `aida_review` under aida-core/ and aida-cli-lib/src/gate/. Once S2+ adds `pub(crate) use aida_review::…` re-exports at the old module paths in aida-cli-lib (lib.rs, launch/mod.rs, vendors/mod.rs), a gate/ file can reach review code as `crate::<re-export>` without naming the crate, and the guard will not see it. The slice that adds the first re-export should extend the guard (for example, refuse gate/ references to the re-exported module names) and add `aida-review/src` to check-trace-headers.py SCAN_GLOBS and check-store-writers.py RUST_ROOTS.
@@ -17,6 +18,11 @@ tags:
 - from-implementer:TASK-4299
 - kind:followup-suggestion
 - severity:minor
+history:
+- id: 01a24b78-997b-7c02-8b8f-bd74665eca28
+  author: joe
+  timestamp: 2026-12-06T13:08:44.539875869Z
+  changes: []
 filed_at:
   code_sha: c1772491f72a46134df8bc1716790072ba30e28d
   branch: task-home-2112-aida-review-skeleton

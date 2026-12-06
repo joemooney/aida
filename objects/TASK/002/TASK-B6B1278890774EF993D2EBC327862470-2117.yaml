@@ -1,5 +1,6 @@
 id: 01a24b75-9d20-7650-9e3a-ee1d78e1cc36
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2117
+agreed_id: TASK-4303
 title: 'STORY-HOME-903 D4 F1: gate/landing_lane.rs classifier (config parse, built-in floor, pure classify) with unit tests, no callers'
 description: |-
   Slice F1 of the signed-off D4 sketch on STORY-HOME-903 (advisor signoff 2026-12-06 ~06:05). FLOOR: touches gate/, so an independent review plus the operator train. Serial F1→F7, never stacked.
@@ -30,6 +31,10 @@ history:
   timestamp: 2026-12-06T13:07:13.094858751Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24b78-98a8-7c62-a97f-14a84e2f9784
+  author: joe
+  timestamp: 2026-12-06T13:08:44.328843108Z
   changes: []
 filed_at:
   code_sha: b483ff650ef00cfc7d1669abb448f8493f447188
