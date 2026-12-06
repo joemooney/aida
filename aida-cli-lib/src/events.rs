@@ -1325,7 +1325,7 @@ pub(crate) fn append_event(mut file: std::fs::File, ev: &Event) -> std::io::Resu
     line.push('\n');
     // Limit this diagnostic even on checkouts that never reach RunStarted.
     // A nonblocking inode lock serializes its size check and append across syncs.
-    // trace:BUG-2832 | ai:codex
+    // trace:TASK-4094 | ai:codex
     // trace:TASK-4094 | ai:codex
     if matches!(ev.kind, EventKind::StoreGcSkippedLowMemory) {
         // SAFETY: file owns a live descriptor and dropping it releases the lock.
