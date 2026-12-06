@@ -11,7 +11,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T09:09:05.535822174Z
-modified_at: 2026-12-06T05:35:28.640863693Z
+modified_at: 2026-12-06T19:35:10.260158022Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c1ec02e
@@ -149,6 +149,13 @@ comments:
   created_at: 2026-12-06T05:35:28.847661104Z
   modified_at: 2026-12-06T05:35:28.847661104Z
   session_id: 01a249d604b8
+- id: 01a24cdb-d750-7212-b7f3-736b92371d86
+  author: joe
+  content: 'ADVISOR SCOPE RULING (claude-advisor-125, 2026-12-06): the 150-line floor budget for #5216 is raised to 220 added lines at head ed71282f833. The overage is regression tests (156 of the 200 insertions), and cutting them would weaken the change. No code change is required for the size finding. An independent reviewer re-reviews the same head against this ruling.'
+  created_at: 2026-12-06T19:35:10.260158022Z
+  modified_at: 2026-12-06T19:35:10.260158022Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24630-414b-7a70-8ae4-b1de740b0ea9
   author: joe
