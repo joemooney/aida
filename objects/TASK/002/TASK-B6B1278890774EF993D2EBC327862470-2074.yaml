@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
 
   The reviewer prompt at aida-cli-lib/src/review_blocking.rs:69 and the default deferred rationale at aida-cli-lib/src/gate/kernel_deps.rs:1317 still promise linked follow-up specs in comment mode. The missing-source diagnostic at findings_gate.rs:2329 makes the same assumption. Update the three messages to describe durable follow-up delivery or name the actual sink so reviewers and operators can find the result.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:58:11.898694601Z
-modified_at: 2026-12-05T10:03:08.364775507Z
+modified_at: 2026-12-06T18:50:58.064833472Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -106,6 +106,19 @@ history:
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24cb1-ea88-7bd3-a379-a1f9e39c30b5
+  author: aida-auto-bump
+  timestamp: 2026-12-06T18:50:58.056564876Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a24cb1-ea90-7243-9acc-055f1357a9c3
+  timestamp: 2026-12-06T18:50:58.064831716Z
+  agent: aida
+  commit_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
+  summary: Completed via merge a0e19da1
 execution_mode: drain
 filed_at:
   code_sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
@@ -115,3 +128,7 @@ filed_at:
   aida_build_sha: a1c7bf67586
   vendor: claude
   session: 01a23550eccd
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T18:50:58.056558572Z
+  completion_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
