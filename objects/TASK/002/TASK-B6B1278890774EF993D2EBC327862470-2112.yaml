@@ -10,12 +10,12 @@ description: |-
   2. A dependency-direction guard (a test or CI guard script, wired into make check-ci-fast or the existing ratchet framework) fails if aida-core or anything under aida-cli-lib/src/gate/ imports `aida_review`, and if `aida-review` depends on aida-cli-lib.
   3. The guard has a negative test (a fixture import is rejected) and passes on the tree.
   4. ≤150 counted lines (D1: a byte-identical git mv counts 0, only as its own R100 commit; there are no moves in S1). No gate/ edits.
-status: Done
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T17:29:05.028038519Z
+modified_at: 2026-12-06T17:29:18.894554255Z
 req_type: Task
 tags:
 - crate-extraction
@@ -290,6 +290,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24c68-7da9-7c90-b1cb-e4c09a37f20a
+  author: joe
+  timestamp: 2026-12-06T17:30:46.057229169Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
@@ -302,7 +311,7 @@ filed_at:
   harness_version: 2.1.337 (Claude Code)
 implementation_info:
   implemented: false
-  reopened_at_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
+  reopened_at_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
 failure_reason:
   phase: reviewer
   phase_index: 3
