@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:49:03.645314238Z
-modified_at: 2026-12-06T22:11:04.117750927Z
+modified_at: 2026-12-06T22:55:01.054007151Z
 req_type: Task
 tags:
 - ci
@@ -203,6 +203,20 @@ comments:
   created_at: 2026-12-06T22:11:01.559665801Z
   modified_at: 2026-12-06T22:11:01.559665801Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d92-6a71-7471-b8d1-6310ebcf81a4
+  author: joe
+  content: |-
+    Merged into integration as e2a925149ce (#5280 at 1fb50204773), for promotion 102. There was no reviewer approval at that head: the advisor read the docs-only rework and landed it under the operator's decisions of 2026-12-06.
+
+    Open follow-ups, from the advisor's note on the PR:
+    - a release workflow check that arm64 stays out;
+    - the installer message for --host gitlab and for an old arm64 archive;
+    - 'aida upgrade --check' for an arm64 sibling;
+    - a test of the upgrade message.
+  created_at: 2026-12-06T22:55:01.054007151Z
+  modified_at: 2026-12-06T22:55:01.054007151Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c88-2de4-7581-8507-d97d216196eb
