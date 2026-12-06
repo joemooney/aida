@@ -3239,7 +3239,7 @@ fn refuse_agy_launch_posture(
     uncontained: bool,
     knob_skipped: bool,
 ) -> Result<()> {
-    let headless = std::env::var_os("AIDA_HEADLESS").is_some_and(|v| !v.is_empty());
+    let headless = crate::autopilot::current_headless();
     let terminal = crate::kernel::authority_stdin_is_terminal()
         && crate::kernel::authority_stdout_is_terminal();
     if uncontained && (headless || !terminal) {
