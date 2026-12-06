@@ -1491,7 +1491,7 @@ fn rework_findings_lookup_reads_pr_keyed_verdict_for_spec() {
             .join("review-verdicts")
             .join("PR-1637.json"),
         r#"{
-            "verdict":"RequestChanges",
+            "verdict":"RequestChanges", "reviewed_branch":"work",
             "summary":"BUG-814 still hides review findings",
             "comment_url":"https://github.com/o/r/pull/1637#issuecomment-1",
             "findings":["BUG-814 prompt omits the RequestChanges text"]
