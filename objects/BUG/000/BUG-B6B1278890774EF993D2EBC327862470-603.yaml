@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T21:31:44.138535729Z
+modified_at: 2026-12-06T21:47:38.491357952Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -263,6 +263,13 @@ comments:
   created_at: 2026-12-06T21:31:44.544742577Z
   modified_at: 2026-12-06T21:31:44.544742577Z
   session_id: 01a24d408f61
+- id: 01a24d53-a9fc-78d0-8d54-df789d195877
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:45 MST): one CODEX round on #5237 from head fffb2245a62. Fix the one blocking finding: in gate/review_publication.rs branch_tip (1011-1028), a quiet exit 1 from git rev-parse is not proof that a ref is absent, because an unreadable loose ref looks the same. Report absence only from a probe that tells missing from unreadable: git show-ref --exists (exit 2 is missing, 1 is an error), with a fallback for Git versions that lack it that also answers Unknown on any doubt. Unknown never selects a cached verdict. Test a loose ref that can''t be opened, a missing ref and a present ref. Cap 60 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:47:38.364099473Z
+  modified_at: 2026-12-06T21:47:38.364099473Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2498d-9696-7180-a7ac-20a98af32962
   author: joe
