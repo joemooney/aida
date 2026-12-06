@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-588
 agreed_id: BUG-2831
 title: Auto-reap ended lane seats that are provably redundant (clean, head == published PR head, no process, no lease)
 description: 'Observed 2026-12-05: product hand-cleared about 10 dell1 seats (TASK-3895 x3, TASK-3701 x2, BUG-2646 x2, TASK-4015 x3, TASK-4027) whose only defect was being left behind. The lane wrapper''s `aida session end` times out after 45s (cleanup=warning retained_tree), the lease ends later in the background, and the leftover private clone then refuses the spec''s NEXT lane with ''branch is held by a contained seat''s private clone'' or ''could not count the unpushed commits''. Autoland retries every 5 min and fails every time until a seat removes the directory by hand. Seats relied on a memory rule instead of AIDA behaviour. AC1: when a lane exits, or on the next admission attempt for the same branch, a seat whose tree is clean, whose HEAD equals the remote branch head, which has no process with cwd inside it, and whose lease is ended or absent is removed automatically (bundle to salvage first), and the removal is logged. AC2: any seat failing one of those checks is kept, and the refusal names which check failed and the exact command to resolve it. Related: BUG-2828 (worktree gc can''t check overlay processes).'
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-06T03:39:55.684107554Z
+modified_at: 2026-12-06T03:40:31.442867097Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1739482e
@@ -171,6 +171,13 @@ comments:
   modified_at: 2026-12-06T03:39:55.684103181Z
   session_id: 01a249659f2e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24970-6334-7c12-a0a0-d48a3ce995e2
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T03:40:31.924302556Z
+  modified_at: 2026-12-06T03:40:31.924302556Z
+  session_id: 01a249659f2e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
   author: joe
@@ -256,6 +263,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24970-6334-7c12-a0a0-d47d7b62878c
+  author: aida-orchestrator
+  timestamp: 2026-12-06T03:40:31.924296719Z
+  session_id: 01a249659f2e
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -265,3 +281,11 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'BUG-2831 round 3 at PR head 96b171e73619ddf6c0ad460780e34b4d712c0a6e (protected main 4f34af082874, landed tree fb7198500460; head is 3 commits behind main, only scripts/store-writers.toml overlaps and no finding depends on it). All three round-2 findings are fixed. (1) The pickup ignored-state check now also runs inside the destroy_inner removal closure, right before remove_dir_all (seat_clone.rs DestroyMode::Pickup). The fixture covers a late .aida/merge-hold save. (2) check_unattended_worktree_removal does not exempt the caller chain and makes unreadable cwd fail closed (require_cwd). It runs at the deletion boundary. bug_2831_unattended_scan_refuses_denied_cwd_and_late_ancestor covers both cases. The existing callers keep their previous strict and exempt semantics. (3) The salvage bundle streams to a private temp file through the sandbox stdin fd, so the 64 MiB stdout cap no longer applies. The header is checked for HEAD with no prerequisites, and the fixture covers a bundle over 64 MiB plus a restore. The mount-race retry happens only before exec, so a partial bundle is never appended. AC1: FAIL in practice, see finding 1. The removal path is verified by bug_2831_pickup_only_reaps_an_ended_redundant_clone on a synthetic clone, but real ended lane seats always carry ignored runtime files that the new pickup check treats as local work. AC2: verified by the same test plus the holder test (lease, origin mismatch, ignored state, tracked and untracked dirt, unpushed commits, behind-origin HEAD, live cwd holder, denied cwd, late ancestor; each refusal names the check and a recovery command). Previous head 619820514e44: the blocking scenario already failed there, yes; the same check_pickup_ignored_state ran in the exact_head callback (worktree_lifecycle_gc.rs:1251) with the same allow-list, which this round only extended with .aida/mailbox/.source-id. CI at head: FAST gates and fast compile passed; merge-hold-gate is pending clearance. No local tests were run, under reviewer policy.'
+  recovery_hint: address the review findings, move BUG-2831 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T03:40:31.442867097Z
