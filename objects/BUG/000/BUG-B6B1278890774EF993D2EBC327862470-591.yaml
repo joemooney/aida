@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:28:23.237404248Z
-modified_at: 2026-12-06T01:52:30.657852493Z
+modified_at: 2026-12-06T04:19:41.199954631Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -110,6 +110,13 @@ comments:
   created_at: 2026-12-06T01:52:30.657849315Z
   modified_at: 2026-12-06T01:52:30.657849315Z
   session_id: 01a248e51689
+- id: 01a24993-c513-7870-a0e8-daa1087b0a6b
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 21:20 MST): FINAL round r4, ≤60 lines, pr_train*.rs only, no gate/. (AC1) Move the final rider-state read AFTER spec duplicate discovery, immediately before the train PR create. (AC2) In recovery, check ''all members merged'' BEFORE the Git-confirmation early return, so close-with-comment is reached. Nothing else. After r4, remaining findings get an advisor override, not another round.'
+  created_at: 2026-12-06T04:19:10.739142174Z
+  modified_at: 2026-12-06T04:19:10.739142174Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a247c0-382d-7bb2-8bd5-7be50e585936
   author: joe
