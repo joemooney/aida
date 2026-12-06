@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T18:32:53.359950920Z
+modified_at: 2026-12-06T18:59:48.455110381Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -264,6 +264,18 @@ comments:
     - Formatting, diff hygiene, and the 362-test ratchet manifest check exited 0. The launcher owns the targeted test run, CI guards, and FAST gate. Executed results are pending at this review entry. The push regression uses a local origin. PR publication belongs to the host and independent review follows publication.
   created_at: 2026-12-06T18:32:53.359950920Z
   modified_at: 2026-12-06T18:32:53.359950920Z
+  session_id: 01a24c93d291
+  harness_version: codex-cli 0.167.0
+- id: 01a24cba-02b2-71e2-b5c6-5f9e1996bd9e
+  author: dirtlab
+  content: |
+    ## Implementer validation update
+
+    Final working patch 8dfd9b1c5affa9d5af3891e2fd96fb487e776ec5, 150 changed lines. A single environment guard fixed the regression fixture's nested-lock error. The corrected BUG-2827 test passed. In the same seat the targeted run returned 101 with 107 passed and one failure. The identical filters on origin/main acbf3d6368a2fdcf5fa957475a6ca5bc575e375d returned 101 with 105 passed and two failures. Both runs failed task_2712_bg_lane_failed_exit_commits_salvage_with_refs at line 1249, actual callback count 0 versus expected 1. The baseline also failed the clean-exit counterpart.
+
+    CI guards passed 53 tests. make check-ci-fast passed 48 gates. Formatting and the 362-test ratchet manifest passed. The restored working tree matches the verified patch, and a completing native BUG-2827 publication declaration is recorded for the host to commit and publish to PR #5195.
+  created_at: 2026-12-06T18:59:48.455110381Z
+  modified_at: 2026-12-06T18:59:48.455110381Z
   session_id: 01a24c93d291
   harness_version: codex-cli 0.167.0
 history:
