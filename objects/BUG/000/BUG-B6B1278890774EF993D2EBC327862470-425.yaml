@@ -10,12 +10,12 @@ description: |
   Effect: suppose a relay misses the TASK-3119 handoff (it does not adopt the new grant before its own expires). It then holds the seat and mails a manual renewal command, even though a valid, mandate-renewed grant exists. This fails safe (the seat holds; it does not die), so it was not a merge blocker.
 
   Acceptance: (1) hold()/renewed() accept a TASK-3119 replacement whose receipt supersedes the relay's grant chain root, and adopt it when adopt=true. Grants with any other origin stay excluded. (2) Regression test: an expired direct grant plus a mandate-issued replacement for the same seat makes hold() return None. An unrelated origin-bearing grant still makes it hold.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:44:45.755994732Z
-modified_at: 2026-12-06T14:52:15.815323062Z
+modified_at: 2026-12-06T15:09:51.814829883Z
 req_type: Bug
 tags:
 - from-advisor:BUG-2585
@@ -36,6 +36,30 @@ comments:
   modified_at: 2026-11-18T14:08:34.991267808Z
   session_id: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
+- id: 01a24be7-20f5-7b41-80c3-4d0a87cc4091
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: bd883143b56b484af32c16a81a25e67690a697cd
+
+    Acceptance evidence
+    - AC1: relay_grant.rs issued_to_renew() accepts a grant with no origin, or a relay-parent replacement that relay_parent::superseded_by(old.id) names. That reads the successful receipt, not just the origin prefix. renewed() only runs for a direct grant, so old is its own chain root. Principal, seat, liveness and delegation filters are unchanged, and grant_check_id still runs the full verdict (mandate, receipt, roster, process binding).
+    - AC2: three bug_2661_* tests, using the real relay_parent::renew. Hold ends and adopts only with adopt=true. Still holds for: an inline origin, a receipt superseding a different root, a copied origin, another seat, an undelegated seat, a stopped mandate.
+
+    Probes
+    - Fail-open: an unreadable receipt store means no match, so the relay holds. No existing test was weakened; the shared test env now also pins USER.
+    - The seat warning (covering()) uses the same filter, so it also clears for a replacement bound to its relay.
+    - Floor: no file under gate/ changed; relay_grant.rs calls two existing gate functions.
+
+    Residual risks
+    - Only a direct replacement counts. If two relays share one parent and the first renews twice (old -> R1 -> R2), the second holds once R1 expires. This follows the brief and fails safe.
+    - An unreadable receipt-store path has no dedicated test here.
+
+    Validation: cargo test relay_grant relay_parent 24 passed, rc=0; cargo fmt --check rc=0; make check-ci-fast rc=0.
+  created_at: 2026-12-06T15:09:28.181770059Z
+  modified_at: 2026-12-06T15:09:28.181770059Z
+  session_id: 01a24bd72abf
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ebd7-c084-7293-af4f-5b7d27e30dbc
   author: joe
@@ -53,6 +77,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24be7-7de9-7023-8eb1-7654b8599d11
+  author: dirtlab
+  timestamp: 2026-12-06T15:09:51.977842494Z
+  session_id: 01a24bd72abf
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 10e85b9e277e9fd087b922c0979e17161b7923a2
   branch: main
@@ -62,3 +95,7 @@ filed_at:
   vendor: claude
   session: 01a1ea42-5db8-7eb3-8298-76b71499aa8b
   harness_version: 2.1.326 (Claude Code)
+implementation_info:
+  implemented: true
+  implemented_at: 2026-12-06T15:09:51.814829883Z
+  implemented_by: dirtlab
