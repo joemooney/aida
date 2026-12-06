@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-06T22:38:12.826002957Z
+modified_at: 2026-12-06T22:58:08.693745611Z
 req_type: Bug
 comments:
 - id: 01a24d7a-99f3-7d82-8843-da19d1aac4d8
@@ -38,6 +38,26 @@ comments:
   modified_at: 2026-12-06T22:29:24.803415392Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d94-375b-7511-8a30-dada93710a7e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e04a7b6b4769340725879e89db6985651e529a24. The merge-base diff was empty in the native lane. I reviewed the pending tracked diff and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] `bug_2870_pull_releases_slot_and_killed_gc_backs_off` finished a second DB pull while the first process remained blocked in fake GC. Both production pull entry points leave the coalescer before calling maintenance (`db_cmd.rs:848`, `store_push_pull.rs:2776`).
+
+    AC2: [evidence: behavioral-test] The same test removes the cooldown record while fake GC holds the repack lock, verifies the second pull skips the busy lock, kills the first pull, waits for the repack lock to release, and verifies the next pull preserves the unfinished record. The test also verifies doctor JSON reports the unfinished attempt and its counts (`task_1717_store_writer_lock.rs:2972`).
+
+    AC3: [evidence: manual-inspection] Inspected the explicit GC argv and threshold resolver in `git_ops.rs`. The command uses Git's existing prune and reflog policy, with the existing 500 default and `AIDA_STORE_GC_AUTO` handling. This implementation observes the exit of explicit GC by disabling detachment for that command.
+
+    AC4: [evidence: behavioral-test] The FIFO regression above uses readiness and release signals with bounded watchdogs.
+
+    Deep pass: Checked the shared common-dir record path, optional doctor output, missing/malformed/future records, repeat and concurrent pulls, and the inherited repack descriptor. Fixed the initial test's use of the fixture-wide observation switch by making only fake GC observe its barrier. The execution-context ratchet caught the moved direct environment lookup. I migrated it to the shared capture API, retired the raw-read entry, and reran the 19 ratchet fixtures successfully. The new inventory entries record the existing host maintenance boundary. If the attempt record cannot be persisted, automatic GC skips safely. The initiating pull still waits for its own GC after releasing the slot.
+  created_at: 2026-12-06T22:58:08.693745611Z
+  modified_at: 2026-12-06T22:58:08.693745611Z
+  session_id: 01a24d81a417
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-73c4-78f2-a56a-509b071e7bd9
   author: joe
