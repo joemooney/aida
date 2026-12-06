@@ -13,6 +13,38 @@ req_type: Story
 tags:
 - usability
 - user-facing
+comments:
+- id: 01a248b3-7bad-7d43-90a9-8134446c8dec
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c1b615cbac (diff vs origin/main: 6 files, +122/-15).
+
+    Acceptance evidence:
+    - AC1 (trusted agy/antigravity = "native" -> registered native session): containment.rs vendor_containment_posture returns Native for (Agy, Some("native")); agent_config.rs accepts the antigravity key as an alias of agy; agent_launch.rs agent_containment_posture now marks such agy launches "native" (feeds the LaunchContext posture, AIDA_CONTAINMENT_POSTURE and the agent list/receipt). Tests: story_home_904_agy_trusted_native_opt_in (both key spellings, both vendor names), containment_policy_is_explicit_and_vendor_specific.
+    - Untrusted opt-in: story_home_904_agy_branch_local_native_opt_in_is_ignored (branch-local agy/antigravity = native still gets the conformance refusal).
+    - Refusal unchanged otherwise: containment_agy_refusal_names_supported_vendors_and_stays_closed (no key, agy = aida, antigravity = aida). AGY.require_conformance() is Err assertions untouched.
+    - AC2: SUPPORTED_CONTAINMENT_VENDORS now names agy = "native" and .aida/config.toml on the trusted default branch.
+    - AC3: agent new gives native agy the same handle/mailbox/lease/grant path as codex native (agent_new_with_config_wake); not exercised end-to-end by a test.
+
+    Probes: (1) key spelling: agy/antigravity both normalize; conflicting values refuse ("disagree"), tested. (3) multiplicity: both keys present with equal values OK. (5) authority: Native never grants AIDA credit (containment_applied/sandboxed_child_grant/contained_wrapper_launch stay false for Agy); config read errors propagate (fail closed); a contained parent still refuses an agy child (refuse_uncontained_child_of_contained_parent requires applied containment); a bypass argv is still refused by LaunchContext (TASK-3048 test untouched).
+
+    Fixes during review: lowered the STORY-2539 vendor-literal ledger (vendor_containment_posture HeadlessVendor 6->5).
+
+    Residual risks: headless agy lanes stay closed (preflight_launch_vendor conformance + bypass headless argv); filed TASK-73022632d35647cca3858b18ac0723e3-103. The agy_native_launch marker reads the trusted config of the process project root.
+
+    Gates: targeted cargo test (containment agy story_home_904 story_2539_vendor_literal) rc=0, 141 passed; cargo fmt --check rc=0; make check-ci-fast rc=0.
+  created_at: 2026-12-06T00:14:11.885364828Z
+  modified_at: 2026-12-06T00:14:11.885364828Z
+  session_id: 01a24898956e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a248b3-e207-79d0-a191-4d95148fa62e
+  author: aida-publication-done
+  content: Implementer push 7f97618b483b declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T00:14:38.087657783Z
+  modified_at: 2026-12-06T00:14:38.087657783Z
+  session_id: 01a24898956e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-5fd8-7ca2-bb75-86a753c2ed14
   author: joe
@@ -43,6 +75,15 @@ history:
   author: joe
   timestamp: 2026-12-06T00:12:49.140069003Z
   changes: []
+- id: 01a248b3-e207-79d0-a191-4d86a491e354
+  author: aida-publication-done
+  timestamp: 2026-12-06T00:14:38.087655809Z
+  session_id: 01a24898956e
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
