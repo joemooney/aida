@@ -21,6 +21,8 @@
 mod test_git;
 
 mod support;
+#[path = "support/task_3701_store_gc.rs"]
+mod task_3701_store_gc;
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};

@@ -1,4 +1,4 @@
-use crate::pr_state::{cached_batch, print_batch};
+use crate::pr_state::{cached_batch, display_rows, print_batch, PrDisplay};
 use crate::{find_main_worktree_root, forge, list_leases};
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
@@ -22,6 +22,8 @@ pub struct PrListEntry {
     pub ci: String,
     pub rebase_needed: bool,
     pub updated_at: String,
+    #[serde(default)]
+    pub(crate) protection: PrDisplay,
 }
 
 /// List open PRs/MRs. Every open PR gets a row; `mapped_only` restores the
@@ -109,7 +111,7 @@ fn render_table(entries: &[PrListEntry], paint: bool) -> Vec<String> {
         paint_with(pad_display("CI", ci_width), |s| s.bold()),
         paint_with(format!("{:<15}", "Rebase Needed?"), |s| s.bold()),
         paint_with(format!("{:<10}", "Updated"), |s| s.bold()),
-        paint_with("Title".to_string(), |s| s.bold()),
+        paint_with("Title | Protection evidence".to_string(), |s| s.bold()),
     ));
 
     for e in entries {
@@ -129,14 +131,15 @@ fn render_table(entries: &[PrListEntry], paint: bool) -> Vec<String> {
             _ => ci_cell,
         };
         lines.push(format!(
-            "{} {} {} {} {} {} {}",
+            "{} {} {} {} {} {} {} | {}",
             paint_with(format!("{:<18}", spec_column(e)), |s| s.bold()),
             format!("{:<8}", format!("#{}", e.pr_number)),
             format!("{:<12}", e.status),
             ci_str,
             rebase_str,
             format!("{:<10}", e.updated_at),
-            e.title
+            e.title,
+            e.protection.human(),
         ));
     }
     lines
@@ -164,9 +167,14 @@ fn pr_list_github(
     lease_scopes: &[(String, String)],
 ) -> Result<(Vec<PrListEntry>, Value)> {
     let (rows, source) = crate::pr_state::github_batch(project_root);
+    let mut display = display_rows(project_root, &rows, true);
     let prs = serde_json::from_value(rows.into())?;
     let ci_cfg = crate::ci_gate::read_ci_gate_config(project_root); // trace:BUG-1935 | ai:claude
-    Ok((github_entries(prs, lease_scopes, &ci_cfg), source))
+    let mut entries = github_entries(prs, lease_scopes, &ci_cfg);
+    for entry in &mut entries {
+        entry.protection = display.remove(&entry.pr_number).unwrap_or_default();
+    }
+    Ok((entries, source))
 }
 
 /// Build exactly one row per PR: every mapped spec ID comma-joined, or a
@@ -213,6 +221,7 @@ fn github_entries(
                 ci: ci_status.clone(),
                 rebase_needed,
                 updated_at: parse_and_format_date(&pr.updated_at),
+                protection: PrDisplay::default(),
             });
         }
     }
@@ -251,6 +260,7 @@ fn pr_list_gitlab(
         head_pipeline: Option<serde_json::Value>,
     }
 
+    let display = display_rows(project_root, &rows, false);
     let mrs: Vec<GlabMr> = serde_json::from_value(rows.into())?;
     let mut entries = Vec::new();
 
@@ -288,6 +298,7 @@ fn pr_list_gitlab(
                 ci: ci_status.clone(),
                 rebase_needed,
                 updated_at: parse_and_format_date(&mr.updated_at),
+                protection: display.get(&mr.iid).cloned().unwrap_or_default(),
             });
         }
     }
@@ -761,6 +772,7 @@ mod tests {
             ci: "Passing".to_string(),
             rebase_needed: false,
             updated_at: "1h ago".to_string(),
+            protection: PrDisplay::default(),
         }
     }
 
@@ -781,11 +793,17 @@ mod tests {
         let mut long = entry("TASK-2", 2);
         long.ci = "Passing (12 informational red)".to_string();
         long.rebase_needed = true;
+        long.protection.protected = true;
         let mut wide = entry("TASK-3", 3);
         // Double-width glyphs: byte length and display width differ.
         wide.ci = "検査中".to_string();
         let lines = render_table(&[short, long, wide], false);
-        let snapshot = lines.join("\n");
+        assert!(lines[2].ends_with(" | PROTECTED"));
+        let snapshot = lines
+            .iter()
+            .map(|line| line.split_once(" | ").unwrap().0)
+            .collect::<Vec<_>>()
+            .join("\n");
         assert_eq!(
             snapshot,
             "Spec ID            PR       Status       CI                             Rebase Needed?  Updated    Title\n\

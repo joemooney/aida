@@ -493,6 +493,7 @@ pub(crate) fn advance_dispatch_close(display: &str, store_path: &std::path::Path
         display,
         "",
         "queue-done",
+        crate::completion::Authority::Evidence,
         |req, prior| {
             // BUG-1637: through the one shared history helper, under
             // the caller. trace:BUG-1637 | ai:claude
@@ -502,6 +503,9 @@ pub(crate) fn advance_dispatch_close(display: &str, store_path: &std::path::Path
             Ok(())
         },
     )?;
+    if !into_completed {
+        return Ok(());
+    }
     println!(
         "  {} closed {} — all children were completed.",
         crate::glyph(crate::glyphs::Glyph::Check).green(),
@@ -511,10 +515,8 @@ pub(crate) fn advance_dispatch_close(display: &str, store_path: &std::path::Path
     // default branch (same check as `aida edit --status completed` and
     // `aida done`).
     // trace:BUG-1996 | ai:antigravity
-    if into_completed {
-        if let Some(root) = store_path.parent() {
-            crate::shipped_linkage::warn_if_completed_without_shipped_commit(root, &req);
-        }
+    if let Some(root) = store_path.parent() {
+        crate::shipped_linkage::warn_if_completed_without_shipped_commit(root, &req);
     }
     Ok(())
 }

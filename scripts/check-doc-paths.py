@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check literal repository docs paths in every tracked non-archive text file.
 
-Rust test directories and inline test-only modules are skipped. Other output
+The generated root changelog and Rust test code are skipped. Other output
 contracts, fixtures and historical proposals use exact, counted exceptions.
 The archive inventory supplies rename history, not required coverage rows.
 """
@@ -84,6 +84,11 @@ def references(text):
 
 
 def violations(source, text, moved, exceptions, root=ROOT):
+    # Generated release history can quote paths that were valid at the time.
+    # trace:BUG-2809 | ai:codex
+    # trace:BUG-2832 | ai:codex
+    if source == 'CHANGELOG.md':
+        return []
     if source.endswith('.rs'):
         text = production_rust(source, text, root)
     errors = []

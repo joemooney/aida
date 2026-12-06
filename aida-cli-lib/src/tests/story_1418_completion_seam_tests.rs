@@ -698,6 +698,7 @@ fn transition_to_completed_emits_only_on_a_real_transition() {
         "TASK-14180",
         "",
         "test",
+        crate::completion::Authority::Evidence,
         |r, prior| {
             assert!(matches!(r.status, aida_core::RequirementStatus::Completed));
             // trace:BUG-2597 | ai:codex — queue close persists this seam's stamp.
@@ -722,6 +723,7 @@ fn transition_to_completed_emits_only_on_a_real_transition() {
         "TASK-14180",
         "",
         "test",
+        crate::completion::Authority::Evidence,
         |_, _| Ok(()),
     )
     .unwrap();
@@ -751,7 +753,8 @@ fn mark_completed_stamps_completed_at_when_absent() {
     req.set_status_from_str("Done");
     assert!(req.implementation_info.is_none());
 
-    crate::completion::mark_completed(&mut req);
+    crate::completion::mark_completed(&mut req, None, crate::completion::Authority::Evidence)
+        .unwrap();
 
     let stamped = req
         .implementation_info
@@ -777,7 +780,8 @@ fn mark_completed_never_overwrites_an_existing_completed_at() {
         ..Default::default()
     });
 
-    crate::completion::mark_completed(&mut req);
+    crate::completion::mark_completed(&mut req, None, crate::completion::Authority::Evidence)
+        .unwrap();
 
     assert_eq!(
         req.implementation_info
@@ -801,7 +805,8 @@ fn reopen_then_recomplete_gets_a_fresh_completed_at() {
     req.set_status_from_str("Done");
 
     // First completion.
-    crate::completion::mark_completed(&mut req);
+    crate::completion::mark_completed(&mut req, None, crate::completion::Authority::Evidence)
+        .unwrap();
     let first_stamp = req
         .implementation_info
         .as_ref()
@@ -823,7 +828,8 @@ fn reopen_then_recomplete_gets_a_fresh_completed_at() {
 
     // Second completion, strictly later than the first.
     std::thread::sleep(std::time::Duration::from_millis(5));
-    crate::completion::mark_completed(&mut req);
+    crate::completion::mark_completed(&mut req, None, crate::completion::Authority::Evidence)
+        .unwrap();
     let second_stamp = req
         .implementation_info
         .as_ref()
@@ -879,6 +885,7 @@ fn a_failed_persist_does_not_emit() {
         "TASK-14181",
         "",
         "test",
+        crate::completion::Authority::Evidence,
         |_, _| Err(anyhow::anyhow!("write failed")),
     );
     assert!(result.is_err());

@@ -1562,6 +1562,23 @@ pub(crate) fn read_change_events(
     }
 }
 
+/// Read bounded, physically validated reviews even when copy ownership is
+/// unavailable. This evidence may only preserve a rework wait.
+// trace:BUG-2646 | ai:codex
+pub(crate) fn read_change_for_wait_recovery(
+    root: &Path,
+    change: ChangeKey,
+    budget: &mut Budget,
+) -> Result<Vec<GateEvent>, Unsafe> {
+    let Some((ledger, _)) = ledger_dirs(root)? else {
+        return Ok(Vec::new());
+    };
+    let key = change.as_key();
+    Ok(read_change(&ledger, &format!("{key}.jsonl"), &key, budget)?
+        .map(|(events, _, _)| super::project::change_verdict_events(events, &key))
+        .unwrap_or_default())
+}
+
 /// Active change-ledger sizes, largest first; no event payloads are read.
 // trace:BUG-2531 | ai:codex
 // trace:BUG-2542 | ai:claude

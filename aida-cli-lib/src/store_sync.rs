@@ -13,6 +13,7 @@ use aida_core::DatabaseBackend;
 use aida_core::{RequirementsStore, Storage};
 use anyhow::{Context, Result};
 use colored::Colorize;
+use std::path::PathBuf;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,10 +106,23 @@ pub(crate) struct SpecIdClaimant {
 /// half-formed location. trace:SPIKE-48 | ai:claude
 /// trace:BUG-57 | ai:claude
 pub(crate) fn detect_distributed_store() -> Option<std::path::PathBuf> {
-    if let Some(store) = aida_store_override() {
-        return Some(store);
-    }
-    detect_distributed_store_from(&store_discovery_start()?)
+    detect_store_and_root().map(|(store, _)| store)
+}
+
+// trace:TASK-3701 | ai:codex
+pub(crate) fn detect_store_and_root() -> Option<(PathBuf, Option<PathBuf>)> {
+    use aida_core::store_locate::{self, locate_distributed_store_from_with_roots as locate};
+    aida_store_override()
+        .map(|store| (store, None))
+        .or_else(|| {
+            let (store, root) =
+                locate(&store_discovery_start()?, &store_locate::real_temp_roots()).ok()?;
+            Some((store, Some(root)))
+        })
+}
+
+thread_local! {
+    pub(crate) static SYNC_EVENT_ROOT: std::cell::RefCell<Option<(PathBuf, PathBuf)>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Where [`detect_distributed_store`] starts its walk. Production: the

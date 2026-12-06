@@ -388,6 +388,9 @@ fn update(f: impl FnOnce(&mut Entry)) -> Result<()> {
 pub(super) fn before(call: &str) -> Result<()> {
     update(|entry| entry.call = call.into())
 }
+pub(super) fn skip_open() -> Result<()> {
+    update(|entry| entry.step = Step::Done)
+}
 /// Record the train PR the open call just created, before any later call.
 // trace:BUG-2789 | ai:claude
 pub(super) fn opened(id: u64) -> Result<()> {
@@ -798,13 +801,39 @@ impl ForgeRails<'_> {
             if entry.step == Step::Done {
                 continue;
             }
-            if requested.is_some_and(|prs| !entry.matches(prs)) {
+            // Merged riders disappear from the candidate set before recovery.
+            // trace:BUG-2834 | ai:codex
+            let obsolete = entry.change_id.is_some()
+                && entry.train.cars.iter().all(|car| {
+                    matches!(
+                        self.ports.member_state(car.member.pr),
+                        Ok(ChangeState::Merged)
+                    )
+                });
+            let mismatched = requested.is_some_and(|prs| !entry.matches(prs));
+            if mismatched && !obsolete {
                 eprintln!("Skipping retained train journal {}: member PR set differs from requested PRs; starting fresh. Use `aida pr train --abandon {}` to discard it.", entry.path(&dir).display(), entry.path(&dir).file_name().unwrap().to_string_lossy());
                 continue;
             }
             activate(&dir, entry.clone())?;
             before("recover train")?;
-            let (change, state) = self.ports.recover_change(&entry)?;
+            let recovered = self.ports.recover_change(&entry);
+            if matches!(&recovered, Err(error) if error.is::<ObsoleteTrain>()) {
+                skip_open()?;
+                continue;
+            }
+            let (change, state) = recovered?;
+            if obsolete && state != ChangeState::Merged {
+                let why = "All member PRs are already merged. Closing this train.";
+                self.ports.retire_checked(&change, &entry.train, why)?;
+                self.intent(&change, &entry.train, Some(Step::Done))?;
+                continue;
+            }
+            if mismatched {
+                eprintln!("Retaining mismatched journal {} for an already merged train; recover with its original member set or use `aida pr train --abandon {}`.", entry.path(&dir).display(), entry.path(&dir).file_name().unwrap().to_string_lossy());
+                clear();
+                continue;
+            }
             self.intent(&change, &entry.train, None)?;
             self.opened.push((entry.train.tip.clone(), change.clone()));
             self.built.insert(change.id, entry.train.clone());

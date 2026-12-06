@@ -108,12 +108,14 @@ pub(crate) fn lifecycle_publishable(kind: &EventKind) -> bool {
         | LandModeChanged { .. }
         // trace:STORY-2748 | ai:codex
         | ActivityHeartbeat { .. }
+        | StoreGcSkippedLowMemory
         | UnreadMail
         | CompeteOutcome { .. }
         | CronJobFired { .. }
         | CronJobFailed { .. }
         | MailReceived { .. }
         | ShiftTick { .. }
+        | CompletionWithheld { .. }
         | Unknown => false,
     }
 }

@@ -3,7 +3,7 @@ use crate::{
     agent_error_block, agent_output_mode, agent_output_mode_quiet, attached_store_present,
     bare_aida_action, bare_aida_picker_argv, branch_exists_anywhere, build_banner, build_sha_short,
     builtin_alias_rewrites, cache_cmd, cache_output, check_migration_status,
-    cwd_in_initialized_aida_project, detect_distributed_store, determine_requirements_path,
+    cwd_in_initialized_aida_project, detect_store_and_root, determine_requirements_path,
     did_you_mean_for_not_found, distributed_mode_declared, enforce_json_format_capability,
     enforce_stakeholder_role_capabilities, exit_code_for_error, export_coordinating_bin_env,
     external_cmd, find_main_worktree_root, find_project_root, handle_bare_agent_status, help,
@@ -323,6 +323,9 @@ pub fn main_entry() {
 }
 
 pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
+    use crate::store_sync::SYNC_EVENT_ROOT;
+    // Each top-level CLI invocation owns its sync event destination.
+    SYNC_EVENT_ROOT.replace(None);
     // BUG-2221: anchor for the `argv` phase recorded below once dispatch
     // knows the command is `show`. trace:BUG-2221 | ai:claude
     let run_started = std::time::Instant::now();
@@ -652,9 +655,10 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
         // BUG-2221: store discovery is its own `show` phase so the walk-up /
         // config read cost is attributable. trace:BUG-2221 | ai:claude
         let discovery_phase = crate::usage::phase("discovery");
-        let detected_store = detect_distributed_store();
+        let detected_store = detect_store_and_root();
         drop(discovery_phase);
-        if let Some(store_path) = detected_store {
+        if let Some((store_path, project_root)) = detected_store {
+            SYNC_EVENT_ROOT.replace(project_root.map(|root| (store_path.clone(), root)));
             return run_on_distributed_store(&cli.command, &store_path, None);
         }
         // Distributed mode is declared in `.aida/config.toml` but the store
@@ -730,6 +734,7 @@ pub(crate) fn run(refusal_to_stderr: &mut bool) -> Result<()> {
                 None
             };
             if let Some(store_path) = store_path_opt {
+                SYNC_EVENT_ROOT.replace(Some((store_path.clone(), project_root)));
                 return run_on_distributed_store(&cli.command, &store_path, None);
             }
             let on_store_ref = branch_exists_anywhere(&project_root, "aida-store");

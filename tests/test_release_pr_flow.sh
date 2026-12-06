@@ -70,7 +70,12 @@ case "$1 $2" in
         [ "${FAKE_GH_CREATE_FAIL:-0}" = "1" ] && { echo "fake gh: pr create failed" >&2; exit 1; }
         shift 2
         while [ $# -gt 0 ]; do
-            case "$1" in --head) echo "$2" > "$state/head"; shift ;; --base) echo "$2" > "$state/base"; shift ;; esac
+            case "$1" in
+                --head) echo "$2" > "$state/head"; shift ;;
+                --base) echo "$2" > "$state/base"; shift ;;
+                --body) printf '%s' "$2" > "$state/body"; shift ;;
+                --body-file) cp "$2" "$state/body"; shift ;;
+            esac
             shift
         done
         echo "https://github.com/joemooney/aida/pull/7"
@@ -152,6 +157,11 @@ TOML
         echo "# lock" > Cargo.lock
         git add -A
         git commit -q -m "init"
+        if [ "${2:-}" = "long-history" ]; then
+            git tag v0.15.0
+            python3 -c 'print("long-history-start " + "x" * 139_000 + " long-history-end")' > "$root/state/subject"
+            git commit -q --allow-empty -F "$root/state/subject"
+        fi
         git push -q origin main
         # The merge-lease lives under .aida/, which is ignored in a real clone.
         echo "/.aida/" >> .git/info/exclude
@@ -236,8 +246,18 @@ pass "release.sh has no 'git push origin HEAD|main'"
 info "Test 2: release completes end to end through the PR"
 # trace:TASK-1721.acd8fb85 | ai:claude
 # trace:TASK-1721.acfe2a84 | ai:claude
-F2="$TEST_DIR/f2"; make_fixture "$F2"
+# trace:BUG-2809 | ai:codex
+F2="$TEST_DIR/f2"; make_fixture "$F2" long-history
 out=$(run_release "$F2" patch --yes --skip-docs-check 2>&1) || fail "release failed: $out"
+body="$F2/state/body"
+[ "$(wc -c < "$body")" -lt 1024 ] || fail "release PR summary exceeds its size budget"
+grep -qF 'CHANGELOG.md' "$body" || fail "PR summary does not name the changelog"
+grep -qF 'annotated release tag' "$body" || fail "PR summary does not name the tag notes"
+if grep -qF 'long-history-start' "$body"; then fail "PR body contains per-commit notes"; fi
+git --git-dir="$F2/remote.git" for-each-ref --format='%(contents)' refs/tags/v0.15.1 > "$F2/state/notes"
+sed 's/^/- /' "$F2/state/subject" > "$F2/state/expected-note"
+grep -qFx -f "$F2/state/expected-note" "$F2/state/notes" || fail "tag lost the full commit subject"
+pass "release PR summary is bounded and the annotated tag retains the full notes"
 merged=$(cat "$F2/state/merged")
 remote_main=$(git --git-dir="$F2/remote.git" rev-parse refs/heads/main)
 [ "$merged" = "$remote_main" ] || fail "remote main $remote_main is not the squash-merged commit $merged"
@@ -600,6 +620,7 @@ if out=$(FAKE_GH_CREATE_FAIL=1 run_release "$F7" patch --yes --skip-docs-check 2
 fi
 grep -q "gh pr create failed" <<<"$out" || fail "no gh pr create failure message: $out"
 grep -qF "gh pr create --base main --head release/v0.15.1" <<<"$out" || fail "no manual PR command: $out"
+grep -qF -- "--body '$(cat "$body")'" <<<"$out" || fail "manual PR command lacks the bounded summary"
 grep -qF "git push origin --delete release/v0.15.1" <<<"$out" || fail "no branch-delete command: $out"
 [ -z "$(git --git-dir="$F7/remote.git" tag)" ] || fail "a tag was pushed"
 [ "$(git -C "$F7/work" symbolic-ref --short HEAD)" = "main" ] || fail "left the checkout off main"

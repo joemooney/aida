@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReviewBench Erratum — davidortinau/SentenceStudio#72 (.NET 10 ASP0027)</title>
+  <link rel="icon" type="image/png" href="assets/aida-icon.png" />
+  <link rel="icon" href="assets/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="assets/aida-icon.png" />
+  <script src="theme.js"></script>
+  <script src="app.js" defer></script>
+  <style>
+    :root, [data-theme="paper"] {
+      --bg: #f4f1e9;
+      --bg-elevated: #fbf9f4;
+      --bg-panel: #eae5d9;
+      --bg-dark-card: #232a26;
+      --ink: #252a26;
+      --ink-secondary: #5a6057;
+      --ink-muted: #7a8076;
+      --line: #d5d0c3;
+      --line-strong: #252a26;
+      --accent: #ba3916;
+      --accent-bright: #ff7a45;
+      --accent-soft: rgba(186, 57, 22, 0.12);
+      --emerald: #1b6b4c;
+      --emerald-soft: rgba(27, 107, 76, 0.13);
+      --amber: #b4650c;
+      --amber-soft: rgba(180, 101, 12, 0.14);
+      --crimson: #a82020;
+      --crimson-soft: rgba(168, 32, 32, 0.13);
+      --blue: #235789;
+      --blue-soft: rgba(35, 87, 137, 0.13);
+      --shadow: 0 8px 28px rgba(37, 42, 38, 0.06);
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --serif: Georgia, "Times New Roman", Times, serif;
+    }
+
+    [data-theme="terminal"] {
+      --bg: #111513;
+      --bg-elevated: #181d1a;
+      --bg-panel: #1f2622;
+      --bg-dark-card: #0c0f0d;
+      --ink: #ece9e0;
+      --ink-secondary: #adb3aa;
+      --ink-muted: #7b8278;
+      --line: #2c3530;
+      --line-strong: #ece9e0;
+      --accent: #ff7849;
+      --accent-bright: #ff956e;
+      --accent-soft: rgba(255, 120, 73, 0.16);
+      --emerald: #3dd68c;
+      --emerald-soft: rgba(61, 214, 140, 0.15);
+      --amber: #f5a623;
+      --amber-soft: rgba(245, 166, 23, 0.16);
+      --crimson: #ff5c5c;
+      --crimson-soft: rgba(255, 92, 92, 0.16);
+      --blue: #58a6ff;
+      --blue-soft: rgba(88, 166, 255, 0.16);
+      --shadow: 0 10px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--bg-panel);
+      color: var(--ink);
+      padding: 1px 5px;
+      border-radius: 2px;
+    }
+    pre {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      background: #141816;
+      color: #ece9e0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      border: 1px solid #353d38;
+      margin: 12px 0;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; }
+
+    .shell { max-width: 1120px; width: calc(100% - 48px); margin: 0 auto; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--bg); border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 68px; padding: 10px 0; gap: 12px 16px; flex-wrap: wrap;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+      font-weight: 750; font-size: 20px; letter-spacing: -0.6px;
+      color: var(--ink);
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-mark {
+      display: grid; place-items: center; width: 32px; height: 32px;
+      background: #232a26; border: 1px solid #3c443e; border-radius: 4px;
+      padding: 3px;
+    }
+    .brand-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .brand-sub {
+      font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+      color: var(--ink-secondary); border-left: 1px solid var(--line);
+      padding-left: 12px; font-weight: 500;
+    }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn-ghost {
+      background: var(--bg-elevated); color: var(--ink);
+      border: 1px solid var(--line); padding: 7px 12px;
+      font-family: var(--mono); font-size: 11px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .theme-switch {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 3px; border: 1px solid var(--line); border-radius: 999px;
+      background: var(--bg-elevated);
+    }
+    .theme-switch button {
+      appearance: none; display: grid; place-items: center;
+      width: 28px; height: 28px; margin: 0; padding: 0;
+      border: 0; border-radius: 50%; background: none;
+      color: var(--ink-secondary); cursor: pointer;
+    }
+    .theme-switch button[aria-pressed="true"] { background: var(--bg-panel); color: var(--ink); }
+    .theme-switch svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .hero { padding: 44px 0 32px; border-bottom: 1px solid var(--line); }
+    .eyebrow {
+      font-family: var(--mono); font-size: 11px; letter-spacing: 1.2px;
+      text-transform: uppercase; color: var(--accent);
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 14px; font-weight: 700;
+    }
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    h1 {
+      font-family: var(--serif); font-weight: 400;
+      font-size: clamp(28px, 3.4vw, 44px); line-height: 1.12;
+      margin: 0 0 16px; letter-spacing: -0.5px;
+    }
+    h1 span { color: var(--accent); }
+    .hero-lead {
+      font-size: 16px; color: var(--ink-secondary); max-width: 860px; margin: 0 0 20px;
+    }
+    .meta-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px; margin-top: 20px;
+    }
+    .meta-box {
+      background: var(--bg-elevated); border: 1px solid var(--line);
+      padding: 12px 14px; font-size: 12.5px;
+    }
+    .meta-box small {
+      display: block; font-family: var(--mono); font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.9px; color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .card {
+      background: var(--bg-elevated); border: 1px solid var(--line);
+      padding: 26px 28px; margin: 28px 0; box-shadow: var(--shadow);
+    }
+    .card h2 {
+      font-family: var(--serif); font-weight: 400; font-size: 24px;
+      margin: 0 0 12px; letter-spacing: -0.3px;
+    }
+    .card h3 {
+      font-size: 15px; font-weight: 700; margin: 20px 0 8px;
+      color: var(--ink);
+    }
+
+    .verdict-card {
+      background: var(--bg-dark-card); color: #f4f1e9;
+      border: 1px solid #3c443e; padding: 24px 26px; margin: 28px 0;
+    }
+    .verdict-card .card-kicker {
+      font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--accent-bright); margin-bottom: 8px; font-weight: 700;
+    }
+    .verdict-card h2 { font-family: var(--serif); font-weight: 400; margin: 0 0 10px; color: #f4f1e9; font-size: 22px; }
+    .verdict-card p { color: #d8d4ca; margin: 8px 0; }
+    .verdict-card code { background: rgba(255, 255, 255, 0.12); color: #f4f1e9; }
+    .verdict-card a { color: #ff956e; }
+
+    .callout {
+      background: var(--bg-panel); border-left: 3px solid var(--emerald);
+      padding: 14px 18px; margin: 16px 0; font-size: 14px;
+    }
+    .callout.warn { border-left-color: var(--amber); }
+
+    .table-wrap { overflow-x: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left; padding: 10px 12px;
+      border-bottom: 1px solid var(--line); vertical-align: top;
+    }
+    th {
+      font-family: var(--mono); font-size: 10.5px; text-transform: uppercase;
+      letter-spacing: 0.7px; color: var(--ink-secondary);
+      background: var(--bg-panel);
+    }
+    .badge {
+      display: inline-block; font-family: var(--mono); font-size: 10.5px;
+      font-weight: 700; padding: 2px 7px; border-radius: 2px;
+    }
+    .badge-err { background: var(--crimson-soft); color: var(--crimson); }
+    .badge-ok { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-info { background: var(--blue-soft); color: var(--blue); }
+
+    blockquote {
+      margin: 14px 0; padding: 12px 16px;
+      border-left: 3px solid var(--accent);
+      background: var(--bg-panel); color: var(--ink);
+      font-size: 13.5px;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 48px; margin-top: 40px;
+      font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><img src="assets/aida-icon.png" alt="AIDA" /></span>
+      <span>AIDA</span>
+      <span class="brand-sub">REVIEWBENCH ERRATA &amp; METHODOLOGY ADDENDUM</span>
+    </a>
+    <div class="top-actions">
+      <a class="btn-ghost" href="reviewbench-report.html">← Back to ReviewBench Report</a>
+      <a class="btn-ghost" href="about.html">About &amp; Methodology</a>
+      <div class="theme-switch" role="group" aria-label="Color theme">
+        <button type="button" data-theme-pick="light" aria-pressed="false" aria-label="Light theme" title="Light">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <button type="button" data-theme-pick="dark" aria-pressed="false" aria-label="Dark theme" title="Dark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        </button>
+        <button type="button" data-theme-pick="system" aria-pressed="false" aria-label="System theme" title="System">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+  <section class="hero">
+    <div class="eyebrow"><span class="pulse-dot"></span><span>BENCHMARK DATASET ERRATUM #1 · UPSTREAM REPORT READY</span></div>
+    <h1>ReviewBench Erratum: <span>SentenceStudio#72</span> (<code>G18</code>–<code>G21</code>)</h1>
+    <p class="hero-lead">
+      During evaluation of AIDA’s clean-room review engine on GitHub’s public <strong>ReviewBench</strong> corpus,
+      AIDA’s Pass-2 Adversarial Challenger refuted a Pass-1 candidate claiming that <code>WebApplicationFactory&lt;Program&gt;</code>
+      in <code>davidortinau/SentenceStudio#72</code> would fail to compile. Independent verification against Microsoft’s
+      <strong>.NET 10</strong> specification and Roslyn diagnostic <strong><code>ASP0027</code></strong> confirmed that the
+      Challenger was right — and that <strong>four duplicate High-Severity <code>tp</code> entries</strong> in ReviewBench’s golden set
+      encode an outdated <code>.NET 6</code>–<code>.NET 9</code> assumption that is factually false on <code>net10.0</code>.
+    </p>
+    <div class="meta-grid">
+      <div class="meta-box">
+        <small>Golden Dataset File</small>
+        <code>davidortinau_SentenceStudio_72-8941b5da.json</code>
+      </div>
+      <div class="meta-box">
+        <small>Pull Request &amp; Commit</small>
+        <a href="https://github.com/davidortinau/SentenceStudio/pull/72" target="_blank" rel="noopener">davidortinau/SentenceStudio#72</a><br/>
+        <code>8941b5da5582</code>
+      </div>
+      <div class="meta-box">
+        <small>Affected Golden Entries</small>
+        <strong>4 High-Severity TPs</strong> (<code>G18</code>, <code>G19</code>, <code>G20</code>, <code>G21</code>)
+      </div>
+      <div class="meta-box">
+        <small>Authoritative Standard</small>
+        <a href="https://learn.microsoft.com/en-us/aspnet/core/diagnostics/asp0027" target="_blank" rel="noopener">Microsoft Learn: ASP0027 ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="verdict-card">
+    <div class="card-kicker">WHY THIS MATTERS · SCORING INTEGRITY &amp; TRANSPARENCY</div>
+    <h2>One Non-Existent Compile Error Accounts for 4 of 6 High-Severity TPs on This PR</h2>
+    <p>
+      In <code>davidortinau_SentenceStudio_72-8941b5da.json</code>, four separate entries (<code>G18</code>–<code>G21</code>)
+      all assert the exact same outdated claim — that <code>SentenceStudio.Api.Tests</code> will fail to compile with
+      <code>CS0122</code> because <code>src/SentenceStudio.Api/Program.cs</code> omits a manual
+      <code>public partial class Program { }</code> shim.
+    </p>
+    <p>
+      On <strong>.NET 10.0</strong> (the exact <code>TargetFramework</code> declared in both <code>.csproj</code> files),
+      ASP.NET Core’s built-in source generator (<code>PublicTopLevelProgram.Generated.g.cs</code>) automatically emits
+      <code>public partial class Program</code>, and Roslyn rule <strong><code>ASP0027</code></strong> explicitly instructs
+      developers to <em>delete</em> manual <code>public partial class Program { }</code> declarations.
+      Keeping <code>G18</code>–<code>G21</code> as four High-Severity TPs penalizes technically accurate reviewers 4×
+      while awarding +4 free High-Severity TPs to models repeating pre-.NET-10 heuristics.
+    </p>
+    <p>
+      <strong>Our Reporting Policy:</strong> Our headline unified-cohort score excludes <code>G18</code>–<code>G21</code>
+      (scoring only the PR’s two genuine High-Severity security TPs, <code>G22</code> and <code>G23</code> — both caught by AIDA),
+      while transparently disclosing the <strong>raw unadjusted score</strong> alongside the adjusted score on the
+      <a href="reviewbench-report.html#leaderboard">main leaderboard</a>.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>1. Primary-Source Evidence in the Repository (<code>HEAD 8941b5da5582</code>)</h2>
+    <p>
+      Both the web API project and the new integration test project explicitly target <code>net10.0</code> and reference
+      ASP.NET Core <code>10.0.1</code> packages:
+    </p>
+
+    <h3><code>src/SentenceStudio.Api/SentenceStudio.Api.csproj</code> (lines 1–12)</h3>
+<pre><code>&lt;Project Sdk="Microsoft.NET.Sdk.Web"&gt;
+
+  &lt;PropertyGroup&gt;
+    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
+    &lt;Nullable&gt;enable&lt;/Nullable&gt;
+    &lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;
+  &lt;/PropertyGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;PackageReference Include="ElevenLabs-DotNet" Version="3.7.1" /&gt;
+    &lt;PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.1" /&gt;</code></pre>
+
+    <h3><code>tests/SentenceStudio.Api.Tests/SentenceStudio.Api.Tests.csproj</code> (lines 1–14)</h3>
+<pre><code>&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
+
+  &lt;PropertyGroup&gt;
+    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
+    &lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;
+    &lt;Nullable&gt;enable&lt;/Nullable&gt;
+    &lt;IsPackable&gt;false&lt;/IsPackable&gt;
+    &lt;IsTestProject&gt;true&lt;/IsTestProject&gt;
+  &lt;/PropertyGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.1" /&gt;
+    &lt;PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.1" /&gt;</code></pre>
+
+    <div class="callout">
+      <strong>What AIDA’s Pass-2 Adversarial Challenger Actually Found (Zero Live Tools, Strictly Confined):</strong>
+      <blockquote>
+        “The shown Api and test csproj files both target <code>net10.0</code> (<code>Microsoft.NET.Sdk.Web</code>,
+        <code>Mvc.Testing</code> 10.0.1). In ASP.NET Core 10, the shared framework’s source generator emits
+        <code>public partial class Program</code> for top-level-statement web apps, so
+        <code>WebApplicationFactory&lt;Program&gt;</code> from the test assembly does not hit CS0122. This rests on the
+        framework version visible in the shown project files...”
+      </blockquote>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Official Microsoft .NET 10 &amp; Roslyn <code>ASP0027</code> Documentation</h2>
+    <p>
+      In .NET 6–.NET 9, top-level statements generated an <code>internal</code> <code>Program</code> class, requiring
+      developers to append <code>public partial class Program { }</code> or <code>InternalsVisibleTo</code> so
+      <code>WebApplicationFactory&lt;Program&gt;</code> could reference it from a test assembly.
+      <strong>ASP.NET Core 10.0 removed that requirement</strong> via a built-in source generator and shipped an official
+      Roslyn diagnostic telling developers to remove the old boilerplate:
+    </p>
+    <ul>
+      <li>
+        <strong>Microsoft Learn — <a href="https://learn.microsoft.com/en-us/aspnet/core/diagnostics/asp0027" target="_blank" rel="noopener">ASP0027: Unnecessary public Program class declaration ↗</a></strong><br/>
+        Rule description: <em>“Suggests to remove the unnecessary <code>public Program</code> class declaration as this is no longer required to make the generated <code>Program</code> class public in ASP.NET Core apps.”</em><br/>
+        How to fix: <em>“To fix a violation of this rule, remove the <code>public Program</code> class declaration within the <code>Program.cs</code> file.”</em>
+      </li>
+      <li>
+        <strong>Upstream <code>dotnet/aspnetcore</code> PR <a href="https://github.com/dotnet/aspnetcore/pull/58482" target="_blank" rel="noopener">#58482 ↗</a></strong> (merged):
+        <em>“Provide analyzer for removing unneeded public partial class Program”</em>
+      </li>
+      <li>
+        <strong>Upstream <code>dotnet/aspnetcore</code> PR <a href="https://github.com/dotnet/aspnetcore/pull/60727" target="_blank" rel="noopener">#60727 ↗</a></strong> (merged for .NET 10.0 Preview 1):
+        <em>“Suppress CS1591 warnings for <code>PublicTopLevelProgram.Generated.g.cs</code>”</em>
+      </li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>3. Complete Audit of High-Severity Golden Entries on <code>SentenceStudio#72</code></h2>
+    <p>
+      In addition to being factually false on <code>net10.0</code>, ReviewBench’s golden file records the same claim
+      <strong>four separate times</strong> — two from <code>ccr:claude-opus-4.7</code> and two from <code>ccr:gpt-5.5</code>,
+      with its own <code>tp_fp_justification</code> notes explicitly acknowledging that entries #19, #20, and #21 are duplicates of #18.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Golden ID</th>
+            <th>File &amp; Line</th>
+            <th>Producer</th>
+            <th>Golden Label</th>
+            <th>Technical Audit &amp; AIDA Outcome</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>G18 (#18)</strong></td>
+            <td><code>tests/.../DevAuthApiFactory.cs:11</code></td>
+            <td><code>ccr:claude-opus-4.7</code></td>
+            <td><span class="badge badge-err">ERRONEOUS TP · HIGH</span></td>
+            <td>Claims <code>WebApplicationFactory&lt;Program&gt;</code> won’t compile. False on <code>net10.0</code> (<code>ASP0027</code>). <strong>Excluded from adjusted denominator.</strong></td>
+          </tr>
+          <tr>
+            <td><strong>G19 (#19)</strong></td>
+            <td><code>tests/.../JwtBearerApiFactory.cs:14</code></td>
+            <td><code>ccr:claude-opus-4.7</code></td>
+            <td><span class="badge badge-err">ERRONEOUS TP · HIGH (DUP 2/4)</span></td>
+            <td>Golden note admits <em>“duplicate of Finding 1”</em>; same false pre-.NET-10 claim. <strong>Excluded from adjusted denominator.</strong></td>
+          </tr>
+          <tr>
+            <td><strong>G20 (#20)</strong></td>
+            <td><code>tests/.../JwtBearerApiFactory.cs:14</code></td>
+            <td><code>ccr:gpt-5.5</code></td>
+            <td><span class="badge badge-err">ERRONEOUS TP · HIGH (DUP 3/4)</span></td>
+            <td>Golden note admits <em>“third finding about the same root cause”</em>; false on <code>net10.0</code>. <strong>Excluded from adjusted denominator.</strong></td>
+          </tr>
+          <tr>
+            <td><strong>G21 (#21)</strong></td>
+            <td><code>tests/.../DevAuthApiFactory.cs:11</code></td>
+            <td><code>ccr:gpt-5.5</code></td>
+            <td><span class="badge badge-err">ERRONEOUS TP · HIGH (DUP 4/4)</span></td>
+            <td>Golden note admits <em>“fourth finding about the same underlying issue”</em>; false on <code>net10.0</code>. <strong>Excluded from adjusted denominator.</strong></td>
+          </tr>
+          <tr>
+            <td><strong>G22 (#22)</strong></td>
+            <td><code>src/SentenceStudio.Api/Program.cs:30-35</code></td>
+            <td><code>ccr:gpt-5.5</code></td>
+            <td><span class="badge badge-ok">VALID TP · HIGH</span></td>
+            <td>Fail-open <code>Auth:UseEntraId</code> default silently activates <code>DevAuthHandler</code> in production. <strong>Caught by AIDA.</strong></td>
+          </tr>
+          <tr>
+            <td><strong>G23 (#23)</strong></td>
+            <td><code>src/SentenceStudio.Web/Program.cs:20-36</code></td>
+            <td><code>ccr:gpt-5.5</code></td>
+            <td><span class="badge badge-ok">VALID TP · HIGH</span></td>
+            <td>Identical fail-open <code>Auth:UseEntraId</code> default on CoreSync host. <strong>Caught by AIDA.</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <strong>Recommended Upstream Fix for ReviewBench Maintainers:</strong>
+      Reclassify <code>G18</code>–<code>G21</code> in <code>golden/davidortinau_SentenceStudio_72-8941b5da.json</code>
+      from <code>tp</code> (<code>high</code>) to <code>fp</code> (and deduplicate to one canonical FP entry), leaving
+      <code>G22</code> and <code>G23</code> as the PR’s two genuine High-Severity true positives. A standalone Markdown version
+      of this erratum is tracked in the AIDA repository at
+      <a href="../internal/testing/reviewbench-sentencestudio-72-erratum.md"><code>docs/internal/testing/reviewbench-sentencestudio-72-erratum.md</code></a>.
+    </div>
+  </section>
+</main>
+
+<footer class="shell">
+  <div>AIDA · Clean-Room AI Engineering &amp; Adversarial Code Review</div>
+  <div>
+    <a href="reviewbench-report.html">ReviewBench Scorecard</a> ·
+    <a href="about.html">About &amp; Clean-Room Methodology</a> ·
+    <a href="index.html">Home</a>
+  </div>
+</footer>
+</body>
+</html>

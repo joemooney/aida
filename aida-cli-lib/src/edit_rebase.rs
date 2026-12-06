@@ -389,6 +389,16 @@ pub(crate) fn write_edit_atomically(
         }
         match rebase_edit(read, planned, cur, opts) {
             Ok(Ok(mut merged)) => {
+                if planned.status == RequirementStatus::Completed
+                    && read.status != planned.status
+                    && merged.description != planned.description
+                {
+                    refusal = Some(anyhow::anyhow!(conflict_message(
+                        label,
+                        &["description".into()]
+                    )));
+                    return;
+                }
                 // Record after rebasing so concurrent tag additions appear in
                 // both values and concurrent scalar edits get no false credit.
                 // trace:BUG-2610 | ai:codex

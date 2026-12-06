@@ -95,6 +95,7 @@ pub(crate) fn pr_ship_create_pr(project_root: &std::path::Path, branch: &str) ->
     // `gh pr create --base main` fail with a GraphQL base-ref error. trace:BUG-417 | ai:claude
     let base = crate::forge::default_branch_of(project_root);
     eprintln!("  base branch: {}", base);
+    crate::review_prepare::pre_pr_review(project_root, &base, &format!("refs/heads/{branch}"));
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         base,

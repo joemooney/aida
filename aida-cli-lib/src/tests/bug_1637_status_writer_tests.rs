@@ -470,6 +470,7 @@ fn findings_promote_auto_complete_records_history_under_the_caller() {
         "BUG-9998",
         "abc1234",
         "promote",
+        crate::completion::Authority::Evidence,
         |req, prior| {
             crate::record_promote_completion(req, prior, now);
             Ok(())

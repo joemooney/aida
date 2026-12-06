@@ -1,6 +1,6 @@
 //! Review notices, each delivered once: the change author's findings mail
 //! for a blocking verdict on the current head, and the advisor's wake when a
-//! change reaches the configured round cap with an unreviewed head. Report only:
+//! change reaches the configured round cap and its current head is blocked. Report only:
 //! nothing here starts a review, merges, pushes or updates a branch.
 // trace:TASK-1945 | ai:claude
 use super::*;
@@ -19,25 +19,30 @@ pub(super) fn digest(text: &str) -> String {
 /// sent only after its delivery; a pending one keeps the message it was
 /// recorded with, so a retry re-delivers it under the same ID.
 ///
-/// The round-cap wake is for a head nobody approved: an approval that covers
+/// The round-cap wake is for a blocked head nobody approved: an approval that covers
 /// the head (including one carried over a clean merge of the base)
 /// suppresses it. It asks the approval gate alone: the corpus gate can still
 /// refuse such a head for the capped earlier rounds, which is the ready
 /// report's business, not a reason to say the head has no review. That read
 /// runs only when the cap would fire.
 // trace:TASK-2238 | ai:claude
+// trace:TASK-4022 | ai:codex
 pub(super) fn send(
     root: &Path,
     store: &Store,
     change: &forge::Change,
     history: &History,
     evidence: &dyn ready::Evidence,
+    blocked: bool,
 ) -> Result<()> {
     let key = change.key();
     let blocking = findings_due(change, history);
     let max_rounds = store.max_rounds;
     let cap = history.blocking() >= max_rounds
-        && !history.contains(&change.head)
+        && (!history.contains(&change.head)
+            || !blocking.is_empty()
+            || change.conflict == Some(true)
+            || blocked)
         && evidence.approval_only(change).is_err();
     if blocking.is_empty() && !cap {
         return Ok(());
@@ -78,6 +83,12 @@ pub(super) fn send(
             if entry.cap_max_rounds.unwrap_or(DEFAULT_MAX_ROUNDS) != max_rounds {
                 entry.cap = None;
                 entry.cap_max_rounds = (max_rounds != DEFAULT_MAX_ROUNDS).then_some(max_rounds);
+            }
+            // A legacy pending receipt may already have reached the mailbox.
+            if entry.cap.as_ref().is_some_and(|notice| {
+                !notice.sent && notice.message.body.contains("Manual review requested.")
+            }) {
+                entry.cap = None;
             }
             let notice = entry.cap.get_or_insert_with(|| Notice {
                 message: cap_message(&repository, change, history, max_rounds),
@@ -278,8 +289,6 @@ fn findings_message(
     )
 }
 
-/// The advisor's wake binds the change, cap and blocking rounds. The
-/// default keeps the historical ID input so old receipts still deduplicate.
 fn cap_message(
     repository: &str,
     change: &forge::Change,
@@ -288,30 +297,37 @@ fn cap_message(
 ) -> aida_core::mailbox::Message {
     let key = change.key();
     let rounds: Vec<_> = history.blocking_keys().collect();
-    let cap_id = if max_rounds == DEFAULT_MAX_ROUNDS {
-        "cap".to_owned()
-    } else {
-        format!("cap-{max_rounds}")
-    };
-    let id = format!(
-        "review-watch-{:x}",
-        Sha256::digest(format!(
-            "{repository}\0{key}\0{cap_id}\0{}",
-            serde_json::to_string(&rounds).unwrap_or_default()
-        ))
-    );
     let shas = rounds
         .iter()
         .map(|r| format!("`{}`", r.0.as_deref().unwrap_or("unknown")))
         .collect::<Vec<_>>()
         .join(", ");
+    let sources: BTreeSet<_> = rounds
+        .iter()
+        .filter_map(|round| history.files.get(round))
+        .flatten()
+        .map(|file| {
+            if file.starts_with(".aida-store/") || file.starts_with(".aida/gate-ledger/") {
+                format!("`{file}`")
+            } else {
+                format!("`.aida/review-verdicts/{file}`")
+            }
+        })
+        .collect();
+    let sources = if sources.is_empty() {
+        "retained review history (original verdict sources unavailable)".into()
+    } else {
+        sources.into_iter().collect::<Vec<_>>().join(", ")
+    };
     let body = format!(
         "{key} reached the {max_rounds}-round review cap: the reviews of {shas} each blocked done. \
-         Its head {head} has no review, and the watcher will not start another. Manual review requested. Decide the next \
-         step: review the head by hand, or re-scope or close the change. Its findings are in \
-         `.aida/review-verdicts/{file}`.",
+         The current head {head} is blocked. Decide whether to authorize another rework round, \
+         re-scope, or close the change. Verdict sources: {sources}.",
         head = change.head,
-        file = verdict_file(&key, history),
+    );
+    let id = format!(
+        "review-watch-{:x}",
+        Sha256::digest(format!("{repository}\0{key}\0cap-advisor-v1\0{body}"))
     );
     message(
         id,

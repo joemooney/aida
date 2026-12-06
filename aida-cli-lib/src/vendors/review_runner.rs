@@ -70,6 +70,11 @@ pub(crate) struct ConfinedAuth {
     pub dir: &'static str,
     pub dir_env: Option<&'static str>,
     pub files: &'static [&'static str],
+    /// Optional `(service, username, scope_marker_rel)` in the host desktop
+    /// Secret Service keyring used to stage `files[0]` into the per-run temp
+    /// workdir when `files[0]` is not present on disk.
+    // trace:TASK-3972 | ai:antigravity
+    pub keyring_fallback: Option<(&'static str, &'static str, &'static str)>,
 }
 
 /// A review runner that exited because it is not signed in for headless use.
@@ -109,6 +114,59 @@ impl std::fmt::Display for AuthRequired {
 }
 
 impl std::error::Error for AuthRequired {}
+
+/// A review runner that exited because the vendor account hit its usage or
+/// rate limit.
+// trace:TASK-3972 | ai:antigravity
+#[derive(Debug)]
+pub(crate) struct QuotaExceeded {
+    pub vendor: &'static str,
+    pub detail: String,
+    pub pass: String,
+}
+
+impl std::fmt::Display for QuotaExceeded {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let switch_flag = if self.pass == "challenger" {
+            "--challenger-agent"
+        } else {
+            "--agent"
+        };
+        let others: Vec<_> = REVIEW_VENDORS
+            .iter()
+            .filter(|v| v.program != self.vendor && v.confinement_verified)
+            .map(|v| format!("{switch_flag} {}", v.program))
+            .collect();
+        if others.is_empty() {
+            write!(
+                f,
+                "{} hit its usage or rate limit ({}); retry after the limit resets",
+                self.vendor, self.detail
+            )
+        } else {
+            write!(
+                f,
+                "{} hit its usage or rate limit ({}); pick another agent with {}, or retry after the limit resets",
+                self.vendor,
+                self.detail,
+                others.join(" or ")
+            )
+        }
+    }
+}
+
+impl std::error::Error for QuotaExceeded {}
+
+const QUOTA_MARKERS: [&str; 8] = [
+    "hit your usage limit",
+    "reached your usage limit",
+    "usage limit exceeded",
+    "quota exceeded",
+    "rate limit exceeded",
+    "insufficient_quota",
+    "resource_exhausted",
+    "credits are depleted",
+];
 
 impl ReviewVendor {
     /// The fixed argv plus `--model`/effort flags, inserted before any `--`.
@@ -188,6 +246,67 @@ impl ReviewVendor {
         let lower = String::from_utf8_lossy(output).to_ascii_lowercase();
         self.auth_failure.iter().any(|m| lower.contains(m))
     }
+
+    /// Extract a bounded, single-line usage/quota limit diagnostic if `output`
+    /// carries a quota or rate-limit failure, stripping unrelated startup noise
+    /// (such as `codex-code-mode-host` warnings). Callers must redact secrets
+    /// from `output` before calling this method.
+    // trace:TASK-3972 | ai:antigravity
+    pub(crate) fn quota_failed(&self, output: &[u8]) -> Option<String> {
+        const QUOTA_DETAIL_CAP: usize = 240;
+        let bound_detail = |raw: &str| -> String {
+            let single: String = raw
+                .chars()
+                .map(|c| if c.is_control() { ' ' } else { c })
+                .collect();
+            let trimmed = single.trim();
+            if trimmed.len() <= QUOTA_DETAIL_CAP {
+                return trimmed.to_owned();
+            }
+            let mut end = QUOTA_DETAIL_CAP;
+            while end > 0 && !trimmed.is_char_boundary(end) {
+                end -= 1;
+            }
+            format!("{}...", &trimmed[..end])
+        };
+        let text = String::from_utf8_lossy(output);
+        let lower = text.to_ascii_lowercase();
+        if !QUOTA_MARKERS.iter().any(|m| lower.contains(m)) {
+            return None;
+        }
+        let matching_line = text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .find(|l| {
+                let l_low = l.to_ascii_lowercase();
+                QUOTA_MARKERS.iter().any(|m| l_low.contains(m))
+            })
+            .map(|l| {
+                let cleaned = l
+                    .strip_prefix("ERROR:")
+                    .or_else(|| l.strip_prefix("error:"))
+                    .or_else(|| l.strip_prefix("Error:"))
+                    .unwrap_or(l)
+                    .trim();
+                if let Some(idx) = cleaned.find("Message: ") {
+                    let msg = &cleaned[idx + "Message: ".len()..];
+                    let msg = msg
+                        .split(" , Status:")
+                        .next()
+                        .unwrap_or(msg)
+                        .split("\",")
+                        .next()
+                        .unwrap_or(msg)
+                        .trim();
+                    if !msg.is_empty() {
+                        return bound_detail(msg);
+                    }
+                }
+                bound_detail(cleaned)
+            });
+        matching_line.or_else(|| Some(bound_detail(text.trim())))
+    }
 }
 
 /// Claude: user settings only, hooks off, no MCP servers, no tools, no
@@ -262,6 +381,7 @@ const CODEX: ReviewVendor = ReviewVendor {
         dir: ".codex",
         dir_env: Some("CODEX_HOME"),
         files: &["auth.json", "config.toml"],
+        keyring_fallback: None,
     }),
     post_allowed: false,
     display: "the Codex CLI",
@@ -279,7 +399,7 @@ const CODEX: ReviewVendor = ReviewVendor {
 /// `--settings` to deny every tool rule agy names. The probe only checked
 /// print mode, so `confinement_verified` stays false.
 // trace:STORY-3202 | ai:claude
-// trace:TASK-3686 | ai:codex
+// trace:TASK-3686 TASK-3972 | ai:codex+antigravity
 pub(crate) const AGY: ReviewVendor = ReviewVendor {
     program: "agy",
     argv: &[
@@ -308,6 +428,11 @@ pub(crate) const AGY: ReviewVendor = ReviewVendor {
         dir: ".gemini/antigravity-cli",
         dir_env: None,
         files: &["antigravity-oauth-token", "settings.json"],
+        keyring_fallback: Some((
+            "gemini",
+            "antigravity",
+            ".config/antigravity/credential-user-scope",
+        )),
     }),
     post_allowed: false,
     display: "the Antigravity CLI",
@@ -404,10 +529,20 @@ pub(crate) const PI: ReviewVendor = ReviewVendor {
 
 /// agy's session-only settings: deny every permission rule kind it names
 /// (file reads at any path, writes, shell commands, MCP tools and URL access).
-const AGY_DENY_ALL_SETTINGS: &str = concat!(
+pub(crate) const AGY_DENY_ALL_SETTINGS: &str = concat!(
     r#"--settings={"permissions":{"deny":["read_file(*)","read_file(/)","#,
     r#""write_file(*)","write_file(/)","command(*)","mcp(*)","read_url(*)","#,
     r#""execute_url(*)","download_url(*)"]}}"#
+);
+
+/// agy's session-only settings when running with `GEMINI_API_KEY` / `GOOGLE_API_KEY`:
+/// adds `"modelProvider":"gemini"` so `agy` authenticates directly with the
+/// API key instead of requiring an OAuth login session.
+// trace:TASK-3972 | ai:antigravity
+pub(crate) const AGY_GEMINI_API_KEY_SETTINGS: &str = concat!(
+    r#"--settings={"permissions":{"deny":["read_file(*)","read_file(/)","#,
+    r#""write_file(*)","write_file(/)","command(*)","mcp(*)","read_url(*)","#,
+    r#""execute_url(*)","download_url(*)"]},"modelProvider":"gemini"}"#
 );
 
 /// `agy models` for the lane-host auth probe: needs sign-in, sends no prompt,
