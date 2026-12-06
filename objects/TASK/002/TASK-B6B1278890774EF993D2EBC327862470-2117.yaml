@@ -10,12 +10,12 @@ description: |-
   2. A pure `classify(paths, config) -> Lane`: satellite-only is Fast; one machinery hit is Slow; an empty diff is Slow; a built-in floor hit with an empty machinery list is Slow; each malformed-config arm is Slow; review-all mode is Slow.
   3. Unit tests for every arm above. NO callers, NO behaviour change, NO git reads (those are F2).
   4. ≤300 changed lines. Add // trace:STORY-HOME-903 | ai:<tool>.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T14:20:31.820795182Z
+modified_at: 2026-12-06T14:39:26.790575202Z
 req_type: Task
 tags:
 - fast-lane
@@ -126,6 +126,12 @@ comments:
   created_at: 2026-12-06T14:20:31.820795182Z
   modified_at: 2026-12-06T14:20:31.820795182Z
   session_id: 01a24ba698fe
+- id: 01a24bcb-a446-7951-82df-e30b610ab543
+  author: aida-publication-done
+  content: Implementer push 72c7971f359a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T14:39:26.790570915Z
+  modified_at: 2026-12-06T14:39:26.790570915Z
+  session_id: 01a24ba698fe
 history:
 - id: 01a24b77-3446-79d2-bf29-b7bbaded1556
   author: joe
@@ -176,6 +182,14 @@ history:
   - field_name: status
     old_value: Done
     new_value: InProgress
+- id: 01a24bcb-a446-7951-82df-e2fe87397da4
+  author: aida-publication-done
+  timestamp: 2026-12-06T14:39:26.790569103Z
+  session_id: 01a24ba698fe
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: b483ff650ef00cfc7d1669abb448f8493f447188
   branch: main
