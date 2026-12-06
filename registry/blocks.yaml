@@ -1327,3 +1327,11 @@ blocks:
   range_end: 3382
   next: 3350
   allocated_at: 2026-11-29T02:58:16.538205847Z
+- node_id: b6b1278890774ef993d2ebc327862470
+  owner: redacted@node.invalid
+  hostname: imac
+  type_prefix: BUG
+  range_start: 2879
+  range_end: 2978
+  next: 2879
+  allocated_at: 2026-12-06T16:17:51.204128961Z
