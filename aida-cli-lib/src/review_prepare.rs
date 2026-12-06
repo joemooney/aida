@@ -1277,9 +1277,7 @@ fn review_prepare(
             }
             write_output_no_overwrite(&project_root, Path::new(rel_file), &sarif_pretty)
                 .with_context(|| format!("write archived SARIF {rel_file}"))?;
-            eprintln!(
-                "SARIF saved: {rel_file} (propose fixes: aida review propose-fixes --sarif {rel_file})"
-            );
+            eprintln!("SARIF saved: {rel_file} (triage in browser: aida review ui)");
         }
     }
     if let Some((rank, output)) = advisory {
@@ -1680,6 +1678,68 @@ struct WaiversReportJson {
     from_ref: Option<String>,
     waivers: Vec<InCodeWaiver>,
     malformed: Vec<MalformedWaiver>,
+}
+
+/// Resolve the local git `user.name` (falling back to `"reviewer"`) for team feedback attribution.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn git_user_identity(project_root: &Path) -> String {
+    if let Ok(raw) = git_bytes(
+        project_root,
+        &[OsStr::new("config"), OsStr::new("user.name")],
+    ) {
+        let name = String::from_utf8_lossy(&raw).trim().to_string();
+        if !name.is_empty() {
+            return name;
+        }
+    }
+    "reviewer".to_string()
+}
+
+/// Collect `aida-review:allow(...)` waivers across tracked working-tree files and
+/// render the deterministic Markdown audit register (used by `aida review ui` export).
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn collect_working_tree_waivers_markdown(
+    project_root: &Path,
+    git_ref: &str,
+    excludes: &[(&str, CompiledGlob)],
+) -> Result<String> {
+    let raw_list = git_bytes(
+        project_root,
+        &[
+            OsStr::new("ls-tree"),
+            OsStr::new("-r"),
+            OsStr::new("-z"),
+            OsStr::new("--name-only"),
+            OsStr::new("--end-of-options"),
+            OsStr::new(git_ref),
+        ],
+    )?;
+    let mut waivers = Vec::new();
+    let mut malformed = Vec::new();
+    for raw_path in raw_list.split(|&b| b == 0).filter(|s| !s.is_empty()) {
+        let encoded = encode_path(raw_path);
+        let content = match read_review_source(project_root, None, &encoded, excludes)
+            .ok()
+            .flatten()
+            .or_else(|| {
+                read_review_source(project_root, Some(git_ref), &encoded, excludes)
+                    .ok()
+                    .flatten()
+            }) {
+            Some(c) if c.contains("aida-review:allow") => c,
+            _ => continue,
+        };
+        let (file_waivers, file_malformed) =
+            classify_waivers_against_base(&encoded, &content, None);
+        waivers.extend(file_waivers);
+        malformed.extend(file_malformed);
+    }
+    Ok(render_waivers_report_markdown(
+        &waivers,
+        &malformed,
+        &format!("{git_ref} (working tree)"),
+        None,
+    ))
 }
 
 /// Execute `aida review waivers`.
