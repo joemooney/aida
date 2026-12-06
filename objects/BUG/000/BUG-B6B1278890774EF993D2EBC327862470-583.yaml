@@ -12,9 +12,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T05:01:11.838177475Z
+modified_at: 2026-12-06T06:35:57.579317246Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:07208898
 - deferred-comment:finding-hash:3deaeab8
 - deferred-comment:finding-hash:cedce517
 relationships:
@@ -230,6 +231,18 @@ comments:
   created_at: 2026-12-06T05:01:11.838174359Z
   modified_at: 2026-12-06T05:01:11.838174359Z
   session_id: 01a249a14e56
+- id: 01a24a10-ff0b-7502-82be-28150a249774
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:07208898
+
+    from-review:BUG-2826
+    Reviewed sha: 843a4cc88cafa05487fa993c6f87f08b404268cc
+
+    Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29 delegates Refs exclusion to a spelling-based comparison. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' spells the same spec twice through its agreed and stored IDs. The parser compares different prefixes, so the qualified trailing ID overrides branch TASK-…-138 and can receive approval credit despite the reference marker. Pinned main fc1104580d65f631faa40344458e488e11e5c415 keeps the branch claim. The previous reviewed head 9d0b52c1b75ebc49568a8932786302026b21135d also used this parser and admitted the title ID. Compare the resolved identities for the reference exclusion and cover the mixed spelling in a regression.
+  created_at: 2026-12-06T06:35:57.579304307Z
+  modified_at: 2026-12-06T06:35:57.579304307Z
+  session_id: 01a24a099458
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
