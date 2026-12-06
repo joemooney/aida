@@ -1,0 +1,34 @@
+id: 01a24d64-e334-7812-bc40-ce4a3245f38c
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-918
+title: 'Review PR-5255: feat(review): pluggable WorkItemProvider and Workbench Work Items view (STORY-HOME-910)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `story-home-910-work-item-provider`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5255>
+  - Branch: `story-home-910-work-item-provider` → `main`
+
+  ## Covers
+
+  - STORY-B6B1278890774EF993D2EBC327862470-910
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5255` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T22:06:27.124727506Z
+modified_at: 2026-12-06T22:06:27.124727506Z
+req_type: Story
+filed_at:
+  code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b0403408691
+  vendor: claude
+  session: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
