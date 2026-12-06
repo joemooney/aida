@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T09:04:31.195415966Z
+modified_at: 2026-12-06T09:05:40.375690293Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -350,6 +350,12 @@ comments:
   content: Implementer push ee20a64c3641 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T09:04:31.195415086Z
   modified_at: 2026-12-06T09:04:31.195415086Z
+  session_id: 01a24a687667
+- id: 01a24a9a-1017-7873-a68c-706818bb8632
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2833-worker-yield` at head `ee20a64c364192ca7709a2e39bea7360dc8eaed2`.'
+  created_at: 2026-12-06T09:05:40.375682629Z
+  modified_at: 2026-12-06T09:05:40.375682629Z
   session_id: 01a24a687667
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
