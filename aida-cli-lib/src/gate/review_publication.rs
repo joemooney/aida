@@ -413,6 +413,10 @@ fn persist_checked(
         let fetched = git_ops::fetch_store_tip(store, "origin", &branch)?;
         tip = with_store_write_lock(store, || -> Result<String> {
             git_ops::ensure_store_write_safe(store)?;
+            ensure!(
+                git_ops::current_branch(store)? == branch,
+                "store branch changed during review publication; retry on {branch}"
+            );
             git_ops::pull_rebase_fetched(store, &fetched)?;
             let tip = head(store)?;
             for (rel, bytes) in files {
@@ -1853,29 +1857,44 @@ mod bug_2824_tests {
         ]);
         // A publishes first, so B's first push loses the race and B retries.
         persist(&a, &[("note-a.txt".to_string(), b"a".to_vec())], true).unwrap();
-        // B's hub then stalls every fetch until the test releases it.
-        let (started, release) = (f.temp.path().join("started"), f.temp.path().join("release"));
-        let stall = format!(
-            "touch '{}'; while [ ! -e '{}' ]; do sleep 0.1; done; false",
-            started.display(),
-            release.display()
-        );
-        git(&b, &["config", "remote.origin.uploadpack", &stall]).unwrap();
+        let hub_tip = head(&a).unwrap();
+        // Keep the transport busy beyond the publication's own fetch deadline.
+        // The marker covers execution of the real retry fetch after rejection.
+        let started = b.join(".git/bug-2824-fetch-started");
+        std::fs::write(
+            b.join(".git/bug-2824-upload-pack"),
+            "touch .git/bug-2824-fetch-started || exit 1\nexec sleep 90\n",
+        )
+        .unwrap();
+        git(
+            &b,
+            &[
+                "config",
+                "remote.origin.uploadpack",
+                "sh .git/bug-2824-upload-pack",
+            ],
+        )
+        .unwrap();
         let store = b.clone();
         let publication = std::thread::spawn(move || {
             persist(&store, &[("note-b.txt".to_string(), b"b".to_vec())], true)
         });
-        // Watchdog: every wait below is bounded, so a hang fails the test.
-        let wait = |what: &str, done: &dyn Fn() -> bool| {
-            let end = Instant::now() + Duration::from_secs(45);
+        let wait = |budget: Duration, what: &str, done: &dyn Fn() -> bool| {
+            let end = Instant::now() + budget;
             while !done() {
                 assert!(Instant::now() < end, "watchdog: {what}");
                 std::thread::sleep(Duration::from_millis(50));
             }
         };
-        wait("the retry fetch never reached the hub", &|| {
-            started.exists()
-        });
+        wait(
+            Duration::from_secs(20),
+            "the retry fetch never reached the hub",
+            &|| started.exists() || publication.is_finished(),
+        );
+        assert!(
+            started.exists(),
+            "publication returned before starting the retry fetch"
+        );
         // An independent writer acquires the lock while the fetch is stalled.
         let (tx, rx) = std::sync::mpsc::channel();
         let contender = b.clone();
@@ -1889,14 +1908,63 @@ mod bug_2824_tests {
             "the stalled publication fetch held the store write lock"
         );
         assert!(!publication.is_finished(), "the fetch was not stalled");
-        std::fs::write(&release, b"").unwrap();
-        wait("the publication never returned", &|| {
-            publication.is_finished()
-        });
+        wait(
+            Duration::from_secs(65),
+            "the publication never returned after the retry fetch stalled",
+            &|| publication.is_finished(),
+        );
         let error = publication.join().unwrap().unwrap_err();
+        let diagnostic = format!("{error:#}");
         assert!(
-            format!("{error:#}").contains("store fetch failed"),
+            diagnostic.contains("git fetch") && diagnostic.contains("timed out"),
+            "{diagnostic}"
+        );
+        let local_tip = head(&b).unwrap();
+        assert_eq!(
+            blob(&b, &local_tip, "note-b.txt").unwrap().as_deref(),
+            Some(b"b".as_slice())
+        );
+        assert!(blob(&b, &local_tip, "note-a.txt").unwrap().is_none());
+        let hub = f.temp.path().join("store.git");
+        assert_eq!(head(&hub).unwrap(), hub_tip);
+    }
+
+    #[test]
+    fn bug_2824_publication_retry_refuses_a_changed_store_branch() {
+        if !tests::available() {
+            return;
+        }
+        let f = tests::Fixture::new_with_forge(false);
+        let (a, b) = (f.a.join(".aida-store"), f.b.join(".aida-store"));
+        let home = f.temp.path().join("home-2824");
+        let _env = crate::test_env::EnvVarsGuard::apply(&[
+            ("AIDA_HOME", Some(home.to_str().unwrap())),
+            ("AIDA_CONTAINED", None),
+            ("AIDA_SESSION_ID", None),
+        ]);
+        persist_checked(&a, &[("note-a.txt".into(), b"a".to_vec())], true, None).unwrap();
+        git(
+            &b,
+            &[
+                "config",
+                "remote.origin.uploadpack",
+                "git branch other && git symbolic-ref HEAD refs/heads/other && exec git-upload-pack",
+            ],
+        )
+        .unwrap();
+        let error =
+            persist_checked(&b, &[("note-b.txt".into(), b"b".to_vec())], true, None).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("store branch changed during review publication"),
             "{error:#}"
         );
+        assert_eq!(
+            head(&b).unwrap(),
+            text(git(&b, &["rev-parse", "aida-store"]).unwrap()).unwrap()
+        );
+        let hub = f.temp.path().join("store.git");
+        assert_eq!(head(&hub).unwrap(), head(&a).unwrap());
     }
 }

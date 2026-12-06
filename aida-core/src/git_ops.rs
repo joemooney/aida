@@ -2200,6 +2200,10 @@ pub fn pull_rebase(repo: &Path, remote: &str, branch: &str) -> Result<()> {
 /// pinned tip for [`pull_rebase_fetched`] to apply under the lock.
 // trace:BUG-2824 | ai:claude
 pub fn fetch_store_tip(repo: &Path, remote: &str, branch: &str) -> Result<String> {
+    anyhow::ensure!(
+        !crate::db::any_store_write_lock_held(),
+        "refusing to fetch a publication retry tip while this thread holds a store write lock"
+    );
     fetch_rebase_target_within(repo, remote, branch, Some(locked_remote::deadline()))
 }
 
