@@ -5,6 +5,7 @@ pub(crate) mod review_runner;
 pub(crate) mod terminal_quote;
 pub(crate) mod usage_limit; // trace:STORY-3134 | ai:claude
 
+use crate::agent_launch::{AgentNewCommand, AgentNewOptions};
 use aida_core::vendors::{Background, SkillSyntax, VendorProfile};
 
 // trace:BUG-2638 | ai:codex
@@ -19,22 +20,81 @@ pub(crate) fn heartbeat_vendor_name(
     aida_core::vendors::LaunchVendor::parse(raw).map(|vendor| vendor.as_str().to_owned())
 }
 
-// Read-only projection for declaration rendering and preview classification.
-// trace:STORY-1486 | ai:codex
-pub(crate) struct LaunchPreviewOptions<'a> {
-    pub cwd: &'a Option<std::path::PathBuf>,
-    pub noexec: &'a bool,
+impl AgentNewCommand {
+    pub(crate) fn options(&self) -> &AgentNewOptions {
+        match self {
+            Self::Claude { common } | Self::Codex { common, .. } | Self::Antigravity { common } => {
+                common
+            }
+        }
+    }
 }
 
-// trace:STORY-1486 | ai:codex
-pub(crate) fn launch_preview_options(
-    command: &crate::agent_launch::AgentNewCommand,
-) -> LaunchPreviewOptions<'_> {
-    use crate::agent_launch::AgentNewCommand;
-    let (AgentNewCommand::Claude { cwd, noexec, .. }
-    | AgentNewCommand::Codex { cwd, noexec, .. }
-    | AgentNewCommand::Antigravity { cwd, noexec, .. }) = command;
-    LaunchPreviewOptions { cwd, noexec }
+// trace:BUG-2838 | ai:codex
+pub(crate) fn validate_agent_new_options(command: &AgentNewCommand) -> anyhow::Result<()> {
+    use aida_core::vendors::{profile, LaunchVendor};
+    let vendor = match command {
+        AgentNewCommand::Claude { .. } => LaunchVendor::Claude,
+        AgentNewCommand::Codex { .. } => LaunchVendor::Codex,
+        AgentNewCommand::Antigravity { .. } => LaunchVendor::Agy,
+    };
+    let options = command.options();
+    let name = vendor.as_str();
+    let is_claude = vendor == LaunchVendor::Claude;
+    let is_codex = vendor == LaunchVendor::Codex;
+    let is_agy = vendor == LaunchVendor::Agy;
+    for (unsupported, flag) in [
+        (
+            !is_claude && options.permission_mode.is_some(),
+            "--permission-mode",
+        ),
+        (is_agy && options.model.is_some(), "--model"),
+        (is_agy && options.rotate, "--rotate"),
+    ] {
+        if unsupported {
+            eprintln!("warning: {name} ignores {flag}");
+        }
+    }
+
+    let refusals: Vec<_> = [
+        (
+            profile(vendor).background == Background::Unsupported && options.bg,
+            "--bg (background launch is unsupported)",
+        ),
+        (
+            !is_claude && options.sandbox,
+            "--sandbox (Claude containment option)",
+        ),
+        (
+            is_claude && options.bypass_sandbox,
+            "--bypass-sandbox (requires Codex or Antigravity)",
+        ),
+        (
+            is_agy && options.seat.is_some(),
+            "--seat (requires Claude or Codex)",
+        ),
+        (
+            !is_codex && options.no_mail_wake,
+            "--no-mail-wake (requires Codex)",
+        ),
+        (
+            !is_codex && options.branch.is_some(),
+            "--branch (requires a detached Codex lane)",
+        ),
+        (
+            !is_codex && options.base.is_some(),
+            "--base (requires a detached Codex lane)",
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(unsupported, reason)| unsupported.then_some(reason))
+    .collect();
+    anyhow::ensure!(
+        refusals.is_empty(),
+        "{name} does not support {}",
+        refusals.join(", ")
+    );
+    Ok(())
 }
 
 fn with_args(head: String, args: &str) -> String {
