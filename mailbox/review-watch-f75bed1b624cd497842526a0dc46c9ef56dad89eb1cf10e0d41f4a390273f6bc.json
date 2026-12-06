@@ -1,0 +1,18 @@
+{
+  "id": "review-watch-f75bed1b624cd497842526a0dc46c9ef56dad89eb1cf10e0d41f4a390273f6bc",
+  "thread_id": "review-watch-f75bed1b624cd497842526a0dc46c9ef56dad89eb1cf10e0d41f4a390273f6bc",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "joemooney"
+  },
+  "timestamp": 1796586094102,
+  "body": "PR-5276 at db49d129e9cfc1ed113035e3285879b562019f64: the review by reviewer:db5e3f93-c0d1-4e68-b986-a747c09a03c8 recorded `request-changes` with 9 finding(s), round 1 of 4. The findings are in `.aida/gate-ledger/PR-5276.jsonl`. Address them and push a new head; the watcher starts its review when it sees the head.",
+  "subject": "PR-5276: review requested changes (round 1 of 4)",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
