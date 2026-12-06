@@ -2364,6 +2364,7 @@ fn typed_gate_member_with(
     reset_gate_steps();
     at_gate(Gate::PrState);
     let meta = checks.metadata(pr).map_err(MemberGateError::Unavailable)?;
+    JUDGED_HEAD.with(|h| h.replace(Some(meta.head_sha.trim().to_string()))); // trace:BUG-2833 | ai:claude
     if let Some(why) = member_metadata_refusal(&meta, base) {
         return Err(why.into());
     }
@@ -5796,6 +5797,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             return res;
         }
     }
+    // Setup holds no car: it may yield. trace:BUG-2833 | ai:claude
+    crate::admission_owner::assembly_open();
     // STORY-1662: a standalone implementer stops at an open PR; the train is
     // a merge path like any other. trace:STORY-1690 | ai:claude
     crate::standalone_implementer::refuse_under_marker("pr train")?;
@@ -5834,7 +5837,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
         )?
     };
     // No car in flight until recovery or boarding. trace:BUG-2833 | ai:claude
-    crate::admission_owner::assembly_open();
+    crate::admission_owner::assembly_checkpoint()?;
     let kind = crate::forge::resolve_forge_kind(&project_root);
     if let Some(why) = forge_refusal(kind) {
         anyhow::bail!(why);
@@ -5994,24 +5997,30 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             Err(MemberGateError::Unavailable(reason))
                 if ADVISOR_LOOP.with(std::cell::Cell::get) =>
             {
+                // Settled refusals stay visible. trace:BUG-2833 | ai:claude
+                if !opts.dry_run && backoff.is_none() {
+                    let why = format!("it stopped at #{pr}: its evidence was unavailable");
+                    crate::admission_owner::record_skips(&main_worktree, &skips, Some(&why));
+                }
                 anyhow::bail!("PR #{pr} admission evidence unavailable: {reason}");
             }
             Err(error) => {
                 let reason = error.reason();
                 println!("  ✗ #{pr} not eligible: {reason}");
                 let head = JUDGED_HEAD.with(|h| h.take()).unwrap_or_default();
-                skips.push((pr, head, reason.clone())); // trace:BUG-2833 | ai:claude
+                skips.push((pr, head, reason.clone(), chrono::Utc::now())); // trace:BUG-2833 | ai:claude
                 refused.push(Ejected { pr, reason });
             }
         }
     }
     // Every open PR was judged: the skip report is this pass's. trace:BUG-2833 | ai:claude
     if ADVISOR_LOOP.with(std::cell::Cell::get) && !opts.dry_run && backoff.is_none() {
-        crate::admission_owner::record_skips(&main_worktree, &skips);
+        crate::admission_owner::record_skips(&main_worktree, &skips, None);
     }
-    // Before review locks: a yield holds none. trace:BUG-2833 | ai:claude
+    // The boarding handoff, before review locks: a yielded pass holds none,
+    // and a pass holding them keeps admission (ADR-76). trace:BUG-2833 | ai:claude
     let main = fetch_base(&main_worktree, &base)?;
-    checkpoint(crate::admission_owner::assembly_checkpoint)?;
+    checkpoint(crate::admission_owner::assembly_close)?;
     // Lock candidates before truncation so blocked members cannot consume a
     // bounded train's slots. The locks prevent reservations through publication.
     // trace:BUG-2650 | ai:codex
@@ -6048,8 +6057,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             list.join(", ")
         );
     }
-    checkpoint(crate::admission_owner::assembly_close)?; // trace:BUG-2833 | ai:claude
-                                                         // trace:STORY-2857 | ai:codex
+    // trace:STORY-2857 | ai:codex
     let journal_lock = if opts.dry_run || members.is_empty() {
         None
     } else {

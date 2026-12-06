@@ -4254,22 +4254,23 @@ mod task3924_waiter_status_tests {
         let root = temp.path();
         let _env = crate::test_env::AmbientGuard::hermetic_with_seat(root, "advisor", &["advisor"]);
         let why = "a human ships it";
-        crate::admission_owner::record_skips(root, &[(5152, "aaaaaaaaaaaa".into(), why.into())]);
+        let row = (5152, "aaaaaaaaaaaa".into(), why.into(), chrono::Utc::now());
+        crate::admission_owner::record_skips(root, &[row], None);
         let skips = || {
             let value = status_value(root, "running", None, &[], None, &[]).unwrap();
             let lines = status_lines("running", &value, None, &[]);
             lines.into_iter().filter(|l| l.contains("auto-train skipped")).collect::<Vec<_>>()
         };
         let lines = skips();
-        let at = format!("{NAME}: auto-train skipped #5152 at aaaaaaaa as of its poll at ");
+        let at = format!("{NAME}: auto-train skipped #5152 at aaaaaaaa as judged at ");
         assert!(lines.len() == 1 && lines[0].starts_with(&at), "{lines:?}");
         assert!(lines[0].ends_with(&format!(": {why}")), "{lines:?}");
-        crate::admission_owner::record_skips(root, &[]);
+        crate::admission_owner::record_skips(root, &[], None);
         assert!(skips().is_empty());
         // Malformed, oversized or a FIFO: nothing shown, status never hangs.
         // trace:BUG-2833 | ai:claude
         let file = root.join(".aida/admission-owner/auto-train.skips");
-        for body in ["{not json".to_string(), " ".repeat(70_000)] {
+        for body in ["{not json".to_string(), " ".repeat(1_100_000)] {
             std::fs::write(&file, body).unwrap();
             assert!(skips().is_empty());
         }

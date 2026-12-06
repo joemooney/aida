@@ -200,13 +200,13 @@ fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
 /// A failed write is logged: the record is a report, never a gate.
 // trace:BUG-2833 | ai:claude
 fn record_refusals(root: &Path, refused: &Refusals) {
-    let mut skips: Vec<(u64, String, String)> = refused
+    let mut skips: Vec<crate::admission_owner::Skip> = refused
         .0
         .iter()
-        .map(|(pr, (head, _, reason))| (*pr, head.clone(), reason.clone()))
+        .map(|(pr, (head, at, reason))| (*pr, head.clone(), reason.clone(), *at))
         .collect();
     skips.sort();
-    crate::admission_owner::record_skips(root, &skips);
+    crate::admission_owner::record_skips(root, &skips, None);
 }
 
 /// A refused change is judged again after this, or when its head moves.
@@ -218,7 +218,8 @@ const REJUDGE: std::time::Duration = std::time::Duration::from_secs(600);
 /// discovery listing on the shared forge budget, not a member gate per change.
 /// Unreadable evidence is never kept. trace:TASK-3917 | ai:claude
 #[derive(Default)]
-pub(super) struct Refusals(std::collections::HashMap<u64, (String, std::time::Instant, String)>);
+pub(super) struct Refusals(std::collections::HashMap<u64, (String, Judged, String)>);
+type Judged = chrono::DateTime<chrono::Utc>; // the row's own time. trace:BUG-2833 | ai:claude
 
 /// Whether `judge` admits any change (or cannot read its evidence), asking
 /// only about changes with no refusal at their head within `window`.
@@ -231,9 +232,10 @@ fn wanted_among(
         &forge::Change,
     ) -> Result<std::result::Result<(), crate::pr_train::MemberGateError>>,
 ) -> Result<bool> {
-    let now = std::time::Instant::now();
+    let now = chrono::Utc::now();
     refused.0.retain(|id, (head, at, _)| {
-        now.duration_since(*at) < window && changes.iter().any(|c| c.id == *id && c.head == *head)
+        (now - *at).to_std().is_ok_and(|age| age < window)
+            && changes.iter().any(|c| c.id == *id && c.head == *head)
     });
     for change in changes {
         if refused.0.contains_key(&change.id) {
@@ -380,7 +382,7 @@ pub(super) fn run_passes(
         let held = admission.is_some();
         let outcome = std::thread::scope(|scope| {
             // trace:BUG-2833 | ai:claude
-            let (gate, leave) = crate::admission_owner::AssemblyGate::enter();
+            let (gate, leave) = crate::admission_owner::AssemblyGate::enter(root);
             if held {
                 scope.spawn(move || watch_hold(root, held_since, recovering, stopped));
                 let claim = &mut admission;
@@ -952,13 +954,35 @@ mod bug2769_idle_admission_tests {
         record_refusals(root, &refused);
         let lines = crate::admission_owner::skip_lines(root);
         assert_eq!(lines.len(), 1, "{lines:?}");
-        assert!(lines[0].starts_with("auto-train skipped #5152 at aaaaaaaa as of its poll at "));
+        assert!(lines[0].starts_with("auto-train skipped #5152 at aaaaaaaa as judged at "));
         assert!(lines[0].ends_with(&format!(": {supervised}")), "{lines:?}");
         let moved = [change(5152, "cccccccccccc"), change(5156, "bbbbbbbbbbbb")];
         let admit = |_: &forge::Change| -> Verdict { Ok(Ok(())) };
         assert!(wanted_among(&moved, &mut refused, REJUDGE, admit).unwrap());
         record_refusals(root, &refused);
         assert!(crate::admission_owner::skip_lines(root).is_empty());
+        // 500 supervised skips all show; a partial pass says so. trace:BUG-2833 | ai:claude
+        let row = |pr| (pr, "a".repeat(40), supervised.clone(), chrono::Utc::now());
+        let rows: Vec<_> = (0..500).map(row).collect();
+        crate::admission_owner::record_skips(root, &rows, Some("it stopped at #9"));
+        assert_eq!(crate::admission_owner::skip_lines(root).len(), 501);
+    }
+
+    /// BUG-2833 AC1: a waiter the watcher has not yet seen still wins the
+    /// boarding handoff; a boarded pass cannot be yielded.
+    // trace:BUG-2833 trace:BUG-2833.AC1 | ai:claude
+    #[test]
+    fn bug2833_boarding_handoff_yields_to_a_waiter_published_after_the_last_poll() {
+        use crate::admission_owner::{self as owner, AssemblyGate};
+        let (one, two) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (gate, _leave) = AssemblyGate::enter(one.path());
+        owner::assembly_open();
+        owner::record_test_waiter(one.path(), &[5152]);
+        let error = owner::assembly_close().unwrap_err();
+        assert!(error.is::<owner::AssemblyYield>() && !gate.try_yield());
+        let (gate, _leave) = AssemblyGate::enter(two.path());
+        owner::assembly_open();
+        assert!(owner::assembly_close().is_ok() && !gate.try_yield());
     }
 
     /// BUG-2771 AC1-AC3 through the real worker loop: a manual train that

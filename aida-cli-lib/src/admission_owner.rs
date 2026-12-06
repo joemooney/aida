@@ -1184,7 +1184,7 @@ impl std::error::Error for AssemblyYield {}
 /// claim up), yielded (it may no longer board), or done.
 // trace:BUG-2833 | ai:claude
 #[derive(Default)]
-pub(crate) struct AssemblyGate(std::sync::atomic::AtomicU8);
+pub(crate) struct AssemblyGate(std::sync::atomic::AtomicU8, PathBuf);
 use std::sync::atomic::Ordering::SeqCst;
 const BUSY: u8 = 0;
 pub(crate) const ASSEMBLING: u8 = 1;
@@ -1196,7 +1196,7 @@ thread_local! {
 }
 impl AssemblyGate {
     /// Scope a pass on this thread; the gate is done when the guard drops.
-    pub(crate) fn enter() -> (std::sync::Arc<Self>, impl Drop) {
+    pub(crate) fn enter(root: &Path) -> (std::sync::Arc<Self>, impl Drop) {
         struct Leave(std::sync::Arc<AssemblyGate>);
         impl Drop for Leave {
             fn drop(&mut self) {
@@ -1204,7 +1204,7 @@ impl AssemblyGate {
                 GATE.with(|g| g.borrow_mut().take());
             }
         }
-        let gate = std::sync::Arc::new(Self::default());
+        let gate = std::sync::Arc::new(Self(Default::default(), root.to_path_buf()));
         GATE.with(|g| *g.borrow_mut() = Some(gate.clone()));
         (gate.clone(), Leave(gate))
     }
@@ -1245,9 +1245,15 @@ pub(crate) fn assembly_checkpoint() -> Result<()> {
     AssemblyGate::step(ASSEMBLING, ASSEMBLING)
 }
 
-/// Before recovery or boarding: keep the claim, or stop if it was given up.
+/// Before recovery or boarding: keep the claim, or stop if it was given up or a waiter waits.
 // trace:BUG-2833 | ai:claude
 pub(crate) fn assembly_close() -> Result<()> {
+    let gate = GATE.with(|g| g.borrow().clone());
+    if let Some(g) = gate.filter(|g| g.state() == ASSEMBLING) {
+        if let Some(why) = yield_reason(&g.1, "legacy auto-train").filter(|_| g.try_yield()) {
+            return Err(AssemblyYield(why).into());
+        }
+    }
     AssemblyGate::step(ASSEMBLING, BUSY)
 }
 
@@ -1255,11 +1261,30 @@ fn skips_file(root: &Path) -> PathBuf {
     directory(root).join("auto-train.skips")
 }
 
-/// Record why the latest complete judgment left each PR (number, head
-/// judged, reason) off the auto-train, and when.
+/// One skip: PR, head judged (empty: unbound), reason, when judged; and the
+/// record's size bound, writer and reader alike. trace:BUG-2833 | ai:claude
+pub(crate) type Skip = (u64, String, String, DateTime<Utc>);
+const SKIPS_LIMIT: usize = 1 << 20;
+
+/// Record why the latest judgment left each PR off the auto-train; `partial`
+/// and rows past the size bound make the record explicitly partial.
 // trace:BUG-2833 | ai:claude
-pub(crate) fn record_skips(root: &Path, skips: &[(u64, String, String)]) {
-    let body = serde_json::json!({ "observed_at": Utc::now(), "skips": skips });
+pub(crate) fn record_skips(root: &Path, skips: &[Skip], partial: Option<&str>) {
+    let mut used = 1024;
+    let kept = skips
+        .iter()
+        .take_while(|row| {
+            used += serde_json::to_string(row).map_or(SKIPS_LIMIT, |s| s.len() + 1);
+            used <= SKIPS_LIMIT
+        })
+        .count();
+    let omitted = (kept < skips.len()).then(|| format!("{} more omitted", skips.len() - kept));
+    let partial: Vec<_> = partial
+        .map(str::to_string)
+        .into_iter()
+        .chain(omitted)
+        .collect();
+    let body = serde_json::json!({ "skips": &skips[..kept], "partial": partial });
     if let Err(error) = std::fs::create_dir_all(directory(root))
         .map_err(anyhow::Error::from)
         .and_then(|()| write_atomic(&skips_file(root), body.to_string().as_bytes()))
@@ -1268,32 +1293,38 @@ pub(crate) fn record_skips(root: &Path, skips: &[(u64, String, String)]) {
     }
 }
 
-/// One line per recorded skip, dated by the poll that observed it. A bad
+/// One line per recorded skip, dated by its judgment. A bad
 /// record (non-regular, oversized, malformed) shows nothing: a report only.
 // trace:BUG-2833 | ai:claude
 pub(crate) fn skip_lines(root: &Path) -> Vec<String> {
     #[derive(Deserialize)]
     struct Record {
-        observed_at: DateTime<Utc>,
-        skips: Vec<(u64, String, String)>,
+        skips: Vec<Skip>,
+        partial: Vec<String>,
     }
+    let path = skips_file(root);
     let Some(record) =
-        aida_core::seat_clone_detect::read_regular_file_result_with_limit(&skips_file(root), 65536)
+        aida_core::seat_clone_detect::read_regular_file_result_with_limit(&path, SKIPS_LIMIT)
             .ok()
-            .filter(|body| body.len() <= 65536)
+            .filter(|body| body.len() <= SKIPS_LIMIT)
             .and_then(|body| serde_json::from_str::<Record>(&body).ok())
     else {
         return Vec::new();
     };
-    let at = record.observed_at.format("%Y-%m-%d %H:%M:%SZ");
-    record
+    let mut lines: Vec<String> = record
         .skips
         .iter()
-        .map(|(pr, head, reason)| match head.get(..8).unwrap_or(head) {
-            "" => format!("auto-train skipped #{pr} as of its poll at {at}: {reason}"),
-            head => format!("auto-train skipped #{pr} at {head} as of its poll at {at}: {reason}"),
+        .map(|(pr, head, reason, at)| {
+            let at = at.format("%Y-%m-%d %H:%M:%SZ");
+            match head.get(..8).unwrap_or(head) {
+                "" => format!("auto-train skipped #{pr} as judged at {at}: {reason}"),
+                head => format!("auto-train skipped #{pr} at {head} as judged at {at}: {reason}"),
+            }
         })
-        .collect()
+        .collect();
+    let partial = record.partial.iter();
+    lines.extend(partial.map(|why| format!("auto-train skip report is incomplete: {why}")));
+    lines
 }
 
 /// One admission claim or waiting intent, for status display. Read-only.

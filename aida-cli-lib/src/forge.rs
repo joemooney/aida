@@ -3762,9 +3762,13 @@ impl Forge for GitHubForge {
     }
 
     fn list_changes(&self, filter: ChangeFilter) -> Result<Vec<ChangeRef>> {
+        // gh lists 30 by default: an inventory sees every open PR.
+        // trace:BUG-2833 | ai:claude
         let mut args = vec![
             "pr",
             "list",
+            "--limit",
+            "1000",
             "--json",
             "number,url,headRefName,baseRefName",
             "-q",
