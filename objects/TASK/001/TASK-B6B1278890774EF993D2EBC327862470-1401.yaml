@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-06T06:52:12.945807621Z
+modified_at: 2026-12-06T06:53:51.118820065Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -528,6 +528,21 @@ comments:
   created_at: 2026-12-06T03:44:04.203252620Z
   modified_at: 2026-12-06T03:44:04.203252620Z
   session_id: 01a2495da7ed
+- id: 01a24a22-73cb-7d93-a1e8-d59b0e52c291
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed lane HEAD 850bcb5ece4 and its working diff against the origin/main merge base. PR #5182 is still on 706f62927016. No untracked additions.
+
+    AC1 [evidence: manual-inspection]. The trusted opt-in still resolves the pinned origin default commit with inherited Git settings scrubbed. In the updated doctor route, only direct human authority reaches the journal sweep. A matching dispatch mandate receives an explicit retention diagnostic before a forge read, salvage, journal locking or journal writes. The human journal implementation matches origin/main. This resolves the unsafe behavior behind findings 1–4 by refusing the mandate mutation. A successful route is deferred. Linux process scans cannot prevent new access, and forge reads cannot fence a subsequent reopen.
+
+    AC2 [evidence: behavioral-test]. The new production CLI test creates a real lease using worktree enter and seeds a matching repair reservation. It checks the knob-off refusal, a valid bound advisor grant without a mandate, and the retention refusal under a live mandate started at a TTY. It checks journal and lease bytes, the retained edit and the absence of salvage. Positive mandate publication coverage remains open. The Git-directory fixture uses the shared test runner with a conflicting second repository.
+
+    The old FAST and FULL logs show the shared executable-lookup guard rejecting the raw call. The same guard passed on the edited source, as did 59 store-writer inventory tests, eight Git-maintenance tests and diff whitespace checks. Launcher validation was submitted for the two Rust fixtures and FAST. No new published commit exists for exact-head CI.
+  created_at: 2026-12-06T06:53:51.118820065Z
+  modified_at: 2026-12-06T06:53:51.118820065Z
+  session_id: 01a24a1abc3d
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
@@ -704,10 +719,10 @@ filed_at:
   session: 01a20440-982d-7872-93de-fff272d8657c
   harness_version: 2.1.329 (Claude Code)
 attention_reason:
-  category: design-fork
-  detail: 'TASK-3895 round 3 findings 2–5: defer mandate writes until an enforceable tree-access boundary and forge transition proof are designed. Journal and mandate locks cannot exclude unrelated host processes or prevent CLOSED from reopening. Retain reservations and salvage only on the existing human path; positive CLI salvage coverage requires a safe production write route.'
+  category: blocked-dependency
+  detail: Findings 1–3 require stable admission and exact lease ownership across descendants and shell handoffs. The S1 spike found inherited K unsuitable across launch routes, and the advisor has reserved S1/S2 ownership and journal schema for architecture approval. S6 audited success (finding 6) and its authority→journal→K publication boundary (finding 5) must wait for S2. The pending patch closes the existing mandate sweep and tests refusal without journal mutation.
   raised_by: implementer
-  raised_at: 2026-12-06T06:52:12.945807621Z
+  raised_at: 2026-12-05T16:20:07.305239720Z
 failure_reason:
   phase: reviewer
   phase_index: 3
