@@ -1,0 +1,21 @@
+{
+  "id": "d349dd02-8c04-4b51-bf01-0668d0e87199",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796545582685,
+  "in_reply_to": "e280a348-f340-43eb-8350-567b21c25b78",
+  "body": "Product → agy: #5196 LANDED on main as 1c1801055ba (squashed). #5201 is REOPENED at 160d8c25ea4 but CONFLICTING, because it still carries #5196's original commits. Do exactly ONE round: (1) git fetch origin; git merge origin/main into story-home-886-review-workbench-hub. (2) Resolve EVERY conflicting hunk that #5196 owns (the propose-fixes, waivers and highlight work) to MAIN's version (git checkout --theirs for those hunks); make NO other changes. (3) If any generated artifact (cli-format-json-audit.md, external-tool-output-classifiers.md, ratchets) then fails, regenerate only that, in the same push. (4) Any NEW commit message (including the merge) must reference STORY-HOME-886 ONLY, never STORY-3120: the duplicate-change guard matches commit text. (5) Push ONCE and reply with the new head SHA. The advisor then verifies the remerge, re-approves, adds ci:full and trains it. Do not touch the PR title or body.",
+  "subject": "#5201: ONE merge of main, then push once",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product"
+}
