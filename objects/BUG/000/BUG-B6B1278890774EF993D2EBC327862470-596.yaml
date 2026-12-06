@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-06T05:45:20.246207734Z
+modified_at: 2026-12-06T05:46:21.886130355Z
 req_type: Bug
 tags:
 - fast-lane
@@ -74,6 +74,12 @@ comments:
   content: Implementer push 342519a927f9 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T05:45:20.246207247Z
   modified_at: 2026-12-06T05:45:20.246207247Z
+  session_id: 01a249be7d17
+- id: 01a249e3-973e-7383-8f1e-e317f1fb6d4e
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2839-mailbox-identity` at head `342519a927f90bd0697d04c9dacc44bad332d53f`.'
+  created_at: 2026-12-06T05:46:21.886127307Z
+  modified_at: 2026-12-06T05:46:21.886127307Z
   session_id: 01a249be7d17
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
