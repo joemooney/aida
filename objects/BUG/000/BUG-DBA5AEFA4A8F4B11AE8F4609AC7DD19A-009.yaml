@@ -255,6 +255,13 @@ comments:
     If it doesn't fit in 450 lines, stop and send the list of callers instead of a partial PR. It removes seats, so it needs a clean independent review before landing.
   created_at: 2026-12-06T22:56:23.672421304Z
   modified_at: 2026-12-06T22:56:23.672421304Z
+- id: 01a24d93-da78-79d2-9d54-8979dfa2191f
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: A1 exceeds the binding 250-line cap in the Rust-formatted sizing draft: 311 additions and 3 deletions (314 changed lines across 13 files), with A2 excluded. The draft covers initial boundaries for end, launch receipts, queue scope and branch reclaim, reap and orphan pins, doctor attestation, dismiss, lifecycle GC and target reclaim, plus the pipe probe and reap/GC fixture assertions. Remaining work includes lookup after lease unlink, direct lease-only cleanup callers, final launch/rollback guard transfer, and the emergency cache path. The pipe-coordinated real-end probe on pre-fix ccd40f136b failed as expected: second end exited 0 and removed folder, Cargo target, lease and pin while first end was paused; first then exited 1. No candidate was compiled or published. Need a revised A1 cap that preserves complete shared-lock coverage and tests.. No triage reason was given.'
+  created_at: 2026-12-06T22:57:45.080346530Z
+  modified_at: 2026-12-06T22:57:45.080346530Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
@@ -335,6 +342,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24d93-da78-79d2-9d54-896222753d58
+  author: joe
+  timestamp: 2026-12-06T22:57:45.080319159Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
