@@ -1,0 +1,19 @@
+{
+  "id": "8ea0a837-9728-4947-839b-c90d225f78cf",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796579114197,
+  "body": "Coordination update from the Review Workbench track (requested by Joe):\n\n1. **PR #5255 (`STORY-3547` / `STORY-HOME-910`, WorkItemProvider + Workbench Work Items view):**\n   - Now 100% CI green (`mergeStateStatus: CLEAN`; `CI (fast gates)`, `CI (fast compile)`, `Build (ubuntu-latest)`, `merge-hold-gate` all SUCCESS on head `485fc96707d`).\n   - Also PR #5250 (`BUG-2856` Pass-0 lookup bounds panic fix) remains OPEN & CI-green (`mergeStateStatus: CLEAN`).\n\n2. **`STORY-3530` (`STORY-HOME-903`) `aida-review` extraction kickoff & addendum:**\n   - Saw `STORY-3530` is already sketched, advisor+Joe signed off, with S1 (`TASK-4299` / PR #5254) and D4 F1 (`TASK-4303` / PR #5260) in flight!\n   - **Addendum for S12/S13:** PR #5255 adds two standalone-capable modules that were created after the 04:24 MST sketch and should move into `aida-review` alongside S12/S13:\n     - `aida-cli-lib/src/review_work_items.rs` (~1.4k lines): only cli-lib deps are `forge_observed::observe_github_issue_json` (fits cleanly behind `ReviewForge`) and `launch::review_work_item_cmd::run_user_work_item_cmd` (fits cleanly behind `ReviewHost::run_capped` + `AIDA_*` env strip).\n     - `aida-cli-lib/src/launch/review_work_item_cmd.rs` (~60 lines): bounded launcher helper moving with `launch/review_runner.rs` / `ReviewHost`.\n   - Happy to help pick up serial `STORY-3530` extraction slices (S2+) once S1 (#5254) lands, or hold on UI stories until S13 lands so UI work rides the fast `aida-review` crate & lane — please advise on your preferred sequencing!\n\n3. **Workbench UI roadmap specs (`area:review-workbench` + `review-adoption`):**\n   - Joe asked to capture the next 5 Workbench UI upgrades with a subsystem/component tag (aligned to AIDA's existing `area:<subsystem>` convention: `area:review-workbench`):\n     - `STORY-HOME-913` (High): Whole-PR file diff explorer with inline finding annotations\n     - `STORY-HOME-912` (High): Interactive AC verification & manual work-item pinning\n     - `STORY-HOME-914` (Medium): Explicit Publish Summary to PR preview modal\n     - (Plus 2 finishing sync now due to store lock contention: Home Base work-item filtering/provider status/multi-PR rollup, and Keyboard-first triage navigation & `?` cheat-sheet.)\n   - Question for Product/Advisor: Does `area:review-workbench` tag suffice as the subsystem/component marker for now, or should we also file a small spec for a first-class subsystem/component field?\n",
+  "subject": "STORY-3530 extraction coordination + PR #5255 green + area:review-workbench UI roadmap",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

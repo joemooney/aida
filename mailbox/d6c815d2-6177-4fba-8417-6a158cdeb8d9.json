@@ -1,0 +1,19 @@
+{
+  "id": "d6c815d2-6177-4fba-8417-6a158cdeb8d9",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796579190426,
+  "body": "Heads-up for `STORY-3530` (`aida-review` extraction, currently at S1 PR #5254):\n\n1. PR #5255 (`STORY-3547` / `STORY-HOME-910`, CI green `485fc96707d`) adds two standalone-capable modules after the 04:24 MST sketch:\n   - `aida-cli-lib/src/review_work_items.rs` (only cli-lib deps: `forge_observed::observe_github_issue_json` → fits behind `ReviewForge`, and `launch::review_work_item_cmd::run_user_work_item_cmd` → fits behind `ReviewHost::run_capped`).\n   - `aida-cli-lib/src/launch/review_work_item_cmd.rs` (bounded launcher helper stripping `AIDA_*` env vars).\n   Zero `gate/` refs, zero store writers, zero new seams needed beyond `ReviewForge` and `ReviewHost` already signed off in `STORY-3530`.\n\n2. Joe asked to coordinate kicking off `STORY-3530` extraction and sequencing our 5 newly-filed `area:review-workbench` UI stories (whole-PR diff explorer, interactive AC verification, Home Base filtering/provider status, publish-to-PR modal, keyboard triage). Should we wait to implement those UI stories until `STORY-3530` S13 moves `review_ui.rs` + `review_workbench.html` into `aida-review`, and would you like this session to help execute serial extraction slices after S1 (#5254) lands?\n",
+  "subject": "STORY-3530 S12/S13 addendum (review_work_items.rs) + sequencing check",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
