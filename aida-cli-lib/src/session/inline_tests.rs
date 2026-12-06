@@ -3764,6 +3764,7 @@ mod tests {
     // trace:BUG-2006 | ai:antigravity
     #[test]
     fn story_2326_spawn_reviewer_launch_plan_contains_or_refuses_stale_uncontained_plan() {
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         if crate::test_env::run_path_isolated_test() {
             return;
         }
@@ -3982,6 +3983,7 @@ mod tests {
     // trace:BUG-2006 | ai:antigravity
     #[test]
     fn spawn_vendor_headless_with_seat_preserves_parent_containment() {
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         if crate::test_env::run_path_isolated_test() {
             return;
         }
@@ -4075,6 +4077,7 @@ mod tests {
     // trace:BUG-2006 | ai:antigravity
     #[test]
     fn spawn_claude_headless_resume_preserves_parent_containment() {
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         let tmp = tempfile::tempdir().unwrap();
         let project = tmp.path().join("project");
         std::fs::create_dir_all(project.join(".aida-store")).unwrap();
