@@ -58,8 +58,10 @@ pub(crate) use status::{
 mod store_refresh;
 #[path = "pr_train_verified.rs"]
 mod verified;
-pub(crate) use verified::VerifiedTrainMerge;
-// trace:TASK-3963 | ai:claude
+#[cfg(test)]
+pub(crate) use verified::read_bodies;
+pub(crate) use verified::VerifiedTrainMerge; // trace:BUG-2846 | ai:claude
+                                             // trace:TASK-3963 | ai:claude
 #[cfg(test)]
 pub(crate) use verified::verify_structure;
 
