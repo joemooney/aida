@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-909
 agreed_id: STORY-3537
 title: Host/fleet HALT flag that every launcher checks immediately before each launch
 description: 'From the 2026-12-05 dell1 incident: to halt the lane host the advisor had to stop aida-autoland.timer by hand, drain the advisor loops, and message integration to pause. An already-running autoland service run still launched a lane at 20:24:47, mid-recovery (evidence on STORY-HOME-898). AIDA has no deterministic way to say ''host X is halted''. AC1: `aida host halt <host|--all> --reason <text> [--for <dur>]` and `aida host resume <host>` write a shared, store-backed halt record (who, why, when, expiry). AC2: EVERY launcher (aida queue work, scripts/lane-run.sh, the autoland script, review-watch dispatch, the advisor loops worker, the filler, and the reviewer launchers) checks the halt record immediately before each launch, not only at loop start, and refuses with a named message (''host dell1 halted by <who>: <reason>''). AC3: `aida whoami`, `aida doctor` and the seat status lines show an active halt. AC4: a test per launcher entry point; one that bypasses the check fails a ratchet. AC5: resuming is explicit; an expired halt warns but keeps the host halted until resumed (fail closed). SLOW lane (launch/admission machinery). Ships with AIDA so every adopting project gets incident halts. Related: STORY-HOME-898, BUG-2844, BUG-2845.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T12:21:45.677184936Z
+modified_at: 2026-12-06T12:25:29.907827823Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:161f8773
@@ -257,6 +257,13 @@ comments:
   modified_at: 2026-12-06T12:21:45.484827838Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b51-0233-7923-a1b3-0175150da6df
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2, REQUEST CHANGES for STORY-HOME-909 (STORY-3537), S1 only. Attested head c6fce417abaf494e537c6b960b36b116ec1db1b2. Reviewed every file in the pinned landing diff from main a4e4fed53b369e500f91b5478c09f72623b66423 to tree d3c6c919221c4e78549fa7525839de59c095a64a and used merge base 1c1801055ba163513e805907c340b57ba2bbda60 to attribute the changes. The two base commits also touch lib.rs, help and the JSON audit. None of these findings depends on those base changes. AC1 FAIL: an unsuitable store can return write success, and a failed Git transaction can lift a local halt. AC2 FAIL: the wrapper now refuses old binaries and direct pickup has a second check, but the second check can switch stores after chdir and still precedes launch preparation that can outlast it. Amended AC5 PARTIAL: static corrupt, dangling and nonregular record checks and expiry logic are present. Directory identity is not preserved through the read and mutation boundaries. AC3, the cross-launcher ratchet in AC4 and the S2 launchers are outside S1. The new pickup fixture covers active, malformed, mid-setup and expired state at the injected store. It does not cover real store resolution or production mutation authority. FAST job 146037671816 fails the command-registry identity ratchet and aggregate job 146041912152 reports COMPILE=failure. The help snapshot passed on that run. No local builds or tests were run. The status diagnostic and the round-2 change budget are also noted below.. No triage reason was given.'
+  created_at: 2026-12-06T12:25:29.907826153Z
+  modified_at: 2026-12-06T12:25:29.907826153Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
@@ -326,6 +333,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24b51-0233-7923-a1b3-0163c4e8ee13
+  author: joe
+  timestamp: 2026-12-06T12:25:29.907807717Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
@@ -335,11 +351,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: 'Round 2, REQUEST CHANGES for STORY-HOME-909 (STORY-3537), S1 only. Attested head c6fce417abaf494e537c6b960b36b116ec1db1b2. Reviewed every file in the pinned landing diff from main a4e4fed53b369e500f91b5478c09f72623b66423 to tree d3c6c919221c4e78549fa7525839de59c095a64a and used merge base 1c1801055ba163513e805907c340b57ba2bbda60 to attribute the changes. The two base commits also touch lib.rs, help and the JSON audit. None of these findings depends on those base changes. AC1 FAIL: an unsuitable store can return write success, and a failed Git transaction can lift a local halt. AC2 FAIL: the wrapper now refuses old binaries and direct pickup has a second check, but the second check can switch stores after chdir and still precedes launch preparation that can outlast it. Amended AC5 PARTIAL: static corrupt, dangling and nonregular record checks and expiry logic are present. Directory identity is not preserved through the read and mutation boundaries. AC3, the cross-launcher ratchet in AC4 and the S2 launchers are outside S1. The new pickup fixture covers active, malformed, mid-setup and expired state at the injected store. It does not cover real store resolution or production mutation authority. FAST job 146037671816 fails the command-registry identity ratchet and aggregate job 146041912152 reports COMPILE=failure. The help snapshot passed on that run. No local builds or tests were run. The status diagnostic and the round-2 change budget are also noted below.'
-  recovery_hint: address the review findings, move STORY-B6B1278890774EF993D2EBC327862470-909 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T11:48:32.534108038Z
