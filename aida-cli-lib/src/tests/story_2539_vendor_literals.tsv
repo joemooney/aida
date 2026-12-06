@@ -97,9 +97,9 @@ aida-cli-lib/src/agent_launch.rs|agent_type_picker_choices|literal:codex	1
 aida-cli-lib/src/agent_launch.rs|agent_wake_in|literal:codex	1
 aida-cli-lib/src/agent_launch.rs|build_agent_new_bg_command|literal:codex	1
 aida-cli-lib/src/agent_launch.rs|dedupe_codex_no_daemon|literal:codex	1
-aida-cli-lib/src/agent_launch.rs|dispatch_agent_new|typed:Antigravity	2
-aida-cli-lib/src/agent_launch.rs|dispatch_agent_new|typed:Claude	3
-aida-cli-lib/src/agent_launch.rs|dispatch_agent_new|typed:Codex	4
+aida-cli-lib/src/agent_launch.rs|dispatch_agent_new|typed:Antigravity	1
+aida-cli-lib/src/agent_launch.rs|dispatch_agent_new|typed:Claude	1
+aida-cli-lib/src/agent_launch.rs|dispatch_agent_new|typed:Codex	2
 aida-cli-lib/src/agent_launch.rs|dispatch_report_row|literal:antigravity	1
 aida-cli-lib/src/agent_launch.rs|dispatch_report_row|literal:claude	1
 aida-cli-lib/src/agent_launch.rs|dispatch_report_row|literal:codex	1

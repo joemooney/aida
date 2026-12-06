@@ -18650,7 +18650,8 @@ Usage: aida agent new [OPTIONS] [COMMAND]
 Commands:
   claude       Spawn Claude Code with project-correct cwd/env and registry tracking
   codex        Spawn Codex CLI with project-correct cwd/env and registry tracking
-  antigravity  Spawn Antigravity CLI with project-correct cwd/env and registry tracking
+  antigravity  Spawn Antigravity CLI with project-correct cwd/env and registry tracking [aliases:
+               agy]
   help         Print this message or the help of the given subcommand(s)
 
 Options:
@@ -18691,8 +18692,14 @@ Options:
       --git-read-only
           Declare Git read-only policy for this launch (not enforced by current adapters)
 
+      --permission-mode <PERMISSION_MODE>
+          Claude permission mode. Other vendors warn and ignore it
+
+      --rotate
+          Relaunch Claude or Codex after a fresh seat handoff
+
       --role <ROLE>
-          Role propagated to the spawned Claude process as AIDA_SESSION_ROLE
+          Role propagated to the spawned agent as AIDA_SESSION_ROLE
 
       --delegate-seat <DELEGATE_SEATS>
           Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the
@@ -18709,15 +18716,6 @@ Options:
       --cwd <PATH>
           AIDA project root or descendant used as the launch base
 
-      --permission-mode <PERMISSION_MODE>
-          Claude Code permission mode passed through to `claude`. When omitted, no
-          `--permission-mode` is injected — Claude uses its native posture (the faithful default;
-          turn on bypass fleet-wide with `[agents] bypass = true` in agents.toml)
-
-      --model <MODEL>
-          Opaque Claude model name passed through as `claude --model`. Overrides `[agents.claude]
-          model`; AIDA does not validate it
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -18728,13 +18726,16 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --sandbox
-          Launch Claude in contained mode: strict Bash sandboxing, no unsandboxed fallback,
-          destructive-command deny rules, and project-relative edit auto-allow only
+      --model <MODEL>
+          Opaque model name overriding the vendor's configured default. Antigravity warns and
+          ignores this option
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --sandbox
+          Launch Claude in contained mode. Other vendors refuse this option
 
       --no-context
           Do not write/inject the AIDA launch-context snapshot
@@ -18769,7 +18770,7 @@ Options:
           values. Normal (non-verbose) output is unchanged
 
       --prompt <PROMPT>
-          Initial message to pass to the spawned Claude session
+          Initial message to pass to the spawned session
 
       --prompt-file <PATH>
           Read the initial message from a file instead of the command line. Prefer this from
@@ -18795,7 +18796,7 @@ Options:
           Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml
 
       --extra-flag <FLAG>
-          Append one additional raw flag to the spawned Claude argv
+          Append one additional raw flag to the spawned vendor argv
 
       --name <NAME>
           Optional human-readable instance name
@@ -18815,30 +18816,32 @@ Options:
           [default: auto]
 
       --bg
-          Dispatch to Claude Code's background supervisor via `claude --bg`. The session detaches
-          from this terminal and shows up in `claude agents` (and `aida status`). When `--spec` is
-          also passed, AIDA records the captured sessionId on the lease so the cross-substrate view
-          links them automatically. With trusted `[contained.vendors] claude = "aida"`, AIDA instead
-          supervises a foreground contained worker; use `aida agent logs` or read-only `aida agent
-          attach` with its returned attempt UUID. Resume and rotation remain unavailable for that
-          background path. Without `--bg`, the foreground launch path is unchanged. For
-          non-interactive dispatch, first set `[agents] confirm_bypass = false` in
-          `~/.aida/config.toml`; trusted project config can still require consent. Then use: `aida
-          agent new claude --bg --role implementer --spec <ID> --cwd <WORKTREE> --prompt-file <FILE>
-          --no-resume --permission-mode bypassPermissions`. An explicit owning cwd reuses its
-          inactive same-role lease; it never takes over a live agent
-
-      --rotate
-          Supervise the session across context rotations: when it exits after writing a fresh seat
-          handoff, relaunch it in the same worktree under the same handle and lease with the handoff
-          loaded (a 5s countdown; Ctrl-C stops it). `aida session handoff --write --final`, or an
-          exit without a fresh handoff, ends it for real. Default: `[agents.claude] rotate` in
-          agents.toml, else off
+          Launch Claude in the background using its background supervisor or an AIDA-supervised
+          contained worker, depending on trusted policy. For non-interactive dispatch, first set
+          `[agents] confirm_bypass = false` in `~/.aida/config.toml` (trusted project config can
+          still require consent). Then run `aida agent new claude --bg --role implementer --spec
+          <ID> --cwd <WORKTREE> --prompt-file <FILE> --no-resume --permission-mode
+          bypassPermissions`. An explicit owning cwd reuses its inactive same-role lease.
 
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is
           `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
-          reach the session as `seat:<name>` whatever its vendor. Default: the role
+          reach the session as `seat:<name>` in Claude and Codex. Default: the role
+
+      --bypass-sandbox
+          Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option
+
+      --no-mail-wake
+          Do not wake this session's thread when its inbox has mail (default: `[agents.codex]
+          mail_wake` in agents.toml, else on)
+
+      --branch <BRANCH>
+          Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch,
+          local or on origin, is checked out; a new one forks from `--base`
+
+      --base <REF>
+          Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch).
+          Ignored when BRANCH already exists
 
   -h, --help
           Print help (see a summary with '-h')
@@ -18856,8 +18859,14 @@ Options:
       --git-read-only
           Declare Git read-only policy for this launch (not enforced by current adapters)
 
+      --permission-mode <PERMISSION_MODE>
+          Claude permission mode. Other vendors warn and ignore it
+
+      --rotate
+          Relaunch Claude or Codex after a fresh seat handoff
+
       --role <ROLE>
-          Role propagated to the spawned Codex process as AIDA_SESSION_ROLE
+          Role propagated to the spawned agent as AIDA_SESSION_ROLE
 
       --delegate-seat <DELEGATE_SEATS>
           Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the
@@ -18874,17 +18883,6 @@ Options:
       --cwd <PATH>
           AIDA project root or descendant used as the launch base
 
-      --bypass-sandbox
-          Pass Codex's unsafe autonomous-mode flag.
-          
-          This is opt-in by design. Interactive launches keep Codex's normal approval/sandbox
-          behavior unless the operator explicitly asks for the empirical autonomous-drain posture
-          used in prior dogfood runs.
-
-      --model <MODEL>
-          Opaque Codex model name passed through as `codex --model`. Overrides `[agents.codex]
-          model`; AIDA does not validate it
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -18895,12 +18893,19 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-context
-          Do not write/inject the AIDA launch-context snapshot
+      --model <MODEL>
+          Opaque model name overriding the vendor's configured default. Antigravity warns and
+          ignores this option
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --sandbox
+          Launch Claude in contained mode. Other vendors refuse this option
+
+      --no-context
+          Do not write/inject the AIDA launch-context snapshot
 
       --no-title
           Do not set the terminal/tab title for this launch
@@ -18932,7 +18937,7 @@ Options:
           values. Normal (non-verbose) output is unchanged
 
       --prompt <PROMPT>
-          Initial message to pass to the spawned Codex session
+          Initial message to pass to the spawned session
 
       --prompt-file <PATH>
           Read the initial message from a file instead of the command line. Prefer this from
@@ -18958,7 +18963,7 @@ Options:
           Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml
 
       --extra-flag <FLAG>
-          Append one additional raw flag to the spawned Codex argv
+          Append one additional raw flag to the spawned vendor argv
 
       --name <NAME>
           Optional human-readable instance name
@@ -18977,34 +18982,27 @@ Options:
           
           [default: auto]
 
-      --no-mail-wake
-          Do not wake this session's thread when its inbox has mail (default: `[agents.codex]
-          mail_wake` in agents.toml, else on)
-
-      --rotate
-          Supervise the session across context rotations: when it exits after writing a fresh seat
-          handoff, relaunch it in the same worktree under the same handle and lease with the handoff
-          loaded (a 5s countdown; Ctrl-C stops it). A handoff counts once it carries this session's
-          thread id, or, before the thread is known, was written after the launch under this handle.
-          `aida session handoff --write --final`, or an exit without a fresh handoff, ends it for
-          real. Default: `[agents.codex] rotate` in agents.toml, else off
+      --bg
+          Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its
+          background supervisor or an AIDA-supervised contained worker, depending on trusted policy.
+          Codex requires a spec, a delegated implementer or reviewer grant, and trusted native
+          sandbox policy
 
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is
           `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
-          reach the session as `seat:<name>` whatever its vendor. Default: the role
+          reach the session as `seat:<name>` in Claude and Codex. Default: the role
 
-      --bg
-          Launch a detached Codex implementer or reviewer for SPEC: a fresh `codex exec` worker
-          under its own lease and child grant, in the trusted native sandbox (`[agents] contained`
-          plus `[contained.vendors] codex = "native"`), supervised by AIDA after this command
-          returns. Prints the attempt id; it reports "accepted" when the worker started, not when
-          the work completed. Inspect with `aida agent launch-status <ATTEMPT>`. Needs a seat grant
-          that delegates the role; never offers an inline grant
+      --bypass-sandbox
+          Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option
+
+      --no-mail-wake
+          Do not wake this session's thread when its inbox has mail (default: `[agents.codex]
+          mail_wake` in agents.toml, else on)
 
       --branch <BRANCH>
-          Put the detached lane's worktree on BRANCH (only with `--bg`). An existing branch, local
-          or on origin, is checked out; a new one forks from `--base`
+          Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch,
+          local or on origin, is checked out; a new one forks from `--base`
 
       --base <REF>
           Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch).
@@ -19021,8 +19019,14 @@ Options:
       --git-read-only
           Declare Git read-only policy for this launch (not enforced by current adapters)
 
+      --permission-mode <PERMISSION_MODE>
+          Claude permission mode. Other vendors warn and ignore it
+
+      --rotate
+          Relaunch Claude or Codex after a fresh seat handoff
+
       --role <ROLE>
-          Role propagated to the spawned Antigravity process as AIDA_SESSION_ROLE
+          Role propagated to the spawned agent as AIDA_SESSION_ROLE
 
       --delegate-seat <DELEGATE_SEATS>
           Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the
@@ -19039,15 +19043,6 @@ Options:
       --cwd <PATH>
           AIDA project root or descendant used as the launch base
 
-      --bypass-sandbox
-          Pass Antigravity CLI's unsafe permission-skipping flag.
-          
-          This is opt-in by design. Interactive launches keep Antigravity's normal approval/sandbox
-          behavior unless the operator explicitly asks for autonomous-drain posture.
-
-      --no-context
-          Do not write/inject the AIDA launch-context snapshot
-
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
           compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
@@ -19058,12 +19053,22 @@ Options:
           - toon:  Token-efficient TOON — the compact agent default when piped/captured
           - json:  Machine JSON, for commands that support a JSON projection
 
-      --no-title
-          Do not set the terminal/tab title for this launch
+      --model <MODEL>
+          Opaque model name overriding the vendor's configured default. Antigravity warns and
+          ignores this option
 
       --canonical-ids
           Show node-local spec IDs in their canonical form instead of the node's friendly label (for
           scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --sandbox
+          Launch Claude in contained mode. Other vendors refuse this option
+
+      --no-context
+          Do not write/inject the AIDA launch-context snapshot
+
+      --no-title
+          Do not set the terminal/tab title for this launch
 
       --show-context
           Print the generated launch-context snapshot before spawning
@@ -19092,7 +19097,7 @@ Options:
           values. Normal (non-verbose) output is unchanged
 
       --prompt <PROMPT>
-          Initial message to pass to the spawned Antigravity session
+          Initial message to pass to the spawned session
 
       --prompt-file <PATH>
           Read the initial message from a file instead of the command line. Prefer this from
@@ -19118,7 +19123,7 @@ Options:
           Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml
 
       --extra-flag <FLAG>
-          Append one additional raw flag to the spawned Antigravity argv
+          Append one additional raw flag to the spawned vendor argv
 
       --name <NAME>
           Optional human-readable instance name
@@ -19136,6 +19141,32 @@ Options:
           - no:   Never offer it; refuse with the recovery command
           
           [default: auto]
+
+      --bg
+          Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its
+          background supervisor or an AIDA-supervised contained worker, depending on trusted policy.
+          Codex requires a spec, a delegated implementer or reviewer grant, and trusted native
+          sandbox policy
+
+      --seat <NAME>
+          Name the seat this session holds, e.g. `integration` for a session whose role is
+          `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
+          reach the session as `seat:<name>` in Claude and Codex. Default: the role
+
+      --bypass-sandbox
+          Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option
+
+      --no-mail-wake
+          Do not wake this session's thread when its inbox has mail (default: `[agents.codex]
+          mail_wake` in agents.toml, else on)
+
+      --branch <BRANCH>
+          Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch,
+          local or on origin, is checked out; a new one forks from `--base`
+
+      --base <REF>
+          Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch).
+          Ignored when BRANCH already exists
 
   -h, --help
           Print help (see a summary with '-h')
@@ -52362,183 +52393,6 @@ Working on aida itself
         "help": "Skip the live-duplicate confirmation prompt while still checking for duplicates"
       },
       {
-        "name": "bg",
-        "takes_value": false,
-        "help": "Dispatch to Claude Code's background supervisor via `claude --bg`. The session detaches from this terminal and shows up in `claude agents` (and `aida status`). When `--spec` is also passed, AIDA records the captured sessionId on the lease so the cross-substrate view links them automatically. With trusted `[contained.vendors] claude = \"aida\"`, AIDA instead supervises a foreground contained worker; use `aida agent logs` or read-only `aida agent attach` with its returned attempt UUID. Resume and rotation remain unavailable for that background path. Without `--bg`, the foreground launch path is unchanged. For non-interactive dispatch, first set `[agents] confirm_bypass = false` in `~/.aida/config.toml`; trusted project config can still require consent. Then use: `aida agent new claude --bg --role implementer --spec <ID> --cwd <WORKTREE> --prompt-file <FILE> --no-resume --permission-mode bypassPermissions`. An explicit owning cwd reuses its inactive same-role lease; it never takes over a live agent"
-      },
-      {
-        "name": "canonical-ids",
-        "takes_value": false,
-        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
-      },
-      {
-        "name": "cwd",
-        "takes_value": true,
-        "help": "AIDA project root or descendant used as the launch base"
-      },
-      {
-        "name": "delegate-seat",
-        "takes_value": true,
-        "help": "Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the parent's delegable seats; never widens its authority"
-      },
-      {
-        "name": "description",
-        "takes_value": true,
-        "help": "Optional human-readable description of this agent session"
-      },
-      {
-        "name": "extra-flag",
-        "takes_value": true,
-        "help": "Append one additional raw flag to the spawned Claude argv"
-      },
-      {
-        "name": "force",
-        "takes_value": false,
-        "help": "Override the focus-scope drift guard: launch on a spec outside the active `aida focus` subtree even when `[focus] out_of_scope = \"block\"` would refuse, and silence the `warn` nudge"
-      },
-      {
-        "name": "format",
-        "takes_value": true,
-        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
-      },
-      {
-        "name": "git-read-only",
-        "takes_value": false,
-        "help": "Declare Git read-only policy for this launch (not enforced by current adapters)"
-      },
-      {
-        "name": "grant-inline",
-        "takes_value": true,
-        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
-      },
-      {
-        "name": "help",
-        "takes_value": false,
-        "help": "Print help (see more with '--help')"
-      },
-      {
-        "name": "model",
-        "takes_value": true,
-        "help": "Opaque Claude model name passed through as `claude --model`. Overrides `[agents.claude] model`; AIDA does not validate it"
-      },
-      {
-        "name": "name",
-        "takes_value": true,
-        "help": "Optional human-readable instance name"
-      },
-      {
-        "name": "no-context",
-        "takes_value": false,
-        "help": "Do not write/inject the AIDA launch-context snapshot"
-      },
-      {
-        "name": "no-default-flags",
-        "takes_value": false,
-        "help": "Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml"
-      },
-      {
-        "name": "no-duplicate-check",
-        "takes_value": false,
-        "help": "Skip the live same-vendor/same-role duplicate check entirely"
-      },
-      {
-        "name": "no-exec",
-        "takes_value": false,
-        "help": "Print the complete resolved launch contract — argv, active role, prompt source, launch-context snapshot path, AIDA environment inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the child would consume — then exit without spawning a process, creating a worktree/lease, flipping spec status, or any network sync. See also `--show-prompt` (just the initial prompt) and `--show-context` (the full launch-context markdown body)"
-      },
-      {
-        "name": "no-prompt",
-        "takes_value": false,
-        "help": "Do not send the automatic role-aware initial message"
-      },
-      {
-        "name": "no-resume",
-        "takes_value": false,
-        "help": "Skip the ended-session resume offer"
-      },
-      {
-        "name": "no-title",
-        "takes_value": false,
-        "help": "Do not set the terminal/tab title for this launch"
-      },
-      {
-        "name": "permission-mode",
-        "takes_value": true,
-        "help": "Claude Code permission mode passed through to `claude`. When omitted, no `--permission-mode` is injected — Claude uses its native posture (the faithful default; turn on bypass fleet-wide with `[agents] bypass = true` in agents.toml)"
-      },
-      {
-        "name": "prompt",
-        "takes_value": true,
-        "help": "Initial message to pass to the spawned Claude session"
-      },
-      {
-        "name": "prompt-file",
-        "takes_value": true,
-        "help": "Read the initial message from a file instead of the command line. Prefer this from orchestrators: a brief passed as `--prompt \"$(cat file)\"` through a nested shell can lose its quoting and silently launch an agent that sits idle at an empty prompt"
-      },
-      {
-        "name": "resume",
-        "takes_value": true,
-        "help": "Resume the latest ended matching session, or a named ended session, without prompting"
-      },
-      {
-        "name": "role",
-        "takes_value": true,
-        "help": "Role propagated to the spawned Claude process as AIDA_SESSION_ROLE"
-      },
-      {
-        "name": "rotate",
-        "takes_value": false,
-        "help": "Supervise the session across context rotations: when it exits after writing a fresh seat handoff, relaunch it in the same worktree under the same handle and lease with the handoff loaded (a 5s countdown; Ctrl-C stops it). `aida session handoff --write --final`, or an exit without a fresh handoff, ends it for real. Default: `[agents.claude] rotate` in agents.toml, else off"
-      },
-      {
-        "name": "sandbox",
-        "takes_value": false,
-        "help": "Launch Claude in contained mode: strict Bash sandboxing, no unsandboxed fallback, destructive-command deny rules, and project-relative edit auto-allow only"
-      },
-      {
-        "name": "seat",
-        "takes_value": true,
-        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` whatever its vendor. Default: the role"
-      },
-      {
-        "name": "show-context",
-        "takes_value": false,
-        "help": "Print the generated launch-context snapshot before spawning"
-      },
-      {
-        "name": "show-prompt",
-        "takes_value": false,
-        "help": "Print the exact initial prompt (explicit `--prompt` or the auto-generated one) that would be sent, then exit without spawning or any other side effect"
-      },
-      {
-        "name": "spec",
-        "takes_value": true,
-        "help": "SPEC-ID to work. Creates a scoped worktree + lease before launch"
-      },
-      {
-        "name": "verbose",
-        "takes_value": false,
-        "help": "For a launch that actually executes: print launch-time diagnostics (resolved vendor/client, role, spec/session/name, working directory, prompt source and whether context was injected, guidance files discovered, generated child argv with sensitive values redacted, process registration, and child exit/result information) before/around spawn. Distinct from `--no-exec`, which previews and exits without launching; `--verbose` launches. Never prints secrets, tokens, full prompt contents, or sensitive environment values. Normal (non-verbose) output is unchanged"
-      }
-    ],
-    "hidden": false
-  },
-  {
-    "path": [
-      "aida",
-      "agent",
-      "new",
-      "codex"
-    ],
-    "about": "Spawn Codex CLI with project-correct cwd/env and registry tracking",
-    "flags": [
-      {
-        "name": "allow-duplicate",
-        "takes_value": false,
-        "help": "Skip the live-duplicate confirmation prompt while still checking for duplicates"
-      },
-      {
         "name": "base",
         "takes_value": true,
         "help": "Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch). Ignored when BRANCH already exists"
@@ -52546,17 +52400,17 @@ Working on aida itself
       {
         "name": "bg",
         "takes_value": false,
-        "help": "Launch a detached Codex implementer or reviewer for SPEC: a fresh `codex exec` worker under its own lease and child grant, in the trusted native sandbox (`[agents] contained` plus `[contained.vendors] codex = \"native\"`), supervised by AIDA after this command returns. Prints the attempt id; it reports \"accepted\" when the worker started, not when the work completed. Inspect with `aida agent launch-status <ATTEMPT>`. Needs a seat grant that delegates the role; never offers an inline grant"
+        "help": "Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its background supervisor or an AIDA-supervised contained worker, depending on trusted policy. Codex requires a spec, a delegated implementer or reviewer grant, and trusted native sandbox policy"
       },
       {
         "name": "branch",
         "takes_value": true,
-        "help": "Put the detached lane's worktree on BRANCH (only with `--bg`). An existing branch, local or on origin, is checked out; a new one forks from `--base`"
+        "help": "Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch, local or on origin, is checked out; a new one forks from `--base`"
       },
       {
         "name": "bypass-sandbox",
         "takes_value": false,
-        "help": "Pass Codex's unsafe autonomous-mode flag"
+        "help": "Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option"
       },
       {
         "name": "canonical-ids",
@@ -52581,7 +52435,7 @@ Working on aida itself
       {
         "name": "extra-flag",
         "takes_value": true,
-        "help": "Append one additional raw flag to the spawned Codex argv"
+        "help": "Append one additional raw flag to the spawned vendor argv"
       },
       {
         "name": "force",
@@ -52611,7 +52465,7 @@ Working on aida itself
       {
         "name": "model",
         "takes_value": true,
-        "help": "Opaque Codex model name passed through as `codex --model`. Overrides `[agents.codex] model`; AIDA does not validate it"
+        "help": "Opaque model name overriding the vendor's configured default. Antigravity warns and ignores this option"
       },
       {
         "name": "name",
@@ -52659,9 +52513,14 @@ Working on aida itself
         "help": "Do not set the terminal/tab title for this launch"
       },
       {
+        "name": "permission-mode",
+        "takes_value": true,
+        "help": "Claude permission mode. Other vendors warn and ignore it"
+      },
+      {
         "name": "prompt",
         "takes_value": true,
-        "help": "Initial message to pass to the spawned Codex session"
+        "help": "Initial message to pass to the spawned session"
       },
       {
         "name": "prompt-file",
@@ -52676,17 +52535,219 @@ Working on aida itself
       {
         "name": "role",
         "takes_value": true,
-        "help": "Role propagated to the spawned Codex process as AIDA_SESSION_ROLE"
+        "help": "Role propagated to the spawned agent as AIDA_SESSION_ROLE"
       },
       {
         "name": "rotate",
         "takes_value": false,
-        "help": "Supervise the session across context rotations: when it exits after writing a fresh seat handoff, relaunch it in the same worktree under the same handle and lease with the handoff loaded (a 5s countdown; Ctrl-C stops it). A handoff counts once it carries this session's thread id, or, before the thread is known, was written after the launch under this handle. `aida session handoff --write --final`, or an exit without a fresh handoff, ends it for real. Default: `[agents.codex] rotate` in agents.toml, else off"
+        "help": "Relaunch Claude or Codex after a fresh seat handoff"
+      },
+      {
+        "name": "sandbox",
+        "takes_value": false,
+        "help": "Launch Claude in contained mode. Other vendors refuse this option"
       },
       {
         "name": "seat",
         "takes_value": true,
-        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` whatever its vendor. Default: the role"
+        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Default: the role"
+      },
+      {
+        "name": "show-context",
+        "takes_value": false,
+        "help": "Print the generated launch-context snapshot before spawning"
+      },
+      {
+        "name": "show-prompt",
+        "takes_value": false,
+        "help": "Print the exact initial prompt (explicit `--prompt` or the auto-generated one) that would be sent, then exit without spawning or any other side effect"
+      },
+      {
+        "name": "spec",
+        "takes_value": true,
+        "help": "SPEC-ID to work. Creates a scoped worktree + lease before launch"
+      },
+      {
+        "name": "verbose",
+        "takes_value": false,
+        "help": "For a launch that actually executes: print launch-time diagnostics (resolved vendor/client, role, spec/session/name, working directory, prompt source and whether context was injected, guidance files discovered, generated child argv with sensitive values redacted, process registration, and child exit/result information) before/around spawn. Distinct from `--no-exec`, which previews and exits without launching; `--verbose` launches. Never prints secrets, tokens, full prompt contents, or sensitive environment values. Normal (non-verbose) output is unchanged"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "agent",
+      "new",
+      "codex"
+    ],
+    "about": "Spawn Codex CLI with project-correct cwd/env and registry tracking",
+    "flags": [
+      {
+        "name": "allow-duplicate",
+        "takes_value": false,
+        "help": "Skip the live-duplicate confirmation prompt while still checking for duplicates"
+      },
+      {
+        "name": "base",
+        "takes_value": true,
+        "help": "Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch). Ignored when BRANCH already exists"
+      },
+      {
+        "name": "bg",
+        "takes_value": false,
+        "help": "Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its background supervisor or an AIDA-supervised contained worker, depending on trusted policy. Codex requires a spec, a delegated implementer or reviewer grant, and trusted native sandbox policy"
+      },
+      {
+        "name": "branch",
+        "takes_value": true,
+        "help": "Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch, local or on origin, is checked out; a new one forks from `--base`"
+      },
+      {
+        "name": "bypass-sandbox",
+        "takes_value": false,
+        "help": "Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "cwd",
+        "takes_value": true,
+        "help": "AIDA project root or descendant used as the launch base"
+      },
+      {
+        "name": "delegate-seat",
+        "takes_value": true,
+        "help": "Narrow the seats an advisor/integrator child may delegate (repeatable). Defaults to the parent's delegable seats; never widens its authority"
+      },
+      {
+        "name": "description",
+        "takes_value": true,
+        "help": "Optional human-readable description of this agent session"
+      },
+      {
+        "name": "extra-flag",
+        "takes_value": true,
+        "help": "Append one additional raw flag to the spawned vendor argv"
+      },
+      {
+        "name": "force",
+        "takes_value": false,
+        "help": "Override the focus-scope drift guard: launch on a spec outside the active `aida focus` subtree even when `[focus] out_of_scope = \"block\"` would refuse, and silence the `warn` nudge"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "git-read-only",
+        "takes_value": false,
+        "help": "Declare Git read-only policy for this launch (not enforced by current adapters)"
+      },
+      {
+        "name": "grant-inline",
+        "takes_value": true,
+        "help": "At a human terminal with no seat grant, `auto` offers to launch the seat under a one-time grant from you (your keystroke is the proof; nothing is exported to your shell). `no` refuses instead, as scripts expect"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "model",
+        "takes_value": true,
+        "help": "Opaque model name overriding the vendor's configured default. Antigravity warns and ignores this option"
+      },
+      {
+        "name": "name",
+        "takes_value": true,
+        "help": "Optional human-readable instance name"
+      },
+      {
+        "name": "no-context",
+        "takes_value": false,
+        "help": "Do not write/inject the AIDA launch-context snapshot"
+      },
+      {
+        "name": "no-default-flags",
+        "takes_value": false,
+        "help": "Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml"
+      },
+      {
+        "name": "no-duplicate-check",
+        "takes_value": false,
+        "help": "Skip the live same-vendor/same-role duplicate check entirely"
+      },
+      {
+        "name": "no-exec",
+        "takes_value": false,
+        "help": "Print the complete resolved launch contract — argv, active role, prompt source, launch-context snapshot path, AIDA environment inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the child would consume — then exit without spawning a process, creating a worktree/lease, flipping spec status, or any network sync. See also `--show-prompt` (just the initial prompt) and `--show-context` (the full launch-context markdown body)"
+      },
+      {
+        "name": "no-mail-wake",
+        "takes_value": false,
+        "help": "Do not wake this session's thread when its inbox has mail (default: `[agents.codex] mail_wake` in agents.toml, else on)"
+      },
+      {
+        "name": "no-prompt",
+        "takes_value": false,
+        "help": "Do not send the automatic role-aware initial message"
+      },
+      {
+        "name": "no-resume",
+        "takes_value": false,
+        "help": "Skip the ended-session resume offer"
+      },
+      {
+        "name": "no-title",
+        "takes_value": false,
+        "help": "Do not set the terminal/tab title for this launch"
+      },
+      {
+        "name": "permission-mode",
+        "takes_value": true,
+        "help": "Claude permission mode. Other vendors warn and ignore it"
+      },
+      {
+        "name": "prompt",
+        "takes_value": true,
+        "help": "Initial message to pass to the spawned session"
+      },
+      {
+        "name": "prompt-file",
+        "takes_value": true,
+        "help": "Read the initial message from a file instead of the command line. Prefer this from orchestrators: a brief passed as `--prompt \"$(cat file)\"` through a nested shell can lose its quoting and silently launch an agent that sits idle at an empty prompt"
+      },
+      {
+        "name": "resume",
+        "takes_value": true,
+        "help": "Resume the latest ended matching session, or a named ended session, without prompting"
+      },
+      {
+        "name": "role",
+        "takes_value": true,
+        "help": "Role propagated to the spawned agent as AIDA_SESSION_ROLE"
+      },
+      {
+        "name": "rotate",
+        "takes_value": false,
+        "help": "Relaunch Claude or Codex after a fresh seat handoff"
+      },
+      {
+        "name": "sandbox",
+        "takes_value": false,
+        "help": "Launch Claude in contained mode. Other vendors refuse this option"
+      },
+      {
+        "name": "seat",
+        "takes_value": true,
+        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Default: the role"
       },
       {
         "name": "show-context",
@@ -52726,9 +52787,24 @@ Working on aida itself
         "help": "Skip the live-duplicate confirmation prompt while still checking for duplicates"
       },
       {
+        "name": "base",
+        "takes_value": true,
+        "help": "Ref a new `--branch` forks from (only with `--bg`; default: the project's default branch). Ignored when BRANCH already exists"
+      },
+      {
+        "name": "bg",
+        "takes_value": false,
+        "help": "Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its background supervisor or an AIDA-supervised contained worker, depending on trusted policy. Codex requires a spec, a delegated implementer or reviewer grant, and trusted native sandbox policy"
+      },
+      {
+        "name": "branch",
+        "takes_value": true,
+        "help": "Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An existing branch, local or on origin, is checked out; a new one forks from `--base`"
+      },
+      {
         "name": "bypass-sandbox",
         "takes_value": false,
-        "help": "Pass Antigravity CLI's unsafe permission-skipping flag"
+        "help": "Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option"
       },
       {
         "name": "canonical-ids",
@@ -52753,7 +52829,7 @@ Working on aida itself
       {
         "name": "extra-flag",
         "takes_value": true,
-        "help": "Append one additional raw flag to the spawned Antigravity argv"
+        "help": "Append one additional raw flag to the spawned vendor argv"
       },
       {
         "name": "force",
@@ -52781,6 +52857,11 @@ Working on aida itself
         "help": "Print help (see more with '--help')"
       },
       {
+        "name": "model",
+        "takes_value": true,
+        "help": "Opaque model name overriding the vendor's configured default. Antigravity warns and ignores this option"
+      },
+      {
         "name": "name",
         "takes_value": true,
         "help": "Optional human-readable instance name"
@@ -52806,6 +52887,11 @@ Working on aida itself
         "help": "Print the complete resolved launch contract — argv, active role, prompt source, launch-context snapshot path, AIDA environment inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the child would consume — then exit without spawning a process, creating a worktree/lease, flipping spec status, or any network sync. See also `--show-prompt` (just the initial prompt) and `--show-context` (the full launch-context markdown body)"
       },
       {
+        "name": "no-mail-wake",
+        "takes_value": false,
+        "help": "Do not wake this session's thread when its inbox has mail (default: `[agents.codex] mail_wake` in agents.toml, else on)"
+      },
+      {
         "name": "no-prompt",
         "takes_value": false,
         "help": "Do not send the automatic role-aware initial message"
@@ -52821,9 +52907,14 @@ Working on aida itself
         "help": "Do not set the terminal/tab title for this launch"
       },
       {
+        "name": "permission-mode",
+        "takes_value": true,
+        "help": "Claude permission mode. Other vendors warn and ignore it"
+      },
+      {
         "name": "prompt",
         "takes_value": true,
-        "help": "Initial message to pass to the spawned Antigravity session"
+        "help": "Initial message to pass to the spawned session"
       },
       {
         "name": "prompt-file",
@@ -52838,7 +52929,22 @@ Working on aida itself
       {
         "name": "role",
         "takes_value": true,
-        "help": "Role propagated to the spawned Antigravity process as AIDA_SESSION_ROLE"
+        "help": "Role propagated to the spawned agent as AIDA_SESSION_ROLE"
+      },
+      {
+        "name": "rotate",
+        "takes_value": false,
+        "help": "Relaunch Claude or Codex after a fresh seat handoff"
+      },
+      {
+        "name": "sandbox",
+        "takes_value": false,
+        "help": "Launch Claude in contained mode. Other vendors refuse this option"
+      },
+      {
+        "name": "seat",
+        "takes_value": true,
+        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Default: the role"
       },
       {
         "name": "show-context",

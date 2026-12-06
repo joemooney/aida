@@ -227,6 +227,57 @@ mod reviewer_marker_admission {
         assert_eq!(dispatch(select(&store, &c, None, 2).unwrap()).head, c.head);
     }
 
+    // A matching live claim swapped for a FIFO right after admission's marker
+    // read must still block, promptly: a second open would hang on the FIFO.
+    // trace:BUG-2822 | ai:claude
+    #[test]
+    fn bug_2822_marker_replaced_by_fifo_mid_admission_blocks_promptly() {
+        const CHILD: &str = "AIDA_BUG_2822_ADMISSION_FIFO_CHILD";
+        if aida_core::exec_context::Environment::capture()
+            .get(CHILD)
+            .is_none()
+        {
+            let module = module_path!().split_once("::").unwrap().1;
+            let test =
+                format!("{module}::bug_2822_marker_replaced_by_fifo_mid_admission_blocks_promptly");
+            return review_marker::tests::run_test_child_with_deadline(
+                &test,
+                CHILD,
+                std::time::Duration::from_secs(30),
+            );
+        }
+        use std::os::unix::fs::FileTypeExt;
+        fn swap_in_fifo(root: &Path, pr: u64) {
+            let path = review_marker::marker_path(root, pr);
+            std::fs::remove_file(&path).unwrap();
+            let fifo = std::ffi::CString::new(path.into_os_string().into_encoded_bytes()).unwrap();
+            assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+        }
+        let (temp, store) = fixture();
+        let c = change(2822, 1, false);
+        let mut claim = Marker::for_this_process(c.id, Some(&c.head), None, "claimed reviewer");
+        (claim.pid, claim.pid_start) = (0, None);
+        review_marker::write(temp.path(), &claim).unwrap();
+        AFTER_MARKER_SNAPSHOT.set(Some(swap_in_fifo));
+        let reason = reviewer_marker_block(&store, &c).expect("live claim must block");
+        assert!(AFTER_MARKER_SNAPSHOT.take().is_none(), "seam must have run");
+        let path = review_marker::marker_path(temp.path(), c.id);
+        assert!(std::fs::symlink_metadata(&path)
+            .unwrap()
+            .file_type()
+            .is_fifo());
+        assert!(
+            reason.starts_with("live reviewer already holds"),
+            "{reason}"
+        );
+        // The FIFO now in place is refused, not waited on, and still blocks.
+        let reason = reviewer_marker_block(&store, &c).expect("FIFO must block");
+        assert!(
+            reason.starts_with("cannot rule out a live reviewer"),
+            "{reason}"
+        );
+    }
+
     #[test]
     fn unreadable_marker_and_missing_holder_identity_block_dispatch() {
         let (temp, store) = fixture();
