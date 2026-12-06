@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-590
 agreed_id: BUG-2833
 title: Train admission starves manual/supervised trains behind a live auto-train worker (BUG-2771 regression)
 description: 'Observed 2026-12-05 11:13-11:29 MST: a cooperative manual train for approved supervised PRs #5152/#5156 (green full CI, active mandate covering ship-held and supervised) failed 3/3 attempts with ''admission busy: PID 990218 … purpose legacy auto-train; gave up after waiting 180s''. 990218 was a LIVE `aida advisor loops train-worker` (not the BUG-2830 zombie) holding admission for 20+ min without boarding those PRs or yielding. BUG-2771 (yield to a manual train that gave up waiting) is completed but didn''t prevent this. AC1: an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound. AC2: a worker whose mandate covers supervised/ship-held specs boards approved, green, supervised PRs itself, or reports why each one is skipped. Related: BUG-2830, BUG-2771.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T18:20:16.203162752Z
+modified_at: 2026-12-06T18:22:08.375848769Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -740,6 +740,13 @@ comments:
   modified_at: 2026-12-06T18:20:16.203162752Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24c97-85f7-7df2-8514-0e3b77e8c6ca
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 5 full-sweep review of PR #5186. Attested original head c40408643f94aa0527db46e26b2180ec0067a0a9. Read all 10 changed files in the supplied 76,597-byte diff and matched it byte-for-byte against Git. Reviewed landed tree 88ef4fc3a40ab9b253107e9aa7a04faac5ef98b5 on protected main b483ff650ef00cfc7d1669abb448f8493f447188; merge base b86ccafa2463c08423c69e8ce94a8ee131d628d8. The original head is two commits behind the pinned base. No blocker depends on an intervening forge.rs change. The 1,000-row inventory follow-up remains on the landed implementation. The generated worksheet has no standalone Acceptance heading, so the complete BUG-2833 description supplies the two criteria. The implementer declared completion.. It was punted on: design-fork: sketch posted for advisor signoff. No triage reason was given.'
+  created_at: 2026-12-06T18:22:08.375840415Z
+  modified_at: 2026-12-06T18:22:08.375840415Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
@@ -914,6 +921,15 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T17:57:31.386606862Z
   changes: []
+- id: 01a24c97-85f7-7df2-8514-0e218dd85b3f
+  author: joe
+  timestamp: 2026-12-06T18:22:08.375816346Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -927,27 +943,3 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-05T19:10:59.803775Z
   implemented_by: dirtlab
-attention_reason:
-  category: design-fork
-  detail: sketch posted for advisor signoff
-  lean: 'Approve: acquire admission last (plan unclaimed, board atomically, one claim per wave, publish after release); start S1-S3'
-  raised_by: implementer
-  raised_at: 2026-12-06T17:43:06.868560039Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 5 full-sweep review of PR #5186. Attested original head c40408643f94aa0527db46e26b2180ec0067a0a9. Read all 10 changed files in the supplied 76,597-byte diff and matched it byte-for-byte against Git. Reviewed landed tree 88ef4fc3a40ab9b253107e9aa7a04faac5ef98b5 on protected main b483ff650ef00cfc7d1669abb448f8493f447188; merge base b86ccafa2463c08423c69e8ce94a8ee131d628d8. The original head is two commits behind the pinned base. No blocker depends on an intervening forge.rs change. The 1,000-row inventory follow-up remains on the landed implementation. The generated worksheet has no standalone Acceptance heading, so the complete BUG-2833 description supplies the two criteria. The implementer declared completion.
-
-    BUG-2833 AC1 — unverified
-    BUG-2833 AC2 — unverified
-
-    AC1 evidence: The worker-loop fixture establishes revocation while an unboarded pass waits, including under a drain. The production foreign-journal fixture covers a single mismatched journal. Source confirms the unclaimed recovery diagnostic and guard release before fresh spec completion. These paths do not cover the three remaining stalls in findings 1–3. AC2 evidence: The status reader and skip-report fixtures cover dated rows, malformed input, and retention of an unreached same-head refusal when another train holds admission. Findings 4–5 cover stale cache replacement and missing unavailable evidence.
-
-    Previous reviewed head ee20a64c364192ca7709a2e39bea7360dc8eaed2: finding 1 yes (journal-wide replay ran under board); finding 2 yes (retirement boarded before the first confirmation); finding 3 yes (the guard preceded the blocking merge-claim lock); finding 4 yes (the pre-scan rewrote the report from its older cache); finding 5 yes (the same unavailable bail omitted a row). The five existing advisor deferrals remain visible. A separate stacking error propagation edge is a new p2 follow-up.
-
-    Exact-head GitHub run 47640862103 reported FAST compile, FAST gates and aggregate Build success. The merge-hold gate was pending at review time. Implementer reports 415 passing tests at this head from cargo test --profile agent -p aida-cli-lib --lib -- bug2833 review_watch::train pr_train. No local tests or builds were run. Findings are source-derived and the verdict does not depend on CI settling.
-  recovery_hint: address the review findings, move BUG-2833 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T12:45:26.277739007Z
