@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T16:32:21.891406099Z
+modified_at: 2026-12-06T17:37:14.651877635Z
 req_type: Bug
 tags:
 - allocation
@@ -473,6 +473,11 @@ comments:
   created_at: 2026-12-06T16:32:21.891398935Z
   modified_at: 2026-12-06T16:32:21.891398935Z
   session_id: 01a24c2c439b
+- id: 01a24c6e-6b9b-7162-afc7-b7131731e523
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2849-dispenser-mirror` at head `ede38135fb4a818971a7957a9a0c9c54be364a7a`.'
+  created_at: 2026-12-06T17:37:14.651871549Z
+  modified_at: 2026-12-06T17:37:14.651871549Z
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
