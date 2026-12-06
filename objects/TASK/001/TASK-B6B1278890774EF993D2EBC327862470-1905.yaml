@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 075f8fdc509ea589a9b71ab2d2983c8efc58fefe
 
   aida-cli-lib/src/agent_registry_root.rs:545-551 and :584-587 (TASK-3574, F3, previously deferred by the advisor): an unrelated standalone main checkout or private clone with a `.git` directory can keep pruned linked-worktree markers Unknown while a live lease or process remains. Follow up by distinguishing a positively identified standalone checkout from ambiguous Git evidence.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T10:05:50.009456951Z
-modified_at: 2026-12-06T02:45:31.945406488Z
+modified_at: 2026-12-06T02:46:46.950988142Z
 req_type: Task
 tags:
 - carried-from:TASK-3574
@@ -51,6 +51,21 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2493e-cf0f-7a83-9e7c-002c3ea39aad
+  author: dirtlab
+  timestamp: 2026-12-06T02:46:22.735036984Z
+  session_id: 01a2493d5b29
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a2493f-2e46-7e91-a54f-4632bea485ee
+  author: dirtlab
+  timestamp: 2026-12-06T02:46:47.110954228Z
+  session_id: 01a2493d5b29
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 075f8fdc509ea589a9b71ab2d2983c8efc58fefe
@@ -60,3 +75,8 @@ filed_at:
   aida_build_sha: ac1fd34e491
   vendor: claude
   session: 01a2310e11f7
+attention_reason:
+  category: other
+  detail: 'stale: aida-cli-lib/src/agent_registry_root.rs:538-555 on origin/integration (03f82fafeb44) matches basename and checkout path only; the cited worktree_admin_path Git-pointer lookup from 075f8fdc509e is absent, and unrelated unmatched live leases and processes do not make pruned markers Unknown.'
+  raised_by: implementer
+  raised_at: 2026-12-06T02:46:46.950988142Z
