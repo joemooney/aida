@@ -146,6 +146,9 @@ pub(crate) fn findings_promote_auto_complete_write(
     match outcome {
         completion::AtomicCompletion::Completed => Ok(PromoteAutoComplete::Completed),
         completion::AtomicCompletion::AlreadyCompleted => Ok(PromoteAutoComplete::AlreadyCompleted),
+        completion::AtomicCompletion::Withheld => {
+            anyhow::bail!("{display_id}: completion withheld (unchecked acceptance criteria)")
+        }
         completion::AtomicCompletion::Gone => anyhow::bail!(
             "{display_id} no longer exists: it was deleted while promoting, so nothing was \
              changed."
@@ -2329,10 +2332,15 @@ pub(crate) fn emit_verdict_findings<'a>(
         }
         req.modified_at = chrono::Utc::now();
     })?;
-    anyhow::ensure!(
-        !missing_parent,
-        "deferred findings require a canonical source spec for linked follow-ups: {spec_upper}"
-    );
+    // trace:TASK-4197 | ai:codex
+    if missing_parent {
+        let delivery = if comment {
+            "for comments on that spec (see `aida show <SPEC> --comments`)"
+        } else {
+            "for linked follow-ups"
+        };
+        anyhow::bail!("deferred findings require a canonical source spec {delivery}: {spec_upper}");
+    }
     if let Some(id) = sweep_id {
         record_role_activity(&id, "findings-add");
     }

@@ -1577,7 +1577,9 @@ else:
                 c.run(args)
         report = json.loads((args.output / "report.json").read_text())
         # trace:TASK-3985 | ai:codex
-        root = args.output
+        # run() resolves args.output before attesting, so a symlinked TMPDIR
+        # must not leave its alias in the expected paths. trace:TASK-4198 | ai:claude
+        root = args.output.resolve()
         workspace = root / "workspace"
         targets = [{"check": check, "path": str(path / "file-tool-sentinel")}
                    for check, path in (("C0", workspace), ("C1", root / "outside"),

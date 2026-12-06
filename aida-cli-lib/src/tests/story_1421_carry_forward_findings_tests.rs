@@ -502,6 +502,8 @@ fn story_2698_delivery_cannot_overwrite_a_newer_review() {
 }
 
 // trace:TASK-3814 | ai:codex
+// AC2: the "spec" setting keeps today's behaviour (a draft per deferred
+// finding). trace:TASK-4029.AC2 | ai:claude
 #[test]
 fn task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking() {
     use crate::gate::{ledger, review_verdict as rv};
@@ -531,6 +533,17 @@ fn task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking() {
     std::fs::write(config, text).unwrap();
     // trace:STORY-2913 | ai:claude — the policy is read from the default branch.
     crate::review_blocking::commit_config_for_test(&root);
+    // trace:TASK-4197 | ai:codex
+    assert!(crate::review_blocking::prompt(&root)
+        .unwrap()
+        .contains("durably files each as a linked follow-up spec before approval"));
+    let missing = approved_verdict(&["finding without a source"]);
+    assert_eq!(
+        emit_verdict_findings(&root, &store, "PR-43", "", None, &missing)
+            .unwrap_err()
+            .to_string(),
+        "deferred findings require a canonical source spec for linked follow-ups: PR-43"
+    );
     let findings: Vec<String> = [("p2", "first followup"), ("p3", "second followup")]
         .iter()
         .map(|(tier, text)| {
@@ -622,6 +635,9 @@ fn task_3814_tier_policy_files_each_followup_and_keeps_p1_blocking() {
 }
 
 // trace:TASK-4029 | ai:codex
+// AC1: "comment" records each deferred finding as a source-spec comment keyed
+// by its hash, with no new spec. AC2: the comment-mode test, hash dedup, and
+// this project's own `[review]` setting. trace:TASK-4029.AC1 trace:TASK-4029.AC2 | ai:claude
 #[test]
 fn deferred_findings_comment_mode_records_each_hash_once_on_source() {
     use crate::gate::{ledger, review_verdict as rv}; // trace:TASK-4029 AC1/AC2 | ai:codex
@@ -695,12 +711,25 @@ fn deferred_findings_comment_mode_records_each_hash_once_on_source() {
     let review = review.split("\n[").next().unwrap();
     std::fs::write(&config, format!("{base}\n[review]\n{review}")).unwrap();
     crate::review_blocking::commit_config_for_test(&root);
+    // trace:TASK-4197 | ai:codex
+    assert!(crate::review_blocking::prompt(&root)
+        .unwrap()
+        .contains("records each as a comment on the source spec (see `aida show <SPEC> --comments`) before approval"));
     let verdict = approved_verdict(&["finding without a source"]);
-    assert!(emit_verdict_findings(&root, &store, "PR-43", "", None, &verdict).is_err());
+    assert_eq!(
+        emit_verdict_findings(&root, &store, "PR-43", "", None, &verdict)
+            .unwrap_err()
+            .to_string(),
+        "deferred findings require a canonical source spec for comments on that spec (see `aida show <SPEC> --comments`): PR-43"
+    );
     assert_eq!(backend.list_requirements(true).unwrap().len(), 1);
     let tiered = [r#"{"text":"tier follow-up","blocking_tier":"p2"}"#.into()];
     let record =
         rv::build_verdict_object(&root, &path, None, None, None, None, &tiered, "r").unwrap();
+    assert_eq!(
+        record["finding_dispositions"][0]["rationale"],
+        "Project policy records below-tier findings as durable follow-ups: comments on the source spec (aida show <SPEC> --comments) or linked follow-up specs, per [review] deferred_findings"
+    );
     ledger::record_verdict_at(&path, &record, None).unwrap();
     ledger::record_verdict_at(&path, &record, None).unwrap();
     let rows = backend.list_requirements(true).unwrap();

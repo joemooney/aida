@@ -60,6 +60,38 @@ fn set(f: &mut PrFacts, state: PrState) {
     }
 }
 #[test]
+fn story3499_protection_survives_classification() {
+    use PrState::*;
+    for state in [Held, BehindBase, InFlight] {
+        let mut f = facts();
+        set(&mut f, state);
+        let pinned = matches!(state, InFlight);
+        let mut display = PrDisplay {
+            head: Some(f.head.clone()),
+            approval_head: Some(if pinned {
+                "c".repeat(40)
+            } else {
+                f.head.clone()
+            }),
+            ..PrDisplay::default()
+        };
+        if pinned {
+            display.train_pins = Some(vec!["train/example (PR #8)".into()]);
+        } else if matches!(state, Held) {
+            display.active_holds.push("operator hold".into());
+        }
+        let display = display.mark_protection();
+        assert_eq!(classify(f).state, state);
+        assert_eq!(serde_json::to_value(&display).unwrap()["protected"], true);
+        let human = display.human();
+        assert!(human.contains(display.head.as_deref().unwrap()));
+        assert_eq!(human.contains("at head: no"), pinned);
+        assert_eq!(human.contains("train/example (PR #8)"), pinned);
+        assert_eq!(human.contains("operator hold"), matches!(state, Held));
+        assert!(human.contains("PROTECTED"));
+    }
+}
+#[test]
 fn pr_state_every_state_and_owner() {
     use PrState::*;
     for (state, owner) in [
@@ -367,4 +399,32 @@ fn pr_state_unrecognized_lifecycle_cannot_retire() {
         classify(parse_row(&r, &[], &crate::ci_gate::CiGateConfig::default()).unwrap()).state,
         PrState::EvidencePending
     );
+}
+
+#[test]
+fn pr_state_display_cache_refreshes_and_labels_failed_reads() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("batch.json");
+    let start = std::time::Instant::now();
+    let now = Utc::now().timestamp_millis();
+    for (secs, fail, kind, age) in [
+        (0, true, "unavailable", None),
+        (0, false, "live", Some(0)),
+        (4, false, "cache", Some(4)),
+        (10, false, "live", Some(0)),
+        (30, true, "stale_cache", Some(20)),
+    ] {
+        let clock = || now + secs * 1000;
+        let (rows, source) = cached_batch_with(&path, Duration::from_secs(10), clock, |budget| {
+            assert_eq!(budget, Duration::from_secs(2));
+            assert_ne!(secs, 4, "cache hit must skip the forge");
+            anyhow::ensure!(!fail, "timeout");
+            Ok(vec![row(secs as u64)])
+        });
+        assert_eq!(source["kind"], kind);
+        assert_eq!(source["age_secs"].as_u64(), age);
+        assert_eq!(source["reason"].as_str(), fail.then_some("timeout"));
+        assert_eq!(rows.len(), usize::from(age.is_some()));
+    }
+    assert!(start.elapsed() < Duration::from_secs(2));
 }
