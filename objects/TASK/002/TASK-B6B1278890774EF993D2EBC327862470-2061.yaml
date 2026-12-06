@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T23:07:11.896537899Z
-modified_at: 2026-12-06T22:58:00.530403006Z
+modified_at: 2026-12-06T23:39:00.245281215Z
 req_type: Task
 relationships:
 - rel_type: Parent
@@ -331,6 +331,34 @@ comments:
   modified_at: 2026-12-06T21:21:22.504408132Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24db9-9f69-7b01-940c-9bb6699ea454
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 03fd468aac7597fd2c3eb586493a5b550f682a77. Reviewed the merge-base diff and native working diff, including the untracked-file list. This round changes 120 lines beyond the launcher merge of origin/main.
+
+    AC1: [evidence: behavioral-test] The shared command runner (aida-cli-lib/src/seat_clone.rs:1584) gives short scans their remaining time in one attempt. The production-budget GC check (aida-cli-lib/src/tests/task_4023_seat_probe_retry_tests.rs:102) exercises a real 20-second count inside the 30-second scan. Session-end coverage retains its shared 60-second deadline. Legacy branch discovery (aida-cli-lib/src/session_reap.rs:1410) uses a five-second deadline, with a real hung-dispatch refusal in the fixture at line 128. Ordinary dispatch and eligible session-end reads still retry a timeout.
+
+    AC2: [evidence: behavioral-test] The live fixture at lines 64–167 checks separate launch counts for dispatch, both reachability reads, standalone pending merge, publication and fast-gate state, pending-work branch/status/merge-state/parent reads, and session-end state and checkpoint reads. The fixture counts each coverage guard's single ref-tip and count launches separately in the session-end sequence. Repeated timeouts name the operation and seat and leave the lease, clone and base pin in place.
+
+    Adversarial pass. Shell labels occupy argv[0] for the scripts and preserve their inputs. A retry reuses the same argv and the same output cap. Coverage with zero or multiple tips continues to share the originating deadline, including a recount when advertised origin evidence warrants one. Blank, malformed, detached and timed-out branch evidence does not admit cleanup. Existing lease, protection and origin checks still govern deletion. The test uses a local remote and exercises publication through its callback. The slice remains Refs because short scans have one attempt under the advisor ruling.
+
+    Validation passed workspace formatting, Git whitespace, all 48 FAST gates (j20261206T230130920-2-0), all 53 CI guard tests (j20261206T230143194-2-0), and all 75 command-registry and gate-path tests (j20261206T230143230-2-0). The live TASK-4023 fixture passed under the round-five tree in the broader targeted run.
+
+    Same-seat comparison for `dead_reviewer_of_a_merged_pr_is_reaped_and_its_hold_adopted`. Both runs refused mail retention when writer admission encountered an unreadable executable.
+
+    ```text
+    Round-five tree, j20261206T230224388-3-0, exit 101
+    test result: FAILED. 114 passed; 1 failed; 0 ignored; 0 measured; 15419 filtered out; finished in 270.13s
+
+    Unmodified origin/main e04a7b6b4769, j20261206T233215762-41-0, exit 101
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15532 filtered out; finished in 0.52s
+    ```
+  created_at: 2026-12-06T23:39:00.245281215Z
+  modified_at: 2026-12-06T23:39:00.245281215Z
+  session_id: 01a24d93b9e7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a233de-1b09-75c1-9526-cee8aa9ca787
   author: joe
