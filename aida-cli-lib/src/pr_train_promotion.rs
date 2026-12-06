@@ -200,11 +200,15 @@ mod tests {
         assert!(enabled_store(store).unwrap().is_none());
         assert!(admits(None, 41));
         std::fs::create_dir(store.join(".aida")).unwrap();
-        let config =
-            "store_path = \".\"\n[forge]\nprovider = \"github\"\n[landing]\npromotion_holds = true\n";
-        std::fs::write(store.join(".aida/config.toml"), config).unwrap();
-        assert!(git(&["add", ".aida/config.toml"]));
-        assert!(git(&["commit", "-qm", "enable promotion holds"]));
+        let commit_policy = |enabled| {
+            let config = format!(
+                "store_path = \".\"\n[forge]\nprovider = \"github\"\n[landing]\npromotion_holds = {enabled}\n"
+            );
+            std::fs::write(store.join(".aida/config.toml"), config).unwrap();
+            assert!(git(&["add", ".aida/config.toml"]));
+            assert!(git(&["commit", "-qm", "set promotion hold policy"]));
+        };
+        commit_policy(false);
         assert!(git(&["remote", "add", "origin", "."]));
         let bin = store.join(".git");
         crate::test_exec::write_executable(&bin.join("gh"), "#!/bin/sh\ncase \"$1 $2 $3\" in\n'pr list --base') printf '41\\tu\\tpr41\\tmain\\n42\\tu\\tpr42\\tmain\\n';;\n'pr list --state') echo '[]';;\n'--version  ') echo 'gh version 2.60.0';;\n*) exit 1;;\nesac\n");
@@ -216,6 +220,8 @@ mod tests {
             advisor_train_handler().unwrap();
             TEST_PROMOTION_ADMISSION.take().unwrap()
         };
+        assert_eq!(pass(), [41, 42], "disabled policy must admit held PR #41");
+        commit_policy(true);
         assert_eq!(pass(), [42]);
         std::fs::write(&path, b"null").unwrap();
         assert!(git(&["add", &record_path(41)]));
