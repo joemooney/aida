@@ -11,17 +11,23 @@ description: |-
   AC5: a launch warning: 'agy is running UNCONTAINED by operator opt-in; AIDA containment for agy is tracked as debt in TASK-3048'.
   AC6: without --uncontained, the refusal names `--uncontained` for interactive agy instead of steering to --vendor claude; headless guidance unchanged.
   Tests through the real `aida agent new` entry point with a fake agy executable. Claude, slow lane, ≤200 lines.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-06T06:55:40.887065612Z
+modified_at: 2026-12-06T07:08:09.245019476Z
 req_type: Task
 tags:
 - containment
 - usability
 - user-facing
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a24a2e-5c31-7232-b47e-ad673564a324
+  created_at: 2026-12-06T07:08:09.244991064Z
+  created_by: dirtlab
 comments:
 - id: 01a249ec-8c39-7c53-8439-44ac60bf28aa
   author: dirtlab
@@ -74,6 +80,13 @@ comments:
   modified_at: 2026-12-06T06:55:40.887065612Z
   session_id: 01a249e96144
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24a2d-f276-7bd0-a6a1-98665b39a994
+  author: aida-publication-done
+  content: Implementer push ca6333c11988 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T07:07:34.902341109Z
+  modified_at: 2026-12-06T07:07:34.902341109Z
+  session_id: 01a249e96144
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
@@ -94,6 +107,21 @@ history:
 - id: 01a249eb-3a1c-7f31-a97b-eb4bcee23dcb
   author: joe
   timestamp: 2026-12-06T05:54:42.332621587Z
+  changes: []
+- id: 01a24a2d-f276-7bd0-a6a1-985bdb7d9bd1
+  author: aida-publication-done
+  timestamp: 2026-12-06T07:07:34.902339193Z
+  session_id: 01a249e96144
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
+- id: 01a24a2e-819e-7ca3-a371-e6a60e4d76c3
+  author: dirtlab
+  timestamp: 2026-12-06T07:08:11.550925410Z
+  session_id: 01a249e96144
+  harness_version: 2.1.337 (Claude Code)
   changes: []
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819

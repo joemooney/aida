@@ -1,0 +1,47 @@
+id: 01a24a2e-5c31-7232-b47e-ad673564a324
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-003
+title: 'Review PR-5235: [AI:claude] fix(agent): read AIDA_HEADLESS through the shared helper (TASK-HOME-2111)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a249e9`) for branch `task-home-2111-agy-uncontained`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5235>
+  - Branch: `task-home-2111-agy-uncontained` → `main`
+
+  ## Covers
+
+  - TASK-B6B1278890774EF993D2EBC327862470-2111
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5235` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T07:08:01.969976973Z
+modified_at: 2026-12-06T07:08:05.759279808Z
+req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a249bc-add1-7442-be1f-cfad31043597
+  created_at: 2026-12-06T07:08:05.759253507Z
+  created_by: dirtlab
+history:
+- id: 01a24a2e-740a-7070-ba20-168e7dbf1f81
+  author: dirtlab
+  timestamp: 2026-12-06T07:08:08.074431294Z
+  session_id: 01a249e96144
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
+filed_at:
+  code_sha: ca6333c11988b0de45c988321cc20bbdea66f11a
+  branch: task-home-2111-agy-uncontained
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d8e75e9432
+  vendor: claude
+  session: 01a249e96144
+  harness_version: 2.1.337 (Claude Code)
