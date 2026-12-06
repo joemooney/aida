@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:06:35.557038096Z
-modified_at: 2026-12-06T19:58:40.735992252Z
+modified_at: 2026-12-06T19:59:37.978763264Z
 req_type: Task
 tags:
 - decomposed
@@ -145,6 +145,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for PR #5278, original head 45889e66b30c895fa663f968e5f6d9a3083fe46d. Reviewed the complete 10-file landed diff for tree 9f611f0228915b8057d89172571d7e8c7ea7b71e against pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4 and attributed the changes through merge base acbf3d6368a2fdcf5fa957475a6ca5bc575e375d. The head is one commit behind. Main’s intervening commit only changes review/findings plumbing, outside the guard and tests. No finding depends on code that main has since changed. Pinned main runs the same reclaim paths and has no growth sample writer or growth finding. The dropped-sample and false-warning scenarios arise from the PR’s new feature and miss its claimed behavior.. No triage reason was given.'
   created_at: 2026-12-06T19:58:40.735990579Z
   modified_at: 2026-12-06T19:58:40.735990579Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cf0-7981-73f0-a926-b56919b637c4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4310):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 45889e66b30c
+    Recorded: 2026-12-06T19:27:56.598276281+00:00
+    Findings:
+    1. AC .ac55d681 says “After each guard run the history has one more sample with free bytes and reclaimed bytes.” The cron tick and `aida schedule run disk-headroom-guard` can overlap because `run_now` does not take the tick lock (maintenance_schedule.rs:1194–1208). When one valid run is writing the history, the second run’s `try_lock_exclusive()` immediately drops its valid sample (disk_emergency.rs:953–975). The caller turns contention into a stderr warning and no finding (doctor/disk.rs:172–185), so two otherwise healthy runs can both report success with only one appended sample. Any reclaim performed by the dropped run is lost to the 24h correction as well. Serialize appends with a bounded retry or surface an unsuccessful telemetry write as a failed guard run. Add a contention regression.
+    2. AC .ac9761cc says “below the threshold ... no finding.” The growth sample measures project and separate build-cache free space (doctor/disk.rs:314–321), but adds the entire floor-reclaim total (lines 78–86 and 171–180). The floor reclaim may delete `<linked worktree>/target` on a third filesystem (worktree_reclaim.rs:440–453, 725–728). For example, a build-cache volume falls by 2 GiB and returns from 59 to 61 GiB after reclaiming 2 GiB there, while the same pass removes 40 GiB from an eligible worktree cache on a third device. With both monitored free readings back at their baseline and a 30 GiB/day threshold, the new code reports 42 GiB/day for 2 GiB of consumption on the measured devices and routes a false finding. Attribute reclaim to the filesystems represented in the free-space sample and test them with a third-device deletion.
+    3. AC .ac9761cc says “below the threshold ... no finding,” and .ac55d681 calls for reclaimed bytes. The new calculation feeds estimated logical bytes from reclaim into a physical free-space delta (doctor/disk.rs:25–27, 171–180 and disk_emergency.rs:997–1003). `walk_cache` sums `Metadata::len()` (disk_emergency.rs:207–230), and successful removal credits that estimate (lines 719–734 and worktree_reclaim.rs:725–728). Deleting an eligible 40 GiB sparse artifact, or unlinking a 40 GiB artifact whose blocks remain referenced by another hard link, can leave physical free space virtually unchanged. With steady free space above the floor, a 24h baseline, and the default threshold, the guard records about 40 GiB reclaimed and wrongly warns despite negligible consumption. Measure reclaimed capacity in the same units as the free-space probe and cover a deletion that frees few or no blocks.
+    4. The host-keyed aggregate can compare unlike filesystems. With project space unchanged, unmounting a separate build-cache filesystem that previously contributed 100 GiB makes the next sample drop by 100 GiB and can issue a growth finding (doctor/disk.rs:295–321; disk_emergency.rs:982–1003). Require comparable device and capacity evidence across the window. Existing linked draft TASK-4331 covers this topology-change follow-up.
+    5. A malformed regular history file causes every later append to return before writing (disk_emergency.rs:941–950, 968–976). On a healthy disk the guard can continue to return success with growth unavailable, and ordinary successful disk-guard stderr is not logged by the scheduler (maintenance_schedule.rs:4218–4238). Preserve the suspect file and provide a recovery path or a persistent scheduler-visible degraded state.
+    6. The supplied `aida criteria` gaps .ac55d681 and .ac9761cc remain untraced by the new tests. The comments at story_1916_disk_emergency_tests.rs:1588,1609 and bug_1675_disk_headroom_light_tests.rs:454 use only the task-level alias. Add criterion-qualified trace markers. Also assert the actual human `render_status` growth line and its insufficient-history fallback. The human fixture at story_1916_disk_emergency_tests.rs:740–792 sets a growth rate without checking the rendered line, and the threshold fixture asserts the rate formatter rather than the human status block.
+    7. The scaffold at init_cmd.rs:3011–3021 and the guard documentation omit the new operator setting. Add `growth_warn_gib_per_day` under `[doctor.disk_headroom]` and explain the 30 GiB/day default, zero disable, and 24h sample requirement.
+    8. When a guard run has both a STUCK floor finding and a `disk-headroom-growth` finding, `stuck.or(...)` drops the growth detail from the last stderr line (maintenance_schedule.rs:4771–4780). The advisor route receives only that line and a count (lines 4349–4356). Retain the stuck evidence and include the growth rate so the advisor can act on both.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T19:59:17.889848568Z
+  modified_at: 2026-12-06T19:59:17.889848568Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
