@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T11:28:00.898348874Z
+modified_at: 2026-12-06T11:28:15.688653796Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -126,6 +126,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4042-tree-timeout-hole` at head `3f95ab193b4976f9edbe00b9562f89147b3a34a9`.'
   created_at: 2026-12-06T11:28:00.898343742Z
   modified_at: 2026-12-06T11:28:00.898343742Z
+  session_id: 01a24af15e48
+- id: 01a24b1c-9b48-76e1-92c4-9a3221747827
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4042-tree-timeout-hole` at head `unavailable`.'
+  created_at: 2026-12-06T11:28:15.688650802Z
+  modified_at: 2026-12-06T11:28:15.688650802Z
   session_id: 01a24af15e48
 history:
 - id: 01a23eaa-1a07-7853-9d70-adfa77faad83
