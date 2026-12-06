@@ -1357,14 +1357,17 @@ where
             let staged = staged_ledgers
                 .entry(task.name.clone())
                 .or_insert_with(|| JobLedger::new(&task.name));
-            if let Some(mail) = &staged.pending_mail {
-                if let Err(err) = deliver_route_mail(project_root, &store, task, mail) {
+            // Every undelivered trip retries from the persisted ledger on its
+            // own: a failed delivery keeps only that trip pending and never
+            // suppresses another trip or the route scan.
+            // trace:BUG-2832 | ai:codex
+            for mail in std::mem::take(&mut staged.pending_mail) {
+                if let Err(err) = deliver_route_mail(project_root, &store, task, &mail) {
                     lines.push(format!("schedule tick: {} mail pending: {err}", task.name));
-                    continue_on = true;
+                    staged.pending_mail.push(mail);
                 } else {
                     cursor = cursor.max(Some(mail.2));
                     local.last_seen_event_ts = cursor;
-                    staged.pending_mail = None;
                     touched = true;
                     triggers.push(Trigger::Event("CronJobFailed".into()));
                 }
@@ -1373,7 +1376,7 @@ where
             // (no cursor, no last_run) must not replay every historical
             // matching event — initialise the cursor to now and fire only on
             // events after this tick. trace:STORY-1226 | ai:claude
-            if !continue_on && cursor.is_none() {
+            if cursor.is_none() {
                 state
                     .tasks
                     .entry(task.name.clone())
@@ -1383,6 +1386,7 @@ where
                 continue_on = true;
             }
             let mut newest: Option<DateTime<Utc>> = None;
+            let mut seen: Option<DateTime<Utc>> = None;
             let mut kind_hit: Option<String> = None;
             let mut due_failure: Option<schedule_ledger::RoutedFailure> = None;
             let scan: &[_] = if continue_on { &[] } else { &ordered_events };
@@ -1395,28 +1399,38 @@ where
                     continue;
                 }
                 if let Some(mail) = route_mail(task, ev) {
-                    let expected = ledgers
-                        .get(&task.name)
-                        .and_then(|l| l.pending_mail.as_ref());
-                    let sent = schedule_ledger::write_cas_opts(&store, &task.name, false, |l| {
-                        if l.pending_mail.as_ref() == expected {
-                            l.pending_mail = Some(mail.clone());
+                    // A trip already in the ledger was retried above. A new
+                    // one is persisted before its first send, so the cursor
+                    // may pass it whether or not that send succeeds.
+                    // trace:BUG-2832 | ai:codex
+                    let mut pending = staged.pending_mail.iter().any(|m| m.0 == mail.0);
+                    if !pending {
+                        let wrote =
+                            schedule_ledger::write_cas_opts(&store, &task.name, false, |l| {
+                                if !l.pending_mail.contains(&mail) {
+                                    l.pending_mail.push(mail.clone());
+                                }
+                            });
+                        if !matches!(wrote, Ok(true)) {
+                            let err = wrote.err().map_or("not staged".into(), |e| e.to_string());
+                            lines.push(format!("schedule tick: {} mail pending: {err}", task.name));
+                            break;
                         }
-                    })
-                    .and_then(|wrote| {
-                        anyhow::ensure!(wrote, "route ledger was not staged");
                         ledgers
                             .entry(task.name.clone())
                             .or_insert_with(|| JobLedger::new(&task.name))
-                            .pending_mail = Some(mail.clone());
-                        staged.pending_mail = Some(mail.clone());
-                        deliver_route_mail(project_root, &store, task, &mail)
-                    });
-                    if let Err(err) = sent {
-                        lines.push(format!("schedule tick: {} mail pending: {err}", task.name));
-                        break;
+                            .pending_mail
+                            .push(mail.clone());
+                        if let Err(err) = deliver_route_mail(project_root, &store, task, &mail) {
+                            lines.push(format!("schedule tick: {} mail pending: {err}", task.name));
+                            staged.pending_mail.push(mail);
+                            pending = true;
+                        }
                     }
-                    staged.pending_mail = None;
+                    if pending {
+                        seen = seen.max(Some(ev.ts));
+                        continue;
+                    }
                 }
                 if newest.is_none_or(|n| ev.ts > n) {
                     newest = Some(ev.ts);
@@ -1443,13 +1457,15 @@ where
                     };
                 }
             }
-            if let (Some(ts), Some(kind)) = (newest, kind_hit) {
+            if let Some(ts) = newest.max(seen) {
                 state
                     .tasks
                     .entry(task.name.clone())
                     .or_default()
                     .last_seen_event_ts = Some(ts);
                 touched = true;
+            }
+            if let Some(kind) = kind_hit {
                 triggers.push(Trigger::Event(kind));
                 // The matched event is retained until `schedule done`; this is
                 // the actual pickup artifact, not a pointer to mutable latest.

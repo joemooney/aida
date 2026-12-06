@@ -797,6 +797,7 @@
       "filter": "task_4017_route_mail_",
       "source": "aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs",
       "tests": [
+        "task_4017_route_mail_retries_each_pending_trip_independently",
         "task_4017_route_mail_retries_once_and_isolates_cursors"
       ]
     }

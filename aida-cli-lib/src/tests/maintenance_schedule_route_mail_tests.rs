@@ -41,7 +41,7 @@ fn task_4017_route_mail_retries_once_and_isolates_cursors() {
     let routes = vec![broken, first, second];
     bug_1655_route(root, routes, &events);
     let state = load_state(root).unwrap();
-    assert_eq!(state.tasks["broken"].last_seen_event_ts, Some(at(11)));
+    assert_eq!(state.tasks["broken"].last_seen_event_ts, Some(trip.ts));
     assert_eq!(state.tasks["ops/route"].last_seen_event_ts, Some(trip.ts));
     assert_eq!(state.tasks["ops_route"].last_seen_event_ts, Some(trip.ts));
     let mail = read_local_messages(root).unwrap();
@@ -49,7 +49,8 @@ fn task_4017_route_mail_retries_once_and_isolates_cursors() {
     assert!(schedule_ledger::load(&r.store, "broken")
         .unwrap()
         .pending_mail
-        .is_some());
+        .iter()
+        .any(|m| m.0 == pending.0));
     assert!(mail.contains(&archived));
     events::rotate_over_cap(root, 1);
     std::fs::write(events::events_path(root), "rotated stream").unwrap();
@@ -86,5 +87,43 @@ enabled = true
     assert!(schedule_ledger::load(&r.store, "broken")
         .unwrap()
         .pending_mail
-        .is_none());
+        .is_empty());
+}
+
+/// Two trips are pending in the ledger and trip A cannot be delivered: B is
+/// still retried and delivered on the same tick, and only A stays pending.
+// trace:BUG-2832 | ai:codex
+#[test]
+fn task_4017_route_mail_retries_each_pending_trip_independently() {
+    use crate::mailbox_store::read_local_messages;
+    use crate::mailbox_view::tests::*;
+    let _env = d1_env();
+    let r = mail_repo();
+    let root = &r.main;
+    let route = seat_task("ops", &["oncall"], None, &["CronJobFailed"]);
+    let trip_a: PendingMail = ("trip-a".into(), "disk: a failed".into(), at(12));
+    let trip_b: PendingMail = ("trip-b".into(), "disk: b failed".into(), at(12));
+    // Publish A once to learn its message path, then block that path so
+    // every later delivery of A fails while B's stays writable.
+    deliver_route_mail(root, &r.store, &route, &trip_a).unwrap();
+    let dir = aida_core::mailbox::local_mailbox_dir(crate::mailbox_store::mailbox_home(root).root());
+    let blocked = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.extension().is_some_and(|x| x == "json"))
+        .unwrap();
+    std::fs::remove_file(&blocked).unwrap();
+    std::fs::create_dir(&blocked).unwrap();
+    assert!(deliver_route_mail(root, &r.store, &route, &trip_a).is_err());
+    let mut ledger = JobLedger::new("ops");
+    ledger.pending_mail = vec![trip_a.clone(), trip_b];
+    schedule_ledger::save(&r.store, &ledger).unwrap();
+    // No event is readable: the retry has only the ledger to go on.
+    bug_1655_route(root, vec![route], &[]);
+    let mail = read_local_messages(root).unwrap();
+    assert_eq!(mail.len(), 1, "{mail:?}");
+    assert!(mail[0].body.contains("b failed"));
+    let pending = schedule_ledger::load(&r.store, "ops").unwrap().pending_mail;
+    assert_eq!(pending, vec![trip_a]);
+    assert_eq!(load_state(root).unwrap().tasks["ops"].last_seen_event_ts, Some(at(12)));
 }

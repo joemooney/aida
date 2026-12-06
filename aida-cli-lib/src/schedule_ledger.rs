@@ -154,8 +154,8 @@ pub(crate) struct JobLedger {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_failure: Option<RoutedFailure>,
     // trace:TASK-4017 | ai:codex
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pending_mail: Option<PendingMail>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pending_mail: Vec<PendingMail>,
     /// Condition jobs: the current / most recent episode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub episode: Option<Episode>,
@@ -514,8 +514,15 @@ pub(crate) fn reapply_delta(
         episode,
         cold_boot_at
     );
-    if fresh.pending_mail == base.pending_mail {
-        out.pending_mail = next.pending_mail.clone();
+    // Per trip: drop what this tick delivered, add what it staged, and keep a
+    // concurrent writer's other trips. trace:BUG-2832 | ai:codex
+    let (was, now) = (&base.pending_mail, &next.pending_mail);
+    out.pending_mail
+        .retain(|m| !was.contains(m) || now.contains(m));
+    for mail in now {
+        if !was.contains(mail) && !out.pending_mail.contains(mail) {
+            out.pending_mail.push(mail.clone());
+        }
     }
     // BUG-1961: failure_trips is an append-only history, not a scalar, so a
     // whole-field take would clobber a concurrent writer's trips. Append the
@@ -671,7 +678,7 @@ mod tests {
             due_since: None,
             due_reason: None,
             due_failure: None,
-            pending_mail: None,
+            pending_mail: Vec::new(),
             episode: Some(Episode {
                 fired_at: Some(at(0, 0)),
                 cleared_at: Some(at(0, 30)),
