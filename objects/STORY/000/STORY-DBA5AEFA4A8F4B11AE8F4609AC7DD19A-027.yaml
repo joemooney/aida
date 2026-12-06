@@ -1,0 +1,34 @@
+id: 01a24cc5-0bcd-7e63-9378-722aef0d266d
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-027
+title: 'Review PR-5281: [AI:codex] fix(store): guard the WORK transfer registry, Refs BUG-2849 S3 (Refs TASK-4311)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24c8b`) for branch `task-home-2136-node-transfer`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5281>
+  - Branch: `task-home-2136-node-transfer` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4311
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5281` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T19:11:51.757556439Z
+modified_at: 2026-12-06T19:11:51.757556439Z
+req_type: Story
+filed_at:
+  code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: acbf3d6368
+  session: 01a24c8b2cd4
