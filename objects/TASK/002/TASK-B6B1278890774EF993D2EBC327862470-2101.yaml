@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T19:21:13.095610701Z
+modified_at: 2026-12-06T19:23:08.807575596Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -238,6 +238,24 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06, from product''s 11:18 triage): one CODEX round on #5220 from head 0ffe835b32f. Fix exactly the BLOCKING findings in the recorded verdict at that head, nothing else. Fix the three blocking findings only. This spec reads done although its PR is open; this ruling returns it to rework. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
   created_at: 2026-12-06T19:20:33.754261185Z
   modified_at: 2026-12-06T19:20:33.754261185Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ccf-5f3b-7d63-bedc-52c1e3f81fed
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5220):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0ffe835b32f0
+    Recorded: 2026-12-06T12:58:22.358002504+00:00
+    Findings:
+    1. Preserve qualifying findings from completed sibling batches regardless of batch order. TASK-4278 AC1 says “mode=block refuses handoff when findings meet fail_on, naming the findings and the SARIF path.” With block/high and two batches in the same worker chunk, let batch 1 return malformed output and batch 2 return a valid high finding for its own file. All worker handles are joined before consumption in aida-cli-lib/src/review_prepare.rs:5089–5107 (landed tree), but the parse error at lines 5124–5127 exits before batch 2 is validated and retained. The new partial-outcome check at lines 853–864 sees no finding and the handoff wrapper at aida-cli-lib/src/review_pre_pr.rs:77–94 warns and continues. Expected a block naming the valid finding and its SARIF, with an incomplete-run diagnostic. The current fixture covers the valid-first ordering. Validate completed siblings before deciding whether a partial run can hand off, and cover malformed-first as well. Pinned main b483ff650ef0 had advisory behavior only. The early return existed there, and the new block decision relies on the prefix of results it leaves behind.
+    2. Bind the skip audit to the head actually opened. TASK-4278 AC2 requires an audit entry with the “head” and a PR body that “notes the skip.” If origin is at A when the new check at aida-cli-lib/src/review_pre_pr.rs:97–101 succeeds, then advances to B during the store write or the forge's per-spec lookup, the spec audit and body still name A (lines 109–117). Both callers then open by branch name (aida-cli-lib/src/pr_cmd/shipping.rs:102–118 and aida-cli-lib/src/ship_from_seat.rs:2900–2909). The shared gate makes intervening forge reads at aida-cli-lib/src/gate/ledger/mod.rs:616–647 and never checks the expected head. Expected the new PR's opening head, audit and notice to agree or a reported mismatch without a successful override handoff. Carry the expected head through the open boundary. If the forge only accepts a branch, explicitly verify the opened head and reconcile the audit and notice on mismatch. A fixture can advance the branch during the existing forge lookup. Pinned main b483ff650ef0 also opened by branch, but had no skip audit or body claim to become detached from the opening head.
+    3. Exercise the ordinary ship gate at the forge boundary. The host-seat fixture reaches a different open path, and the helper fixtures stop inside pre_pr_review. Dropping the error propagation at aida-cli-lib/src/pr_cmd/shipping.rs:102, or dropping the override scope at aida-cli-lib/src/pr_cmd/finish.rs:398, leaves those fixtures green. Add coverage through ordinary ship that observes zero forge opens on a threshold block or failed audit and one open with the exact-head notice after successful audit. Pinned main b483ff650ef0 had no ordinary ship refusal or override wiring, so this is a new untested path under ADR-76.
+    4. Preserve an explicitly supplied spec in the ordinary retry hint. The receipt at aida-cli-lib/src/review_pre_pr.rs:80–89 recommends aida ship --no-merge without a spec. On an unscoped branch with no lease, a user who supplied a spec on the original invocation gets a missing-spec error when following the hint (aida-cli-lib/src/pr_cmd/finish.rs:219–230). Carry the resolved spec or show the required positional argument. Pinned main had no retry hint.
+    5. Report remote observation failures as occurring after the push. The new call at aida-cli-lib/src/review_pre_pr.rs:97 reuses aida-cli-lib/src/ship_from_seat.rs:2100–2140, whose timeout and observation errors say “nothing pushed.” Both calling paths already pushed before the audit check, so transient remote errors now give a misleading recovery message. Distinguish the successful push from the refused PR open.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T19:23:08.475485276Z
+  modified_at: 2026-12-06T19:23:08.475485276Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
