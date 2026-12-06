@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-06T14:42:44.454330718Z
+modified_at: 2026-12-06T15:16:36.539583902Z
 req_type: Bug
 tags:
 - data-loss
@@ -154,6 +154,20 @@ comments:
   created_at: 2026-12-06T14:42:44.454324513Z
   modified_at: 2026-12-06T14:42:44.454324513Z
   session_id: 01a24bca45b2
+- id: 01a24bf0-2555-7081-b81e-b8ae916483f7
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 08:22 MST) on "synchronized live worktree removal": APPROVED.
+    - Design: quarantine-rename under a held admin index.lock, a pinned index digest, a recheck on the quarantined path, and a journal with gc recovery.
+    - Agreed fail-closed modes: never steal a lock, no copy fallback on EXDEV/EBUSY, restore-and-retain on any mismatch.
+    - The lock also keeps it safe against AIDA's own missing-registration retirement (inspect_missing_registration takes the same index.lock with create_new), so no extra guard is needed. S1 must include one test proving that concurrent retirement refuses while a removal holds the lock.
+    - Residual accepted as documented: a writer that ignores index.lock.
+    - Slices: S1→S3 serial, never stacked. S4 is a separate child spec, to be filed when S3 lands.
+    - Every slice gets a STRICT Claude review: this is the data-loss class and S1 is reachable from gate/dispatch_reviewer_hold.rs. Opus lanes.
+  created_at: 2026-12-06T15:16:36.539583902Z
+  modified_at: 2026-12-06T15:16:36.539583902Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
