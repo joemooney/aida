@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
 
   Deferred follow-up — a recovered mail-only tick loses the routed failure detail used by schedule due. maintenance_schedule.rs:1360–1369 advances over the recovered event and adds a generic trigger, but :1446–1459 only refreshes due_failure for newly scanned events. After rotation the route can be marked due without its trip pointer, or can retain a previous trip's evidence. Restore the due item's evidence and job-bound trigger for recovered trips.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T22:49:41.126426379Z
-modified_at: 2026-12-06T06:51:07.076874995Z
+modified_at: 2026-12-06T06:51:55.732610421Z
 req_type: Task
 tags:
 - carried-from:TASK-4017
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a23286-f296-7781-ac62-70cab2bc5a10
   created_at: 2026-12-01T22:50:06.939309791Z
+comments:
+- id: 01a24a1f-8fc7-70f2-8aa5-8955310f429f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: d8e75e9432afd1403ed2746fc962f96150670332
+
+    Acceptance evidence: blocked. The merge-base diff against origin/main, working-tree diff against HEAD, and untracked additions are empty. Both HEAD and origin/integration (0dce6754f2b945ae8dbef2f9055545180a2800dd) lack pending_mail and deliver_route_mail. On open PR #5055 at d1c9dc9c0b079dccbd12e0720bded16208eb1f30, aida-cli-lib/src/maintenance_schedule.rs:1360–1369 advances the recovery cursor and emits a generic trigger, whereas :1421–1459 refreshes due_failure only for a newly scanned event. The reviewed defect is still present there.
+
+    Probe findings: a successful retry after rotation can have zero new matching events, so the scanned-event assignment never runs, leaving absent or previous failure evidence. The generic recovery trigger also omits the job binding used by the scanned-event path. No implementation or test edits were made. Targeted tests and publication gates were not run because this lane base lacks the recovery path. Rebase or relaunch after TASK-4017 reaches integration.
+  created_at: 2026-12-06T06:51:52.069486083Z
+  modified_at: 2026-12-06T06:51:52.069486083Z
+  session_id: 01a24a1e1467
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-7166-77f2-870c-c7d6820db5da
   author: joe
@@ -55,6 +69,15 @@ history:
   session_id: 01a24a1e1467
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24a1f-9e1d-7bc1-a8cd-7b5e892fa459
+  author: dirtlab
+  timestamp: 2026-12-06T06:51:55.805191071Z
+  session_id: 01a24a1e1467
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 9fcc58f4ad32592d93ec37ab0aa30ca025ea80da
@@ -64,3 +87,8 @@ filed_at:
   aida_build_sha: 81ae99c362f
   vendor: claude
   session: 01a233c8ec31
+attention_reason:
+  category: blocked-dependency
+  detail: 'TASK-4017 PR #5055 is still open. Neither lane base d8e75e9432 nor integration 0dce6754f2 has pending_mail or deliver_route_mail. PR head d1c9dc9c0b still has the defect at maintenance_schedule.rs:1360–1369, so it is reproducible on the prerequisite branch only. Relaunch on an integration base that includes TASK-4017.'
+  raised_by: implementer
+  raised_at: 2026-12-06T06:51:55.732610421Z

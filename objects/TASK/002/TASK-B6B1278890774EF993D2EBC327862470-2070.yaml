@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: cd3129b58f913bdd75948efcefdad88dcf5d8507
 
   aida-cli-lib/src/ship_from_seat.rs:2250–2267,2625–2627. Every staged preview now initializes the forge and attempts branch and change lookup, even when --dry-run --no-pr is set. Previously previews stopped after local verification. The change replaces tests that asserted the forge was never reached with permissive fakes. Preserve the local preview path using local launch and rework evidence, and restore an assertion that dry runs do not contact the forge.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T03:43:22.106185853Z
-modified_at: 2026-12-06T06:51:09.578088677Z
+modified_at: 2026-12-06T06:51:54.044864356Z
 req_type: Task
 tags:
 - carried-from:BUG-2804
@@ -55,6 +55,15 @@ history:
   session_id: 01a24a1e1cfa
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24a1f-9782-7e72-9318-536988a4e1f5
+  author: dirtlab
+  timestamp: 2026-12-06T06:51:54.114375296Z
+  session_id: 01a24a1e1cfa
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: cd3129b58f913bdd75948efcefdad88dcf5d8507
@@ -65,3 +74,8 @@ filed_at:
   vendor: claude
   session: 01a234d5c764
   harness_version: 2.1.331 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'stale: On lane base d8e75e9432a and origin/integration 0dce6754f2, aida-cli-lib/src/ship_from_seat.rs:2295 returns for every staged dry run, including --no-pr, before finish_published constructs the forge at line 2661. check_staged uses local Git evidence and reconciliation skips dry runs. Existing staged preview tests fail on forge construction at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:641 and :1652.'
+  raised_by: implementer
+  raised_at: 2026-12-06T06:51:54.044864356Z
