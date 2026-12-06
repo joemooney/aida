@@ -10,12 +10,12 @@ description: |
   - AC2: exactly-once and isolation. Each (trip, seat) delivery is idempotent: a stable message id, or a sent marker written atomically with the mail, so a crash between write and marker never double-sends or loses mail. A failed delivery for one job never withholds another job's event cursor.
   - Tests: a two-seat route delivers to both; a delivery failure followed by events.jsonl rotation still retries from the ledger; a crash after write but before marker sends once; one failing job leaves an unrelated job's cursor advancing.
   - PR title is Refs-only for STORY-3321 (the story does not complete with this slice).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-06T09:45:25.399491717Z
+modified_at: 2026-12-06T10:14:25.456482355Z
 req_type: Task
 relationships:
 - rel_type:
@@ -689,6 +689,13 @@ history:
   session_id: 01a24abbc9e8
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24ad9-01b0-7763-a213-c09a07eacbe4
+  author: aida-session-start
+  timestamp: 2026-12-06T10:14:25.456480530Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: bbabdfe2f2f573bf7fde44ec028dccde68c48c57
