@@ -1,0 +1,19 @@
+id: 01a24b28-0245-7cf1-af52-c62b63390723
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-612
+agreed_id: BUG-2856
+title: aida review prepare panics when git grep matches past the 64 KiB LOOKUP_BLOB_BYTES_CAP prefix in large files
+description: 'Live dogfooding of aida review prepare --run-review --adversarial panicked at aida-cli-lib/src/review_prepare.rs:3794 (range start index 2490 out of range for slice of length 1576). Both fetch_pass0_requested_context (review_prepare.rs:3794) and collect_deterministic_same_pkg_callees (review_prepare.rs:2833) index lines[start - 1..end] using a git grep line_no without checking whether line_no exceeds the line count of the 64 KiB LOOKUP_BLOB_BYTES_CAP truncated blob read. Also guard start_line >= 1 in review_ui.rs:589 before indexing lines[start_line - 1..clamped_end]. Acceptance criteria: (1) Shared bounded slice_line_window helper returns None on 0 or out-of-range line_no and never panics; (2) fetch_pass0_requested_context falls back to the bounded git grep matched line when line_no exceeds the 64 KiB prefix; (3) collect_deterministic_same_pkg_callees skips or falls back cleanly without panicking; (4) review_ui.rs guards start_line >= 1; (5) Unit regression tests cover line_no past the 64 KiB truncated read.'
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T11:40:42.949501200Z
+modified_at: 2026-12-06T11:40:42.949501200Z
+req_type: Bug
+filed_at:
+  code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b86ccafa246
+  vendor: antigravity
