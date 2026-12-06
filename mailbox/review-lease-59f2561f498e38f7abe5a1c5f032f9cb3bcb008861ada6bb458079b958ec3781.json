@@ -1,0 +1,18 @@
+{
+  "id": "review-lease-59f2561f498e38f7abe5a1c5f032f9cb3bcb008861ada6bb458079b958ec3781",
+  "thread_id": "review-lease-59f2561f498e38f7abe5a1c5f032f9cb3bcb008861ada6bb458079b958ec3781",
+  "from": "review-launch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796557176112,
+  "body": "ownership retained: the holder records no witness; inspect `aida session end 01a24b255961`",
+  "subject": "Review blocked by retained lease 01a24b255961",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
