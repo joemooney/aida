@@ -19,13 +19,11 @@
 # until the runner's capabilities are confirmed; promote it to a hard gate then.
 # trace:TASK-825 | ai:claude
 #
-# Main runs nightly, not on every mirrored merge. Every GitHub merge mirrors to
-# gitlab `main`; GitHub CI already gated that exact commit, so re-running the
-# full verify/test/bwrap set on each push only duplicated it and competed with
+# Every GitHub merge mirrors to GitLab `main` after GitHub CI gates it. Running the
+# full verify/test/bwrap set on each push duplicated work and competed with
 # implementer lanes for the runner host's disk. The merge gates therefore run
-# for merge requests, for the scheduled nightly pipeline on the default branch
-# (CI/CD > Schedules, see docs/advanced/gitlab-ci-runner.md) and for a manual "Run
-# pipeline" from the UI. They are interruptible, so a newer commit cancels a
+# for merge requests, retained relay attempts and a manual "Run pipeline"
+# from the UI. They are interruptible, so a newer commit cancels a
 # stale run. Release (tag) jobs and the merge-hold gate are unaffected.
 # trace:TASK-B6B1278890774EF993D2EBC327862470-141 | ai:claude
 
@@ -90,7 +88,7 @@ default:
     - ci/restore-git-mtimes
 
 # Shared rules for the merge gates (verify / test / bwrap-confinement): MR
-# pipelines, the nightly schedule on the default branch, and manual web runs —
+# pipelines, retained relay attempts, and manual web runs —
 # never a plain push to main. Interruptible so auto_cancel can drop a stale run.
 # trace:TASK-B6B1278890774EF993D2EBC327862470-141 | ai:claude
 .merge-gate:
@@ -100,13 +98,10 @@ default:
     # trace:TASK-3232 | ai:codex
     - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^ci\/[1-9][0-9]*$/'
     - if: $CI_MERGE_REQUEST_IID
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "web"
 
 # Fast compile/static gates. Tests are separate so they can start immediately
-# and overlap this job on the two-slot mirror runner. Release binaries are built
-# by release-linux-assets for tags; MR tests use the test profile and therefore
-# no longer pay for an unused workspace release build. trace:TASK-1274 | ai:codex
+# and overlap this job on the two-slot mirror runner. trace:TASK-1274 | ai:codex
 verify:
   stage: verify
   extends: .merge-gate
@@ -179,7 +174,9 @@ bwrap-confinement:
 # trace:TASK-2604 | ai:claude
 pages:
   stage: release
-  before_script: []
+  image: debian:trixie-slim
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends git python3
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+/'
     - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $PUBLISH_PAGES == "true"'
@@ -193,36 +190,56 @@ pages:
     paths:
       - public
 
-# STORY-1048: GitLab release publishing is intentionally triggered by mirrored
-# vN tags. Linux assets are built on GitLab so the GitLab hub is not just a
-# pointer to GitHub. Releases are Linux-only (ADR-72), so there are no Darwin
-# assets to mirror from GitHub. trace:TASK-1723 | ai:claude
-release-linux-assets:
+# trace:TASK-HOME-2116 | ai:codex
+mirror-linux-assets:
   stage: release
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+/'
+  image: debian:trixie-slim
+  variables:
+    GIT_STRATEGY: none
+  resource_group: aida-release-packages
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends ca-certificates curl tar
+  rules: &release_tag_rules
+    - if: '$CI_COMMIT_TAG =~ /^v/'
   script:
-    # Toolchain, cross gcc and targets come from the builder image (STORY-1216).
     - |
-      for pair in \
-        "x86_64-unknown-linux-gnu aida-linux-x86_64" \
-        "aarch64-unknown-linux-gnu aida-linux-arm64"
-      do
-        set -- $pair
-        target="$1"
-        name="$2"
-        if [ "$target" = "aarch64-unknown-linux-gnu" ]; then
-          export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
-        fi
-        cargo build --release --target "$target" -p aida-cli -p aida-server
-        mkdir -p "stage/$name"
-        cp "$CARGO_TARGET_DIR/$target/release/aida" "stage/$name/aida"
-        cp "$CARGO_TARGET_DIR/$target/release/aida-server" "stage/$name/aida-server"
-        chmod +x "stage/$name/aida" "stage/$name/aida-server"
-        tar czf "$name.tar.gz" -C "stage/$name" aida aida-server
-        curl --fail --header "JOB-TOKEN: $CI_JOB_TOKEN" \
-          --upload-file "$name.tar.gz" \
-          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/aida/$CI_COMMIT_TAG/$name.tar.gz"
+      set -eu
+      version=${CI_COMMIT_TAG#v}
+      case "$version" in
+        ''|[!0-9]*|*[!0-9A-Za-z.+-]*) echo "Invalid release tag: $CI_COMMIT_TAG" >&2; exit 1 ;;
+      esac
+      temp_dir=$(mktemp -d)
+      trap 'rm -rf "$temp_dir"' EXIT
+      cd "$temp_dir"
+      upstream="https://github.com/joemooney/aida/releases/download/$CI_COMMIT_TAG"
+      registry="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/aida"
+      assets='aida-linux-x86_64.tar.gz aida-linux-arm64.tar.gz'
+      attempt=1
+      for file in $assets; do
+        until curl --fail --silent --show-error --location --connect-timeout 10 \
+          --max-time 60 --output "$file" "$upstream/$file"; do
+          if [ "$attempt" -ge 30 ]; then
+            echo "GitHub release $CI_COMMIT_TAG: download budget exhausted at $file ($attempt failures)" >&2
+            exit 1
+          fi
+          attempt=$((attempt + 1))
+          sleep 40
+        done
+        tar -xOzf "$file" aida > "$file.aida"
+        test -s "$file.aida" || { echo "$file has no non-empty aida binary" >&2; exit 1; }
+      done
+      chmod +x aida-linux-x86_64.tar.gz.aida
+      banner=$(timeout 10s ./aida-linux-x86_64.tar.gz.aida --version)
+      case "$banner" in
+        "aida $version"|"aida $version "*) ;;
+        *) echo "Expected aida $version, got: $banner" >&2; exit 1 ;;
+      esac
+      for package_version in "$CI_COMMIT_TAG" latest; do
+        for file in $assets; do
+          curl --fail --show-error --connect-timeout 10 --max-time 120 \
+            --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$file" \
+            "$registry/$package_version/$file"
+        done
       done
 
 gitlab-release:
@@ -230,9 +247,8 @@ gitlab-release:
   image: registry.gitlab.com/gitlab-org/release-cli:latest
   before_script: []
   needs:
-    - release-linux-assets
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+/'
+    - mirror-linux-assets
+  rules: *release_tag_rules
   script:
     - echo "Creating GitLab release $CI_COMMIT_TAG"
   release:
