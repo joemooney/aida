@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
 
   findings_gate.rs:2140-2151 reads the trusted branch twice for one routing decision. If the second read becomes unavailable after the first confirmed active tiers, the Boolean silently selects spec mode even though the trusted config selected comment, creating lasting follow-up drafts. Resolve tiers and delivery mode from the same pinned config body and use that decision for delivery.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-06T20:37:14.030939529Z
+modified_at: 2026-12-06T20:54:54.350192315Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -228,6 +228,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a24d23-628e-7280-92be-6f8b4ee1391d
+  author: aida-session-start
+  timestamp: 2026-12-06T20:54:54.350189324Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
