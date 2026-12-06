@@ -8,8 +8,14 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:59:49.567715215Z
-modified_at: 2026-12-06T19:39:06.446335501Z
+modified_at: 2026-12-06T21:34:38.174327347Z
 req_type: Story
+relationships:
+- rel_type:
+    custom: covers
+  target_id: 01a24c28-3ee6-74a3-9731-abcc23431423
+  created_at: 2026-12-06T21:34:38.174304443Z
+  created_by: dirtlab
 history:
 - id: 01a24cb4-af16-7fd3-903b-56d7b96ae8fb
   author: joe
@@ -24,6 +30,11 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24d47-cc71-7760-ba99-3130683793b1
+  author: dirtlab
+  timestamp: 2026-12-06T21:34:40.753353322Z
+  session_id: 01a24d174ea0
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
