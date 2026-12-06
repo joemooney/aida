@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2793.
   Branch: bug-2793-review-prepare-oversize  ·  Commit: b3923d00d7  ·  PR #4864
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T12:27:04.756161608Z
+modified_at: 2026-12-06T12:36:40.495027254Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5a772fdf
@@ -205,6 +205,12 @@ comments:
   modified_at: 2026-12-06T12:27:04.756161608Z
   session_id: 01a24b3a5220
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b5b-3dae-7620-981b-ba6a91bc648d
+  author: aida-publication-done
+  content: Implementer push d52a26d98068 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T12:36:40.494895096Z
+  modified_at: 2026-12-06T12:36:40.494895096Z
+  session_id: 01a24b3a5220
 history:
 - id: 01a22781-16a0-7ce3-a070-5f5665ed4116
   author: joe
@@ -280,6 +286,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24b5b-3dae-7620-981b-ba5ae610c00b
+  author: aida-publication-done
+  timestamp: 2026-12-06T12:36:40.494891159Z
+  session_id: 01a24b3a5220
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: b3923d00d78c15fee71d10f0ddc344ef7e7ba46b
