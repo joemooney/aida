@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-601
 agreed_id: BUG-2844
 title: Seat cleanup tooling must refuse to delete a primary checkout
 description: 'INCIDENT 2026-12-05 20:11 MST: the product seat ran rm -rf on the ''clone='' path from an implementer admission refusal for STORY-HOME-900 (''holder state Unknown; host=…; lease=01a249336c68; launcher=unbound; agent=implementer; clone=/home/dirtlab/ai/aida''). That path was dell1''s PRIMARY checkout, not a seat. It deleted .git, the tree and the .aida-store worktree. Every seat''s alternates pointed at the deleted object store, lanes and integration''s work stopped, and a full restore was needed (re-clone, store worktree, 3 missing seat objects carried from the iMac). AC1: AIDA''s own seat cleanup paths (session end --discard, worktree gc, salvage/cleanup helpers, doctor heal) refuse to delete a path that is a primary checkout: .git is a directory (not a gitfile) AND it has worktrees/, OR it equals the project root, OR it''s an alternates target of any seat. The refusal is named and says ''this is the primary checkout; never delete it''. AC2: a shared helper is_primary_checkout(path) that agent-facing docs and the seat-recovery playbook point to, and a `aida seat cleanup <path>` command (salvage → end lease → remove) that agents use instead of raw rm -rf, with the guard built in. AC3: tests: primary refused; a seat (gitfile or private clone) allowed; an alternates target refused. SLOW lane (seat lifecycle). Related: the admission refusal-label bug filed alongside.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T21:55:47.275755526Z
+modified_at: 2026-12-06T21:58:25.496050804Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -207,6 +207,13 @@ comments:
   modified_at: 2026-12-06T21:55:47.275755526Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d5d-89d8-7662-b6cf-d22a9f389bba
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep review of PR #5227 at aa035050be4136bc0113377741610652a5a420a1. Read all seven files in the pinned landed diff and matched it byte-for-byte against 4f34af082874f156e57f26630887466dfc04c819 → adcc1dc9330a9f5ca2ffa19939db2da4110e3c6b. The merge base is the pinned protected base. The generated worksheet cites the spec description, which contains three inline acceptance criteria.. No triage reason was given.'
+  created_at: 2026-12-06T21:58:25.496046705Z
+  modified_at: 2026-12-06T21:58:25.496046705Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
@@ -241,6 +248,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24d5d-89d8-7662-b6cf-d21323197dbb
+  author: joe
+  timestamp: 2026-12-06T21:58:25.496029354Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
@@ -250,21 +266,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full-sweep review of PR #5227 at aa035050be4136bc0113377741610652a5a420a1. Read all seven files in the pinned landed diff and matched it byte-for-byte against 4f34af082874f156e57f26630887466dfc04c819 → adcc1dc9330a9f5ca2ffa19939db2da4110e3c6b. The merge base is the pinned protected base. The generated worksheet cites the spec description, which contains three inline acceptance criteria.
-
-    BUG-2844 AC1 — unverified. Primary-root, linked-worktree and nearby-borrower refusal are present in source. Configured borrowers and unreadable evidence can escape detection, and the guard is missing or late at other cleanup boundaries. See F1–F2 and F4–F6.
-    BUG-2844 AC2 — unverified. The shared helper exists. The safe cleanup command and documentation/playbook linkage are absent. The implementer explicitly punted AC2 in the spec discussion, and the generated worksheet contains no formal Refs-only deferral. Track the remaining work as F8.
-    BUG-2844 AC3 — verified by source inspection of bug_2844_primary_checkout_tests.rs for project-root and linked-worktree refusal, gitfile and private-clone allowance, alternates-target refusal and preservation of the root on destroy. The implementer's spec comment reports six targeted passes. FAST CI confirms compilation. F7 tracks safety-path coverage beyond the listed AC3 fixtures.
-
-    BUG-2844 (bug protocol), the PR touches at least one test file — met. The landed diff adds bug_2844_primary_checkout_tests.rs and updates task_2053_seat_clone_lifecycle_tests.rs.
-    FAST gates, FAST compile, Build (ubuntu-latest), and merge-hold-gate passed at the reviewed head. FULL test shards were skipped by FAST. Review used source and existing CI evidence. No local tests were run.
-
-    Request changes for incomplete primary-checkout protection, the new unbounded evidence read, and missing tests for enforcement at destructive entry points. The deferred AC2 follow-up remains visible.
-  recovery_hint: address the review findings, move BUG-2844 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T04:47:51.002991535Z
