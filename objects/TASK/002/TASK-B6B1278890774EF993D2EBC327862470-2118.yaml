@@ -1,0 +1,31 @@
+id: 01a24b78-1892-71a3-9b3d-7c98b4e8ec5f
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2118
+title: 'BUG-2633 S2a: lane credential posture knob plus pure lane_credential_posture(role, vehicle, mode)'
+description: |-
+  Slice S2a of the signed-off BUG-2633 S2 sketch (option (a): implementer lanes hold no push or forge-write credentials; the host publisher is the only write path). Advisor signoff 2026-12-06 ~06:05. FLOOR. Serial S2a→S2f, never stacked. Trailer rule: the completing (BUG-2633) trailer goes on whichever of S3/S2f lands last; S2a uses Refs BUG-2633.
+
+  ## Acceptance
+  1. A project knob `[lanes] credential_mode = ambient | warn | host-only`, default `ambient` (unchanged behaviour). Flipping to host-only later needs 48h of clean warn events plus Joe's go; not in this slice.
+  2. One pure function `lane_credential_posture(role, vehicle, mode)` returning env removals (GH_TOKEN, GITHUB_TOKEN, GIT_ASKPASS, credential helper vars…), env overrides and mask paths (~/.config/gh, ~/.ssh, ~/.git-credentials, ~/.netrc) for an implementer lane in warn or host-only; ambient returns empty.
+  3. Unit tests only. NO launch wiring (S2c and S2d wire it), NO brief template change (S2f).
+  4. ≤300 changed lines.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T13:08:11.538018156Z
+modified_at: 2026-12-06T13:08:11.538018156Z
+req_type: Task
+tags:
+- floor
+- lanes
+- security
+filed_at:
+  code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b483ff650ef
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
