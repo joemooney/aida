@@ -20,6 +20,17 @@ tags:
 - crate-extraction
 - fast-lane
 - review
+relationships:
+- rel_type: Child
+  target_id: 01a24857-6964-7153-a2f1-524d50c35de9
+  created_at: 2026-12-06T11:52:08.019651062Z
+history:
+- id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
+  author: joe
+  timestamp: 2026-12-06T11:53:11.746400522Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
   branch: main
