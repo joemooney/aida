@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:44:45.755994732Z
-modified_at: 2026-12-06T17:24:08.493150607Z
+modified_at: 2026-12-06T17:41:47.881401181Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a97db3e5
@@ -92,6 +92,13 @@ comments:
   created_at: 2026-12-06T17:24:12.158862937Z
   modified_at: 2026-12-06T17:24:12.158862937Z
   session_id: 01a24c54c5a2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c72-7e7e-7303-b183-d393b9e1135b
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 10:25 MST): round 2 on #5264 at bd883143b56, CODEX. Production logic is accepted; add TEST EVIDENCE only: (1) a test that kills the `if id == next.id` mutation in issued_to_renew (a copied-origin or mismatched-id replacement must NOT be adopted); (2) a test of the Err arm of superseded_by (an unreadable receipt store keeps the relay held). The deferred seat-expiry-warning coverage stays deferred. ≤120 lines, tests only, no production change; make check-ci-fast BEFORE push.'
+  created_at: 2026-12-06T17:41:41.630988141Z
+  modified_at: 2026-12-06T17:41:41.630988141Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ebd7-c084-7293-af4f-5b7d27e30dbc
