@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 24a43e45a1ba45f48257e623d267caa448de741a
 
   Deferred follow-up (p3): the worker's exit error is moved into last_exit_error only when the supervisor still holds the Child handle (advisor_loop_service.rs:1159). When a restarted supervisor finds the worker already dead (the Dead-verdict branch), worker_error is not promoted and is cleared on the next spawn (line 1278). The drought diagnosis then reads 'last error: none recorded' for that exit. This is not misleading, but the error is lost. Promote worker_error on the Dead-verdict path too.
-status: Approved
+status: Superseded
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-11-30T06:46:57.386886641Z
-modified_at: 2026-12-06T00:03:21.201236548Z
+modified_at: 2026-12-06T00:05:27.148881801Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -52,6 +52,15 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a248ab-79ec-73a3-99c9-434f151a7924
+  author: joe
+  timestamp: 2026-12-06T00:05:27.148878146Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Superseded
 execution_mode: drain
 filed_at:
   code_sha: 24a43e45a1ba45f48257e623d267caa448de741a
