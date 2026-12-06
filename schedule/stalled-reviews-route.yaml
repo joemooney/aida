@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Recurring; causes unchanged (IO, CR'd PRs in rework, the 4f34af0 landing 80 min ago then the dell1 incident 20:11-20:41 now closed, GitLab release object, seat cleanup by product, fleet covered by product audit).
+due_since: 2026-12-06T04:11:44.648589319Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-06T03:53:26.704477249Z
+  job: stalled-reviews
+  error: 'exit 1: '
