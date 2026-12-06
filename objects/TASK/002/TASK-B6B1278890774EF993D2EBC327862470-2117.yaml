@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T13:18:04.008498993Z
+modified_at: 2026-12-06T13:20:30.739714201Z
 req_type: Task
 tags:
 - fast-lane
@@ -25,6 +25,27 @@ relationships:
 - rel_type: Child
   target_id: 01a24857-6964-7153-a2f1-524d50c35de9
   created_at: 2026-12-06T13:06:20.904225146Z
+comments:
+- id: 01a24b83-6013-77c3-aada-49fb6e144fa6
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - **AC1 (unit):** `gate::landing_lane::parse(Option<&str>) -> Result<LanesConfig, LanesConfigError>` parses `[landing.lanes]` (`mode`, `machinery`); `BUILTIN_FLOOR` = `.aida/**`, `.github/**`, `.gitlab-ci.yml`, `.gitlab/**`, `**/Cargo.toml`, `**/build.rs`, not configurable; module doc notes `#[path]`/`include!` targets are F2 or Slow. Tests: one per `LanesConfigError` arm (absent body, unparseable TOML, missing section, bad/non-string mode, missing/empty/non-string-array machinery, uncompilable or non-normal glob).
+    - **AC2/AC3 (unit):** pure `classify(paths, &Result<LanesConfig, LanesConfigError>) -> Lane { Fast, Slow(String) }`. Tests: satellite-only Fast; one machinery hit (mixed PR) Slow; empty diff Slow; floor hit with an empty machinery list (config built directly) Slow, for every floor glob incl. nested Cargo.toml/build.rs; each malformed arm Slow; review-all Slow; a non-normal input path (`..`, empty component, absolute) Slow.
+    - **AC4 (manual inspection):** diff stat <= 300; trace comments present. No callers (rg), no git reads.
+
+    ### Expected files
+    - `aida-cli-lib/src/gate/landing_lane.rs` (new, tests inline)
+    - `aida-cli-lib/src/gate/mod.rs` (register)
+
+    ### Ambiguities / conflicts as questions
+    - None. Decision: an empty `machinery` list is a malformed-config arm (Slow), per the D4 sketch section 3; the floor test therefore builds a `LanesConfig` directly so the floor alone decides.
+  created_at: 2026-12-06T13:20:30.739714201Z
+  modified_at: 2026-12-06T13:20:30.739714201Z
+  session_id: 01a24b80ccf3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b77-3446-79d2-bf29-b7bbaded1556
   author: joe
