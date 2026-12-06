@@ -19,10 +19,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:49:03.645314238Z
-modified_at: 2026-12-06T19:06:17.357688939Z
+modified_at: 2026-12-06T21:44:15.352900821Z
 req_type: Task
 tags:
 - ci
+- deferred-comment:finding-hash:03ce26f7
+- deferred-comment:finding-hash:27c11294
+- deferred-comment:finding-hash:42a04a09
+- deferred-comment:finding-hash:7e75a784
+- deferred-comment:finding-hash:bd4c72b7
+- deferred-comment:finding-hash:d1ed444f
+- deferred-comment:finding-hash:ecc9dce3
 - release
 relationships:
 - rel_type:
@@ -71,6 +78,97 @@ comments:
   created_at: 2026-12-06T19:06:17.357685687Z
   modified_at: 2026-12-06T19:06:17.357685687Z
   session_id: 01a24ca0c5f2
+- id: 01a24d4d-caf2-7801-9b37-7b1210b375ab
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42a04a09
+
+    from-review:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011
+    Reviewed sha: 29220f64c34674d11b353f2c630b81d976a73187
+
+    TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-011.ac82226b is on the supplied untraced list and has no added regression test. The workflow source verifies the GitHub matrix and upload at this head, but tests/test_porcelain_install.py:162 substitutes a fixture target and exercises package contents only. It would pass if the ARM64 build or upload were restored. Add a release workflow contract check for the exact build target, uploaded artifact, and absence of the ARM64 cross-compile step.
+  created_at: 2026-12-06T21:41:13.586614974Z
+  modified_at: 2026-12-06T21:41:13.586614974Z
+  session_id: 01a24d48f265
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d4e-5337-7361-9bed-ececd032b217
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d1ed444f
+
+    from-review:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011
+    Reviewed sha: 29220f64c34674d11b353f2c630b81d976a73187
+
+    TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-011.ac8821da is on the supplied untraced list and has no added test for the release docs or their generated copies. The new installer fixture checks ARM64 refusal and the Rust test checks target mapping. Neither exercises the public release instructions. Add a focused documentation consistency check covering the current architecture guidance and the generated pages.
+  created_at: 2026-12-06T21:41:48.471292624Z
+  modified_at: 2026-12-06T21:41:48.471292624Z
+  session_id: 01a24d48f265
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d4e-c643-7ea0-945e-602eaf122013
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03ce26f7
+
+    from-review:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011
+    Reviewed sha: 29220f64c34674d11b353f2c630b81d976a73187
+
+    The new refusal at scripts/install.sh:95 inaccurately says no ARM64 binary is published even for --host gitlab. At this head and pinned main, .gitlab-ci.yml:207–225 and :242–247 still build, upload, and link ARM64 for mirrored tags. Pinned main's installer can fetch that asset, while this head refuses before resolving the host, and docs/advanced/multi-hub-sync.md:170 obscures the distinction. Clarify that the removal applies to GitHub and distinguish the installer support policy from GitLab asset availability. The GitLab release pipeline is outside the GitHub matrix criterion.
+  created_at: 2026-12-06T21:42:17.923590034Z
+  modified_at: 2026-12-06T21:42:17.923590034Z
+  session_id: 01a24d48f265
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d4f-3924-7783-98db-b74b3e3926f6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bd4c72b7
+
+    from-review:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011
+    Reviewed sha: 29220f64c34674d11b353f2c630b81d976a73187
+
+    The new architecture guard at scripts/install.sh:95 also rejects a valid historical ARM64 tarball supplied via --archive, before the offline path at line 119. Pinned main accepts that input, and existing release assets are retained by the spec. Let an explicit offline archive use the existing local validation/install path without a download, or document that the new installer cannot consume those retained archives and how to use them.
+  created_at: 2026-12-06T21:42:47.332617132Z
+  modified_at: 2026-12-06T21:42:47.332617132Z
+  session_id: 01a24d48f265
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d4f-af16-7f33-85e7-f986cdf0427f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ecc9dce3
+
+    from-review:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011
+    Reviewed sha: 29220f64c34674d11b353f2c630b81d976a73187
+
+    The developer-build sibling upgrade still reports a stale prebuilt ARM64 sibling as upgradeable with aida upgrade --check at aida-cli-lib/src/upgrade_cmd.rs:252–268. Following that advice with --yes hits the new platform error at line 718, which the sibling loop logs before returning success at lines 300–305. Pinned main could upgrade that sibling using its ARM64 asset. Surface architecture eligibility in the sibling report and return an error for an attempted upgrade when no requested sibling can be upgraded.
+  created_at: 2026-12-06T21:43:17.526232496Z
+  modified_at: 2026-12-06T21:43:17.526232496Z
+  session_id: 01a24d48f265
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d50-1e16-7f71-86f1-9992436a6e4a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:27c11294
+
+    from-review:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011
+    Reviewed sha: 29220f64c34674d11b353f2c630b81d976a73187
+
+    On a Linux aarch64 release operator's machine, aida dev release or aida release can successfully publish the tag at aida-cli-lib/src/upgrade_release.rs:1830–1843, then now necessarily returns an error at line 1855 and skips the final store push at line 1889. Pinned main polled the ARM64 asset and could reach the push. Poll the supported publication artifact independently of the operator host and skip only incompatible local binary upgrades, or refuse the combined flow before publication with an explicit release-only route.
+  created_at: 2026-12-06T21:43:45.942632986Z
+  modified_at: 2026-12-06T21:43:45.942632986Z
+  session_id: 01a24d48f265
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d50-90f8-7733-90a1-1bf10564dfbb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7e75a784
+
+    from-review:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011
+    Reviewed sha: 29220f64c34674d11b353f2c630b81d976a73187
+
+    The advisor's ARM64 upgrade diagnostic has source evidence only. The table test at aida-cli-lib/src/upgrade_release.rs:2191 never exercises the new early refusal at aida-cli-lib/src/upgrade_cmd.rs:86 and :140 or the diagnostic text. Add a host-independent ARM64 platform fixture for the running-binary and explicit-target paths that proves the expected source-build message is returned before remote release lookup, with the cargo-install path still eligible.
+  created_at: 2026-12-06T21:44:15.352896710Z
+  modified_at: 2026-12-06T21:44:15.352896710Z
+  session_id: 01a24d48f265
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c88-2de4-7581-8507-d97d216196eb
   author: joe
