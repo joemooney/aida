@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:36:56.462916140Z
-modified_at: 2026-12-06T08:41:51.988890472Z
+modified_at: 2026-12-06T09:07:13.984460476Z
 req_type: Task
 tags:
 - carried-from:TASK-4014
@@ -106,6 +106,24 @@ comments:
   created_at: 2026-12-06T08:37:18.200426082Z
   modified_at: 2026-12-06T08:37:18.200426082Z
   session_id: 01a24a7bacbd
+- id: 01a24a9b-7e06-7ff1-9e52-862d87eff85c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 89f5254bacd3530a723f2a47756d5b4e58e4a887. I reviewed the origin/main merge-base diff, the native working diff and the untracked inventory (empty). The lane already had a base merge over PR #5230's published 802dc4f75ee. The pending follow-up adds 43 lines in aida-cli-lib/src/review_launch.rs. I read the full spec and comments. Floor ledger record #3 was unavailable from this lane, so I scoped the follow-up to F1 as described in the pickup brief.
+
+    AC1: [evidence: behavioral-test] The panic sentinel at aida-cli-lib/src/review_launch.rs:674 verifies that dispatched rounds 1 and 2 skip history.
+    AC2: [evidence: behavioral-test] The existing storage test at aida-cli-lib/src/gate/tests/review_verdict_tests.rs:2542 verifies both archive budgets. The new launch regression at aida-cli-lib/src/review_launch.rs:685 invokes the bounded storage reader through round-three calibration. It verifies the previous head at the exact byte cap and verifies unknown at one byte over the aggregate cap, one byte over the file cap, and for symlinked and hard-linked entries. The dispatcher round stays at three on refusal.
+
+    Deep pass: Archive enumeration matches the case-sensitive .json suffix before sorting. The existing storage test includes non-JSON entries in the entry budget. The byte fixtures use valid JSON and legal trailing whitespace, keep each aggregate-overflow input within the file cap and place a valid prior record before a refused entry. The anchored reader refuses links and applies a byte bound both when validating the descriptor and when reading it. The launcher drops all partial history on error. The patch adds test coverage only, preserves existing tests, and changes no authority paths. This fixture uses static files. Concurrent file growth is outside its coverage. F2 remains deferred under the pickup brief.
+
+    The first targeted run uncovered a fixture panic because Rust's formatting width was out of range. The fixture now appends explicit whitespace. FAST CI succeeded at the published 802dc4f75ee head. Hosted checks for these pending edits follow native publication.
+
+    Validation on the pending revision (review_launch.rs blob 23ada5dca94bb3da3133e8d13e8fbc028911192c). Targeted lane job j20261206T084423747-2-0 exited 0 with `test result: ok. 3 passed; 0 failed`. Formatting and git diff --check exited 0. The ratchet-set manifest matched all 362 tests. Fast-gate lane job j20261206T084344292-2-0 exited 0 with `48 gate(s) passed (fast tier)`; the launcher also started the queued repeat j20261206T084423755-2-0.
+  created_at: 2026-12-06T09:07:13.984460476Z
+  modified_at: 2026-12-06T09:07:13.984460476Z
+  session_id: 01a24a837b91
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-71c2-79e0-be66-d1affa3851ec
   author: joe
