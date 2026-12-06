@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T09:02:21.814305530Z
+modified_at: 2026-12-06T09:32:23.632354703Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -101,6 +101,30 @@ comments:
   created_at: 2026-12-06T08:50:25.860119273Z
   modified_at: 2026-12-06T08:50:25.860119273Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ab2-86d0-7b80-a4b3-5205c1cc67db
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 43665f1f3b (round 2; git diff origin/main...HEAD, 6 files).
+
+    Acceptance evidence
+    - AC4 [evidence: behavioral-test]: bug_2846_a_timed_out_publication_read_blocks_the_train_and_dispatches_no_rework (land stalls tests). A reader that starts and never answers is held past a 400 ms bound (elapsed asserted) through current_at_head: Unknown. The train's read_bodies plus exact-tip reconciliation is Err. land::approval_subject (the body of Live::approval's read) answers 'verdict unreadable: ... timed out'; over an earlier same-content change request the row is Unknown/Wait, not DispatchRework.
+    - Finding 2 [evidence: behavioral-test]: bug_2846_two_heads_with_timed_out_branch_probes_are_unreadable_not_unfetched (two-clone fixture). Absent refs still read as unfetched (None); stalled branch-tip probes read as Unknown naming the branch tip.
+    - Targeted run: cargo test -p aida-cli-lib --lib -- bug_2846 review_publication: 50 passed, 0 failed. cargo fmt clean. make check-ci-fast: 48 gates passed.
+
+    Probe findings
+    - Fail-open: branch_tip now errors only when the probe could not run or timed out; any completed exit is still 'no such ref' (unchanged). The error becomes the unreadable Unknown, which approves nothing. publish_change_authorship keeps its 'pending' warning on either outcome.
+    - Fix during the round: a second branch_tip caller (publish_change_authorship) did not compile against the new return type; adapted.
+    - The READER seam is cfg(test) and thread-local; no production reader consults it.
+
+    Residual risks
+    - A probe that completes with a non-absence failure (for example exit 128 in a damaged checkout) is still read as an absent ref; the finding asked for deadline and I/O failures only.
+    - The older same-content refusal in the AC4 test is the reconciler's rounds evidence (fake), not a ledger record read by Live::rounds.
+    - Round size is 199 insertions and 54 deletions, over the 200-line ruling if deletions count.
+  created_at: 2026-12-06T09:32:23.632354703Z
+  modified_at: 2026-12-06T09:32:23.632354703Z
+  session_id: 01a24a96bdad
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2498d-9696-7180-a7ac-20a98af32962
