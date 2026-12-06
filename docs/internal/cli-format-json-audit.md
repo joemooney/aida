@@ -346,6 +346,7 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida worktree pool return` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida worktree pool adopt` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida worktree pool destroy` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
+| `aida gc` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida intent` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
 | `aida intent review-return` | JSON honoured | intent review-return --file review-input.json (JSON attachment) |
 | `aida intent ci` | COULD NOT VERIFY | Dedicated --json exists; needs command-specific state or external service |
