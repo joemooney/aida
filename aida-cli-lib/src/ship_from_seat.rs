@@ -2326,6 +2326,18 @@ pub(crate) fn run_from_with_reconciliation(
         false,
         crate::pr_head_guard::check_branch(&main, &branch),
     )?;
+    // trace:TASK-4277 | ai:codex
+    if !opts.no_pr {
+        if let Err(err) = crate::review_prepare::review_existing_change(
+            &main,
+            &*(deps.forge)(&main),
+            &branch,
+            tip,
+            &mut std::io::stderr(),
+        ) {
+            eprintln!("  warning: pre-PR review incomplete ({err:#}); continuing handoff");
+        }
+    }
     // Re-read ownership after preparation, before the remote mutation.
     // trace:BUG-2633 | ai:codex
     drop_quarantine_on_refusal(

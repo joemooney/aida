@@ -359,6 +359,10 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
 
     // trace:BUG-2618 | ai:codex
     crate::pr_head_guard::check_branch(&project_root, &branch)?;
+    // trace:TASK-4277 | ai:codex
+    if let Some(base) = pr_base_branch.as_deref().filter(|_| !opts.no_pr) {
+        crate::review_prepare::pre_pr_review(&project_root, base, &format!("refs/heads/{branch}"));
+    }
     // ---- Step 3: push (force-with-lease — the rebase may have rewritten history). ----
     eprintln!("  step 3: pushing {} to origin", branch);
     // trace:TASK-2270 | ai:claude

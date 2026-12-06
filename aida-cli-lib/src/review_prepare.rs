@@ -55,7 +55,7 @@ use std::process::Command;
 
 #[path = "review_pre_pr.rs"]
 mod pre_pr;
-pub(crate) use pre_pr::pre_pr_review;
+pub(crate) use pre_pr::{pre_pr_review, review_existing_change};
 
 /// Long help for `aida review prepare`: what it does in one line, then the
 /// three invocations a new user needs. trace:TASK-3959 | ai:claude
@@ -418,7 +418,7 @@ fn review_prepare(
     args: &ReviewPrepareArgs,
     storage: &Storage,
     project_root: PathBuf,
-    advisory: Option<(u8, &mut dyn std::io::Write)>,
+    advisory: Option<(u8, &mut dyn std::io::Write, &str)>,
 ) -> Result<()> {
     // clap's `requires` alone lets `--from` through. trace:STORY-3120 | ai:claude
     anyhow::ensure!(
@@ -717,7 +717,7 @@ fn review_prepare(
         let renames = rename_sources(&inventory, &excludes);
         let trusted_guideline_rev = run_review_base(&mode, merge_base.as_deref()).ok();
         let prompt = |batch: &ReviewBatch| {
-            batch_prompt_enriched(
+            let mut context = batch_prompt_enriched(
                 &project_root,
                 &mode,
                 &range,
@@ -731,7 +731,11 @@ fn review_prepare(
                 &linked_specs,
                 &content_cache,
                 codegraph_context.as_ref(),
-            )
+            )?;
+            if let Some((_, _, rework_context)) = &advisory {
+                context.insert_str(0, rework_context);
+            }
+            Ok(context)
         };
         // trace:STORY-3120 | ai:claude
         let challenge = if effective_adversarial {
@@ -1280,7 +1284,7 @@ fn review_prepare(
             eprintln!("SARIF saved: {rel_file} (triage in browser: aida review ui)");
         }
     }
-    if let Some((rank, output)) = advisory {
+    if let Some((rank, output, _)) = advisory {
         for finding in &reported {
             if effective_severity_rank(finding) >= rank {
                 let (path, message) = (&finding.path, &finding.message);
@@ -6825,6 +6829,16 @@ fn open_confined_leaf(dir: PinnedDir, name: &OsStr) -> Result<Confined> {
     })
 }
 
+fn range_commit_messages(root: &Path, range: &str) -> Result<Vec<String>> {
+    Ok(git_text(
+        root,
+        &["log", "-z", "--format=%B", "--end-of-options", range, "--"],
+    )?
+    .split_terminator('\0')
+    .map(str::to_owned)
+    .collect())
+}
+
 fn resolve_linked_specs(
     project_root: &Path,
     storage: &Storage,
@@ -6846,14 +6860,7 @@ fn resolve_linked_specs(
                 &["show", "-s", "--format=%B", head, "--"],
             )?]
         } else {
-            let range = format!("{mb}..{head}");
-            git_text(
-                project_root,
-                &["log", "-z", "--format=%B", "--end-of-options", &range, "--"],
-            )?
-            .split_terminator('\0')
-            .map(str::to_owned)
-            .collect()
+            range_commit_messages(project_root, &format!("{mb}..{head}"))?
         };
         let cov = crate::review_gates::review_coverage_from_commits(&messages);
         spec_ids.extend(cov.delivered);
