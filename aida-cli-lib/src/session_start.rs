@@ -469,11 +469,22 @@ pub(crate) fn pickup_pr_branch(
     explicit: Option<&str>,
 ) -> Result<Option<(u64, String)>> {
     pickup_pr_branch_with_retry(forge, spec, explicit, |notice| {
-        eprintln!("{notice}");
+        use std::time::Duration;
+        // Leave time for the second lookup and the caller's head confirmation.
+        let Ok(budget) = crate::forge_lookup::remaining_call_budget(Duration::from_secs(19)) else {
+            return false;
+        };
+        let max_wait = budget.saturating_sub(Duration::from_secs(4)).as_millis() as u64;
+        let min_wait = 5_000;
+        if max_wait < min_wait {
+            return false;
+        }
         let mut jitter = [0; 2];
-        let millis = getrandom::getrandom(&mut jitter)
-            .map_or(5_000, |_| u64::from(u16::from_ne_bytes(jitter)) % 10_001);
-        std::thread::sleep(std::time::Duration::from_millis(5_000 + millis));
+        let _ = getrandom::getrandom(&mut jitter);
+        let millis = min_wait + u64::from(u16::from_ne_bytes(jitter)) % (max_wait - min_wait + 1);
+        eprintln!("{notice}");
+        std::thread::sleep(Duration::from_millis(millis));
+        true
     })
 }
 
@@ -482,17 +493,28 @@ pub(crate) fn pickup_pr_branch_with_retry(
     forge: &dyn crate::forge::Forge,
     spec: &str,
     explicit: Option<&str>,
-    wait_for_retry: impl FnOnce(&str),
+    wait_for_retry: impl FnOnce(&str) -> bool,
 ) -> Result<Option<(u64, String)>> {
     // Cluster, feature and path ownership have no single PR head.
     if !single_spec_pickup_scope(spec) {
         return Ok(None);
     }
     let lookup = || forge.open_changes_for_spec(spec);
-    let mut changes = match lookup() {
+    // Reserve backoff and follow-up time within the caller's absolute deadline.
+    let deadline = crate::forge_lookup::forge_lookup_deadline();
+    let first_deadline = deadline
+        .and_then(|end| end.checked_sub(std::time::Duration::from_secs(10)))
+        .filter(|end| *end > std::time::Instant::now());
+    let first = crate::forge_lookup::with_forge_lookup_deadline_at(first_deadline, lookup);
+    let mut changes = match first {
         Err(error) if error.is::<OpenChangesUnreachable>() => {
-            wait_for_retry(&format!("{error}; retrying once"));
-            lookup().map_err(|error| {
+            if !wait_for_retry(&format!("{error}; retrying once")) {
+                return Err(error);
+            }
+            let retry_deadline =
+                deadline.and_then(|end| end.checked_sub(std::time::Duration::from_secs(1)));
+            let retry = crate::forge_lookup::with_forge_lookup_deadline_at(retry_deadline, lookup);
+            retry.map_err(|error| {
                 let message = match error.downcast_ref::<OpenChangesUnreachable>() {
                     Some(failure) => format!(
                         "cannot establish open changes for {spec}: {}",

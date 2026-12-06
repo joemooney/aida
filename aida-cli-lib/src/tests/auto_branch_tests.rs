@@ -118,7 +118,7 @@ fn bug_2451_unknown_or_missing_head_never_allocates() {
         }),
     ] {
         forge.open_for_spec = lookup;
-        assert!(pickup_pr_branch_with_retry(&forge, "BUG-2451", None, |_| {}).is_err());
+        assert!(pickup_pr_branch_with_retry(&forge, "BUG-2451", None, |_| true).is_err());
     }
     forge.open_for_spec = crate::forge::ChangeLookup::NoChange;
     assert_eq!(pickup_pr_branch(&forge, "BUG-2451", None).unwrap(), None);
@@ -140,6 +140,7 @@ fn bug_2825_pickup_retry() {
         let result = pickup_pr_branch_with_retry(&forge, "BUG-2825", None, |note| {
             assert!(note.ends_with("retrying once"));
             noticed = true;
+            true
         });
         assert!(noticed);
         assert!(forge.spec_lookups.lock().unwrap().is_empty());
@@ -161,6 +162,36 @@ fn bug_2825_pickup_retry() {
         assert!(error.to_string().contains(message));
         assert_eq!(forge.spec_lookups.lock().unwrap().len(), 1);
     }
+}
+
+// trace:BUG-2825 | ai:codex
+#[test]
+fn bug_2825_gitlab_http_error_is_not_retried() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = TempDir::new().unwrap();
+    let glab = dir.path().join("glab");
+    let _binary =
+        crate::test_env::EnvVarGuard::set("AIDA_TEST_GLAB_BINARY", glab.to_str().unwrap());
+    crate::test_exec::write_executable(
+        &glab,
+        "#!/bin/sh\n[ \"$1\" = api ] || exit 0\necho lookup >> calls\n\
+         echo 'GET https://gitlab503.example/api/v4/projects/team%2Frepo/merge_requests: 404 Not Found' >&2\nexit 1\n",
+    );
+    let forge = crate::forge::GitLabForge::new(dir.path());
+    let mut retried = false;
+    let error = pickup_pr_branch_with_retry(&forge, "BUG-2825", None, |_| {
+        retried = true;
+        true
+    })
+    .unwrap_err();
+    assert!(error.to_string().contains("404 Not Found"), "{error}");
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("calls")).unwrap(),
+        "lookup\n"
+    );
+    assert!(!retried);
 }
 
 /// `--branch-style date` skips the slug attempt and goes straight to

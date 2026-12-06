@@ -5322,10 +5322,32 @@ fn glab_spec_matches_page(
 /// trace:STORY-509 trace:BUG-257 | ai:claude
 fn glab_stderr_is_transient(stderr: &str) -> bool {
     // external-prose-classifier: forge::glab_stderr_is_transient
-    aida_core::external_tool_output::contains_any_case_insensitive(
-        stderr,
-        aida_core::external_tool_output::GLAB_NETWORK_TRANSIENT,
-    )
+    let stderr = stderr.trim().to_ascii_lowercase();
+    let detail = if stderr.starts_with("get ") {
+        stderr.split_once(": ").map_or("", |(_, detail)| detail)
+    } else {
+        stderr.as_str()
+    };
+    let status = detail
+        .strip_prefix("received ")
+        .or_else(|| detail.strip_prefix("http "))
+        .unwrap_or(detail)
+        .split_ascii_whitespace()
+        .next()
+        .filter(|code| code.len() == 3)
+        .and_then(|code| code.parse::<u16>().ok());
+    if let Some(status) = status {
+        return matches!(status, 502..=504);
+    }
+    let failure = if detail.starts_with("dial tcp ") || detail.starts_with("dial tcp: ") {
+        detail.rsplit(": ").next().unwrap_or(detail)
+    } else {
+        detail.strip_prefix("net/http: ").unwrap_or(detail)
+    };
+    aida_core::external_tool_output::GLAB_NETWORK_TRANSIENT.contains(&failure)
+        || detail
+            .strip_prefix("could not resolve host: ")
+            .is_some_and(|host| !host.is_empty() && host.split_ascii_whitespace().count() == 1)
 }
 
 #[derive(Debug, PartialEq, Eq)]
