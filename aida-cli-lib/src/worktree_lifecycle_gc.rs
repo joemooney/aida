@@ -16,7 +16,7 @@ struct Candidate {
     eligible: bool,
     reason: String,
     removed: bool,
-    /// `worktree`, `seat-clone`, `lane-overlay` or `seat-target`.
+    /// `worktree`, `seat-clone`, `pickup-clone`, `lane-overlay` or `seat-target`.
     // trace:BUG-2587 | ai:claude
     kind: &'static str,
     #[serde(skip)]
@@ -468,7 +468,10 @@ fn inspect_full(
         } else {
             match crate::seat_clone::probe(main, path) {
                 crate::seat_clone::Probe::Known(facts) => {
-                    anyhow::ensure!(facts.dirty.is_empty(), "uncommitted work in seat clone");
+                    anyhow::ensure!(
+                        facts.dirty.is_empty(),
+                        "dirty seat clone (uncommitted work)"
+                    );
                     anyhow::ensure!(
                         facts.branch == row.branch,
                         "seat branch changed during inspection"
@@ -486,7 +489,7 @@ fn inspect_full(
                     path,
                     branch.as_deref().unwrap_or_default()
                 )? == 0,
-                "seat clone has commits missing from origin"
+                "seat clone has unpushed commits missing from origin"
             );
         }
         let head = row.head.as_deref().context("missing HEAD")?;
@@ -1223,6 +1226,67 @@ fn remove(main: &Path, row: &Candidate, default: &str) -> Result<bool> {
     )
 }
 
+// An ended clone can be redundant while its branch is still open for work.
+// Reuse GC's strict ownership, origin coverage and guarded teardown checks.
+// trace:BUG-2831 | ai:codex
+pub(crate) fn reap_redundant_clone(
+    main: &Path,
+    path: &Path,
+    branch: &str,
+    reap: bool,
+) -> Result<()> {
+    use crate::forge_observed::Observed;
+
+    let default = crate::resolve_default_branch_ref(main).context(
+        "could not resolve the protected default branch; check `git remote show origin`",
+    )?;
+    let quoted_path = crate::session_end::shell_single_quote(&path.to_string_lossy());
+    let mut exact_head = |main: &Path, checked_branch: &str, head: &str| {
+        if checked_branch != branch || !crate::seat_clone::origin_branch_at(main, branch, head) {
+            return Observed::Transient(format!(
+                "could not confirm HEAD equals origin's branch tip; check `git ls-remote --refs origin {}`",
+                crate::session_end::shell_single_quote(&format!("refs/heads/{branch}"))
+            ));
+        }
+        if let Err(error) = crate::seat_clone::check_pickup_ignored_state(main, path) {
+            return Observed::Transient(format!(
+                "{error:#}; inspect with `git -C {quoted_path} status --short --ignored` and move any local work to a safe location before retrying"
+            ));
+        }
+        // Unlike interactive session end, admission cannot exempt its own process chain.
+        match aida_core::worktree_holders::check_unattended_worktree_removal(path) {
+            Ok(()) => Observed::Known(true),
+            Err(error) => Observed::Transient(format!(
+                "{error}; close the listed processes or rerun pickup from the host if the process scan is unavailable"
+            )),
+        }
+    };
+    let recovery = || {
+        format!(
+            "inspect and resolve the check before retrying; for manual teardown with salvage run `aida worktree dismiss -- {quoted_path}`"
+        )
+    };
+    let mut row = inspect_with(main, path, true, &default, &mut exact_head);
+    anyhow::ensure!(row.eligible, "{}; {}", row.reason, recovery());
+    if reap {
+        row.kind = "pickup-clone";
+        let head = row.head.as_deref().context("missing checked HEAD")?;
+        let bundle =
+            crate::seat_clone::salvage_head_bundle(main, path, head).with_context(recovery)?;
+        anyhow::ensure!(
+            remove_with(main, &row, &default, &[], &mut exact_head).with_context(recovery)?,
+            "clone removal did not complete; {}",
+            recovery()
+        );
+        eprintln!(
+            "  reaped redundant private clone {} (HEAD bundle: {})",
+            path.display(),
+            bundle.display()
+        );
+    }
+    Ok(())
+}
+
 fn remove_with(
     main: &Path,
     row: &Candidate,
@@ -1273,7 +1337,11 @@ fn remove_with(
         match crate::seat_clone::destroy_retained_preserving_target(
             main,
             &row.path,
-            crate::seat_clone::DestroyMode::KeepUnshipped,
+            if row.kind == "pickup-clone" {
+                crate::seat_clone::DestroyMode::Pickup
+            } else {
+                crate::seat_clone::DestroyMode::KeepUnshipped
+            },
             row.head.as_deref(),
             &remotely_covered_head,
             retired,
@@ -2863,6 +2931,144 @@ mod tests {
             row.reason
         );
         assert!(tree.join("seed").exists());
+    }
+
+    // trace:BUG-2831 | ai:codex
+    #[test]
+    fn bug_2831_pickup_only_reaps_an_ended_redundant_clone() {
+        // Isolate the process inventory from unreadable processes on the test host.
+        if std::process::id() != 1 {
+            let thread = std::thread::current();
+            let status = std::process::Command::new("bwrap")
+                .args(["--unshare-pid", "--as-pid-1", "--bind", "/", "/"])
+                .args(["--proc", "/proc", "--dev", "/dev", "--"])
+                .env(aida_core::worktree_holders::TRUST_PID_NAMESPACE_ENV, "1")
+                .arg(std::env::args_os().next().unwrap())
+                .args(["--exact", thread.name().unwrap(), "--nocapture"])
+                .status()
+                .unwrap();
+            assert!(status.success(), "{status}");
+            return;
+        }
+        let _writers = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+        let (_tmp, main) = fixture();
+        let clone = main.parent().unwrap().join("aida-seat-project-pickup");
+        crate::seat_clone::create(&main, &clone, "feature", "origin/main").unwrap();
+        let pickup = || {
+            crate::queue_cmd::preflight_queue_work_branch_reclaiming(
+                &main,
+                Some("feature"),
+                None,
+                false,
+            )
+        };
+        let lease = crate::lease_path(&main, "retained");
+        std::fs::create_dir_all(lease.parent().unwrap()).unwrap();
+        std::fs::write(&lease, format!(
+            "id = 'retained'\nscope = 'BUG-2831'\nslug = 'pickup'\nowner = 'test'\nhostname = 'test'\nbranch = 'feature'\ntree_kind = 'clone'\nstarted_at = '2026-12-05T00:00:00Z'\nworktree_path = {}\n",
+            aida_core::toml_quote::toml_string(&clone.to_string_lossy()),
+        )).unwrap();
+        assert!(pickup()
+            .unwrap_err()
+            .to_string()
+            .contains("aida session end -- retained"));
+        assert!(clone.is_dir());
+        std::fs::remove_file(lease).unwrap();
+        let held = |reason: &str| {
+            let error = pickup().unwrap_err().to_string();
+            assert!(
+                error.contains(reason) && error.contains("aida worktree dismiss"),
+                "{error}"
+            );
+            assert!(clone.is_dir());
+        };
+        held("could not confirm HEAD equals origin");
+        git_ok(&clone, &["push", "origin", "HEAD:refs/heads/feature"]);
+        let ignored = clone.join(".aida/merge-hold");
+        std::fs::write(&ignored, "retain").unwrap();
+        held("ignored local state at \".aida/merge-hold\"");
+        assert_eq!(std::fs::read_to_string(&ignored).unwrap(), "retain");
+        std::fs::remove_file(ignored).unwrap();
+        let seed = clone.join("seed");
+        std::fs::write(&seed, "dirty tracked file").unwrap();
+        held("dirty");
+        git_ok(&clone, &["restore", "seed"]);
+        let file = clone.join("precious");
+        std::fs::write(&file, "untracked work").unwrap();
+        held("dirty");
+        let mut bytes = vec![0; 65 * 1024 * 1024];
+        getrandom::getrandom(&mut bytes).unwrap();
+        std::fs::write(&file, bytes).unwrap();
+        git_ok(&clone, &["add", "precious"]);
+        git_ok(
+            &clone,
+            &[
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.com",
+                "commit",
+                "-qm",
+                "local work",
+            ],
+        );
+        held("unpushed");
+        // Publish without updating the clone's tracking ref.
+        let origin = main.parent().unwrap().join("origin.git");
+        git_ok(
+            &clone,
+            &["push", origin.to_str().unwrap(), "HEAD:refs/heads/feature"],
+        );
+        let head = git_ok(&clone, &["rev-parse", "HEAD"]);
+        git_ok(&clone, &["reset", "--hard", "HEAD^"]);
+        held("could not confirm HEAD equals origin");
+        git_ok(&clone, &["reset", "--hard", &head]);
+
+        let mut holder = std::process::Command::new("sleep")
+            .arg("60")
+            .current_dir(&clone)
+            .spawn()
+            .unwrap();
+        let result = pickup();
+        holder.kill().unwrap();
+        holder.wait().unwrap();
+        assert!(result.unwrap_err().to_string().contains("live process"));
+        assert!(clone.is_dir());
+
+        crate::queue_cmd::preflight_queue_work_branch(&main, Some("feature")).unwrap();
+        assert!(clone.is_dir(), "preflight is read-only");
+        let mut row = inspect_with(&main, &clone, true, "origin/main", &mut closed);
+        assert!(row.eligible, "{}", row.reason);
+        row.kind = "pickup-clone";
+        let ignored = clone.join(".aida/merge-hold");
+        let error = remove_with(&main, &row, "origin/main", &[], &mut |_, _, _| {
+            std::fs::write(&ignored, "late save").unwrap();
+            Observed::Known(true)
+        })
+        .unwrap_err();
+        assert!(format!("{error:#}").contains("ignored local state at \".aida/merge-hold\""));
+        assert_eq!(std::fs::read_to_string(&ignored).unwrap(), "late save");
+        std::fs::remove_file(ignored).unwrap();
+        pickup().unwrap();
+        assert!(!clone.exists());
+        let dir = main.join(".aida/salvage").join(clone.file_name().unwrap());
+        let bundle = std::fs::read_dir(dir)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        assert_eq!(
+            git_ok(&main, &["bundle", "list-heads", bundle.to_str().unwrap()]),
+            format!("{head} HEAD")
+        );
+        assert!(bundle.metadata().unwrap().len() > 64 * 1024 * 1024);
+        let restored = tempfile::tempdir().unwrap();
+        let repo = restored.path();
+        git_ok(repo, &["init", "-q"]);
+        git_ok(repo, &["fetch", bundle.to_str().unwrap(), "HEAD"]);
+        assert_eq!(git_ok(repo, &["rev-parse", "FETCH_HEAD"]), head);
+        pickup().unwrap();
     }
 
     #[test]

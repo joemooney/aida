@@ -315,7 +315,13 @@ pub fn check_cache_removal_in(
     path: &Path,
     self_pid: u32,
 ) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, path, self_pid, false)
+    check_removal_in_impl(proc_root, path, self_pid, false, true)
+}
+
+/// Use the worktree holder scan without exempting the caller or its process chain.
+// trace:BUG-2831 | ai:codex
+pub fn check_unattended_worktree_removal(path: &Path) -> Result<(), WorktreeInUse> {
+    check_removal_in_impl(Path::new("/proc"), path, std::process::id(), false, false)
 }
 
 /// [`check_worktree_removal`] over an explicit proc root and caller pid, so
@@ -326,7 +332,7 @@ pub fn check_removal_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, worktree, self_pid, true)
+    check_removal_in_impl(proc_root, worktree, self_pid, true, false)
 }
 
 fn check_removal_in_impl(
@@ -334,8 +340,9 @@ fn check_removal_in_impl(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    strict: bool,
 ) -> Result<(), WorktreeInUse> {
-    match scan_holders(proc_root, worktree, self_pid, exempt_caller) {
+    match scan_holders(proc_root, worktree, self_pid, exempt_caller, strict) {
         Ok(holders) if holders.is_empty() => Ok(()),
         Ok(holders) => Err(WorktreeInUse {
             worktree: worktree.to_path_buf(),
@@ -437,7 +444,7 @@ pub fn scan_holders_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
-    scan_holders(proc_root, worktree, self_pid, true)
+    scan_holders(proc_root, worktree, self_pid, true, false)
 }
 
 fn scan_holders(
@@ -445,6 +452,7 @@ fn scan_holders(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    strict: bool,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
     // An empty base would match every path under `starts_with`.
     if worktree.as_os_str().is_empty() {
@@ -537,7 +545,8 @@ fn scan_holders(
         // Cache removal does not exempt the caller, and a process whose open
         // files could not all be checked is a possible holder.
         // trace:BUG-2684 | ai:claude
-        match holds(proc_root, pid, &inside, !exempt_caller) {
+        // trace:BUG-2831 | ai:codex
+        match holds(proc_root, pid, &inside, strict, !exempt_caller) {
             Ok(Some(hold)) => holders.push(WorktreeHolder {
                 pid,
                 command: command_of(proc_root, pid),
@@ -626,12 +635,13 @@ fn holds(
     pid: u32,
     inside: &dyn Fn(&Path) -> bool,
     strict: bool,
+    require_cwd: bool,
 ) -> Result<Option<HoldKind>, String> {
     let dir = proc_root.join(pid.to_string());
     let link = |name: &str| -> Result<Option<PathBuf>, String> {
         match std::fs::read_link(dir.join(name)) {
             Ok(target) => Ok(Some(target)),
-            Err(_) if !strict => Ok(None),
+            Err(_) if !(strict || require_cwd && name == "cwd") => Ok(None),
             Err(e) => unreadable(&dir, pid, name, &e).map(|()| None),
         }
     };
@@ -903,6 +913,31 @@ mod tests {
             .unwrap()
             .contains("could not read the open files of pid 300"));
         check_removal_in(&fake.root, &wt, 200).unwrap();
+    }
+
+    // trace:BUG-2831 | ai:codex
+    #[test]
+    fn bug_2831_unattended_scan_refuses_denied_cwd_and_late_ancestor() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_t, fake, wt, outside) = fixture();
+        let parent = fake.add(100, 0, "launcher", &outside);
+        fake.add(200, 100, "aida pickup", &outside);
+        let helper = fake.add(300, 100, "helper", &wt);
+        let unattended = || check_removal_in_impl(&fake.root, &wt, 200, false, false);
+        std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::read_link(helper.join("cwd")).is_ok() {
+            std::fs::remove_file(helper.join("cwd")).unwrap();
+            std::fs::write(helper.join("cwd"), "invalid link").unwrap();
+        }
+        let denied = unattended().unwrap_err();
+        assert!(denied.unverified.unwrap().contains("cwd of pid 300"));
+        std::fs::set_permissions(&helper, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::remove_dir_all(helper).unwrap();
+        unattended().unwrap();
+        std::fs::remove_file(parent.join("cwd")).unwrap();
+        symlink(&wt, parent.join("cwd")).unwrap();
+        check_removal_in(&fake.root, &wt, 200).unwrap();
+        assert_eq!(pids(&unattended().unwrap_err().holders), vec![100]);
     }
 
     // trace:BUG-1947 | ai:claude
