@@ -9,6 +9,6 @@ note: '11:21: timeout, not a finding, unless the log shows otherwise. Related de
 due_since: 2026-12-06T18:39:24.007047189Z
 due_reason: on CronJobFailed:session-hygiene
 due_failure:
-  trip_id: session-hygiene@2026-12-06T18:20:07.913963061Z
+  trip_id: session-hygiene@2026-12-06T19:10:12.263887736Z
   job: session-hygiene
   error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'

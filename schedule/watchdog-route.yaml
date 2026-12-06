@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 06:48: recurring; #5210 training; p97 on CI; review chain running.'
+due_since: 2026-12-06T19:28:12.011273826Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-06T18:45:11.152770072Z
+  job: watchdog
+  error: 'exit 1: '

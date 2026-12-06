@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: '10:59: PRs, trains, reviewers, deputy runner and dell1 lanes checked with both peer seats. Integration seat grant has lapsed; reported to the operator.'
+due_since: 2026-12-06T19:28:12.011273826Z
+due_reason: every 1h
