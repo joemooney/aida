@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-590
 agreed_id: BUG-2833
 title: Train admission starves manual/supervised trains behind a live auto-train worker (BUG-2771 regression)
 description: 'Observed 2026-12-05 11:13-11:29 MST: a cooperative manual train for approved supervised PRs #5152/#5156 (green full CI, active mandate covering ship-held and supervised) failed 3/3 attempts with ''admission busy: PID 990218 … purpose legacy auto-train; gave up after waiting 180s''. 990218 was a LIVE `aida advisor loops train-worker` (not the BUG-2830 zombie) holding admission for 20+ min without boarding those PRs or yielding. BUG-2771 (yield to a manual train that gave up waiting) is completed but didn''t prevent this. AC1: an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound. AC2: a worker whose mandate covers supervised/ship-held specs boards approved, green, supervised PRs itself, or reports why each one is skipped. Related: BUG-2830, BUG-2771.'
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T10:23:09.126974902Z
+modified_at: 2026-12-06T10:23:37.737709540Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -477,6 +477,13 @@ comments:
   modified_at: 2026-12-06T10:21:33.412622816Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ae2-eea2-7471-8b53-b1924c40e164
+  author: joe
+  content: 'FOR JOE (advisor, 2026-12-06 03:05 MST): r4 (Fable, the admission-only-while-boarded redesign) got codex request-changes on 4 concrete findings. Under proxy authority I granted ONE last r5 (≤200 lines, findings only, production-handler test) instead of escalating at 3am. If r5 requests changes, it''s your call: split, override with deferrals, or close.'
+  created_at: 2026-12-06T10:23:37.737709540Z
+  modified_at: 2026-12-06T10:23:37.737709540Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
@@ -620,13 +627,6 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
-- id: 01a24ae0-ff46-72f2-8ed8-327551c0f9f2
-  author: aida-session-start
-  timestamp: 2026-12-06T10:23:09.126972893Z
-  changes:
-  - field_name: status
-    old_value: Approved
-    new_value: InProgress
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
