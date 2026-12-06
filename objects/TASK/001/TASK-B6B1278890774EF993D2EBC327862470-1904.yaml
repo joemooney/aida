@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f2db5618388454bca97d9df1413b59804235c4dd
 
   Repeated low-memory db sync calls can grow the shared event stream past its configured cap on a checkout that never starts a drain. The append at aida-cli-lib/src/events.rs:1245–1253 has no independent retention and the only production rotation call is at drain start (aida-cli-lib/src/drain_state.rs:749–754). Event readers such as events::read_all at events.rs:909 load the whole stream. Bound this high-frequency diagnostic with a separate counter or retention that works without a drain while preserving the shared stream's rotation contract.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T09:42:39.767596414Z
-modified_at: 2026-12-05T23:02:21.076467788Z
+modified_at: 2026-12-06T01:18:10.984852515Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
@@ -44,6 +44,13 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a248ee-1028-7892-97a0-6ff83e45ca2f
+  author: aida-session-start
+  timestamp: 2026-12-06T01:18:10.984848005Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: f2db5618388454bca97d9df1413b59804235c4dd
