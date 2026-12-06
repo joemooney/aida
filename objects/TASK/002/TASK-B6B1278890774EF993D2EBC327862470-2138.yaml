@@ -1,0 +1,33 @@
+id: 01a24d86-cf87-7122-a39c-996df31929c6
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2138
+title: Reviewers rate anything that breaks main as p1, and partial PRs only reference their spec
+description: |
+  Operator decision, Joe, 2026-12-06: shorten the review blocking classes to p1, data-loss and security-authority-bypass, as long as reviewers still block anything that breaks main. Joe ran `aida review blocking-tiers set` at 15:43 MST and agreed to the two wording rules below at 15:42.
+
+  PROBLEM: with unmet-claimed-ac off the list, no class stands for "works on main and breaks in this PR". A reviewer can rate such a regression p2, and it would no longer block.
+
+  SCOPE
+  - aida-core/templates/skills/aida-review.md, reviewer calibration section, which is quoted in every reviewer launch prompt.
+  - The prompt test in aida-cli-lib/src/review_blocking.rs.
+  - .aida/config.toml: land the operator's own stamped change unaltered, in the same PR, so the shorter list never applies without the wording.
+
+  ACCEPTANCE
+  1. The reviewer launch prompt says that a scenario that works on the trusted default branch and fails because of the PR has blocking_tier p1, however rare, unless data-loss or security-authority-bypass fits better.
+  2. The prompt says that a PR approved with a claimed criterion unmet must reference its spec (Refs SPEC) and not complete it.
+  3. A test fails if either rule leaves the prompt.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T22:43:30.311333906Z
+modified_at: 2026-12-06T22:43:30.311333906Z
+req_type: Task
+filed_at:
+  code_sha: fb6dc0bb1ab79497500bf6ea53ae351e27c6a839
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ccd40f136b6
+  vendor: claude
+  session: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
