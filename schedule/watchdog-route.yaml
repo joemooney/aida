@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-06T09:19:35.603289658Z
+last_run: 2026-12-06T13:47:59.204961729Z
 last_by:
   seat: advisor
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: 'Advisor 02:18: recurring. main 1c1801055ba; #5201 on train #5241 (12 checks, 4 pending); #5218 re-review relaunching after a store claim-sync failure; Fable r2 rounds queued (2846/2849/2803/909).'
-due_since: 2026-12-06T13:46:12.551798266Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-06T13:22:43.032917686Z
-  job: watchdog
-  error: 'exit 1: '
+note: 'Advisor 06:48: recurring; #5210 training; p97 on CI; review chain running.'
