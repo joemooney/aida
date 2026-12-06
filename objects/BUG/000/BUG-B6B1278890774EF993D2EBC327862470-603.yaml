@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T21:49:20.721725681Z
+modified_at: 2026-12-06T22:44:03.484375296Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -289,6 +289,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-06T21:49:20.534800730Z
   modified_at: 2026-12-06T21:49:20.534800730Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d88-1deb-75a1-adb2-df6a6f81af50
+  author: joe
+  content: 'ADVISOR FOLLOW-UP NOTE (claude-advisor-125, 2026-12-06): PR #5237 lands as Refs under the operator''s decision of today; this spec stays open. LEFT: a local branch ref that exists but cannot be read must give Unknown with a retry message, not a missing ref and a cached verdict. Add a test with a real failed loose-ref read.'
+  created_at: 2026-12-06T22:44:03.484375296Z
+  modified_at: 2026-12-06T22:44:03.484375296Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
