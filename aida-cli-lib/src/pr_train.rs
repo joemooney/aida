@@ -5824,6 +5824,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             return Err(crate::gate::ship::ShipRefusal::Review.error(why));
         }
     }
+    // Yielded in setup: take no claim. trace:BUG-2833 | ai:claude
+    crate::admission_owner::assembly_checkpoint()?;
     // trace:STORY-2857 | ai:codex
     let admission = if opts.dry_run {
         None

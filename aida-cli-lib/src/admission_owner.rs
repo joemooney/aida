@@ -1264,7 +1264,7 @@ fn skips_file(root: &Path) -> PathBuf {
 /// One skip: PR, head judged (empty: unbound), reason, when judged; and the
 /// record's size bound, writer and reader alike. trace:BUG-2833 | ai:claude
 pub(crate) type Skip = (u64, String, String, DateTime<Utc>);
-const SKIPS_LIMIT: usize = 1 << 20;
+const SKIPS_LIMIT: u64 = 1 << 20;
 
 /// Record why the latest judgment left each PR off the auto-train; `partial`
 /// and rows past the size bound make the record explicitly partial.
@@ -1274,7 +1274,7 @@ pub(crate) fn record_skips(root: &Path, skips: &[Skip], partial: Option<&str>) {
     let kept = skips
         .iter()
         .take_while(|row| {
-            used += serde_json::to_string(row).map_or(SKIPS_LIMIT, |s| s.len() + 1);
+            used += serde_json::to_string(row).map_or(SKIPS_LIMIT, |s| s.len() as u64 + 1);
             used <= SKIPS_LIMIT
         })
         .count();
@@ -1306,7 +1306,7 @@ pub(crate) fn skip_lines(root: &Path) -> Vec<String> {
     let Some(record) =
         aida_core::seat_clone_detect::read_regular_file_result_with_limit(&path, SKIPS_LIMIT)
             .ok()
-            .filter(|body| body.len() <= SKIPS_LIMIT)
+            .filter(|body| body.len() as u64 <= SKIPS_LIMIT)
             .and_then(|body| serde_json::from_str::<Record>(&body).ok())
     else {
         return Vec::new();
