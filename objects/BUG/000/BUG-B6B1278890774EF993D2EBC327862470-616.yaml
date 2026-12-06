@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T17:14:33.002857158Z
+modified_at: 2026-12-06T17:34:57.404024513Z
 req_type: Bug
 tags:
 - night-shift
@@ -43,6 +43,24 @@ comments:
   modified_at: 2026-12-06T16:34:02.355199415Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24c6c-5404-74c3-8231-e79c392aa7db
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: eacf5def68fc13cd3795457cd72b1e01a5d20838. The merge-base diff against origin/main is empty. I reviewed the native working-tree diff and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] Partial. session_reap.rs:976 applies the scoped read deadline during scanner setup; classification checks expiry before committing a sibling group's verdicts. Canonical agreed-ID lookup checks its budget while listing and parsing objects. The slow-terminal fixture in bug_home_024_finished_lease_tests.rs:629 and the scoped Git subprocess fixture in git_ops.rs:8510 exercise deadline refusal. An in-flight teardown or host hook can still outlast the tick budget.
+    AC2: [evidence: behavioral-test] shift.rs:2580 checkpoints a changed cursor before settlement. story_1218_shift_tick_tests.rs:1476 exercises serialized state, an immediate save, and skipping the exact stalled ID after two zero-progress passes. The slow-terminal fixture checks resume after a completed visit.
+    AC3: [evidence: behavioral-test] Deferred. The existing per-group sibling filter remains, with expiry checked while walking it.
+    AC4: [evidence: behavioral-test] The deadline and resume fixtures are present. The 600-lease throughput regression is deferred with the linear sibling index.
+
+    Probe findings: The cursor and successor share the same sorted lease IDs, including a lower-bound resume for a removed ID and a null successor at the end. Existing shift-state JSON defaults the new stall field. Scope and worktree mismatches in re-read leases are kept. Deadline and bounded-output errors keep interrupted scanner results out of teardown, and unresolved default-branch evidence keeps the branch. Live-owner, dirty-tree, pinned-tip and registration guards stay in the existing teardown path. The liveness inventory relocates two existing caller entries. The store-writer inventory consolidates the two existing patch-ID pipe writes under their shared helper.
+
+    Next slice: replace the repeated sibling filter with a single index, run the 600-lease throughput regression, and close the whole-tick deadline residual for in-flight teardown without interrupting safety-critical mutations. The current working diff exceeds the 300 changed-line target. Formatting, whitespace, and the two inventory checks pass. Final lane test and FAST results are pending. There is no PR-head CI evidence in this native seat.
+  created_at: 2026-12-06T17:34:57.404024513Z
+  modified_at: 2026-12-06T17:34:57.404024513Z
+  session_id: 01a24c58cb90
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
