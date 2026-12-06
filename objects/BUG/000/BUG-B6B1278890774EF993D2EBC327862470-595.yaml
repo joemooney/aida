@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T21:11:08.341768014Z
+modified_at: 2026-12-06T21:54:08.117284924Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ab357af
@@ -236,6 +236,26 @@ comments:
   modified_at: 2026-12-06T20:26:02.302788400Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d59-9cc4-7ed0-9e19-e916c3abaaaa
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: bb318b8d7270a17443b4750e00c37ce0793393f2. Reviewed the merge-base diff against origin/main ccd40f136b6e8f74f034f6866ad857a96a625d19 and the native seat's pending diff. No untracked additions. The pending diff changes 62 lines in four files.
+
+    AC1: [evidence: behavioral-test] The visible alias at aida-cli-lib/src/agent_launch_args.rs:1407 routes to Antigravity. agent_launch_common_flags_and_agy_alias at aida-cli-lib/src/tests/agent_launcher_tests.rs:44 covers both spellings. The command-registry golden checks the help listing.
+
+    AC2: [evidence: behavioral-test] AgentNewOptions at aida-cli-lib/src/agent_launch_args.rs:1171 defines the shared named flags. The shared parser test covers Claude, Codex and both Antigravity spellings. The saved parser regression at aida-cli-lib/src/tests/agent_launcher_tests.rs:84 checks the exact operator Codex command. The saved CLI test at aida-cli/tests/story_1486_launch_profile.rs:280 requires the Antigravity-specific --sandbox refusal on stderr, exit 1 and no preview. It also checks the existing named warnings and refusals. Claude's noninteractive --bg example is restored at aida-cli-lib/src/agent_launch_args.rs:1371 and checked by the existing help regression.
+
+    Adversarial pass. Checked alias and option spellings across clap, dispatch, help and the manual. The example uses supported named options and one prompt source. The Codex positional spec still checks conflicting positional and named values. Compared empty, single and repeatable options in the shared parser and one or multiple vendor diagnostics. CLI launch validation at aida-cli-lib/src/agent_launch.rs:438 refuses unsupported containment before preview or setup. The round's production change is a help override. Claude's existing grant, lease and containment checks and the detached Codex grant and duplicate checks still own launch admission. The detached Codex duplicate-check documentation remains deferred by the advisor. Existing regression assertions were preserved.
+
+    Validation. The final targeted library run j20261206T212920936-2-0 passed 120 tests, including the unchanged Claude help regression, the golden help comparison, and the gate-path and command-registry modules. Its frozen source tree was 17dfe509cc97d9c7a0164fc104e2a0c1c9ee15bd. The CLI integration target j20261206T211429968-2-0 passed both tests. aida-ci-guards j20261206T211212877-2-0 passed 53 tests. The final make check-ci-fast run j20261206T212920932-2-0 passed 48 gates. cargo fmt --all -- --check and git diff --check exited 0. The final library and FAST jobs reported a stale shared target overlay and both exited 0.
+
+    Fix during validation. The first library run matched the help golden but the unchanged help regression also matched the legacy consent wording verbatim. Restored that wording, updated the golden in the checkout because the frozen test tree is read-only, then reran the checks. The checked-in command audit did not require an update because the command and flag inventory did not change.
+  created_at: 2026-12-06T21:54:08.117284924Z
+  modified_at: 2026-12-06T21:54:08.117284924Z
+  session_id: 01a24d31d867
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
