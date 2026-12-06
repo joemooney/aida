@@ -1318,9 +1318,29 @@ fn try_emit(project_root: &Path, ev: &Event) -> std::io::Result<()> {
 }
 
 pub(crate) fn append_event(mut file: std::fs::File, ev: &Event) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+
     let mut line = serde_json::to_string(ev)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     line.push('\n');
+    // Limit this diagnostic even on checkouts that never reach RunStarted.
+    // A nonblocking inode lock serializes its size check and append across syncs.
+    // trace:TASK-4094 | ai:codex
+    // trace:TASK-4094 | ai:codex
+    if matches!(ev.kind, EventKind::StoreGcSkippedLowMemory) {
+        // SAFETY: file owns a live descriptor and dropping it releases the lock.
+        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+            let err = std::io::Error::last_os_error();
+            if err.kind() == std::io::ErrorKind::WouldBlock {
+                return Ok(());
+            }
+            return Err(err);
+        }
+        let available = events_max_bytes().saturating_sub(file.metadata()?.len());
+        if line.len() as u64 > available {
+            return Ok(());
+        }
+    }
     file.write_all(line.as_bytes())?;
     Ok(())
 }
@@ -2480,6 +2500,43 @@ mod tests {
         emit(&file_as_root, &Event::new(None, "", EventKind::RunStarted));
         // And nothing was written (the path was unwritable).
         assert!(!events_path(&file_as_root).exists());
+    }
+
+    #[test]
+    fn store_gc_low_memory_diagnostic_bounds_live_stream_without_rotation() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let _env = crate::test_env::EnvVarsGuard::set(&[
+            ("AIDA_EVENTS_MAX_BYTES", "1024"),
+            (EVENTS_DISABLE_ENV, "0"),
+        ]);
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let path = events_path(root);
+        emit(root, &Event::new(None, "old-run", EventKind::RunStarted));
+        let existing = std::fs::read_to_string(&path).unwrap();
+
+        // The first diagnostic still lands. Repeated writers share one budget.
+        emit_store_gc_low_memory(root);
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..64 {
+                        emit_store_gc_low_memory(root);
+                    }
+                });
+            }
+        });
+        let body = std::fs::read_to_string(&path).unwrap();
+        assert!(body.len() <= 1024);
+        let diagnostics = body.strip_prefix(&existing).unwrap();
+        assert!(!diagnostics.is_empty());
+        for line in diagnostics.lines() {
+            let event: Event = serde_json::from_str(line).unwrap();
+            assert!(matches!(event.kind, EventKind::StoreGcSkippedLowMemory));
+        }
+        assert!(!events_archive_path(root).exists());
     }
 
     #[test]

@@ -1728,8 +1728,28 @@ pub(crate) fn verdict_history(
     key: &str,
     events: &[super::ledger::GateEvent],
 ) -> Result<Vec<HistoricalVerdict>, String> {
+    verdict_history_with_archive(start, key, events, archived_recordings)
+}
+
+/// Observational history for reviewer calibration. Archive budget exhaustion
+/// makes the whole history unavailable, even if some records were readable.
+// trace:TASK-4230 BUG-2832 | ai:codex
+pub(crate) fn bounded_verdict_history(
+    start: &Path,
+    key: &str,
+    events: &[super::ledger::GateEvent],
+) -> Result<Vec<HistoricalVerdict>, String> {
+    verdict_history_with_archive(start, key, events, bounded_archived_recordings)
+}
+
+fn verdict_history_with_archive(
+    start: &Path,
+    key: &str,
+    events: &[super::ledger::GateEvent],
+    archive: impl FnOnce(&Path) -> Result<Vec<serde_json::Value>, String>,
+) -> Result<Vec<HistoricalVerdict>, String> {
     let path = verdict_path(start, key);
-    let mut history = archived_recordings(&path)?;
+    let mut history = archive(&path)?;
     match read_verdict_body(&path) {
         Ok(body) => history.push(
             serde_json::from_str(&body).map_err(|e| format!("invalid verdict history: {e}"))?,
@@ -2754,6 +2774,19 @@ pub(crate) fn read_current_verdict_object(path: &Path) -> std::io::Result<JsonOb
 /// silently shorter history.
 // trace:BUG-2186 | ai:claude
 pub(crate) fn archived_recordings(path: &Path) -> Result<Vec<serde_json::Value>, String> {
+    read_archived_recordings(path, usize::MAX, u64::MAX)
+}
+
+// trace:TASK-4230 | ai:codex
+fn bounded_archived_recordings(path: &Path) -> Result<Vec<serde_json::Value>, String> {
+    read_archived_recordings(path, 1000, 8 * MAX_COLLECTED_VERDICT_BYTES)
+}
+
+fn read_archived_recordings(
+    path: &Path,
+    max_entries: usize,
+    mut remaining_bytes: u64,
+) -> Result<Vec<serde_json::Value>, String> {
     let Some(dir) = verdict_archive_dir(path) else {
         return Ok(Vec::new());
     };
@@ -2766,20 +2799,18 @@ pub(crate) fn archived_recordings(path: &Path) -> Result<Vec<serde_json::Value>,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(format!("could not read {}: {e}", dir.display())),
     };
-    let names = list_verdict_directory(&anchor)
+    let mut names = list_verdict_directory(&anchor, max_entries)
         .map_err(|e| format!("could not read {}: {e}", dir.display()))?;
-    let mut files = Vec::new();
-    for name in names {
-        let file = dir.join(name);
-        if file.extension().is_some_and(|ext| ext == "json") {
-            files.push(file);
-        }
-    }
-    files.sort();
+    names.retain(|name| Path::new(name).extension().is_some_and(|ext| ext == "json"));
+    names.sort();
     let mut recordings = Vec::new();
-    for file in files {
-        let text = read_verdict_body(&file)
+    for name in names {
+        let file = dir.join(&name);
+        let limit = MAX_COLLECTED_VERDICT_BYTES.min(remaining_bytes);
+        let text = open_bounded_verdict_entry(&anchor, &name, limit)
+            .and_then(|(handle, _)| read_bounded_verdict_body(handle, limit))
             .map_err(|e| format!("could not read {}: {e}", file.display()))?;
+        remaining_bytes -= text.len() as u64;
         let Ok(serde_json::Value::Object(mut obj)) = serde_json::from_str(&text) else {
             return Err(format!("{} is not a JSON object", file.display()));
         };
@@ -3111,7 +3142,10 @@ pub(crate) fn open_verdict_directory(path: &Path) -> std::io::Result<std::fs::Fi
 /// duplicate of its descriptor. Needs no `/proc`, so it works on macOS and in
 /// sandboxes without one.
 // trace:TASK-1801 | ai:claude
-fn list_verdict_directory(dir: &std::fs::File) -> std::io::Result<Vec<std::ffi::OsString>> {
+fn list_verdict_directory(
+    dir: &std::fs::File,
+    max_entries: usize,
+) -> std::io::Result<Vec<std::ffi::OsString>> {
     use std::os::fd::AsRawFd;
     use std::os::unix::ffi::OsStrExt;
     // SAFETY: dup returns a new descriptor or -1. fdopendir takes ownership
@@ -3144,6 +3178,9 @@ fn list_verdict_directory(dir: &std::fs::File) -> std::io::Result<Vec<std::ffi::
         let name = unsafe { std::ffi::CStr::from_ptr((*entry).d_name.as_ptr()) };
         let name = std::ffi::OsStr::from_bytes(name.to_bytes());
         if name != "." && name != ".." {
+            if names.len() == max_entries {
+                break Err(std::io::Error::other("verdict archive exceeds entry limit"));
+            }
             names.push(name.to_os_string());
         }
     };
@@ -3225,16 +3262,22 @@ fn read_verdict_file_with_hook(
     path: &Path,
     after_validation: impl FnOnce(),
 ) -> std::io::Result<(String, std::fs::Metadata)> {
-    use std::io::Read;
     let (file, meta) = open_verdict_handle(path)?;
     after_validation();
+    Ok((
+        read_bounded_verdict_body(file, MAX_COLLECTED_VERDICT_BYTES)?,
+        meta,
+    ))
+}
+
+fn read_bounded_verdict_body(file: std::fs::File, limit: u64) -> std::io::Result<String> {
+    use std::io::Read;
     let mut body = String::new();
-    file.take(MAX_COLLECTED_VERDICT_BYTES + 1)
-        .read_to_string(&mut body)?;
-    if body.len() as u64 > MAX_COLLECTED_VERDICT_BYTES {
+    file.take(limit + 1).read_to_string(&mut body)?;
+    if body.len() as u64 > limit {
         return Err(std::io::Error::other("verdict exceeds size limit"));
     }
-    Ok((body, meta))
+    Ok(body)
 }
 
 /// The anchored, validated handle every verdict read starts from: opened
@@ -3243,7 +3286,6 @@ fn read_verdict_file_with_hook(
 // trace:TASK-1801 | ai:codex
 // trace:TASK-1951 trace:TASK-1814 | ai:claude
 fn open_verdict_handle(path: &Path) -> std::io::Result<(std::fs::File, std::fs::Metadata)> {
-    use std::os::unix::fs::MetadataExt;
     let parent = open_verdict_directory(
         path.parent()
             .filter(|p| !p.as_os_str().is_empty())
@@ -3252,9 +3294,18 @@ fn open_verdict_handle(path: &Path) -> std::io::Result<(std::fs::File, std::fs::
     let name = path
         .file_name()
         .ok_or_else(|| std::io::Error::other("missing verdict name"))?;
-    let file = open_verdict_entry(&parent, name, 0)?;
+    open_bounded_verdict_entry(&parent, name, MAX_COLLECTED_VERDICT_BYTES)
+}
+
+fn open_bounded_verdict_entry(
+    parent: &std::fs::File,
+    name: &std::ffi::OsStr,
+    limit: u64,
+) -> std::io::Result<(std::fs::File, std::fs::Metadata)> {
+    use std::os::unix::fs::MetadataExt;
+    let file = open_verdict_entry(parent, name, 0)?;
     let meta = file.metadata()?;
-    if !meta.is_file() || meta.nlink() != 1 || meta.len() > MAX_COLLECTED_VERDICT_BYTES {
+    if !meta.is_file() || meta.nlink() != 1 || meta.len() > limit {
         return Err(std::io::Error::other(
             "verdict must be a bounded, singly linked regular file",
         ));
