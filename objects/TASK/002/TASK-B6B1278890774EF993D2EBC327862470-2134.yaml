@@ -1,0 +1,32 @@
+id: 01a24c54-9bfa-7df3-ada2-ffa7e2553b63
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2134
+title: 'STORY-2868 S3: one gate readiness decision for land status and the train gate, with a #4130 regression test'
+description: |-
+  AC2 (#4130 shape, advisor comment 2026-11-17 23:59): `aida review verdict` showed APPROVED while `aida land status` and the train gate said WAITING on the same ledger; the advisor's recorded fix is "one readiness function used by verdict, land status and the train gate". Partly landed: STORY-2893 (be435bcf380, #4318) makes `aida review verdict` show the train check's next actor (aida-cli-lib/src/review_commands.rs:4509 `observe_pr_next_actor` -> `crate::pr_train::next_actors`, pr_train_check.rs:921). Still split: land status composes readiness itself in aida-cli-lib/src/land.rs:1200-1255 (`merge_approval_subject_observed` + `approval_decision` + `corpus_gate_decision`), while the train member gate uses `observe_merge_path_approval_gate` + `corpus_gate_decision` (aida-cli-lib/src/pr_train.rs:2722-2790), and review_watch_ready.rs:511/662/738 composes a third copy. Extract one read-only readiness decision in aida-cli-lib/src/gate/ (approval at head incl. carry-over, then the verdict corpus) and route land.rs `Evidence::approval` and the train gate's read-only path through it.
+
+  ## Acceptance
+  1. `aida land status`'s approval evidence and the train gate's (read-only `--check`) approval+corpus decision call one shared gate function; for the same PR, head and ledger they return the same ready/refused answer and refusal text.
+  2. Regression test for the #4130 shape: a gate ledger holding a WAITING verdict and a later APPROVED verdict at the same head. Land status, the train check and the verdict display's next actor all agree (all ready, or all refused with the same reason, per the corpus rule the test pins down and documents).
+
+  ## Tests
+  - New test file aida-cli-lib/src/gate/tests/story_2868_readiness_tests.rs: #4130 fixture (WAITING then APPROVED at one head), plus the reversed order (APPROVED then WAITING) and a stale-head approval, each asserted through the land Evidence path and the train read-only path.
+
+  Size estimate: ~260 lines. Depends on: none. Floor: YES (touches aida-cli-lib/src/gate/). Vendor: codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:09:03.098964992Z
+modified_at: 2026-12-06T17:09:03.098964992Z
+req_type: Task
+tags:
+- decomposed
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
