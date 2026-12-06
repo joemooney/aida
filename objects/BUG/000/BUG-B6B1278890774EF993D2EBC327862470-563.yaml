@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T08:57:20.278009736Z
+modified_at: 2026-12-06T08:57:55.751584416Z
 req_type: Bug
 comments:
 - id: 01a2325e-2a72-7e93-926d-ad401364bf9a
@@ -107,6 +107,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR #5239 at original head 43d37562e4a1cc8f7001596d9830850fc42048a1. Reviewed the full three-file landed diff for tree 791883d927e27953bf014c5aec122e53bf78d9de against pinned main 1c1801055ba163513e805907c340b57ba2bbda60. The head is one commit behind. The base-only commit changes review tooling and does not change any paths these findings depend on. FAST CI compile, gates and aggregate passed. The implementer reported focused tests passing. No local build or tests were run during review.. No triage reason was given.'
   created_at: 2026-12-06T08:57:20.278005300Z
   modified_at: 2026-12-06T08:57:20.278005300Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24a92-f84d-70b2-a689-ab06c2840151
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2803):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 43d37562e4a1
+    Recorded: 2026-12-06T08:53:55.854299975+00:00
+    Findings:
+    1. BUG-2803.AC1 requires that publication “must not fail closed on a tree-identical commit.” Given a passing receipt for commit A and a clean host commit B with the same tree, publication_ready at lane_fast_gate.rs:1146 calls the changed snapshot for B and refuses “host publication fast-gate evidence is pending or stale” because it compares commit IDs. The ordinary commit-before-check path avoids this case, but the publication boundary still neither checks B nor verifies tree equality. The pinned base behaves the same way. This blocks the explicit completion claim. At the automatic publication boundary, re-run the check on B or verify equality with the previously gated tree before binding evidence to B.
+    2. BUG-2803.AC1 also fails in the documented BUG-2803 variant where status is readable and unpushed-commit accounting times out. A clean host-committed seat can now pass the fast gate, but the ordinary second post-exit commit returns Clean and publish_queue_exit_recorded still calls the full probe at ship_from_seat.rs:799. The accounting timeout from seat_clone.rs:2291 returns Probe::Unknown and ship_from_seat.rs:949 stops before publish(). The pinned base could fail on the same accounting step earlier during binding. Use leased-branch publication evidence to decide whether to publish the gated head, while preserving full accounting for cleanup and retaining off-branch work.
+    3. BUG-2803.AC2 requires watch/lane-end to report “publish pending” instead of generic failure. With a successful child, retained host commit and a persistent sandboxed status timeout, bound_head at lane_fast_gate.rs:573 adds the phrase and recovery command to error prose, but native_error sends the refusal through publication_result, which still emits “publication failed:” and returns before standalone_implementer.rs:1931 can proceed to terminal lane-result settlement. The lane-result enum has no publish-pending result. Likewise, a missing HEAD or a clean stale receipt returns a bare error without the recovery command. The pinned base also used generic failure. Propagate a distinct retained publication-pending result to the lane-end surface with an actionable host command, and test the terminal result on a persistent read failure. Quote the seat argument for paths with spaces, which worktree_parent permits.
+    4. BUG-2803.AC3 explicitly requires a test in which pending work “committed by the host after a passing gate on the same tree publishes successfully.” The new test at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:7219 directly commits first, injects a pass for that exact tip at line 7239, then stops at publication_ready. It covers post-pass dirty and different-tree refusal only. The ordinary sequence and the new fixture therefore cannot catch the tree-identical SHA-change refusal or downstream automatic publication failure. Exercise the real host commit/gate/publication boundary with matching-tree success and different-tree refusal, and demonstrate that the positive regression fails on the pinned base.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T08:57:55.533881041Z
+  modified_at: 2026-12-06T08:57:55.533881041Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
