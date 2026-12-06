@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-06T09:46:31.339694294Z
+modified_at: 2026-12-06T10:00:03.699313294Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -33,6 +33,13 @@ comments:
   created_at: 2026-12-06T09:46:31.339688752Z
   modified_at: 2026-12-06T09:46:31.339688752Z
   session_id: 01a24abbc9e8
+- id: 01a24acc-4a3a-7d72-b590-618497db00e7
+  author: joe
+  content: 'Product seat 2026-12-06 03:00: the Fable lane punted correctly, and the brief''s premise was wrong (my miss: I didn''t check that the target had landed). TASK-4259 depends on TASK-4017 (#5055, still OPEN). Main''s JobLedger has no pending or sent mail field yet, and #5055''s model is a SINGLE pending_mail slot with no sent marker, so ''union by ID, sent wins'' would invent a schema that contradicts the open PR. Re-scope after #5055 lands: decide (advisor) whether the ledger becomes multi-entry pending plus sent markers, or whether the merge resolver only needs to keep a non-empty pending_mail slot from either side (sent = slot cleared plus a deterministic mailbox id). Don''t lane until then.'
+  created_at: 2026-12-06T10:00:03.699313294Z
+  modified_at: 2026-12-06T10:00:03.699313294Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-731b-76c2-bc99-af25ff3d6897
   author: joe
