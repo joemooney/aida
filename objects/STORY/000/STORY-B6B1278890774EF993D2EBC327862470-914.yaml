@@ -23,17 +23,21 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:18:34.160762319Z
-modified_at: 2026-12-06T22:33:22.566716236Z
+modified_at: 2026-12-06T23:38:36.196087080Z
 req_type: Story
 tags:
 - area:review-workbench
 - deferred-comment:finding-hash:019feda4
 - deferred-comment:finding-hash:104d16a3
+- deferred-comment:finding-hash:393c14fb
+- deferred-comment:finding-hash:5bc461ba
 - deferred-comment:finding-hash:5c9c1bba
 - deferred-comment:finding-hash:b0558652
 - deferred-comment:finding-hash:b2780342
+- deferred-comment:finding-hash:cb6ae6bb
 - deferred-comment:finding-hash:e0a47bd1
 - deferred-comment:finding-hash:e610620a
+- deferred-comment:finding-hash:f692734c
 - review-adoption
 comments:
 - id: 01a24d1d-bdb6-7512-af51-728a0ef7e528
@@ -120,6 +124,54 @@ comments:
   created_at: 2026-12-06T20:51:39.757600869Z
   modified_at: 2026-12-06T20:51:39.757600869Z
   session_id: 01a24d184be3
+- id: 01a24db7-f0e8-7441-83c9-e3857b878d99
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cb6ae6bb
+
+    from-review:STORY-3557
+    Reviewed sha: d3d37b4d209d4fb2e1b48a559963785877fe60a6
+
+    The publish session at review_workbench.html:3691–3734,3893–3934 and global modal handlers at 3959–3967 do not share a modal identity. After Escape or backdrop dismissal, opening Help makes `isSessionActive` true for the old publish request. Its response can replace Help, and a successful old post can close Help. The initial preview can also replace an intervening modal. Invalidate requests on generic close and supersession, and ignore stale failures as well as stale successes.
+  created_at: 2026-12-06T23:37:10.120366614Z
+  modified_at: 2026-12-06T23:37:10.120366614Z
+  session_id: 01a24db12608
+- id: 01a24db8-6455-77e1-a2a2-bf0bfda8433d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:393c14fb
+
+    from-review:STORY-3557
+    Reviewed sha: d3d37b4d209d4fb2e1b48a559963785877fe60a6
+
+    review_workbench.html:3828–3868 renders finding checkboxes from the last response while a new preview is pending. Uncheck finding A and then uncheck B or toggle Include dismissed before the response arrives. The second handler rebuilds the set from stale controls or preview flags and can reselect A. Render the current requested selection or hold those controls until it settles.
+  created_at: 2026-12-06T23:37:39.669662750Z
+  modified_at: 2026-12-06T23:37:39.669662750Z
+  session_id: 01a24db12608
+- id: 01a24db8-d2b3-75a1-b79d-8058a110fda0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5bc461ba
+
+    from-review:STORY-3557
+    Reviewed sha: d3d37b4d209d4fb2e1b48a559963785877fe60a6
+
+    The GitLab path posts to an MR through the adapter, but review_ui.rs:2021–2028 and review_workbench.html:3917 label it PR #N. GitLab interprets #N as an issue reference. Use the selected forge’s change terminology and reference syntax in the preview, Markdown and success message.
+  created_at: 2026-12-06T23:38:07.923778508Z
+  modified_at: 2026-12-06T23:38:07.923778508Z
+  session_id: 01a24db12608
+- id: 01a24db9-4124-7c41-a0ed-b4d479177dc7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f692734c
+
+    from-review:STORY-3557
+    Reviewed sha: d3d37b4d209d4fb2e1b48a559963785877fe60a6
+
+    review_ui.rs:2150–2199 returns pre-truncation finding and waiver counts. A single oversized finding can be partially shown and counted both as omitted in the Markdown and as published in the toast. Distinguish selected, fully included, partial and omitted items, including waivers.
+  created_at: 2026-12-06T23:38:36.196083968Z
+  modified_at: 2026-12-06T23:38:36.196083968Z
+  session_id: 01a24db12608
 history:
 - id: 01a24c6b-234b-7a72-9408-390fae95bd69
   author: joe
