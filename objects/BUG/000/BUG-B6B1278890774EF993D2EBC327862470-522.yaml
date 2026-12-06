@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T09:58:12.839971906Z
+modified_at: 2026-12-06T09:58:39.543075210Z
 req_type: Bug
 tags:
 - lanes
@@ -786,6 +786,12 @@ comments:
   modified_at: 2026-12-06T09:57:57.989739443Z
   session_id: 01a24ac43635
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24aca-92b7-7e83-b4be-59f75da51979
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2761-s1-sketch` at head `b86ccafa2463c08423c69e8ce94a8ee131d628d8`.'
+  created_at: 2026-12-06T09:58:39.543068944Z
+  modified_at: 2026-12-06T09:58:39.543068944Z
+  session_id: 01a24ac43635
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
