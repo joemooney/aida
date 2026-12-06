@@ -11,7 +11,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T09:09:05.535822174Z
-modified_at: 2026-12-06T04:47:54.623702740Z
+modified_at: 2026-12-06T04:48:07.888784095Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c1ec02e
@@ -136,6 +136,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2822-floor-marker-snapshot` at head `ed71282f833c68fa8422c8bad156867ffc11d5ef`.'
   created_at: 2026-12-06T04:47:54.623699552Z
   modified_at: 2026-12-06T04:47:54.623699552Z
+  session_id: 01a249934318
+- id: 01a249ae-46d0-7061-8d02-75df166a6a95
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2822-floor-marker-snapshot` at head `unavailable`.'
+  created_at: 2026-12-06T04:48:07.888780925Z
+  modified_at: 2026-12-06T04:48:07.888780925Z
   session_id: 01a249934318
 history:
 - id: 01a24630-414b-7a70-8ae4-b1de740b0ea9
