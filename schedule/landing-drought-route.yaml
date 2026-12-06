@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Not a drought: p91 and #5156 landed in the last hour; p92 is being cut.'
+due_since: 2026-12-06T03:25:02.155683394Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-06T03:03:23.666575403Z
+  job: landing-drought
+  error: 'exit 1: '

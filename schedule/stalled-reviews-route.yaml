@@ -9,6 +9,6 @@ note: Recurring trip; same causes as the 17:56 closure (IO saturation / CRs in r
 due_since: 2026-12-06T02:36:00.589602619Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-06T02:13:22.405536157Z
+  trip_id: stalled-reviews@2026-12-06T03:03:23.666575403Z
   job: stalled-reviews
   error: 'exit 1: '
