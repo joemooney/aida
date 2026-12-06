@@ -447,6 +447,13 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a24b06-6a2b-7fb3-8c50-973dc101d10b
+  author: aida-session-start
+  timestamp: 2026-12-06T11:04:01.323697716Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 - id: 01a24b06-7d99-7301-a89a-50fd5203d665
   author: joe
   timestamp: 2026-12-06T11:04:06.297878396Z
