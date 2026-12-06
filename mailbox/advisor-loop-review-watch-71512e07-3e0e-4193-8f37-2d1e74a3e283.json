@@ -1,0 +1,18 @@
+{
+  "id": "advisor-loop-review-watch-71512e07-3e0e-4193-8f37-2d1e74a3e283",
+  "thread_id": "advisor-loop-review-watch-71512e07-3e0e-4193-8f37-2d1e74a3e283",
+  "from": "review-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796519490696,
+  "body": "review-watch failed 3 consecutive times. Last failure: PR-5196: dispatcher exited exit status: 1. Inspect aida advisor loops status and train-status, and .aida/review-watch/service.log; renew/rebind the advisor grant if authority ended.",
+  "subject": "review-watch: repeated service failure",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
