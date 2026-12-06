@@ -8,10 +8,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-06T17:19:50.010810758Z
+modified_at: 2026-12-06T20:20:28.652537101Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:63046d4b
+- deferred-comment:finding-hash:8ab00db3
 - deferred-comment:finding-hash:95cc9d6d
+- deferred-comment:finding-hash:a77c520e
 - deferred-comment:finding-hash:cf9c6a1f
 - deferred-comment:finding-hash:d4de6689
 - deferred-comment:finding-hash:dab7e5e8
@@ -236,6 +239,45 @@ comments:
   created_at: 2026-12-06T17:19:50.010807898Z
   modified_at: 2026-12-06T17:19:50.010807898Z
   session_id: 01a24c3f8baf
+- id: 01a24d02-c3a4-7002-884d-2acacea14fa0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8ab00db3
+
+    from-review:BUG-2832
+    Reviewed sha: 905b7168084f8815101362d6231ed92facf35dd7
+
+    Deferred follow-up (p2, retained from round 2). scripts/lane-run.sh:26–30 detaches interactive launches from a foreground non-job-control shell when the wrapper inherits its PGID. The wrapper invokes setsid with no distinction for an interactive pickup. The CLI loses the controlling TTY and does not receive terminal Ctrl-C directed at the original foreground group. The direct exec on trusted main a0e19da1119b545a74317d8ebb11f0c220daa6c4 retains both. Preserve interactive terminal handling and cover the shared-PGID case with a PTY fixture.
+  created_at: 2026-12-06T20:19:16.516148844Z
+  modified_at: 2026-12-06T20:19:16.516148844Z
+  session_id: 01a24cfb18f9
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d03-53a7-7a70-9f2d-75406f6f6b38
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a77c520e
+
+    from-review:BUG-2832
+    Reviewed sha: 905b7168084f8815101362d6231ed92facf35dd7
+
+    Deferred follow-up (p2). During a fully headless drain's --with-plan prelude, drain_gate.rs:1323–1327 and :1361–1366 spawn a headless queue-work child through plain Command. The new standalone hook at aida-cli-lib/src/queue_cmd/work.rs:10952–10954 gives that child its own PGID, separating it from the outer lane and its group signal. On trusted main a0e19da1119b545a74317d8ebb11f0c220daa6c4 the plan pickup inherits the drain group. A group stop aimed at the outer drain can therefore leave the plan pickup running. Use the drain's verified child context to preserve intended group ownership, or give the prelude the same explicit stop ownership as supervised phases.
+  created_at: 2026-12-06T20:19:53.383348037Z
+  modified_at: 2026-12-06T20:19:53.383348037Z
+  session_id: 01a24cfb18f9
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d03-dd6c-73e2-83d4-b3ba11082087
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:63046d4b
+
+    from-review:BUG-2832
+    Reviewed sha: 905b7168084f8815101362d6231ed92facf35dd7
+
+    Deferred follow-up (test-gap). The wiring check at aida-cli-lib/src/queue_cmd/work.rs:11070–11103 now detects removal of the two calls, addressing the prior missing call-site check. It matches the exact text of the incorrect flag predicate. Neither this check, the Rust helper-only test nor the wrapper stub exercises the CLI's selected live versus preview route. Add dispatch-level coverage for drained aliases and the resume/from-PR preview combinations, including the three failing scenarios above.
+  created_at: 2026-12-06T20:20:28.652533235Z
+  modified_at: 2026-12-06T20:20:28.652533235Z
+  session_id: 01a24cfb18f9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
   author: joe
