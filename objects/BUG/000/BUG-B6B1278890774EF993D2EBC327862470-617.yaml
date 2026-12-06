@@ -16,12 +16,35 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T17:04:37.661805618Z
+modified_at: 2026-12-06T17:32:26.901593054Z
 req_type: Bug
 tags:
 - lock
 - performance
 - store
+comments:
+- id: 01a24c6a-07de-7a93-9aae-5241eb5cca85
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: eacf5def68fc13cd3795457cd72b1e01a5d20838. HEAD matches origin/main. Reviewed the merge-base commit diff, the native working-tree diff and the untracked-file list. The implementation is uncommitted for host publication.
+
+    AC1: [evidence: behavioral-test] PASS for the single-object projection. In a 200-object fixture, the healthy add writes one YAML and inserts one cache row under a caller-owned store guard. Schema drift gives one YAML and zero cache inserts under the guard, followed by an unlocked refresh restoring all rows. See aida-core/src/db/cached_git_backend.rs:3044. The add, comment and edit entry points converge on the incremental helper at aida-core/src/db/cached_git_backend.rs:1797. Pre-change tracing reproduced the full projection repair on add against a 216-object fixture; it wrote 217 cache rows under the lock. PARTIAL against the broader no-store-sized-work requirement. ID and hypothesis preflight, Git index updates and compatibility oplog persistence still scale with store or history size.
+
+    AC2: [evidence: behavioral-test] An outermost release reports wall-clock hold duration and the parsed command, excluding the time spent waiting for the flock. The child-process test forces a warning and checks that re-entrant acquisition produces a single record. See aida-core/src/db/store_lock.rs:642. Warning time is configurable, with a 10-second default. Set AIDA_STORE_LOCK_TRACE=1 to log every release. This measures completed holds.
+
+    AC3: [evidence: behavioral-test] A waiter with a live marker and a one-second budget proceeds independently at expiry and preserves the owner's token. The same test verifies an old 1200-second setting is capped at 30 seconds. See aida-cli-lib/src/tests/bug_2565_store_pull_coalesce_tests.rs:877.
+
+    Adversarial pass checked that empty and stale cache stamps trigger repair, that an incompatible hierarchy table is rebuilt on a later refresh, and that zero, one and 200-plus projected rows do not change canonical serialization. A failed cache row update rolls back its SQL transaction. The pull wait preserves the existing fallback for unavailable decisions and never treats a live marker as completed evidence. A pull continuing after expiry still enters the existing store locks. Cache projection, trace environment settings and marker timing cannot grant writer authority. Existing read-only and transport refusals still precede canonical mutation. Existing refusal tests retain their assertions and execution.
+
+    Next slice: remove the remaining store-sized work from canonical writes. Preserve normalized-ID collision checks, hypothesis locking, targeted staging and oplog compatibility while revisiting their scans or rewrites.
+
+    Validation on the reviewed native tree. The core cache, store-lock and object-store run passed 309 tests with 2 ignored (rc=0). The pull-coalescing run passed 29 tests (rc=0). Cargo formatting, the store-writer inventory and all 48 make check-ci-fast gates passed (rc=0). The failed initial runs identified direct environment reads and an existing test's private guard field access. The revised code uses the ExecContext environment API and the guard fixture reads the file from the timed guard. Both affected checks passed on retry.
+  created_at: 2026-12-06T17:32:26.901593054Z
+  modified_at: 2026-12-06T17:32:26.901593054Z
+  session_id: 01a24c4fadc4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
