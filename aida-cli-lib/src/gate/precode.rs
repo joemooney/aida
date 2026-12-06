@@ -1,3 +1,5 @@
+//! Approval prerequisites for implementation admission and advisor clearance.
+// mandate-gate
 // trace:STORY-2862 | ai:codex
 use aida_core::{
     models::{PrecodeApproval, PrecodeClearance, PrecodeCondition, PrecodeGate},

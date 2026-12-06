@@ -15,6 +15,33 @@
 // trace:TASK-b6b1278890774ef993d2ebc327862470-024 | ai:claude
 #[cfg(test)]
 pub(crate) const ORCHESTRATOR_OUTSIDE_PATHS: &[(&str, &str, &[&str])] = &[
+    // trace:STORY-2862 | ai:codex
+    (
+        "precode.rs",
+        "pre-code prerequisites: reads canonical spec evidence and checks the active advisor grant before recording clearance",
+        &[
+            "aida_core::DatabaseBackend",
+            "aida_core::GitBackend::open_existing",
+            "aida_core::Requirement",
+            "aida_core::Requirement::new",
+            "aida_core::RequirementStatus",
+            "aida_core::RequirementStatus::Approved",
+            "aida_core::models::PrecodeApproval",
+            "aida_core::models::PrecodeClearance",
+            "aida_core::models::PrecodeCondition",
+            "aida_core::models::PrecodeCondition::None",
+            "aida_core::models::PrecodeCondition::SketchSignoff",
+            "aida_core::models::PrecodeCondition::Triage",
+            "aida_core::models::PrecodeGate",
+            "aida_core::models::PrecodeGate::Approval",
+            "aida_core::models::PrecodeGate::Invalid",
+            "aida_core::node_alias::NodeAliasMap::default",
+            "aida_core::node_alias::install_for_thread",
+            "crate::detect_distributed_store_from",
+            "crate::find_project_root",
+            "crate::role::current_role_instance_is_companion",
+        ],
+    ),
     // trace:STORY-2903 trace:STORY-2905 | ai:claude
     (
         "landing_merge.rs",
