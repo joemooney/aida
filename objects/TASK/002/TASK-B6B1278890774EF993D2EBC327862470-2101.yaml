@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T00:20:56.727583499Z
+modified_at: 2026-12-06T00:57:02.290907661Z
 req_type: Task
 tags:
 - review-adoption
@@ -16,6 +16,26 @@ relationships:
 - rel_type: Child
   target_id: 01a2475d-1719-7b51-b831-ab233345247f
   created_at: 2026-12-05T19:54:18.395049797Z
+comments:
+- id: 01a248da-b568-7912-9e81-7605b392d9a7
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 4e6016279f46b38aa87236f7c513655dd60ea560
+    The merge-base diff is empty in this native lane. Reviewed `git diff HEAD` (patch aae0c584a60d0cb3cce03b76d008be774e558ff6) and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] `pre_pr_block_refuses_at_threshold_and_names_archived_findings` in `aida-cli-lib/src/review_pre_pr.rs:239` exercises refusal, archive creation, threshold equality and a below-threshold pass. The trusted-policy fixtures distinguish committed base policy from head policy. Both author-side creation paths propagate refusal before opening a change (`pr_cmd/shipping.rs:98`, `ship_from_seat.rs:2899`).
+
+    AC2: [evidence: behavioral-test] `pre_pr_skip_requires_reason` and `pre_pr_skip_bypasses_review_only_after_audit` in `review_pre_pr.rs:251` and `:259` cover missing and blank reasons, failed audit for an unknown spec, and successful spec comment plus PR body annotation. The comment constructor stamps author and time and includes the resolved head and reason.
+
+    Deep pass checked committed TOML including an inline comment, shared severity ranking, zero and multiple findings, escaped diagnostic text, and failed audit persistence. The explicit flag is scoped to the author-side ship invocation. Existing ship authority is still required, and an override must persist successfully before the forge call. Independent review and merge checks are outside this change. No existing test was removed or ignored.
+
+    Fixed a path where a telemetry write error could discard known threshold findings. SARIF write errors also retain the block decision. Replaced the unavailable error derive with the crate's existing error handling, and classified both new writer call sites in the inventory. The writer inventory, formatting, whitespace and CLI help snapshot checks passed. The targeted `pre_pr` job and full FAST rerun are still pending at this checkpoint. Tests use local fixtures rather than a live forge. Review errors with no qualifying finding remain advisory, as in the existing author review path.
+  created_at: 2026-12-06T00:57:02.290907661Z
+  modified_at: 2026-12-06T00:57:02.290907661Z
+  session_id: 01a248b89868
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
   author: joe
