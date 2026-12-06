@@ -8,12 +8,35 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-06T02:07:50.194381629Z
+modified_at: 2026-12-06T02:20:04.703886485Z
 req_type: Bug
 tags:
 - adoption
 - machinery
 - user-facing
+comments:
+- id: 01a24926-badf-7cf1-916d-d032d243ded3
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c932ac8049 (diff origin/main...HEAD, 3 files, +171/-27).
+
+    Acceptance evidence:
+    - AC1: gate/mandate_gates.rs committed_ref() resolves refs/remotes/origin/HEAD (only a target under refs/remotes/origin/ and a name that passes is_branch_name), else origin/main. committed_layer() reads from it with the same rev-parse/ls-tree/show path and the same Err (fail closed). Test bug2841_gates_are_read_from_the_origin_head_default_branch (origin/HEAD -> origin/aida-main, no origin/main) reads the dispatch gate.
+    - AC2: mandate_gates::describe() now returns '<ops> (from origin/<branch>)', or 'unreadable (every action gated): no origin/<branch> ref ...'. whoami, the per-turn line and mandate status all print it. mandate status's protected-paths error already carried the ref name.
+    - AC3: the test above, plus bug2841_no_default_branch_ref_stays_fail_closed_and_names_it (neither ref: Err naming origin/main, every op gated).
+    - Cache: the describe key is now '<ref>:<oid>:<mtime>'. The test re-points origin/HEAD at a missing ref and checks that the cached text is not served.
+    Tests: cargo test --profile agent -p aida-cli-lib --lib -- mandate: 431 passed, 0 failed (lane job j20261206T021057609-5-0). cargo fmt --check is clean.
+
+    Probe findings:
+    - P1 consistency: the fast path (reads the loose origin/HEAD symref file) and committed_ref (git symbolic-ref) agree on symref-to-remote, a non-symref or out-of-remote target (both give main), and a missing file (main). A reftable repo goes to git.
+    - P5 authority: the gate source is still a local remote-tracking ref, as before. RESIDUAL: someone who can write the main checkout's refs can now redirect origin/HEAD to a pushed branch with looser gates. Before, they would have had to move origin/main itself. Same trust level, but less conspicuous. Pre-existing: 'origin/<b>' can be shadowed by a local refs/heads/origin/<b>.
+    - Deviation: this does not call forge::default_branch_of, because it can make a network probe on the per-turn path and gate kernels may only reach outside through listed leaves. 'Configured default' resolves locally through origin/HEAD only.
+    - Not done (line budget): the PathSource::Committed label still reads 'origin/main:.aida/config.toml' in mandate status's protected-paths source column, even on a non-main default branch. Display only.
+  created_at: 2026-12-06T02:20:04.703886485Z
+  modified_at: 2026-12-06T02:20:04.703886485Z
+  session_id: 01a2491b3464
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
