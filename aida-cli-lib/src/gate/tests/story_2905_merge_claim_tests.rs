@@ -2,10 +2,27 @@
 // trace:STORY-2905 | ai:claude
 
 use super::*;
-use std::path::Path;
+use std::{path::Path, time::Duration};
 
 // trace:BUG-2833 | ai:codex
+fn claim_watchdog(test: impl FnOnce() + Send + 'static) {
+    let (done, wait) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        test();
+        done.send(()).unwrap();
+    });
+    wait.recv_timeout(Duration::from_secs(6)).unwrap();
+}
+
 #[test]
+fn bug2833_claim_and_release_deadlines() {
+    claim_watchdog(|| {
+        assert_eq!(CLAIM_LOCK_WAIT, Duration::from_secs(2));
+        bug2833_claim_deadline_refuses_without_writing();
+        bug2833_release_timeout_retains_claim();
+    });
+}
+
 fn bug2833_claim_deadline_refuses_without_writing() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
@@ -14,20 +31,42 @@ fn bug2833_claim_deadline_refuses_without_writing() {
     let error = claim(root, 2833, None, Hand::Train, None).unwrap_err();
     assert!(error.downcast_ref::<ClaimLockTimeout>().is_some());
     assert!(Instant::now() >= deadline);
+    assert!(Instant::now() < deadline + Duration::from_millis(800));
     assert!(!claims_dir(root).exists());
     drop(held);
     claim(root, 2833, None, Hand::Train, None).unwrap();
 }
 
-#[test]
 fn bug2833_release_timeout_retains_claim() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let claim = claim(root, 2833, None, Hand::Train, None).unwrap();
     let held = lock(root, Instant::now() + CLAIM_LOCK_WAIT).unwrap();
+    let start = Instant::now();
     drop(claim);
+    assert!((CLAIM_LOCK_WAIT..Duration::from_secs(3)).contains(&start.elapsed()));
     drop(held);
     assert!(claim_file(root, 2833).is_file());
+}
+
+#[test]
+fn bug2833_claim_refuses_symlink_and_fifo_coordination_locks() {
+    claim_watchdog(|| {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let path = root.join(".aida/coordination.lock");
+        std::fs::create_dir(path.parent().unwrap()).unwrap();
+        let target = root.join("regular");
+        std::fs::write(&target, "").unwrap();
+        std::os::unix::fs::symlink(target, &path).unwrap();
+        assert!(claim(root, 2833, None, Hand::Train, None).is_err());
+        assert!(!claims_dir(root).exists());
+        std::fs::remove_file(&path).unwrap();
+        let c_path = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
+        assert!(claim(root, 2833, None, Hand::Train, None).is_err());
+        assert!(!claims_dir(root).exists());
+    });
 }
 
 /// No train has boarded anything in these fixtures; the journal-pin case,
@@ -340,7 +379,7 @@ fn two_hands_racing_for_one_pr_merge_it_exactly_once() {
     let merges = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let forge = crate::forge::fake::RecordingForge {
         merges: Some(merges.clone()),
-        merge_hold: std::time::Duration::from_millis(400),
+        merge_hold: Duration::from_millis(400),
         ..crate::forge::fake::RecordingForge::new()
     };
     let entry = Entry {

@@ -30,16 +30,62 @@ impl std::error::Error for Replan {}
 
 /// Read-only snapshot for PLAN. A missing epoch cannot authorize boarding.
 pub(crate) fn epoch(root: &Path) -> std::io::Result<u128> {
-    let body = aida_core::seat_clone_detect::read_regular_file_result_with_limit(
-        &directory(root).join("epoch"),
-        39,
-    )?;
-    body.parse::<u128>()
-        .ok()
-        .filter(|value| value.to_string() == body)
-        .ok_or_else(|| {
-            std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid admission epoch")
-        })
+    parse_epoch(&read_epoch(&directory(root).join("epoch"))?).ok_or_else(|| {
+        std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid admission epoch")
+    })
+}
+
+fn read_epoch(path: &Path) -> std::io::Result<Vec<u8>> {
+    use std::{io::Read, os::unix::fs::OpenOptionsExt};
+    const LIMIT: u64 = 4096;
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)?;
+    let mut body = Vec::new();
+    if !file.metadata()?.is_file() || file.take(LIMIT + 1).read_to_end(&mut body)? as u64 > LIMIT {
+        return Err(std::io::Error::other("unsafe or oversized admission epoch"));
+    }
+    Ok(body)
+}
+
+fn parse_epoch(body: &[u8]) -> Option<u128> {
+    let value = std::str::from_utf8(body).ok()?.parse::<u128>().ok()?;
+    (value.to_string().as_bytes() == body).then_some(value)
+}
+
+/// Called under the receipt serializer, after the admission gates pass.
+fn advance_epoch(dir: &Path, verified: Option<u128>) -> Result<()> {
+    let path = dir.join("epoch");
+    let mut backup = None;
+    let current = match verified {
+        Some(value) => Some(value),
+        None => match read_epoch(&path) {
+            Ok(body) => {
+                let value = parse_epoch(&body);
+                if value.is_none() {
+                    let saved = dir.join(format!("epoch.invalid-{}", uuid::Uuid::new_v4()));
+                    write_atomic(&saved, &body).context("preserve the invalid admission epoch")?;
+                    backup = Some(saved);
+                }
+                value
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => return Err(error).context("read the admission epoch"),
+        },
+    };
+    let next = match current {
+        Some(value) => value.checked_add(1).context("admission epoch exhausted")?,
+        None => uuid::Uuid::new_v4().as_u128() >> 1,
+    };
+    write_atomic(&path, next.to_string().as_bytes()).context("write the admission epoch")?;
+    if let Some(saved) = backup {
+        eprintln!(
+            "admission: reset invalid epoch to a fresh generation; saved {}",
+            saved.display()
+        );
+    }
+    Ok(())
 }
 
 /// One boarding attempt with the epoch observed before planning.
@@ -137,6 +183,8 @@ fn lock_serial(dir: &Path, until: std::time::Instant) -> Result<File> {
                     ))
                     .into());
                 }
+                #[cfg(test)]
+                tests::on_serializer_contention();
                 std::thread::sleep((until - now).min(Duration::from_millis(10)));
             }
             Err(error) => return Err(error).context("lock the admission receipt serializer"),
@@ -550,20 +598,9 @@ fn acquire_mode(
     };
     let receipt = dir.join(format!("{}.json", row.token));
     if mode != Mode::Legacy || purpose == AUTO_TRAIN {
-        let next = match verified_epoch.map_or_else(|| epoch(root), Ok) {
-            Ok(current) => current
-                .checked_add(1)
-                .context("admission epoch exhausted")?,
-            // A fresh seed prevents reusing an old plan's epoch after file loss.
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                uuid::Uuid::new_v4().as_u128() >> 1
-            }
-            Err(error) => return Err(error).context("read the admission epoch"),
-        };
         // Invalidate plans before publishing the receipt. A failed receipt can
         // conservatively cost a re-plan, but cannot leave a claim at an old epoch.
-        write_atomic(&dir.join("epoch"), next.to_string().as_bytes())
-            .context("write the admission epoch")?;
+        advance_epoch(&dir, verified_epoch)?;
     }
     // trace:BUG-2703 | ai:claude
     if let Err(error) = write_atomic(&receipt, &serde_json::to_vec(&row)?) {
@@ -650,7 +687,7 @@ fn queued_train_admission(
     let set = pr_set(prs);
     let mine = |w: &ManualWaiter| pr_set(&w.prs) == set;
     let started = Utc::now();
-    let result = match manual_waiters(root).into_iter().next() {
+    let result = match live_waiters(root)?.into_iter().next() {
         Some(head) if !mine(&head) => {
             Err(AdmissionBusy(format!("queued behind the {}", head.describe())).into())
         }
@@ -680,9 +717,7 @@ fn queued_train_admission(
         }
         Err(_) => Ok(()),
     };
-    if let Err(why) = update {
-        eprintln!("admission: could not update the waiting manual trains: {why:#}");
-    }
+    update?;
     result
 }
 
@@ -762,19 +797,24 @@ fn waiter_file(root: &Path) -> PathBuf {
     directory(root).join("manual-train.waiters")
 }
 
-const MAX_WAITER_BYTES: usize = 1024 * 1024;
+// Accept legacy queues above the initial 1 MiB cap, with bounded reads.
+const MAX_WAITER_BYTES: usize = 8 * 1024 * 1024;
 
 /// Every recorded waiter, in queue order.
 // trace:TASK-3924 | ai:claude
 fn read_waiters(root: &Path) -> Result<Vec<ManualWaiter>> {
-    match aida_core::seat_clone_detect::read_regular_file_result_with_limit(
+    let rows = match aida_core::seat_clone_detect::read_regular_file_result_with_limit(
         &waiter_file(root),
         MAX_WAITER_BYTES as u64,
     ) {
         Ok(body) => serde_json::from_str(&body).context("parse the manual train queue"),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
         Err(error) => Err(error).context("read the manual train queue"),
-    }
+    };
+    rows.with_context(|| {
+        let source = crate::session_end::shell_single_quote(&waiter_file(root).to_string_lossy());
+        format!("manual train queue unreadable; with trains stopped, preserve it for repair with: mv --backup=numbered -- {source} {source}.unreadable")
+    })
 }
 
 /// Read-modify-write the queue under the receipt serializer, dropping
@@ -783,9 +823,7 @@ fn update_waiters(root: &Path, change: impl FnOnce(&mut Vec<ManualWaiter>)) -> R
     let dir = directory(root);
     std::fs::create_dir_all(&dir)?;
     let _serial = lock_serial(&dir, std::time::Instant::now() + SERIAL_GRACE)?;
-    let now = Utc::now();
-    let mut rows = read_waiters(root).unwrap_or_default();
-    rows.retain(|w| w.live(now));
+    let mut rows = live_waiters(root)?;
     change(&mut rows);
     let body = serde_json::to_vec(&rows)?;
     anyhow::ensure!(
@@ -797,20 +835,25 @@ fn update_waiters(root: &Path, change: impl FnOnce(&mut Vec<ManualWaiter>)) -> R
 
 /// The live waiting manual trains, first in line first.
 // trace:BUG-2771 trace:TASK-3924 | ai:claude
-pub(crate) fn manual_waiters(root: &Path) -> Vec<ManualWaiter> {
+fn live_waiters(root: &Path) -> Result<Vec<ManualWaiter>> {
     let now = Utc::now();
-    let mut rows = read_waiters(root).unwrap_or_default();
+    let mut rows = read_waiters(root)?;
     rows.retain(|w| w.live(now));
-    rows
+    Ok(rows)
+}
+
+#[cfg(test)]
+pub(crate) fn manual_waiters(root: &Path) -> Vec<ManualWaiter> {
+    live_waiters(root).unwrap()
 }
 
 /// One [`ManualWaiter::status_line`] per live waiter, in queue order.
 // trace:TASK-3924 | ai:claude
 pub(crate) fn waiter_lines(root: &Path) -> Vec<String> {
-    manual_waiters(root)
-        .iter()
-        .map(|w| w.status_line(root))
-        .collect()
+    match live_waiters(root) {
+        Ok(rows) => rows.iter().map(|w| w.status_line(root)).collect(),
+        Err(error) => vec![format!("{error:#}")],
+    }
 }
 
 /// Queue a manual train that gave up, retried by this (live) process; its id.
@@ -1254,10 +1297,10 @@ pub(crate) fn yield_reason(root: &Path, purpose: &str) -> Option<String> {
         // A manual train that gave up waiting goes before the auto-train's
         // next train; review controllers coexist with it. trace:BUG-2771 | ai:claude
         // Any live queued waiter: the head is named. trace:TASK-3924 | ai:claude
-        Ok((purpose == "legacy auto-train")
-            .then(|| manual_waiters(root).into_iter().next())
-            .flatten()
-            .map(|waiter| waiter.describe()))
+        if purpose == AUTO_TRAIN {
+            return Ok(live_waiters(root)?.first().map(ManualWaiter::describe));
+        }
+        Ok(None)
     };
     match inner() {
         Ok(reason) => reason,
@@ -1340,14 +1383,27 @@ pub(crate) fn holders(root: &Path) -> Result<Vec<HolderView>> {
 #[cfg(test)]
 mod tests {
     // trace:BUG-2833 | ai:codex
-    #[test]
-    fn bug2833_waiters_registered_after_planning_win_admission() {
+    fn while_serializer_contended(root: &Path, update: impl FnOnce() + 'static) {
+        let held = lock_serial(&directory(root), Instant::now()).unwrap();
+        ON_CONTENTION.with(|hook| {
+            *hook.borrow_mut() = Some(Box::new(move || {
+                update();
+                drop(held);
+            }));
+        });
+    }
+
+    fn waiter_registered_after_planning_wins_admission() {
         let temp = zero_wait_train_fixture();
         let root = temp.path();
         drop(land_admission(root).unwrap());
         let planned = epoch(root).unwrap();
 
         record_test_waiter(root, &[2833]);
+        let path = waiter_file(root);
+        let waiter = std::fs::read(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        while_serializer_contended(root, move || write_atomic(&path, &waiter).unwrap());
         let error = acquire_planned(root, planned).err().unwrap();
         assert!(error.downcast_ref::<AdmissionBusy>().is_some());
         assert!(error.to_string().contains("operator train for #2833"));
@@ -1359,7 +1415,65 @@ mod tests {
     }
 
     #[test]
-    fn bug2833_epoch_advances_at_each_merge_admission() {
+    fn bug2833_planned_admission_contention() {
+        let (done, watchdog) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let temp = zero_wait_train_fixture();
+            let root = temp.path();
+            drop(land_admission(root).unwrap());
+            let planned = epoch(root).unwrap();
+            let held = lock_serial(&directory(root), Instant::now()).unwrap();
+            let start = Instant::now();
+            let error = acquire_planned(root, planned).err().unwrap();
+            assert!((PLANNED_SERIAL_WAIT..Duration::from_millis(900)).contains(&start.elapsed()));
+            assert!(error.downcast_ref::<AdmissionBusy>().is_some());
+            assert_eq!(epoch(root).unwrap(), planned);
+            assert!(holders(root).unwrap().is_empty());
+            drop(held);
+            waiter_registered_after_planning_wins_admission();
+            epoch_advances_at_each_merge_admission();
+            done.send(()).unwrap();
+        });
+        watchdog.recv_timeout(Duration::from_secs(5)).unwrap();
+    }
+
+    #[test]
+    fn bug2833_legacy_and_unreadable_waiter_queues() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        let id = record_test_waiter(root, &[2833]);
+        let mut rows = read_waiters(root).unwrap();
+        rows.push(ManualWaiter {
+            id: "stale".into(),
+            expires_at: Utc::now(),
+            prs: (u64::MAX - 60_000..u64::MAX).collect(),
+            ..rows[0].clone()
+        });
+        let legacy = serde_json::to_vec(&rows).unwrap();
+        assert!(legacy.len() > 1024 * 1024);
+        let path = waiter_file(root);
+        std::fs::write(&path, legacy).unwrap();
+        let error = manual_train_admission(root, false, &[2]).err().unwrap();
+        assert!(error.to_string().contains("queued behind"));
+        assert_eq!(read_waiters(root).unwrap()[0].id, id);
+        let admitted = manual_train_admission(root, false, &[2833]);
+        assert!(admitted.unwrap().is_some());
+        for body in [b"malformed".to_vec(), vec![b' '; MAX_WAITER_BYTES + 1]] {
+            std::fs::write(&path, &body).unwrap();
+            for error in [
+                manual_train_admission(root, false, &[3]).err().unwrap(),
+                acquire(root, AUTO_TRAIN, true).err().unwrap(),
+                release_waiter(root, &id).unwrap_err(),
+            ] {
+                assert!(error.to_string().contains(path.to_str().unwrap()));
+                assert!(error.to_string().contains("mv --backup=numbered"));
+            }
+            assert_eq!(std::fs::read(&path).unwrap(), body);
+            assert!(holders(root).unwrap().is_empty());
+        }
+    }
+
+    fn epoch_advances_at_each_merge_admission() {
         let temp = zero_wait_train_fixture();
         let root = temp.path();
         drop(land_admission(root).unwrap());
@@ -1380,6 +1494,11 @@ mod tests {
         let current = epoch(root).unwrap();
         assert_eq!(current, start + 4);
 
+        let path = directory(root).join("epoch");
+        write_atomic(&path, start.to_string().as_bytes()).unwrap();
+        while_serializer_contended(root, move || {
+            write_atomic(&path, current.to_string().as_bytes()).unwrap()
+        });
         let error = acquire_planned(root, start).err().unwrap();
         assert!(error.downcast_ref::<Replan>().is_some());
         assert!(error.to_string().contains("epoch changed"));
@@ -1406,11 +1525,32 @@ mod tests {
             assert!(holders(root).unwrap().is_empty());
             assert_eq!(std::fs::read_to_string(&path).ok().as_deref(), body);
         }
+        drop(land_admission(root).unwrap());
+        assert!(acquire_planned(root, planned).err().unwrap().is::<Replan>());
+        let backup = std::fs::read_dir(directory(root))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|path| path.to_string_lossy().contains("/epoch.invalid-"))
+            .unwrap();
+        assert_eq!(std::fs::read(backup).unwrap(), b"corrupt");
+        let target = path.with_extension("target");
+        std::fs::rename(&path, &target).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        assert!(land_admission(root).is_err());
+        assert!(path.is_symlink());
     }
 
     use super::*;
 
+    pub(super) fn on_serializer_contention() {
+        if let Some(hook) = ON_CONTENTION.with(|cell| cell.borrow_mut().take()) {
+            hook();
+        }
+    }
+
     thread_local! {
+        static ON_CONTENTION: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+            const { std::cell::RefCell::new(None) };
         /// Runs once on this thread between a waiter's first busy refusal
         /// and its intent registration: where a test stalls the serializer.
         static BEFORE_INTENT: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
