@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-06T03:48:09.129934955Z
+modified_at: 2026-12-06T19:05:17.109194560Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1739482e
@@ -199,6 +199,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-06T03:47:49.939504281Z
   modified_at: 2026-12-06T03:47:49.939504281Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cbf-047e-7490-84de-be0ab8cb6595
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06, from product''s 11:18 triage): one CODEX round on #5193 from head 96b171e7361. Fix exactly the BLOCKING findings in the recorded verdict at that head, nothing else. STRICT, data loss, FINAL round. Accept exactly these three extra ignored paths, each by type: .aida/native-publication.json (regular file), .aida/pgdata (symlink), and .aida/lane-jobs/fast-gate-home/ (scratch HOME only). Anything else unknown still means KEEP. Test against a fixture with the ignored files a real ended seat has, plus one unknown file that must block the reap. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T19:05:16.670029289Z
+  modified_at: 2026-12-06T19:05:16.670029289Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
