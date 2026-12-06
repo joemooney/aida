@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:34:01.265274140Z
-modified_at: 2026-12-06T05:50:18.098496782Z
+modified_at: 2026-12-06T06:25:13.316270049Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -90,6 +90,21 @@ comments:
   modified_at: 2026-12-06T01:52:16.051920331Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24a07-e533-7ca2-9ebf-6c4acef4664a
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6138057e8ee20c8da173169632446858e3ddc791, the merge-base diff from origin/main, and the two native worktree edits. There are no untracked additions. The PR-base comparison against origin/integration isolates the seat-clone work.
+
+    AC1: [evidence: behavioral-test] The host origin read at aida-cli-lib/src/seat_clone.rs:2695 caps both streams, and the completed-output check at :2705 refuses overflow before parsing. The live regression at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:2484 verifies that the ordinary probe counts one unpushed commit and that the same ls-remote command advertises the published head below and above the byte limit. It expects Reap with the small advertisement and Skip with one unpushed commit after expansion. A standalone Git check using the same ref layout measured 123 bytes before and 9,252,123 bytes after, with two distinct OIDs. The completed-output regression at :2575 covers successful output at the boundary and cap plus one independently on both streams. Both trace sites and the regression name now identify TASK-4193.
+
+    Deep pass. The two reap and GC consumers share the result check and retain their original count when origin proof is unavailable. The host checkout supplies origin. The seat's tracking refs cannot satisfy the test precondition because the fixture removes the pushed branch's tracking ref and checks the ordinary count twice. Git creates the long branch names through update-ref, and repetition exercises byte overflow independently of the distinct OID ceiling. Timeout, unsuccessful status, and overflow earn zero origin OIDs. No existing check or fixture was relaxed to pass this round.
+
+    Validation. Formatting, diff whitespace, the 352-test ratchet manifest, and all 48 fast gates passed. The first targeted lane job timed out while compiling at 900 seconds. Retry j20261206T060837715-2-0 is running with an 1800-second limit. Exact-head CI needs the host-published commit.
+  created_at: 2026-12-06T06:25:13.316270049Z
+  modified_at: 2026-12-06T06:25:13.316270049Z
+  session_id: 01a249e692c8
 history:
 - id: 01a23f30-716e-7311-abde-b4bf56a1ebf7
   author: joe
