@@ -8,11 +8,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-06T02:49:23.556361469Z
+modified_at: 2026-12-06T02:53:07.191033011Z
 req_type: Bug
 tags:
 - machinery
 - store
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a24937-8fef-7ab3-b48b-a4132dc96352
+  created_at: 2026-12-06T02:53:07.191008778Z
+  created_by: dirtlab
 comments:
 - id: 01a24936-9699-7ed3-99b2-448aedb705a2
   author: dirtlab
@@ -83,6 +89,10 @@ history:
   timestamp: 2026-12-06T02:39:02.061630553Z
   session_id: 01a24919ec28
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24945-76db-7930-910a-ccbf269bf922
+  author: dirtlab
+  timestamp: 2026-12-06T02:53:38.907360847Z
   changes: []
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
