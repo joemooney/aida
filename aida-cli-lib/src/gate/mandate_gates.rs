@@ -4,7 +4,8 @@
 //! even under a mandate; it is empty by default (gates are opt-in). Agents
 //! must not be able to loosen them (R1), so the layers are:
 //!
-//! - the COMMITTED layer, read from the `origin/main` blob of
+//! - the COMMITTED layer, read from the default branch's (`origin/HEAD`,
+//!   else `origin/main`; BUG-2841) blob of
 //!   `.aida/config.toml` — never the working tree, so an edit on a branch or
 //!   an uncommitted edit in the main checkout changes nothing;
 //! - the OPERATOR layer, `~/.aida/config.toml`.
@@ -202,14 +203,50 @@ pub(crate) fn union(committed: GateLayer, operator: GateLayer) -> HumanGates {
     }
 }
 
-const COMMITTED_REF: &str = "origin/main";
 const CONFIG_PATH: &str = ".aida/config.toml";
 
-/// The committed layer: `origin/main:.aida/config.toml`. `Err` when the ref
-/// cannot be read; a ref whose tree has no config file is an empty layer.
+/// The remote-tracking ref the committed layer is read from: the default
+/// branch `refs/remotes/origin/HEAD` points at, else `origin/main`. Local
+/// only (no forge probe: the per-turn notice reads this), and only a target
+/// under `refs/remotes/origin/` counts, so it is never a working-tree or
+/// local-branch ref.
+// trace:BUG-2841 | ai:claude
+pub(crate) fn committed_ref(project_root: &Path) -> String {
+    let mut cmd = aida_core::git_ops::host_git_command(project_root);
+    cmd.args(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
+    let branch = crate::gate::kernel_deps::local_output(cmd)
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| {
+            let full = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            full.strip_prefix("refs/remotes/origin/")
+                .map(str::to_string)
+        })
+        .filter(|b| is_branch_name(b));
+    format!("origin/{}", branch.as_deref().unwrap_or("main"))
+}
+
+/// A branch name safe to splice into a revision: no revision operators,
+/// whitespace or `..`, and not `HEAD` itself.
+// trace:BUG-2841 | ai:claude
+pub(crate) fn is_branch_name(b: &str) -> bool {
+    !b.is_empty()
+        && b != "HEAD"
+        && !b.starts_with(['-', '/'])
+        && !b.contains("..")
+        && !b.contains("@{")
+        && !b
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || "~^:?*[\\".contains(c))
+}
+
+/// The committed layer: `origin/<default>:.aida/config.toml` (see
+/// [`committed_ref`]). `Err` when the ref cannot be read; a ref whose tree
+/// has no config file is an empty layer.
 // trace:STORY-1700 | ai:claude
+// trace:BUG-2841 | ai:claude
 pub(crate) fn committed_layer(project_root: &Path) -> Result<GateLayer> {
-    committed_layer_at(project_root, COMMITTED_REF)
+    committed_layer_at(project_root, &committed_ref(project_root))
 }
 
 // trace:TASK-3653 | ai:codex
