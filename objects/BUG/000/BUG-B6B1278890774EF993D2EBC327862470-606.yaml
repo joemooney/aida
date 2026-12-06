@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-606
 agreed_id: BUG-2849
 title: 'WORK node dispenser state lives only in .git, with no recovery command: losing the primary orphans the node id'
 description: 'Incident 2026-12-05: dell1''s primary checkout was deleted and re-cloned. Its WORK node binding (node 73022632d35647cca3858b18ac0723e3; 736 issued IDs, highest NNN 637) was lost because the dispenser state (node id plus high-water) lives only in the git common dir as .git/aida-work-dispenser.toml (aida-core/src/work_binding.rs:9, 227). `aida node acquire --hijack <id>` is refused on WORK clones (''WORK binding is opaque; global registration options require HOME authority'', node_cmd.rs:68), and no recovery subcommand exists, so the only supported path was a bare acquire that minted a NEW node (dba5aefa4a8f4b11ae8f4609ac7dd19a). That''s collision-safe (IDs are node-namespaced) but breaks numbering continuity, and lanes failed ID allocation until it was done (''this clone has no AIDA node binding yet''). AC1: mirror the dispenser node id and high-water to a recoverable location (the store, or a sibling file outside .git) on every dispense. AC2: `aida node recover` (or acquire on a fresh clone) re-binds the SAME WORK node from that mirror, with a high-water ≥ the max issued ID found in the store for that node (never lower). AC3: a test deletes .git/aida-work-dispenser.toml, recovers, and the next ID is above every issued one. Slow lane (allocation).'
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T11:52:31.301994590Z
+modified_at: 2026-12-06T13:08:11.795933523Z
 req_type: Bug
 tags:
 - allocation
@@ -258,6 +258,24 @@ comments:
   created_at: 2026-12-06T11:52:31.301988519Z
   modified_at: 2026-12-06T11:52:31.301988519Z
   session_id: 01a24b1f7b2e
+- id: 01a24b78-1a87-7540-9973-ee1d8b3b53b6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `51937b8e2e1c5c7753189bddec7548125ff7073c` on PR-5238. Compared `origin/main...HEAD` and counted the seven BUG-2849 files from the round-one reviewed commit `b775d05544a5`. The inherited round-two diff is 682 insertions and 162 deletions, totaling 844 changed lines against the 350-line cap.
+
+    - AC1 [evidence: behavioral-test] remains open. The existing BUG-2849 filter ran 17 tests and passed all 17. It exercises ordinary and prepared publication, failure after a prior reservation, and a standalone separate Git directory. The contained fixture in `allocation_authority.rs` denies writes to Git but leaves the primary runtime writable. The actual compatibility write grants in `contained_boundary.rs` grant the linked store and cache, while the reservation in `contained_next` targets the primary runtime through `work_binding::mirror`.
+    - AC2 [evidence: behavioral-test] has passing tests for the store object floor, persisted user/team IDs, missing tracked inventory, and explicit node recovery. Finding 2 still affects linked entry to a separate Git directory. The root registry is process-local and is populated only when the primary is resolved directly. A Git fixture confirmed that a linked store's `worktree list --porcelain` names the separate Git directory as primary, so the list alone supplies no primary checkout path.
+    - AC3 [evidence: behavioral-test] `bug_2849_recovers_the_same_node_above_every_issued_id` passed. It deletes the Git-local counter and verifies recovery and the next allocation.
+
+    Probe notes. Mirror parsing and prepared output use the same typed state reader. The high-water merge retains all prefixes, and prepared writes use the exact admitted mirror bytes. The existing refusal tests cover Git policy failures, tracked and stageable paths, linked runtime paths, a non-UTF-8 exclude, and cold-intake evidence retention. The authority gap is the write grant itself for finding 3 and the absence of durable root identity for finding 2. AIDA accepted a design-fork punt naming both findings. No publication declaration was made.
+
+    Finding 3 reproduced in lane job `j20261206T130701371-2-0`. A temporary test bootstrapped a bound clone, created a linked `.aida-store`, allocated one host ID, and then made primary `.git` and primary `.aida` read-only while leaving the store writable. The next allocation ran under the store write lock and failed with `cannot persist WORK mirror, so no ID was issued`, caused by `Permission denied (os error 13)`. The diagnostic test was removed after the run. The native worktree is clean.
+  created_at: 2026-12-06T13:08:11.795933523Z
+  modified_at: 2026-12-06T13:08:11.795933523Z
+  session_id: 01a24b725e0e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
@@ -320,6 +338,15 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T10:06:05.582439910Z
   changes: []
+- id: 01a24b75-4aa3-7d73-846f-c686d3938671
+  author: dirtlab
+  timestamp: 2026-12-06T13:05:07.747582457Z
+  session_id: 01a24b725e0e
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 4f650133a474c1fa96ab202a70bc3923d1d760fa
   branch: main
@@ -333,3 +360,9 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T08:06:12.646067338Z
   implemented_by: dirtlab
+attention_reason:
+  category: design-fork
+  detail: Finding 3 remains open on PR-5238. The inherited contained allocator publishes the mirror in the primary checkout .aida directory. Linked seats can write the store but cannot write that host runtime directory. The existing chmod test covers read-only Git metadata with a writable runtime and misses this layout. Fixing finding 3 needs an authorized durable reservation destination or a host-mediated write through the existing trust boundary. Finding 2 also remains open when a separate Git directory is reached from a linked store in a fresh process, where the in-memory primary-root lookup has no entry. The round-two diff already has 844 changed lines across the bug files versus the binding cap of 350.
+  lean: Keep the host runtime grant unchanged and agree on a single durable reservation destination before replacing the oversized round-two patch.
+  raised_by: implementer
+  raised_at: 2026-12-06T13:05:07.597418802Z

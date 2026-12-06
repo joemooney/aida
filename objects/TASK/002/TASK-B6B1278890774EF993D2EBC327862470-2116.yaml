@@ -8,8 +8,29 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T12:52:25.717119584Z
+modified_at: 2026-12-06T13:03:28.584903002Z
 req_type: Task
+comments:
+- id: 01a24b73-cfe5-7292-8a17-3473208612ed
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b483ff650ef00cfc7d1669abb448f8493f447188
+    The merge-base diff against origin/main was empty. I reviewed the tracked worktree diff and the new aida-ci-guards/gitlab_release_mirror_tests.rs separately. The native seat changes total 150 lines across five files.
+
+    AC1: [evidence: behavioral-test] The shell block in .gitlab-ci.yml:205 was executed with fixture tarballs and a fake curl. Delayed success uploaded both byte-identical files to both destinations with the expected job-token header. A near-match version (1.2.30 for v1.2.3), missing arm64 member, exhausted second-asset polling and upload error all failed. The Rust guard gitlab_release_mirror_refuses_missing_assets executes the YAML block and verifies exactly 30 failed calls when the first asset is absent.
+
+    AC2: [evidence: configuration-validation] Parsed the YAML and checked that gitlab-release shares the tag rules, needs mirror-linux-assets and retains both tagged package links (.gitlab-ci.yml:245). The release waits for the mirror to report success.
+
+    AC3: [evidence: configuration-validation] The parsed root configuration and includes have no schedule rule or iMac job. MR, relay and explicit manual gate routing remains in scope for its existing CI policy (.gitlab-ci.yml:35 and :94). Pages built 61 files with only Python and Git on PATH. The new curl command is documented at docs/advanced/gitlab-ci-runner.md:121. The anonymous package HEAD returned HTTP 200.
+
+    Cross-reference and format probes compared both asset names and version formatting with the GitHub producer and CLI banner. Empty, non-version, slash, encoded slash and newline tags stopped before curl. Multiplicity and failure probes covered an absent first asset, delayed assets, an absent second asset, both present and four sequential uploads. The job uses the GitLab token only on registry PUT requests. All downloads and archive checks precede uploads. Registry writes are serialized across tag jobs. The initial fast gate exposed a test registration mismatch, fixed by moving the fixture into a shared test module and listing it in the ratchet manifest.
+
+    Residual evidence limits are live GitLab creation and authenticated uploads. The registry uses separate uploads for each file, so an upload failure after earlier successful writes can leave a partial package while the dependent release job is blocked.
+  created_at: 2026-12-06T13:03:28.584903002Z
+  modified_at: 2026-12-06T13:03:28.584903002Z
+  session_id: 01a24b68edc5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24b69-2bbb-7731-b729-1087db06faba
   author: aida-session-start
