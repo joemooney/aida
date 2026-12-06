@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T09:00:06.743785280Z
+modified_at: 2026-12-06T09:47:02.166164782Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3bcd7e6e
@@ -284,6 +284,26 @@ comments:
   created_at: 2026-12-06T09:00:06.743780247Z
   modified_at: 2026-12-06T09:00:06.743780247Z
   session_id: 01a24a660fee
+- id: 01a24abf-ef1d-73f0-85e5-25ee53792a9f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b83036a54d57. Reviewed the merge-base diff from origin/main and the two pending native-seat edits. The pending code is for the host's next commit on PR #5210. The review cut included no untracked additions. The full Round 4 diff is 246 changed lines against 9eab37ebf6.
+
+    AC1: [evidence: behavioral-test] The publication retry fetches before acquiring the writer lock (aida-cli-lib/src/gate/review_publication.rs:413), and aida-core/src/git_ops.rs:2202 refuses publication fetches when the calling thread already holds a writer lock. The locked phase rechecks store safety and the branch, applies the pinned commit through the existing evidence gate, verifies committed publication bytes, and releases the lock before the next exact push. The stalled gate fixture at aida-cli-lib/src/gate/review_publication.rs:1846 waits for the rejected push's retry fetch to stall, requires an independent lock acquisition during the stall, and requires a fetch timeout with the local receipt retained and the hub tip unchanged. The branch-switch fixture at line 1933 checks refusal before rebase and no hub change. The existing two-clone publication test exercises successful retry and preserves concurrent work. This is the gate-level scope accepted by the advisor.
+
+    AC2: [evidence: behavioral-test] The confirmed-holder operation label still requires the same PID and full process identity. aida-core/src/db/store_lock.rs:903 exercises the matching operation, reused PID, sidecar refusal, and changing holder cases.
+
+    Deep pass in rubric order. Cross-reference consistency: the initial exact push, bounded fetch, branch comparison and retry push use the same branch name. Format edges: Git checks the full source ref, the bound fetch uses a UUID-private ref and resolves it to a commit, and receipt verification compares raw bytes. Multiplicity: each retry independently pins its target, the existing three-attempt bound stays in place, and the locked check validates every published blob. Adversarial cases: a timeout preserves the local commit without publishing or rebasing, while a branch switch during the fetch refuses before rebase. Authority: existing publisher, roster, transport and evidence checks remain on the recording, rebase and push paths. The only added admission checks refuse, and the inventory ratchet grants no runtime authority. The gate test now waits for the deadline instead of manually releasing the transport.
+
+    Deferrals already recorded on BUG-2824 cover the standalone-launcher banner and exit test, and the pending held-pipe output finding 3bcd7e6e. The gate watchdog observes the publication call and a separate writer thread, with no launcher process involved. Exact-head CI and independent Claude review follow the host commit, then floor/operator train. Any further request-changes goes to Joe.
+
+    Validation at review time. Rustfmt and git diff --check passed. The store-writer inventory reconciled all 4,016 sites. Both local Git transport fixture commands reached their intended paths. Lane jobs for publication tests, core timeout tests, holder diagnostics and FAST gates were submitted. The publication binary was still building, so those checks are pending at this review cut.
+  created_at: 2026-12-06T09:47:02.166164782Z
+  modified_at: 2026-12-06T09:47:02.166164782Z
+  session_id: 01a24ab61d8e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
   author: joe
