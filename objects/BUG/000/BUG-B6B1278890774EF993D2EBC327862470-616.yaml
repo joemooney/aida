@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T21:35:51.256347121Z
+modified_at: 2026-12-06T22:52:32.632454394Z
 req_type: Bug
 tags:
 - night-shift
@@ -174,6 +174,13 @@ comments:
   created_at: 2026-12-06T21:35:51.256336137Z
   modified_at: 2026-12-06T21:35:51.256336137Z
   session_id: 01a24d174ea0
+- id: 01a24d8f-14da-7282-916f-74bf10ffc2f7
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:30 MST): one CODEX round on #5276 from head b6ac32697ee. Restore what main already does, and keep only the checkpoint. (1) Put back main''s with_forge_lookup_deadline_at wrapper around the reap, and test it through the production entry point. (2) Check the deadline again immediately before starting a teardown; a teardown that has started is left alone. (3) The stored cursor is the ordered OUTER position and never moves past a lease that wasn''t examined; the in-flight sibling is recorded separately, and only that one is quarantined. Test with A and C sharing a tree and B between them, for a soft expiry and for a kill. (4) Check the budget between GC, inventory and scanner setup, name the operation that was interrupted, and build the scanner only when there is a lease to classify. (5) One test goes from a soft expiry during classification to the cursor reloaded from disk and the next probe. Update the PR description to the current change. The shared-registration finding for an already missing worktree is on main too: list it on BUG-2860, don''t fix it here. Stays (Refs BUG-2860). At most 120 changed lines in this round, and the PR stays under 300 in total. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T22:52:32.346642726Z
+  modified_at: 2026-12-06T22:52:32.346642726Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
