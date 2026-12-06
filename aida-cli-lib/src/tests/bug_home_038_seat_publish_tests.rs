@@ -547,7 +547,17 @@ else echo malformed; fi
     );
     std::fs::write(clone.join("z.txt"), "second batch\n").unwrap();
     git_ok(&clone, &["add", "z.txt"]);
-    git_ok(&clone, &["commit", "--amend", "--no-edit", "-q"]);
+    git_ok(
+        &clone,
+        &[
+            "commit",
+            "--amend",
+            "-qm",
+            "fix: seat change (BUG-1)",
+            "-m",
+            "The seat's change.\n\n<!-- unclosed comment",
+        ],
+    );
     let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
     let forge = crate::forge::fake::RecordingForge {
         opens_as: Some(77),
@@ -590,6 +600,25 @@ else echo malformed; fi
     let err = publish(None).unwrap_err().to_string();
     let expected = ["known finding", ".sarif", "runner output rejected"];
     assert!(expected.iter().all(|text| err.contains(text)), "{err}");
+    let retry = format!(
+        "aida ship --from-seat {} --skip-pre-pr-review --reason 'your reason'",
+        aida_core::work_binding::shell_quote(clone.to_str().unwrap())
+    );
+    assert!(err.contains(&retry), "{err}");
+    let sarif = err
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("pre-PR review SARIF: "))
+        .unwrap();
+    let report = std::fs::read_to_string(fx.main.join(sarif)).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
+    assert_eq!(
+        report["runs"][0]["results"][0]["message"]["text"],
+        "known finding"
+    );
+    assert_eq!(
+        report["runs"][0]["invocations"][0]["executionSuccessful"],
+        false
+    );
     assert!(forge.opened.lock().unwrap().is_empty());
     publish(Some("reviewed offline")).unwrap();
     assert!(!fx.main.join(".aida-store").exists());
@@ -608,8 +637,9 @@ else echo malformed; fi
     );
     let opened = forge.opened.lock().unwrap().clone();
     assert_eq!(opened.len(), 1);
-    let notice = format!("Pre-PR review skipped at `{tip}`");
-    assert!(opened[0].body.contains(&notice));
+    let notice = format!("Pre-PR review skipped at `{tip}`.\n\n");
+    assert!(opened[0].body.starts_with(&notice));
+    assert!(opened[0].body.contains("<!-- unclosed comment"));
     assert_eq!(opened[0].branch, "seat-feat");
     assert_eq!(opened[0].title, "fix: seat change (BUG-1)");
     assert!(

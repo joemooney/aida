@@ -2897,7 +2897,14 @@ fn open_seat_pr(
         draft: false,
     };
     // trace:TASK-4278 | ai:codex
-    crate::review_prepare::pre_pr_review(main, &req.base, tip, branch, &mut req.body)?;
+    crate::review_prepare::pre_pr_review(
+        main,
+        &req.base,
+        tip,
+        branch,
+        &mut req.body,
+        Some(&seat.root),
+    )?;
     let change = crate::gate::ledger::open_change_bound(forge, main, req, &specs)
         .map_err(crate::forge::open_change_error)?;
     if change.id == 0 {

@@ -14,11 +14,27 @@ struct Policy {
 
 // trace:TASK-4278 | ai:codex
 #[derive(Debug)]
-pub(super) struct Blocked(pub(super) String);
+pub(super) struct Blocked {
+    summary: String,
+    retry: Option<String>,
+}
+
+impl Blocked {
+    pub(super) fn new(summary: String) -> Self {
+        Self {
+            summary,
+            retry: None,
+        }
+    }
+}
 
 impl std::fmt::Display for Blocked {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "pre-PR review blocked handoff; fix the findings or use --skip-pre-pr-review --reason <text>\n{}", self.0)
+        write!(f, "pre-PR review blocked handoff; fix the findings")?;
+        if let Some(retry) = &self.retry {
+            write!(f, " or retry with `{retry}`")?;
+        }
+        write!(f, "\n{}", self.summary)
     }
 }
 
@@ -56,10 +72,21 @@ pub(crate) fn pre_pr_review(
     head: &str,
     branch: &str,
     body: &mut String,
+    seat: Option<&Path>,
 ) -> Result<()> {
     let Some((spec, reason)) = SKIP.take() else {
-        if let Err(err) = run(root, target, head, &mut std::io::stderr()) {
-            if err.is::<Blocked>() {
+        if let Err(mut err) = run(root, target, head, &mut std::io::stderr()) {
+            if let Some(blocked) = err.downcast_mut::<Blocked>() {
+                let ship = match seat {
+                    Some(clone) => format!(
+                        "aida ship --from-seat {}",
+                        aida_core::work_binding::shell_quote(&clone.to_string_lossy())
+                    ),
+                    None => "aida ship --no-merge".into(),
+                };
+                blocked.retry = Some(format!(
+                    "{ship} --skip-pre-pr-review --reason 'your reason'"
+                ));
                 return Err(err);
             }
             eprintln!("  warning: pre-PR review incomplete ({err:#}); continuing handoff");
@@ -87,7 +114,7 @@ pub(crate) fn pre_pr_review(
     storage
         .update_spec_atomically(req, |live| live.add_comment(comment))?
         .context("pre-PR review override spec disappeared before audit")?;
-    body.push_str(&format!("\n\nPre-PR review skipped at `{head}`."));
+    body.insert_str(0, &format!("Pre-PR review skipped at `{head}`.\n\n"));
     Ok(())
 }
 
@@ -281,16 +308,25 @@ echo '{"files":[{"path":"auth.rs","status":"reviewed"}],"findings":[{"path":"aut
         storage.save(&store).unwrap();
         let mut body = "Existing body".to_owned();
         let _skip = PrePrSkip::scoped("TASK-999", Some("retry"));
-        assert!(pre_pr_review(root, "main", &head, "published", &mut body).is_err());
+        assert!(pre_pr_review(root, "main", &head, "published", &mut body, None).is_err());
         assert_eq!(body, "Existing body");
+        let other_head = crate::test_git::commit_fixture(root);
+        let _skip = PrePrSkip::scoped(&id, Some("mismatched head"));
+        let err =
+            pre_pr_review(root, "main", &other_head, "published", &mut body, None).unwrap_err();
+        assert!(err.to_string().contains("no longer matches pushed head"));
+        assert!(storage.load().unwrap().requirements[0].comments.is_empty());
         let _skip = PrePrSkip::scoped(&id, Some("reviewed offline"));
-        pre_pr_review(root, "main", &head, "published", &mut body).unwrap();
+        pre_pr_review(root, "main", &head, "published", &mut body, None).unwrap();
         let store = storage.load().unwrap();
         let [comment] = store.requirements[0].comments.as_slice() else {
             panic!("expected one override audit");
         };
         assert_eq!(comment.author, crate::get_default_author());
         assert!(comment.content.contains(&head) && comment.content.contains("reviewed offline"));
-        assert!(body.starts_with("Existing body") && body.contains("Pre-PR review skipped"));
+        assert_eq!(
+            body,
+            format!("Pre-PR review skipped at `{head}`.\n\nExisting body")
+        );
     }
 }
