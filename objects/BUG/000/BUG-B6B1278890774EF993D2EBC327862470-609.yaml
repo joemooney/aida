@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T07:36:59.110813518Z
-modified_at: 2026-12-06T07:57:10.616001297Z
+modified_at: 2026-12-06T08:01:14.746312395Z
 req_type: Bug
 tags:
 - machinery
@@ -20,10 +20,20 @@ relationships:
   target_id: 01a24a4c-cfb6-7f43-bb72-da671b1f0474
   created_at: 2026-12-06T07:56:16.304877602Z
   created_by: joe
+- rel_type: Supersedes
+  target_id: 01a24a4e-72b2-75d0-866c-2c16aa343268
+  created_at: 2026-12-06T08:00:38.747998147Z
+  created_by: joe
 history:
 - id: 01a24a5c-3975-7e61-97a1-7a175eb63a90
   author: joe
   timestamp: 2026-12-06T07:58:07.733006769Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24a5f-9f17-70e1-8d91-32eeb59edc99
+  author: joe
+  timestamp: 2026-12-06T08:01:50.359542539Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
   changes: []
