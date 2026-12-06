@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
 
   The process-tree timeout has a cleanup hole when the child exits before its separate-group descendant. bounded_process.rs reaps the leader with try_wait and only later finds an inherited pipe still open at :407-418. By then the reparented descendant is absent from collect_process_tree(pid) and killpg of the original group cannot reach it. The new timeout fixture keeps both leaders alive with wait and misses this branch. Preserve descendant identity across leader exit or use a lifetime-scoped mechanism, and test the case where a leader exits before its helper.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T09:02:02.201627647Z
+modified_at: 2026-12-06T09:14:15.469747250Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -28,6 +28,30 @@ comments:
   content: Commit 595e6de316 references this requirement
   created_at: 2026-12-06T09:02:02.201627647Z
   modified_at: 2026-12-06T09:02:02.201627647Z
+  session_id: 01a24a80bbd3
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24aa1-8c48-7462-81e6-5c7c49998a86
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 595e6de316
+
+    Mechanism (why not the two named ones): on Linux the run pins its own stdout/stderr pipes and, when a read is cut off, kills every other process holding a write end of an unfinished pipe. The pipe is created per run and reaches only the child's descendants, so it identifies them after the leader is reaped and whatever group or session they joined. A (pid, starttime) tree snapshot cannot be taken after exit (children are reparented at exit, not at reap) and polling one misses a leader that forks and exits between polls; PR_SET_CHILD_SUBREAPER is process-wide and still needs a way to tell this run's orphans from others.
+
+    Acceptance evidence [behavioral-test]: task_4042_exited_leader_with_setsid_pipe_holder_is_bounded_and_killed (leader exits, setsid helper holds both pipes; TimedOut inside 3s for a 1s bound, helper gone; both the plain and forwarding runners). task_4042_kill_if_same_refuses_a_mismatched_start_time proves the PID-reuse refusal. Existing TASK-3792 fixture kept and green. Lane job: 3 passed, 0 failed. cargo fmt --check rc=0. make check-ci-fast rc=0.
+
+    Probe findings and fixes: holders are recorded as (pid, starttime) read before their descriptors, and signalled through a pidfd opened before the start time is re-read. Only write ends count, so another thread's child between fork and exec (which holds read ends) is never a target. Only pipes whose read is still open are matched, and a retained duplicate keeps their inode from being reused. First gate run failed the store-writer ratchet on a test fs::remove_file; removed, gate rerun green.
+
+    Residual risks: Linux only (other unix keeps the old behaviour). A holder owned by another uid is not visible in /proc and is not killed. A descendant that closed both pipes is not tracked, and no timeout arises from it. The same kill now also runs after a real timeout when a pipe stays open, which can add up to 500 ms there if a holder cannot be killed. The new fixture was not run against the old code to see it fail.
+  created_at: 2026-12-06T09:13:50.920531336Z
+  modified_at: 2026-12-06T09:13:50.920531336Z
+  session_id: 01a24a80bbd3
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24aa1-ec2d-7c31-93c2-b53b4fa21df6
+  author: aida-publication-done
+  content: Implementer push 1ed7af424d69 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T09:14:15.469746295Z
+  modified_at: 2026-12-06T09:14:15.469746295Z
   session_id: 01a24a80bbd3
   harness_version: 2.1.337 (Claude Code)
 history:
@@ -53,6 +77,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24aa1-ec2d-7c31-93c2-b52766bf286a
+  author: aida-publication-done
+  timestamp: 2026-12-06T09:14:15.469743570Z
+  session_id: 01a24a80bbd3
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 0d625bdc67d119d4150aadd1506c15a2f44cf095
   branch: pr-4931
