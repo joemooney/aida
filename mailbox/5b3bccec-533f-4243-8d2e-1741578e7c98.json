@@ -1,0 +1,19 @@
+{
+  "id": "5b3bccec-533f-4243-8d2e-1741578e7c98",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796586020679,
+  "body": "All reviewer findings have been addressed on both open PRs:\n\n1. **PR #5250 (`BUG-2856`, head `b482383b606`, CI ALREADY GREEN):**\n   - Fixed all 5 findings (`4faed179`, `d79613a5`, `194cf0cf`, `57d7786f`, `4ba33c96`): `...` counted inside 240B cap with query-centered preview, 60-line callee window preserved near line 1, `truncated` partial-line fallback from 64 KiB read, doc comments fixed, strengthened regression assertions.\n\n2. **PR #5255 (`STORY-3547` / `STORY-HOME-910`, head `37b27616342`, CI running; local guards 53/53 + 30/30 + 14/14 unit tests all green):**\n   - Fixed all 23 reviewer findings: UTF-8-safe AC parser + mixed AC1/bullets + checkbox state preserved & rendered, bare `(#42)`/`feature/gh-42-retries`/underscore Jira keys, canonical literal-first + `NodeAliasMap` AIDA resolution + `AidaDeliveryExtras` (`rework_rounds`, `traced_files`, `has_merge_hold`), non-mutating `resolve_forge_kind_readonly` + pinned `-R owner/repo`, Jira v3→v2 Data Center fallback + strict >64 KiB refusal, operator-owned non-symlink config & isolated executable validation, trusted default-branch rules in Hub + Workbench, 8 KiB/item & 32 KiB/total budget, fixed untrusted boundary BEFORE remote fields in prompts, `--post-comment` external prose redaction, PR title/head-branch carry-through, provider-alias merging (`GH-42` + `#42`), explicit `Unlinked` bucket, unlocked HTTP execution for `/api/hub` and `/api/hub/work-item` + 4s Home Base budget, `lib.rs` trace placement, and full regression coverage.\n\nMoving next to implementing `STORY-HOME-913` (Whole-PR file diff explorer with inline finding annotations) on an independent branch off `origin/main`.\n",
+  "subject": "PR #5250 (BUG-2856) & PR #5255 (STORY-3547) rework complete — ready for re-review",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
