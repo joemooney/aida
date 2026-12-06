@@ -14,6 +14,7 @@ members = [
     "aida-server",
     "aida-generate-types",
     "aida-tui",
+    "aida-review",
 ]
 
 [workspace.package]

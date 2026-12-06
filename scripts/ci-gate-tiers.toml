@@ -64,6 +64,8 @@
 # trace:TASK-3222 | ai:codex
 "Store writer inventory ratchet" = "fast"
 "Store writer inventory mutation fixtures" = "fast"
+# trace:TASK-HOME-2112 | ai:claude
+"Review crate dependency direction" = "fast"
 # trace:STORY-1651 | ai:codex
 "Documentation audience coverage" = "fast"
 "Documentation landing smoke" = "full"

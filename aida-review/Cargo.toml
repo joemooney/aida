@@ -1,0 +1,11 @@
+# trace:TASK-HOME-2112 | ai:claude
+[package]
+name = "aida-review"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Review engine driver, runner and reports for AIDA"
+
+[dependencies]  # never aida-cli-lib: scripts/check-review-crate-direction.py refuses it
+aida-core = { version = "0.17", path = "../aida-core" }
+aida-term = { version = "0.17", path = "../aida-term" }
