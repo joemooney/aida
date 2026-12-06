@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T12:01:55.047852220Z
+modified_at: 2026-12-06T12:14:02.733814148Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -168,6 +168,20 @@ comments:
   created_at: 2026-12-06T12:00:06.726656322Z
   modified_at: 2026-12-06T12:00:06.726656322Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b46-85ed-76f2-8bd7-3bde79a8163f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 011a6abf01 (round 3, 71 changed lines).
+    AC1: [evidence: behavioral-test] native_publication::validate_subject now compares the declaration's lease scope under the host alias map (host_trailer_store + resolve_scope_in) instead of the ambient one. bug_2827_from_seat_publishes_short_home_trailers drives prepare/declare/post_exit_commit with a short (TASK-HOME-2094) subject while a conflicting ambient map is saved but uninstalled, and asserts Committed.
+    Finding 1 (UUID hold bypass): run_at resolves the explicit target once and applies refuse_publication_veto under its spec_id and agreed_id. Same test: a hold keyed to the persisted ID plus a UUID argument is refused with PUBLISH SKIPPED and the remote tip is unchanged.
+    Probes: ambiguous or missing store yields no extra keys, and explicit_spec_check then cannot match a UUID, so no fail-open; nested thread alias guards restore on drop. No test weakened.
+    Validation: cargo test -p aida-cli-lib --lib -- bug_2827 task_2902 bug_2459 task_2712: 31 passed, 2 failed (story_2254 task_2712_bg_lane_* use a stand-in post-exit step that never ran in the lane sandbox; not on the changed path). fmt and ratchets --only-set pass.
+    Residual: the two bg-lane tests were not re-run on the base commit; CI full tier decides. Trace uses BUG-2827 (the brief named BUG-2832, an unrelated spec).
+  created_at: 2026-12-06T12:14:02.733814148Z
+  modified_at: 2026-12-06T12:14:02.733814148Z
+  session_id: 01a24b3b2a5a
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
