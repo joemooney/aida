@@ -10485,14 +10485,9 @@ pub(super) fn handle_queue_command(
                 if *with_plan {
                     std::env::set_var("AIDA_WITH_PLAN", "1");
                 }
-                // Fully headless drains dispatch here, before standalone pickup.
+                // Isolate before route selection, where flags may or may not select a preview.
                 // trace:BUG-2832 | ai:codex
-                if crate::lane_host::needs_preflight(
-                    no_human_mode == Some(auto_complete::NoHumanMode::Both),
-                    *dry_run || *resume_dry_run,
-                    *no_launch,
-                    *list_sessions,
-                ) {
+                if no_human_mode == Some(auto_complete::NoHumanMode::Both) {
                     isolate_headless_lane_process_group()?;
                 }
                 // BUG-538: take the global drain lock before dispatching to ANY
@@ -11050,7 +11045,7 @@ fn isolate_headless_lane_process_group() -> Result<()> {
 #[cfg(test)]
 #[cfg(target_os = "linux")]
 mod bug_2832_tests {
-    use super::isolate_headless_lane_process_group;
+    use super::{auto_complete::NoHumanMode, isolate_headless_lane_process_group};
     use aida_core::exec_context::Environment;
     use std::os::unix::process::ExitStatusExt;
     use std::process::{Child, Command, Stdio};
@@ -11068,8 +11063,7 @@ mod bug_2832_tests {
     // trace:BUG-2832 | ai:codex
     #[test]
     fn queue_work_wires_isolation_to_headless_launches() {
-        // Check dispatch without starting a real drain or vendor. The shared
-        // predicate's flag matrix is exercised by lane_host's preview test.
+        // Pin the full condition so preview flags cannot suppress drain isolation.
         let (_, dispatch) = include_str!("work.rs")
             .split_once("pub(super) fn handle_queue_command(")
             .unwrap();
@@ -11087,10 +11081,8 @@ mod bug_2832_tests {
             "no_human.is_some(),*dry_run,*no_launch,*list_sessions,);",
         )));
         assert!(before_drain_lock.contains(concat!(
-            "ifcrate::lane_host::needs_preflight(",
-            "no_human_mode==Some(auto_complete::NoHumanMode::Both),",
-            "*dry_run||*resume_dry_run,*no_launch,*list_sessions,",
-            "){isolate_headless_lane_process_group()?;}",
+            "ifno_human_mode==Some(auto_complete::NoHumanMode::Both)",
+            "{isolate_headless_lane_process_group()?;}",
         )));
         assert!(after_drain_lock.contains(
             "iflaunches_headless{isolate_headless_lane_process_group()?;}handle_queue_work("
@@ -11101,6 +11093,45 @@ mod bug_2832_tests {
                 .count(),
             2
         );
+    }
+
+    // trace:BUG-2832 | ai:codex
+    #[test]
+    fn preview_flags_resolve_to_fully_headless_auto_complete() {
+        for flags in [
+            ["--drain", "--no-launch"].as_slice(),
+            ["--drain", "--list-sessions"].as_slice(),
+            &["--auto-complete", "--no-human=both", "--resume-dry-run"],
+        ] {
+            let cli = crate::TEST_CLI
+                .try_parse_from(
+                    ["aida", "queue", "work", "BUG-2832"]
+                        .into_iter()
+                        .chain(flags.iter().copied()),
+                )
+                .unwrap();
+            let args = cli.command.registered::<crate::queue_cmd::QueueArgs>();
+            let super::QueueCommand::Work {
+                drain,
+                auto_complete,
+                no_human,
+                max,
+                ..
+            } = &args.inner
+            else {
+                panic!("expected queue work for {flags:?}");
+            };
+            let resolved = super::resolve_drain_alias(
+                *drain,
+                auto_complete.as_deref(),
+                no_human.as_deref(),
+                *max,
+                0,
+            );
+            assert!(resolved.auto_complete.is_some(), "{flags:?}");
+            let mode = NoHumanMode::parse(resolved.no_human.as_deref().unwrap()).unwrap();
+            assert_eq!(mode, NoHumanMode::Both, "{flags:?}");
+        }
     }
 
     // trace:BUG-2832 | ai:codex
