@@ -8,12 +8,30 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:24:40.368600825Z
-modified_at: 2026-12-06T06:03:34.376698024Z
+modified_at: 2026-12-06T06:26:01.296555781Z
 req_type: Bug
 tags:
 - lanes
 - safety
 - usability
+comments:
+- id: 01a24a07-e661-7091-ba1c-3748dfbdc27f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: fc1104580d65f631faa40344458e488e11e5c415. The merge-base diff was empty. I reviewed the native working-tree diff in `aida-cli-lib/src/coordination.rs` and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] `coordination.rs:1013` and `:1063` choose `primary=` or `seat=` for the holder checkout. The targeted tests executed both labels, including a linked worktree and a private seat clone with a `.git` directory.
+    - AC2: [evidence: behavioral-test] `coordination.rs:3144` asserts the exact never-delete and stale-lease pruning hint. The primary output directs lease pruning and retains the existing shared-claim diagnostics. The installed `aida session leases --help` lists both required flags.
+    - AC3: [evidence: behavioral-test] `bug2845_refusal_labels_primary_and_advises_against_deletion` and `bug2845_refusal_labels_worktree_and_private_clone_as_seats` both passed. All checkout fixtures are in temporary directories.
+
+    The deep pass checked the stored holder path against the distinct shared-claim path, Git worktree paths containing spaces, private clone detection, and paths that cannot be canonicalized. The new Git lookup uses the invoking checkout. Inspection of the sole production call site confirmed that path classification affects refusal text after the existing admission decision. The private check carries the requested BUG-2844 TODO. A separate Git metadata directory can appear as the first worktree path in Git porcelain output. I filed that layout as draft BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-001 for follow-up.
+
+    Validation recorded by the time of review. The targeted Cargo job exited 0 with 2 passed. `cargo fmt --all -- --check` exited 0. The first `make check-ci-fast` run exited 0 with 48 gates passed, and the final-diff rerun is in progress under lane job `j20261206T060651318-3-0`.
+  created_at: 2026-12-06T06:26:01.296555781Z
+  modified_at: 2026-12-06T06:26:01.296555781Z
+  session_id: 01a249f2b891
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24971-8b3d-76d0-bb0b-1520199874ce
   author: joe
