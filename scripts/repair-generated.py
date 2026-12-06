@@ -436,7 +436,10 @@ def main(base, phase, pack_outputs=(), budget=100.0):
     pack_outputs = expected_pack_outputs(set(staged), pack_outputs)
     contents = {}
     before = snapshot(contents)
-    deadline = time.monotonic() + budget
+    # Reserve both attempts for the final publishing check inside the host's budget.
+    # trace:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007 | ai:codex
+    check_budget = min(30.0, budget / 4) if phase == "publish" and EXEC_CONTEXT_LEDGER in outputs else 0
+    deadline = time.monotonic() + budget - 3 * check_budget
     warning = None
     try:
         for name, products, _, argv in REGISTRY:
@@ -457,9 +460,7 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                 previous = snapshot()
                 original = golden.read_bytes()
                 try:
-                    # Leave time for the final exec-context ledger check.
-                    reserve = min(30.0, budget / 4) if EXEC_CONTEXT_LEDGER in outputs else 0
-                    run_snapshot(argv, max(0.01, deadline - time.monotonic() - reserve))
+                    run_snapshot(argv, max(0.01, deadline - time.monotonic()))
                 except (subprocess.CalledProcessError, subprocess.TimeoutExpired, GeneratorLaunchError) as error:
                     current = snapshot()
                     changed = {p for p in current.keys() | previous.keys()
@@ -476,7 +477,8 @@ def main(base, phase, pack_outputs=(), budget=100.0):
                 with tempfile.TemporaryDirectory() as scratch:
                     run_generator(with_baseline(name, argv, base, scratch),
                                   max(0.01, deadline - time.monotonic()))
-        after = snapshot()
+        check_contents = {} if check_budget else None
+        after = snapshot(check_contents)
         unexpected = sorted(
             p for p in before.keys() | after.keys()
             if before.get(p) != after.get(p) and p not in allowed_outputs
@@ -490,8 +492,17 @@ def main(base, phase, pack_outputs=(), budget=100.0):
             raise RuntimeError("generator produced an invalid CLI help golden")
         # Ratchet regeneration may reduce allowances, never enlarge main's ceiling.
         if EXEC_CONTEXT_LEDGER in outputs:
-            run_generator(("python3", "scripts/check-exec-context.py", "--base", base),
-                          max(0.01, deadline - time.monotonic()))
+            check = ("python3", "scripts/check-exec-context.py", "--base", base)
+            try:
+                run_generator(check, check_budget or max(0.01, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                if not check_budget:
+                    raise
+                if roll_back(after, snapshot(), check_contents):
+                    raise RuntimeError("could not restore pre-check files for timeout retry")
+                run_generator(check, 2 * check_budget)
+            if check_budget and after != snapshot():
+                raise RuntimeError("exec-context validation wrote to the working tree")
     except BaseException as error:
         # A refused or failed run never leaves partial products for a later
         # attempt to stage. trace:STORY-2710 | ai:claude

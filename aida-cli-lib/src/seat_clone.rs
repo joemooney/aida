@@ -4079,28 +4079,29 @@ fn record_snapshot_warning(main: &Path, lane: &str, stderr: &[u8]) -> Result<Str
         "invalid snapshot diagnostic"
     );
     eprintln!("{warning}");
-    let deliver = || -> Result<()> {
-        let lease = crate::list_leases(main)
-            .into_iter()
-            .find(|lease| lease.id == lane)
-            .context("missing publication lease for snapshot comment")?;
-        let mut appended = false;
-        crate::lane_recovery::storage_for(main)?.update_atomically(|store| {
-            if let Some(req) = store.get_requirement_by_spec_id_mut(&lease.scope) {
-                req.comments.push(aida_core::Comment::new(
-                    "host repair".into(),
-                    warning.into(),
-                ));
-                appended = true;
-            }
-        })?;
-        anyhow::ensure!(appended, "missing leased spec {}", lease.scope);
-        Ok(())
-    };
-    if let Err(error) = deliver() {
+    if let Err(error) = append_repair_comment(main, lane, warning) {
         eprintln!("could not append snapshot warning for lane {lane}: {error:#}");
     }
     Ok(warning.into())
+}
+
+fn append_repair_comment(main: &Path, lane: &str, comment: &str) -> Result<()> {
+    let lease = crate::list_leases(main)
+        .into_iter()
+        .find(|lease| lease.id == lane)
+        .context("missing publication lease for repair comment")?;
+    let store = crate::lane_recovery::storage_for(main)?.update_atomically(|store| {
+        if let Some(req) = store.get_requirement_by_spec_id_mut(&lease.scope) {
+            req.comments.push(aida_core::Comment::new(
+                "host repair".into(),
+                comment.into(),
+            ));
+        }
+    })?;
+    store
+        .get_requirement_by_spec_id(&lease.scope)
+        .context("missing leased spec for repair comment")?;
+    Ok(())
 }
 
 /// The host kill bound for publication-time regeneration. Unlike a Git probe,
@@ -5934,9 +5935,19 @@ fn commit_pending_with(
         )
     };
     let report_refusal = |error: anyhow::Error| {
-        if let Some((key, _, _)) = &repair {
-            report_repair_refusal(main, key, &error);
+        // trace:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007 | ai:codex
+        let (Some((key, lane, _)), Some(parent)) = (&repair, &merge_base) else {
+            return error;
+        };
+        let retained = format!(
+            "pending repair merge retained at {} on branch `{branch}` with merge parent {parent}",
+            clone.display()
+        );
+        if let Err(comment_error) = append_repair_comment(main, lane, &retained) {
+            eprintln!("could not append retained merge comment: {comment_error:#}");
         }
+        let error = error.context(retained);
+        report_repair_refusal(main, key, &error);
         error
     };
     check_repair_markers().map_err(report_refusal)?;
@@ -6156,7 +6167,7 @@ fn commit_pending_with(
         Ok(tip) => Ok(Some(tip)),
         Err(error) => {
             let Some(index_tree) = index_tree else {
-                return Err(report_refusal(error).context("pending repair merge retained with its staged index; retry uses the same host-recorded original conflict paths"));
+                return Err(report_refusal(error));
             };
             // Put the index back exactly, but only while HEAD has not moved:
             // after a commit that landed, the index matches the new HEAD and

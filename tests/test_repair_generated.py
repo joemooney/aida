@@ -295,6 +295,31 @@ class RepairGenerationTests(unittest.TestCase):
             self.assertFalse((root / 'stray.txt').exists())
             self.assertEqual((root / 'scripts/exec-context-legacy.json').read_text(), 'main\n')
 
+    # trace:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007 | ai:codex
+    def test_publish_retries_only_check_timeouts_and_restores_writes(self):
+        for mode, delay, attempts in [('slow', 1.3, 2), ('timeout', 30, 2), ('refuse', 0, 1)]:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                _, base = self.fixture(root, f"""else:
+    import time
+    assert not Path("partial").exists()
+    assert Path("scripts/exec-context-legacy.json").read_text() == "regenerated\\n"
+    print("check attempt", file=sys.stderr, flush=True)
+    if not {delay}:
+        sys.exit(1)
+    if {mode!r} == "timeout":
+        Path("partial").write_text("partial")
+    time.sleep({delay})
+""")
+                self.assertEqual(self.run_driver(root, base, 'restore').returncode, 0)
+                result = subprocess.run(('python3', str(DRIVER), base, 'publish', '[]', '4'),
+                                        cwd=root, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.stderr.count('check attempt'), attempts, result.stderr)
+                self.assertEqual(result.returncode == 0, mode == 'slow', result.stderr)
+                self.assertFalse((root / 'partial').exists())
+                ledger = root / driver.EXEC_CONTEXT_LEDGER
+                self.assertEqual(ledger.read_text(), 'regenerated\n' if mode == 'slow' else 'main\n')
+
     def test_resolved_mirrors_include_additions_and_allow_retirements(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

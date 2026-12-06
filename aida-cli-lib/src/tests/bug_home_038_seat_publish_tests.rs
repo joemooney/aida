@@ -5508,7 +5508,7 @@ fn bug_2596_red_native_gate_never_pushes_or_opens_pr() {
 // trace:BUG-2657 | ai:codex
 #[test]
 fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
-    if !bwrap_live_or_skip() {
+    if aida_testkit::test_env::run_path_isolated_test_in_scratch() || !bwrap_live_or_skip() {
         return;
     }
     let fx = fixture();
@@ -5524,7 +5524,20 @@ fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
     let golden = "aida-cli-lib/src/tests/golden/cli_help_snapshot.txt";
     std::fs::create_dir_all(fx.main.join(golden).parent().unwrap()).unwrap();
     std::fs::write(fx.main.join(golden), "main help\n").unwrap();
-    git_ok(&fx.main, &["add", golden]);
+    // trace:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-007 | ai:codex
+    std::fs::create_dir(fx.main.join("scripts")).unwrap();
+    std::fs::write(fx.main.join("scripts/exec-context-legacy.json"), "ledger\n").unwrap();
+    std::fs::write(
+        fx.main.join("scripts/check-exec-context.py"),
+        r#"import sys, time
+from pathlib import Path
+if '--base' in sys.argv:
+    delays = {'always timeout': 120, 'resolved': 31}
+    time.sleep(delays.get(Path('README.md').read_text().strip(), 0))
+"#,
+    )
+    .unwrap();
+    git_ok(&fx.main, &["add", golden, "scripts"]);
     git_ok(&fx.main, &["commit", "-qam", "main change"]);
     git_ok(&fx.main, &["push", "-q", "origin", "main"]);
     prepare_rework_merge_fixture(&fx.main, &clone, "feat", false, 2657, id).unwrap();
@@ -5560,8 +5573,26 @@ fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
     assert!(error.contains("pending repair merge retained"), "{error}");
     assert_eq!(std::fs::read(&lease_path).unwrap(), lease_before);
     crate::ship_from_seat::recorded_seat(&fx.main, &clone).unwrap();
-    assert!(!git_ok(&clone, &["rev-parse", "MERGE_HEAD"]).is_empty());
+    let parent = git_ok(&clone, &["rev-parse", "MERGE_HEAD"]);
     std::fs::remove_file(clone.join(".git/index.lock")).unwrap();
+    std::fs::write(clone.join("README.md"), "always timeout\n").unwrap();
+    git_ok(&clone, &["add", "README.md"]);
+    let staged = git_ok(&clone, &["write-tree"]);
+    let error = format!("{:#}", run().unwrap_err());
+    let location = format!(
+        "pending repair merge retained at {} on branch `feat` with merge parent {parent}",
+        clone.display()
+    );
+    assert!(error.contains(&location), "{error}");
+    assert!(error.contains("timed out"), "{error}");
+    assert_eq!(git_ok(&clone, &["write-tree"]), staged);
+    assert_eq!(git_ok(&clone, &["rev-parse", "MERGE_HEAD"]), parent);
+    let mut journal = crate::repair_journal::RepairGuard::lock(&fx.main).unwrap();
+    let entry = journal.for_tree(&clone, "feat", &before, &parent).unwrap();
+    let key = entry.key.clone();
+    journal.record_regeneration(&key, true).unwrap(); // Re-arm the fixture.
+    drop(journal);
+    std::fs::write(clone.join("README.md"), "resolved\n").unwrap();
     run().unwrap();
     let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
     assert_eq!(
@@ -5584,6 +5615,12 @@ fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
         .unwrap()
         .load()
         .unwrap();
+    assert!(store
+        .get_requirement_by_spec_id("BUG-1")
+        .unwrap()
+        .comments
+        .iter()
+        .any(|c| c.content.starts_with(&location)));
     assert!(store
         .get_requirement_by_spec_id("BUG-1")
         .unwrap()
