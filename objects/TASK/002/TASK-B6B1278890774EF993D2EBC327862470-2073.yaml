@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-06T20:07:32.209249397Z
+modified_at: 2026-12-06T20:37:06.486851887Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -162,6 +162,13 @@ comments:
   created_at: 2026-12-06T20:07:32.209244074Z
   modified_at: 2026-12-06T20:07:32.209244074Z
   session_id: 01a24cba6e37
+- id: 01a24d13-16a6-7e10-b813-b0c14e24d8b2
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 13:38 MST): one CODEX round on #5165 from head 982973d1eb6. CI (fast compile) fails one test: gate_kernels_reach_outside_only_through_listed_leaves, because gate/kernel_deps.rs now calls crate::trusted_config::findings_default_branch_sha. Add that one path to FACADE_EXTERNAL_LEAVES in gate/dispatch_deps.rs, beside its trusted_config siblings, with a true reason: it pins the local default-branch commit and returns an error, never a default, when the ref is broken or a probe fails; the delivery policy itself is decided in gate/kernel_deps.rs. Do not weaken the test or move other code. Run every story_1888 test. Cap 15 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T20:37:06.342999508Z
+  modified_at: 2026-12-06T20:37:06.342999508Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-7181-7d23-bc8d-f7c55958c0ae
   author: joe
