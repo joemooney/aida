@@ -13,7 +13,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-24T21:54:33.783785604Z
-modified_at: 2026-12-06T20:01:24.979784264Z
+modified_at: 2026-12-06T20:38:46.855126926Z
 req_type: Task
 tags:
 - merge-hold
@@ -252,6 +252,28 @@ comments:
   modified_at: 2026-12-06T18:58:05.224377312Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d14-9f97-72b2-8901-bd3247cb26cf
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5ab94915625b76c71a0f3d73f53aabab97da0e8f with the pending native-seat fixup for PR #5146. The branch includes reviewed head f24cf11a6a61 and origin/main a0e19da1119b. Reviewed the merge-base diff and pending edits. Round 3 changes four files, +99/-21, with no untracked additions.
+
+    - AC1 [evidence: behavioral-test] `task_3889_live_change_approval_releases_stale_and_archive_only_spec_holds` verifies release with a retained arming refusal and a change-only approval at the live head. A corrupt current spec body leaves the hold open without recorded clearance. The stale-current-body case remains covered. See `rework_hold_release.rs:727` and `bug_2403_alias_release_tests.rs:542`.
+    - AC2 [evidence: behavioral-test] `task_3889_change_approval_selects_the_publication_at_the_live_head` now checks the covered-spec candidate when the only live approval is local and a stale signed refusal is present. The candidate matches the merge gate's evidence, and a signed refusal at the live head suppresses it. `task_3889_spec_key_approval_answers_pr_key_hold_with_stale_pr_approval` verifies actual release and spec-key clearance with the local-file fixture. See `rework_hold_release.rs:769` and `story_2492_publication_tests.rs:1461`. Signed evidence selection and full release use separate fixtures.
+    - Strict probes covered label and SHA matching, malformed JSON, absent versus refused file reads, one or multiple arming references, stale and current signed verdicts, and the authority of the particular selected approval. An archive-only arming needs a retained refusal matching the hold's head and recorded reviewer when known. Candidate release still requires its validated grant, attestation and current corpus at both release-time rechecks. BUG-2186 covers refusal after a later retained round.
+
+    Validation on the final patch:
+    - Targeted `aida-cli-lib` tests including the gate-path and command-registry guards: 120 passed, exit 0 (lane job j20261206T201227664-2-0).
+    - `cargo test --profile agent -p aida-ci-guards --lib`: 53 passed, exit 0 (lane job j20261206T202110436-3-0).
+    - `make check-ci-fast`: 48 gates passed, exit 0 (lane job j20261206T200904422-2-0).
+    - Workspace formatting and `git diff --check`: exit 0.
+
+    Flag PR #5146 for independent review after host publication of this round.
+  created_at: 2026-12-06T20:38:46.855126926Z
+  modified_at: 2026-12-06T20:38:46.855126926Z
+  session_id: 01a24cf22cac
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a20f8f-003e-7291-b17f-a409e29b43fc
   author: joe
