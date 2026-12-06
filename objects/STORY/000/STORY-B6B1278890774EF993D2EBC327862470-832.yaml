@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-06T18:47:34.080611551Z
+modified_at: 2026-12-06T18:49:01.688369131Z
 req_type: Story
 tags:
 - agents
@@ -471,6 +471,22 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06, from product''s 11:18 triage): one CODEX round on #5168 from head 9305129c30e. Fix exactly the BLOCKING findings in the recorded verdict at that head, nothing else. Re-check the vendor outage at the launch boundary itself, so an outage recorded after the first check still stops the launch. Test that interleaving. Non-completing slice: keep Refs without parentheses. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
   created_at: 2026-12-06T18:47:21.847372053Z
   modified_at: 2026-12-06T18:47:21.847372053Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cb0-22ec-71c2-86bd-7e532241e488
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5168):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9305129c30e4
+    Recorded: 2026-12-05T11:23:11.890921907+00:00
+    Findings:
+    1. AC4 says “when the reset time passes, the vendor becomes available again automatically, with no manual revert.” Start a hub-backed watcher retry on a head with two existing Running transitions. Record an outage after the dispatcher checks the vendor at review_watch.rs:2823 (for example during the following forge probe) and before queue work reaches its new refusal at queue_cmd/work.rs:5211. The worker refuses correctly before starting the reviewer, but the dispatcher has consumed the hub token at review_watch.rs:2858 and finish_admission records the exit as Terminal with NoVerdict at 2938–2943. The third Running transition exhausts admission.rs:224–236, so the same head cannot be retried at reset even though no reviewer started on that dispatch. The pinned base d0f141ded4df has the same counter but lacks this worker outage-refusal path. Preserve an authoritative, typed pre-reviewer outage outcome through dispatcher settlement without charging the retry budget. Add a regression that introduces the outage between the two checks and readmits the same head after reset.
+    2. Deferred follow-up. Keep non-launch watcher work active during an outage. At review_watch.rs:4838–4842 the early return parks every watched head, including an already-approved head that becomes CI-ready and an already-notified stale head whose author has left. The pinned base d0f141ded4df continues to report verdicts and deliver readiness wakes through report(), and runs the stale follow-up under the pass claim. The PR suppresses both until reset and can replace their diagnostics with an outage skip even though these paths use no reviewer vendor. Keep those paths reachable and apply the outage check to new launch admission. Exercise an already-approved head and a notified stale head with the configured reviewer vendor down.
+    3. Deferred follow-up. When an outage appears after reservation but before the dispatcher check at review_watch.rs:2823, the hub reservation is cancelled, but execute_reservation returns an ordinary error (2948–2970). reap_dispatchers then counts an unsuccessful child as a service dispatch failure (3761–3782). A batch already reserved when the outage is recorded can therefore create an advisor service-failure episode for deliberate pre-spawn cancellations. The pinned base d0f141ded4df has no such failure exit from merely reading the outage record. Record the cancellation as an intentional skip in controller accounting, with neither failure nor successful-review credit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T18:49:01.420212389Z
+  modified_at: 2026-12-06T18:49:01.420212389Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
