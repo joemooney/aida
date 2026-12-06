@@ -19,10 +19,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:11:50.803325490Z
-modified_at: 2026-12-06T17:12:24.017534985Z
+modified_at: 2026-12-06T18:25:02.152301811Z
 req_type: Task
 tags:
 - decomposed
+- deferred-comment:finding-hash:075708f6
+- deferred-comment:finding-hash:1174159d
+- deferred-comment:finding-hash:3e4d937a
 relationships:
 - rel_type: Child
   target_id: 01a1cad4-2d59-7ec3-aafa-5c9c9f23373b
@@ -62,6 +65,45 @@ comments:
   created_at: 2026-12-06T17:10:28.438019474Z
   modified_at: 2026-12-06T17:10:28.438019474Z
   session_id: 01a24c3669ba
+- id: 01a24c99-1b18-7a30-8bbd-61abb3bf700c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:075708f6
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2124
+    Reviewed sha: 94d1754c7d7e481ffdaaf0c70e24b3db67d6809b
+
+    Route stale-cache-only findings with their own diagnosis and names/sizes. The stale finding added in aida-cli-lib/src/doctor/disk.rs:660 makes the enabled disk-headroom-guard fail on a cache with, for example, 11 GiB under target-0, below the total-cache cap and with healthy free space. maintenance_schedule.rs:4763 emits a count-only failure reason, and the route at .aida/config.toml:321 tells the advisor that free space is below the floor and directs reclaim. Pinned main acbf3d6368a2fdcf5fa957475a6ca5bc575e375d exits clean in that scenario. Pass the cache finding through the routed evidence and make the route distinguish it from a floor breach. Exercise a stale-only scheduled result with healthy free space.
+  created_at: 2026-12-06T18:23:52.088489546Z
+  modified_at: 2026-12-06T18:23:52.088489546Z
+  session_id: 01a24c95d5e3
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c99-a001-7cf2-9686-3f0c5e6da268
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3e4d937a
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2124
+    Reviewed sha: 94d1754c7d7e481ffdaaf0c70e24b3db67d6809b
+
+    Reserve time to emit the existing floor report before the scheduler's 120-second cutoff. aida-cli-lib/src/doctor/disk.rs:701 starts a fresh ten-second stale scan after the existing ten-second total scan and after floor handling. If floor handling and the total scan have used 115 seconds and the stale tree needs eight more seconds, the scheduled child times out and loses the existing floor evidence. Pinned main acbf3d6368a2fdcf5fa957475a6ca5bc575e375d would emit that evidence at about 115 seconds. Bound both cache walks with the scheduled report deadline or skip the optional stale walk when it would consume the remaining report time.
+  created_at: 2026-12-06T18:24:26.113347560Z
+  modified_at: 2026-12-06T18:24:26.113347560Z
+  session_id: 01a24c95d5e3
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c9a-2cc8-70a0-8968-2684c5a99682
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1174159d
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2124
+    Reviewed sha: 94d1754c7d7e481ffdaaf0c70e24b3db67d6809b
+
+    Add criterion-level trace markers for TASK-b6b1278890774ef993d2ebc327862470-2124.acb1b4b1 and TASK-b6b1278890774ef993d2ebc327862470-2124.ac536233 to the corresponding new tests in aida-cli-lib/src/tests/task_3910_ci_cache_tests.rs:83 and :103. The supplied untraced list still applies because the tests currently link only the task as a whole. The fixture assertions cover both acceptance criteria.
+  created_at: 2026-12-06T18:25:02.152297781Z
+  modified_at: 2026-12-06T18:25:02.152297781Z
+  session_id: 01a24c95d5e3
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c23-a521-7290-a834-b552e9630e6c
   author: joe
