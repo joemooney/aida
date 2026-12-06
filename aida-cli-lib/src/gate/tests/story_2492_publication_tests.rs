@@ -1488,8 +1488,18 @@ fn bug_2846_two_heads_with_timed_out_branch_probes_are_unreadable_not_unfetched(
     git_ok(&f.b, &["checkout", "-q", "--detach"]);
     git_ok(&f.b, &["update-ref", "-d", "refs/heads/main"]);
     git_ok(&f.b, &["update-ref", "-d", "refs/remotes/origin/main"]);
-    // A ref that is really absent is still an unfetched branch.
+    // trace:BUG-2846 | ai:codex — exercise the verdict reader with a cached refusal.
+    let path = rv::verdict_path(&f.b, "PR-7");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, r#"{"verdict":"request-changes"}"#).unwrap();
+    let read_current = || {
+        rv::current_verdict_at(&path)
+            .and_then(|v| rv::parse_recorded_verdict(&v.body))
+            .unwrap()
+    };
+    // A clean ref miss still permits the cached verdict to answer.
     assert!(current(&f.b, &["PR-7"]).is_none());
+    assert_eq!(read_current().kind, rv::VerdictKind::RequestChanges);
     // The same reads, with every branch-tip probe started and never answering.
     fn stalled_probe(root: &Path, args: &[&str]) -> Command {
         let mut cmd = Command::new("sleep");
@@ -1501,11 +1511,8 @@ fn bug_2846_two_heads_with_timed_out_branch_probes_are_unreadable_not_unfetched(
         cmd
     }
     READER.set(Some((stalled_probe, Duration::from_secs(3))));
-    let read = current(&f.b, &["PR-7"]);
+    let verdict = read_current();
     READER.set(None);
-    let verdict = read
-        .and_then(|v| rv::parse_recorded_verdict(&v.body))
-        .unwrap();
     assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
     let why = unreadable_reason(&verdict).unwrap();
     assert!(
@@ -1525,16 +1532,24 @@ fn bug_2846_two_heads_with_timed_out_branch_probes_are_unreadable_not_unfetched(
         cmd
     }
     READER.set(Some((fatal_probe, Duration::from_secs(10))));
-    let read = current(&f.b, &["PR-7"]);
+    let verdict = read_current();
     READER.set(None);
-    let verdict = read
-        .and_then(|v| rv::parse_recorded_verdict(&v.body))
-        .unwrap();
     assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
     let why = unreadable_reason(&verdict).unwrap();
     assert!(
         why.contains("the tip of branch main could not be read")
-            && why.contains("fatal: not a git repository"),
+            && why.contains("fatal: not a git repository")
+            && why.ends_with(", retry"),
+        "{why}"
+    );
+
+    // Git exits 1 with a diagnostic for a broken loose ref.
+    write(&f.b, ".git/refs/heads/main", "invalid object name\n");
+    let verdict = read_current();
+    assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
+    let why = unreadable_reason(&verdict).unwrap();
+    assert!(
+        why.contains("broken ref") && why.ends_with(", retry"),
         "{why}"
     );
 }

@@ -354,8 +354,9 @@ fn publisher(root: &Path) -> Result<Option<Publisher>> {
 }
 
 /// Preserve concurrent publications. A rejected exact push of immutable
-/// evidence rebases it on the winner, inside the store writer lock (the
-/// lock is reentrant, and the pull takes the sync lock beneath it), so no
+/// evidence fetches the winner outside the store writer lock, then rebases
+/// onto that pinned tip inside it (the lock is reentrant, and the rebase
+/// takes the sync lock beneath it), so no network call holds the lock and no
 /// other local store writer interleaves between the rebase and the check.
 /// No snapshot rollback/reset is ever performed.
 fn persist(store: &Path, files: &[(String, Vec<u8>)], immutable: bool) -> Result<()> {
@@ -427,9 +428,18 @@ fn persist_checked(
         );
         // Distinct immutable paths rebase cleanly. Never structurally auto-merge
         // a conflicting pending operator roster edit: that could undo revocation.
+        // The fetch is the network half: it runs with a deadline BEFORE the
+        // writer lock, so a stalled hub never excludes other store writers.
+        // Under the lock the pinned tip is applied and the result re-validated.
+        // trace:BUG-2824 | ai:claude
+        let fetched = git_ops::fetch_store_tip(store, "origin", &branch)?;
         tip = with_store_write_lock(store, || -> Result<String> {
             git_ops::ensure_store_write_safe(store)?;
-            git_ops::pull_rebase(store, "origin", &branch)?;
+            ensure!(
+                git_ops::current_branch(store)? == branch,
+                "store branch changed during review publication; retry on {branch}"
+            );
+            git_ops::pull_rebase_fetched(store, &fetched)?;
             let tip = head(store)?;
             for (rel, bytes) in files {
                 ensure!(
@@ -990,11 +1000,10 @@ fn current_head(root: &Path, receipts: &[&(Receipt, Signed, String)]) -> Result<
     })
 }
 /// `Ok(None)` is a branch this checkout does not have: the probe ran and
-/// answered that the ref names no commit (`rev-parse --verify -q` exits 1).
-/// A probe that could not run, outlived its bound, or exited any other way
-/// (Git's fatal 128, a signal) is an error, so head inference never reads a
-/// failed read as an absent ref.
-// trace:BUG-2846 | ai:claude
+/// answered that the ref names no commit (`rev-parse --verify -q` exits 1
+/// without diagnostics). A failed probe, including exit 1 with a broken-ref
+/// warning, is an error.
+// trace:BUG-2846 | ai:codex
 fn branch_tip(root: &Path, branch: &str) -> Result<Option<String>> {
     if branch.is_empty() || branch.starts_with('-') || branch.contains("..") {
         return Ok(None);
@@ -1010,7 +1019,7 @@ fn branch_tip(root: &Path, branch: &str) -> Result<Option<String>> {
             return Ok(Some(sha));
         }
         ensure!(
-            out.status.success() || out.status.code() == Some(1),
+            out.status.success() || (out.status.code() == Some(1) && out.stderr.is_empty()),
             "the tip of branch {branch} could not be read: git {}: {}",
             out.status,
             String::from_utf8_lossy(&out.stderr).trim()
@@ -1939,3 +1948,9 @@ mod bug_2846_tests {
         }
     }
 }
+
+// Mounted from the protected test floor so its env guard stays test-only.
+// trace:BUG-2824 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2824_publication_tests.rs"]
+mod bug_2824_tests;
