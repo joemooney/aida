@@ -20,12 +20,12 @@ description: |-
   - A generator that always times out: the staged merge is intact and the error names its location. A second launch resumes that merge.
 
   Size: ≤300 lines, split if larger. Vendor: codex.
-status: Draft
+status: Approved
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-06T19:52:21.939638180Z
+modified_at: 2026-12-06T19:54:01.095405072Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -38,6 +38,16 @@ comments:
   modified_at: 2026-12-06T19:52:21.939638180Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+history:
+- id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
+  author: joe
+  timestamp: 2026-12-06T19:54:01.095394832Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
