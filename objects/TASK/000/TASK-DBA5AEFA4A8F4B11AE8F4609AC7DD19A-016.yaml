@@ -1,5 +1,6 @@
 id: 01a24d0e-1f04-7262-8b2d-6864c53f0686
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-016
+agreed_id: TASK-4335
 title: GC preview can fetch Git objects while scanning an ended reviewer lease
 description: 'The TASK-4324 implementation scopes forge selection and call logging as read-only, but gc_cmd.rs:65 calls scan_reapable_leases. For an ended reviewer whose branch stays within the recorded PR head, session_reap.rs:925 and :1090 route through queue_cmd/prune_gc.rs:121 to forge_confirmation::metadata_for. A terminal forge observation calls observe_change_ground_truth in forge.rs:1312, which reaches forge_confirmation.rs:130 and fetches the base into a temporary ref. The helper deletes the ref afterward, but fetched objects can remain in the repository. The empty-repository CLI smoke test and existing eligible-session fixture do not cover this route. Follow up on the dry-run no-mutation guarantee with a terminal-reviewer fixture that asserts no Git fetch or ref write occurs. PR #5273''s current repair is limited to regenerating the command audit.'
 status: Draft
@@ -22,6 +23,11 @@ comments:
   modified_at: 2026-12-06T20:33:12.590513370Z
   session_id: 01a24d07fbe5
   harness_version: codex-cli 0.167.0
+history:
+- id: 01a24d35-b9ca-74a3-91ab-17b8838bf570
+  author: joe
+  timestamp: 2026-12-06T21:14:56.330113967Z
+  changes: []
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
