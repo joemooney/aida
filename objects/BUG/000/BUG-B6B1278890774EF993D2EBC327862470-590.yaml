@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T10:06:49.940282491Z
+modified_at: 2026-12-06T10:20:08.991860688Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -446,6 +446,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 4 full-sweep review of PR #5186, attesting original head ee20a64c364192ca7709a2e39bea7360dc8eaed2. Read the entire 52,577-byte evidence file and verified it against the binary diff from protected main b86ccafa2463c08423c69e8ce94a8ee131d628d8 to landed tree 9f34ab8ffd65e24a7897778822ce7082084b217e. Merge base 1c1801055ba163513e805907c340b57ba2bbda60. The PR is one commit behind the protected base; none of the findings depends on source altered by that base commit.. No triage reason was given.'
   created_at: 2026-12-06T10:06:49.940274816Z
   modified_at: 2026-12-06T10:06:49.940274816Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24add-c10a-7c90-9f4a-9eaa49a6ab2b
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 03:05 MST, proxy authority while Joe is away; logged for Joe): round 4 request-changes would escalate to Joe, but the r4 redesign made real structural progress and the 4 remaining findings are concrete. So: ONE last round 5 on Fable, findings 1-4 ONLY from PR-5186''s gate ledger (held intervals outside car work; AC2''s known supervised refusal vanishing). ≤200 changed lines. Replace closure-substituted fixtures with at least one test through the production train handler. Independent codex review. If round 5 requests changes, STOP: Joe decides split, override, or close in the morning.'
+  created_at: 2026-12-06T10:19:36.586196772Z
+  modified_at: 2026-12-06T10:19:36.586196772Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
