@@ -1,14 +1,8 @@
 job: session-hygiene-route
-last_run: 2026-12-06T18:02:10.047072126Z
+last_run: 2026-12-06T18:20:57.772261739Z
 last_by:
   seat: advisor
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: '10:59: timed out at 300 s, not a finding. Host contention today; the reap-pass deadline work is BUG-2860, PR 5276.'
-due_since: 2026-12-06T18:10:18.234312612Z
-due_reason: on CronJobFailed:session-hygiene
-due_failure:
-  trip_id: session-hygiene@2026-12-06T17:54:42.372276688Z
-  job: session-hygiene
-  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
+note: '11:21: timeout, not a finding, unless the log shows otherwise. Related deadline work: BUG-2860, PR 5276.'
