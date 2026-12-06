@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T06:57:12.936301150Z
-modified_at: 2026-12-06T02:05:21.428741211Z
+modified_at: 2026-12-06T02:26:08.443525110Z
 req_type: Task
 tags:
 - from-advisor:TASK-3694
@@ -99,6 +99,12 @@ comments:
     Deep pass: The shared renderer aligns case and configured widths without expanding a friendly alias into a command operand. Coverage includes a literal alias collision, trailing sequence zeros, and the two draft rows. The bootstrap assertion matches the whole confirmation line and checks the exact YAML values separately. MCP preserves the edge and original IDs after the round trip. The pending edit only changes fixture assertions and leaves authority refusal assertions intact. Hosted CI on the updated PR head remains pending host publication.
   created_at: 2026-12-06T02:05:21.428741211Z
   modified_at: 2026-12-06T02:05:21.428741211Z
+  session_id: 01a24902b16a
+- id: 01a2492c-47bb-7280-a283-bb0094ff20a9
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-73022632d35647cca3858b18ac0723e3-096` at head `c8210b4e3fcd0768101b534bdc4e16104dcc82e4`.'
+  created_at: 2026-12-06T02:26:08.443513752Z
+  modified_at: 2026-12-06T02:26:08.443513752Z
   session_id: 01a24902b16a
 history:
 - id: 01a230ab-4497-7342-bc0c-2b0d32c32ea5
