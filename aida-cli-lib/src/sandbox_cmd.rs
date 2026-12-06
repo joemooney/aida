@@ -13,6 +13,10 @@
 use aida_core::DatabaseBackend;
 use anyhow::{Context, Result};
 use colored::Colorize;
+use std::fs;
+use std::io::{ErrorKind, Write};
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
 
 // trace:STORY-1728 | ai:claude
 #[path = "sandbox_cmd_args.rs"]
@@ -31,12 +35,13 @@ fn default_sandbox_path() -> std::path::PathBuf {
     let user = std::env::var("USER")
         .or_else(|_| std::env::var("USERNAME"))
         .unwrap_or_else(|_| "default".to_string());
+    let user = if user.contains('/') { "default" } else { &user };
     std::env::temp_dir().join(format!("aida-sandbox-{user}"))
 }
 
-fn sandbox_path_or_default(path: Option<&std::path::Path>) -> std::path::PathBuf {
+fn sandbox_path_or_default(path: Option<&Path>, default: &Path) -> PathBuf {
     path.map(|p| p.to_path_buf())
-        .unwrap_or_else(default_sandbox_path)
+        .unwrap_or_else(|| default.to_path_buf())
 }
 
 /// How many passes a sandbox removal makes before it gives up on ENOTEMPTY.
@@ -190,19 +195,80 @@ fn remove_sandbox_tree(dir: &std::path::Path) -> std::io::Result<()> {
     )
 }
 
+// Keep the marker out of the worktree and bind it to both directories so a
+// copied marker or a transplanted Git directory cannot authorize deletion.
+// trace:BUG-2844 | ai:codex
+const SANDBOX_MARKER: &str = ".git/aida-sandbox-v1";
+
+fn sandbox_identity(dir: &fs::Metadata, git: &fs::Metadata) -> String {
+    let identity = [dir.dev(), dir.ino(), git.dev(), git.ino()];
+    format!("AIDA sandbox v1 {identity:?}")
+}
+
+// trace:BUG-2844 | ai:codex
+fn remove_existing_sandbox(path: &Path, default: &Path) -> Result<bool> {
+    let refuse = |reason| anyhow::anyhow!("Nothing was deleted. {reason}");
+    let dir = match path.symlink_metadata() {
+        Err(err) if err.kind() == ErrorKind::NotFound => return Ok(false),
+        result => result.context("Nothing was deleted. The folder could not be inspected.")?,
+    };
+    if !dir.is_dir() {
+        return Err(refuse("The path must be a real folder."));
+    }
+    let resolve = |p: &Path| {
+        p.canonicalize()
+            .map_err(|_| refuse("A folder could not be resolved."))
+    };
+    let resolved = resolve(path)?;
+    let project = crate::find_project_root().unwrap_or(std::env::current_dir()?);
+    let home = crate::home_dir().ok_or_else(|| refuse("The home folder is unavailable."))?;
+    for protected in [project, home] {
+        if resolve(&protected)?.starts_with(&resolved) {
+            return Err(refuse(
+                "The folder contains the current project or home folder.",
+            ));
+        }
+    }
+    let allowed = match path.join(".git").symlink_metadata() {
+        Ok(git) if git.is_dir() => {
+            aida_core::seat_clone_detect::read_regular_file_result_with_limit(
+                &path.join(SANDBOX_MARKER),
+                128,
+            )
+            .is_ok_and(|marker| marker == sandbox_identity(&dir, &git))
+        }
+        Err(err) if err.kind() == ErrorKind::NotFound => path == default,
+        _ => false,
+    };
+    if !allowed {
+        return Err(refuse(
+            "The folder needs a matching AIDA sandbox marker for deletion.",
+        ));
+    }
+    remove_sandbox_tree(path)?;
+    Ok(true)
+}
+
 pub(crate) fn handle_sandbox_command(cmd: &cli::SandboxCommand) -> Result<()> {
+    handle_sandbox_command_at(cmd, &std::path::absolute(default_sandbox_path())?)
+}
+
+fn handle_sandbox_command_at(cmd: &cli::SandboxCommand, default: &Path) -> Result<()> {
+    let resolve = |path: Option<&Path>| {
+        std::path::absolute(path.unwrap_or(default).components().collect::<PathBuf>())
+    };
     match cmd {
         cli::SandboxCommand::Create { path, seed, force } => {
-            sandbox_create(sandbox_path_or_default(path.as_deref()), *seed, *force)
+            sandbox_create(resolve(path.as_deref())?, *seed, *force, default)
         }
         cli::SandboxCommand::Reset { path, seed } => {
-            sandbox_reset(sandbox_path_or_default(path.as_deref()), *seed)
+            sandbox_reset(resolve(path.as_deref())?, *seed, default)
         }
         cli::SandboxCommand::Destroy { path } => {
-            sandbox_destroy(sandbox_path_or_default(path.as_deref()))
+            sandbox_destroy(resolve(path.as_deref())?, default)
         }
         cli::SandboxCommand::Path { path, export } => {
-            sandbox_path(sandbox_path_or_default(path.as_deref()), *export)
+            sandbox_path(sandbox_path_or_default(path.as_deref(), default), *export)
         }
     }
 }
@@ -222,10 +288,10 @@ fn sandbox_is_populated(dir: &std::path::Path) -> bool {
 /// `GitBackend` (which lays down `objects/` and `metadata.yaml`), optionally
 /// seeds curated scenario specs, and prints the activation export line.
 // trace:SPIKE-48 | ai:claude
-fn sandbox_create(store: std::path::PathBuf, seed: bool, force: bool) -> Result<()> {
+fn sandbox_create(store: PathBuf, seed: bool, force: bool, default: &Path) -> Result<()> {
     use aida_core::git_ops;
 
-    if sandbox_is_populated(&store) && !force {
+    if !force && sandbox_is_populated(&store) {
         println!(
             "{} sandbox store already exists at {}",
             "Note:".dimmed(),
@@ -237,17 +303,25 @@ fn sandbox_create(store: std::path::PathBuf, seed: bool, force: bool) -> Result<
         return Ok(());
     }
 
-    if force && store.exists() {
-        remove_sandbox_tree(&store)
-            .with_context(|| format!("failed to remove existing sandbox at {}", store.display()))?;
+    if force {
+        remove_existing_sandbox(&store, default)?;
     }
-
     std::fs::create_dir_all(&store)
         .with_context(|| format!("failed to create sandbox dir {}", store.display()))?;
 
-    if !git_ops::is_git_repo(&store) {
-        git_ops::init(&store)?;
-    }
+    let dir = store.symlink_metadata()?;
+    anyhow::ensure!(
+        dir.is_dir() && fs::read_dir(&store)?.next().is_none(),
+        "Nothing was deleted. A sandbox can only be created in an empty real folder."
+    );
+    git_ops::init(&store)?;
+    let git = store.join(".git").symlink_metadata()?;
+    anyhow::ensure!(git.is_dir(), "Git did not create a local .git directory.");
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(store.join(SANDBOX_MARKER))?
+        .write_all(sandbox_identity(&dir, &git).as_bytes())?;
     // A throwaway store still needs an identity for commits to succeed.
     let git_name =
         git_ops::git_config_get("user.name").unwrap_or_else(|_| "AIDA Sandbox".to_string());
@@ -294,20 +368,14 @@ fn sandbox_create(store: std::path::PathBuf, seed: bool, force: bool) -> Result<
 /// Wipe the sandbox's contents and re-create it empty (or `--seed`-ed). The
 /// directory path is reused so an exported `AIDA_STORE` stays valid.
 // trace:SPIKE-48 | ai:claude
-fn sandbox_reset(store: std::path::PathBuf, seed: bool) -> Result<()> {
-    if store.exists() {
-        remove_sandbox_tree(&store)
-            .with_context(|| format!("failed to reset sandbox at {}", store.display()))?;
-    }
-    sandbox_create(store, seed, true)
+fn sandbox_reset(store: PathBuf, seed: bool, default: &Path) -> Result<()> {
+    sandbox_create(store, seed, true, default)
 }
 
 /// Delete the sandbox store directory entirely. Idempotent.
 // trace:SPIKE-48 | ai:claude
-fn sandbox_destroy(store: std::path::PathBuf) -> Result<()> {
-    if store.exists() {
-        remove_sandbox_tree(&store)
-            .with_context(|| format!("failed to destroy sandbox at {}", store.display()))?;
+fn sandbox_destroy(store: PathBuf, default: &Path) -> Result<()> {
+    if remove_existing_sandbox(&store, default)? {
         println!(
             "{} sandbox store at {}",
             "Removed".green(),
@@ -410,12 +478,32 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
+    use cli::SandboxCommand::{Create, Destroy, Reset};
+
+    fn replacement_commands(path: Option<PathBuf>, seed: bool) -> [cli::SandboxCommand; 3] {
+        [
+            Reset {
+                path: path.clone(),
+                seed,
+            },
+            Create {
+                path: path.clone(),
+                seed,
+                force: true,
+            },
+            Destroy { path },
+        ]
+    }
+
     /// SPIKE-48: `sandbox_is_populated` is true only for a git repo holding
     /// `objects/`; the seed/scenario round-trip produces an override-acceptable
     /// store.
     // trace:SPIKE-48 | ai:claude
     #[test]
     fn sandbox_create_and_seed_round_trip() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let tmp = TempDir::new().unwrap();
         let store = tmp.path().join("sb");
 
@@ -423,9 +511,22 @@ mod tests {
         assert!(!sandbox_is_populated(&store));
 
         // trace:BUG-2017 | ai:codex — positive seed fixture models HOME.
-        std::fs::create_dir_all(&store).unwrap();
-        crate::test_env::enroll_synthetic_home(&store).unwrap();
-        sandbox_create(store.clone(), true, false).expect("create+seed");
+        let template = TempDir::new().unwrap();
+        crate::test_env::enroll_synthetic_home(template.path()).unwrap();
+        let _template =
+            crate::test_env::EnvVarGuard::set("GIT_TEMPLATE_DIR", template.path().join(".git"));
+        let default = tmp.path().join("default");
+        fs::create_dir(&default).unwrap();
+        handle_sandbox_command_at(&Destroy { path: None }, &default).unwrap();
+        assert!(!default.exists());
+        sandbox_create(store.clone(), true, false, &default).expect("create+seed");
+        assert!(store.join(SANDBOX_MARKER).is_file());
+        let commands = replacement_commands(Some(store.clone()), true);
+        for cmd in &commands[..2] {
+            fs::write(store.join("old"), b"old").unwrap();
+            handle_sandbox_command_at(cmd, &default).unwrap();
+            assert!(!store.join("old").exists());
+        }
 
         // Now it is a populated, override-acceptable store.
         assert!(sandbox_is_populated(&store));
@@ -433,9 +534,46 @@ mod tests {
         assert!(store.join("objects").is_dir());
 
         // Destroy removes it; override no longer resolves.
-        sandbox_destroy(store.clone()).expect("destroy");
+        handle_sandbox_command_at(&commands[2], &default).expect("destroy");
         assert!(!store.exists());
         assert!(crate::aida_store_override_from(&store).is_none());
+    }
+
+    // trace:BUG-2844 | ai:codex
+    #[test]
+    fn sandbox_deletion_preserves_unproven_folders() {
+        let tmp = TempDir::new().unwrap();
+        let default = tmp.path().join("default");
+        let plain = tmp.path().join("plain");
+        fs::create_dir(&plain).unwrap();
+        fs::write(plain.join("keep"), b"keep").unwrap();
+        assert!(sandbox_create(plain.clone(), false, false, &default).is_err());
+        assert!(!plain.join(".git").exists());
+        let link = tmp.path().join("link");
+        std::os::unix::fs::symlink(&plain, &link).unwrap();
+        aida_core::git_ops::init(&default).unwrap();
+        fs::write(default.join("keep"), b"keep").unwrap();
+        let marker = default.join(SANDBOX_MARKER);
+        for (case, target) in [
+            ("plain", plain.clone()),
+            ("link", link.join(".")),
+            ("repo", default.clone()),
+            ("fifo", default.clone()),
+            ("large", default.clone()),
+        ] {
+            if case == "fifo" {
+                let fifo = std::ffi::CString::new(marker.as_os_str().as_encoded_bytes()).unwrap();
+                assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+            } else if case == "large" {
+                fs::remove_file(&marker).unwrap();
+                fs::write(&marker, [b'x'; 129]).unwrap();
+            }
+            for cmd in replacement_commands(Some(target.clone()), false) {
+                let err = handle_sandbox_command_at(&cmd, &default).unwrap_err();
+                assert!(err.to_string().starts_with("Nothing was deleted."));
+                assert_eq!(fs::read(target.join("keep")).unwrap(), b"keep");
+            }
+        }
     }
 
     /// BUG-1695: the retry exists for the ENOTEMPTY teardown race, so a pass
