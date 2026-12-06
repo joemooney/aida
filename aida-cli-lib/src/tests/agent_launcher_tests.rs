@@ -79,6 +79,39 @@ fn agent_launch_common_flags_and_agy_alias() {
     }
 }
 
+// trace:BUG-2838 | ai:codex
+#[test]
+fn agent_launch_parses_operator_codex_permission_mode_command() {
+    let cli = crate::TEST_CLI
+        .try_parse_from([
+            "aida",
+            "agent",
+            "new",
+            "codex",
+            "--role",
+            "advisor",
+            "--rotate",
+            "--no-resume",
+            "--permission-mode",
+            "bypassPermissions",
+        ])
+        .unwrap();
+    let AgentCommand::New {
+        command: Some(AgentNewCommand::Codex { common, .. }),
+        ..
+    } = cli
+        .command
+        .registered::<crate::agent_launch::AgentArgs>()
+        .inner
+    else {
+        panic!("expected agent new codex command");
+    };
+    assert_eq!(common.role.as_deref(), Some("advisor"));
+    assert!(common.rotate);
+    assert!(common.no_resume);
+    assert_eq!(common.permission_mode.as_deref(), Some("bypassPermissions"));
+}
+
 #[test]
 fn parses_agent_new_claude_flags() {
     let cli = crate::TEST_CLI

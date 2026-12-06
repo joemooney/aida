@@ -18790,10 +18790,12 @@ Options:
           [default: auto]
 
       --bg
-          Launch in the background with Claude or Codex. Antigravity refuses. Claude uses its
-          background supervisor or an AIDA-supervised contained worker, depending on trusted policy.
-          Codex requires a spec, a delegated implementer or reviewer grant, and trusted native
-          sandbox policy
+          Launch Claude in the background using its background supervisor or an AIDA-supervised
+          contained worker, depending on trusted policy. For non-interactive dispatch, first set
+          `[agents] confirm_bypass = false` in `~/.aida/config.toml` (trusted project config can
+          still require consent). Then run `aida agent new claude --bg --role implementer --spec
+          <ID> --cwd <WORKTREE> --prompt-file <FILE> --no-resume --permission-mode
+          bypassPermissions`. An explicit owning cwd reuses its inactive same-role lease.
 
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is

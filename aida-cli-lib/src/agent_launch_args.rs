@@ -1366,7 +1366,17 @@ pub struct AgentNewOptions {
 #[derive(Subcommand, Debug)]
 pub enum AgentNewCommand {
     /// Spawn Claude Code with project-correct cwd/env and registry tracking.
-    #[command(mut_arg("rotate", |arg| arg.conflicts_with_all(["bg", "noexec", "show_context", "show_prompt"])))]
+    #[command(
+        mut_arg("rotate", |arg| arg.conflicts_with_all(["bg", "noexec", "show_context", "show_prompt"])),
+        mut_arg("bg", |arg| arg.long_help(
+            "Launch Claude in the background using its background supervisor or an AIDA-supervised \
+             contained worker, depending on trusted policy. For non-interactive dispatch, first set \
+             `[agents] confirm_bypass = false` in `~/.aida/config.toml` (trusted project config can \
+             still require consent). Then run `aida agent new claude --bg --role implementer \
+             --spec <ID> --cwd <WORKTREE> --prompt-file <FILE> --no-resume \
+             --permission-mode bypassPermissions`. An explicit owning cwd reuses its inactive same-role lease."
+        )),
+    )]
     Claude {
         #[command(flatten)]
         common: AgentNewOptions,

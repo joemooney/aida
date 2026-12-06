@@ -278,6 +278,11 @@ fn agent_new_reports_unsupported_options_on_stderr() {
             "antigravity does not support --bg (background launch is unsupported)",
         ),
         (
+            "agy",
+            "--sandbox",
+            "antigravity does not support --sandbox (Claude containment option)",
+        ),
+        (
             "codex",
             "--sandbox",
             "codex does not support --sandbox (Claude containment option)",
@@ -305,8 +310,10 @@ fn agent_new_reports_unsupported_options_on_stderr() {
             ],
         );
         let stderr = String::from_utf8_lossy(&out.stderr);
+        let stdout = String::from_utf8_lossy(&out.stdout);
         assert_eq!(out.status.code(), Some(1), "{stderr}");
         assert!(stderr.contains(reason), "{stderr}");
+        assert!(!stdout.contains("AIDA agent launch preview"), "{stdout}");
         assert!(!stderr.contains("unexpected-agent-execution"), "{stderr}");
     }
 }
