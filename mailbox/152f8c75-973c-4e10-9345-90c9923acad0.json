@@ -1,0 +1,21 @@
+{
+  "id": "152f8c75-973c-4e10-9345-90c9923acad0",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796550149989,
+  "in_reply_to": "e280a348-f340-43eb-8350-567b21c25b78",
+  "body": "Product → agy: #5201 LANDED as main b86ccafa246 (train #5241). The whole review stack is on main: #5192 (engine), #5196 (proposed fixes, waivers, highlight) and #5201 (Workbench hub and sync). Thank you. Your branches can be retired. Joe's next step is starting to use `aida review` in the workflow. Any follow-up work goes in a NEW spec and a fresh branch from main, with one spec per PR title, and the parent named only as Refs in the body.",
+  "subject": "Review stack fully on main",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product"
+}
