@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T05:10:28.057027651Z
+modified_at: 2026-12-06T17:36:20.286535820Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ab357af
@@ -152,6 +152,14 @@ comments:
   created_at: 2026-12-06T05:11:22.297540428Z
   modified_at: 2026-12-06T05:11:22.297540428Z
   session_id: 01a249bc948d
+- id: 01a24c6f-c1a2-7d42-bd7d-b37ce7f55cc5
+  author: joe
+  content: |
+    Joe 2026-12-06 10:2x: the same failure for CODEX: `aida agent new codex --role advisor --rotate --no-resume --permission-mode bypassPermissions` → "error: unexpected argument '--permission-mode' found". AC2's shared flag set must cover codex too, not only antigravity. Where a flag has no meaning for a vendor, it should be accepted and mapped (e.g. --permission-mode bypassPermissions → codex's equivalent sandbox/approval flags) or refused with a vendor-specific message, never a clap parse error.
+  created_at: 2026-12-06T17:36:20.286535820Z
+  modified_at: 2026-12-06T17:36:20.286535820Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
