@@ -10,12 +10,12 @@ description: |
   - AC2: `aida pr train --check` (and train-status) names a fix-first ruling as the reason a PR is not admitted, with the reason text and who ruled.
   - AC3: a later push (a new head) clears the hold, so the normal review applies to the new head; the ruling never carries over.
   - AC4: tests: a fix-first ruling on an approved head → excluded from the next train; a new head → eligible for review again; --check prints the cause.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-06T23:36:10.488972148Z
+modified_at: 2026-12-06T23:36:27.096291294Z
 req_type: Task
 tags:
 - advisor
@@ -743,6 +743,13 @@ comments:
   modified_at: 2026-12-06T23:36:10.488968575Z
   session_id: 01a24dacc30e
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24db7-6477-7673-be03-e4f247a80187
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T23:36:34.167358009Z
+  modified_at: 2026-12-06T23:36:34.167358009Z
+  session_id: 01a24dacc30e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
@@ -974,6 +981,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24db7-6477-7673-be03-e4e7240aa624
+  author: aida-orchestrator
+  timestamp: 2026-12-06T23:36:34.167352345Z
+  session_id: 01a24dacc30e
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 7461b694e0109a4a1ca68401e9bda5e773f03f87
   branch: main
@@ -981,3 +997,22 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 7461b694e01
   vendor: claude
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 6 reviewed PR #4769 at 890f527b98fdef7157868a311ea807884476a91c as landed tree e34af2f631d5fb22050848ec865996778dad2eb9 over protected main eded6402dcaed54830e8d0c9b4770a965653644a. The supplied full diff matches git diff --binary, and I checked attribution against merge base 377410625f00673b0e6fb4da2f3ce006cd947fc0. The PR is 13 commits behind protected main. The intervening train-code changes adjust test-visible read_bodies and its export. The inventory also advanced on main. None changes the behavior cited in these findings. The prior mandate bypass at d6e3bbbabc86387ec185a96eb0260ae998c9d7ae is fixed by classifying primary and absorbed rulings at mandate cover and refusing mandate release at the writer. Exact-head FAST gates, compile and Build passed. The full test matrix was skipped on that run and merge-hold-gate was pending. Behavioral evidence is from source assertions and the implementer's reported lane runs. I ran no local builds or tests.
+
+    TASK-b6b1278890774ef993d2ebc327862470-1546.AC1 — unverified. The ruling writer, pinned grant and same-head retry are covered by the source tests `cargo test -p aida-cli-lib task3923_ruling_`, and the admission fixtures cover an already-recorded ruling. Findings 3 and 4 show two timing cases that those tests miss.
+    TASK-b6b1278890774ef993d2ebc327862470-1546.AC2 (--check) — verified by the source assertions in `cargo test -p aida-cli-lib task3923_fix_first_ruling_on_an_approved_head_is_reported_with_its_cause`. They exercise the production ledger writer and assert the fix-first gate, attribution, reason and clearance guidance.
+    TASK-b6b1278890774ef993d2ebc327862470-1546.AC2 (train status) — not-applicable-because the operator previously deferred this projection (TASK-3570, TASK-3923 comments 5 and 48); it remains visible below.
+    TASK-b6b1278890774ef993d2ebc327862470-1546.AC3 — unverified. TASK-3923 comments 30, 39 and 47 replace the worksheet's automatic release on push with recorded explicit clearance. The mandate and approval regressions verify refusal for primary/composed rulings, after a push and after an interleaved ruling. Findings 1 and 2 show two other paths that discard the ruling without that clearance.
+    TASK-b6b1278890774ef993d2ebc327862470-1546.AC4 (as amended) — verified by the source assertions in `cargo test -p aida-cli-lib task3923_` for approved-head refusal in the live and report gates, cause rendering, continued refusal on a new head and admission after explicit clearance. The fresh-source test covers a ruling appearing during proof refresh and an unreadable marker. The later transport interleaving is covered by finding 4. The launch's missing-trace list was used as supplied. The diff has behavioral tests marked TASK-3923, although the launch reported no per-criterion test traces.
+
+    Request changes for findings 1–4. A direct ship or recusal refresh can discard a durable ruling without explicit clearance. The rule can combine different forge heads, and a ruling recorded before train transport can miss the last scan. Two additional follow-ups cover label sync racing clearance and inconsistent ruling identity. The four existing deferrals remain listed.
+
+    Previous reviewed head d6e3bbbabc86387ec185a96eb0260ae998c9d7ae: yes for finding 1 (same stale direct-release helper), finding 2 (same unlocked recusal refresh), finding 3 (same two forge snapshots), and finding 4 (same source scan ending before forge transport). Comparisons and pinned-main differences are included in the worksheet.
+  recovery_hint: address the review findings, move TASK-3923 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T23:36:27.096291294Z
