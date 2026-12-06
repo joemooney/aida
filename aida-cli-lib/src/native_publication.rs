@@ -186,13 +186,22 @@ fn validate_subject(main: &Path, spec: &str, subject: &str) -> Result<()> {
         "publication declaration must end in one `(ID)` or `(Refs ID)` group"
     );
     crate::ship_from_seat::pending_message_check(main, subject, None)?;
+    // trace:BUG-2827 | ai:claude — compare the lease scope under the host's
+    // alias map, the one the pending check just accepted the trailer with.
+    let (store, _aliases) = crate::ship_from_seat::host_trailer_store(main);
     let ids = crate::pr_ship::extract_authorship_spec_ids_from_subject(subject);
     anyhow::ensure!(
         ids.len() == 1,
         "publication declaration must name exactly one lease spec"
     );
+    let store = store.with_context(|| {
+        format!(
+            "cannot resolve publication scope `{}`: store unavailable",
+            ids[0]
+        )
+    })?;
     anyhow::ensure!(
-        resolve_scope(main, &ids[0])? == spec,
+        resolve_scope_in(&store, &ids[0])? == spec,
         "publication declaration names `{}`, outside lease spec `{spec}`",
         ids[0]
     );

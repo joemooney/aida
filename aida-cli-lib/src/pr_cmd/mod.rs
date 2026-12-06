@@ -3439,7 +3439,7 @@ pub(crate) struct ShipArgs {
     /// name (e.g. `<spec>-ship` → `<SPEC-ID>`) or the active session
     /// lease covering this worktree.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-015 | ai:claude
-    #[clap(value_name = "SPEC", value_parser = crate::spec_arg::spec_id)]
+    #[clap(value_name = "SPEC")]
     pub spec: Option<String>,
 
     /// Commit subject to use when committing uncommitted work. The
@@ -3601,6 +3601,9 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             commit_pending: pending_message,
         });
     }
+    // The from-seat handler resolves the raw argument against the recorded host.
+    // trace:BUG-2827 | ai:codex
+    let spec = spec.as_deref().map(crate::spec_arg::canonical);
     // trace:TASK-2902 | ai:codex
     if native {
         if let Some(subject) = &publication_message {
@@ -3632,7 +3635,7 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
         &crate::find_project_root().unwrap_or(std::env::current_dir()?),
     )?;
     return run_human_finish_ceremony(HumanFinishOptions {
-        spec: spec.clone(),
+        spec,
         message: message.clone(),
         no_merge: *no_merge,
         no_pr: *no_pr,
