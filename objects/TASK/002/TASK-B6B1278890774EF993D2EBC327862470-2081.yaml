@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:33:35.230282686Z
-modified_at: 2026-12-06T08:59:56.724372388Z
+modified_at: 2026-12-06T09:25:31.489210579Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -44,6 +44,34 @@ comments:
     - Is `aida session reap` without `--dry-run` but before the `--yes` confirmation an applied pass? I treat it as applied (it already notifies, releases pins and GCs agents there); the temp-ref fetch moves no tracking ref.
   created_at: 2026-12-06T08:59:56.724372388Z
   modified_at: 2026-12-06T08:59:56.724372388Z
+  session_id: 01a24a91049a
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24aac-3ce1-7d31-b3a4-91e80adadb2c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f7c7aa4770e6 (diff origin/main...HEAD: 3 files, +229/-17).
+
+    Acceptance evidence (behavioral, fixture test seat_clone::lifecycle_tests::task_4195_bwrap_unfetched_origin_descendant_is_unknown_in_preview_and_reaped_on_apply, TempDir + bwrap):
+    - Preview: scan_reapable skips with 'publication proof unknown', not 'origin does not have'; host for-each-ref output unchanged and origin's merge commit absent from main (no fetch).
+    - Fetch failure: with the temp-ref namespace blocked, reap_quiet_with_report keeps the clone and the lease, reason 'could not be fetched'.
+    - Apply: a corroborating scan reads 'reap' with host refs byte-identical (no tracking ref moved, temp ref deleted); reap_quiet_with_report then removes the clone and lease.
+    - Exact tip: bug_2473_bwrap_clean_pushed_clone_is_not_salvageable_and_passes_reap_gates unchanged and passing.
+    Run: 3 passed, 0 failed (lane job rc=0). cargo fmt --all -- --check rc=0.
+
+    Probe findings:
+    - Authority: the only new grant is excusing the seat HEAD, after liveness/completion gates, when host git in main shows HEAD is an ancestor of a ref fetched from origin's branch. HEAD is seat-written, so only a full hex id reaches git; the branch passes check-ref-format. Dirty, branch, merged-PR, history-veto, primary-checkout and destroy-time re-probe gates are untouched.
+    - Fail-open check: ls-remote failure keeps the old 'unpublished' skip; fetch failure, timeout or a merge-base error reads unknown (kept); not-an-ancestor keeps the unpublished skip.
+    - --refmap= is passed so git's opportunistic tracking update cannot move refs/remotes/*.
+    - Fixed during review: origin exactly at the seat HEAD no longer reads unknown when main lacks the object.
+
+    Residual risks:
+    - 'aida session reap' without --dry-run does the temp-ref fetch during its scan, before the --yes confirmation (it already notifies and releases pins there).
+    - A process killed between fetch and delete leaves a refs/aida/reap-proof/<uuid> ref in main; it points at an origin commit and is not cleaned up.
+    - The ls-remote-failure path has no dedicated test.
+    - Preview wording wraps the reason as 'seat clone state could not be read (publication proof unknown: ...)'.
+  created_at: 2026-12-06T09:25:31.489210579Z
+  modified_at: 2026-12-06T09:25:31.489210579Z
   session_id: 01a24a91049a
   harness_version: 2.1.337 (Claude Code)
 history:
