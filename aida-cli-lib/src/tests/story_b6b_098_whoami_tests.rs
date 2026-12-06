@@ -493,6 +493,7 @@ fn sample() -> WhoamiView {
             authoritative: false,
         }),
         mail: MailLine {
+            address: None,
             unread: 0,
             shared_unread: 1,
             urgent: 0,

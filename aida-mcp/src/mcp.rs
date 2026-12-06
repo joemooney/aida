@@ -3111,6 +3111,7 @@ impl<'a> McpServer<'a> {
             from_source,
             from_role,
             from_seat: None,
+            from_session: aida_cli_lib::mailbox_view::mail_session_address(&self.mailbox_root()),
             relayed_from,
         };
         // A role send records its send-time cohort, as on the CLI.

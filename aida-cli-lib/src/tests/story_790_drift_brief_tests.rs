@@ -65,6 +65,7 @@ fn mail_since_exit_counts_addressed_and_broadcast_not_others_or_older() {
         from_source: aida_core::mailbox::SenderSource::Explicit,
         from_role: None,
         from_seat: None,
+        from_session: None,
         relayed_from: None,
     };
     let fresh = Utc::now().timestamp_millis();

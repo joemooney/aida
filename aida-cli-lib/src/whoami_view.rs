@@ -76,6 +76,8 @@ pub(crate) struct MailLine {
     pub urgent: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shared_scope: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
     /// Some mail source could not be read; the counts may be low.
     pub partial: bool,
     pub read_command: &'static str,
@@ -91,6 +93,7 @@ impl From<crate::awaiting_you::MailChannel> for MailLine {
             shared_unread: c.shared_unread,
             urgent: c.urgent,
             shared_scope: c.shared_scope,
+            address: None,
             partial: c.partial,
             read_command: MAIL_READ_COMMAND,
         }
@@ -228,7 +231,9 @@ pub(crate) fn collect_with(
     let limits = aida_core::mailbox_logical::ReadLimits::with_deadline(
         std::time::Instant::now() + MAIL_READ_BUDGET,
     );
-    let mail = crate::collect_mail_channel(main_root, None, facts, &limits, None).into();
+    let mut mail: MailLine =
+        crate::collect_mail_channel(main_root, None, facts, &limits, None).into();
+    mail.address = facts.session_mail().map(str::to_owned);
 
     let canonical = aida_core::node_alias::canonical_ids();
     let working = match current_work(
@@ -493,6 +498,9 @@ impl WhoamiView {
             "{} unread · {} shared · {} urgent",
             m.unread, m.shared_unread, m.urgent
         );
+        if let Some(address) = &m.address {
+            s.push_str(&format!(" · {address}"));
+        }
         if m.partial {
             s.push_str(" · partial view (counts may be low)");
         }

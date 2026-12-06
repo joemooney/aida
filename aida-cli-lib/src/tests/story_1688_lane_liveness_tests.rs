@@ -134,6 +134,7 @@ fn mail(
             from_source: Default::default(),
             from_role: None,
             from_seat: None,
+            from_session: None,
             relayed_from: None,
         },
     )

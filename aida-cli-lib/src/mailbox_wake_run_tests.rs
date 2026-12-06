@@ -269,9 +269,14 @@ fn story_home_096_run_wakes_armed_rows_for_their_own_inbox_only() {
         Some((&lock, &path)),
     )
     .unwrap();
+    let facts = aida_core::mailbox_identity::MailIdentityFacts::watched(&path).unwrap();
     assert_eq!(
         audience.keys().collect::<Vec<_>>(),
-        vec!["codex-agent-02", "implementer"]
+        vec![
+            "codex-agent-02",
+            facts.session_mail().unwrap(),
+            "implementer"
+        ]
     );
 
     std::fs::write(

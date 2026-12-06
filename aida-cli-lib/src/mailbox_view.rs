@@ -255,6 +255,12 @@ pub fn own_audience_in(project_root: &Path) -> ResolvedAudience {
     ResolvedAudience::from_facts(&crate::collect_mail_identity_facts_in(Some(project_root)))
 }
 
+pub fn mail_session_address(project_root: &Path) -> Option<String> {
+    crate::collect_mail_identity_facts_in(Some(project_root))
+        .session_mail()
+        .map(str::to_owned)
+}
+
 /// The limits for an explicit read (a command the reader ran on purpose).
 pub fn explicit_limits() -> ReadLimits {
     ReadLimits::explicit_read()

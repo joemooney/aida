@@ -20,7 +20,7 @@ pub struct RecipientDirectory {
     warnings: Vec<String>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct ResolvedRecipient {
     pub address: String,
     pub reader_notice: Option<String>,
@@ -396,6 +396,17 @@ impl RecipientDirectory {
         queue_for_role: bool,
         cli_hint: bool,
     ) -> Result<ResolvedRecipient> {
+        let key = target.trim().to_ascii_lowercase();
+        if let Some(id) = key.strip_prefix("session:") {
+            anyhow::ensure!(
+                id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit()),
+                "send refused: malformed session address"
+            );
+            return Ok(ResolvedRecipient {
+                address: key,
+                ..Default::default()
+            });
+        }
         let mut resolved = self.resolve_address(target, mention, queue_for_role, cli_hint)?;
         // A relay label resolves to the run that owns it, whether a session
         // of the run is live or the run is between sessions. A live session
@@ -1945,6 +1956,7 @@ mod tests {
                 from_source: aida_core::mailbox::SenderSource::Explicit,
                 from_role: from_role.map(str::to_string),
                 from_seat: from_seat.map(str::to_string),
+                from_session: None,
                 relayed_from: None,
             };
         assert_eq!(
@@ -2004,6 +2016,7 @@ mod tests {
             from_source: aida_core::mailbox::SenderSource::Explicit,
             from_role: Some("implementer".into()),
             from_seat: Some("integration".into()),
+            from_session: None,
             relayed_from: None,
         };
         let tmp = tempfile::tempdir().unwrap();

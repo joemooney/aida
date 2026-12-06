@@ -5785,9 +5785,8 @@ Arguments:
 Options:
       --to <TO>
           Recipient: an agent id or handle (e.g. `codex`), a role, `person:<name>`, or `seat:<name>`
-          for whichever session holds that seat (e.g. `seat:integration`). Omit with `--in-reply-to`
-          to answer the original sender's seat, else its role, else its id; pass `--broadcast` to
-          reach everyone
+          for whichever session holds that seat (e.g. `seat:integration`). Use `session:<id>` for a
+          session address. Replies follow the original sender
 
       --broadcast
           Broadcast to every agent instead of a single recipient
@@ -39206,7 +39205,7 @@ Working on aida itself
       {
         "name": "to",
         "takes_value": true,
-        "help": "Recipient: an agent id or handle (e.g. `codex`), a role, `person:<name>`, or `seat:<name>` for whichever session holds that seat (e.g. `seat:integration`). Omit with `--in-reply-to` to answer the original sender's seat, else its role, else its id; pass `--broadcast` to reach everyone"
+        "help": "Recipient: an agent id or handle (e.g. `codex`), a role, `person:<name>`, or `seat:<name>` for whichever session holds that seat (e.g. `seat:integration`). Use `session:<id>` for a session address. Replies follow the original sender"
       },
       {
         "name": "urgent",
