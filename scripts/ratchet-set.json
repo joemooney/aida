@@ -87,7 +87,7 @@
         "test_verify_observation_citations",
         "t3869_path_text_form_is_lossless_and_injective",
         "s7_s8_telemetry_f_beta_codegraph_and_consolidation",
-        "ab_arm_adversarial_requires_exact_arm_name",
+        "ab_arm_adversarial_matches_exact_names_and_hyphen_prefixes",
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
         "snippetless_identifier_matches_require_boundaries",
@@ -97,7 +97,8 @@
         "snippetless_doc_finding_limits_fence_indentation",
         "first_markdown_heading_requires_zero_to_three_leading_spaces",
         "bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not",
-        "consolidate_keeps_higher_severity_primary_regardless_of_order"
+        "consolidate_keeps_higher_severity_primary_regardless_of_order",
+        "story3120_nested_generated_and_lockfile_exclusions"
       ]
     },
     {
@@ -177,7 +178,13 @@
         "bug_2802_ac1_read_boundary_and_cleanup_unlink_are_rechecked",
         "bug_2802_ac1_write_error_after_partial_write_reports_confinement",
         "bug_2802_ac2_directory_moved_outside_repo_refuses_every_operation",
-        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step"
+        "bug_2802_ac2_move_between_helper_steps_refuses_the_next_step",
+        "story3120_extract_guideline_invariants_prioritizes_security_and_caps_size",
+        "story3120_collect_batch_repo_guidelines_and_test_entrypoints",
+        "story3120_transient_retry_classifier_and_other_files_manifest",
+        "story3120_pass0_lookup_parses_screens_credentials_and_fetches_tracked_context",
+        "story3120_deterministic_base_types_sibling_calls_and_challenger_evidence",
+        "high_recall_cross_window_same_dir_and_dual_finder_merge"
       ],
       "scope": "module"
     },
@@ -221,7 +228,8 @@
         "story3202_agy_auth_failure_is_a_typed_cause",
         "story3202_agy_effort_mapping_and_print_timeout",
         "task3955_signed_out_codex_fails_fast_with_the_sign_in_hint",
-        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap"
+        "task3670_sandbox_check_probes_a_fixed_true_through_bwrap",
+        "task3972_codex_npm_wrapper_resolves_shared_native_binary_and_maps_api_keys_and_quota"
       ],
       "scope": "module"
     },
@@ -560,11 +568,12 @@
       "target": [
         "--lib"
       ],
-      "scope": "filter",
-      "filter": "task_4014_default_off_matches_pre_pr_launch",
+      "scope": "module",
+      "filter": "review_launch::tests::task_40",
       "source": "aida-cli-lib/src/tests/task_4014_review_launch_tests.rs",
       "tests": [
-        "task_4014_default_off_matches_pre_pr_launch"
+        "task_4014_default_off_matches_pre_pr_launch",
+        "task_4021_direct_reviewer_uses_ledger_timestamp_and_round"
       ]
     },
     {
