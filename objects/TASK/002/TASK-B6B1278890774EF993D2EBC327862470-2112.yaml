@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T13:39:03.778625854Z
+modified_at: 2026-12-06T13:40:03.062825195Z
 req_type: Task
 tags:
 - crate-extraction
@@ -125,6 +125,25 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 06:42 MST): CI-only round on #5254 at its current head, ≤30 lines, no behaviour change: the story_2539 vendor-literal ratchet fails on aida-review/src/lib.rs|use|typed:LaunchVendor (measured 1, ledger None). Prefer dropping the LaunchVendor re-export from the skeleton, since S1 re-exports only what is needed; otherwise add a justified ledger entry. Run make check-ci-fast BEFORE push. Opus/codex lane, not Fable.'
   created_at: 2026-12-06T13:37:47.135079612Z
   modified_at: 2026-12-06T13:37:47.135079612Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b95-383c-72d2-b475-43bebfc3f60e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4299):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c1772491f72a
+    Recorded: 2026-12-06T13:30:45.844450925+00:00
+    Findings:
+    1. aida-review/src/lib.rs:9 introduces `pub use aida_core::vendors::LaunchVendor` outside a vendors/ path. Both exact-head required lanes failed story_2539_vendor_literal_ratchet with `aida-review/src/lib.rs|use|typed:LaunchVendor: measured 1, ledger None`; the required aggregate then failed. Protected main 377410625f00 has no aida-review crate or corresponding token, and the merge-base diff adds this use while preserving the ratchet. Preserve the required public export through a vendor-owned implementation that satisfies the existing ratchet, then rerun both required lanes.
+    2. AC acc845fa says the guard “fails … if `aida-review` depends on aida-cli-lib.” At scripts/check-review-crate-direction.py:12-25, `KINDS` skips `[dev_dependencies]` and `[build_dependencies]`. Add `aida-cli-lib = { path = "../aida-cli-lib" }` under `[dev_dependencies]` in aida-review/Cargo.toml: this workspace's Rust 2021 Cargo recognizes that table, but static evaluation of `violations` skips the entire edge and would still pass. The existing fixtures only use hyphenated dependency kinds. Handle Cargo's accepted legacy keys, including in target tables, or explicitly reject those keys, and add a negative fixture. This claimed guard is new in the merge-base diff and absent from protected main 377410625f00.
+    3. AC acc845fa says the guard “fails … if `aida-review` depends on aida-cli-lib”; the PR explicitly claims transitive workspace coverage. At scripts/check-review-crate-direction.py:17-25, 31-41, only explicit `[workspace].members` get outgoing edges. If aida-review has a path dependency on a new in-repo `helper` crate that depends on aida-cli-lib, and helper is omitted from `members`, Cargo automatically includes helper in the workspace. Static evaluation records review → helper, then uses an empty edge set for helper, so the guard would accept that forbidden dependency. Follow or reject uninventoried local path dependencies and add a fixture with an implicit member. The current transitive fixture only covers an explicitly listed intermediate crate. This claimed guard is new in the merge-base diff and absent from protected main 377410625f00.
+    4. AC acc845fa says the guard “fails if … anything under aida-cli-lib/src/gate/ imports `aida_review`.” At scripts/check-review-crate-direction.py:42-47 the inventory scans only `*.rs`. With aida-cli-lib's permitted dependency on aida-review, a gate module can load `#[path = "review.inc"] mod review;` from gate/, where review.inc contains `pub use aida_review::Storage;`. Rust accepts a module path with that suffix, but static evaluation would skip the file containing the import and pass. Account for explicitly loaded Rust sources under the guarded trees or refuse unchecked source paths, and add a representative negative fixture. This claimed guard is new in the merge-base diff and absent from protected main 377410625f00.
+    5. The supplied untraced criteria ac35669f and ac2608ef still lack dedicated automated assertions in this diff. The successful workspace compile establishes the crate builds, while source and Git inspection establish the export allowlist, 150-line cap and absence of moves or gate edits. Add traceable regression evidence for the exact re-export surface and a traceable S1 scope check alongside the guard fixtures, or retain the exact pinned diff check as the explicit one-time scope evidence.
+    6. The signed STORY-HOME-903 extraction notes say every slice updates scripts/ratchet-set.json in the same PR. S1 registers its Python gate in ci-gate-tiers.toml and leaves the ratchet-set manifest untouched. The PR says no tests move, which explains why there is no obvious Rust inventory change. Reconcile S1's fast Python guard with that signed instruction and record the agreed scope or the applicable inventory update.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T13:40:00.188723652Z
+  modified_at: 2026-12-06T13:40:00.188723652Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
