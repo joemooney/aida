@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T21:35:11.408577233Z
+modified_at: 2026-12-06T21:45:02.312324003Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -181,6 +181,29 @@ comments:
   created_at: 2026-12-06T21:35:11.408573999Z
   modified_at: 2026-12-06T21:35:11.408573999Z
   session_id: 01a24d43d619
+- id: 01a24d51-ce8a-7f50-9a81-f26306b2ee45
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 14:50 MST) on the BUG-2868 sketch: the direction is approved, with a smaller first step. Only slice A may be coded now.
+
+    SLICE A (at most 250 changed lines, codex, strict review, trailer Refs BUG-2868). Remove the main cause seen today: the launcher kills the clean-up at 45 s.
+    1. The 45 s limit ends the WAIT, not the child. The child runs in its own session, logs to a file and finishes. The launcher exits normally.
+    2. A per-seat flock is held for the whole end. Any other end, launch, reap or GC of that seat that can't get it reports "still ending" with the pid and changes nothing.
+    3. The messages are read from disk, as in sketch section 5: ended, partly ended with a list of what is left, not ended, or still ending. "tree retained" is printed only when the tree is there. "base pin released" only when it was.
+    4. Tests, with a real `session end`: the limit passes while the child is working, and the end still completes, including the review hand-off; a second end during that time changes nothing; each message matches what is on disk.
+    Deletion order and conditions do not change in slice A.
+
+    LATER (sketch slices 2 to 4: proof, rename, shared resume): approved in principle, not for coding yet. Start them if an interrupted end still happens after A is live, or after two weeks if a crash test shows a real loss. Conditions:
+    - One record format: compare with the write-ahead record in BUG-2860 slice 1 (#5276) and reuse it, or say why not.
+    - The proof checks origin with a fresh read, never the seat's cached remote refs.
+    - The gone-worktree release that skips proof is fixed with them.
+    Sketch slice 6 (old leases) is dropped; the operator path and the seat checks in use today cover those.
+
+    ANSWERS. (1) Yes: every ref on origin, freshly checked, and nothing uncommitted counts as proof without a salvage file. (2) Yes, the child may outlive the launcher, under the lock. (3) Only an explicit `session end` finishes old leases; launch does not.
+  created_at: 2026-12-06T21:45:02.312324003Z
+  modified_at: 2026-12-06T21:45:02.312324003Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
