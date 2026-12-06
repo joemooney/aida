@@ -658,3 +658,11 @@
   added_by: dirtlab
   added_at: 2026-12-06T17:02:49.571008994Z
   for_role: implementer
+- user_id: dirtlab
+  requirement_id: 01a24c54-bd37-75e2-a0bb-30ab3c80ba66
+  position: 2561000
+  added_by: dirtlab
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-06T17:12:37.812521714Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
