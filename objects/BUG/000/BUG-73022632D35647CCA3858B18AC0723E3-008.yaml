@@ -11,7 +11,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T09:09:05.535822174Z
-modified_at: 2026-12-06T04:18:51.942297659Z
+modified_at: 2026-12-06T04:38:45.327266741Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c1ec02e
@@ -111,6 +111,19 @@ comments:
   created_at: 2026-12-06T03:47:44.760660846Z
   modified_at: 2026-12-06T03:47:44.760660846Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a249a5-b14f-7861-9d1a-bfdae5897f6d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: ed71282f83 (round 2, PR #5216)
+    - Finding 1 (admission-level replacement test): added a test-only seam (cfg(test) thread-local, review_watch.rs) that runs once right after blocks_review_dispatch's single read_snapshot. New test reviewer_marker_admission::bug_2822_marker_replaced_by_fifo_mid_admission_blocks_promptly writes a matching live claim, swaps it for a FIFO in that seam, and asserts reviewer_marker_block returns 'live reviewer already holds' (conservative block). It also asserts that the seam ran and that a FIFO is now at the path, then that a second admission refuses the FIFO ('cannot rule out a live reviewer'). If the pinned-main double open is restored after the seam, the open blocks on the FIFO and the deadline fails the test. If the seam call is removed, the seam-ran assertion fails.
+    - Finding 2 (unbounded FIFO test): the FIFO case moved to gate::review_marker::tests::bug_2822_snapshot_refuses_fifo_within_deadline. Both FIFO tests run as a child of the test binary via run_test_child_with_deadline. The parent polls try_wait, and after 30s it kills and reaps the child and fails. It requires '1 passed' so a zero-match filter cannot pass silently.
+    - Gates: targeted cargo test (bug_2822 + reviewer_marker_admission) 8 passed, rc=0; cargo fmt --check rc=0; make check-ci-fast rc=0.
+    - Residual risks: the seam is cfg(test) only and adds nothing to production. Each child test re-execs the test binary, which costs a few ms. A rename-only race with no FIFO stays covered only at the read_snapshot level.
+  created_at: 2026-12-06T04:38:45.327266741Z
+  modified_at: 2026-12-06T04:38:45.327266741Z
+  session_id: 01a249934318
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24630-414b-7a70-8ae4-b1de740b0ea9
