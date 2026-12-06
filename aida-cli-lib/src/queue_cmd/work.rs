@@ -5352,6 +5352,11 @@ pub(crate) fn handle_queue_work(
         if !no_launch && !list_sessions {
             session::require_vendor_containment(launch_vendor, contained, "queue-work session")?;
         }
+        // A halted host refuses before any lease, worktree or status write.
+        // trace:STORY-HOME-909 | ai:claude
+        if !no_launch && !list_sessions && !dry_run {
+            crate::host_halt::refuse_if_halted()?;
+        }
         // trace:TASK-1337 | ai:codex
         // Resolve role, branch, and delegation before calibration, cleanup, pull,
         // lease creation, or status writes. Shell roles route; grants authorize.
