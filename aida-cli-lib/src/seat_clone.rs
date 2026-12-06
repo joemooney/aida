@@ -2145,10 +2145,20 @@ fn ship_cleanup_deadline(
 /// `Err` is the reason the state could not be read.
 // trace:BUG-2803 | ai:claude
 pub(crate) fn binding_probe(main: &Path, clone: &Path) -> std::result::Result<ProbeFacts, String> {
+    #[cfg(test)]
+    if let Some(why) = TEST_BINDING_FAULT.with(|fault| fault.borrow().clone()) {
+        return Err(why);
+    }
     worktree_facts(main, clone, None).map_err(|refusal| match refusal {
         Probe::Unknown(why) | Probe::HasSubmodules(why) => why,
         Probe::Known(_) => "the seat state is unreadable".into(),
     })
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_BINDING_FAULT: std::cell::RefCell<Option<String>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// Whether commits `a` and `b` in the seat clone record one tree: the

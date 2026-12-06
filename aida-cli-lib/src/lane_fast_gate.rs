@@ -1171,7 +1171,7 @@ pub(crate) fn set_marker_for_test(main: &Path, branch: &str, marker: &str) {
 // trace:STORY-2640 | ai:codex
 pub(crate) fn publication_ready(main: &Path, tree: &Path, branch: &str) -> Result<()> {
     refuse_failed_gate(main, branch)?;
-    let mut r = read(main, branch)?.context("host publication has no fast-gate receipt")?;
+    let r = read(main, branch)?.context("host publication has no fast-gate receipt")?;
     let head = snapshot(main, tree, branch)?;
     if r.native_ready && r.head.as_deref() == Some(head.as_str()) {
         return Ok(());
@@ -1184,12 +1184,29 @@ pub(crate) fn publication_ready(main: &Path, tree: &Path, branch: &str) -> Resul
         crate::seat_clone::host_recorded_clone(main, tree).is_some(),
         stale
     );
-    let gated = r.head.take().filter(|_| r.native_ready);
-    if !gated.is_some_and(|gated| crate::seat_clone::same_tree(main, tree, &gated, &head)) {
+    let gated = r.head.as_deref().filter(|_| r.native_ready);
+    if !gated.is_some_and(|gated| crate::seat_clone::same_tree(main, tree, gated, &head)) {
         return Err(publish_pending(tree, stale));
     }
-    r.head = Some(head);
-    write(main, &r)
+    rebind(main, &r, head).map_err(|_| publish_pending(tree, stale))
+}
+
+/// Move the ready verdict `seen` to `head` only while the receipt is still
+/// that verdict: a release or newer reservation made meanwhile stays in force.
+// trace:BUG-2803 | ai:claude
+fn rebind(main: &Path, seen: &Receipt, head: String) -> Result<()> {
+    let _lock = receipt_lock(main, &seen.branch)?;
+    let mut now = read(main, &seen.branch)?.context("fast gate receipt disappeared")?;
+    anyhow::ensure!(
+        now.native_ready
+            && now.marker != "fail"
+            && now.head == seen.head
+            && now.reserved_at == seen.reserved_at
+            && now.owner == seen.owner,
+        "fast gate receipt was released or replaced"
+    );
+    now.head = Some(head);
+    write(main, &now)
 }
 
 /// Annotation is informational: a forge flake cannot invalidate a checked
@@ -2507,6 +2524,30 @@ mod bug_2512_tests {
             error.contains("`aida ship --from-seat /seats/aida-seat-one`"),
             "{error}"
         );
+    }
+
+    /// A delayed rebind never restores a released or superseded verdict.
+    // trace:BUG-2803 | ai:claude
+    #[test]
+    fn bug_2803_rebind_never_restores_a_released_or_superseded_receipt() {
+        let tmp = tempfile::tempdir().unwrap();
+        let ready = || {
+            begin(tmp.path(), "lane").unwrap();
+            let mut r = read(tmp.path(), "lane").unwrap().unwrap();
+            (r.head, r.native_ready, r.marker) = (Some("a".repeat(40)), true, "pass".into());
+            write(tmp.path(), &r).unwrap();
+            r
+        };
+        let now = || read(tmp.path(), "lane").unwrap().unwrap();
+        let seen = ready();
+        release(tmp.path(), "lane").unwrap();
+        assert!(rebind(tmp.path(), &seen, "b".repeat(40)).is_err());
+        assert!(!now().native_ready && now().head == seen.head);
+        assert!(check_import(tmp.path(), "lane", &"b".repeat(40), true).is_err());
+        let seen = ready();
+        begin(tmp.path(), "lane").unwrap();
+        assert!(rebind(tmp.path(), &seen, "b".repeat(40)).is_err());
+        assert!(now().pending && !now().native_ready && now().head.is_none());
     }
 
     /// A persistent seat read failure ends the lane `publish-pending`, with a

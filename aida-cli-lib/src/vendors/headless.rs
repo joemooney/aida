@@ -10,7 +10,18 @@ use std::path::{Path, PathBuf};
 
 // trace:BUG-2679 | ai:codex
 pub(crate) fn host_publishes_implementer(vendor: HeadlessVendor, contained: bool) -> bool {
+    #[cfg(test)]
+    if TEST_HOST_PUBLISHES.with(std::cell::Cell::get) {
+        return true;
+    }
     vendor == HeadlessVendor::Codex && contained
+}
+
+#[cfg(test)]
+thread_local! {
+    /// A test's lane is host-published whatever its vendor. trace:BUG-2803 | ai:claude
+    pub(crate) static TEST_HOST_PUBLISHES: std::cell::Cell<bool> =
+        const { std::cell::Cell::new(false) };
 }
 
 pub fn headless_vendor_args(

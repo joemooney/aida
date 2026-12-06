@@ -796,16 +796,7 @@ pub(crate) fn publish_queue_exit_recorded(
             &main,
             spec,
             || post_exit_commit_reported(&main, tree, spec, lane, clean_exit),
-            || {
-                gated_head_probe(crate::seat_clone::probe(&main, tree), || {
-                    let branch = lease_branch(&recorded_seat(&main, tree).ok()?).ok()?.0;
-                    let facts = crate::seat_clone::binding_probe(&main, tree).ok()?;
-                    let gated = facts.branch.as_deref() == Some(branch.as_str())
-                        && crate::lane_fast_gate::publication_ready(&main, tree, &branch).is_ok();
-                    let pr = || crate::standalone_implementer::lookup_pr(&main, &branch);
-                    gated.then(|| (facts, pr().and_then(|(_, head)| head)))
-                })
-            },
+            || exit_probe(&main, tree, crate::seat_clone::probe(&main, tree)),
             publish,
             || {
                 if skip_unchanged_notice(clean_exit, no_change)? {
@@ -940,6 +931,25 @@ fn bug_2488_failed_unchanged_exit_retains_advisor_notice() {
 /// answers: that head is unpushed unless the PR already names it. Cleanup
 /// keeps the full probe, so off-branch work still retains the seat.
 // trace:BUG-2803 | ai:claude
+pub(crate) fn exit_probe(
+    main: &Path,
+    tree: &Path,
+    full: crate::seat_clone::Probe,
+) -> crate::seat_clone::Probe {
+    gated_head_probe(full, || {
+        let branch = lease_branch(&recorded_seat(main, tree).ok()?).ok()?.0;
+        let facts = crate::seat_clone::binding_probe(main, tree).ok()?;
+        (facts.branch.as_deref() == Some(branch.as_str())).then_some(())?;
+        let pr = match crate::lane_fast_gate::publication_ready(main, tree, &branch) {
+            Ok(()) => crate::standalone_implementer::lookup_pr(main, &branch),
+            // A typed refusal is unpublished work: `publish` exits with it.
+            Err(e) if e.is::<crate::lane_fast_gate::PublishPending>() => None,
+            Err(_) => return None,
+        };
+        Some((facts, pr.and_then(|(_, head)| head)))
+    })
+}
+
 fn gated_head_probe(
     full: crate::seat_clone::Probe,
     gated: impl FnOnce() -> Option<(crate::seat_clone::ProbeFacts, Option<String>)>,

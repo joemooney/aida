@@ -7286,4 +7286,53 @@ fn bug_2803_host_committed_seat_binds_the_gate_and_a_later_change_refuses() {
     assert!(stale.contains("`aida ship --from-seat "), "{stale}");
     assert!(ship().is_err(), "an ungated tree must not publish");
     assert_eq!(published(), host);
+
+    // Both faults at once: unreadable ref accounting and an ungated leased
+    // head. The exit keeps the typed refusal and its host command.
+    let timeout = crate::seat_clone::Probe::Unknown("unpushed commit count: timed out".into());
+    let exit = crate::ship_from_seat::publish_queue_exit_with(
+        &fx.main,
+        "BUG-1",
+        || crate::ship_from_seat::PostExitCommit::Clean,
+        || crate::ship_from_seat::exit_probe(&fx.main, &clone, timeout),
+        || crate::lane_fast_gate::publication_ready(&fx.main, &clone, "bind-gated"),
+        || panic!("retained work is not a no-change exit"),
+    );
+    let exit = exit.unwrap_err();
+    assert!(exit.is::<crate::lane_fast_gate::PublishPending>());
+    assert!(format!("{exit:#}").contains("`aida ship --from-seat "));
+}
+
+/// A seat-written replace ref makes the gated commit read as the ungated
+/// head. Tree identity uses the real commit objects, so publication refuses.
+// trace:BUG-2803 | ai:claude
+#[test]
+fn bug_2803_tree_identity_ignores_seat_replace_refs() {
+    if !bwrap_live_or_skip() {
+        return;
+    }
+    let fx = fixture();
+    let clone = seat_with_pending(&fx, "replaced", "c0ffee280303", "replaced");
+    let commit = |subject: &str| {
+        git_ok(&clone, &["add", "-A"]);
+        git_ok(&clone, &["commit", "-qm", subject]);
+        git_ok(&clone, &["rev-parse", "HEAD"])
+    };
+    let gated = commit("fix: gated work (BUG-1)");
+    let _reservation = crate::lane_fast_gate::reserve(&fx.main, "replaced").unwrap();
+    let pass = || Ok(Some((gated.clone(), "pass".into(), String::new())));
+    crate::lane_fast_gate::native_rounds(&fx.main, "replaced", pass, |_| panic!()).unwrap();
+    std::fs::write(clone.join("after-gate.txt"), "ungated\n").unwrap();
+    let head = commit("a change the gate never saw");
+    git_ok(&clone, &["replace", &gated, &head]);
+    let tree = |id: &str| git_ok(&clone, &["rev-parse", &format!("{id}^{{tree}}")]);
+    assert_eq!(tree(&gated), tree(&head), "the replace ref must bite");
+    assert!(crate::seat_clone::same_tree(&fx.main, &clone, &head, &head));
+    assert!(!crate::seat_clone::same_tree(
+        &fx.main, &clone, &gated, &head
+    ));
+    let refused = crate::lane_fast_gate::publication_ready(&fx.main, &clone, "replaced");
+    assert!(refused
+        .unwrap_err()
+        .is::<crate::lane_fast_gate::PublishPending>());
 }

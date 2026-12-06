@@ -408,6 +408,40 @@ fn bug_2705_real_lane_exit_commits_leftovers_gates_the_committed_tree_and_publis
     assert_eq!(finished(&lane.fx.main).0, "pushed", "{result:?} {lines:?}");
 }
 
+/// BUG-2803 AC2: a host-published lane whose committed seat cannot be read to
+/// bind the gate: the runner emits and records `publish-pending`.
+// trace:BUG-2803 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2803_real_lane_with_an_unreadable_seat_ends_publish_pending() {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live_or_skip() {
+        return;
+    }
+    let lane = started_lane_configured(
+        true,
+        &gate_config("pure-git"),
+        |_, clone| leave_edit(clone, ""),
+        |fx, _| {
+            seed_lane_spec(fx, aida_core::RequirementStatus::InProgress);
+            Vec::new()
+        },
+    );
+    let fault = |why: Option<String>| {
+        crate::vendors::headless::TEST_HOST_PUBLISHES.with(|f| f.set(why.is_some()));
+        crate::seat_clone::TEST_BINDING_FAULT.with(|f| *f.borrow_mut() = why);
+    };
+    fault(Some("working tree status: timed out".into()));
+    let (result, lines) = run_lane(&lane);
+    fault(None);
+    let error = result.expect_err("retained work is not a success");
+    assert!(error.is::<crate::lane_fast_gate::PublishPending>());
+    let emitted = |l: &String| l.starts_with("implementer: publish-pending ");
+    assert!(lines.iter().any(emitted), "{error:#} {lines:?}");
+    let (kind, detail) = finished(&lane.fx.main);
+    assert_eq!(kind, "publish-pending", "{detail}");
+    assert!(detail.contains("`aida ship --from-seat "), "{detail}");
+}
+
 /// The child leaves a held `index.lock` in its seat, so git refuses the host
 /// post-exit commit.
 const LOCK_INDEX: &str = ": > .git/index.lock";
