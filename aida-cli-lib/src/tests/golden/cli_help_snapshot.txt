@@ -22401,6 +22401,14 @@ Commands:
                   commit-range of a PR/MR (parsed `(REQ-ID)` trailers in commit messages)
   assemble        Assemble active review fragments into a root REVIEW.md file
   prepare         Review a change with an AI agent and get line-anchored findings
+  propose-fixes   Propose minimal, validated code fixes for confirmed findings in an existing SARIF
+                  2.1.0 review file
+  ui              Launch a local interactive review workbench in your browser to triage SARIF
+                  findings and apply proposed fixes case by case
+  waivers         Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
+                  tracked source files and flag malformed or newly added waivers
+  sync            Sync team review runs and feedback logs over a conflict-free Git ref
+                  (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches
   record          Record a review verdict for a spec as first-class state
   rule            Record an advisor ruling on a pull request's current head
   claim           Mark a pull request as under review, so nothing merges it before your verdict
@@ -22932,6 +22940,11 @@ Options:
           separately and marked suppressed in SARIF, but still count for --fail-on. It prefers an
           agent that did not write the change
 
+      --propose-fixes
+          Run a confined post-review pass to propose minimal drop-in code fixes for confirmed
+          findings. Populates SARIF 2.1.0 `fixes`, report suggestion blocks, and optional `--patch`
+          output. Never modifies the working tree
+
       --sarif <PATH>
           Save the findings as a SARIF 2.1.0 file inside the repository
 
@@ -22949,6 +22962,18 @@ Options:
           Print help (see a summary with '-h')
 
 Advanced:
+      --fix-min-severity <SEVERITY>
+          Minimum severity for `--propose-fixes`: `low`, `medium`, `high`, or `critical` (default:
+          `high`)
+
+      --patch <PATH>
+          Save validated proposed fixes as a unified `.patch` file inside the repository (`git apply
+          --check` compatible; never auto-applied)
+
+      --no-save-sarif
+          Do not automatically archive a timestamped SARIF 2.1.0 file under `.aida/reviews/` (or
+          `AIDA_REVIEW_SARIF_DIR`) after `--run-review`
+
       --effort <LEVEL>
           Reasoning effort for --run-review: low, medium, high, xhigh (claude: max)
 
@@ -22956,8 +22981,9 @@ Advanced:
           Model for --run-review
 
       --challenger-effort <LEVEL>
-          Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode,
-          AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)
+          Reasoning effort for the --adversarial challenger. When omitted, cross-vendor mode
+          defaults to `high` and same-vendor mode automatically steps up Challenger effort by one
+          tier (low -> medium -> high -> xhigh)
 
       --challenger-agent <AGENT>
           Challenger agent for --adversarial: `claude`, `codex`, `agy`, `opencode` or `pi`.
@@ -22989,11 +23015,284 @@ Advanced:
       --no-codegraph
           Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment
 
+      --follow-up
+          Run an additional confined sibling-defect propagation pass after Pass-1/Pass-2 to check
+          whether confirmed bugs also appear in sibling modified files
+
+      --second-finder <AGENT>
+          Optional secondary Finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto` to
+          pick a verified vendor other than `--agent`) for multi-vendor dual-finder discovery. Novel
+          findings are merged and deduplicated before the `--adversarial` challenger pass
+
+      --second-finder-effort <LEVEL>
+          Reasoning effort for `--second-finder` (defaults to the primary Finder's effort)
+
       --json
           Emit machine-readable JSON output
 
       --write <PATH>
           Write output inside the repository (relative paths start at the project root)
+===== aida review propose-fixes
+Propose minimal, validated code fixes for confirmed findings in an existing
+SARIF 2.1.0 review file.
+
+Common uses:
+  aida review propose-fixes --sarif review.sarif --patch fixes.patch
+      Propose fixes for confirmed high/critical findings and save a unified patch.
+  aida review propose-fixes --sarif review.sarif --finding 1,3 --out review-fixed.sarif
+      Propose fixes for specific confirmed findings (1-based) and emit enriched SARIF.
+  aida review propose-fixes --sarif review.sarif --min-severity medium --ref main
+      Include medium findings against files pinned at `main`.
+
+This command runs inside the same zero-tool sandbox as `aida review prepare`,
+reads only git-tracked blobs screened against secret/exclusion rules, validates
+every replacement snippet deterministically, and never modifies your working tree.
+
+Usage: aida review propose-fixes [OPTIONS]
+
+Options:
+      --sarif <PATH>
+          Input SARIF 2.1.0 file produced by a previous review. When omitted, selects the newest
+          SARIF found in `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`,
+          or the repo root
+
+      --ref <REV>
+          Git revision to read target files from (default: `HEAD`)
+
+      --min-severity <SEVERITY>
+          Minimum severity to propose fixes for: `low`, `medium`, `high`, or `critical` (default:
+          `high`). Ignored when `--finding` selects specific finding indices
+
+      --finding <INDICES>
+          1-based index(es) of confirmed findings from the SARIF file to target (comma-separated or
+          repeatable, e.g. `--finding 1,3`)
+
+      --agent <AGENT>
+          Which agent proposes fixes: `claude`, `codex`, `agy`, `opencode`, or `pi` (or set
+          AIDA_REVIEW_RUNNER_CMD to run your own command)
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --out <PATH>
+          Write an enriched SARIF 2.1.0 file (with standard `fixes` entries) inside the repository
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+      --patch <PATH>
+          Write validated fixes as a unified `.patch` file inside the repository (`git apply
+          --check` compatible; never auto-applied)
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Advanced:
+      --effort <LEVEL>
+          Reasoning effort for the fix-proposal pass: low, medium, high, xhigh (claude: max)
+
+      --model <MODEL>
+          Model for the fix-proposal pass
+
+      --json
+          Emit machine-readable JSON output
+===== aida review ui
+Launch a local interactive review workbench in your browser to triage findings
+from a SARIF 2.1.0 file and apply fixes case by case.
+
+Common uses:
+  aida review ui
+      Auto-discover SARIF files from AIDA_REVIEW_SARIF_DIR, .aida/reviews/,
+      .aida/review-telemetry/sarif/, and repo root, opening the newest run.
+  aida review ui --sarif review.sarif --out review-triaged.sarif
+      Open a specific SARIF file and persist triage updates back to disk.
+  aida review ui --sarif-dir ./archives --port 8765 --agent codex
+      Scan an extra archive folder, bind to 127.0.0.1:8765, and use codex for
+      on-demand Propose Fix requests.
+
+Security: binds strictly to 127.0.0.1, requires a per-launch random session
+token (exchanged for an HttpOnly SameSite=Strict cookie), validates Host and
+Origin headers, runs on-demand Propose Fix inside AIDA's zero-tool sandbox,
+and confines all file writes to the repository.
+
+Usage: aida review ui [OPTIONS]
+
+Options:
+      --sarif <PATH>
+          Input SARIF 2.1.0 file produced by a previous review. When omitted, discovers SARIF files
+          from `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`, and the
+          repository root, opening the newest run automatically
+
+      --sarif-dir <DIR>
+          Additional directory to scan for SARIF 2.1.0 files (also honors the
+          `AIDA_REVIEW_SARIF_DIR` environment variable)
+
+      --ref <REV>
+          Git revision used for trusted exclusion policy and pinned-blob on-demand Propose Fix
+          context (default: `HEAD`)
+
+      --port <PORT>
+          Loopback TCP port on 127.0.0.1 (0 picks a free ephemeral port)
+          
+          [default: 0]
+
+      --out <PATH>
+          Optional repo-relative path to persist updated SARIF 2.1.0 (`fixes` and `suppressions`) as
+          you triage
+
+      --agent <AGENT>
+          Agent used for on-demand Propose Fix requests inside the UI (or set AIDA_REVIEW_RUNNER_CMD
+          to run your own command)
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Advanced:
+      --effort <LEVEL>
+          Reasoning effort for on-demand Propose Fix requests
+
+      --model <MODEL>
+          Model override for on-demand Propose Fix requests
+
+Team Sync:
+      --remote <REMOTE>
+          Git remote used by the Team Review Home Base sync (default: `origin`)
+
+      --sync-ref <REF>
+          Conflict-free Git ref for team review runs & feedback (default: `refs/aida/reviews`;
+          shorthand like `aida/reviews` maps to orphan branch `refs/heads/aida/reviews`)
+===== aida review waivers
+Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across
+tracked source files in the repository.
+
+Common uses:
+  aida review waivers
+      List every accepted risk waiver at HEAD and flag any malformed markers.
+  aida review waivers --from main
+      Highlight waivers newly introduced since `main` (audit required).
+  aida review waivers --category security --write waivers-security.md
+      Export a Markdown security-waiver register inside the repository.
+
+This command is 100% deterministic (zero LLM calls), reads pinned git blobs
+screened against credential/exclusion rules, and works in standalone Git repos.
+
+Usage: aida review waivers [OPTIONS]
+
+Options:
+      --ref <REV>
+          Git revision to scan (default: `HEAD`)
+
+      --from <REF>
+          Optional base ref (e.g. `main`) to distinguish newly added waivers from established
+          base-branch waivers
+
+      --category <CATEGORY>
+          Filter report to a specific category (e.g. `security`, `bug`, `race`, `perf`)
+
+      --json
+          Emit machine-readable JSON output
+
+      --write <PATH>
+          Write report inside the repository (relative paths start at the project root)
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
+===== aida review sync
+Sync team code-review runs and feedback logs over Git without touching `main`
+or feature PR branches.
+
+Artifacts are stored as immutable, uniquely named files under a dedicated Git
+ref (`refs/aida/reviews` by default; pass `--ref aida/reviews` to use an orphan
+branch `refs/heads/aida/reviews`):
+
+  reviews/<scope>/runs/<head12>-<run_id>.sarif
+  reviews/<scope>/feedback/<ts>-<author>-<rand>.jsonl
+
+Because every run and feedback batch writes to a unique path, concurrent pushes
+union-merge automatically with zero merge conflicts.
+
+Usage: aida review sync [OPTIONS]
+
+Options:
+      --pull
+          Fetch and union-merge team reviews and feedback from the remote ref
+
+      --push
+          Publish local review runs and feedback logs to the remote ref with automatic conflict-free
+          union-merge retries
+
+      --status
+          Inspect local synced scopes, runs, and feedback counts without network I/O
+
+      --remote <REMOTE>
+          Git remote to sync with (default: `origin`)
+          
+          [default: origin]
+
+      --ref <REF>
+          Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without
+          `refs/` expand to orphan branch `refs/heads/<name>`
+          
+          [default: refs/aida/reviews]
+
+      --scope <SCOPE>
+          Scope label when publishing local `.aida/reviews/` files (defaults to current branch)
+
+      --json
+          Emit machine-readable JSON output
+
+      --format <FORMAT>
+          Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
+          compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when
+          piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)
+
+          Possible values:
+          - human: Human-readable tables / emoji (the interactive default at a TTY)
+          - toon:  Token-efficient TOON — the compact agent default when piped/captured
+          - json:  Machine JSON, for commands that support a JSON projection
+
+      --canonical-ids
+          Show node-local spec IDs in their canonical form instead of the node's friendly label (for
+          scripts). Also settable via AIDA_CANONICAL_IDS=1
+
+  -h, --help
+          Print help (see a summary with '-h')
 ===== aida review record
 Record a review verdict for a spec as first-class state.
 
@@ -56569,7 +56868,7 @@ Working on aida itself
       {
         "name": "challenger-effort",
         "takes_value": true,
-        "help": "Reasoning effort for the --adversarial challenger. When omitted in single-vendor mode, AIDA automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
+        "help": "Reasoning effort for the --adversarial challenger. When omitted, cross-vendor mode defaults to `high` and same-vendor mode automatically steps up Challenger effort by one tier (low -> medium -> high -> xhigh)"
       },
       {
         "name": "commit",
@@ -56590,6 +56889,16 @@ Working on aida itself
         "name": "fail-on",
         "takes_value": true,
         "help": "Exit with an error when any finding is at or above this severity"
+      },
+      {
+        "name": "fix-min-severity",
+        "takes_value": true,
+        "help": "Minimum severity for `--propose-fixes`: `low`, `medium`, `high`, or `critical` (default: `high`)"
+      },
+      {
+        "name": "follow-up",
+        "takes_value": false,
+        "help": "Run an additional confined sibling-defect propagation pass after Pass-1/Pass-2 to check whether confirmed bugs also appear in sibling modified files"
       },
       {
         "name": "format",
@@ -56627,6 +56936,16 @@ Working on aida itself
         "help": "Disable automatic CodeGraph AST blast-radius and cross-file caller/callee enrichment"
       },
       {
+        "name": "no-save-sarif",
+        "takes_value": false,
+        "help": "Do not automatically archive a timestamped SARIF 2.1.0 file under `.aida/reviews/` (or `AIDA_REVIEW_SARIF_DIR`) after `--run-review`"
+      },
+      {
+        "name": "patch",
+        "takes_value": true,
+        "help": "Save validated proposed fixes as a unified `.patch` file inside the repository (`git apply --check` compatible; never auto-applied)"
+      },
+      {
         "name": "path",
         "takes_value": true,
         "help": "Only review files under this path. Repeatable (`--path src --path docs`)"
@@ -56640,6 +56959,11 @@ Working on aida itself
         "name": "pr",
         "takes_value": true,
         "help": "Review pull request N (its base and head, and any specs it names)"
+      },
+      {
+        "name": "propose-fixes",
+        "takes_value": false,
+        "help": "Run a confined post-review pass to propose minimal drop-in code fixes for confirmed findings. Populates SARIF 2.1.0 `fixes`, report suggestion blocks, and optional `--patch` output. Never modifies the working tree"
       },
       {
         "name": "record-telemetry",
@@ -56660,6 +56984,16 @@ Working on aida itself
         "name": "scan",
         "takes_value": false,
         "help": "Review whole files instead of a change: every tracked file under --path, or the whole repository when --path is omitted"
+      },
+      {
+        "name": "second-finder",
+        "takes_value": true,
+        "help": "Optional secondary Finder agent (`claude`, `codex`, `agy`, `opencode`, `pi`, or `auto` to pick a verified vendor other than `--agent`) for multi-vendor dual-finder discovery. Novel findings are merged and deduplicated before the `--adversarial` challenger pass"
+      },
+      {
+        "name": "second-finder-effort",
+        "takes_value": true,
+        "help": "Reasoning effort for `--second-finder` (defaults to the primary Finder's effort)"
       },
       {
         "name": "specs",
@@ -56685,6 +57019,275 @@ Working on aida itself
         "name": "write",
         "takes_value": true,
         "help": "Write output inside the repository (relative paths start at the project root)"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "propose-fixes"
+    ],
+    "about": "Propose minimal, validated code fixes for confirmed findings in an existing SARIF 2.1.0 review file",
+    "flags": [
+      {
+        "name": "agent",
+        "takes_value": true,
+        "help": "Which agent proposes fixes: `claude`, `codex`, `agy`, `opencode`, or `pi` (or set AIDA_REVIEW_RUNNER_CMD to run your own command)"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "effort",
+        "takes_value": true,
+        "help": "Reasoning effort for the fix-proposal pass: low, medium, high, xhigh (claude: max)"
+      },
+      {
+        "name": "finding",
+        "takes_value": true,
+        "help": "1-based index(es) of confirmed findings from the SARIF file to target (comma-separated or repeatable, e.g. `--finding 1,3`)"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit machine-readable JSON output"
+      },
+      {
+        "name": "min-severity",
+        "takes_value": true,
+        "help": "Minimum severity to propose fixes for: `low`, `medium`, `high`, or `critical` (default: `high`). Ignored when `--finding` selects specific finding indices"
+      },
+      {
+        "name": "model",
+        "takes_value": true,
+        "help": "Model for the fix-proposal pass"
+      },
+      {
+        "name": "out",
+        "takes_value": true,
+        "help": "Write an enriched SARIF 2.1.0 file (with standard `fixes` entries) inside the repository"
+      },
+      {
+        "name": "patch",
+        "takes_value": true,
+        "help": "Write validated fixes as a unified `.patch` file inside the repository (`git apply --check` compatible; never auto-applied)"
+      },
+      {
+        "name": "ref",
+        "takes_value": true,
+        "help": "Git revision to read target files from (default: `HEAD`)"
+      },
+      {
+        "name": "sarif",
+        "takes_value": true,
+        "help": "Input SARIF 2.1.0 file produced by a previous review. When omitted, selects the newest SARIF found in `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`, or the repo root"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "ui"
+    ],
+    "about": "Launch a local interactive review workbench in your browser to triage SARIF findings and apply proposed fixes case by case",
+    "flags": [
+      {
+        "name": "agent",
+        "takes_value": true,
+        "help": "Agent used for on-demand Propose Fix requests inside the UI (or set AIDA_REVIEW_RUNNER_CMD to run your own command)"
+      },
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "dev-html",
+        "takes_value": true,
+        "help": "Dev-only: serve `review_workbench.html` directly from disk on every `GET /` so UI edits reload on browser refresh without recompiling"
+      },
+      {
+        "name": "effort",
+        "takes_value": true,
+        "help": "Reasoning effort for on-demand Propose Fix requests"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "model",
+        "takes_value": true,
+        "help": "Model override for on-demand Propose Fix requests"
+      },
+      {
+        "name": "out",
+        "takes_value": true,
+        "help": "Optional repo-relative path to persist updated SARIF 2.1.0 (`fixes` and `suppressions`) as you triage"
+      },
+      {
+        "name": "port",
+        "takes_value": true,
+        "help": "Loopback TCP port on 127.0.0.1 (0 picks a free ephemeral port)"
+      },
+      {
+        "name": "ref",
+        "takes_value": true,
+        "help": "Git revision used for trusted exclusion policy and pinned-blob on-demand Propose Fix context (default: `HEAD`)"
+      },
+      {
+        "name": "remote",
+        "takes_value": true,
+        "help": "Git remote used by the Team Review Home Base sync (default: `origin`)"
+      },
+      {
+        "name": "sarif",
+        "takes_value": true,
+        "help": "Input SARIF 2.1.0 file produced by a previous review. When omitted, discovers SARIF files from `AIDA_REVIEW_SARIF_DIR`, `.aida/reviews/`, `.aida/review-telemetry/sarif/`, and the repository root, opening the newest run automatically"
+      },
+      {
+        "name": "sarif-dir",
+        "takes_value": true,
+        "help": "Additional directory to scan for SARIF 2.1.0 files (also honors the `AIDA_REVIEW_SARIF_DIR` environment variable)"
+      },
+      {
+        "name": "sync-ref",
+        "takes_value": true,
+        "help": "Conflict-free Git ref for team review runs & feedback (default: `refs/aida/reviews`; shorthand like `aida/reviews` maps to orphan branch `refs/heads/aida/reviews`)"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "waivers"
+    ],
+    "about": "Audit all in-code `aida-review:allow(<category>) -- <reason>` waivers across tracked source files and flag malformed or newly added waivers",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "category",
+        "takes_value": true,
+        "help": "Filter report to a specific category (e.g. `security`, `bug`, `race`, `perf`)"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "from",
+        "takes_value": true,
+        "help": "Optional base ref (e.g. `main`) to distinguish newly added waivers from established base-branch waivers"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit machine-readable JSON output"
+      },
+      {
+        "name": "ref",
+        "takes_value": true,
+        "help": "Git revision to scan (default: `HEAD`)"
+      },
+      {
+        "name": "write",
+        "takes_value": true,
+        "help": "Write report inside the repository (relative paths start at the project root)"
+      }
+    ],
+    "hidden": false
+  },
+  {
+    "path": [
+      "aida",
+      "review",
+      "sync"
+    ],
+    "about": "Sync team review runs and feedback logs over a conflict-free Git ref (`refs/aida/reviews` or orphan branch) without touching `main` or PR branches",
+    "flags": [
+      {
+        "name": "canonical-ids",
+        "takes_value": false,
+        "help": "Show node-local spec IDs in their canonical form instead of the node's friendly label (for scripts). Also settable via AIDA_CANONICAL_IDS=1"
+      },
+      {
+        "name": "format",
+        "takes_value": true,
+        "help": "Pin the output format regardless of whether stdout is a terminal: human = tables, toon = compact agent output, json = machine JSON. Default (unset) is human at a TTY, toon when piped/captured. Also settable via AIDA_OUTPUT_FORMAT (the flag wins)"
+      },
+      {
+        "name": "help",
+        "takes_value": false,
+        "help": "Print help (see more with '--help')"
+      },
+      {
+        "name": "json",
+        "takes_value": false,
+        "help": "Emit machine-readable JSON output"
+      },
+      {
+        "name": "pull",
+        "takes_value": false,
+        "help": "Fetch and union-merge team reviews and feedback from the remote ref"
+      },
+      {
+        "name": "push",
+        "takes_value": false,
+        "help": "Publish local review runs and feedback logs to the remote ref with automatic conflict-free union-merge retries"
+      },
+      {
+        "name": "ref",
+        "takes_value": true,
+        "help": "Target Git ref for review metadata (default: `refs/aida/reviews`). Shorthand names without `refs/` expand to orphan branch `refs/heads/<name>`"
+      },
+      {
+        "name": "remote",
+        "takes_value": true,
+        "help": "Git remote to sync with (default: `origin`)"
+      },
+      {
+        "name": "scope",
+        "takes_value": true,
+        "help": "Scope label when publishing local `.aida/reviews/` files (defaults to current branch)"
+      },
+      {
+        "name": "status",
+        "takes_value": false,
+        "help": "Inspect local synced scopes, runs, and feedback counts without network I/O"
       }
     ],
     "hidden": false
