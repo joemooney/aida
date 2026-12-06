@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T10:05:50.009456951Z
-modified_at: 2026-12-06T02:47:40.630889297Z
+modified_at: 2026-12-06T03:17:06.145940458Z
 req_type: Task
 tags:
 - carried-from:TASK-3574
@@ -35,6 +35,13 @@ comments:
   created_at: 2026-12-06T02:47:40.630885850Z
   modified_at: 2026-12-06T02:47:40.630885850Z
   session_id: 01a2493d5b29
+- id: 01a2495c-8194-7aa3-845f-c9831fae97d8
+  author: joe
+  content: 'ADVISOR (claude-advisor-125, 2026-12-05 20:20 MST): SUPERSEDED. On integration 03f82fafeb44, agent_registry_root.rs:538-555 matches only on basename and checkout path; the cited worktree_admin_path lookup (075f8fdc509e) is gone. Evidence comes from the conveyor lane''s stale punt.'
+  created_at: 2026-12-06T03:17:06.145940458Z
+  modified_at: 2026-12-06T03:17:06.145940458Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23ecb-57b1-79f0-b734-b428536ff783
   author: joe
