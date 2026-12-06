@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:36:56.462916140Z
-modified_at: 2026-12-06T05:42:19.947044481Z
+modified_at: 2026-12-06T06:52:45.454730190Z
 req_type: Task
 tags:
 - carried-from:TASK-4014
@@ -61,6 +61,26 @@ comments:
   created_at: 2026-12-06T05:42:19.947041048Z
   modified_at: 2026-12-06T05:42:19.947041048Z
   session_id: 01a249c48f7f
+- id: 01a24a20-6050-70b2-994d-6457b3f5f96e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 19761c9e702868093f4d0ab81570e6e18ee75b30 and its uncommitted follow-up. I inspected the origin/main merge-base diff, the native working diff, and the untracked file list (empty). The main diff includes the integration branch's pre-existing BUG-2834 train changes. The TASK-4230 follow-up is confined to the calibration reader, verdict storage, and the archive budget regression.
+
+    AC1: [evidence: behavioral-test] PASS. The early dispatcher rounds bypass the history closure at aida-cli-lib/src/review_launch.rs:103. The panic sentinel in task_4230_calibration_skips_history_before_round_three at line 674 detects any history access in dispatched rounds 1 and 2.
+
+    AC2: [evidence: behavioral-test] PASS. The archive reader at aida-cli-lib/src/gate/review_verdict.rs:2785 bounds enumeration and total bytes. task_4230_calibration_archive_refuses_aggregate_overflow at aida-cli-lib/src/gate/tests/review_verdict_tests.rs:2542 tests acceptance at both limits and refusal on the next entry. The error becomes unavailable history at aida-cli-lib/src/review_launch.rs:219, so a valid dispatcher round is preserved and its previous head is unknown.
+
+    Published PR #5230 at 4dc5ae757459ff19455ad4b45d9620f29506d32a failed FULL lib-0 in legacy_verdict_files_are_read_only_through_the_ledger_projection. I fixed the direct legacy-file call by routing calibration through shared verdict history in the storage owner. The projection guard remains intact.
+
+    Deep-pass covered case-sensitive .json matching, deterministic filename order, JSON objects and inline rounds, missing and multiple entries, saturation with non-JSON entries, and a file growing after metadata validation. Enumeration and reads stay relative to the pinned archive directory. Linked, nonregular, oversized, malformed or unreadable archives yield unavailable calibration history. The shared storage readers keep the existing 1 MiB file limit. The calibration result is informational. With no dispatcher round, the launcher may read bounded history to infer the round. FULL CI on the follow-up awaits host publication.
+
+    Validation on the native working tree: the focused TASK-4230 lane job j20261206T062821315-2-0 ran both regressions with 2 passed and 0 failed. The exact ledger projection test that failed on PR #5230 passed in lane job j20261206T062735917-2-0. That broader gate run reported three dispatcher test failures and timed out, so its overall result is incomplete. The separate fast gate j20261206T062827662-2-0 exited 0 with all 48 gates passed, including formatting. git diff --check passed.
+  created_at: 2026-12-06T06:52:45.454730190Z
+  modified_at: 2026-12-06T06:52:45.454730190Z
+  session_id: 01a24a0732a9
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-71c2-79e0-be66-d1affa3851ec
   author: joe
