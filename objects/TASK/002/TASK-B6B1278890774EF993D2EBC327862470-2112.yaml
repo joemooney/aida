@@ -1,0 +1,31 @@
+id: 01a24b2f-b078-74f1-bce7-def466eb0493
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2112
+title: 'STORY-HOME-903 S1: aida-review crate skeleton plus dependency-direction guard'
+description: |-
+  Slice S1 of the signed-off STORY-HOME-903 extraction (advisor signoff 2026-12-06 04:36 D1-D4; Joe's operator signoff 04:42, recorded on STORY-HOME-903). Strictly serial: S2 starts from main only after S1 lands; never stacked.
+
+  ## Acceptance
+  1. A new workspace member crate `aida-review/` (Cargo.toml, src/lib.rs) builds in the workspace, with lib.rs re-exporting ONLY the aida-core and aida-term names listed in the sketch §2 'Already below the new crate' (review_engine, Storage, git_ops::host_git_command, node_alias::display_spec_id, agents_config, home, exec_context::Environment, vendors::LaunchVendor; aida-term git_arg_guard, network_retry, glyphs, output format). No review module moves in S1.
+  2. A dependency-direction guard (a test or CI guard script, wired into make check-ci-fast or the existing ratchet framework) fails if aida-core or anything under aida-cli-lib/src/gate/ imports `aida_review`, and if `aida-review` depends on aida-cli-lib.
+  3. The guard has a negative test (a fixture import is rejected) and passes on the tree.
+  4. ≤150 counted lines (D1: a byte-identical git mv counts 0, only as its own R100 commit; there are no moves in S1). No gate/ edits.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T11:49:06.296751396Z
+modified_at: 2026-12-06T11:49:06.296751396Z
+req_type: Task
+tags:
+- crate-extraction
+- fast-lane
+- review
+filed_at:
+  code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b86ccafa246
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
