@@ -8,13 +8,18 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T07:41:17.622233619Z
-modified_at: 2026-12-06T07:53:36.567076155Z
+modified_at: 2026-12-06T07:54:59.705446474Z
 req_type: Bug
 tags:
 - machinery
 - review-adoption
 - train
 - usability
+relationships:
+- rel_type: SupersededBy
+  target_id: 01a24a48-dde6-7450-962c-110966fe204e
+  created_at: 2026-12-06T07:54:18.368105814Z
+  created_by: joe
 history:
 - id: 01a24a58-1637-7ab3-9897-1cd1193cf8f0
   author: joe
@@ -25,6 +30,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Superseded
+- id: 01a24a5a-7c74-7f52-9ac6-72db9e04a020
+  author: joe
+  timestamp: 2026-12-06T07:56:13.812865109Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: d8e75e9432afd1403ed2746fc962f96150670332
   branch: main
