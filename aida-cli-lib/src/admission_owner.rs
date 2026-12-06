@@ -2555,6 +2555,38 @@ mod tests {
         assert_eq!(yield_reason(root, "legacy auto-train"), None);
     }
 
+    /// BUG-2830 AC2/AC3: an exited auto-train that its parent never reaped (a
+    /// zombie keeps its PID and start time) is a dead holder: status and
+    /// drain do not list it, and the next claimant reclaims its receipt.
+    // trace:BUG-2830 | ai:claude
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn bug2830_zombie_holder_is_dead_and_reclaimed() {
+        let temp = zero_wait_train_fixture();
+        let root = temp.path();
+        let mut child = std::process::Command::new("true").spawn().unwrap();
+        let stat = format!("/proc/{}/stat", child.id());
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while !std::fs::read_to_string(&stat).unwrap().contains(") Z ") {
+            assert!(std::time::Instant::now() < deadline, "child never exited");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let zombie = ProcIdentity::capture_child(&child).unwrap();
+        assert!(matches!(
+            aida_core::proc_identity::observe(&zombie, true),
+            Verdict::Dead(_)
+        ));
+        let receipt = write_test_receipt(root, zombie, "legacy auto-train");
+        assert!(
+            holders(root).unwrap().is_empty(),
+            "a zombie is not a holder"
+        );
+        assert!(receipt.is_file(), "a read-only view reclaims nothing");
+        assert!(manual_train_admission(root, false, &[]).unwrap().is_some());
+        assert!(!receipt.try_exists().unwrap());
+        child.wait().unwrap(); // unreaped until here
+    }
+
     /// A train in a fake tree `train -> shell -> client`, where `shell` is a
     /// live short-lived child and `client` is this test process with `cmd`
     /// as its command line; returns the shell and the retrier it resolves.

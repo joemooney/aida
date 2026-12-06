@@ -989,6 +989,25 @@ This host step replaces the advisor's manual auto-publish workaround.
 For `aida review prepare --write`, an explicit file extension takes precedence over `--format`. Use `.json` for JSON or another extension for Markdown. The dedicated `--json` flag forces JSON.
 `aida review prepare --commit HEAD --format json --write out.md` writes Markdown.
 
+## Advisory review before opening a PR
+
+Commit `.aida/review-rules.toml` on the trusted target branch to configure
+the review that `aida ship` and host-side `aida ship --from-seat` can run before
+opening a PR. AIDA reads the policy at the merge base with the target branch.
+
+```toml
+[pre_pr_review]
+mode = "warn" # off by default; block currently behaves like warn
+fail_on = "high" # default; accepts critical, high, medium, low
+paths = ["**/auth/**", "**/migrations/**"] # any matching path triggers
+min_changed_lines = 20 # additions plus deletions across the diff; default 0
+```
+
+An empty path list disables the trigger. AIDA prints findings at or above
+`fail_on` and saves the full SARIF report under `.aida/reviews/`. Findings
+and review errors are advisory. Independent approval and merge gates still apply.
+If Git ignores `.aida/`, allowlist the policy file and keep the archive ignored.
+
 ## Declaring acceptance scope for a Refs-only review
 <!-- trace:BUG-2683 | ai:codex -->
 
@@ -1660,14 +1679,12 @@ The same pass sends two more notices, each once:
   new head or the same one, is a new mail.
 - **Round cap.** Set `[review] max_rounds` in the main worktree’s
   `.aida/config.toml` to a positive integer. The default is 2 and AIDA sets 4.
-  Restart the watcher after changing the value. When the blocking-round count
-  reaches the cap and the current head has no review, the watcher parks the
-  change and mails the advisor once while that cap is in effect. The mail
-  names the reviewed heads, the unreviewed head, and the
-  findings file. Before delivery, it appends a `manual-review-requested`
-  event to the change's gate ledger, binding the request ID, recipient and
-  unreviewed head. Retries retain one ledger request and one mailbox request;
-  this advisory event grants no review or merge authority.
+  Restart the watcher after changing the value. The watcher dispatches eligible
+  heads. The round cap still stops dispatch of an unreviewed head. At the cap,
+  an unreviewed, conflicting or otherwise blocked head can wake the advisor.
+  The mail names the available verdict sources, including
+  gate ledger and synced publication paths. A `manual-review-requested` event
+  records the advisory wake in the gate ledger.
   <!-- trace:BUG-2548 | ai:codex -->
 
 Like the ready wake, each notice has a deterministic ID and is recorded as
