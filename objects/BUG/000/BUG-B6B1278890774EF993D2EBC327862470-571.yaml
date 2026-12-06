@@ -9,12 +9,12 @@ description: |
   - AC1: in ship_from_seat.rs (~:2241-2255), a TRANSIENT branch lookup, a failed metadata read or unusable metadata no longer silently takes the launcher-track fallback used for a confirmed 'no open PR'. Use a typed lookup error: retry with a bounded backoff, then REFUSE with a clear message; only a confirmed absence uses the fallback.
   - AC2: before the trailer walk (~:2611-2626), fetch the resolved base ref so the local origin tracking tip is current; a seat that merged a base newer than the host's stale tracking tip doesn't revalidate inherited trailers.
   - Tests: a transient lookup error → retried, then refused (not a fallback); a stale local tracking tip behind a base already merged into the seat → ship succeeds after the fetch.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-06T14:37:25.534218781Z
+modified_at: 2026-12-06T14:39:54.268892927Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -46,6 +46,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 07:40 MST): BUG-2811''s implementation lane punted correctly. AC1''s lookup and fallback lived only in #5039 (BUG-2804), closed unmerged 12-04, when Joe folded the remaining BUG-2804 work into a single rework-base redesign with BUG-2811, design sketch first. BUG-2811 OWNS that combined sketch (no new spec): the next round is SKETCH-ONLY (Opus), covering the rework-base lookup model for both BUG-2804''s remaining work and BUG-2811''s typed Found/ConfirmedAbsent/Transient/Unusable results, failure modes, migration, and ≤300-line serial slices. It posts one comment ending ''ADVISOR SIGNOFF NEEDED'' and punts. No implementation until the advisor signs off.'
   created_at: 2026-12-06T14:37:25.534218781Z
   modified_at: 2026-12-06T14:37:25.534218781Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24bcc-0f9c-7ad1-aa1f-be601b1a81bd
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: AC1 targets the open-PR/branch lookup with a launcher-track fallback that selects the trailer-walk base. That code exists only in BUG-2804''s PR #5039, which was CLOSED UNMERGED (operator decision 12-04 16:58 MST; BUG-2804 deferred manual:joe). On origin/main (73d10d701c), check_staged (ship_from_seat.rs:2599-2639) walks base_oid..quarantine with base = detect_default_branch_ref; there is no PR-base lookup or fallback to type. The only launcher_track() use is open_seat_pr''s PR base (:2888), after the push. So AC1 means reintroducing #5039''s PR-base selection, the design the advisor rejected at 12-04 04:33Z. The operator folded the F1/F2 work into ''a single rework-base redesign with BUG-2811 (design sketch first)'', and CLAUDE.md requires a sketch and advisor signoff for architecture changes. Options: (a) ship only AC2 now (fetch the default base ref before the existing trailer walk, refuse when the fetch fails); (b) write the redesign sketch (immutable launch base in lease metadata; typed lookup; AIDA_TRACK test isolation per the BUG-2819 constraint) and get signoff before implementation; (c) rebuild #5039''s lookup with typed errors (not recommended: unsound per the advisor).. No triage reason was given.'
+  created_at: 2026-12-06T14:39:54.268884910Z
+  modified_at: 2026-12-06T14:39:54.268884910Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
@@ -80,6 +87,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24bcc-0f9c-7ad1-aa1f-be5f46befc78
+  author: joe
+  timestamp: 2026-12-06T14:39:54.268868473Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 0a32e7aed18176b595306022deaa43f258e8edfa
@@ -90,9 +106,3 @@ filed_at:
   vendor: claude
   session: 01a22f48-9ffa-7461-8e44-c39adf1a5f65
   harness_version: 2.1.333 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: 'AC1 targets the open-PR/branch lookup with a launcher-track fallback that selects the trailer-walk base. That code exists only in BUG-2804''s PR #5039, which was CLOSED UNMERGED (operator decision 12-04 16:58 MST; BUG-2804 deferred manual:joe). On origin/main (73d10d701c), check_staged (ship_from_seat.rs:2599-2639) walks base_oid..quarantine with base = detect_default_branch_ref; there is no PR-base lookup or fallback to type. The only launcher_track() use is open_seat_pr''s PR base (:2888), after the push. So AC1 means reintroducing #5039''s PR-base selection, the design the advisor rejected at 12-04 04:33Z. The operator folded the F1/F2 work into ''a single rework-base redesign with BUG-2811 (design sketch first)'', and CLAUDE.md requires a sketch and advisor signoff for architecture changes. Options: (a) ship only AC2 now (fetch the default base ref before the existing trailer walk, refuse when the fetch fails); (b) write the redesign sketch (immutable launch base in lease metadata; typed lookup; AIDA_TRACK test isolation per the BUG-2819 constraint) and get signoff before implementation; (c) rebuild #5039''s lookup with typed errors (not recommended: unsound per the advisor).'
-  lean: '(b), with (a) as a separable small slice if wanted now: AC2 against main''s current default-branch base is ~40 lines and independent of the redesign.'
-  raised_by: implementer
-  raised_at: 2026-12-06T14:13:47.515638469Z
