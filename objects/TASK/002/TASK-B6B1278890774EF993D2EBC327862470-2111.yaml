@@ -1,0 +1,32 @@
+id: 01a249bc-add1-7442-be1f-cfad31043597
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2111
+title: 'aida agent new antigravity --uncontained: explicit per-launch operator opt-in, honest posture ''none'' (STORY-HOME-904 re-scope)'
+description: |-
+  Re-scope of STORY-HOME-904 by advisor ruling 2026-12-05 22:03 (design sign-off). Joe signed off the uncontained interim at 16:28 ('yes until you can implement it the way you think it should be … add this to the technical debt'). Root cause for Joe: HOME ~/.aida/agents.toml sets contained = true, so every interactive `aida agent new antigravity` requests containment and agy refuses (it has no AIDA or native sandbox). #5213 (a native posture stamp) is closed: false claim, F1/F5-F7.
+  AC1: interactive `aida agent new antigravity --uncontained` (and the agy alias once BUG-2838 lands) launches a REGISTERED session (registry row, lease, grant as usual) with posture recorded as 'none'. TTY required; refused under a contained parent; never accepted by any headless path. It overrides the [agents] contained KNOB for that one launch only (the same precedence class as claude's --permission-mode, BUG-2151); the AIDA_CONTAINED env and a contained parent still win.
+  AC2 (binding): posture 'none' is FAIL-CLOSED downstream. Every check needing a contained posture (ship/publication, headless preflight, lane admission, review roles, mandate gates) treats it as NOT contained. A test proves an uncontained agy session can't pass a containment-requiring gate (e.g. a headless or implementer ship path).
+  AC3 (binding): per-launch only. Never persisted to agents.toml, the env or a project knob; a child launched from that session doesn't inherit it.
+  AC4: an audit event (who, when, vendor, cwd) on every --uncontained launch; the posture shows in `aida agent list` if the field exists, otherwise a follow-up comment.
+  AC5: a launch warning: 'agy is running UNCONTAINED by operator opt-in; AIDA containment for agy is tracked as debt in TASK-3048'.
+  AC6: without --uncontained, the refusal names `--uncontained` for interactive agy instead of steering to --vendor claude; headless guidance unchanged.
+  Tests through the real `aida agent new` entry point with a fake agy executable. Claude, slow lane, ≤200 lines.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T05:03:51.761742825Z
+modified_at: 2026-12-06T05:03:51.761742825Z
+req_type: Task
+tags:
+- containment
+- usability
+- user-facing
+filed_at:
+  code_sha: 4f34af082874f156e57f26630887466dfc04c819
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 4f34af08287
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
