@@ -8,9 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:45.251968934Z
-modified_at: 2026-12-05T22:13:25.362156684Z
+modified_at: 2026-12-06T00:23:36.693559375Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:693d5f7e
+- deferred-comment:finding-hash:ea4ada41
+- deferred-comment:finding-hash:f40086b7
 - memory-to-substrate
 relationships:
 - rel_type:
@@ -46,6 +49,45 @@ comments:
   created_at: 2026-12-05T22:09:02.652740573Z
   modified_at: 2026-12-05T22:09:02.652740573Z
   session_id: 01a2481f30b7
+- id: 01a248ba-c65b-74f3-b8de-57c5592c6b41
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:693d5f7e
+
+    from-review:TASK-4280
+    Reviewed sha: d1a4afbee44a0abf36d4af00dbde2a27678fb890
+
+    Dry-run publish of a series tip likely refuses spuriously. In dry run the bundle is staged into a scratch repo, but the series check calls lane_job::test_result(&main, …, Some(&staged.tip)), which runs `git rev-parse <tip>^{tree}` in the main checkout (lane_job.rs:972). That object normally lives only in the seat/scratch repo, so `published` is None and the dry run fails with 'no successful lane test' even when the tree was tested (ship_from_seat.rs:2262). Suggest resolving the tree from staged.repo. Not covered by a test.
+  created_at: 2026-12-06T00:22:09.755676365Z
+  modified_at: 2026-12-06T00:22:09.755676365Z
+  session_id: 01a248b49b83
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a248bb-831b-7ff1-9595-0328c8fcad2e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ea4ada41
+
+    from-review:TASK-4280
+    Reviewed sha: d1a4afbee44a0abf36d4af00dbde2a27678fb890
+
+    New test task_home_2099_publishes_ordered_series_with_tested_tree uses `assert!(bwrap_live_or_skip())` and has no `#[cfg(target_os = "linux")]`, unlike its sibling tests (bug_home_038_seat_publish_tests.rs:757). On a host without live bwrap it fails instead of skipping. Use `if !bwrap_live_or_skip() { return; }` plus the cfg gate.
+  created_at: 2026-12-06T00:22:58.075737017Z
+  modified_at: 2026-12-06T00:22:58.075737017Z
+  session_id: 01a248b49b83
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a248bc-19f5-7cd1-9a41-b574117b355b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f40086b7
+
+    from-review:TASK-4280
+    Reviewed sha: d1a4afbee44a0abf36d4af00dbde2a27678fb890
+
+    The push source is the verified tip OID only for a series and the quarantine ref otherwise (ship_from_seat.rs:2361). Two push sources for one publication step is an unexplained asymmetry. If pushing the checked OID is the safer choice (it avoids a ref moving between check and push), apply it to both paths, or add a comment explaining why the series path differs.
+  created_at: 2026-12-06T00:23:36.693555982Z
+  modified_at: 2026-12-06T00:23:36.693555982Z
+  session_id: 01a248b49b83
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24798-d7c9-7243-8caa-fb9aaba2bfe2
   author: joe
