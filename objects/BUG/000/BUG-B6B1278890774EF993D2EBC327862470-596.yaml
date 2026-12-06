@@ -8,9 +8,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-06T05:46:37.491943773Z
+modified_at: 2026-12-06T07:50:47.644447320Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1e5b174c
+- deferred-comment:finding-hash:57855cb7
+- deferred-comment:finding-hash:6252cdbb
+- deferred-comment:finding-hash:862e27f2
+- deferred-comment:finding-hash:aa71749e
+- deferred-comment:finding-hash:bc5d5b59
+- deferred-comment:finding-hash:fd86f276
 - fast-lane
 - usability
 - user-facing
@@ -87,6 +94,90 @@ comments:
   created_at: 2026-12-06T05:46:37.491937986Z
   modified_at: 2026-12-06T05:46:37.491937986Z
   session_id: 01a249be7d17
+- id: 01a24a52-c979-7ec0-82a3-b015f9017a3b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:862e27f2
+
+    from-review:BUG-2839
+    Reviewed sha: 342519a927f90bd0697d04c9dacc44bad332d53f
+
+    A reply to a new parent silently overrides a different explicit --to or --broadcast with the parent’s address. The pinned base honors the explicit destination. The new path can deliver a body to a recipient different from the one the caller specified, with no error or routing notice. Refuse conflicting destination flags before writing and cover both forms. The implementer’s earlier self-review said conflicts were refused, but that check is absent from this head.
+  created_at: 2026-12-06T07:47:49.241241276Z
+  modified_at: 2026-12-06T07:47:49.241241276Z
+  session_id: 01a24a4ca6ea
+- id: 01a24a53-4e27-7a00-b9a6-4cf6db44f31e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:fd86f276
+
+    from-review:BUG-2839
+    Reviewed sha: 342519a927f90bd0697d04c9dacc44bad332d53f
+
+    The session field takes precedence over a registered sender’s named seat on every new CLI envelope. After that sender rotates out, replying to its message bypasses the STORY-2745 queue for the current or next seat holder and writes to the former row’s session key. The pinned base queues the reply for the named seat through rotation. Preserve named-seat continuity for seated senders or resolve the policy explicitly and cover the rotation case.
+  created_at: 2026-12-06T07:48:23.207595553Z
+  modified_at: 2026-12-06T07:48:23.207595553Z
+  session_id: 01a24a4ca6ea
+- id: 01a24a53-bfaf-7de2-a184-9cd8f677f981
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57855cb7
+
+    from-review:BUG-2839
+    Reviewed sha: 342519a927f90bd0697d04c9dacc44bad332d53f
+
+    The new key is part of the audience for every broadcast. For a shell whose only prior non-person key is its sender ID, its own broadcast was excluded at the pinned base. The added session key now matches that same broadcast because addressed_to compares the key to from and ignores from_session. Keep a session return address from adding another broadcast identity, and cover the sender’s own broadcast.
+  created_at: 2026-12-06T07:48:52.271220912Z
+  modified_at: 2026-12-06T07:48:52.271220912Z
+  session_id: 01a24a4ca6ea
+- id: 01a24a54-2b72-7142-ba69-61d5cde1db39
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1e5b174c
+
+    from-review:BUG-2839
+    Reviewed sha: 342519a927f90bd0697d04c9dacc44bad332d53f
+
+    Unread mail to a live session address is reported as stranded. The new send resolver accepts session addresses, but the stranded-mail path still recognizes only role and registry spellings, with no way to distinguish a live session address from an unrecognized address. Keep live or indeterminate session addresses out of the confirmed-stranded report and retain diagnostics for genuinely undeliverable recipients.
+  created_at: 2026-12-06T07:49:19.858950051Z
+  modified_at: 2026-12-06T07:49:19.858950051Z
+  session_id: 01a24a4ca6ea
+- id: 01a24a54-96d3-7842-b2df-1049366cf7d3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aa71749e
+
+    from-review:BUG-2839
+    Reviewed sha: 342519a927f90bd0697d04c9dacc44bad332d53f
+
+    The existing FULL test story1843_collector_reads_env_and_projects_no_binding_when_isolated still asserts the complete old audience. AgentSessionIsolation disables the registry’s test ancestry seam, but process_mail_address uses the core process probe directly. A normal Linux runner with a capturable harness or session leader adds a session key and fails the exact-vector assertion. Update the fixture or expectation without weakening the checks on the other keys. The new hand-started smoke test should also assert both writes and verify actual reading by the original session and exclusion of a second reader, since it currently checks envelope addresses and one key’s absence.
+  created_at: 2026-12-06T07:49:47.347044777Z
+  modified_at: 2026-12-06T07:49:47.347044777Z
+  session_id: 01a24a4ca6ea
+- id: 01a24a55-06a4-77e1-99b4-8f9ceede2bc6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bc5d5b59
+
+    from-review:BUG-2839
+    Reviewed sha: 342519a927f90bd0697d04c9dacc44bad332d53f
+
+    The early session-address branch accepts and ignores --queue-for-role. Before this branch, the resolver refused that flag on a non-role recipient. Preserve flag validation for an explicit session destination.
+  created_at: 2026-12-06T07:50:15.972471812Z
+  modified_at: 2026-12-06T07:50:15.972471812Z
+  session_id: 01a24a4ca6ea
+- id: 01a24a55-825c-7222-9598-12213fa4f358
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6252cdbb
+
+    from-review:BUG-2839
+    Reviewed sha: 342519a927f90bd0697d04c9dacc44bad332d53f
+
+    MCP send_message now stamps a session return address, but MCP replies still resolve the supplied to or broadcast before looking up in_reply_to, and use the parent only to select a thread. The MCP counterpart to CLI send can still send replies to shared readers, including replies to new parents whose session address is available. Share the reply routing rule across the two entry points or explicitly document MCP’s different behavior. The old routing was also present on main, so this is a parity follow-up outside the literal CLI flag criterion.
+  created_at: 2026-12-06T07:50:47.644443732Z
+  modified_at: 2026-12-06T07:50:47.644443732Z
+  session_id: 01a24a4ca6ea
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
