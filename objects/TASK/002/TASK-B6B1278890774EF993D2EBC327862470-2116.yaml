@@ -2,13 +2,21 @@ id: 01a24b62-b032-7c41-a0b3-e3731b65d119
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2116
 title: GitLab tag pipeline mirrors GitHub release assets (aida/<tag> and aida/latest) and creates the release object
 description: 'Joe''s ruling 2026-12-06 05:29-05:31: GitLab CI exists ONLY to publish releases so others can curl-install aida; everything else stays on GitHub. Scope: .gitlab-ci.yml only, no gate/. AC1: on a tag pipeline, poll until the GitHub release assets for the tag exist (bounded wait, failing with a clear error), download both linux tarballs, verify the embedded version matches the tag, and upload them byte-identical to generic package aida/<tag>/ and aida/latest/. AC2: the existing gitlab-release job creates the release object linking the aida/<tag> assets. AC3: the nightly schedule rule and the iMac rebuild jobs are removed so the yaml matches the deactivated schedule. Depends on BUG-2857 (the tag-notes cap), without which tag jobs never start. Reference: the hand mirror done by the integration seat 2026-12-06.'
-status: Approved
+status: InProgress
 priority: Medium
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T12:44:48.562549567Z
+modified_at: 2026-12-06T12:51:53.403822163Z
 req_type: Task
+history:
+- id: 01a24b69-2bbb-7731-b729-1087db06faba
+  author: aida-session-start
+  timestamp: 2026-12-06T12:51:53.403821258Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: b483ff650ef00cfc7d1669abb448f8493f447188
   branch: main
