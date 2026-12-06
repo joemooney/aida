@@ -515,8 +515,7 @@ impl CachedGitBackend {
     }
 
     /// Read the current git HEAD on the store branch. Empty string if not in a
-    /// git repo (e.g., test fixture); stale check then collapses to "always
-    /// fresh" which is fine for non-git scenarios.
+    /// git repo, the branch is unborn, or HEAD cannot be read.
     fn current_head_sha(&self) -> String {
         crate::git_ops::head_sha(self.inner.path()).unwrap_or_default()
     }
@@ -1636,9 +1635,7 @@ impl CachedGitBackend {
     /// Guard: only advance the recorded SHA when the cache was already current
     /// with the PRE-write HEAD (`pre_write_head`). If it was stale (recorded SHA
     /// differs, e.g. an external pull moved HEAD underneath us), we instead
-    /// CLEAR the recorded SHA — exactly the "mark stale" signal used on a cache
-    /// upsert failure — so the next read does a full rebuild from the store and
-    /// picks up the pulled rows. This trades one extra rebuild for correctness.
+    /// invalidate the stamp so the next read rebuilds and picks up the pulled rows.
     /// trace:TASK-712
     ///
     /// BUG-1951: callers capture both heads while holding the store write
@@ -1656,9 +1653,7 @@ impl CachedGitBackend {
             return;
         }
         // TASK-1515: while a schema migration is pending, `source_head_sha()`
-        // reads `None`, which the freshness match below would take for "just
-        // rebuilt" and stamp the post-write HEAD on rows that never ingested
-        // external commits. Raw `cache_meta` readers (and older binaries) do
+        // reads `None`. Raw `cache_meta` readers (and older binaries) do
         // not see the pending flag, so keep the on-disk head empty (stale)
         // until the migration rebuild stamps it. `refresh_epics_then_restamp`
         // routes through here, so it is covered too.
@@ -1686,18 +1681,11 @@ impl CachedGitBackend {
             return;
         }
         let recorded = self.cache.source_head_sha().ok().flatten();
-        // Fresh iff the cache was recorded at the pre-write HEAD (the write's
-        // own commit then advanced HEAD from pre_write_head to `head`). A
-        // recorded SHA that is neither the pre-write HEAD nor absent means the
-        // cache never ingested some externally-committed state → don't claim
-        // freshness; force a rebuild.
-        let was_current = match recorded.as_deref() {
-            None => true,                   // first stamp / freshly rebuilt
-            Some(s) => s == pre_write_head, // unchanged since we last freshened
-        };
-        if was_current {
+        // Keep an absent stamp invalidated until a rebuild fills the missing rows.
+        // trace:BUG-2861 | ai:codex
+        if recorded.as_deref() == Some(pre_write_head) {
             let _ = self.cache.set_source_head_sha(head);
-        } else {
+        } else if recorded.is_some() {
             let _ = self.cache.set_source_head_sha("");
         }
     }
@@ -1801,7 +1789,7 @@ impl CachedGitBackend {
         post_write_head: &str,
     ) {
         if let Err(err) = self.cache.upsert_requirement(req) {
-            let _ = self.cache.set_source_head_sha("");
+            let _ = self.cache.invalidate_source_head();
             eprintln!("warning: cache upsert failed; cache will refresh on the next read: {err}");
         } else {
             self.refresh_epics_then_restamp(&[req], pre_write_head, post_write_head);
@@ -3042,11 +3030,27 @@ mod tests {
     // trace:BUG-2861 | ai:codex
     #[test]
     fn bug2861_single_add_projects_at_most_one_object_under_the_store_lock() {
+        bug2861_check_single_add_projection(true);
+    }
+
+    // trace:BUG-2861 | ai:codex
+    #[test]
+    fn bug2861_deferred_projection_repairs_without_a_git_head() {
+        bug2861_check_single_add_projection(false);
+    }
+
+    fn bug2861_check_single_add_projection(auto_commit: bool) {
         use super::super::cache_refresh::test_counts;
         let dir = tempdir().unwrap();
         let root = dir.path().join("store");
         let cache = dir.path().join("cache.db");
-        let backend = home_fixture_cached(&root, &cache).unwrap();
+        let inner = crate::allocation_authority::home_fixture_backend(&root)
+            .unwrap()
+            .with_auto_commit(auto_commit);
+        if auto_commit {
+            crate::git_ops::configure_user(&root, "Test", "test@example.com").unwrap();
+        }
+        let backend = CachedGitBackend::with_inner(inner, &cache).unwrap();
         let mut store = backend.load().unwrap();
         store
             .requirements
@@ -3077,8 +3081,11 @@ mod tests {
                 expected_cache_writes
             );
         }
+        assert_eq!(backend.current_head_sha().is_empty(), !auto_commit);
+        assert_eq!(bug_1663_raw_row_count(&cache, "TASK-202"), 0);
         backend.ensure_cache_fresh_with_schema_retry().unwrap();
         assert_eq!(backend.cache().requirement_count().unwrap(), 202);
+        assert_eq!(bug_1663_raw_row_count(&cache, "TASK-202"), 1);
         assert!(!test_counts().contains_key("locked_cache_row_insert"));
     }
 

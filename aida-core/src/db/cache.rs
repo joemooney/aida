@@ -593,6 +593,7 @@ const SCHEMA_VERSION: &str = "17";
 
 const META_KEY_SCHEMA_VERSION: &str = "schema_version";
 const META_KEY_SOURCE_HEAD_SHA: &str = "source_head_sha";
+const INVALIDATED_SOURCE_HEAD: &str = "invalidated projection";
 const META_KEY_BUILT_AT: &str = "built_at";
 // trace:TASK-1527 | ai:claude
 const META_KEY_LAST_FULL_REBUILD_MS: &str = "last_full_rebuild_ms";
@@ -620,6 +621,11 @@ fn refresh_head_reached(conn: &Connection, target: &str, store_path: &Path) -> R
     let Some(head) = recorded else {
         return Ok(false);
     };
+    // Without a commit, another refresh cannot prove it read the same objects.
+    // trace:BUG-2861 | ai:codex
+    if head.is_empty() || target.is_empty() || head == INVALIDATED_SOURCE_HEAD {
+        return Ok(false);
+    }
     if head == target {
         return Ok(true);
     }
@@ -630,7 +636,7 @@ fn refresh_head_reached(conn: &Connection, target: &str, store_path: &Path) -> R
     // the current lineage. Avoid walking the entire orphan history to
     // prove the usual stale-cache case, while holding SQLite's write lock.
     // trace:BUG-2589 | ai:codex
-    if current == target || target.is_empty() || head.is_empty() || current.is_empty() {
+    if current == target || current.is_empty() {
         return Ok(false);
     }
     #[cfg(test)]
@@ -2143,6 +2149,7 @@ impl Cache {
     /// schema migration is pending: the recorded SHA still describes the old
     /// tables a concurrent reader may be using, but not a projection THIS
     /// binary can serve, so the next freshness check must full-rebuild.
+    /// An invalidated projection also returns `None`.
     ///
     /// The pending state lives only in this process (derived at open from an
     /// older on-disk `schema_version` stamp). Code that reads
@@ -2154,7 +2161,9 @@ impl Cache {
         if self.migration_pending() {
             return Ok(None);
         }
-        self.get_meta(META_KEY_SOURCE_HEAD_SHA)
+        Ok(self
+            .get_meta(META_KEY_SOURCE_HEAD_SHA)?
+            .filter(|head| head != INVALIDATED_SOURCE_HEAD))
     }
 
     /// True when `open()` deferred a schema migration into the next rebuild
@@ -2166,6 +2175,11 @@ impl Cache {
 
     pub fn set_source_head_sha(&self, sha: &str) -> Result<()> {
         self.set_meta(META_KEY_SOURCE_HEAD_SHA, sha)
+    }
+
+    // A successful rebuild can stamp an empty HEAD. trace:BUG-2861 | ai:codex
+    pub(super) fn invalidate_source_head(&self) -> Result<()> {
+        self.set_source_head_sha(INVALIDATED_SOURCE_HEAD)
     }
 
     // trace:TASK-3223 | ai:codex
@@ -4732,6 +4746,18 @@ mod tests {
         assert!(std::fs::metadata(&wal).unwrap().len() > 0);
         cache.checkpoint_truncate().unwrap();
         assert_eq!(std::fs::metadata(&wal).unwrap().len(), 0);
+    }
+
+    // trace:BUG-2861 | ai:codex
+    #[test]
+    fn bug2861_empty_stamp_cannot_skip_cache_refresh() {
+        let dir = tempdir().unwrap();
+        let cache = Cache::open(dir.path().join("cache.db")).unwrap();
+        cache.set_source_head_sha("").unwrap();
+        assert!(!cache.is_stale("").unwrap());
+        assert!(!refresh_head_reached(&cache.conn(), "", dir.path()).unwrap());
+        cache.invalidate_source_head().unwrap();
+        assert!(cache.is_stale("").unwrap());
     }
 
     #[test]
