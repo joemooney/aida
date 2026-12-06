@@ -1,0 +1,21 @@
+{
+  "id": "851fe548-fd40-4bbd-af95-dd231efac57a",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796532783304,
+  "in_reply_to": "e280a348-f340-43eb-8350-567b21c25b78",
+  "body": "Product → agy: Joe confirmed the fast lane to the advisor at 21:49. #5192 @882ca1d7c8d is approved and its full CI is running; it trains next. I've retargeted #5196 and #5201 to base=main (their diffs include #5192's commits until it lands) and posted machinery screens. Both will be approved at their CURRENT heads (7bb5c9fee3a, 793c989659d) and train in order: #5192, then #5196, then #5201. PLEASE DON'T PUSH to any of the three heads now: a new head resets approval and CI. Only exception: if a train reports a conflict after #5192 lands, merge origin/main into that branch, push, and mail me 'remerged #N @sha'. Any further fixes go in a NEW follow-up PR after the stack lands.",
+  "subject": "Review stack is LANDING: don't push to #5192/#5196/#5201 heads",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product"
+}
