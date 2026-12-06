@@ -51,6 +51,7 @@ pub(crate) struct FromSeatOptions {
     /// host-side in AIDA's own sandbox ([`crate::seat_clone::commit_pending`]),
     /// for a native Codex seat that cannot commit in its own sandbox.
     pub(crate) commit_pending: Option<String>,
+    pub(crate) untested_reason: Option<String>,
 }
 
 /// `clone` as a seat clone `main` recorded, or the refusal.
@@ -769,6 +770,7 @@ pub(crate) fn publish_queue_exit_recorded(
                     no_pr: false,
                     dry_run: false,
                     commit_pending: None,
+                    untested_reason: None,
                 },
                 true,
             );
@@ -2333,6 +2335,34 @@ pub(crate) fn run_from_with_reconciliation(
         false,
         require_publication_branch(&main, &seat.root, &branch),
     )?;
+    // trace:BUG-2821 | ai:codex
+    let lease = seat_lease(&seat)?;
+    let (untested, note) = crate::lane_job::test_result(&main, &lease.id, Some(tip));
+    let check_reason = || -> Result<Option<String>> {
+        let native = automatic
+            || opts.commit_pending.is_some()
+            || crate::native_publication::expected_path(&main, &lease.id).try_exists()?;
+        if !untested || (!native && opts.untested_reason.is_none()) {
+            return Ok(None);
+        }
+        let declared;
+        let reason = if let Some(reason) = opts.untested_reason.as_deref() {
+            Some(reason)
+        } else {
+            let canonical = crate::native_publication::resolve_scope(&main, &scope)?;
+            declared = crate::native_publication::read(&main, &seat.root, &canonical)?;
+            declared
+                .as_deref()
+                .and_then(|message| message.split_once("\nUntested:")?.1.lines().next())
+        };
+        let reason = reason
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && !s.contains(['\r', '\n', '\0']))
+            .context("missing untested reason")?;
+        Ok(Some(format!("Untested: {reason} (commit `{tip}`)")))
+    };
+    let reason = check_reason().context("untested=true; nothing pushed. Supply --untested-reason \"<reason>\" with --from-seat, or an Untested: line via the lane's --commit-body-file");
+    let reason = drop_quarantine_on_refusal(&staged, false, reason)?;
     eprintln!("  pushing {tip} to origin/{branch}");
     aida_core::git_ops::clear_sandbox_config_lock(&main);
     let push = aida_core::git_ops::host_git_command(&main)
@@ -2371,13 +2401,8 @@ pub(crate) fn run_from_with_reconciliation(
     let completes = mark_done_after_confirmed_push(&main, &spec, tip);
     // Pushed: the quarantine ref has done its job (a failure above keeps it
     // for investigation; a later run prunes it once stale).
-    let lease = seat_lease(&seat).ok();
-    let (untested, note) = lease.as_ref().map_or((true, String::new()), |lease| {
-        let result = crate::lane_job::test_result(&main, &lease.id, Some(tip));
-        crate::lane_job::record_untested(&main, &lease.id, result.0);
-        result
-    });
-    let pending_note = lease.and_then(|lease| {
+    crate::lane_job::record_untested(&main, &lease.id, untested);
+    let pending_note = (|| {
         let dir = crate::lane_job::results_dir(&main, &lease.id);
         let args = ["log", "--first-parent", "-32", "--format=%H %P%x09%s", tip];
         let history = git_text(&main, &args).ok()?;
@@ -2397,7 +2422,7 @@ pub(crate) fn run_from_with_reconciliation(
                 .filter(|intended| intended.trim() == message)?;
         }
         Some(note.to_owned())
-    });
+    })();
     let summary = pending_note.as_deref().unwrap_or(&note);
     eprintln!("  {branch} pushed untested={untested} {summary}");
     git_text(&main, &["update-ref", "-d", quarantine, tip])?;
@@ -2412,6 +2437,7 @@ pub(crate) fn run_from_with_reconciliation(
             completes,
         },
         pending_note.as_deref(),
+        reason.as_deref(),
         deps,
     )?;
     Ok(())
@@ -2648,6 +2674,7 @@ fn finish_published(
     tip: &str,
     publication: Publication,
     pending_note: Option<&str>,
+    untested_line: Option<&str>,
     deps: &Deps<'_>,
 ) -> Result<()> {
     if publication.no_pr {
@@ -2731,6 +2758,7 @@ fn finish_published(
             spec,
             tip,
             publication.completes,
+            untested_line,
         )?,
         Ok(other) => anyhow::bail!(
             "{branch} was pushed, but looking up its open PR failed ({}); no PR was opened. \
@@ -2745,6 +2773,11 @@ fn finish_published(
         }
     };
     let pr = change.id;
+    if let Some(line) = untested_line {
+        if let Err(error) = forge.annotate_untested(main, pr, branch, tip, line) {
+            eprintln!("warning: published PR-{pr}, untested annotation failed: {error:#}");
+        }
+    }
     // trace:BUG-2821 | ai:codex
     let notice = (|| -> Result<()> {
         let Some(note) = pending_note.filter(|_| pr != 0) else {
@@ -2862,6 +2895,7 @@ fn open_seat_pr(
     spec: &str,
     tip: &str,
     completes: bool,
+    untested_line: Option<&str>,
 ) -> Result<crate::forge::ChangeRef> {
     let message = git_text(main, &["log", "-1", "--format=%B", tip])?;
     let subject = git_text(main, &["log", "-1", "--format=%s", tip])?;
@@ -2881,7 +2915,15 @@ fn open_seat_pr(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
-    let body = seat_pr_body(&message, &seat_name);
+    let message = message
+        .lines()
+        .filter(|line| !line.starts_with("Untested:"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut body = seat_pr_body(&message, &seat_name);
+    if let Some(line) = untested_line {
+        body.push_str(&format!("\n\n{line}"));
+    }
     let req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.

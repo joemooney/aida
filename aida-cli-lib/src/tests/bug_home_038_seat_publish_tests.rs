@@ -441,6 +441,7 @@ pub(crate) fn opts(
         no_pr,
         dry_run,
         commit_pending: None,
+        untested_reason: None,
     }
 }
 
@@ -698,6 +699,7 @@ fn task_2712_native_codex_seat_commit_ships_from_seat_without_seat_hooks() {
     };
     let mut run = opts(&clone, false, false);
     run.commit_pending = Some(message.into());
+    run.untested_reason = Some("host commit fixture".into());
     crate::ship_from_seat::run_from(&fx.main, run, &deps).unwrap();
 
     let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
@@ -2122,9 +2124,11 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
         };
         // trace:STORY-2640 | ai:codex — actual automatic reconciliation path.
         let result = if case == "automatic" {
+            let mut options = opts(&clone, false, true);
+            options.untested_reason = Some("reconciliation fixture".into());
             crate::ship_from_seat::run_from_with_reconciliation(
                 &fx.main,
-                opts(&clone, false, true),
+                options,
                 &crate::ship_from_seat::Deps {
                     bundle: &test_bundle,
                     commit: &no_commit,
@@ -2712,7 +2716,8 @@ fn task_2902_declared_subject_survives_host_commit_and_pr_title() {
             })
             .unwrap();
         crate::native_publication::prepare(&fx.main, &clone).unwrap();
-        crate::native_publication::declare(&clone, Some("BUG-1"), requested, partial, false)
+        let message = format!("{requested}\n\nUntested: publication fixture");
+        crate::native_publication::declare(&clone, Some("BUG-1"), &message, partial, false)
             .unwrap();
         std::fs::write(clone.join("slice.txt"), requested).unwrap();
         let result = post_exit_commit(&fx.main, &clone, "BUG-1", "test", clean, &test_commit);
@@ -3761,6 +3766,26 @@ fn story_2640_fast_gate_native_publishes_exact_checked_tip_and_releases_review()
         |_| panic!("green gate must not repair"),
     )
     .unwrap();
+    // trace:BUG-2821 | ai:codex
+    let publish = |options| {
+        crate::ship_from_seat::run_from_with_reconciliation(&fx.main, options, &deps, false, true)
+    };
+    let refused = publish(opts(&clone, false, false)).unwrap_err();
+    assert!(refused.to_string().contains("--untested-reason"));
+    assert!(!ref_exists(&fx.origin, "refs/heads/native-gated"));
+    let mut options = opts(&clone, false, false);
+    options.untested_reason = Some("runner unavailable".into());
+    publish(options).unwrap();
+    let opened = forge.opened.lock().unwrap().pop().unwrap();
+    assert!(opened.body.contains("Untested: runner unavailable"));
+    assert_eq!(
+        std::mem::take(&mut *forge.labels_requested.lock().unwrap()),
+        ["ci:full", "untested"]
+    );
+    let dir = crate::lane_job::results_dir(&fx.main, "c0ffee264001");
+    std::fs::create_dir_all(&dir).unwrap();
+    let tree = git_ok(&clone, &["rev-parse", "HEAD^{tree}"]);
+    std::fs::write(dir.join("last-test"), format!("job 0 frozen:{tree}\n")).unwrap();
     crate::ship_from_seat::run_from_with_reconciliation(
         &fx.main,
         opts(&clone, false, false),
@@ -3769,6 +3794,7 @@ fn story_2640_fast_gate_native_publishes_exact_checked_tip_and_releases_review()
         true,
     )
     .unwrap();
+    assert!(forge.labels_requested.lock().unwrap().is_empty());
     crate::lane_fast_gate::finish_publication(&fx.main, "native-gated", || {
         assert_eq!(forge.opened.lock().unwrap().len(), 1);
         assert_eq!(
@@ -5552,6 +5578,7 @@ fn bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes() {
     let run = || {
         let mut options = opts(&clone, false, false);
         options.commit_pending = Some("fix: repair (BUG-1)".into());
+        options.untested_reason = Some("repair publication fixture".into());
         crate::ship_from_seat::run_from(&fx.main, options, &deps)
     };
     // A real Git failure after merge preparation exercises the retained-index exit.

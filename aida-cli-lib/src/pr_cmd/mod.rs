@@ -3516,6 +3516,11 @@ pub(crate) struct ShipArgs {
     // trace:BUG-2696 | ai:claude — plain `//` keeps the marker out of `--help`.
     #[clap(long)]
     pub partial_slice: bool,
+
+    /// With --from-seat, allow publication without a passing test on the published tree.
+    // trace:BUG-2821 | ai:codex
+    #[clap(long, value_name = "REASON", requires = "from_seat")]
+    pub untested_reason: Option<String>,
 }
 
 // trace:BUG-2493 | ai:codex
@@ -3586,6 +3591,7 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
         commit_pending: _,
         commit_body_file: _,
         partial_slice,
+        untested_reason,
     } = &args;
     // trace:BUG-2493 | ai:codex
     let native = std::env::var("AIDA_CONTAINMENT_POSTURE").as_deref() == Ok("native");
@@ -3599,6 +3605,7 @@ fn run_ship(matches: &clap::ArgMatches, _ctx: &crate::cmdkit::DispatchCtx) -> an
             dry_run: *dry_run,
             // trace:TASK-2712 | ai:claude
             commit_pending: pending_message,
+            untested_reason: untested_reason.clone(),
         });
     }
     // trace:TASK-2902 | ai:codex

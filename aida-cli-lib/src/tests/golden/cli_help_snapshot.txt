@@ -16721,6 +16721,9 @@ Options:
           The commit trailer becomes `(Refs ID)` and the spec is not marked Done. Without it, the
           publication completes the spec unless child slices are still outstanding
 
+      --untested-reason <REASON>
+          With --from-seat, allow publication without a passing test on the published tree
+
   -h, --help
           Print help (see a summary with '-h')
 ===== aida pr
@@ -50455,6 +50458,11 @@ Working on aida itself
         "name": "partial-slice",
         "takes_value": false,
         "help": "With a native -m declaration: this publication is one slice of the spec, not all of it. The commit trailer becomes `(Refs ID)` and the spec is not marked Done. Without it, the publication completes the spec unless child slices are still outstanding"
+      },
+      {
+        "name": "untested-reason",
+        "takes_value": true,
+        "help": "With --from-seat, allow publication without a passing test on the published tree"
       }
     ],
     "hidden": false
