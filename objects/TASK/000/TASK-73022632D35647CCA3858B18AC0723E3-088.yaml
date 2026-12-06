@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T13:50:44.729235738Z
+modified_at: 2026-12-06T13:51:30.928680784Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03509ce4
@@ -278,6 +278,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 full-sweep review of PR #5200 at d52a26d98068c29a655c797107b1a477995849f2. TASK-3668 is completing. The generated worksheet has no formal acceptance section, so these rows use the TASK-3668 advisor ruling, including its narrower round 3 instruction. I inspected the entire 3-file merge-base diff and affected rendering and verification paths. The PR merge base is bfec21b401c4bdb40d9396715a2d68b0c5fdbd9f. Pinned default main is 377410625f00673b0e6fb4da2f3ce006cd947fc0. Pinned origin/integration is 0e80061850f7953f35c1330745659b16fa230525, four commits ahead of the reviewed head on the base side. All three reviewed files have identical blobs at the merge base, pinned main, and current integration tip. No finding depends on intervening base changes.. No triage reason was given.'
   created_at: 2026-12-06T13:50:44.729230197Z
   modified_at: 2026-12-06T13:50:44.729230197Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b9f-a979-7f50-840d-4bf6ee1aa0b1
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3668):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d52a26d98068
+    Recorded: 2026-12-06T13:30:30.038709844+00:00
+    Findings:
+    1. TASK-3668 AC1 says “Still surface the old→new target in the report” and the round 3 ruling says to “include them in HTML and SARIF output.” Commit only a retarget of link.rs from old.rs to new.rs, then run aida review prepare --from <base> --run-review --record-telemetry --no-save-sarif in a repository with an ignored telemetry directory. Expect the SARIF archive advertised by --record-telemetry to show link.rs and both targets. The new coverage path at review_prepare.rs:545–585 and review_engine.rs:1470–1474 grants one reviewed file and passing coverage. The new endpoint notes at review_prepare.rs:1273–1305 only decorate explicit or auto-saved SARIF. The separate archive call at :1182–1195 and serializer at :7693–7713 receive findings and telemetry alone. The resulting archive can show 100% coverage with gate_failed=false and empty results while omitting link.rs and both endpoints. Pinned main 377410625f00673b0e6fb4da2f3ce006cd947fc0 keeps the link uncovered and marks telemetry failed. Apply the inspected-link note to the telemetry archive too, with a fixture covering --record-telemetry. Previous reviewed head 59e9270f3e6e86d79402d629c09223fa588fd8d4: yes, the same archive omitted both endpoints via its serializer at :3705–3719. The intervening integration commits did not change these files.
+    2. The one-link retarget report contradicts its own coverage totals. The new partition at review_prepare.rs:576–581 puts a credited link in excluded_files. Markdown at :7026–7030 and :7323–7339 and terminal cards at review_report.rs:1414–1427 list the credited link under Excluded Files. HTML says Passed (1 / 1 files) while its Reviewable File Inventory table says 0 at :1964 and :2006, even though another section shows the reviewed link. Pinned main's uncovered link receives no reviewed credit. Distinguish files that need batches from inspected links in the inventory labels and show the reviewed status consistently.
+    3. A committed mode-120000 blob with a 4097-byte ASCII target aborts all report generation. The new endpoint loop at review_prepare.rs:554–562 propagates the cap error from :6117–6119 before output and coverage, including for --write and for mixed ranges. Pinned main 377410625f00673b0e6fb4da2f3ce006cd947fc0 reports such a link as uncovered and can continue reporting other files. Preserve the read cap and add a NOT REVIEWED row with the endpoint error so the rest of the report survives.
+    4. The new inspected-link accounting and reporting traces point to BUG-2832, which is the lane-launch process-group spec. The affected traces include review_engine.rs:227, :1470 and :5716, review_prepare.rs:575, :1272, :5887, :9968 and :9999, and review_report.rs:1795. The previous round already deferred one occurrence of this attribution issue. Use TASK-3668 on the newly added implementation and fixtures so the trace graph attributes the behavior to the right requirement.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T13:51:24.537175043Z
+  modified_at: 2026-12-06T13:51:24.537175043Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
