@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T12:45:26.277739007Z
+modified_at: 2026-12-06T17:42:44.614944381Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -594,6 +594,112 @@ comments:
   created_at: 2026-12-06T12:45:35.573955600Z
   modified_at: 2026-12-06T12:45:35.573955600Z
   session_id: 01a24b5756de
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c73-7486-7d80-889b-588e3308a8e9
+  author: dirtlab
+  content: |
+    # SKETCH (for advisor signoff): train worker yield redesign
+
+    Citations are to main `acbf3d6368`, paths under `aida-cli-lib/src/`. Short names: AO = admission_owner.rs, LT = advisor_loop_train.rs, PT = pr_train.rs, PJ = pr_train_journal.rs.
+    **Evidence gap.** `.aida/gate-ledger/PR-5186.jsonl` is not on this host. r1-r4 below come from the full findings copied into this spec's comments. For r5 only the 5 deferred findings were copied; the text of the 3 blocking ones was not available to me. Rows marked **R** are paths I found by reading the r5 head `c40408643f`; they may or may not be those 3. Before signoff, please match the 3 ledger findings to rows; any that fits no row is a test of section 3.
+
+    ## 1. Stall paths (admission held, no car in flight)
+    | # | Round | State, and what blocks (main) | Why the patch missed it |
+    |---|---|---|---|
+    | 1 | r1 | Gating: one slow member read (PT:6013-6050) | r1 checked for a waiter between reads, not during one |
+    | 2 | r1 | Claim kept through `record_failure` bookkeeping (LT:362-379) | Yield was decided in the handler; the claim lived in its caller |
+    | 3 | r2 | Setup: landing-policy read (PT:5878), store refresh (PT:5910) | The watcher ignored the pass until the handler opened the gate |
+    | 4 | r2 | Waiter arrives between the last poll and boarding | Waiter check and boarding were two steps |
+    | 5 | r1, r3 | `fetch_base` and one git diff per member (PT:6075-6076) | r3 moved "boarded" earlier to protect review locks, over this I/O |
+    | 6 | r3 | Yield elected, then recovered-spec completion runs before release | The party that elected the yield did not own the claim |
+    | 7 | r4 | Second journal probe after acquire, before the watcher starts (LT:347-353) | Protection started later than the claim |
+    | 8 | r4 | Any `.json` counts as recovery (PJ:418); forge reads only classify it (PJ:803-820) | "Boarded" was set from a file name |
+    | 9 | r4 | Post-landing store push (PT:6214) | The guard's scope was the handler, not the car |
+    | 10 | r4 | Review selection ejects every member; guard stays | Same |
+    | 11 | **R** | `drive` fetches main and builds, including regeneration (PT:935, 947), before any train is journaled (PT:5205) | r5 boards before the review locks, so all of this is "boarded" |
+    | 12 | **R** | Ejection comments (PT:892) and drift routing (PT:6172) after the cars settled | r5 drops the guard after them |
+    | 13 | **R** | Between bisect waves: the red train is retired, the halves are not built (PT:909-947). Only a drain is checked (PT:912), not a waiter | One guard covers the whole run |
+    | 14 | **R** | r5 boards recovery when the PR set matches, then `resume_for` reads the forge to learn whether anything is resumable | Matching PRs is not a live train |
+    | 15 | **R** | Abandoned-train close, confirm, branch delete (PT:3479-3547, called at PT:6011) | r4/r5 hold admission on purpose, to serialize the cleanup |
+    | 16 | **R** | `merge_claim` takes `coordination.lock` with a blocking lock (gate/merge_claim.rs:115) | Never examined; it has no deadline |
+
+    Opposite failures, caused by revoking a claim from a running pass:
+    | # | Round | Failure |
+    |---|---|---|
+    | 17 | r2 | The yielded pass still holds review-member locks its successor needs |
+    | 18 | r3 | Two passes retire the same abandoned train |
+    | 19 | r4, r5 | The yielded pass still rewrites the `ci:full` label (PT:2985) from a stale read |
+    | 20 | r1 | The yield drops a recovered landing's spec completion |
+    | 21 | r4, r5 | The hold watchdog reports a claim the pass no longer owns |
+
+    AC2 losses (r1-r5) share one cause: the pre-scan and the full pass judge separately and overwrite one report.
+
+    ## 2. Structural cause
+    The missing invariant is: **the auto-train's claim exists only while a non-terminal journal entry exists that this process is driving.**
+    Today the claim is taken first (LT:337) and work happens inside it, so every line of a ~400-line handler is held by default and each exemption must be found by hand. #5186 added exemptions (checkpoints, then a watcher, then `board()` guards). Each round, reviewers named another line. Revocation then created rows 17-21, because a pass that loses its claim keeps running.
+
+    ## 3. Mechanism: admission is acquired last
+    Nothing is yielded, because nothing is held before a car is ready. There is no watcher, revocation or checkpoint.
+    `PLAN (no claim) -> BOARD (local, atomic) -> IN FLIGHT (claim + entry) -> PUBLISH (no claim)`
+
+    1. **PLAN** does all forge reads, git and building, and returns `Plan { epoch, action, verdicts }`. `action` is one of `Board(Vec<Built>)`, `Resume(entry digest)`, `Retire(train)`, `RequestCi(pr, head)` or `Nothing`. It uses the read-only judge the pre-scan already has (`AutomaticPrescan`, PT:6458). Cars are pre-built; `LocalRails.initial_plan` (PT:1800) is the precedent.
+    2. **BOARD** is one function with no forge or git port in scope. It try-locks review members and merge claims under one 2 s deadline, then calls `acquire_planned(epoch)`, then takes `run.lock` and writes the entry.
+       - `acquire_planned` is `acquire_mode` (AO:381), which already checks waiting intents under `receipts.lock` (AO:409). It gains two checks in that same critical section: queued manual waiters (today only in `yield_reason`, AO:1160) and the epoch. So the lock itself decides waiter versus worker.
+       - It makes one attempt with a 250 ms serializer deadline. On refusal all local locks drop at once, inside the successor's ~1 s member-lock retry (review_watch.rs:695).
+    3. **Epoch** is a counter bumped under `receipts.lock` by each train, ship or land acquisition. A plan made while such a holder is live is report-only. A changed epoch means "re-plan". This replaces re-reading the forge under the claim. `land` still re-gates every member before merging (PT:5378), which covers pushes and other hosts.
+    4. **IN FLIGHT** owns `(Claim, RunLock, member locks, merge claims, hold watchdog)` in one value, dropped together when the wave's entries are Done or suspended. **One claim covers one wave.** The next bisect wave is built unclaimed and boards again; if refused, its members are left for a later train, as a drain does today (PT:912).
+    5. **PUBLISH** takes the owned `Outcome` after that value is gone: comments, drift routing, culprit records, spec completion, bookkeeping.
+    6. **Mutations without a car** (`Retire`, `RequestCi`) never take admission. Each takes a per-object lock (`retire-<train>`, `ci-full-<pr>`), re-observes under it, then writes. Manual trains use the same locks with a bounded wait and accept "already closed". The worker never waits for admission while holding one, so there is no deadlock.
+
+    **Why not a lease the waiter can steal at a deadline?** A forge merge cannot be fenced, so stealing is unsafe with a car in flight; without one, nothing is held to steal.
+    **Manual trains** keep acquiring first: they are the priority party. **TASK-3920** is complementary: it parks a train during its CI wait, inside IN FLIGHT.
+    **Limit.** Between acquire and the entry write there are only two local steps (`run.lock` try-lock, one fsynced file). A disk stall there still holds the claim. I ask that this be accepted explicitly: the waiter depends on the same `.aida` disk.
+
+    ## 4. How each row closes
+    | Rows | Closed because |
+    |---|---|
+    | 1, 3, 5, 7, 8, 11, 14 | The work is in PLAN, where no claim exists |
+    | 4 | Waiter check and acquisition are one critical section |
+    | 2, 6, 9, 12, 20 | The work is in PUBLISH, which needs the finished `Outcome`; no yield can skip it |
+    | 10, 16 | Selection and merge claims precede acquire, under a deadline; zero cars never acquires |
+    | 13 | The claim is per wave |
+    | 15, 18, 19 | Per-object lock and re-observation; admission is not involved |
+    | 17 | Local locks are held only inside BOARD, which does no I/O wait beyond its deadlines |
+    | 21 | The watchdog is a field of the in-flight value |
+    | AC2 | One judge yields one verdict per open PR: `(head observed, time, reason)`. Reports merge by PR and head; an unreached PR keeps its row while its head is unchanged; a truncated listing marks the report incomplete |
+
+    ## 5. Reusable from #5186
+    - Keep: the skip-report format, bounded reader, `train-status` lines and keep-unjudged merge; `stacking_files`/`stack`; read-only `journal::scan`; the fake-`gh` production worker test; the drained-waiter regression.
+    - Drop: `PassClaim`, `board()` guards, `watch_claim`, `still_claimed`, `AssemblyYield`, the thread-local `JUDGED_HEAD`.
+
+    ## 6. Slices (each <=300 lines with tests, each branched from main, never stacked)
+    | Slice | Content | Floor? | Starts after |
+    |---|---|---|---|
+    | S1 | AO: epoch, waiter check inside acquire, `acquire_planned`; bounded `merge_claim` lock | **FLOOR** (AO and `gate/` are in `GATE_PROTECTED_PATHS`, gate/mandate_gates.rs:407) | signoff |
+    | S2 | Per-object locks for retirement and `ci:full` (rows 15, 18, 19) | no | signoff |
+    | S3 | Split the handler into `plan` / `run` / `publish`; no behavior change | no | signoff |
+    | S4 | Worker acquires last; delete the claim from `run_passes`; trace and stall tests | no, strict review | S1-S3 merged |
+    | S5 | One claim per wave (row 13) | no, strict review | S4 merged |
+    | S6 | AC2 report from plan verdicts | no, if its file stays outside AO | S4 merged |
+
+    AC1 is claimed only by S5, AC2 only by S6; the others are `Refs`. If S3 exceeds 300 lines, split `publish` out first. S3 must first confirm that `verified::preflight` and `regen::regenerate` (PT:4202) are safe to run unclaimed.
+
+    ## 7. Tests
+    1. **Model test.** The phases are a pure `step(state, event)` used by production. A breadth-first search covers every interleaving of worker, manual waiter, land, drain and crash. It asserts: claim implies live entry; a waiter present at acquire always wins; at most one train holder; every landed car is published or left for `aida pull`; no deadlock. The `match` is exhaustive, so a new phase does not compile until modelled.
+    2. **Port trace.** A test hook at the forge and git choke points (PT:184, 1721, 1895, 1902 and the `Forge` trait) asserts on every call: auto-train claim held implies a non-terminal entry. It runs over the existing train fixtures, so a new held read fails without anyone predicting it.
+    3. **Stall sweep.** Record the N port calls of a production worker run (fresh, resume, abandoned, bisect). For each k, rerun with call k blocked and a disjoint manual waiter: it must be admitted within its bound unless an entry is live.
+    4. **Ratchet.** `acquire_planned` has one production caller, and no auto-train code calls `acquire` directly.
+    5. **Races.** Waiter registered just before acquire; epoch moved mid-plan; overlapping manual train during BOARD; both sides retiring one train.
+
+    ## Decisions needed
+    - D1: accept "car in flight" = a non-terminal journal entry this process drives, and the local-disk limit in section 3.
+    - D2: accept that a waiting manual train goes ahead of remaining bisect halves (S5). I recommend yes; AC1 read literally requires it.
+    - D3: the review-watch supervisor's `admission.lock` hold (r4 amendment 3) is a different lock. I recommend a separate spec.
+
+    ADVISOR SIGNOFF NEEDED
+  created_at: 2026-12-06T17:42:44.614944381Z
+  modified_at: 2026-12-06T17:42:44.614944381Z
+  session_id: 01a24c6c42ef
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
