@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T04:47:51.002991535Z
+modified_at: 2026-12-06T21:52:22.662989611Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -85,6 +85,108 @@ comments:
   created_at: 2026-12-06T04:47:51.377881035Z
   modified_at: 2026-12-06T04:47:51.377881035Z
   session_id: 01a249a9929e
+- id: 01a24d58-0087-7f12-89b8-9780b5f7ac36
+  author: dirtlab
+  content: |
+    DESIGN SKETCH (for advisor signoff)
+
+    Read at origin/main ccd40f136b6. "Confirmed" means read in code or tried with git 2.43; nothing was run through AIDA.
+
+    ## Where the spec, PR and brief are wrong
+    - **AIDA's seat clean-up couldn't have deleted that folder (confirmed).** `seat_clone::destroy` accepts only `aida-seat-*` folders directly in the seat parent, and `git worktree remove --force` refuses a main checkout. The cause was a raw `rm` after a misleading message.
+    - **`aida sandbox destroy --path X` deletes any folder (confirmed).** So do `sandbox reset --path X` and `create --force --path X`.
+    - **`.git/worktrees/` doesn't define a primary.** A new primary lacks it, and a seat can gain it.
+    - **Most of `aida seat cleanup` exists** as `aida worktree dismiss <path>`.
+
+    ## 1. Recommendation: prove it is a seat
+    Delete only what is proven to be AIDA's. An unknown folder is then kept by default, whereas every gap in a primary detector allows a deletion. Lifecycle GC already has this proof for clones (`worktree_lifecycle_gc.rs`, `inspect_full`). Move it into one function and use it everywhere.
+
+    ## 2. Evidence
+    **Private clone.** All must hold:
+    - it has a seat name, sits directly in the configured parent, and neither contains nor is inside the primary;
+    - the primary has the pin `refs/aida/seats/<name>`;
+    - the seat's marker names this primary, and its base equals the pin;
+    - its alternates file has one line, naming this primary's objects;
+    - `.git` is a real folder with no registered linked worktrees, whose uncommitted work the probe doesn't appear to cover.
+
+    The pin is in the primary's `.git`, which is read-only to a contained clone seat. A seat can edit its marker and alternates, but that only gets it kept. An uncontained process of the same user can forge everything.
+
+    **Linked worktree.** `.git` is a regular file naming an entry in this primary's `.git/worktrees/`, and that entry points back. The folder isn't the store and doesn't contain the primary.
+
+    **Unfinished clone.** It has the device and inode recorded when this process created the folder.
+
+    Files are read with `read_regular_file_result` (no blocking, 64 KiB limit). Missing, unreadable or mismatched evidence means keep.
+
+    ## 3. Alternates
+    No scan is needed. AIDA creates borrowers in one place (`seat_clone.rs:623`), always from the `main` it is given. `create` will also require `plausible_host_main(main)`, so a seat can never lend. A primary fails the proof wherever its borrowers are. A person's own `git clone --reference <seat>` stays undetected.
+
+    ## 4. Choke point
+    New `aida-core/src/tree_removal.rs`: a proof yields a permit, and only a permit can delete or run `pre_destroy` hooks.
+
+    | Site | Change |
+    |---|---|
+    | `seat_clone.rs:6756` (session end, reap, lease clean-up, GC, dismiss, reclaim) | clone permit |
+    | `seat_clone.rs:556`, `:777`; `session_start.rs:1722` | unfinished-clone permit |
+    | `git_ops.rs:5368` (shared worktree removal) | linked permit |
+    | Hooks: `worktree_pool_destroy.rs:316`, `:413` | linked permit first |
+    | `pr_cmd/rebase.rs:64`, `dev_provisional.rs:214` (fixed paths inside the primary) | refuse a real `.git` folder |
+    | `sandbox_cmd.rs:188` | require a marker written by `create`; without one, only the default path |
+    | `git_ops.rs:4154`, `:4464`; `dev_provisional.rs:212`, `:235`; `docs_sweep.rs:1844`; `review_hub.rs:1592` | unchanged: git refuses a primary |
+
+    Other production `remove_dir_all` calls I found target caches, scratch or staging. A test in `aida-ci-guards`, modelled on `task_2143_clone_git_ratchet_tests.rs`, counts raw `remove_dir_all` and `git worktree remove` calls per file; counts may only fall.
+
+    ## 5. Races and hooks
+    Under BUG-2868 slice A's per-seat lock: prove, probe, salvage, retire mail, then prove again with the same inode immediately before deleting. This adds no second lock. A same-user process could still swap the folder in the last instant; BUG-2868's later rename narrows that. Pool destroy proves before its dry-run report, salvage and hooks.
+
+    ## 6. Refusal text
+    Clean-up prints no path and no dismiss hint:
+
+    `Nothing was deleted. The folder recorded for session X is not proven to be a seat AIDA created: REASON. It may be a primary checkout that other seats depend on. Do not delete it by hand; ask the operator.`
+
+    Admission: `clone=` is the project root that took the claim, so normally the primary. BUG-2845 (#5233, not on main) relabels it but still prints the path, plus a prune command its reviewer says can miss this holder. Replace both with:
+
+    `claimed from the primary checkout on HOST (not a seat; never delete it)`
+
+    If the kind wasn't recorded: `claimed from a checkout on HOST (kind unknown; never delete it)`.
+
+    ## 7. `aida seat cleanup`
+    Drop it and fix `dismiss`. Today `dismiss` keeps a seat that has no lease, because mail retirement needs the lease (confirmed by reading), yet reap recommends it for exactly that case. Let the proof supply the primary, as GC does. Point the seat-recovery playbook at `dismiss`.
+
+    ## 8. Existing seats
+    No new clone evidence is needed. Of 262 seat folders in this iMac's seat parent, 253 pass, 8 have no `.git`, and 1 has no pin. Those 9 are kept. I didn't check dell1: its re-cloned primary probably lost older pins, so older seats there would be kept. The operator can restore a pin after inspection; only the playbook explains how.
+
+    ## 9. Tests, and today's result
+    - Independent repo at a valid seat path: can be removed.
+    - Missing pin, another primary's marker, or FIFO or oversized alternates: not checked by `destroy`. Must be kept without hanging.
+    - Evidence changes during salvage: still deleted.
+    - Stale pool entry naming a primary: dry run offers removal, and the hook can run. The hook can also run in `teardown_worktree_path`.
+    - Folder replaced before a failed-clone rollback: the replacement can be deleted.
+    - `sandbox destroy --path <repo>`: deleted.
+    - Primary with a borrower in a distant configured parent: must be refused without a scan; `destroy` already refuses it by name.
+    - Dismissing a proven seat with no lease: kept.
+    - A new raw deletion: no count ratchet fails.
+
+    ## 10. Slices (each at most 300 lines)
+    1. Sandbox and leftover checks.
+    2. `tree_removal.rs` with the linked proof, before hooks and dry runs.
+    3. Clone proof in `destroy` and GC, with the refusal text. After BUG-2868 slice A.
+    4. Unfinished-clone rollbacks, the `create` check and the ratchet.
+    5. `dismiss`, hints, admission text and playbook. Completes the spec.
+
+    Slices 1-4 use `Refs`. No edited file is under `gate/`. Slices 2-5 change deletion or containment code and need strict review.
+
+    **Close #5227.** Keep its test fixtures and its check before the teardown hook. Drop the sibling scan and `is_primary_checkout`.
+
+    ## Rejected: repairing the primary detector
+    It needs a complete, current list of borrowers, including other projects' configured parents. Findings F1, F2, F3 and F6 come from that.
+
+    ## Questions for the advisor
+    1. May `session end` leave a seat on disk when its pin or marker is missing or changed? I recommend yes.
+    2. May acceptance 1 become "proven seat", and acceptance 2 become "fix `dismiss`"? I recommend yes.
+    3. Should the agent command hook block a recursive `rm` of a folder with a real `.git`? Nothing above stops a raw `rm`. I recommend a separate spec; the hook wouldn't reliably catch one sent over ssh.
+    4. Should #5233 change its text before landing, or leave it to slice 5? I recommend slice 5.
+  created_at: 2026-12-06T21:52:22.662989611Z
+  modified_at: 2026-12-06T21:52:22.662989611Z
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
