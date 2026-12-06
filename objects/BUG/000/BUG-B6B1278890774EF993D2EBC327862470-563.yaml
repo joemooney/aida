@@ -25,8 +25,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T09:56:24.327667351Z
+modified_at: 2026-12-06T11:25:09.101566646Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:14e080fd
 comments:
 - id: 01a2325e-2a72-7e93-926d-ad401364bf9a
   author: joe
@@ -171,6 +173,19 @@ comments:
   created_at: 2026-12-06T09:56:24.327664057Z
   modified_at: 2026-12-06T09:56:24.327664057Z
   session_id: 01a24aa013fd
+- id: 01a24b19-c26d-7480-9a0d-896c82953af6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:14e080fd
+
+    from-review:BUG-2803
+    Reviewed sha: fd1fd81d5c0080a5885a69a9108254c159359810
+
+    Keep unreadable off-branch accounting visible. In aida-cli-lib/src/ship_from_seat.rs:940–957 a clean leased branch whose head matches the PR is reported as Probe::Known with zero unpushed commits, even when the full probe timed out and an off-branch commit or stash is unsent. That result can write a durable NoChange handoff via record_queue_exit and let the phase driver proceed as if the lane produced no pending work. Pinned main surfaces the unknown probe and emits no NoChange receipt for the same input. The fallback may prove that the leased head is already published, but should preserve the uncertainty about remaining work.
+  created_at: 2026-12-06T11:25:09.101562498Z
+  modified_at: 2026-12-06T11:25:09.101562498Z
+  session_id: 01a24b147e0f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
   author: aida-session-start
