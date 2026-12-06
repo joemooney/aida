@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-06T19:03:00.205173235Z
+modified_at: 2026-12-06T19:03:41.749187738Z
 req_type: Bug
 tags:
 - adoption
@@ -100,6 +100,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of BUG-2841. Reviewed original head af5eae3a55e978c73f0118bb7f932f15bb384d41 against pinned main and merge base 4f34af082874f156e57f26630887466dfc04c819. The original head tree equals the supplied landed tree 5a22e8c90ed4fa6b298ca92bad61273f8460021c. The generated worksheet omitted the inline acceptance criteria, so the rows below use the full canonical spec.. No triage reason was given.'
   created_at: 2026-12-06T19:03:00.205167991Z
   modified_at: 2026-12-06T19:03:00.205167991Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cbd-8e8a-78e3-a4ed-9991ffb995a7
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2841):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: af5eae3a55e9
+    Recorded: 2026-12-06T03:41:14.011943801+00:00
+    Findings:
+    1. BUG-2841 AC1 says the committed gate layer is read from the resolved default branch, “origin/HEAD, else the configured default, else main.” At gate/mandate_gates.rs:214–226 the new resolver jumps directly to main. With origin/HEAD absent, init.defaultBranch=aida-main, and a valid origin/aida-main but no origin/main, it still reports unreadable, just like pinned main 4f34af082874. The repository already recognizes init.defaultBranch in default_branch.rs:79–104. Implement the configured-default step using trusted remote-tracking refs and exercise it with a missing origin/HEAD.
+    2. BUG-2841 AC1 requires “the same trusted-base semantics.” At gate/mandate_gates.rs:214–249 the selected fully qualified remote ref is shortened before the gate reader resolves it. Git can prefer a same-named local tag over the remote-tracking ref, so the committed layer can come from the wrong tree and omit gates. For the non-main default with no origin/main, pinned main 4f34af082874 refused all mandate actions. The new path can return a permissive layer even when the actual default requires a human action. Resolve only the exact remote-tracking ref and pin its commit for both tree and blob reads. Add a gate regression for ambiguous short names.
+    3. BUG-2841 AC1 requires reading “from the resolved default branch.” At gate/mandate_gates.rs:221–225, lossy UTF-8 decoding and Unicode trimming can change a valid Git ref target before it is resolved. For example, a non-main default whose ref ends in a nonbreaking space is read as the distinct ref without that character, or is reported missing. The pinned base had no dynamic default resolution, so this is a failure of the newly claimed path. Preserve the exact ref bytes, or explicitly reject names the resolver cannot represent, and make the display cache use the same rule.
+    4. BUG-2841 AC2 says “whoami/mandate status name the branch they read.” The changed describe helper labels human ops, but mandate_gates.rs:143–165 still serializes and renders protection sources through PathSource::Committed, hardcoded to origin/main at gate/mandate_gates.rs:508. On a non-main default with a committed protected_paths entry, status text contradicts its human-gates line and status JSON names only the wrong ref. Pinned main 4f34af082874 reported the layer unreadable when origin/main was missing. Carry the loaded revision through the protected-path provenance and cover both output formats.
+    5. The cache key, gate load and reported branch are resolved separately in mandate_gates.rs:35–76 and :107–124. If origin/HEAD moves between the load and the final lookup, the display can label the old gates with the new branch. The fast path also reads a one-hop loose target while Git follows symbolic refs recursively, allowing the cache key and load to refer to different refs. Pinned main 4f34af082874 used one fixed branch name and had neither default-branch inconsistency. Build display text and its cache key from the same resolved ref and commit, and cover a branch change where both refs initially share a commit.
+    6. The Human gates section at docs/cli/04-git-lifecycle.md:1399 describes only origin/main. That matched pinned main 4f34af082874 and becomes incorrect when this PR reads the committed layer from a non-main default. Document the actual lookup order and the remote-tracking trust boundary.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T19:03:40.938357110Z
+  modified_at: 2026-12-06T19:03:40.938357110Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
