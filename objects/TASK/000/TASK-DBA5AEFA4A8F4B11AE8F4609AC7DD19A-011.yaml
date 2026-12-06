@@ -14,12 +14,12 @@ description: |-
   Out of scope: do NOT delete already-published arm64 assets.
 
   Size: ≤200 lines. Vendor: codex.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:49:03.645314238Z
-modified_at: 2026-12-06T18:53:43.797622388Z
+modified_at: 2026-12-06T19:03:54.771702811Z
 req_type: Task
 tags:
 - ci
@@ -53,6 +53,12 @@ comments:
   modified_at: 2026-12-06T18:53:43.797622388Z
   session_id: 01a24ca0c5f2
   harness_version: codex-cli 0.167.0
+- id: 01a24cbd-c493-7f30-8b5c-90406a707c03
+  author: aida-publication-done
+  content: Implementer push 29220f64c346 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T19:03:54.771702027Z
+  modified_at: 2026-12-06T19:03:54.771702027Z
+  session_id: 01a24ca0c5f2
 history:
 - id: 01a24c88-2de4-7581-8507-d97d216196eb
   author: joe
@@ -74,6 +80,14 @@ history:
   author: joe
   timestamp: 2026-12-06T18:54:00.278614043Z
   changes: []
+- id: 01a24cbd-c493-7f30-8b5c-90313c187069
+  author: aida-publication-done
+  timestamp: 2026-12-06T19:03:54.771699489Z
+  session_id: 01a24ca0c5f2
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
