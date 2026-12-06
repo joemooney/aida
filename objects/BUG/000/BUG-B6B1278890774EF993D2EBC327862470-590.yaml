@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T07:43:56.794422299Z
+modified_at: 2026-12-06T07:45:18.735910659Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -300,6 +300,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2833 acceptance worksheet. No triage reason was given.'
   created_at: 2026-12-06T07:43:56.794420444Z
   modified_at: 2026-12-06T07:43:56.794420444Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24a50-28a9-7793-bf95-da8fc42de5b9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2833):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 68c3bc54825d
+    Recorded: 2026-12-06T04:33:34.804334821+00:00
+    Findings:
+    1. BUG-2833 AC1 says an auto-train worker with no car in flight “yields admission to a waiting manual train within the wait bound.” At aida-cli-lib/src/pr_train.rs:6025 the pass switches to BUSY before member locks, then runs one Git diff per eligible member in sort_for_stacking (lines 5753–5760 and 6045–6047). The advisor path supplies no scoped deadline for those reads. No car has boarded at this point (lines 6118–6124). If a 10s manual waiter for a disjoint PR arrives during a 15s stacking read, watch_assembly cannot drop the claim and the waiter returns AdmissionBusy. The real-worker test injects a wait while the gate is open and never reaches the production sorting path. Pinned main 4f34af082874f156e57f26630887466dfc04c819 also holds admission here, so this blocks as unmet AC1. Previous reviewed head d23374eef682d3845cc4f78ec7254508670ebb2b: no for the same disjoint-waiter timeout during sorting, because its assembly_close followed sorting and the watcher could release admission there. An overlapping waiter could still hit the previous head's member-lock conflict.
+    2. BUG-2833 AC1 requires a release within the manual wait bound. After successful retained-train recovery has finished and fresh assembly is about to hand off, have a 10s manual intent arrive after the watcher's last poll and let recovered-spec publication take 15s. In aida-cli-lib/src/admission_owner.rs:1250–1257 assembly_close wins ASSEMBLING → YIELDED and returns AssemblyYield, but only a watcher that wins that CAS drops the Claim (aida-cli-lib/src/advisor_loop_train.rs:439–452). Seeing YIELDED makes the watcher exit. The handler runs recovered-spec completion before returning (aida-cli-lib/src/pr_train.rs:5950–5959), which can push the store (aida-cli-lib/src/db_reconcile.rs:2329–2376), and run_passes still owns admission until the handler and scoped threads exit. The manual train can time out although recovery is finished and no fresh car has boarded. Pinned main 4f34af082874f156e57f26630887466dfc04c819 also retains admission through completion. Previous reviewed head d23374eef682d3845cc4f78ec7254508670ebb2b: yes for the waiter timing out in this schedule, by a different path. Its assembly_close transitions directly to BUSY when the watcher has yet to see the intent, so it proceeds into the normal completion path with the claim held. The new handoff test checks the error and gate state without checking when the claim is actually released.
+    3. BUG-2833 AC2 says the worker “boards approved, green, supervised PRs itself, or reports why each one is skipped.” On a fresh worker with the supervised knob disabled, let the pre-scan visit a green, approved, mandate-covered supervised PR before a separate eligible PR while another train holds admission. The pre-scan obtains and caches the supervised refusal, then finds the eligible PR and returns wanted. train_wanted publishes only on !wanted (aida-cli-lib/src/advisor_loop_train.rs:173–195), and run_passes returns to idle after the admission refusal (lines 365–373). Repeated polls can repeat this outcome for the life of the other train. train-status has no row for the supervised PR even though the worker knows its reason. Similarly, when a full pass has already collected a refusal and then yields before checking the next candidate, the checkpoint at aida-cli-lib/src/pr_train.rs:5973 returns before the skip write at lines 6018–6021. Publish known refusals on these partial paths with explicit incomplete coverage. Pinned main 4f34af082874f156e57f26630887466dfc04c819 did not have a skip report. Previous reviewed head d23374eef682d3845cc4f78ec7254508670ebb2b: yes, it also suppressed the pre-scan write on wanted and returned at the assembly checkpoint before the full-pass report.
+    4. ADR-76 admission handoff coverage: exercise a waiter arriving while the production pass is retiring an abandoned train. The checkpoint at aida-cli-lib/src/pr_train.rs:5965 runs before close_abandoned_train, but the pass stays ASSEMBLING through the remote close, terminal re-observation, rider ownership retirement and branch deletion (lines 3490–3547). Pause after the automatic pass confirms the open abandoned PR and before its remote close, then let a manual train acquire the released claim and enter cleanup for the same PR. Both passes can reach cleanup for that PR. The injected-sleep worker regression exercises no in-flight cleanup and cannot establish safe ordering or a clean manual continuation when the close races. Pinned main 4f34af082874f156e57f26630887466dfc04c819 kept the shared admission claim throughout this cleanup, serializing the two train invocations. Previous reviewed head d23374eef682d3845cc4f78ec7254508670ebb2b: yes, it also ran this mutation while the watcher could relinquish admission, and its worker regression used a stand-in closure.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T07:44:57.001774001Z
+  modified_at: 2026-12-06T07:44:57.001774001Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
