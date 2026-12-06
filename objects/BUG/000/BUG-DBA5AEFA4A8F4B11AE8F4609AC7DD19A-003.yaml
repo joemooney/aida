@@ -18,11 +18,23 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-06T17:52:23.153032460Z
+modified_at: 2026-12-06T18:24:03.344416162Z
 req_type: Bug
 tags:
 - queue
 - review
+comments:
+- id: 01a24c99-4710-77f0-973a-a0b3a68b272a
+  author: dirtlab
+  content: |
+    SECOND CASE (advisor, 2026-12-06 11:23), same Refs-only gap on the verdict side. A refusal on a Refs-only PR is recorded with no spec, so the spec never leaves Done.
+
+    Observed on PR #5220 (title "... (Refs TASK-4278)"): publishing set TASK-4278 to Done at 04:59Z. The round 1 refusal (head e337b0fe6) was recorded with spec=TASK-4278 and shelved it. The round 2 refusal (head 0ffe835b3, 12:58Z) was recorded with spec=null, and TASK-4278 still reads Done with changes requested. The Refs-only title is the likely cause; confirm it in the code first.
+
+    AC4: a request-changes verdict on a Refs-only PR is recorded against the referenced spec and moves it out of Done the way a trailer PR's refusal does. An approval still never completes it.
+    Test: refuse a published Refs-only PR whose spec is Done: the record names the spec, and the status changes. If both cases don't fit the cap, land the first and list AC4 as the remainder.
+  created_at: 2026-12-06T18:24:03.344416162Z
+  modified_at: 2026-12-06T18:24:03.344416162Z
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
