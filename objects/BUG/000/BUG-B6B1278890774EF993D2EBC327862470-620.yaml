@@ -1,0 +1,33 @@
+id: 01a24d4f-3161-78a0-9050-b1b0b34078d3
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-620
+agreed_id: BUG-2872
+title: 'Flaky test: bug_2626_tick_discovery_scales_with_relevant_changes depends on the width of a timestamp'
+description: |
+  SYMPTOM: shift::story_1218_shift_tick_tests::bug_2626_tick_discovery_scales_with_relevant_changes failed once in CI (lib-1) on PR 5280 at 29220f64c34, a change that touches neither shift nor the gate ledger:
+    assertion left == right failed: discovery grew with unrelated history
+    left: (476, 369, 1, 1)   right: (473, 369, 1, 1)
+  The first number is READ_BYTES. The other three counters matched.
+
+  CAUSE (INFERRED from the code, not reproduced): chrono's to_rfc3339() drops trailing zeros of the fractional seconds in groups of three digits, so about 1 timestamp in 1000 is 3 characters shorter. The ledger's bootstrap record stores Utc::now().to_rfc3339() (aida-cli-lib/src/gate/ledger/bindings.rs:235, completed_at). If the baseline pass reads a short timestamp and a later pass a full one, the byte counts differ by exactly 3. Confirm which file accounts for the 3 bytes before fixing.
+
+  FIX, in the TEST only, not in gate/ledger/bindings.rs: give the fixture a fixed timestamp, or compare in a way that a timestamp's width cannot affect. A general tolerance of a few bytes is weaker and only a last resort.
+
+  ACCEPTANCE:
+  - AC1: the test passes whatever the width of the stored timestamp, shown with both a short and a full-width one.
+  - AC2: the test still fails when the bytes read grow with unrelated changes, shown by making discovery read an unrelated change.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T21:42:45.345395258Z
+modified_at: 2026-12-06T21:42:45.345395258Z
+req_type: Bug
+filed_at:
+  code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b0403408691
+  vendor: claude
+  session: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
