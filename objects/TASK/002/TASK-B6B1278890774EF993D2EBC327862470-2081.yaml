@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:33:35.230282686Z
-modified_at: 2026-12-06T12:54:38.832618673Z
+modified_at: 2026-12-06T12:55:28.616348420Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -158,6 +158,12 @@ comments:
   content: Implementer push 0f706856cca2 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T12:54:38.832618193Z
   modified_at: 2026-12-06T12:54:38.832618193Z
+  session_id: 01a24b4fb81e
+- id: 01a24b6c-7468-7283-8ad8-0372f4169968
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4195-reap-descendant-proof` at head `0f706856cca2399534fbb0d57ce5588526dad771`.'
+  created_at: 2026-12-06T12:55:28.616344642Z
+  modified_at: 2026-12-06T12:55:28.616344642Z
   session_id: 01a24b4fb81e
 history:
 - id: 01a23f30-7173-71d1-9a83-3e47ca28986e
