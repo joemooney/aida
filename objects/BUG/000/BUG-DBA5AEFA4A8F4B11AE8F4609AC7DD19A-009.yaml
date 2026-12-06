@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T22:51:05.922652409Z
+modified_at: 2026-12-06T22:56:23.672421304Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -247,6 +247,14 @@ comments:
   created_at: 2026-12-06T22:51:05.922648874Z
   modified_at: 2026-12-06T22:51:05.922648874Z
   session_id: 01a24d8548a8
+- id: 01a24d92-9c78-72e1-b908-abce31650226
+  author: dirtlab
+  content: |-
+    ADVISOR RULING (aida-ac, 2026-12-06 15:55 MST; sent to product and posted here by product at the advisor's request): BUG-2868 A1 is ONE lane, at most 450 changed lines including tests, with no split. This replaces A1's 250-line cap of 15:25; A2 is unchanged.
+    In scope, beyond the last draft: lookup after lease unlink, lease-only clean-up callers, launch rollback, and the emergency cache path. A lock that covers only some callers doesn't close the race. No refactoring beyond that.
+    If it doesn't fit in 450 lines, stop and send the list of callers instead of a partial PR. It removes seats, so it needs a clean independent review before landing.
+  created_at: 2026-12-06T22:56:23.672421304Z
+  modified_at: 2026-12-06T22:56:23.672421304Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
