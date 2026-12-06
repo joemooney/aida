@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T23:52:32.058665049Z
+modified_at: 2026-12-06T23:53:05.683173337Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -322,6 +322,12 @@ comments:
     RULE: a seat has nothing to lose, and the end may finish, when its only changes are missing tracked files, its commit is on origin, and nothing is untracked, modified, staged or stashed. In every other case, keep it as today.
   created_at: 2026-12-06T23:51:13.434728034Z
   modified_at: 2026-12-06T23:51:13.434728034Z
+- id: 01a24dc6-8593-70c0-b72b-6bc679f31107
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2868-finish-missing-seat` at head `41a677af62d3c892fb16099a2f3949414ae35fd9`.'
+  created_at: 2026-12-06T23:53:05.683167726Z
+  modified_at: 2026-12-06T23:53:05.683167726Z
+  session_id: 01a24dc2a435
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
