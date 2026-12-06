@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-06T17:27:16.632165573Z
+modified_at: 2026-12-06T17:27:24.684772618Z
 req_type: Task
 tags:
 - decomposed
@@ -68,6 +68,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-home-2119-gc-dry-run-report` at head `424b577f410ea701e470240b05f39991cf4fd533`.'
   created_at: 2026-12-06T17:27:16.632162323Z
   modified_at: 2026-12-06T17:27:16.632162323Z
+  session_id: 01a24c345bcb
+- id: 01a24c65-6b0c-7e81-b3e8-e5ad6c579e43
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2119-gc-dry-run-report` at head `unavailable`.'
+  created_at: 2026-12-06T17:27:24.684769525Z
+  modified_at: 2026-12-06T17:27:24.684769525Z
   session_id: 01a24c345bcb
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
