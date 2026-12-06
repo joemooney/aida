@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-06T17:01:52.772627586Z
+modified_at: 2026-12-06T17:04:00.769345182Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:95cc9d6d
@@ -194,6 +194,22 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 09:42 MST): next round on #5190 at its current head, CODEX (Joe''s 09:31 codex direction). Fix ONLY the blocking findings of the latest request-changes on PR-5190''s gate ledger; deferred findings stay deferred. ≤200 changed lines; make check-ci-fast BEFORE push. A further request-changes comes to the advisor for a split/sketch ruling.'
   created_at: 2026-12-06T17:01:24.884010449Z
   modified_at: 2026-12-06T17:01:24.884010449Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c4f-e407-7593-983f-3582d201db2f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2832):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 864bab4e08bd
+    Recorded: 2026-12-06T16:34:49.304993224+00:00
+    Findings:
+    1. BUG-2832 AC1 requires that “queue work's lane spawn […] starts each lane in its own session/process group (setsid), so a group kill of one lane can't reach a sibling.” From a shared SSH process group, with a runnable spec and the normal headless prerequisites satisfied, direct queue work SPEC --drain --no-launch still starts a fully headless drain. Clap excludes --no-launch for explicit --auto-complete only (queue_cmd_args.rs:902–920). The --drain alias resolves to auto-complete with no-human=both, then the PR's new work.rs:10417–10423 guard skips isolation because no_launch is set. The handler reaches live dispatch at work.rs:10858 without passing no_launch. The same guard also skips isolation for queue work SPEC --auto-complete --no-human=both --resume-dry-run without --resume-drain or --from-pr. Clap only requires --auto-complete for that flag, and the fresh dispatch does not consume resume_dry_run. A live lane must start in its own group, or the invalid combination must refuse before dispatch. Both inputs can launch with the inherited PGID on the reviewed head. Default eacf5def68fc13cd3795457cd72b1e01a5d20838 already launches these combinations with the inherited PGID. The blocker is the PR's claimed isolation guarantee.
+    2. Deferred follow-up (p2). scripts/lane-run.sh:25–29 detaches an interactive launch when invoked from a foreground script with job control disabled and a shared foreground PGID. For example, a foreground Bash driver running bash scripts/lane-run.sh SPEC followed by another command has a controlling terminal, but its wrapper subprocess is not the group leader. The new setsid branch drops the controlling terminal even with no headless flag. Terminal Ctrl-C is delivered to the original foreground group, and a child that opens /dev/tty loses access. The direct exec on default eacf5def68fc13cd3795457cd72b1e01a5d20838 retains both. Preserve foreground terminal handling for interactive wrapper launches and cover that case with a PTY regression.
+    3. Deferred follow-up (test-gap). The Rust regression at work.rs:11068 invokes the grouping helper directly. The Python fixture exercises the wrapper with a stub CLI. Both would still pass if the isolation calls at work.rs:10423 and :10953 were removed. Retain call-site coverage for standalone and drain dispatch, including the effective headless mode, real previews and invalid flag combinations. The later implementer notes describe a wiring test on a different tree, and that test is absent from 864bab4e08bd.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T17:03:53.863286160Z
+  modified_at: 2026-12-06T17:03:53.863286160Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
