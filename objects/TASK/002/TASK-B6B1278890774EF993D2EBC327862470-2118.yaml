@@ -1,5 +1,6 @@
 id: 01a24b78-1892-71a3-9b3d-7c98b4e8ec5f
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2118
+agreed_id: TASK-4306
 title: 'BUG-2633 S2a: lane credential posture knob plus pure lane_credential_posture(role, vehicle, mode)'
 description: |-
   Slice S2a of the signed-off BUG-2633 S2 sketch (option (a): implementer lanes hold no push or forge-write credentials; the host publisher is the only write path). Advisor signoff 2026-12-06 ~06:05. FLOOR. Serial S2a→S2f, never stacked. Trailer rule: the completing (BUG-2633) trailer goes on whichever of S3/S2f lands last; S2a uses Refs BUG-2633.
@@ -120,6 +121,10 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24bb5-f854-7690-8dc5-08ff6918f57e
+  author: joe
+  timestamp: 2026-12-06T14:15:46.516960265Z
+  changes: []
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
   branch: main

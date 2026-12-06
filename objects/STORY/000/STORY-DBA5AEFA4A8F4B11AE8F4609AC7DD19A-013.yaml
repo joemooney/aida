@@ -1,5 +1,6 @@
 id: 01a24b99-9b3f-7b10-a126-fe801a997b45
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-013
+agreed_id: STORY-3550
 title: 'Review PR-5260: [AI:claude] fix(gate): a brace-set machinery glob is malformed, not a silent never-match (TASK-4303)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24b80`) for branch `task-4303-landing-lane-classifier`.
@@ -35,6 +36,10 @@ history:
   timestamp: 2026-12-06T13:44:55.016787955Z
   session_id: 01a24b80ccf3
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24bb5-f5cd-77d3-af51-605c530a9575
+  author: joe
+  timestamp: 2026-12-06T14:15:45.869695157Z
   changes: []
 filed_at:
   code_sha: b1eefc3701065114f34c03f97f00127fbdb1cc51

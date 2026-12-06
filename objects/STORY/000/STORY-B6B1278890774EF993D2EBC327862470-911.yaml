@@ -1,5 +1,6 @@
 id: 01a24b9d-65ef-7150-922b-690989e482d1
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-911
+agreed_id: STORY-3552
 title: 'Review PR-5215: [AI:codex] fix(reap): bound origin advertisement output (TASK-4193)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a249e6`) for branch `task-4193-s1`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24b9f-0852-7bc3-bf26-604af86509b9
   author: joe
   timestamp: 2026-12-06T13:50:43.282262469Z
+  changes: []
+- id: 01a24bb5-f659-7350-ae69-c36884345b06
+  author: joe
+  timestamp: 2026-12-06T14:15:46.009625950Z
   changes: []
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0

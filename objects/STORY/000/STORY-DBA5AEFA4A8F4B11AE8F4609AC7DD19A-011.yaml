@@ -1,5 +1,6 @@
 id: 01a24b83-2699-7f03-8521-f160f8a2f3cb
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-011
+agreed_id: STORY-3551
 title: 'Review PR-5237: [AI:claude] fix(gate): read an unreadable review publication as unknown, not request-changes (BUG-2846)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a24b5f`) for branch `bug-2846-verdict-read-unknown`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24b83-4ceb-7cb2-8841-a5457b68800b
   author: dirtlab
   timestamp: 2026-12-06T13:20:25.835941484Z
+  changes: []
+- id: 01a24bb5-f5f9-7da1-a17d-362063077a4f
+  author: joe
+  timestamp: 2026-12-06T14:15:45.913960588Z
   changes: []
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
