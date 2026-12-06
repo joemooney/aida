@@ -527,6 +527,15 @@ pub enum SessionCommand {
         // trace:TASK-985 | ai:claude
         #[clap(long, conflicts_with = "return_to_pool")]
         remove: bool,
+
+        /// On the named host, back up and release expired claims after idle checks.
+        /// Preview unless --yes is supplied at a direct operator terminal.
+        // trace:BUG-2814 | ai:codex
+        #[clap(long, value_name = "HOST", conflicts_with_all = ["id", "spec", "branch", "force", "purge_cc", "wait_ci", "watch_ci", "skip_ci", "return_to_pool", "remove", "include_in_use", "discard_unpushed"])]
+        release_host: Option<String>,
+        /// List exact claim files without changing the store or writing backups.
+        #[clap(long, requires = "release_host", conflicts_with = "yes")]
+        dry_run: bool,
     },
 
     /// List active session leases — the canonical "who holds what

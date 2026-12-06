@@ -1744,6 +1744,164 @@ pub(crate) fn release_stale_foreign_claim(
     Ok(true)
 }
 
+// trace:BUG-2814 | ai:codex
+pub(crate) fn release_host(
+    store: &Path,
+    backup_root: &Path,
+    host: &str,
+    yes: bool,
+) -> Result<Vec<String>> {
+    use aida_core::git_ops as git;
+    let local = sysinfo::System::host_name().context("cannot identify this host")?;
+    let same_host = |name: &str| host.eq_ignore_ascii_case(name);
+    anyhow::ensure!(
+        !host.is_empty() && same_host(&local),
+        "run on the named host to verify it is idle"
+    );
+    let branch = git::current_branch(store)?;
+    let plan = || -> Result<(Vec<String>, Option<String>)> {
+        let head = git::head_sha(store)?;
+        let remote = match git::store_push_route(store, "origin", &branch) {
+            git::StorePushRoute::Allow => "origin".to_string(),
+            git::StorePushRoute::Redirect(hubs) => {
+                hubs.into_iter().next().context("no store hub")?
+            }
+            git::StorePushRoute::Refuse(reason) => anyhow::bail!("{reason}"),
+        };
+        anyhow::ensure!(
+            branch != "HEAD"
+                && git::remote_branch_head_sha_checked(store, &remote, &branch)?.as_deref()
+                    == Some(head.as_str())
+                && (!yes || !git::has_changes_checked(store)?),
+            "shared store must be clean and current; run `aida pull` first"
+        );
+        let command = |args: &[&str], index: Option<&Path>| -> Result<Vec<u8>> {
+            let mut cmd = git::host_git_command(store);
+            crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
+            if let Some(index) = index {
+                cmd.env("GIT_INDEX_FILE", index);
+            }
+            let out = cmd.arg("--no-optional-locks").args(args).output()?;
+            anyhow::ensure!(
+                out.status.success(),
+                "git {}: {}",
+                args[0],
+                String::from_utf8_lossy(&out.stderr)
+            );
+            Ok(out.stdout)
+        };
+        let now = Utc::now();
+        let mut paths = Vec::new();
+        let mut claims = Vec::new();
+        let mut clones = std::collections::HashSet::new();
+        let tree = String::from_utf8(command(
+            &["ls-tree", "-rz", &head, "--", LEASES_SUBDIR],
+            None,
+        )?)?;
+        for row in tree.split_terminator('\0') {
+            let (entry, path) = row.split_once('\t').context("invalid lease tree entry")?;
+            let blob = entry
+                .strip_prefix("100644 blob ")
+                .context("non-regular lease tree entry")?;
+            let raw = command(&["cat-file", "blob", blob], None)?;
+            let claim: Claim = toml::from_str(std::str::from_utf8(&raw)?)?;
+            if !same_host(&claim.host) {
+                continue;
+            }
+            anyhow::ensure!(
+                claim
+                    .heartbeat_age_secs(now)
+                    .is_some_and(|age| age > claim.ttl_secs)
+                    && crate::ownership::reader::local_claim_process_is_dead(
+                        claim.pid,
+                        claim.pid_start_time.as_deref(),
+                        claim.pid_namespace
+                    ),
+                "live or unverified claimant for {path:?}"
+            );
+            let clone = PathBuf::from(&claim.clone_path);
+            anyhow::ensure!(clone.is_absolute(), "invalid claimant clone for {path:?}");
+            crate::leases::leases_dir(&clone).try_exists()?;
+            let recorded = crate::lane_liveness::lane_record_names_claim(
+                &clone,
+                claim.claim_id.as_deref(),
+                &claim.scope,
+            )
+            .map_err(anyhow::Error::msg)?;
+            anyhow::ensure!(
+                !recorded || crate::lane_liveness::claim_worker_has_exited(&claim, now),
+                "live or unverified lane for {path:?}"
+            );
+            clones.insert(clone);
+            anyhow::ensure!(
+                path == format!("{LEASES_SUBDIR}/{}.toml", sanitize_scope(&claim.scope)),
+                "invalid claim path {path:?}"
+            );
+            paths.push(path.to_owned());
+            claims.push(raw);
+        }
+        let live = crate::process_probe::probe_live_agent_sessions();
+        for clone in clones {
+            let leases =
+                crate::leases::list_leases_strict_all(&clone).map_err(anyhow::Error::msg)?;
+            let reader = crate::ownership::reader::LeaseReader::new(&clone);
+            anyhow::ensure!(
+                leases.iter().all(|lease| matches!(
+                    reader.pickup_owner(lease, crate::ownership::reader::LegacyRule::NonStale),
+                    crate::ownership::OwnerVerdict::Dead { .. }
+                )) && !live.iter().any(|session| session.cwd.starts_with(&clone)),
+                "live or unverified session in {}",
+                clone.display()
+            );
+        }
+        if !yes || paths.is_empty() {
+            return Ok((paths, None));
+        }
+        let index_dir = tempfile::tempdir()?;
+        let index = index_dir.path().join("index");
+        let backup = tempfile::Builder::new()
+            .prefix("lease-release-")
+            .tempdir_in(backup_root)?;
+        for (path, raw) in paths.iter().zip(&claims) {
+            aida_core::write_atomic(
+                &backup.path().join(Path::new(path).file_name().unwrap()),
+                raw,
+            )?;
+        }
+        eprintln!("Claim backups: {}", backup.keep().display());
+        // Build a child of the inspected tree without deleting from the shared checkout.
+        command(&["read-tree", &head], Some(&index))?;
+        let mut remove = vec!["update-index", "--force-remove", "--"];
+        remove.extend(paths.iter().map(String::as_str));
+        command(&remove, Some(&index))?;
+        let tree = String::from_utf8(command(&["write-tree"], Some(&index))?)?;
+        let message = format!("Release expired claims from idle host {host:?}");
+        let mut args = Vec::new();
+        let (_, alias) = git::public_identity();
+        let author = alias.as_ref().map(|email| format!("user.email={email}"));
+        if let Some(author) = &author {
+            args.extend(["-c", author.as_str()]);
+        }
+        args.extend(["commit-tree", tree.trim(), "-p", &head, "-m", &message]);
+        let sha = command(&args, None)?;
+        Ok((paths, Some(String::from_utf8(sha)?.trim().to_string())))
+    };
+    let (paths, sha) = if yes {
+        aida_core::db::with_store_write_lock(store, plan)?
+    } else {
+        plan()?
+    };
+    if let Some(sha) = sha {
+        let pushed = git::push_exact(store, "origin", &sha, &branch).with_context(|| {
+            format!("cannot confirm lease release {sha}; inspect the shared store before retrying")
+        })?;
+        anyhow::ensure!(pushed, "store moved before lease release; pull and retry");
+        git::pull_rebase(store, "origin", &branch)
+            .with_context(|| format!("release {sha} published; run `aida pull` to refresh"))?;
+    }
+    Ok(paths)
+}
+
 /// List the cross-clone lease claims currently recorded on the store. Returns
 /// an empty vec when the registry tree doesn't exist (no claims yet).
 /// Surfaced by `aida session leases`. trace:STORY-637 | ai:claude
@@ -3427,6 +3585,90 @@ mod tests {
             .unwrap()
             .to_string();
         assert!(error.contains("implementer admission refused"), "{error}");
+    }
+
+    // trace:BUG-2814.AC3 | ai:codex
+    #[test]
+    fn bug2814_named_host_leases_require_idle_evidence_and_backup() {
+        use aida_core::git_ops as git;
+        let dir = tempfile::tempdir().unwrap();
+        let store = bug2586_store(dir.path());
+        let backups = dir.path().join("backups");
+        std::fs::create_dir(&backups).unwrap();
+        let host = sysinfo::System::host_name().unwrap();
+        let mut local = session_claim("local", &host, std::process::id(), "2000-01-01T00:00:00Z");
+        local.pid_start_time = crate::process_probe::process_start_identity(local.pid);
+        local.clone_path = dir.path().join("former-clone").display().to_string();
+        let mut peer = local.clone();
+        peer.host = format!("{host}-peer");
+        peer.scope = "BUG-2".into();
+        let branch = git::current_branch(&store).unwrap();
+        let write_claims = |local: &Claim| {
+            for claim in [local, &peer] {
+                std::fs::create_dir_all(leases_dir(&store)).unwrap();
+                std::fs::write(
+                    claim_path(&store, &claim.scope),
+                    toml::to_string(claim).unwrap(),
+                )
+                .unwrap();
+            }
+            git::add(&store, &[LEASES_SUBDIR]).unwrap();
+            git::commit(&store, "fixture claims").unwrap();
+            assert!(git::push(&store, "origin", &branch).unwrap());
+        };
+        write_claims(&local);
+        let path = claim_path(&store, &local.scope);
+        let release = |yes| release_host(&store, &backups, &host, yes);
+        assert!(release(true)
+            .unwrap_err()
+            .to_string()
+            .contains("live or unverified claimant"));
+        assert_eq!(read_claim(&path), Some(local.clone()));
+        assert_eq!(std::fs::read_dir(&backups).unwrap().count(), 0);
+
+        local.pid = u32::MAX;
+        local.pid_start_time = None;
+        write_claims(&local);
+        let lane = crate::leases::lease_path(Path::new(&local.clone_path), "live");
+        std::fs::create_dir_all(lane.parent().unwrap()).unwrap();
+        let lease: crate::leases::SessionLease = serde_json::from_value(serde_json::json!({
+            "id": "live", "scope": local.scope, "slug": "bug", "owner": "test",
+            "worktree_path": local.clone_path, "branch": "fixture", "started_at": Utc::now(),
+            "hostname": host, "active_pid": std::process::id(), "pid_namespace": local.pid_namespace
+        }))
+        .unwrap();
+        std::fs::write(&lane, toml::to_string(&lease).unwrap()).unwrap();
+        assert!(release(true)
+            .unwrap_err()
+            .to_string()
+            .contains("live or unverified session"));
+        assert_eq!(read_claim(&path), Some(local));
+        std::fs::remove_file(lane).unwrap();
+
+        let head = git::head_sha(&store).unwrap();
+        let expected = path.strip_prefix(&store).unwrap().to_str().unwrap();
+        let raw = std::fs::read(&path).unwrap();
+        assert_eq!(release(false).unwrap(), [expected]);
+        assert_eq!(std::fs::read(&path).unwrap(), raw);
+        assert_eq!(git::head_sha(&store).unwrap(), head);
+        assert_eq!(
+            git::remote_branch_head_sha(&store, "origin", &branch),
+            Some(head)
+        );
+        assert_eq!(std::fs::read_dir(&backups).unwrap().count(), 0);
+        assert_eq!(release(true).unwrap(), [expected]);
+        assert!(!path.exists());
+        assert_eq!(read_claim(&claim_path(&store, &peer.scope)), Some(peer));
+        let backup = std::fs::read_dir(backups)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        assert_eq!(
+            std::fs::read(backup.join(path.file_name().unwrap())).unwrap(),
+            raw
+        );
     }
 
     #[test]

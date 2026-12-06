@@ -272,6 +272,25 @@ pub(crate) fn handle_session_command(cmd: &SessionCommand) -> Result<()> {
             Ok(())
         }
         SessionCommand::End {
+            release_host: Some(host),
+            yes,
+            ..
+        } => {
+            if *yes {
+                crate::gate::seat_authority::require_direct_human()?;
+            }
+            let root = crate::find_project_root()?;
+            for path in crate::coordination::release_host(
+                &root.join(".aida-store"),
+                &root.join(".aida"),
+                host,
+                *yes,
+            )? {
+                eprintln!("{path}");
+            }
+            Ok(())
+        }
+        SessionCommand::End {
             id,
             spec,
             branch,
@@ -285,6 +304,7 @@ pub(crate) fn handle_session_command(cmd: &SessionCommand) -> Result<()> {
             remove,
             include_in_use,
             discard_unpushed,
+            ..
         } => crate::session_end::session_end_with_discard_unpushed(
             id.as_deref(),
             spec.as_deref(),

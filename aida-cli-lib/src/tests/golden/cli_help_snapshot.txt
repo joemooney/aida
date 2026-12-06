@@ -15631,6 +15631,13 @@ Options:
           returning a pooled tree is the default. Forces the old destroy-and-recreate teardown (`git
           worktree remove`)
 
+      --release-host <HOST>
+          On the named host, back up and release expired claims after idle checks. Preview unless
+          --yes is supplied at a direct operator terminal
+
+      --dry-run
+          List exact claim files without changing the store or writing backups
+
   -h, --help
           Print help (see a summary with '-h')
 ===== aida session leases
@@ -49274,6 +49281,11 @@ Working on aida itself
         "help": "Explicitly discard commits on HEAD or any local branch that no remote has. --force alone never permits losing these commits"
       },
       {
+        "name": "dry-run",
+        "takes_value": false,
+        "help": "List exact claim files without changing the store or writing backups"
+      },
+      {
         "name": "force",
         "takes_value": false,
         "help": "Discard uncommitted work and skip the confirmation. Discards tracked and untracked-but-not-ignored changes in the worktree; without this, `session end` refuses and prints the dirty file list. Gitignored differences (`target/`, `.aida/cache.db`, etc.) never require `--force` and are always discarded. `--force` does NOT override the live-process check; that is `--include-in-use`"
@@ -49297,6 +49309,11 @@ Working on aida itself
         "name": "purge-cc",
         "takes_value": false,
         "help": "After removing the worktree, also delete the corresponding `~/.claude/projects/<encoded-cwd>/` directory so `claude --resume` doesn't try to revive sessions whose cwd no longer exists. Without this flag, the dir is left in place and a hint is printed pointing at `aida session prune --orphans`"
+      },
+      {
+        "name": "release-host",
+        "takes_value": true,
+        "help": "On the named host, back up and release expired claims after idle checks. Preview unless --yes is supplied at a direct operator terminal"
       },
       {
         "name": "remove",
