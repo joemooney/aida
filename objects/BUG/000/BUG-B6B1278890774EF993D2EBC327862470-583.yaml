@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T18:37:30.834201971Z
+modified_at: 2026-12-06T18:38:16.837768310Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -255,6 +255,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: BUG-2826 acceptance walk. AC1 PARTIAL: source and the recorder fixture show that the title spec gets exact-head approval and the displaced branch spec is refused even with a supersede link. The recorder fixture does not exercise the new qualified title outside branch coverage or refusal of a third spec related only to the title. That evidence gap is blocking under ADR-76. AC2 PASS: the recorder refusal asserts both IDs. Fallback PASS for absent, plain, Refs-only, and repeated same-ID titles; mixed agreed/stored ID spelling is a deferred follow-up. Round 3 comparison: the recorder-level evidence gap already existed at 9d0b52c1b75ebc49568a8932786302026b21135d. That head tested outside-coverage B only through the helper and would also admit C through the unbounded title relationship expansion. Pinned main fc1104580d65f631faa40344458e488e11e5c415 refused out-of-coverage B and C. Reviewed landed tree b87fdfcc6b347d685b7e12ef0eb4a1da10a7a888. The head is two commits behind; neither finding depends on code changed by those base commits. Exact-head GitHub FAST compile and gates passed in run 47610875894. The merge-hold check awaits clearance. No local builds or tests were run.. No triage reason was given.'
   created_at: 2026-12-06T18:37:30.834194730Z
   modified_at: 2026-12-06T18:37:30.834194730Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ca6-4c40-7221-8360-3c0d0d4629c3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2826):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 843a4cc88caf
+    Recorded: 2026-12-06T06:33:57.632625754+00:00
+    Findings:
+    1. ADR-76 mutation-kill gap in aida-cli-lib/src/gate/trailer_coverage.rs:310–335. The recorder test at aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:631 first makes title spec B supersede branch spec A. Fallback coverage already includes B in that fixture, so the test would still pass if the new exception for an explicit qualified title outside branch coverage were removed. It would also pass if the retain guard were removed: the only related ID is A, which the separate displacement check removes. Add a recorder regression with branch A, an independently qualified title B outside A's coverage, and C related only to B. Verify exact-head credit for B and refusal without verdict credit for C. Pinned main fc1104580d65f631faa40344458e488e11e5c415 refuses both B and C; the merge-base diff adds the path that admits B and must continue refusing C. Previous reviewed head 9d0b52c1b75ebc49568a8932786302026b21135d: yes, the recorder-level evidence was missing there too. Its helper test exercised B outside branch coverage, but it did not exercise the recorder, and its title expansion would admit C because it had no retain guard.
+    2. Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29 delegates Refs exclusion to a spelling-based comparison. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' spells the same spec twice through its agreed and stored IDs. The parser compares different prefixes, so the qualified trailing ID overrides branch TASK-…-138 and can receive approval credit despite the reference marker. Pinned main fc1104580d65f631faa40344458e488e11e5c415 keeps the branch claim. The previous reviewed head 9d0b52c1b75ebc49568a8932786302026b21135d also used this parser and admitted the title ID. Compare the resolved identities for the reference exclusion and cover the mixed spelling in a regression.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T18:38:16.640195752Z
+  modified_at: 2026-12-06T18:38:16.640195752Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
