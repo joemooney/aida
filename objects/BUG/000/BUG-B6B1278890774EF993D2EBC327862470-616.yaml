@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-06T17:39:36.735234576Z
+modified_at: 2026-12-06T17:43:08.407758422Z
 req_type: Bug
 tags:
 - night-shift
@@ -68,6 +68,12 @@ comments:
   modified_at: 2026-12-06T17:39:36.735234576Z
   session_id: 01a24c58cb90
   harness_version: codex-cli 0.167.0
+- id: 01a24c73-d178-7822-b96e-99078c8aed81
+  author: dirtlab
+  content: |
+    Joe 2026-12-06 10:2x asked: can reaping process at most N sessions per tick so it never times out and burns the backlog down over time? Yes. Add as AC5: a per-tick cap `[shift] reap_max_sessions_per_tick` (default ~25) in addition to the deadline; the cursor persists after each batch so the 576-lease backlog drains over successive ticks (≈23 ticks at 25/tick ≈ 4 h at the 10 min cadence). The cap and the deadline both apply; whichever hits first ends the pass with the cursor saved. NOTE: the backlog has NOT been cleaned up. 576 lease files remain in .aida/sessions/ on the iMac, so the tick will keep failing until this lands (or a one-time `aida session reap` run by the operator drains it).
+  created_at: 2026-12-06T17:43:08.407758422Z
+  modified_at: 2026-12-06T17:43:08.407758422Z
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
