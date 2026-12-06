@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T10:23:37.737709540Z
+modified_at: 2026-12-06T11:11:01.937276341Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -483,6 +483,28 @@ comments:
   created_at: 2026-12-06T10:23:37.737709540Z
   modified_at: 2026-12-06T10:23:37.737709540Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b0c-d531-7c03-adc4-84ca2d20693d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c40408643f (round 5, PR #5186; commits 74617904e0 + c40408643f on top of the merge of origin/main b86ccafa24). Round diff: 200 changed lines (195 source/tests + 5 regenerated store-writer rows). Round-4 findings 1-4 only; deferred findings untouched.
+
+    AC1: [evidence: behavioral-test] pr_train::tests::bug2833_production_pass_classifying_a_foreign_journal_yields_to_a_manual_train drives the production worker loop (review_watch::train::run: real pre-scan, real claim, real watcher) and the production pr_train handler (advisor_train_handler) against a fake gh. A retained journal for another PR set blocks in its member-state read; a manual train with wait_secs=10 is admitted while that read is still open, the auto-train claim is gone, and the journal is never locked or touched. No closure stands in for the handler.
+    - Finding 1 (advisor_loop_train.rs run_passes): the recovery diagnostic is read before hold_admission, so nothing held precedes the watcher. Structural; no dedicated test.
+    - Finding 2 (pr_train.rs retained, pr_train_journal.rs scan): a worker pass classifies retained journals read-only under its revocable claim, forge reads included; board() only when an entry matches the requested set or is fully merged. resume_for reads the journal again under board + journal lock + review/merge claims. A Done receipt alone is collected under board + journal lock (local file work only). Manual trains keep the old path.
+    - Finding 3 (pr_train.rs): the fresh boarding guard is dropped when review selection leaves no member, and after the car claims, review locks and journal lock are released, before complete_landed_specs and the post-landing pull. Structural; covered only by the existing gate test showing a dropped guard is revocable.
+    AC2: [evidence: behavioral-test] bug2833_known_refusals_are_reported_on_a_prescan_miss_and_an_interrupted_pass, extended: a full report, then (with another train holding admission and hold_admission refusing) a pre-scan that stops at a wanted PR and a pass that stops short both keep the unreached PR's reason; it goes when its head moves.
+    - Finding 4 (admission_owner.rs record_skips_keeping): a partial write keeps earlier rows whose PR is still open at that head (pre-scan) or still unjudged in this pass, unless judged again in this write. A complete judgment replaces everything.
+
+    Gates at c40408643f: cargo test --profile agent -p aida-cli-lib --lib -- bug2833 review_watch::train pr_train rc=0 (415 passed, 0 failed); cargo fmt --all -- --check rc=0; make check-ci-fast rc=0 (48 gates passed).
+
+    Probes. Consistency: both keep rules match rows by PR number and exact recorded head; purpose literal unchanged. Format: the prior record is read with the same 1 MiB regular-file reader; malformed or oversized prior content keeps nothing. Multiplicity: 0 retained entries with a receipt collects and resumes nothing; N entries resume if any one is resumable; N kept rows sort with new rows. Adversarial: an invalid journal still fails the pass (scan shares the validating reader); an unreadable member state counts as not merged, as in resume_for. Authority: no path grants a claim; a waiter at board() still wins; no test weakened or removed.
+
+    Residual risks: (1) the production test was not run against the pre-fix code, so 'fails before' rests on reading the old ordering (board() preceded the member read). (2) A pass that stops short keeps unjudged PRs' rows without re-reading their heads; the next pre-scan write prunes moved heads. (3) A row is kept when the pre-scan now admits that PR at the same head; the incomplete line names it as wanted, and the next full pass replaces it. (4) The fresh guard is still taken before the review-lock handoff (about a second), as the finding allowed. (5) For a worker pass the per-journal 'Skipping retained train journal ... --abandon' hint became one shorter log line.
+  created_at: 2026-12-06T11:11:01.937276341Z
+  modified_at: 2026-12-06T11:11:01.937276341Z
+  session_id: 01a24ae0c50a
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
