@@ -1,0 +1,24 @@
+id: 01a248fc-cde2-75c3-aa33-91fbb0fd7d1a
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-600
+agreed_id: BUG-2843
+title: aida pr train driver lingers 30+ min after its train PR merges, holding a deputy slot
+description: '2026-12-05: the deputy-run `aida pr train 5198` (PID 3603243) was still alive ~35 min after #5198 landed (002b885e5bd). `aida pr train 5156` (PID 4059300) was still alive 39+ min after its train #5208 MERGED. Main thread in hrtimer_nanosleep (a poll loop), other threads in futex/pipe reads, no store-lock fds held. It hasn''t blocked the advisor yet but holds a deputy slot (advisor 18:05). AC1: the driver exits within N seconds of its train PR merging; any post-landing work (completion recording, store push) is bounded and reports its outcome. AC2: if post-landing recording can''t finish (for example store lock contention, BUG-2824), it hands off to the landing reconciler and exits with a named message instead of polling. SLOW lane (train).'
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T01:34:17.058902079Z
+modified_at: 2026-12-06T01:34:17.058902079Z
+req_type: Bug
+tags:
+- machinery
+- train
+filed_at:
+  code_sha: d623cf29a333548743c2b00d56a967d590ecca16
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d623cf29a33
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
