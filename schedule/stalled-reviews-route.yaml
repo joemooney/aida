@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 05:58: recurring; #5240 on train #5251; Fable winding down; BUG-2833 escalated to Joe.'
+due_since: 2026-12-06T13:03:08.134215700Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-06T12:47:12.670056729Z
+  job: stalled-reviews
+  error: 'exit 1: '
