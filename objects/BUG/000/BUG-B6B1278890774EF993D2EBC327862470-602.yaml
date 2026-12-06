@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:24:40.368600825Z
-modified_at: 2026-12-06T19:41:15.569929960Z
+modified_at: 2026-12-06T20:11:31.969402205Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:add8af71
@@ -98,6 +98,29 @@ comments:
   modified_at: 2026-12-06T18:46:11.038476835Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cfb-ad5a-7bf1-a805-0e13d032c83c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 42389fa4d931c8c6d2fd695c9f43e5bffc2f8ed0 and its native working-tree diff. The branch already includes origin/main at a0e19da1119b545a74317d8ebb11f0c220daa6c4. The round changes 100 lines across three files, with no untracked additions.
+
+    - AC1: [evidence: behavioral-test] `coordination.rs:1016` renders the recorded checkout evidence, which `coordination.rs:1173` captures with the canonical claim path. The linked worktree check uses the shared `is_primary_checkout` helper, and private clones are recognized before probing Git. `bug2845_foreign_holder_uses_only_recorded_checkout_kind` covers a missing caller-local path and a colliding caller-local .git directory.
+    - AC2: [evidence: behavioral-test] `coordination.rs:1016` warns against deleting primary and unknown paths. The primary test checks the existing prune wording. The advisor deferred the separate question of prune command scope and eligibility.
+    - AC3: [evidence: behavioral-test] The three `bug2845_` tests exercise primary, linked worktree, private clone, foreign and legacy claims with TempDir fixtures.
+
+    Deep pass: the writer captures kind for the same resolved path it records. The serialized field is an optional TOML boolean, with omitted evidence rendered as unknown. Each refusal reads one holder's own record even if multiple records exist. The collision, missing path and path-with-spaces fixtures exercise filesystem assumptions. The checkout field only affects message text after refusal. Claim admission still fails closed on malformed records, and force reclaim still requires exact death evidence. The existing `bug2586_same_clone_force_and_alias_refuse_preserving_winner`, `bug2586_malformed_claim_refuses_before_write`, and `bug2655_unknown_rebound_lease_refuses_force_and_heal` tests cover those refusal paths. The prior follow-up for separate Git metadata directories remains outside this round.
+
+    Validation on the final working tree. All required commands exited 0.
+
+    - `cargo test --profile agent -p aida-cli-lib --lib -- coordination::tests team::tests bug_1621_watch_redrive_tests story_1888_gate_paths_tests story_1728_command_registry_tests` — 182 passed, 0 failed. Lane job `j20261206T194605042-2-0`.
+    - `cargo test --profile agent -p aida-ci-guards --lib` — 53 passed, 0 failed. Lane job `j20261206T194408167-2-0`.
+    - `cargo fmt --all -- --check` — exit 0.
+    - `make check-ci-fast` — 48 gates passed. Lane job `j20261206T194422448-2-0`.
+  created_at: 2026-12-06T20:11:31.969402205Z
+  modified_at: 2026-12-06T20:11:31.969402205Z
+  session_id: 01a24cdf5848
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24971-8b3d-76d0-bb0b-1520199874ce
   author: joe
