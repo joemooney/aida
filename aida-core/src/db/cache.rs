@@ -1433,6 +1433,10 @@ pub(crate) struct CacheReadOnly {
     pub path: PathBuf,
 }
 
+#[derive(Debug, thiserror::Error)]
+#[error("cache projection changed while loading the store")]
+pub(super) struct ProjectionChanged;
+
 pub(super) fn cache_read_only_guidance(path: &Path) -> String {
     format!("the AIDA cache at {} is not writable, so it cannot be migrated or rebuilt (reads still work). This usually means a sandboxed agent is running in a linked worktree whose cache is symlinked into the main checkout. Grant write access to the main checkout's .aida directory (codex: --add-dir <main>/.aida) or run the command from the main checkout", path.display())
 }
@@ -1800,6 +1804,7 @@ impl Cache {
                             "DELETE FROM cache_meta WHERE key = ?1",
                             params![META_KEY_SOURCE_HEAD_SHA],
                         )?;
+                        bump_projection_generation(&tx)?;
                         tx.commit()?;
                         Ok(EmptyMigration::Migrated)
                     },
@@ -2128,7 +2133,7 @@ impl Cache {
             &self.lock_info_path,
             "set cache metadata",
             self.read_only,
-            || set_meta_on(&conn, key, value),
+            || projection_write(&conn, |tx| set_meta_on(tx, key, value)),
         )?;
         Ok(())
     }
@@ -2187,6 +2192,10 @@ impl Cache {
         Ok(self.get_meta("redo_generation")?.unwrap_or_default())
     }
 
+    pub(super) fn projection_generation(&self) -> Result<u64> {
+        projection_generation(&self.conn())
+    }
+
     pub fn built_at(&self) -> Result<Option<String>> {
         self.get_meta(META_KEY_BUILT_AT)
     }
@@ -2220,6 +2229,7 @@ impl Cache {
             "truncate cache",
             self.read_only,
             || {
+                let conn = Transaction::new_unchecked(&conn, TransactionBehavior::Immediate)?;
                 // BUG-757: re-apply the idempotent (`IF NOT EXISTS`) schema before
                 // the DELETEs so truncate stays a valid recovery verb even when a
                 // torn migration left a table missing — the DELETE would otherwise
@@ -2230,6 +2240,8 @@ impl Cache {
                 conn.execute_batch(
                     "DELETE FROM requirements_cache; DELETE FROM requirements_fts;",
                 )?;
+                bump_projection_generation(&conn)?;
+                conn.commit()?;
                 Ok(())
             },
         )?;
@@ -2281,7 +2293,7 @@ impl Cache {
         source_head_sha: &str,
         redo_generation: &str,
         force_drop: bool,
-        refresh_store: Option<&Path>,
+        fence: Option<(u64, Option<&Path>)>,
     ) -> Result<usize> {
         // The detached refresh worker's runtime cap is sized from the last
         // full rebuild, so each rebuild records its own duration (TASK-1527).
@@ -2355,7 +2367,11 @@ impl Cache {
                     // The flock is an optimization; SQLite serializes this check
                     // with the rows, including on filesystems with incoherent flock.
                     // trace:TASK-1526 | ai:codex
-                    if let Some(store_path) = refresh_store {
+                    if let Some((expected, _)) = fence {
+                        anyhow::ensure!(projection_generation(&tx)? == expected, ProjectionChanged);
+                    }
+                    let drop_first = force_drop || schema_migration_needed(&tx);
+                    if let Some((_, Some(store_path))) = fence.filter(|_| !drop_first) {
                         let recorded_generation: Option<String> = tx
                             .query_row(
                                 "SELECT value FROM cache_meta WHERE key = 'redo_generation'",
@@ -2364,7 +2380,6 @@ impl Cache {
                             )
                             .optional()?;
                         if recorded_generation.as_deref().unwrap_or_default() == redo_generation
-                            && !schema_migration_needed(&tx)
                             && refresh_head_reached(&tx, source_head_sha, store_path)?
                         {
                             return Ok(tx.query_row(
@@ -2374,7 +2389,6 @@ impl Cache {
                             )?);
                         }
                     }
-                    let drop_first = force_drop || schema_migration_needed(&tx);
                     if drop_first {
                         tx.execute_batch(DROP_PROJECTION_SQL)
                             .context(if force_drop {
@@ -2435,6 +2449,7 @@ impl Cache {
                     // alternating open (a plain open leaves a healthy, non-dropped cache
                     // stamp alone; only an actual rebuild changes it).
                     set_meta_on(&tx, META_KEY_SCHEMA_VERSION, SCHEMA_VERSION)?;
+                    bump_projection_generation(&tx)?;
                     tx.commit()?;
                     Ok(count)
                 },
@@ -2457,7 +2472,8 @@ impl Cache {
         head: &str,
         store_path: &Path,
     ) -> Result<usize> {
-        self.rebuild_with_redo(store, head, "", false, Some(store_path))
+        let fence = (self.projection_generation()?, Some(store_path));
+        self.rebuild_with_redo(store, head, "", false, Some(fence))
     }
 
     /// Force a schema reset before rebuilding from the authoritative store.
@@ -2540,6 +2556,7 @@ impl Cache {
                     return Ok(false);
                 }
                 set_meta_on(&tx, META_KEY_SOURCE_HEAD_SHA, to_head)?;
+                bump_projection_generation(&tx)?;
                 tx.commit()?;
                 Ok(true)
             },
@@ -2580,6 +2597,7 @@ impl Cache {
                 // stale readers until it can be refreshed. trace:BUG-2861 | ai:codex
                 let tx = Transaction::new_unchecked(&conn, TransactionBehavior::Immediate)?;
                 upsert_requirement_on(&tx, req)?;
+                bump_projection_generation(&tx)?;
                 tx.commit()?;
                 Ok(())
             },
@@ -2623,7 +2641,7 @@ impl Cache {
             &self.lock_info_path,
             "recompute epic status",
             self.read_only,
-            || set_epic_status_on(&conn, epic_id, &status_str),
+            || projection_write(&conn, |tx| set_epic_status_on(tx, epic_id, &status_str)),
         )?;
         Ok(())
     }
@@ -2648,7 +2666,7 @@ impl Cache {
             &self.lock_info_path,
             "delete cached requirement",
             self.read_only,
-            || delete_requirement_on(&conn, id),
+            || projection_write(&conn, |tx| delete_requirement_on(tx, id)),
         )
     }
 
@@ -3345,6 +3363,36 @@ fn set_meta_on(conn: &Connection, key: &str, value: &str) -> Result<()> {
         params![key, value],
     )?;
     Ok(())
+}
+
+// Older caches start at zero. trace:BUG-2861 | ai:codex
+fn projection_generation(conn: &Connection) -> Result<u64> {
+    let sql = "SELECT value FROM cache_meta WHERE key = 'projection_generation'";
+    match conn
+        .query_row(sql, [], |row| row.get::<_, String>(0))
+        .optional()
+    {
+        Ok(value) => Ok(value.as_deref().unwrap_or("0").parse()?),
+        Err(err) if err.to_string() == "no such table: cache_meta" => Ok(0),
+        Err(err) => Err(err.into()),
+    }
+}
+
+fn bump_projection_generation(tx: &Transaction<'_>) -> Result<()> {
+    let next = projection_generation(tx)?
+        .checked_add(1)
+        .context("cache projection generation exhausted")?;
+    set_meta_on(tx, "projection_generation", &next.to_string())
+}
+
+fn projection_write(
+    conn: &Connection,
+    write: impl FnOnce(&Transaction<'_>) -> Result<()>,
+) -> Result<()> {
+    let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+    write(&tx)?;
+    bump_projection_generation(&tx)?;
+    Ok(tx.commit()?)
 }
 
 /// Count of `EXPECTED_CACHE_TABLES` that exist on disk. Read-only

@@ -1170,36 +1170,43 @@ impl CachedGitBackend {
     // trace:BUG-636
     // trace:BUG-1663 | ai:claude
     fn full_rebuild(&self, refresh_only: bool) -> Result<()> {
-        let generation = super::redo::cache_generation(self.inner.path())?;
         #[cfg(test)]
         super::cache_refresh::test_count("full_rebuild");
-        let (store, head) = self.load_at_stable_head()?;
         // Save-time reconciliation must rebuild even at the same HEAD: it
         // may have preserved unloaded objects, including uncommitted fixtures.
         // Only freshness-driven refreshes may skip an already committed refill.
         // trace:TASK-1526 | ai:codex
-        self.cache.rebuild_with_redo(
-            &store,
-            &head,
-            &generation,
-            false,
-            if refresh_only {
-                Some(self.inner.path())
-            } else {
-                None
-            },
-        )?;
-        Ok(())
+        self.rebuild_loaded(false, refresh_only).map(|_| ())
+    }
+
+    // trace:BUG-2861 | ai:codex
+    fn rebuild_loaded(&self, force_drop: bool, refresh_only: bool) -> Result<usize> {
+        for _ in 0..3 {
+            let expected = self.cache.projection_generation()?;
+            let redo = super::redo::cache_generation(self.inner.path())?;
+            let (store, head) = self.load_at_stable_head()?;
+            #[cfg(test)]
+            if let Some(pause) = tests::BUG2861_AFTER_LOAD.with(|slot| slot.take()) {
+                pause();
+            }
+            let fence = (expected, refresh_only.then_some(self.inner.path()));
+            match self
+                .cache
+                .rebuild_with_redo(&store, &head, &redo, force_drop, Some(fence))
+            {
+                Err(err) if err.is::<super::cache::ProjectionChanged>() => continue,
+                result => return result,
+            }
+        }
+        self.cache.invalidate_source_head()?;
+        Err(super::cache::ProjectionChanged.into())
     }
 
     /// Drop/recreate the cache projection and rebuild it from the authoritative
     /// git store after a cache operation discovers schema drift.
     // trace:BUG-1097 | ai:codex
     fn rebuild_after_cache_schema_drift(&self) -> Result<()> {
-        let generation = super::redo::cache_generation(self.inner.path())?;
-        // trace:BUG-1663 | ai:claude
-        let (store, head) = self.load_at_stable_head()?;
-        self.cache.rebuild_with_redo(&store, &head, &generation, true, None)
+        self.rebuild_loaded(true, false)
             .map_err(|err| {
                 if super::cache::is_cache_read_only_error(&err) || super::cache::is_cache_unwritable_error(&err) {
                     anyhow::anyhow!(
@@ -1548,13 +1555,7 @@ impl CachedGitBackend {
     /// Force a full cache rebuild, regardless of staleness. Used by the
     /// `aida cache rebuild` CLI command.
     pub fn rebuild_cache(&self) -> Result<usize> {
-        let generation = super::redo::cache_generation(self.inner.path())?;
-        // trace:BUG-1663 | ai:claude
-        let (store, head) = self.load_at_stable_head()?;
-        let n = self
-            .cache
-            .rebuild_with_redo(&store, &head, &generation, false, None)?;
-        Ok(n)
+        self.rebuild_loaded(false, false)
     }
 
     /// [`Self::rebuild_cache`] that does not depend on the old cache file being
@@ -3031,6 +3032,7 @@ mod tests {
     #[test]
     fn bug2861_single_add_projects_at_most_one_object_under_the_store_lock() {
         bug2861_check_single_add_projection(true);
+        bug2861_check_single_add_projection(false);
     }
 
     // trace:BUG-2861 | ai:codex
@@ -3039,6 +3041,12 @@ mod tests {
         bug2861_check_single_add_projection(false);
     }
 
+    thread_local! {
+        pub(super) static BUG2861_AFTER_LOAD: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
+            std::cell::RefCell::new(None);
+    }
+
+    // trace:BUG-2861 | ai:codex
     fn bug2861_check_single_add_projection(auto_commit: bool) {
         use super::super::cache_refresh::test_counts;
         let dir = tempdir().unwrap();
@@ -3059,6 +3067,11 @@ mod tests {
         assert_eq!(backend.cache().requirement_count().unwrap(), 200);
 
         for (id, expected_cache_writes) in [("TASK-201", 1), ("TASK-202", 0)] {
+            let delayed = home_fixture_cached(&root, &cache).unwrap();
+            rusqlite::Connection::open(&cache)
+                .unwrap()
+                .execute("DELETE FROM cache_meta WHERE key = 'source_head_sha'", [])
+                .unwrap();
             if expected_cache_writes == 0 {
                 rusqlite::Connection::open(&cache)
                     .unwrap()
@@ -3068,6 +3081,18 @@ mod tests {
                     )
                     .unwrap();
             }
+            let (loaded, wait_loaded) = std::sync::mpsc::sync_channel(0);
+            let (resume, wait_resume) = std::sync::mpsc::sync_channel(0);
+            let refresh = std::thread::spawn(move || {
+                BUG2861_AFTER_LOAD.with(|slot| {
+                    slot.replace(Some(Box::new(move || {
+                        loaded.send(()).unwrap();
+                        wait_resume.recv().unwrap();
+                    })));
+                });
+                delayed.ensure_cache_fresh_with_schema_retry().unwrap();
+            });
+            wait_loaded.recv().unwrap();
             test_counts();
             crate::db::with_store_write_lock(&root, || {
                 backend.add_requirement(sample_req(id, "measured add"))
@@ -3080,9 +3105,17 @@ mod tests {
                 counts.get("locked_cache_row_insert").copied().unwrap_or(0),
                 expected_cache_writes
             );
+            let projected_rows = || bug_1663_raw_row_count(&cache, id);
+            assert_eq!(projected_rows(), expected_cache_writes as i64);
+            backend.ensure_cache_fresh_with_schema_retry().unwrap();
+            assert_eq!(projected_rows(), 1);
+            assert!(!backend.cache_snapshot_is_stale().unwrap());
+            resume.send(()).unwrap();
+            refresh.join().unwrap();
+            assert_eq!(projected_rows(), 1);
+            assert!(!backend.cache_snapshot_is_stale().unwrap());
         }
         assert_eq!(backend.current_head_sha().is_empty(), !auto_commit);
-        assert_eq!(bug_1663_raw_row_count(&cache, "TASK-202"), 0);
         backend.ensure_cache_fresh_with_schema_retry().unwrap();
         assert_eq!(backend.cache().requirement_count().unwrap(), 202);
         assert_eq!(bug_1663_raw_row_count(&cache, "TASK-202"), 1);
