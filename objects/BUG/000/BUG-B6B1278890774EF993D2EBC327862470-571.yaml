@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:55:33.284629419Z
-modified_at: 2026-12-06T14:14:51.369684957Z
+modified_at: 2026-12-06T14:37:25.534218781Z
 req_type: Bug
 relationships:
 - rel_type: References
@@ -41,6 +41,13 @@ comments:
   created_at: 2026-12-06T14:14:51.369678331Z
   modified_at: 2026-12-06T14:14:51.369678331Z
   session_id: 01a24bb21187
+- id: 01a24bcb-04b8-7b83-b33b-b999f3d0b65e
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 07:40 MST): BUG-2811''s implementation lane punted correctly. AC1''s lookup and fallback lived only in #5039 (BUG-2804), closed unmerged 12-04, when Joe folded the remaining BUG-2804 work into a single rework-base redesign with BUG-2811, design sketch first. BUG-2811 OWNS that combined sketch (no new spec): the next round is SKETCH-ONLY (Opus), covering the rework-base lookup model for both BUG-2804''s remaining work and BUG-2811''s typed Found/ConfirmedAbsent/Transient/Unusable results, failure modes, migration, and ≤300-line serial slices. It posts one comment ending ''ADVISOR SIGNOFF NEEDED'' and punts. No implementation until the advisor signs off.'
+  created_at: 2026-12-06T14:37:25.534218781Z
+  modified_at: 2026-12-06T14:37:25.534218781Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2339c-bc44-76f3-b77d-28a01d0aa25c
   author: joe
