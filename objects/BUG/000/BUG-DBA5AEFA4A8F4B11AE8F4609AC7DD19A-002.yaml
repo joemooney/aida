@@ -1,0 +1,20 @@
+id: 01a24bb9-9747-73e3-b1a8-3e4bd92ed152
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-002
+title: GitLab latest package can mix assets when tag mirrors overlap
+description: 'TASK-4301 uploads the two architecture archives as separate PUTs to aida/latest. Two tag pipelines can interleave those requests, and a failure after the first latest PUT can leave the package mixed. The relay CI inventory rejects the GitLab resource_group field, so the YAML-only compatibility fix removes that field. A resource group alone would serialize jobs but leave rerun ordering and partial uploads unresolved. Reproduce with two synthetic release versions and interleaved x86-64/ARM64 PUTs. Expected: the public latest links always select a complete pair from a single intended release, including after retries and mid-publication failure.'
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T14:19:43.815888952Z
+modified_at: 2026-12-06T14:19:43.815888952Z
+req_type: Bug
+tags:
+- from-implementer:TASK-4301
+- kind:bug-spotted
+filed_at:
+  aida_version: 0.17.0
+  aida_build_sha: 377410625f
+  vendor: codex
+  session: 01a24bb5dad4
+  harness_version: codex-cli 0.167.0

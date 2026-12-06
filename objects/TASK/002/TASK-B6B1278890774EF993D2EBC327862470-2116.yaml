@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T14:17:40.479450322Z
+modified_at: 2026-12-06T14:23:58.419786129Z
 req_type: Task
 relationships:
 - rel_type:
@@ -59,6 +59,30 @@ comments:
   created_at: 2026-12-06T13:30:46.529903639Z
   modified_at: 2026-12-06T13:30:46.529903639Z
   session_id: 01a24b68edc5
+- id: 01a24bba-207f-7ee2-a097-b3bf2a976b6b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 8b05f141b80a338232ed182acb51ffdedbcb800a. Reviewed the merge-base diff against origin/main, the integration-relative TASK-4301 changes, the native worktree diff and untracked additions (none). The extra files in the origin/main comparison come from integration ancestry, including the BUG-2857 tag-note dependency.
+
+    AC1: [evidence: behavioral-test] PASS in the local mirror fixture. Executed the YAML shell block at .gitlab-ci.yml:206 with the actual v0.17.0 GitHub archives, native x86-64 and Debian QEMU ARM64. All four simulated PUTs received byte-identical archives, with the fake job token confined to PUT request headers. An ARM64 0.17.01 banner sent no PUTs for a v0.17.0 tag. An invalid tag failed before requests, a missing asset stopped after 30 attempts, and the first failed PUT stopped publication. The source archives matched GitHub's reported SHA-256 digests.
+    AC2: [evidence: configuration-validation] PASS. Parsed .gitlab-ci.yml:254 to check the release job's shared tag rule, successful mirror dependency, and both tagged generic-package links. Authenticated PUTs and release creation await an actual GitLab tag pipeline.
+    AC3: [evidence: configuration-validation] PASS. Checked the root YAML and both local includes for night schedule rules and iMac jobs. Neither remains. The primary relay contract test test_upstream_adapter_lane_receipts_use_the_committed_inventory passed on the corrected config.
+
+    Cross-reference checks matched GitHub archive/member names and the versions printed by both executables. Format probes included the near-match version and percent-encoded slash tag. Multiplicity probes covered zero downloads, both architectures, and all four uploads. Refusal paths terminate before the dependent release job; the banner commands receive an empty inherited environment with an explicit PATH. The published PR head 55c110b4ae786972737683c32960047e1e51ba43 passed FAST aggregate and failed the FULL contracts job on the relay reader's unsupported tag expression. Local testing also exposed the rejected resource_group job key. Restored the previously supported tag rule and removed that key to keep the correction in YAML. Other relay job selection is unchanged. Draft BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-002 tracks interleaved or partially successful latest uploads.
+  created_at: 2026-12-06T14:20:18.877437659Z
+  modified_at: 2026-12-06T14:20:18.877437659Z
+  session_id: 01a24bb5dad4
+  harness_version: codex-cli 0.167.0
+- id: 01a24bbd-7a17-7582-acfa-1012bdc0f919
+  author: dirtlab
+  content: |
+    ## Implementer self-review follow-up
+    Reviewed HEAD: 8b05f141b80a338232ed182acb51ffdedbcb800a and the final native worktree diff. The multiplicity probe found that tar extraction to stdout can concatenate duplicate members while a CLI banner comes from the first binary. The mirror now requires exactly one aida member at .gitlab-ci.yml:229. The upload reply probe found that curl can exit zero on a redirect. The mirror now requires the package API's documented HTTP 201 at .gitlab-ci.yml:252. The final shell fixture passed all seven cases, including byte-identical uploads of both real archives and refusal of the duplicate member, wrong ARM64 version, missing archive, transport failure, redirect, and malformed tag. The committed-inventory relay contract passed again. Git diff --check passed.
+  created_at: 2026-12-06T14:23:58.419786129Z
+  modified_at: 2026-12-06T14:23:58.419786129Z
+  session_id: 01a24bb5dad4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24b69-2bbb-7731-b729-1087db06faba
   author: aida-session-start
