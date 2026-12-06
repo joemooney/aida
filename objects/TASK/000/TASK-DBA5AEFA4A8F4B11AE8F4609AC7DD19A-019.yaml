@@ -14,12 +14,12 @@ description: |
   5. Tests cover all three refusals.
 
   Limits: at most 150 changed lines; strict review. Start only after #5233 has landed.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-06T22:31:54.256799354Z
+modified_at: 2026-12-06T22:33:26.160767194Z
 req_type: Task
 tags:
 - machinery
@@ -41,6 +41,15 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T22:10:10.514541952Z
   changes: []
+- id: 01a24d7d-9790-75b1-820f-5d51873fa382
+  author: joe
+  timestamp: 2026-12-06T22:33:26.160763464Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
