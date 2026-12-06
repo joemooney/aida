@@ -8,10 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T08:15:01.227627042Z
+modified_at: 2026-12-06T08:40:24.238897466Z
 req_type: Bug
 tags:
 - allocation
+- deferred-comment:finding-hash:4eb05399
+- deferred-comment:finding-hash:a1b4ff99
 - machinery
 - store
 comments:
@@ -81,6 +83,30 @@ comments:
   created_at: 2026-12-06T08:15:01.227622889Z
   modified_at: 2026-12-06T08:15:01.227622889Z
   session_id: 01a24a4eebb1
+- id: 01a24a81-fed2-7532-adc5-6e13ffaf763d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a1b4ff99
+
+    from-review:BUG-2849
+    Reviewed sha: b775d05544a57df7eb95890ab5baa7e88c8ba33c
+
+    Git-tracked mirror handling is inconsistent. recover (aida-core/src/work_binding.rs:230–250) parses and checks the binding before it asks whether Git tracks the file. A fresh clone with a tracked malformed mirror errors rather than getting a fresh UUID as claimed. Separately, the next mirror_counter write overwrites a tracked file in place, because info/exclude cannot protect an indexed path. Even an untracked file can become stageable through a higher-priority .gitignore negation. Pinned main does not read or modify that tracked path. Determine tracking before reading the payload and keep allocator writes off tracked or stageable paths.
+  created_at: 2026-12-06T08:39:23.090494497Z
+  modified_at: 2026-12-06T08:39:23.090494497Z
+  session_id: 01a24a7bde80
+- id: 01a24a82-edae-7070-8eab-fdea97504513
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4eb05399
+
+    from-review:BUG-2849
+    Reviewed sha: b775d05544a57df7eb95890ab5baa7e88c8ba33c
+
+    Prepared intake still has an independent cold-bootstrap path (aida-core/src/work_candidate.rs:338–345). With both Git-local files gone but the mirror retained, the first prepared allocating mutation before acquire can mint a new node and the new Sealed::apply call overwrites the only retained recovery record. Pinned main cold intake creates a fresh node but does not overwrite a sibling recovery file. Preserve the existing recovery evidence or refuse the mutation with an acquire instruction before creating a new node.
+  created_at: 2026-12-06T08:40:24.238894098Z
+  modified_at: 2026-12-06T08:40:24.238894098Z
+  session_id: 01a24a7bde80
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
