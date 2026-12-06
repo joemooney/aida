@@ -2475,6 +2475,8 @@ pub(crate) fn session_start_with_receipt(
     // acquiring cross-clone coordination state. trace:BUG-1793 | ai:codex
     crate::gate::operator_hold::enforce_reasoned_operator_hold(&project_root, owns)?;
 
+    crate::gate::precode::check_scoped(&project_root, owns)?;
+
     // Check the lease dir exists; create if not.
     let leases = leases_dir(&project_root);
     std::fs::create_dir_all(&leases)?;

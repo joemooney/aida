@@ -68,6 +68,10 @@ this feature. Inspect artifact history explicitly with Git when needed.
 
 One graph-relevant flag pair not obvious from the name: `--add-ref` / `--remove-ref` attach a *one-way external pointer* (`linear:LIN-123`, `github:owner/repo#123`) that renders as a link in `aida show` and is searchable — AIDA stores the breadcrumb but **does not sync state back** to the external system, so don't expect a closed Jira ticket to flip an AIDA spec.
 
+An advisor sets a launch prerequisite with `aida edit <SPEC> --status approved --precode sketch-signoff` or `--precode triage`. Queue pickup and implementation dispatch require `aida edit <SPEC> --precode cleared`, which records the advisor and timestamp. Setting a condition replaces prior clearance. Use `--precode none` to remove the prerequisite.
+
+Fillers can run `aida list --status approved --launch-ready --short --format human` to get candidate IDs on stdout before dispatch. The filter includes approvals with no prerequisite or with recorded clearance. Pickup still checks the gate and other launch requirements.
+
 **Carving a criterion out — `--carve-out` / `--carve-into` / `--carve-reason`.** When an accepted criterion turns out to belong on a *different* spec (a piece of scope split off, a closure condition repointed), hand-editing the description and leaving the reason in a separate comment splits into two halves that can drift: the stale wording keeps reading as the live gate, and the correction sits wherever someone happened to add it. `aida edit <SPEC> --carve-out "<exact criterion text>" --carve-into <TARGET-SPEC> [--carve-reason "..."]` does it as one atomic edit:
   - the criterion text — copied verbatim from the description, matched exactly or the edit refuses rather than silently no-op'ing — is struck and replaced with a pointer at the spec that now carries it;
   - a typed `carved-out-to` edge is recorded on the source (plus the inverse `carved-from` edge on the target), walkable by `aida graph --follow carved-out-to` / the `query_graph` MCP tool — not a string tag, so nothing has to parse English to answer "what still gates this spec";

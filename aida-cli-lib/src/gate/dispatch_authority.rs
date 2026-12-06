@@ -926,6 +926,7 @@ pub(crate) fn validate_spec_in_store(
             );
         }
     }
+    crate::gate::precode::check(req)?;
     Ok(spec)
 }
 

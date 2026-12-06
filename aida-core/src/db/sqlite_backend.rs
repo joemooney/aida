@@ -611,6 +611,7 @@ impl SqliteBackend {
                 // column, instead of failing the load. trace:STORY-1674 | ai:claude
                 filed_at: filed_at_json.and_then(|json| Self::from_json(&json).ok()),
                 verify: None,
+                precode: None,
                 hypothesis_lock: None, // trace:STORY-1675 | ai:codex — legacy backend does not store locks
                 custom_status,
                 custom_priority,
@@ -1076,6 +1077,7 @@ impl SqliteBackend {
                     // column, instead of failing the load. trace:STORY-1674 | ai:claude
                     filed_at: filed_at_json.and_then(|json| Self::from_json(&json).ok()),
                     verify: None,
+                    precode: None,
                     hypothesis_lock: None, // trace:STORY-1675 | ai:codex — legacy backend does not store locks
                     custom_status,
                     custom_priority,

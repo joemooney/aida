@@ -170,10 +170,10 @@ fn merge_maps(
             Some(s) => format!("{prefix}.{s}"),
             None => format!("{prefix}.?"),
         };
-        // `verify: null` is invalid-but-retained data, distinct from no block.
+        // Explicit null is invalid-but-retained data, distinct from no block.
         // Treat the complete block atomically, including field presence.
         // trace:STORY-1673 | ai:codex
-        if name == "verify" {
+        if matches!(name.as_str(), "verify" | "precode") {
             let (r, p, c) = (read.get(k), planned.get(k), current.get(k));
             let chosen = if p == r || c == p {
                 c

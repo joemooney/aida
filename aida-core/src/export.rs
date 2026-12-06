@@ -339,6 +339,12 @@ pub struct ExportedRequirement {
         deserialize_with = "crate::constraints::deserialize_verify"
     )]
     pub verify: Option<serde_json::Value>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::models::PrecodeGate::deserialize_present"
+    )]
+    pub precode: Option<crate::models::PrecodeGate>,
     /// Custom status (for types with custom statuses)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_status: Option<String>,
@@ -516,6 +522,7 @@ fn export_requirement_tree(
         comments: req.comments.clone(),
         custom_fields: req.custom_fields.clone(),
         verify: req.verify.clone(),
+        precode: req.precode.clone(),
         custom_status: req.custom_status.clone(),
         custom_priority: req.custom_priority.clone(),
         archived: req.archived,
@@ -625,6 +632,7 @@ fn import_requirement_recursive(
     new_req.comments = exported.comments.clone();
     new_req.custom_fields = exported.custom_fields.clone();
     new_req.verify = exported.verify.clone();
+    new_req.precode = exported.precode.clone();
     new_req.custom_status = exported.custom_status.clone();
     new_req.custom_priority = exported.custom_priority.clone();
     new_req.archived = exported.archived;

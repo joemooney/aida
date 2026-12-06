@@ -4811,6 +4811,7 @@ pub(crate) fn preflight_agent_launch_lease(
         return Ok(None);
     }
     let Some(spec) = spec else { return Ok(None) };
+    crate::gate::precode::check_scoped(project_root, spec)?;
     let leases = list_leases_strict(project_root, &[spec]).map_err(anyhow::Error::msg)?;
     let mut matching = leases.into_iter().filter(|lease| {
         lease_blocks_agent_dispatch(lease) && lease.scope.eq_ignore_ascii_case(spec)

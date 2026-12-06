@@ -1041,6 +1041,9 @@ Options:
           first. Requires the FAQ type: `aida faq topics` (== `aida list --type faq --topics`).
           Browse one topic with `aida faq list --tags <topic>`
 
+      --launch-ready
+          Only show Approved specs whose pre-code prerequisite is satisfied
+
   -h, --help
           Print help (see a summary with '-h')
 ===== aida show
@@ -1687,6 +1690,9 @@ Options:
       --no-human-only
           Clear the human-only marker (inverse of `--human-only`). Use when a spec previously
           thought to be human-only turns out to be agent-doable
+
+      --precode <PRECODE>
+          Set a pre-code condition (sketch-signoff, triage, none) or record sign-off (cleared)
 
   -h, --help
           Print help (see a summary with '-h')
@@ -34400,6 +34406,11 @@ Working on aida itself
         "help": "Emit `[{spec_id,title,req_type,status,tags}]` as JSON instead of the human table. Internal-use surface for the TUI launcher to populate its Backlog / History panes; the schema may change without notice"
       },
       {
+        "name": "launch-ready",
+        "takes_value": false,
+        "help": "Only show Approved specs whose pre-code prerequisite is satisfied"
+      },
+      {
         "name": "limit",
         "takes_value": true,
         "help": "Cap the output at the first N rows, applied AFTER sorting — so `--limit N` returns the first N by ID (the default `--sort id`), the N most-recent (`--sort modified`) or the N most-connected (`--sort heft`). `--limit 0` = no cap. Composes with every filter; applies to both the human table and `--json`. Omit for the full (filtered) listing — except in agent mode (piped / non-TTY), where the default table is capped at 100 rows with a notice naming what was cut. That agent cap is configurable via `[list] agent_limit` in `.aida/config.toml` (0 = unbounded) or env `AIDA_LIST_LIMIT`; `--limit` / `--all` beat env, which beats config"
@@ -35123,6 +35134,11 @@ Working on aida itself
         "name": "owner",
         "takes_value": true,
         "help": "New owner"
+      },
+      {
+        "name": "precode",
+        "takes_value": true,
+        "help": "Set a pre-code condition (sketch-signoff, triage, none) or record sign-off (cleared)"
       },
       {
         "name": "priority",

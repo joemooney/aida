@@ -1822,3 +1822,98 @@ fn pr_review_preserves_the_missing_review_story_refusal() {
         assert!(!repo.join(".aida/sessions").exists());
     }
 }
+
+// trace:STORY-2862 | ai:codex
+#[test]
+fn story_2862_precode_refuses_before_a_lease_and_clearance_allows_pickup() {
+    for condition in [Some("sketch-signoff"), Some("none"), None] {
+        let base = tempfile::tempdir().unwrap();
+        let (repo, home, spec) = init_codex_only_project(&base.path().canonicalize().unwrap());
+        let grant = advisor_grant(&repo, &home);
+        let advisor_edit = |args: &[&str]| {
+            let output = aida(&repo, &home)
+                .env("AIDA_SESSION_GRANT", &grant)
+                .args(["edit", &spec])
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+        };
+        let pickup = || {
+            aida(&repo, &home)
+                .args(["queue", "work", &spec, "--no-launch", "--no-pull"])
+                .output()
+                .unwrap()
+        };
+        let list = |filters: &[&str]| {
+            let output = aida(&repo, &home)
+                .args([
+                    "list", "--status", "approved", "--type", "bug", "--short", "--format", "human",
+                ])
+                .args(filters)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+            String::from_utf8(output.stdout)
+                .unwrap()
+                .lines()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        if let Some(condition) = condition {
+            advisor_edit(&["--status", "approved", "--precode", condition]);
+        }
+        if condition == Some("sketch-signoff") {
+            assert_eq!(list(&[]), [spec.clone()]);
+            assert!(list(&["--launch-ready"]).is_empty());
+            let add_ready = aida(&repo, &home)
+                .env("AIDA_SESSION_GRANT", &grant)
+                .args([
+                    "add",
+                    "--type",
+                    "bug",
+                    "--status",
+                    "approved",
+                    "--title",
+                    "Ready bug",
+                ])
+                .output()
+                .unwrap();
+            assert!(add_ready.status.success(), "{add_ready:?}");
+            let approved = list(&["--sort", "id"]);
+            assert_eq!(approved.len(), 2);
+            assert_eq!(approved[0], spec);
+            assert_eq!(
+                list(&["--launch-ready", "--sort", "id", "--limit", "1"]),
+                approved[1..]
+            );
+            let denied = pickup();
+            let message = format!(
+                "{}{}",
+                String::from_utf8_lossy(&denied.stdout),
+                String::from_utf8_lossy(&denied.stderr)
+            );
+            assert!(!denied.status.success(), "{denied:?}");
+            assert!(message.contains("sketch-signoff"), "{message}");
+            assert!(
+                message.contains(&format!("aida edit {spec} --precode cleared")),
+                "{message}"
+            );
+            let leases = repo.join(".aida/sessions");
+            assert!(!leases.exists() || leases.read_dir().unwrap().next().is_none());
+
+            let no_grant = aida(&repo, &home)
+                .env_remove("AIDA_SESSION_GRANT")
+                .args(["edit", &spec, "--precode", "cleared", "--force"])
+                .output()
+                .unwrap();
+            assert!(!no_grant.status.success(), "{no_grant:?}");
+            let message = [no_grant.stdout, no_grant.stderr].concat();
+            assert!(String::from_utf8_lossy(&message).contains("advisor seat grant"));
+            advisor_edit(&["--precode", "cleared"]);
+        }
+        assert!(list(&["--launch-ready"]).contains(&spec));
+        let ready = pickup();
+        assert!(ready.status.success(), "{condition:?}: {ready:?}");
+    }
+}
