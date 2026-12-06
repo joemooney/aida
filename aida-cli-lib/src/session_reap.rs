@@ -1414,7 +1414,12 @@ fn clone_reap_branch(
     if !lease.branch.trim().is_empty() {
         return Ok(lease.branch.clone());
     }
-    let snapshot = crate::seat_clone::dispatch_snapshot(project_root, &lease.worktree_path)?;
+    // trace:TASK-4023 | ai:codex
+    let snapshot = crate::seat_clone::dispatch_snapshot_until(
+        project_root,
+        &lease.worktree_path,
+        Some(std::time::Instant::now() + std::time::Duration::from_secs(5)),
+    )?;
     let branch =
         std::str::from_utf8(snapshot.split(|b| *b == 0).next().unwrap_or_default())?.trim();
     anyhow::ensure!(!branch.is_empty(), "seat clone has no session branch");

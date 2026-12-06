@@ -19,35 +19,47 @@ args = sys.argv[1:]
 i = args.index('--') + 1
 root = pathlib.Path({:?})
 marker = root / hashlib.sha256(os.fsencode(repr(args[i:]))).hexdigest()
-op = args[i+3] if args[i:i+2] == ['sh', '-c'] and len(args) > i+3 else args[i+1]
+if args[i:i+2] == ['sh', '-c']:
+    op = args[i+3] if len(args) > i+3 else ("coverage-ref-tips" if args[i+2] == {:?} else "sh")
+elif args[i+1] in ("status", "rev-parse"):
+    op = args[i+2]
+else:
+    op = args[i+1]
 with (root / "attempts").open("a") as log:
-    print("--verify" if args[i:i+3] == ["git", "rev-parse", "--verify"] else op, file=log)
+    print(op, file=log)
 exhaust = (root / "always").exists() and op in ("aida-seat-unpushed", "dispatch")
 cleanup = (root / "cleanup").exists()
-if (root / "slow-coverage").exists():
-    if op == "aida-remote-missing":
+if op in ("coverage-ref-tips", "aida-remote-missing"):
+    if op == "aida-remote-missing" and (root / "slow-coverage").exists():
         args[i:i] = ['sh', '-c', 'sleep 20; exec "$@"', 'delay']
 elif marker.exists() and not exhaust:
     marker.unlink()
     if cleanup and op == "aida-seat-unpushed":
         args[i:i] = ['sh', '-c', 'sleep 6; exec "$@"', 'delay']
-elif exhaust or not cleanup or op in ("aida-seat-unpushed", "aida-remote-missing", "aida-seat-checkpoints"):
+else:
     (root / "always" if exhaust else marker).open("ab").write(b"x")
     args[i:i] = ['sh', '-c', 'sleep 20; exec "$@"', 'delay']
 os.execv({:?}, [{:?}, *args])
 "#,
-            fx.root, real, real,
+            fx.root, REF_TIPS_SCRIPT, real, real,
         ),
     );
     let _env =
         crate::test_env::AmbientGuard::hermetic_and(&fx.main, None, &[("PATH", Some(&path))]);
     let attempts = fx.root.join("attempts");
     let take_attempts = || std::fs::read_to_string(&attempts).unwrap();
-    let count_attempts = |operation| {
+    let count_attempts = |operation: &str| {
         take_attempts()
             .lines()
             .filter(|op| *op == operation)
             .count()
+    };
+    let clear_attempts = || std::fs::write(&attempts, "").unwrap();
+    let common_probe = ["submodule-evidence", "--porcelain=v2", "local-ref-tips", "aida-seat-unpushed"];
+    let assert_retries = |operations: &[&str]| {
+        for op in operations {
+            assert_eq!(count_attempts(op), 2, "{op}: {}", take_attempts());
+        }
     };
     SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(2)));
     assert!(!head_has_unpushed_commits(&fx.main, &clone).unwrap());
@@ -55,7 +67,8 @@ os.execv({:?}, [{:?}, *args])
     dispatch_snapshot(&fx.main, &clone).unwrap();
     assert_eq!(count_attempts("dispatch"), 2);
     let merge_head = clone.join(".git/MERGE_HEAD");
-    std::fs::write(&merge_head, git_ok(&clone, &["rev-parse", "HEAD"])).unwrap();
+    let head = git_ok(&clone, &["rev-parse", "HEAD"]);
+    std::fs::write(&merge_head, &head).unwrap();
     let error = commit_pending(&fx.main, &clone, "feat", "test").unwrap_err();
     assert!(format!("{error:#}").contains("no matching host repair journal"));
     assert_eq!(count_attempts("merge-state"), 2);
@@ -67,6 +80,7 @@ os.execv({:?}, [{:?}, *args])
         crate::ship_from_seat::PostExitCommit::Clean
     };
     seat_commit(&clone, "committed.txt");
+    clear_attempts();
     let outcome = crate::ship_from_seat::publish_queue_exit_with(
         &fx.main,
         "TASK-2053",
@@ -78,27 +92,28 @@ os.execv({:?}, [{:?}, *args])
     .unwrap();
     assert_eq!(outcome, crate::ship_from_seat::QueueExitOutcome::Continue);
     assert!(fx.root.join("published").exists());
-    assert_eq!(count_attempts("aida-seat-unpushed"), 2);
+    assert_retries(&common_probe);
+    assert_retries(&["symbolic-ref", "--porcelain=v1", "merge-state"]);
     git_ok(&clone, &["reset", "--hard", "HEAD^"]);
     assert!(!has_pending_merge(&fx.main, &clone).unwrap());
     assert_eq!(count_attempts("pending-merge"), 2);
     assert!(!has_commits_beyond_base(&fx.main, &clone).unwrap());
-    assert_eq!(count_attempts("rev-list"), 4);
-    assert_eq!(origin_missing_commits(&fx.main, &clone, "feat").unwrap(), 0);
-    assert_eq!(count_attempts("aida-remote-missing"), 2);
+    assert_eq!(count_attempts("rev-list"), 2);
     // A real count taking more than half the 30-second GC scan still fits.
     let slow_coverage = fx.root.join("slow-coverage");
     std::fs::write(&slow_coverage, "").unwrap();
     SEAT_PROBE_TEST_BUDGET.set(None);
     assert_eq!(origin_missing_commits(&fx.main, &clone, "feat").unwrap(), 0);
-    assert_eq!(count_attempts("aida-remote-missing"), 3);
+    assert_eq!(count_attempts("aida-remote-missing"), 1);
     SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(2)));
     std::fs::remove_file(slow_coverage).unwrap();
     let mut gate = crate::lane_fast_gate::reserve(&fx.main, "feat").unwrap();
+    clear_attempts();
     assert_eq!(gate.reconcile_branch(&clone).unwrap(), "feat");
-    assert_eq!(count_attempts("aida-seat-unpushed"), 4);
+    assert_retries(&common_probe);
+    clear_attempts();
     assert!(crate::lane_fast_gate::snapshot(&fx.main, &clone, "feat").is_ok());
-    assert_eq!(count_attempts("aida-seat-unpushed"), 6);
+    assert_retries(&common_probe);
     std::fs::write(fx.root.join("always"), "").unwrap();
     let error = gate.reconcile_branch(&clone).unwrap_err().to_string();
     assert!(error.contains("unpushed commit count"), "{error}");
@@ -110,6 +125,14 @@ os.execv({:?}, [{:?}, *args])
         "{error}"
     );
     assert_eq!(std::fs::read(fx.root.join("always")).unwrap(), b"xxxx");
+    // The legacy reap caller must refuse after a single five-second read.
+    SEAT_PROBE_TEST_BUDGET.set(None);
+    let mut lease = crate::list_leases(&fx.main).remove(0);
+    lease.branch.clear();
+    let reason = crate::session_reap::reap_one_clone(&fx.main, &lease, Some(&head));
+    assert!(reason.contains("dispatch did not finish"), "{reason}");
+    assert_eq!(count_attempts("dispatch"), 3);
+    SEAT_PROBE_TEST_BUDGET.set(Some(std::time::Duration::from_secs(2)));
     drop(_env);
     let secs = SHIP_CLEANUP_PROBE_BUDGET.as_secs().to_string();
     let _cleanup = crate::test_env::AmbientGuard::hermetic_and(
@@ -124,31 +147,22 @@ os.execv({:?}, [{:?}, *args])
         error.contains("unpushed commit count") && error.contains(clone.to_str().unwrap()),
         "{error}"
     );
-    assert_eq!(std::fs::read(fx.root.join("always")).unwrap(), b"xxxxxx");
+    assert_eq!(std::fs::read(fx.root.join("always")).unwrap(), b"xxxxxxx");
     assert!(
         crate::lease_path(&fx.main, id).exists() && clone.exists() && ref_exists(&fx.main, &pin)
     );
     std::fs::remove_file(fx.root.join("always")).unwrap();
-    std::fs::write(&attempts, "").unwrap();
+    clear_attempts();
     SEAT_PROBE_TEST_BUDGET.set(Some(
         SHIP_CLEANUP_PROBE_BUDGET + std::time::Duration::from_secs(1),
     ));
     end_session(id, false).unwrap();
     let log = take_attempts();
-    let phases: Vec<_> = log.lines().filter(|op| op.starts_with("aida-")).collect();
-    let expected = [
-        "aida-seat-unpushed",
-        "aida-remote-missing",
-        "aida-remote-missing",
-        "aida-seat-unpushed",
-        "aida-seat-checkpoints",
-    ];
-    assert!(
-        phases
-            .into_iter()
-            .eq(expected.into_iter().flat_map(|op| [op; 2])),
-        "{log}"
-    );
+    let common_attempts = common_probe.into_iter().flat_map(|op| [op; 2]);
+    let coverage_attempts = ["coverage-ref-tips", "aida-remote-missing"].repeat(2);
+    let expected = common_attempts.clone().chain(coverage_attempts);
+    let expected = expected.chain(common_attempts).chain(["aida-seat-checkpoints"; 2]);
+    assert!(log.lines().eq(expected), "{log}");
     assert!(!clone.exists() && !ref_exists(&fx.main, &pin));
     assert!(!crate::lease_path(&fx.main, id).exists());
 }

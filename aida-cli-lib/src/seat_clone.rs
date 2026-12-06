@@ -1570,11 +1570,7 @@ fn run_sandboxed_as(
         .unwrap_or(budget);
     // trace:TASK-4023 | ai:codex
     let backoff = Duration::from_millis(500);
-    let remaining = || {
-        deadline.map_or(budget, |end| {
-            end.saturating_duration_since(Instant::now()).min(budget)
-        })
-    };
+    let remaining = || deadline.map(|end| end.saturating_duration_since(Instant::now()));
     let run = |limit| {
         retry_readonly_mount_race(readonly, limit, |remaining| {
             let mut cmd = std::process::Command::new("bwrap");
@@ -1585,14 +1581,17 @@ fn run_sandboxed_as(
             crate::command_output_with_timeout_capped(cmd, remaining, cap)
         })
     };
-    // Let the first attempt use the full command budget the caller can afford.
-    // Retry a read timeout only if the scan still has time after the backoff.
-    let mut limit = remaining();
+    // Short scans give the read one attempt with all the time left.
+    let available = remaining();
+    let retry = readonly && available.is_none_or(|left| left >= budget * 2 + backoff);
+    let mut limit = available.map_or(budget, |left| left.min(budget));
     let mut output = run(limit);
-    if readonly && matches!(output, crate::BoundedCommandOutput::TimedOut) && remaining() > backoff
+    if retry
+        && matches!(output, crate::BoundedCommandOutput::TimedOut)
+        && remaining().is_none_or(|left| left > backoff)
     {
         std::thread::sleep(backoff);
-        limit = remaining();
+        limit = remaining().map_or(budget, |left| left.min(budget));
         output = run(limit);
     }
     match output {
@@ -1697,6 +1696,14 @@ pub(crate) fn pending_commit_parent(main: &Path, seat: &Path) -> Result<String> 
 /// authority and never runs seat-written Git configuration on the host.
 // trace:BUG-2473 | ai:codex
 pub(crate) fn dispatch_snapshot(main: &Path, clone: &Path) -> Result<Vec<u8>> {
+    dispatch_snapshot_until(main, clone, None)
+}
+
+pub(crate) fn dispatch_snapshot_until(
+    main: &Path,
+    clone: &Path,
+    deadline: Option<std::time::Instant>,
+) -> Result<Vec<u8>> {
     anyhow::ensure!(
         aida_core::seat_clone_detect::has_real_git_dir(clone),
         "seat clone .git is not a real directory"
@@ -1724,7 +1731,7 @@ git status --porcelain=v1 -z --ignored=no --untracked-files=all --ignore-submodu
         "sh",
         &["-c".as_ref(), script.as_ref(), "dispatch".as_ref()],
         PROBE_OUTPUT_CAP,
-        None,
+        deadline,
     )
     .map_err(|error| anyhow::anyhow!("{error}"))
 }
@@ -1900,8 +1907,8 @@ fn remote_missing_commits_via(
     review_head: Option<&str>,
     remotes: &str,
 ) -> Result<u64> {
-    // Keep one deadline across the ref inspection, both counts and host
-    // observations. Ordinary clone coverage gets extra room for its retry.
+    // Coverage shares a short deadline across ref inspection, counts and host
+    // observations. Each sandboxed read gets a single timeout attempt.
     // trace:TASK-4023 | ai:codex
     let seconds = if is_clone && remotes == "--remotes" {
         60
@@ -2209,7 +2216,7 @@ pub(crate) fn probe_until(
     match probe_run(
         clone,
         main,
-        &["-c".as_ref(), SUBMODULE_EVIDENCE_SCRIPT.as_ref()],
+        &["-c", SUBMODULE_EVIDENCE_SCRIPT, "submodule-evidence"].map(std::ffi::OsStr::new),
         "sh",
     ) {
         Ok(found) if found.trim().is_empty() => {}
@@ -2275,7 +2282,7 @@ pub(crate) fn probe_until(
     let tips = match probe_run(
         clone,
         main,
-        &["-c".as_ref(), REF_TIPS_SCRIPT.as_ref()],
+        &["-c", REF_TIPS_SCRIPT, "local-ref-tips"].map(std::ffi::OsStr::new),
         "sh",
     ) {
         Ok(out) => out,
