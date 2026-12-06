@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Recurring; causes unchanged. #5192 training (#5229), p95 in CI, dell1 incident closed 20:41.'
+due_since: 2026-12-06T07:42:30.824638332Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-06T07:24:07.976582551Z
+  job: landing-drought
+  error: 'exit 1: '

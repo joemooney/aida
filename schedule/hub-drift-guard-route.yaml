@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Recurring; causes unchanged. p95 training (#5232); review stack #5196/#5201 approved and green, trains queued.'
+due_since: 2026-12-06T07:42:30.824638332Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-06T07:24:07.976582551Z
+  job: hub-drift-guard
+  error: 'exit 1: '
