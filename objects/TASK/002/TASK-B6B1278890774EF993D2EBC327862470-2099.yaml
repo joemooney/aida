@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-2099
 agreed_id: TASK-4280
 title: 'Publisher accepts a patch series: a lane can publish N ordered non-merge commits'
 description: 'Observed 2026-12-05: TASK-4027 Round A implemented and tested F5 and F6, then punted because the native seat''s publisher creates exactly one pending commit while the ruling asked for separate commits. Product had to hand-publish (apply 01-f5.patch and 02-f6.patch as two commits, verify tree identity, fast-forward push). AC1: a lane can declare an ordered patch series (or keep its own non-merge commits), and the publisher commits and pushes them in order, verifying the final tree equals the tested tree. AC2: a test publishes a 2-patch series and asserts two commits, their order and tree identity; the single-commit path is unchanged.'
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:45.251968934Z
-modified_at: 2026-12-06T00:23:36.693559375Z
+modified_at: 2026-12-06T00:24:04.373482611Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:693d5f7e
@@ -88,6 +88,13 @@ comments:
   modified_at: 2026-12-06T00:23:36.693555982Z
   session_id: 01a248b49b83
   harness_version: 2.1.337 (Claude Code)
+- id: 01a248bc-8845-7a72-9a3c-afd29d89c80a
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T00:24:04.933952617Z
+  modified_at: 2026-12-06T00:24:04.933952617Z
+  session_id: 01a248b49b83
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24798-d7c9-7243-8caa-fb9aaba2bfe2
   author: joe
@@ -127,6 +134,15 @@ history:
   author: dirtlab
   timestamp: 2026-12-05T22:13:46.743333516Z
   changes: []
+- id: 01a248bc-8845-7a72-9a3c-afc93e3f5766
+  author: aida-orchestrator
+  timestamp: 2026-12-06T00:24:04.933949758Z
+  session_id: 01a248b49b83
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -136,3 +152,11 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'TASK-4280 (round 1, head d1a4afbee44, 3 commits behind main; the base changed ship_from_seat.rs, but no finding depends on that change). AC1 [behavioral-test]: verified. seat_clone.rs COMMIT_PATCH_SERIES rebuilds the commits from HEAD, checks tree equality against the staged tree and compare-and-swaps the lease ref. The index is restored on failure. ship_from_seat.rs requires a frozen-tree test receipt for the final tree and pushes the verified tip. Covered by task_home_2099_publishes_ordered_series_with_tested_tree. AC2 [behavioral-test]: verified. That test asserts 2 commits, their order (z-first before a-second, proving manifest order rather than lexical order) and tree identity. The single-commit test at bug_home_038_seat_publish_tests.rs:661 now asserts HEAD^ == base, which is stronger than before. Security pass: the shell runs under bwrap with a private /tmp tmpfs. It uses cd -P plus a PWD check, nofollow/nonblock dd, a hardlink check and a 16 MiB cap, and git apply --cached touches only the index. No authority bypass found. Intermediate commits are not individually diff-gated, but that matches main''s range-based check for multi-commit seats. CI: full tier green at this head. Blocking: one ADR-76 untested-path finding — the new refusal paths in seat-publication code (manifest validation, remote divergence, merge commits, pending-merge and clean-retry mismatch) have no tests. Non-blocking follow-ups: a dry-run tree lookup in the wrong repo (p3), the test skip/cfg hygiene (style), and the push-source asymmetry (p3).'
+  recovery_hint: address the review findings, move TASK-4280 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T00:24:04.373482611Z
