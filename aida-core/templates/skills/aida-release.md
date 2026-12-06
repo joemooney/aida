@@ -109,6 +109,7 @@ Stop and report:
 - dirty files from the mechanical prep
 - tag notes path printed by `scripts/release.sh --prepare-only`
 
+The operator always creates and pushes the annotated `v*` release tag.
 Do not run `git commit`, `git tag`, `git push`, `scripts/release.sh --yes`, or
 any equivalent publish action unless the operator gives a new explicit command
 after reviewing the prep.
