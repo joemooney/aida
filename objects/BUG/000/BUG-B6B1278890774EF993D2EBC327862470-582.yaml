@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: with an injected forge reader that times out once and then succeeds, admission proceeds, and the log notes one retry. With one that times out twice, admission refuses with "forge lookup timed out (retried once)".
   - AC2: a non-transient forge error (auth failure / not found) is not retried. Tests use the existing forge test seam, with no network.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:38:37.714343511Z
-modified_at: 2026-12-06T20:20:11.329260541Z
+modified_at: 2026-12-06T20:31:58.970178805Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -113,6 +113,12 @@ comments:
   modified_at: 2026-12-06T20:20:11.329260541Z
   session_id: 01a24cef99ff
   harness_version: codex-cli 0.167.0
+- id: 01a24d0e-65fa-7d11-99d9-87edbbeed450
+  author: aida-publication-done
+  content: Implementer push e64974db90d4 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T20:31:58.970177743Z
+  modified_at: 2026-12-06T20:31:58.970177743Z
+  session_id: 01a24cef99ff
 history:
 - id: 01a2452a-1a3b-7d30-8d9e-6e89787bfca1
   author: joe
@@ -167,6 +173,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d0e-65fa-7d11-99d9-87db73c44053
+  author: aida-publication-done
+  timestamp: 2026-12-06T20:31:58.970174678Z
+  session_id: 01a24cef99ff
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
