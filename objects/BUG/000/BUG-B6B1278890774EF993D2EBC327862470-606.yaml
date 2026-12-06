@@ -8,12 +8,35 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T07:43:54.113148123Z
+modified_at: 2026-12-06T07:48:08.383137973Z
 req_type: Bug
 tags:
 - allocation
 - machinery
 - store
+comments:
+- id: 01a24a53-143f-7ad1-ae69-c28aa29b142b
+  author: dirtlab
+  content: |-
+    ## Implementer approach
+
+    ### Acceptance criteria and evidence
+    - AC1: [evidence: behavioral-test] unit test `bug_2849_recovers_the_same_node_above_every_issued_id` (aida-core `work_binding::tests`) asserts every dispense writes `<clone root>/.aida/work-dispenser-mirror.toml` (node id + high-water), outside `.git`.
+    - AC2: [evidence: behavioral-test] same test plus `bug_2849_store_max_wins_over_a_stale_mirror`: `bootstrap` (what `aida node acquire` runs on a WORK clone) re-binds the SAME node with high-water = max(mirror, highest NNN filed in the store for that node). No new subcommand: acquire on a fresh clone is the recovery path.
+    - AC3: [evidence: behavioral-test] the first test deletes `.git/aida-work-dispenser.toml` (and the binding), recovers, and the next ID is above every issued one.
+    - No mirror: `bug_2849_no_mirror_binds_a_fresh_node` keeps today's behaviour; a mirror for another node, or one git tracks (arrived by clone), never re-binds.
+
+    ### Expected files
+    - `aida-core/src/work_binding.rs` (mirror, recovery, tests)
+    - `aida-core/src/dispenser.rs` (mirror on dispense)
+    - `aida-core/src/work_candidate.rs` (mirror on the prepared-candidate counter publish)
+
+    ### Ambiguities / conflicts as questions
+    - Mirror location: the store is shared by every clone, so a store mirror cannot tell a fresh clone which node is its own without host identity (which the binding forbids), and a per-dispense store write would take the store lock inside the dispense lock. I am using the sibling file in the clone root's `.aida/`. Is it acceptable that a wholesale `rm -rf` of the checkout (the 2026-12-05 incident shape) still needs the operator to keep or re-create that one file (node id is enough; the store max supplies the high-water)?
+  created_at: 2026-12-06T07:48:08.383137973Z
+  modified_at: 2026-12-06T07:48:08.383137973Z
+  session_id: 01a24a4eebb1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
