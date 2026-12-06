@@ -17237,7 +17237,7 @@ Usage: aida pr train [OPTIONS] <N|--all-ready|--abandon <JOURNAL>|--status|--all
 
 Arguments:
   [N]...
-          PR numbers to train, in landing order
+          PR numbers in landing order, or hold N / release N for auto-train admission
 
 Options:
       --status

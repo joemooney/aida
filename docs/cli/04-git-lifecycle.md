@@ -487,6 +487,11 @@ landed. The train is GitHub-only for now: GitLab's merge-hold gate has no
 train mode, so `aida pr train` refuses a GitLab project; ship its merge
 requests one at a time with `aida pr ship N`.
 
+With `[landing] promotion_holds = true` in the default branch’s `.aida/config.toml`
+(default `false`), advisor and integrator seats can run `aida pr train hold N`
+and `aida pr train release N`. The store records the hold by PR number.
+Auto-train skips held PRs, and its log and `--check` show who held them and when.
+
 **Would a PR ride a train right now? (`aida pr train --check <N...>` /
 `--check --all-open`).** Prints one line per PR: `yes` with the head the train
 would carry, or `no` with the first gate that stops it, the train's own reason
