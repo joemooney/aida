@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-590
 agreed_id: BUG-2833
 title: Train admission starves manual/supervised trains behind a live auto-train worker (BUG-2771 regression)
 description: 'Observed 2026-12-05 11:13-11:29 MST: a cooperative manual train for approved supervised PRs #5152/#5156 (green full CI, active mandate covering ship-held and supervised) failed 3/3 attempts with ''admission busy: PID 990218 … purpose legacy auto-train; gave up after waiting 180s''. 990218 was a LIVE `aida advisor loops train-worker` (not the BUG-2830 zombie) holding admission for 20+ min without boarding those PRs or yielding. BUG-2771 (yield to a manual train that gave up waiting) is completed but didn''t prevent this. AC1: an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound. AC2: a worker whose mandate covers supervised/ship-held specs boards approved, green, supervised PRs itself, or reports why each one is skipped. Related: BUG-2830, BUG-2771.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T10:04:22.682464567Z
+modified_at: 2026-12-06T10:06:49.940282491Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -441,6 +441,13 @@ comments:
   modified_at: 2026-12-06T10:03:49.188194868Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ad2-0e54-76c2-8794-b4280cc8ec70
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 4 full-sweep review of PR #5186, attesting original head ee20a64c364192ca7709a2e39bea7360dc8eaed2. Read the entire 52,577-byte evidence file and verified it against the binary diff from protected main b86ccafa2463c08423c69e8ce94a8ee131d628d8 to landed tree 9f34ab8ffd65e24a7897778822ce7082084b217e. Merge base 1c1801055ba163513e805907c340b57ba2bbda60. The PR is one commit behind the protected base; none of the findings depends on source altered by that base commit.. No triage reason was given.'
+  created_at: 2026-12-06T10:06:49.940274816Z
+  modified_at: 2026-12-06T10:06:49.940274816Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
@@ -575,6 +582,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24ad2-0e54-76c2-8794-b418e87d8ce7
+  author: joe
+  timestamp: 2026-12-06T10:06:49.940257407Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -588,26 +604,3 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-05T19:10:59.803775Z
   implemented_by: dirtlab
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 4 full-sweep review of PR #5186, attesting original head ee20a64c364192ca7709a2e39bea7360dc8eaed2. Read the entire 52,577-byte evidence file and verified it against the binary diff from protected main b86ccafa2463c08423c69e8ce94a8ee131d628d8 to landed tree 9f34ab8ffd65e24a7897778822ce7082084b217e. Merge base 1c1801055ba163513e805907c340b57ba2bbda60. The PR is one commit behind the protected base; none of the findings depends on source altered by that base commit.
-
-    The generated worksheet links completing BUG-2833 under origin ID BUG-b6b1278890774ef993d2ebc327862470-590. Both inline acceptance criteria apply.
-
-    BUG-2833 AC1 — unverified
-
-    BUG-2833 AC2 — unverified
-
-    AC1 evidence: the current source makes stacking reads revocable and drops the claim before reporting an explicit boarding yield. The implementer's same-head targeted run reported 414 passing tests, including the drained/unboarded worker fixture and the guard fixture. Those fixtures substitute a closure for the production train handler. Findings 1–3 describe held intervals outside car work, and finding 5 identifies missing production boundary coverage.
-
-    AC2 evidence: the source and same-head tests cover rendering a known refusal and marking partial reports. Finding 4 describes why a previously known supervised refusal can still vanish.
-
-    The exact-head GitHub FAST gates, FAST compilation, and Build aggregate succeeded. Full shards were skipped and merge-hold-gate was pending at review time. I ran no local tests or builds. The additional in-seat review claim command was refused by the read-only filesystem. This standalone draft is the handoff.
-
-    Previous head comparison, 68c3bc54825d79950570badf06f8257ad915df9a: findings 1 and 2 reproduced by source inspection of the same pre-watcher and pre-recovery ordering. Finding 3 reproduced in normal post-landing bookkeeping, with this round fixing the distinct early boarding-yield path. Finding 4 is new for the wanted pre-scan overwrite and persisted from the previous head for unavailable full scans. Finding 5 persists because the previous worker fixtures also bypassed the handler. Findings 6–9 are follow-ups.
-  recovery_hint: address the review findings, move BUG-2833 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T10:01:48.227136073Z
