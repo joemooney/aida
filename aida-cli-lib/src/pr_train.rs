@@ -2409,7 +2409,7 @@ fn typed_gate_member_with(
     let held = checks.hold_marker(pr);
     if let Some(reason) = &held {
         // trace:TASK-3923 | ai:codex
-        if reason.starts_with(crate::review_rule::FIX_FIRST_PREFIX) {
+        if reason.starts_with(crate::gate::merge_hold_core::FIX_FIRST_PREFIX) {
             at_gate(Gate::FixFirst);
             return Err(MemberGateError::Refused(format!("held: {reason}")));
         }

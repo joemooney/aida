@@ -2700,6 +2700,8 @@ fn task3923_mandate_requires_explicit_fix_first_clearance() {
     let mut c = Case::ok();
     c.state = MandateState::Active(active(true));
     let refusal = hold::refusal_hold(41, "TASK-1", "changes-requested", Some(OLD.into()), None);
+    c.hold = HoldFacts::of(Some(&refusal), None);
+    assert_eq!(c.decide(), Ok(active(true).id));
     let detail = "FIX-FIRST ruling at aaaaaaa by advisor: fix";
     let ruling = hold::typed_hold(41, refusal.reason_kind, detail, Some(HEAD.into()));
     let unarmed = hold::typed_hold(41, refusal.reason_kind, "ordinary rework", None);

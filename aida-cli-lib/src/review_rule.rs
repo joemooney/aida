@@ -67,8 +67,6 @@ impl RulingAuthority {
 }
 
 // trace:TASK-3923 | ai:codex
-pub(crate) const FIX_FIRST_PREFIX: &str = "FIX-FIRST ruling at ";
-
 // The caller holds the PR hold lock across lookup and placement.
 fn record_ruling(
     train_root: &Path,
@@ -85,7 +83,11 @@ fn record_ruling(
     );
     // A FIX-FIRST ruling has no arming verdict that could auto-release it.
     // trace:TASK-3923 | ai:codex
-    let prefix = format!("{FIX_FIRST_PREFIX}{} by ", crate::pr_train::short(head));
+    let prefix = format!(
+        "{}{} by ",
+        hold::FIX_FIRST_PREFIX,
+        crate::pr_train::short(head)
+    );
     let existing = hold::read_hold_record(train_root, pr).and_then(|r| {
         let matches =
             |sha: Option<&str>, detail: &str| sha == Some(head) && detail.starts_with(&prefix);

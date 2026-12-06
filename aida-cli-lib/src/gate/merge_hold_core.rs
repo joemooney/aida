@@ -543,8 +543,11 @@ pub(crate) fn compose_with_existing(project_root: &Path, incoming: &MergeHoldRec
     compose_holds(&existing, incoming)
 }
 
+// trace:TASK-3923 | ai:codex
+pub(crate) const FIX_FIRST_PREFIX: &str = "FIX-FIRST ruling at ";
+
 fn is_fix_first(kind: HoldReasonKind, detail: &str) -> bool {
-    kind == HoldReasonKind::Rework && detail.starts_with(crate::review_rule::FIX_FIRST_PREFIX)
+    kind == HoldReasonKind::Rework && detail.starts_with(FIX_FIRST_PREFIX)
 }
 
 /// Pure precedence policy for two hold records.
