@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T21:52:22.662989611Z
+modified_at: 2026-12-06T21:55:47.275755526Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -187,6 +187,26 @@ comments:
     4. Should #5233 change its text before landing, or leave it to slice 5? I recommend slice 5.
   created_at: 2026-12-06T21:52:22.662989611Z
   modified_at: 2026-12-06T21:52:22.662989611Z
+- id: 01a24d5b-e227-7411-8666-c52c7f9f44ca
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 15:00 MST) on the BUG-2844 sketch. The direction is approved: delete only what is proven to be AIDA's; missing, unreadable or mismatched evidence means keep. #5227 is closed and its branch kept for its fixtures.
+
+    APPROVED NOW, in this order, one codex lane each, trailer Refs BUG-2844, strict review:
+    A. SANDBOX (sketch slice 1), at most 200 changed lines. `sandbox destroy --path`, `sandbox reset --path` and `create --force --path` delete only a folder carrying a marker that `sandbox create` wrote; without a marker, only the default path. A folder with a .git entry that the marker doesn't cover is always refused, including at the default path. No override flag. Tests run all three commands against an ordinary repository, a folder without a marker and a real sandbox.
+    B. WORDING AND PLAYBOOK (the admission text and playbook parts of sketch slice 5), at most 150 changed lines, after #5233 has landed. This is what caused the incident. The admission refusal prints no path for a primary or unknown checkout, only the host and "never delete it", and no command that can't release that holder. The seat-recovery playbook points to `aida worktree dismiss`. Edit the template master, not a mirror.
+
+    APPROVED, BUT WAITING:
+    C. CLONE PROOF in destroy and GC (sketch slice 3), at most 300 lines, after BUG-2868 slice A has landed. Before its lane starts, count on dell1, read-only, how many seats pass the proof and why the others fail. If most fail because their pins were lost, come back to me before coding; pins are not recreated in bulk.
+    D. `dismiss` for a proven seat without a lease (rest of sketch slice 5), after C. It completes the spec.
+
+    NOT APPROVED YET: the linked-worktree permit (sketch slice 2), because it must fit the revised BUG-2760 sketch, and the rollback changes with the ratchet (sketch slice 4). Raise them again after C.
+
+    ANSWERS. (1) Yes: session end may leave a seat on disk when its evidence is missing or changed, and says so. (2) Yes: acceptance 1 becomes "only a proven seat is deleted", and acceptance 2 becomes "fix dismiss". (3) Yes, a separate small spec for the agent command hook; it is a safety net, not a guarantee. (4) #5233 lands as it is; B changes the text.
+  created_at: 2026-12-06T21:55:47.275755526Z
+  modified_at: 2026-12-06T21:55:47.275755526Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
