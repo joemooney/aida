@@ -8,9 +8,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T06:58:30.614629983Z
+modified_at: 2026-12-06T07:54:10.217486258Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:161f8773
+- deferred-comment:finding-hash:33951b84
+- deferred-comment:finding-hash:8aab3752
+- deferred-comment:finding-hash:8b1380ea
+- deferred-comment:finding-hash:a286b30d
 - lanes
 - machinery
 - safety
@@ -53,6 +58,66 @@ comments:
   created_at: 2026-12-06T06:58:30.614624099Z
   modified_at: 2026-12-06T06:58:30.614624099Z
   session_id: 01a249f98d86
+- id: 01a24a56-239c-75f2-80f6-dd211a6a9075
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8aab3752
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-909
+    Reviewed sha: 0a0ec80dd42ab15446f9212aba9df89702e99edd
+
+    Host status at lines 201–226 converts a read_dir permission/error result into “No host is halted”, flattens entry errors, reports permanent halts as “until resumed” but prints expired entries under “halted”, and claims stray files block launch even though the gate reads only matching record names. Make status reflect effective state, propagate scan errors, and keep diagnostics aligned with the record names the gate recognizes.
+  created_at: 2026-12-06T07:51:28.924335697Z
+  modified_at: 2026-12-06T07:51:28.924335697Z
+  session_id: 01a24a4d9b77
+- id: 01a24a56-a67d-7d50-918f-e7fe25b7c064
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a286b30d
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-909
+    Reviewed sha: 0a0ec80dd42ab15446f9212aba9df89702e99edd
+
+    The positional host named all is treated exactly like --all in record_path:30–40 and run:157/175. An operator targeting a machine whose hostname is literally all halts or resumes the fleet instead. Carry an explicit host-versus-fleet selector from Clap through storage and diagnostics.
+  created_at: 2026-12-06T07:52:02.429928718Z
+  modified_at: 2026-12-06T07:52:02.429928718Z
+  session_id: 01a24a4d9b77
+- id: 01a24a57-68f3-70f0-beb8-09bf1afca3d0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8b1380ea
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-909
+    Reviewed sha: 0a0ec80dd42ab15446f9212aba9df89702e99edd
+
+    The documented --for duration path at lines 150–155 can accept a zero duration or a misspelled unit beginning with s, m, or h via drain_caps::parse_duration. A representable chrono duration can also overflow when added to Utc::now(), panicking the command. Validate a positive recognized duration and use checked timestamp addition.
+  created_at: 2026-12-06T07:52:52.211196656Z
+  modified_at: 2026-12-06T07:52:52.211196656Z
+  session_id: 01a24a4d9b77
+- id: 01a24a58-196c-7af0-a826-1d2724d99dd0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:161f8773
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-909
+    Reviewed sha: 0a0ec80dd42ab15446f9212aba9df89702e99edd
+
+    The refusal and success help tell operators to run bare aida host resume, which Clap rejects without a host or --all. An expired fleet halt is also announced twice on the usual wrapper-to-queue path. Emit actionable target-specific recovery and avoid duplicate expiry notices.
+  created_at: 2026-12-06T07:53:37.388868485Z
+  modified_at: 2026-12-06T07:53:37.388868485Z
+  session_id: 01a24a4d9b77
+- id: 01a24a58-99a9-7c31-b4ff-5713854c1a65
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33951b84
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-909
+    Reviewed sha: 0a0ec80dd42ab15446f9212aba9df89702e99edd
+
+    The new --check argument has no help text. Its golden help at cli_help_snapshot.txt:32937 adds a whitespace-only line flagged by git diff --check, and its JSON help entry is empty. Describe the optional host and exit contract on the flag and regenerate the golden.
+  created_at: 2026-12-06T07:54:10.217482388Z
+  modified_at: 2026-12-06T07:54:10.217482388Z
+  session_id: 01a24a4d9b77
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
