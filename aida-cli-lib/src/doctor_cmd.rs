@@ -26,6 +26,26 @@ use aida_core::git_ops::RemoteCredentialsExt as _;
 use anyhow::{Context, Result};
 use colored::Colorize;
 
+/// Authority for the bare repair sweep: a direct human operator, or (only
+/// when the default branch opts in) an advisor's active dispatch mandate.
+/// Knob off, the operator refusal is returned unchanged.
+// trace:TASK-3895 | ai:claude
+pub(crate) fn authorize_repair_heal(
+    root: &std::path::Path,
+    operator: Result<()>,
+) -> Result<Option<crate::repair_journal::SweepAuthority>> {
+    let Err(refusal) = operator else {
+        return Ok(None);
+    };
+    let enabled = crate::trusted_config::read_origin_default_config(root)
+        .and_then(|body| body.parse::<toml::Value>().ok())
+        .and_then(|config| config.get("repair")?.get("mandate_dead_sweep")?.as_bool());
+    if enabled != Some(true) {
+        return Err(refusal);
+    }
+    crate::repair_journal::dead_sweep_mandate(root).map(Some)
+}
+
 // trace:STORY-1728 | ai:claude
 #[path = "doctor_cmd_args.rs"]
 pub(crate) mod doctor_cmd_args;
@@ -394,10 +414,11 @@ pub(crate) fn handle_doctor_command(
                 // forge and the lease registry prove finished, salvage first.
                 // trace:TASK-3891 | ai:claude
                 if repair && id.is_none() && attest.is_none() {
-                    operator_only()?;
+                    let mandate = authorize_repair_heal(&root, operator_only())?;
                     let lines = crate::repair_journal::RepairGuard::release_dead_reservations(
                         &root,
                         &mut crate::repair_journal::ForgeProbe,
+                        mandate.as_ref(),
                     )?;
                     if lines.is_empty() {
                         println!("No held repair reservations");

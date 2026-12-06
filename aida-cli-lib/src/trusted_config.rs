@@ -97,6 +97,34 @@ pub fn read_trusted_config_toml(project_root: &Path) -> Option<String> {
     read_config_at_sha(project_root, &sha)
 }
 
+/// Read authority-bearing config only from the pinned origin default ref of
+/// `project_root` itself. Every inherited `GIT_*` variable (repository,
+/// work tree, index, object, alternates, namespace, common dir, ceiling and
+/// all `GIT_CONFIG*` overrides) is scrubbed from each read, so the caller's
+/// environment cannot select another repository. Fails closed (`None`).
+// trace:TASK-3895 | ai:claude
+pub(crate) fn read_origin_default_config(project_root: &Path) -> Option<String> {
+    let git = |args: &[&str]| -> Option<String> {
+        let mut cmd = Command::new("git");
+        crate::worktree_gc::scrub_inherited_git_env(&mut cmd);
+        cmd.arg("--no-replace-objects").arg("-C").arg(project_root);
+        cmd.args(args);
+        let out = scoped_output(cmd)?;
+        out.status.success().then_some(())?;
+        String::from_utf8(out.stdout).ok()
+    };
+    let reference = git(&["symbolic-ref", "refs/remotes/origin/HEAD"])?;
+    let reference = reference.strip_suffix('\n')?;
+    reference
+        .starts_with("refs/remotes/origin/")
+        .then_some(())?;
+    let sha = git(&["show-ref", "--verify", "--hash", reference])?;
+    let peel = format!("{}^{{commit}}", sha.trim());
+    let end = crate::git_arg_guard::END_OF_OPTIONS;
+    let commit = git(&["rev-parse", "--verify", "--quiet", end, &peel])?;
+    git(&["show", &format!("{}:{CONFIG_RELPATH}", commit.trim())])
+}
+
 /// Read the default-branch config using only local git refs. This is for
 /// display-only probes on hot paths where asking `gh` for the default branch
 /// on every review would add a network call. It preserves the trusted-config
