@@ -8,12 +8,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:42.204846293Z
-modified_at: 2026-12-06T02:28:10.355369222Z
+modified_at: 2026-12-06T16:37:58.883108981Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:95cc9d6d
 - deferred-comment:finding-hash:cf9c6a1f
 - deferred-comment:finding-hash:d4de6689
 - deferred-comment:finding-hash:dab7e5e8
+- deferred-comment:finding-hash:e9a72478
 - memory-to-substrate
 relationships:
 - rel_type:
@@ -163,6 +165,30 @@ comments:
   created_at: 2026-12-06T02:28:10.355363568Z
   modified_at: 2026-12-06T02:28:10.355363568Z
   session_id: 01a248f0720d
+- id: 01a24c37-90d1-7bc3-8af6-1f0a8f2887dc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:95cc9d6d
+
+    from-review:BUG-2832
+    Reviewed sha: 864bab4e08bdc46b292d772260e252f60ba68ef5
+
+    Deferred follow-up (p2). scripts/lane-run.sh:25–29 detaches an interactive launch when invoked from a foreground script with job control disabled and a shared foreground PGID. For example, a foreground Bash driver running bash scripts/lane-run.sh SPEC followed by another command has a controlling terminal, but its wrapper subprocess is not the group leader. The new setsid branch drops the controlling terminal even with no headless flag. Terminal Ctrl-C is delivered to the original foreground group, and a child that opens /dev/tty loses access. The direct exec on default eacf5def68fc13cd3795457cd72b1e01a5d20838 retains both. Preserve foreground terminal handling for interactive wrapper launches and cover that case with a PTY regression.
+  created_at: 2026-12-06T16:37:19.697230339Z
+  modified_at: 2026-12-06T16:37:19.697230339Z
+  session_id: 01a24c30ddf7
+- id: 01a24c38-29e3-75b2-bb4c-5731eca9bc7f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e9a72478
+
+    from-review:BUG-2832
+    Reviewed sha: 864bab4e08bdc46b292d772260e252f60ba68ef5
+
+    Deferred follow-up (test-gap). The Rust regression at work.rs:11068 invokes the grouping helper directly. The Python fixture exercises the wrapper with a stub CLI. Both would still pass if the isolation calls at work.rs:10423 and :10953 were removed. Retain call-site coverage for standalone and drain dispatch, including the effective headless mode, real previews and invalid flag combinations. The later implementer notes describe a wiring test on a different tree, and that test is absent from 864bab4e08bd.
+  created_at: 2026-12-06T16:37:58.883105118Z
+  modified_at: 2026-12-06T16:37:58.883105118Z
+  session_id: 01a24c30ddf7
 history:
 - id: 01a24781-0008-7300-8e13-6d3d807bfe66
   author: joe
