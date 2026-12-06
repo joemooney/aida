@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:28:23.237404248Z
-modified_at: 2026-12-06T04:19:54.239164777Z
+modified_at: 2026-12-06T04:22:05.964346581Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -115,6 +115,22 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 21:20 MST): FINAL round r4, ≤60 lines, pr_train*.rs only, no gate/. (AC1) Move the final rider-state read AFTER spec duplicate discovery, immediately before the train PR create. (AC2) In recovery, check ''all members merged'' BEFORE the Git-confirmation early return, so close-with-comment is reached. Nothing else. After r4, remaining findings get an advisor override, not another round.'
   created_at: 2026-12-06T04:19:10.739142174Z
   modified_at: 2026-12-06T04:19:10.739142174Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24995-90cf-7e61-bf77-31c5957d9b17
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5199):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: da1eac59c65e
+    Recorded: 2026-12-06T03:57:47.959632349+00:00
+    Findings:
+    1. BUG-2834 AC1 says to “re-check each member’s forge state immediately before opening the train PR” and “open nothing if none remain.” Take a one-rider train with a credited spec. The new check at aida-cli-lib/src/pr_train.rs:4322 reads OPEN. Have the rider merge during the subsequent open_changes_for_spec lookup and have that lookup return no open changes. aida-cli-lib/src/gate/ledger/mod.rs:616–649 then calls forge.open_change with the stale composition. Expected zero train PRs and an already-merged log. The inspected path instead creates the same stray train as pinned main 4f34af082874f156e57f26630887466dfc04c819 in this scenario. The fixture only sets MERGED or CLOSED before opening begins. Verify with a forge fake that changes rider state during duplicate discovery and asserts that create was never called.
+    2. BUG-2834 AC2 says “a train PR whose every member is already merged is closed automatically on the next driver pass with an explanatory comment, releasing admission.” This also fails for a journal with the train PR number, within the claimed scope. Take an OPEN one-rider train and squash-merge the rider directly so the base tree equals the train tip tree. On the next pass the new obsolete check at aida-cli-lib/src/pr_train_journal.rs:806–828 sees the rider as MERGED, but calls recover_change before retirement. The live confirmation at aida-cli-lib/src/pr_train.rs:4639–4648 rejects the stable OPEN train because aida-cli-lib/src/forge_confirmation.rs:315–324 and :373–379 treat equal trees as landed evidence and require OPEN metadata to agree with negative landed evidence. The driver returns “journaled train metadata unconfirmed; members retained” before posting a comment or closing the train. The retirement helper at pr_train.rs:4499 uses the same confirmation. Pinned main 4f34af082874f156e57f26630887466dfc04c819 skips this mismatched journal and also leaves the train open. Verify with a real Git fixture holding an equal base tree, stable OPEN train metadata and an already-merged rider. The existing fake recovery bypasses the Git confirmation.
+    3. Deferred follow-up for BUG-2834. The new member_state call at aida-cli-lib/src/pr_train.rs:4180–4183 uses the lenient change_metadata reader. A successful JSON response with missing or unrecognized state is mapped to Open by aida-cli-lib/src/forge.rs:5621–5632, so the final guard permits creation without recognized state evidence. Pinned main also opens with no final state evidence. Use the strict forge observation path and cover incomplete state evidence in the open fixture.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T04:21:08.431992817Z
+  modified_at: 2026-12-06T04:21:08.431992817Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
