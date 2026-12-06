@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: `aida queue rework` / a lane-run resume ADOPTS an existing retained clone + journal entry for the SAME spec/PR (no force-claim, no salvage, no attestation) and continues from its staged merge, verifying the tree matches the journal (original_head, conflict paths) before adopting; any mismatch → refuse with guidance.
   - AC2: A test where a punted conflict lane (staged merge + journal entry + retained lease) is resumed by the next dispatch, which finishes the merge in the same seat.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T10:12:55.826239580Z
+modified_at: 2026-12-06T10:20:32.816561557Z
 req_type: Bug
 tags:
 - lanes
@@ -819,6 +819,13 @@ comments:
   modified_at: 2026-12-06T10:11:57.867635258Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ade-9cb0-79c3-936c-aff44fcfcef9
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: S1 sketch posted for advisor signoff; implementation waits for signoff. No code, PR or push in this lane. The Round 5 findings quoted in the launch are against PR #4583, which is CLOSED; its replacement #4607 (db12a82c74) is on main with the run_pickup_launch rollback test (tests/task_2807_pickup_launch_rollback_tests.rs:581) and the reworded message (seat_clone.rs:4341), so no commit was made for them.. No triage reason was given.'
+  created_at: 2026-12-06T10:20:32.816552709Z
+  modified_at: 2026-12-06T10:20:32.816552709Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
@@ -1067,6 +1074,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24ade-9cb0-79c3-936c-afe8499e75d7
+  author: joe
+  timestamp: 2026-12-06T10:20:32.816538725Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
@@ -1075,9 +1091,3 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 5d24023de56
   vendor: claude
-attention_reason:
-  category: design-fork
-  detail: 'S1 sketch posted for advisor signoff; implementation waits for signoff. No code, PR or push in this lane. The Round 5 findings quoted in the launch are against PR #4583, which is CLOSED; its replacement #4607 (db12a82c74) is on main with the run_pickup_launch rollback test (tests/task_2807_pickup_launch_rollback_tests.rs:581) and the reworded message (seat_clone.rs:4341), so no commit was made for them.'
-  lean: Sign off the sketch with D1, D2 and D4 accepted as recommended and D3 = re-issue --start-server from the heartbeat; then start S1a.
-  raised_by: implementer
-  raised_at: 2026-12-06T09:58:12.839971906Z
