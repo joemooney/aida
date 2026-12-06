@@ -160,10 +160,12 @@ fn describe_observed_holder(
         })
     };
     let pids = scan();
+    // The sidecar names the operation only for the process it was written by.
+    // trace:BUG-2824 | ai:claude
+    let recorded =
+        fallback().filter(|r| DiagnosticProcessIdentity::capture(Some(r.pid)).matches(&r.identity));
     if pids.is_empty() {
-        if let Some(record) = fallback()
-            .filter(|r| DiagnosticProcessIdentity::capture(Some(r.pid)).matches(&r.identity))
-        {
+        if let Some(record) = recorded {
             let operation = record.operation.as_deref().unwrap_or("unknown");
             return format!(
                 "unconfirmed holder: recorded writer pid={} operation={operation}",
@@ -185,7 +187,16 @@ fn describe_observed_holder(
             }) else {
                 return format!("holder pid={pid}: holder changed; operation unknown");
             };
-            format!("holder pid={pid} starttime={start}; operation unknown")
+            match recorded
+                .as_ref()
+                .filter(|r| r.pid == pid && r.identity == identity)
+                .and_then(|r| r.operation.as_deref())
+            {
+                Some(operation) => {
+                    format!("holder pid={pid} starttime={start}; operation={operation}")
+                }
+                None => format!("holder pid={pid} starttime={start}; operation unknown"),
+            }
         })
         .collect::<Vec<_>>()
         .join(", ")
@@ -909,7 +920,8 @@ fn bug_2740_reused_pid_and_holder_change() {
         describe_observed_holder(
             Some(&meta),
             || Some(rows.clone()),
-            || Some(recorded_holder(root.path()).expect("unexpected read of refused sidecar")),
+            // A refused sidecar (symlink, foreign identity) reads as None.
+            || recorded_holder(root.path()),
         )
     };
     std::fs::remove_file(holder_path(root.path())).unwrap();
@@ -922,6 +934,11 @@ fn bug_2740_reused_pid_and_holder_change() {
     assert_eq!(
         describe(String::new()),
         format!("unconfirmed holder: recorded writer pid={pid} operation=aida add")
+    );
+    // A confirmed holder names its recorded operation. trace:BUG-2824 | ai:claude
+    assert_eq!(
+        describe(row.clone()),
+        format!("holder pid={pid} starttime={start}; operation=aida add")
     );
     record.identity.pid_start_time = Some(start + 1);
     persist_holder(root.path(), &record).unwrap();

@@ -1934,6 +1934,7 @@ struct FakeForge {
     /// What main received, as (commit, parent), oldest first.
     on_main: Vec<(String, String)>,
     opened: u64,
+    merged_rider: Option<u64>,
     retired: Vec<(u64, String)>,
     merged: Vec<(u64, String)>,
     landed_members: Vec<u64>,
@@ -1973,6 +1974,13 @@ impl FakeForge {
 }
 
 impl TrainForge for FakeForge {
+    fn member_state(&self, pr: u64) -> Result<ChangeState> {
+        Ok(if self.merged_rider == Some(pr) {
+            ChangeState::Merged
+        } else {
+            ChangeState::Open
+        })
+    }
     fn recover_change(
         &mut self,
         entry: &journal::Entry,
@@ -2015,7 +2023,9 @@ impl TrainForge for FakeForge {
             .cloned()
             .unwrap_or_else(|| Ok(member(pr, &format!("head{pr}"), "s")))
     }
-    fn open(&mut self, _train: &Built, branch: &str) -> Result<crate::forge::ChangeRef> {
+    fn open(&mut self, train: &Built, branch: &str) -> Result<crate::forge::ChangeRef> {
+        let dropped = self.closed_riders(train)?;
+        anyhow::ensure!(dropped.is_empty(), ObsoleteTrain(dropped));
         if self.open_fails_at == Some(self.opened + 1) {
             anyhow::bail!("git push: connection reset");
         }
@@ -5345,6 +5355,14 @@ esac
         };
         host.recover_change(&entry)
     };
+    // trace:BUG-2834 | ai:codex — the live reopen path must also recheck riders.
+    for state in [ChangeState::Merged, ChangeState::Closed] {
+        forge.metadata_state = state;
+        assert!(run(&forge).unwrap_err().is::<ObsoleteTrain>());
+        assert!(git(remote.path(), &["branch", "--list", &entry.branch]).is_empty());
+    }
+    forge.metadata_state = ChangeState::Open;
+    std::fs::remove_file(r.join("gh-calls")).unwrap();
     let (change, state) = run(&forge).unwrap();
     assert_eq!(change.id, 901);
     assert_eq!(state, crate::forge::ChangeState::Open);
@@ -7537,4 +7555,26 @@ fn train_sigterm_after_open_checkpoints_and_releases_lock() {
     assert_eq!((entry.step.label(), entry.change_id), ("Open", Some(901)));
     assert!(tmp.path().join("run.lock").is_file());
     assert!(!journal::lock_held(tmp.path()).unwrap());
+}
+
+// trace:BUG-2834 | ai:codex
+#[test]
+fn bug_2834_train_rebuilds_then_retires_after_riders_merge() {
+    let dir = tempfile::tempdir().unwrap();
+    let train = train_of("base", &[member(1, "one", "first")]);
+    let mut forge = FakeForge::mains(&["base"]);
+    forge.merged_rider = Some(1);
+    let mut rails = ForgeRails::new(&mut forge, "test".into()).with_journal(dir.path());
+    let out = drive(&mut rails, train.members()).unwrap();
+    assert_eq!(out.ci_runs, 0);
+    assert_eq!(out.ejected[0].reason, "already merged");
+    let mut entry = journal::Entry::new(train, "train/older".into());
+    entry.change_id = Some(901);
+    journal::activate(dir.path(), entry).unwrap();
+    rails.resume_for(Some(&[])).unwrap();
+    assert!(journal::entries(dir.path()).unwrap().is_empty());
+    drop(rails);
+    assert_eq!(forge.opened, 0);
+    assert_eq!(forge.retired[0].0, 901);
+    assert!(forge.retired[0].1.contains("already merged"));
 }

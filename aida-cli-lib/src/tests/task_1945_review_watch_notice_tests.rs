@@ -133,10 +133,10 @@ fn request_changes_mails_the_author_once_per_verdict() {
     report(root, &store, &change(0xb), &Unapproved).unwrap();
     report(root, &store, &change(0xb), &Unapproved).unwrap();
     let mail = mailbox(root);
-    assert_eq!(mail.len(), 2, "{mail:#?}");
+    assert_eq!(mail.len(), 3, "{mail:#?}");
     let last = mail
         .iter()
-        .find(|m| m.body.contains(&sha(0xb)))
+        .find(|m| m.to == agent("Writer") && m.body.contains(&sha(0xb)))
         .expect("second findings mail");
     assert!(last.body.contains("round 2 of 2"), "{}", last.body);
     assert!(last.body.contains("last review round"), "{}", last.body);
@@ -144,8 +144,7 @@ fn request_changes_mails_the_author_once_per_verdict() {
     let entry = &store.load().unwrap().entries["PR-7"];
     assert_eq!(entry.findings.len(), 1);
     assert!(entry.findings.keys().all(|k| k.starts_with(&sha(0xb))));
-    // The current head has a verdict: the cap wake is not due.
-    assert!(entry.cap.is_none());
+    assert!(entry.cap.as_ref().is_some_and(|notice| notice.sent));
 }
 
 // (14) An approval never mails the author, even one following a blocking
@@ -288,11 +287,28 @@ fn round_cap_wakes_the_advisor_once() {
     second["rounds"] = serde_json::json!([verdict(0xa, "request-changes")]);
     write(root, "PR-7.json", &second);
     // A third head with no review: the watcher will not dispatch it.
-    let c = change(0xc);
+    let mut c = change(0xc);
+    c.conflict = Some(true);
     assert_eq!(
         probe_unneeded(&store, &c).unwrap().as_deref(),
         Some("2-round review cap reached; route further work to the advisor")
     );
+    let legacy = Notice {
+        message: notice::message(
+            "legacy-cap".into(),
+            "advisor",
+            "Legacy cap".into(),
+            "Manual review requested.".into(),
+        ),
+        sent: false,
+    };
+    store
+        .transaction("PR-7", |state| {
+            state.entries.entry("PR-7".into()).or_default().cap = Some(legacy.clone());
+            Ok(())
+        })
+        .unwrap();
+    deliver(root, &legacy).unwrap();
     for _ in 0..3 {
         report(root, &store, &c, &Unapproved).unwrap();
     }
@@ -310,7 +326,9 @@ fn round_cap_wakes_the_advisor_once() {
     assert_eq!(requests.len(), 1);
     assert_eq!(requests[0].head.as_deref(), Some(c.head.as_str()));
     let mail = mailbox(root);
-    assert_eq!(mail.len(), 1, "{mail:#?}");
+    assert_eq!(mail.len(), 2, "{mail:#?}");
+    assert_eq!(mail[0].body, legacy.message.body);
+    let mail = &mail[1..];
     match &requests[0].body {
         crate::gate::ledger::EventBody::ManualReviewRequested {
             request_id,
@@ -333,7 +351,7 @@ fn round_cap_wakes_the_advisor_once() {
     // Once per change: a later head, or a restarted watcher, wakes no one.
     let restarted = Store::open(root, REPO).unwrap();
     report(root, &restarted, &change(0xd), &Unapproved).unwrap();
-    assert_eq!(mailbox(root).len(), 1);
+    assert_eq!(mailbox(root).len(), 2);
     assert!(store.load().unwrap().entries["PR-7"]
         .cap
         .as_ref()
@@ -464,4 +482,32 @@ fn gitlab_notices_name_the_pr_alias_file_they_were_read_from() {
         cap.body
     );
     assert!(!cap.body.contains("MR-7.json"), "{}", cap.body);
+}
+
+// trace:TASK-4022 | ai:codex
+#[test]
+fn conflicted_head_with_waiting_verdict_wakes_with_real_sources() {
+    let (temp, store) = fixture();
+    let mut history = History::default();
+    let mut c = change(0xc);
+    for (head, word, path) in [
+        (0xa, "request-changes", ".aida/gate-ledger/PR-7.jsonl"),
+        (0xb, "rejected", ".aida-store/review-publications/PR-7.json"),
+        (0xc, "waiting", "PR-7.json"),
+    ] {
+        history
+            .add(&serde_json::to_vec(&verdict(head, word)).unwrap(), path)
+            .unwrap();
+    }
+    notice::send(temp.path(), &store, &c, &history, &Unapproved, false).unwrap();
+    assert!(mailbox(temp.path()).is_empty());
+    c.conflict = Some(true);
+    notice::send(temp.path(), &store, &c, &history, &Unapproved, false).unwrap();
+    let mail = mailbox(temp.path());
+    assert_eq!(mail.len(), 1);
+    assert!(mail[0].body.contains(".aida/gate-ledger/PR-7.jsonl"));
+    assert!(mail[0]
+        .body
+        .contains(".aida-store/review-publications/PR-7.json"));
+    assert!(!mail[0].body.contains(".aida/review-verdicts/"));
 }

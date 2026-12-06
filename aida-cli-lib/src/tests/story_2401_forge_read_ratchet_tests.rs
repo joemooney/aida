@@ -283,8 +283,10 @@ fn task3682_forge_command_allowlist() {
             measured.push(format!("{}:{n}", file.replace("/src/", "/")));
         }
     }
+    // The PR check-row read now uses the deadline_output boundary.
+    // trace:BUG-2836 | ai:codex
     let allowed = "
-        aida-cli-lib/disk_emergency.rs:1 aida-cli-lib/docs_sweep.rs:2 aida-cli-lib/forge.rs:6
+        aida-cli-lib/disk_emergency.rs:1 aida-cli-lib/docs_sweep.rs:2 aida-cli-lib/forge.rs:5
         aida-cli-lib/gate/ledger/migrate.rs:1 aida-cli-lib/harvest.rs:2 aida-cli-lib/history_timeline.rs:1
         aida-cli-lib/orchestrator_leases.rs:2 aida-cli-lib/ownership/migrate.rs:1 aida-cli-lib/phase_driver_trait.rs:1
         aida-cli-lib/pr_cmd/mod.rs:2 aida-cli-lib/pr_cmd/shipping.rs:1 aida-cli-lib/pr_service.rs:2 aida-cli-lib/remote_create.rs:1
