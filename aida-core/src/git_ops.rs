@@ -86,23 +86,13 @@ fn git_with_env(cwd: &Path, args: &[&str], envs: &[(&str, &str)]) -> Result<GitR
 /// ([`configure_remote_credentials`]).
 // trace:BUG-2181 | ai:claude
 fn remote_git(cwd: &Path, remote: &str, args: &[&str]) -> Result<GitResult> {
-    remote_git_with_env(cwd, remote, args, &[])
-}
-
-// trace:BUG-2181 | ai:claude
-fn remote_git_with_env(
-    cwd: &Path,
-    remote: &str,
-    args: &[&str],
-    envs: &[(&str, &str)],
-) -> Result<GitResult> {
     let cmd = host_remote_git_command(cwd, remote);
     // A network call under the store write lock is bounded, so a hung remote
     // cannot pin the lock for every other writer. trace:BUG-2824 | ai:claude
     if crate::db::any_store_write_lock_held() {
-        return run_git_result_with_deadline(cmd, args, envs, locked_remote::deadline());
+        return run_git_result_with_deadline(cmd, args, &[], locked_remote::deadline());
     }
-    run_git_result(cmd, args, envs)
+    run_git_result(cmd, args, &[])
 }
 
 // trace:BUG-2824 | ai:claude
@@ -2072,11 +2062,13 @@ pub fn push_exact_outcome(
     let refspec = format!("{sha}:refs/heads/{branch}");
     // The failure is classified from stderr prose, so pin git's (and ssh's /
     // libcurl's) messages to untranslated English. trace:BUG-1969 | ai:claude
-    let result = remote_git_with_env(
-        repo,
-        remote,
+    // A store push is bounded even outside the lock: a stalled post-verdict
+    // publication push must not keep a finished launcher alive. trace:BUG-2824 | ai:claude
+    let result = run_git_result_with_deadline(
+        host_remote_git_command(repo, remote),
         &["push", "--end-of-options", remote, &refspec],
         &[("LC_ALL", "C"), ("LANGUAGE", "C")],
+        locked_remote::deadline(),
     )?;
     if result.success {
         return Ok(PushOutcome::Pushed);

@@ -1,8 +1,8 @@
 //! A remote git call made while this thread holds a store write lock runs with
 //! a deadline. A hung fetch under the lock (a publication retry or sync pull
 //! nested in a store-writer transaction) otherwise stalls every other store
-//! writer until the remote gives up. On expiry the whole process group is
-//! killed and the call fails, so the caller's guard unwinds and releases.
+//! writer until the remote gives up; a store push is bounded the same way. On
+//! expiry git is stopped and the call fails, so the caller's guard unwinds and releases.
 //! trace:BUG-2824 | ai:claude
 
 use anyhow::{Context, Result};
@@ -28,67 +28,83 @@ pub(super) fn deadline() -> Duration {
     DEADLINE
 }
 
-/// Run `cmd` to completion, or kill its process group once `limit` passes.
-// trace:BUG-2824 | ai:claude
+/// Run `cmd` to completion within one `limit` budget covering exit, output
+/// collection and teardown. The child stays in the caller's process group, so
+/// a terminal Ctrl-C reaches it as before. Near the end git gets SIGTERM (it
+/// removes its `.lock` files and kills the transport helpers it registered),
+/// then SIGKILL at the deadline. A helper that keeps an output pipe open after
+/// git exits is not waited for past the budget. trace:BUG-2824 | ai:claude
 pub(super) fn output_with_deadline(
     mut cmd: Command,
     limit: Duration,
     what: &str,
 ) -> Result<Output> {
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
     let mut child = cmd
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .with_context(|| format!("Failed to run: {what}"))?;
-    let drain = |pipe: Option<Box<dyn Read + Send>>| {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let pipes: [Option<Box<dyn Read + Send>>; 2] = [
+        child.stdout.take().map(|p| Box::new(p) as _),
+        child.stderr.take().map(|p| Box::new(p) as _),
+    ];
+    for (i, pipe) in pipes.into_iter().enumerate() {
+        let tx = tx.clone();
         std::thread::spawn(move || {
             let mut buf = Vec::new();
             if let Some(mut pipe) = pipe {
                 let _ = pipe.read_to_end(&mut buf);
             }
-            buf
-        })
-    };
-    let out = drain(child.stdout.take().map(|p| Box::new(p) as _));
-    let err = drain(child.stderr.take().map(|p| Box::new(p) as _));
-    let start = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait()? {
-            break status;
+            let _ = tx.send((i, buf));
+        });
+    }
+    drop(tx);
+    let end = Instant::now() + limit;
+    let term_at = end - (limit / 2).min(Duration::from_secs(2));
+    let (mut status, mut streams, mut termed) = (None, [None, None], false);
+    loop {
+        if status.is_none() {
+            status = child.try_wait()?;
         }
-        if start.elapsed() >= limit {
-            // SIGTERM first so git removes its own `.lock` files, then SIGKILL.
-            // The group takes ssh / upload-pack helpers with it, so the pipe
-            // readers see EOF. trace:BUG-2824 | ai:claude
-            #[cfg(unix)]
-            {
-                let group = child.id() as libc::pid_t;
-                unsafe { libc::killpg(group, libc::SIGTERM) };
-                let grace = Instant::now();
-                while child.try_wait()?.is_none() && grace.elapsed() < Duration::from_secs(2) {
-                    std::thread::sleep(Duration::from_millis(25));
-                }
-                unsafe { libc::killpg(group, libc::SIGKILL) };
-            }
-            let _ = child.kill();
-            let _ = child.wait();
-            anyhow::bail!(
-                "{what} timed out after {}s while this command held the store write lock; \
-                 it was stopped so the lock is released for other writers. Retry when the \
-                 remote responds",
+        while let Ok((i, buf)) = rx.try_recv() {
+            streams[i] = Some(buf);
+        }
+        let now = Instant::now();
+        let timed_out = || {
+            anyhow::anyhow!(
+                "{what} timed out after {}s; it was stopped so it cannot keep other \
+                 store writers waiting. Retry when the remote responds",
                 limit.as_secs()
-            );
+            )
+        };
+        match status {
+            Some(_) if termed => return Err(timed_out()),
+            // Done, or git exited and only a helper still holds a pipe.
+            Some(status) if streams.iter().all(Option::is_some) || now >= end => {
+                let [stdout, stderr] = streams.map(Option::unwrap_or_default);
+                return Ok(Output {
+                    status,
+                    stdout,
+                    stderr,
+                });
+            }
+            Some(_) => {}
+            None if now >= end => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(timed_out());
+            }
+            #[cfg(unix)]
+            None if now >= term_at && !termed => {
+                unsafe { libc::kill(child.id() as libc::pid_t, libc::SIGTERM) };
+                termed = true;
+            }
+            None => {}
         }
         std::thread::sleep(Duration::from_millis(25));
-    };
-    Ok(Output {
-        status,
-        stdout: out.join().unwrap_or_default(),
-        stderr: err.join().unwrap_or_default(),
-    })
+    }
 }
 
 // The fixtures run `sh` and `sleep`. trace:BUG-2824 | ai:claude
@@ -159,6 +175,64 @@ mod tests {
         std::thread::spawn(move || drop(crate::db::acquire_store_write_lock(&other).unwrap()))
             .join()
             .unwrap();
+    }
+
+    /// A stalled store push is bounded even with no lock held.
+    // trace:BUG-2824 | ai:claude
+    #[test]
+    fn bug_2824_unlocked_store_push_to_a_hung_remote_times_out() {
+        let dir = tempfile::tempdir().unwrap();
+        let (hub, repo) = (dir.path().join("hub"), dir.path().join("repo"));
+        git(dir.path(), &["init", "-q", "--bare", "hub"]);
+        git(dir.path(), &["init", "-q", "-b", "main", "repo"]);
+        let commit = "-c user.name=t -c user.email=t@t commit -q --allow-empty -m x";
+        git(&repo, &commit.split(' ').collect::<Vec<_>>());
+        git(&repo, &["remote", "add", "origin", hub.to_str().unwrap()]);
+        git(
+            &repo,
+            &[
+                "config",
+                "remote.origin.receivepack",
+                "sleep 30; git-receive-pack",
+            ],
+        );
+        let sha = super::super::head_sha(&repo).unwrap();
+        let started = Instant::now();
+        TEST_DEADLINE.with(|d| d.set(Some(Duration::from_secs(1))));
+        let r = super::super::push_exact_outcome(&repo, "origin", &sha, "main");
+        TEST_DEADLINE.with(|d| d.set(None));
+        let err = r.expect_err("a hung push must time out");
+        assert!(format!("{err:#}").contains("timed out"), "{err:#}");
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+
+    /// One budget covers output collection: a helper that keeps a pipe open
+    /// after the direct child exits cannot hold the caller past the deadline.
+    // trace:BUG-2824 | ai:claude
+    #[test]
+    fn bug_2824_child_exit_with_a_held_pipe_returns_at_the_deadline() {
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", "sleep 30 & exit 0"]);
+        let started = Instant::now();
+        let out = output_with_deadline(cmd, Duration::from_secs(1), "sh").unwrap();
+        assert!(out.status.success());
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "{:?}",
+            started.elapsed()
+        );
+    }
+
+    /// Git stays in the caller's process group, so a terminal Ctrl-C sent to
+    /// a foreground store command reaches it too.
+    // trace:BUG-2824 | ai:claude
+    #[test]
+    fn bug_2824_child_shares_the_callers_process_group() {
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", "ps -o pgid= -p $$"]);
+        let out = output_with_deadline(cmd, Duration::from_secs(10), "sh").unwrap();
+        let pgid: i32 = String::from_utf8_lossy(&out.stdout).trim().parse().unwrap();
+        assert_eq!(pgid, unsafe { libc::getpgrp() });
     }
 
     /// A command that finishes in time keeps its exit status and both streams.
