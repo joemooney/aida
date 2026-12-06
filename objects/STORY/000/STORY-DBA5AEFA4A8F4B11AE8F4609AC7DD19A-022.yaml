@@ -1,0 +1,17 @@
+id: 01a24c83-183f-7410-8725-8dd14404a082
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-022
+title: 'Review PR-5276: BUG-2860 slice 1, bound reap classification by the tick deadline (Refs BUG-2860)'
+description: 'Reviewer story filed by hand by the advisor: PR #5276 is a Refs-only slice, so aida pr auto-queue-review refuses to file one. STRICT, data loss, independent: this code decides which worktrees, branches and leases are deleted. Confirm that every probe that times out, errors or hits the 32 MiB output cap resolves to KEEP, and that git_ops.rs callers outside the reap pass behave as before. The size exception (about 490 lines) is granted by the advisor ruling on BUG-2860. AC5, the sibling index and the 600-lease test are slice 2, not this PR.'
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:59:49.567715215Z
+modified_at: 2026-12-06T17:59:49.567715215Z
+req_type: Story
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: acbf3d6368
