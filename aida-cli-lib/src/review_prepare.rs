@@ -5889,7 +5889,7 @@ pub(crate) fn inspected_link_lines(files: &[ExcludedFile]) -> Vec<(&str, String)
     let links = files.iter().filter(|f| f.is_inspected_link());
     links
         .map(|f| {
-            let targets = f.reason.trim_start_matches("non_regular:symlink: ");
+            let targets = &f.reason["non_regular:symlink: ".len()..];
             // A control character in a path cannot forge a line of its own.
             let path = match f.path.chars().any(char::is_control) {
                 true => format!("{:?}", f.path),
