@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T23:36:14.180068165Z
+modified_at: 2026-12-06T23:38:39.463676604Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -303,6 +303,13 @@ comments:
   modified_at: 2026-12-06T23:35:45.926432777Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24db9-4de7-7463-b0f5-50f302025b58
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: BUG-2868 A1 exceeds the 450-line cap with the required coverage. Extending the prior 314-line draft for post-unlink selection, shared lease-only release, and ordinary/emergency target reclamation yielded 436 insertions + 21 deletions = 457 changed lines after Rust 2021 formatting, including tests. This is a sizing draft in /tmp, still short of complete coverage. Unclosed seams include launch/rollback ownership transfer, recovery''s pre-end journal, lease-keyed overlay/base-pin GC, and a real regression covering the post-unlink window. No source changes in the checkout and no publication declaration.. No triage reason was given.'
+  created_at: 2026-12-06T23:38:39.463671939Z
+  modified_at: 2026-12-06T23:38:39.463671939Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
@@ -417,27 +424,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24db9-4de7-7463-b0f5-50e75156a148
+  author: joe
+  timestamp: 2026-12-06T23:38:39.463659679Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
-attention_reason:
-  category: design-fork
-  detail: |-
-    BUG-2868 A1 exceeds the 450-line cap with the required coverage. Extending the prior 314-line draft for post-unlink selection, shared lease-only release, and ordinary/emergency target reclamation yielded 436 insertions + 21 deletions = 457 changed lines after Rust 2021 formatting, including tests. This is a sizing draft in /tmp, still short of complete coverage. Unclosed seams include launch/rollback ownership transfer, recovery's pre-end journal, lease-keyed overlay/base-pin GC, and a real regression covering the post-unlink window. No source changes in the checkout and no publication declaration.
-
-    Caller inventory and required lock boundaries
-
-    - Explicit and automatic end: session_end::session_end_with_discard_unpushed (CLI via agent_launch, scoped pickup via session_end). Lock before the checks, reread the exact lease and tree under it, and hold through clone, cargo target, base pin, lease, companions, and final handoff. Preserve the selector-to-lock lookup after unlink. Standalone end_finished_lease, post-ship cleanup, review-watch retained review reclaim, phase-driver (including empty-launch retry and reviewer cleanup), and orchestrator gate-lease cleanup delegate to this boundary. Keep the 45-second behavior.
-    - Queue reclaim: queue_cmd::work scope-conflict sweep and reclaim_exited_branch_clone take the lock before the final ownership checks, journal, mailbox retirement, and tree/lease removal. Pass the guard to the nested end or release. queue_cmd::recover::handle_queue_recover has three recovery paths that journal before spawning session end. Put that write and teardown under the same owner. The registered next-head review retire route also calls the shared lease release.
-    - Launch/rollback: session_start_with_receipt must cover explicit, implicit and generated clone locations and orphan adoption before claims or replacement. agent_launch::prepare_agent_launch_attempt_inner also has a direct re-entry path around session_start. Transfer the guard to the setup receipt and release at spawn/dispatch acceptance or after rollback. Cover seat_clone::cleanup_failed_clone, CloneCleanupGuard, launch-time release_stale_pin, and SessionStartCleanup (including adopted predecessor restoration, lease/claim rollback, clone and pin). Queue pickup has its own receipt/child-start handoff. A long-running child or nested cleanup cannot inherit or reacquire the parent's guard.
-    - Reap: session_reap::reap_one / reap_one_clone, reap_finished_review, release_protected_lease, release_gone_worktree_lease, and release_orphan_pins. Acquire once before the relevant fresh eligibility checks and hold through mailbox/grant, tree, pin, registration, and lease mutations. Includes quiet/scheduled reap, hygiene, and pre-launch gone-tree sweeps.
-    - Forced cleanup and doctor: leases::force_cleanup_lease is the shared boundary reached by session bulk cleanup, review stale release, phase recovery/resume, doctor heal, and escalation pruning. worktree_dismiss::dismiss_seat_clone and doctor::worktrees::attest_clone_lease separately need a guard through salvage/removal, ledger, and lease release.
-    - Lease-only cleanup: session_reap::release_lease_files / release_lease_files_with_reason and leases::remove_session_lease_record_only. Guard direct uses including land_run::release_lease, agent_launch::cancel_rotation, queue_cmd::work::release_refused_review_lease, worktree add/enter superseded-lease cleanup, and release_retry_predecessor_with's record-only retry. Already-locked reap, dismiss, doctor, reclaim, adoption and rollback pass the guard down. leases::session_harness_worktree_release and the stale-local harness prune loop unlink directly and can reference a clone by path even with a legacy tree-kind value. Harness register/adopt also merits the launch-side guard when it targets that same clone. Propagate refusal before related state changes and avoid reporting a release that was refused.
-    - GC and cache deletion: worktree_lifecycle_gc::remove_with guards clone/pin removal before rescanning identity/eligibility. worktree_reclaim::apply_inner (normal/JSON/scheduled) and disk_emergency::apply (run_emergency_probed_with_dev) guard seat Cargo targets by basename and revalidate owner, folder and target before deletion. Lease-keyed maintenance in worktree_lifecycle_gc::remove_target / reclaim_lane_overlays and seat_target_overlay::gc (lane-job generation pins and overlays) needs the post-unlink lookup while an end still holds the seat lock. seat_target_overlay::cleanup_ended runs inside the owning end/release. Preserve report-only treatment where it already applies.
-
-    Baseline: prior exact origin/main e04a7b6b47 probe and fresh execution against the installed ccd40f136b binary both saw a competing real session end exit 0, remove the clone/target/lease/pin while the first end was paused, then the first exited 1. Only this failing baseline assertion is established. The sizing draft is uncompiled. No candidate tests or publication gates ran.
-  raised_by: implementer
-  raised_at: 2026-12-06T23:19:15.109708682Z
