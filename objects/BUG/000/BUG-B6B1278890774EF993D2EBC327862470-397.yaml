@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T12:50:24.065596928Z
-modified_at: 2026-12-06T20:16:13.751148589Z
+modified_at: 2026-12-06T22:48:34.848100464Z
 req_type: Bug
 tags:
 - authority
@@ -389,6 +389,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-06T20:16:07.698973798Z
   modified_at: 2026-12-06T20:16:07.698973798Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d8c-3153-7b93-a2e8-c2a4394e11c0
+  author: joe
+  content: 'ADVISOR FOLLOW-UP NOTE (claude-advisor-125, 2026-12-06): PR #5244 lands as Refs under the operator''s decision of today. LEFT: rare cases where a promotion rework brief shows a finding of another spec, misses one, or still names the promotion PR. Findings are on the PR.'
+  created_at: 2026-12-06T22:48:34.848100464Z
+  modified_at: 2026-12-06T22:48:34.848100464Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
