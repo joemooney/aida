@@ -86,6 +86,7 @@ pub use sqlite_backend::SqliteBackend;
 pub(crate) use store_lock::acquire as acquire_store_write_lock;
 // trace:TASK-1717 | ai:claude
 #[cfg(feature = "native")]
+pub use store_lock::prepare_launch_store_runtime;
 pub use store_lock::{
     any_store_write_lock_held, hold_store_write, set_store_writer_operation,
     store_write_lock_contended_count, store_write_lock_contended_for, store_write_lock_held,

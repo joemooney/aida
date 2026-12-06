@@ -164,19 +164,6 @@ pub fn bound_counter_state(path: &Path) -> Result<Option<DispenserState>> {
 // trace:BUG-2849 | ai:codex
 pub const MIRROR_FILE: &str = "work-dispenser-mirror.toml";
 
-fn mirror_ignored(root: &Path, name: &str) -> Result<()> {
-    let relative = format!(".aida/{name}");
-    let output = crate::git_ops::host_fetch_git_command(&root.canonicalize()?)
-        .args(["check-ignore", "--", &relative])
-        .output()?;
-    anyhow::ensure!(
-        output.status.success() && output.stdout == format!("{relative}\n").as_bytes(),
-        "store WORK mirror path {relative} must be untracked and ignored: {}",
-        String::from_utf8_lossy(&output.stderr).trim()
-    );
-    Ok(())
-}
-
 pub(crate) struct Mirror(std::fs::File);
 
 impl Mirror {
@@ -195,6 +182,7 @@ impl Mirror {
     }
 
     pub(crate) fn merge(&self, root: &Path, state: &mut DispenserState) -> Result<()> {
+        crate::git_ops::refuse_tracked_work_mirror(root)?;
         let path = self.path(MIRROR_FILE);
         match path.symlink_metadata() {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -202,7 +190,6 @@ impl Mirror {
                 result?;
             }
         }
-        mirror_ignored(root, MIRROR_FILE)?;
         if let Some(previous) = read::<DispenserState>(&path)?.filter(|old| old.mode == state.mode)
         {
             for (prefix, sequence) in previous.sequences {
@@ -214,16 +201,14 @@ impl Mirror {
     }
 
     pub(crate) fn publish(&self, root: &Path, state: &DispenserState) -> Result<()> {
-        mirror_ignored(root, MIRROR_FILE)?;
         let path = self.path(MIRROR_FILE);
         if read::<DispenserState>(&path)?.is_some_and(|previous| previous.mode != state.mode) {
             let archived = format!("work-dispenser-mirror.previous-{}", uuid::Uuid::new_v4());
-            mirror_ignored(root, &archived)?;
             std::fs::rename(&path, self.path(&archived))?;
             self.0.sync_all()?;
         }
         let bytes = toml::to_string_pretty(state)?;
-        candidate::publish_bytes(&path, bytes.as_bytes(), |name| mirror_ignored(root, name))?;
+        candidate::publish_bytes(&path, bytes.as_bytes(), |_| Ok(()))?;
         let expected = root.canonicalize()?.join(".aida").join(MIRROR_FILE);
         anyhow::ensure!(path.canonicalize()? == expected, "store WORK mirror moved");
         std::fs::File::open(root)?.sync_all().map_err(Into::into)
@@ -293,7 +278,6 @@ pub fn bootstrap(root: &Path) -> Result<Option<WorkBinding>> {
     }
     crate::db::with_store_write_lock(root, || {
         let common = crate::allocation_authority::common_dir(root)?;
-        crate::git_ops::prepare_work_mirror_exclude(root)?;
         let counter = common.join(COUNTER_FILE);
         crate::BlockRegistry::with_dispense_lock(&counter, || {
             if let Some(b) = load(root)? {
@@ -433,8 +417,13 @@ mod tests {
         use crate::allocation_authority::dispenser;
         const CHILD: &str = "AIDA_WORK_MIRROR_TEST_STORE";
         let next = |path: &Path| dispenser(path, None).unwrap().next("BUG");
-        if let Some(store) = crate::exec_context::Environment::capture().get(CHILD) {
+        let env = crate::exec_context::Environment::capture();
+        if let Some(store) = env.get(CHILD) {
             let store = Path::new(store);
+            if env.get("GIT_INDEX_FILE").is_some() {
+                assert!(next(store).is_err());
+                return;
+            }
             crate::db::with_store_write_lock(store, || {
                 assert_eq!(next(store)?, 2);
                 Ok(())
@@ -495,6 +484,19 @@ mod tests {
         assert_eq!(std::fs::read(&mirror).unwrap(), prior);
         git(&store, &["add", "-A", "."]);
         git(&store, &["diff", "--cached", "--exit-code"]);
+        let path = ".aida/work-dispenser-mirror.toml";
+        git(&store, &["add", "-f", path]);
+        assert!(std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "work_binding::tests::bug_2849_store_mirror"])
+            .env(CHILD, &store)
+            .env("GIT_INDEX_FILE", temp.path().join("alternate-index"))
+            .status()
+            .unwrap()
+            .success());
+        git(&store, &["commit", "-m", "tracked mirror"]);
+        git(&store, &["rm", "--cached", path]);
+        assert!(next(&alias).is_err());
+        git(&store, &["reset", "--mixed", "HEAD^"]);
         std::fs::remove_file(&mirror).unwrap();
         std::fs::create_dir(&mirror).unwrap();
         assert!(next(&alias).is_err());

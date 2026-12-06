@@ -1967,11 +1967,21 @@ pub(crate) fn prepare_contained_mailbox_for_launch(
     if let Some(root) = contained_session_write_roots_from(worktree).first() {
         let main = crate::main_worktree_root_from(root);
         verify_linked_worktree_main(host_main, root, &main)?;
-        crate::contained_boundary::prepare_mailbox(&main)?;
         // trace:BUG-2849 | ai:codex
-        if let Some(store) = crate::detect_distributed_store_from(&main) {
-            aida_core::git_ops::prepare_work_mirror_exclude(&store)?;
+        if let Some(store) = crate::contained_boundary::contained_store_write_paths(&main)
+            .into_iter().next().filter(|p| p.is_dir())
+        {
+            let common = aida_core::allocation_authority::common_dir(&main)?;
+            if common.join(aida_core::work_binding::BINDING_FILE).exists() {
+                anyhow::ensure!(
+                    store.canonicalize()? == main.canonicalize()?.join(".aida-store"),
+                    "contained launch refused: store identity differs from the verified checkout"
+                );
+                verify_linked_worktree_main(host_main, &store, &main)?;
+                aida_core::db::prepare_launch_store_runtime(&store, &common)?;
+            }
         }
+        crate::contained_boundary::prepare_mailbox(&main)?;
         // Best-effort: a launcher that cannot create it (a contained parent
         // whose own sandbox did not bind it) leaves the path missing, which
         // the sandbox skips; `aida deputy submit` then says no deputy is set

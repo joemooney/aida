@@ -843,6 +843,20 @@ mod tests {
             .join(crate::allocation_authority::CONFIG_FILE)
             .exists());
         assert!(!root.join("registry/nodes.toml").exists());
+
+        // trace:BUG-2849 | ai:codex — the sealed plan still revalidates the raw counter.
+        let counter = crate::work_binding::counter_path(&root).unwrap();
+        let mut reserved: crate::dispenser::DispenserState =
+            toml::from_str(&std::fs::read_to_string(&counter).unwrap()).unwrap();
+        *reserved.sequences.values_mut().next().unwrap() += 1;
+        let mirror = root.join(".aida").join(crate::work_binding::MIRROR_FILE);
+        let bytes = toml::to_string(&reserved).unwrap();
+        std::fs::write(&mirror, &bytes).unwrap();
+        let added = backend
+            .add_requirement(self::row("Other generic failure"))
+            .unwrap();
+        assert!(added.spec_id.unwrap().ends_with("-003"));
+        assert_eq!(std::fs::read_to_string(mirror).unwrap(), bytes);
     }
 
     fn row(title: &str) -> Requirement {

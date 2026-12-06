@@ -200,6 +200,7 @@ fn build_host_git_command(cwd: &Path, enable_store_hooks: bool) -> Command {
     if is_store_tree(cwd) {
         // Store repacks run through the bounded, explicit GC entry points.
         // trace:BUG-2686 | ai:codex
+        scrub_store_git_routing(&mut cmd);
         cmd.args(["-c", "maintenance.auto=false"]);
         cmd.env("AIDA_STORE_WRITE_GUARD", env!("CARGO_PKG_VERSION"));
         cmd.env("AIDA_STORE_HOOKS_ONLY", "1");
@@ -1245,20 +1246,19 @@ const AIDA_RUNTIME_EXCLUDE: &str = "/.aida/*";
 // trace:BUG-2141 | ai:claude
 const LEGACY_AIDA_RUNTIME_EXCLUDE: &str = ".aida/";
 
-/// Exclude the store's runtime lock files (`.aida/*.lock`, e.g. the store
-/// write lock) from git in a store worktree, so `git add -A` (db sync,
-/// auto-push) can never commit them, even in a store whose `.gitignore`
-/// lacks the pattern. Idempotent; returns whether it wrote anything.
-///
-/// Only this one anchored pattern belongs here. The store is usually a
+/// Hide store runtime files from ordinary Git scans. The store is usually a
 /// linked worktree of the PROJECT repo, so `info/exclude` resolves to the
 /// project's shared common dir: anything written here applies to the user's
 /// whole project, not just the store. Store-scoped ignores (the atomic-write
 /// staging files, for example) go in the store's tracked `.gitignore`.
 // trace:BUG-1612 trace:BUG-1677 | ai:claude
 pub fn ensure_store_lock_excluded(store_root: &Path) -> Result<bool> {
-    let exclude_path = resolve_exclude_path(store_root)?;
-    append_exclude_entries(&exclude_path, &[".aida/*.lock"])
+    exclude_store_runtime(&crate::allocation_authority::common_dir(store_root)?)
+}
+
+pub(crate) fn exclude_store_runtime(common: &Path) -> Result<bool> {
+    let entries = &[".aida/*.lock", "/.aida/work-dispenser-mirror*"];
+    update_clone_exclude_entries(common, entries, &[])
 }
 
 /// Keep host-owned durable retry evidence out of canonical Git publication.
@@ -1270,11 +1270,45 @@ pub fn ensure_store_redo_excluded(store_root: &Path) -> Result<bool> {
 }
 
 // trace:BUG-2849 | ai:codex
-#[cfg(feature = "native")]
-pub fn prepare_work_mirror_exclude(root: &Path) -> Result<()> {
-    if !store_commit_deferred_to_host(root) {
-        let git = crate::allocation_authority::common_dir(root)?;
-        update_clone_exclude_entries(&git, &["/.aida/work-dispenser-mirror*"], &[])?;
+const MIRROR_INCLUDE: &str = ":(top).aida/work-dispenser-mirror*";
+pub const STORE_MIRROR_EXCLUDE: &str = ":(top,exclude).aida/work-dispenser-mirror*";
+
+fn scrub_store_git_routing(command: &mut Command) {
+    command
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_LITERAL_PATHSPECS")
+        .env_remove("GIT_GLOB_PATHSPECS")
+        .env_remove("GIT_NOGLOB_PATHSPECS")
+        .env_remove("GIT_ICASE_PATHSPECS");
+}
+
+pub(crate) fn refuse_tracked_work_mirror(repo: &Path) -> Result<()> {
+    let root = repo.canonicalize()?;
+    let gitdir = worktree_gitdir_path(&root).unwrap_or_else(|| root.join(".git"));
+    let gitdir = gitdir.canonicalize()?;
+    // The cached diff also catches staged deletions from HEAD and supports unborn stores.
+    let staged = [
+        "diff",
+        "--cached",
+        "--name-only",
+        "--ignore-submodules=none",
+    ];
+    for args in [&["ls-files"][..], &staged] {
+        let mut command = host_fetch_git_command(&root);
+        scrub_store_git_routing(&mut command);
+        let out = command
+            .arg("--git-dir")
+            .arg(&gitdir)
+            .args(args)
+            .args(["--", MIRROR_INCLUDE])
+            .output()?;
+        anyhow::ensure!(
+            out.status.success() && out.stdout.is_empty(),
+            "store WORK mirror tracking check refused"
+        );
     }
     Ok(())
 }
@@ -1588,6 +1622,12 @@ pub fn add_all(repo: &Path, subdir: &str) -> Result<()> {
 // `index.lock` from a crashed or collided writer should not wedge every later
 // spec in the drain. trace:BUG-1164 | ai:codex
 fn git_with_index_lock_retry(repo: &Path, args: &[&str]) -> Result<GitResult> {
+    let mut staging = args.to_vec();
+    if is_store_tree(repo) {
+        refuse_tracked_work_mirror(repo)?;
+        staging.push(STORE_MIRROR_EXCLUDE);
+    }
+    let args = staging.as_slice();
     let mut result = git(repo, args)?;
     if result.success || !looks_like_index_lock_failure(&result.stderr) {
         return Ok(result);
@@ -8117,6 +8157,7 @@ fn refuse_unmerged_store_paths(repo: &Path) -> Result<()> {
 }
 
 fn validate_store_index_paths(repo: &Path, paths: Option<&[&str]>) -> Result<()> {
+    refuse_tracked_work_mirror(repo)?;
     refuse_unmerged_store_paths(repo)?;
     let mut command = host_git_command(repo);
     command.args([

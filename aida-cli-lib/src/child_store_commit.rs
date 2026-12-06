@@ -332,6 +332,7 @@ pub(crate) fn queued_spec_objects(
 fn store_status(store: &Path) -> anyhow::Result<Vec<StatusEntry>> {
     let out = aida_core::git_ops::host_git_command(store)
         .args(["status", "--porcelain=v2", "-z", "--untracked-files=all"])
+        .args(["--", aida_core::git_ops::STORE_MIRROR_EXCLUDE])
         .output()?;
     if !out.status.success() {
         anyhow::bail!(
@@ -713,6 +714,14 @@ mod tests {
         assert!(commit_store_writes_since(&store, &baseline, "reviewer")
             .unwrap()
             .is_empty());
+        std::fs::write(store.join(".git/info/exclude"), ".aida/*.lock\n").unwrap();
+        aida_core::git_ops::add_all(&store, ".").unwrap();
+        git(&store, &["diff", "--cached", "--exit-code"]);
+        std::fs::write(store.join("objects/new.yaml"), object("new")).unwrap();
+        assert_eq!(
+            commit_store_writes_since(&store, &baseline, "reviewer").unwrap(),
+            ["objects/new.yaml"]
+        );
         let plain = tempfile::tempdir().unwrap();
         std::fs::write(plain.path().join("x.yaml"), "x").unwrap();
         let baseline = StoreBaseline::capture(plain.path());

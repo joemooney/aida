@@ -1672,6 +1672,33 @@ fn bug_2140_id_allocation_deferral_and_doctor_check_and_host_commit() {
     bug_1929_git(&store, &["commit", "-q", "-m", "seed store"]);
     bug_1929_git(&store, &["push", "-q", "-u", "origin", "aida-store"]);
 
+    // trace:BUG-2849 | ai:codex — launch a binding created before the mirror rule.
+    aida_core::work_binding::bootstrap(&store).unwrap();
+    let exclude = main.join(".git/info/exclude");
+    std::fs::write(&exclude, ".aida/*.lock\n").unwrap();
+    let pointer = std::fs::read(store.join(".git")).unwrap();
+    let other = format!("gitdir: {}\n", remote.display());
+    std::fs::write(store.join(".git"), other).unwrap();
+    assert!(crate::session::prepare_contained_mailbox_for_launch(None, &main).is_err());
+    std::fs::write(store.join(".git"), pointer).unwrap();
+    crate::session::prepare_contained_mailbox_for_launch(None, &main).unwrap();
+    let rules = std::fs::read_to_string(exclude).unwrap();
+    assert!(rules.contains("/.aida/work-dispenser-mirror*"));
+    let restrict = |mode| {
+        for dir in [".git", ".aida"] {
+            std::fs::set_permissions(main.join(dir), std::fs::Permissions::from_mode(mode))
+                .unwrap();
+        }
+    };
+    restrict(0o555);
+    let issued = aida_core::db::with_store_write_lock(&store, || {
+        aida_core::allocation_authority::dispenser(&store, None)
+            .unwrap()
+            .next("BUG")
+    });
+    restrict(0o755);
+    assert_eq!(issued.unwrap(), 1);
+
     // Make a leftover modified file in the store, then lock `.git/objects` read-only
     // to simulate the contained sandbox's `denyWrite` on `<main>/.git`.
     std::fs::write(store.join("metadata.yaml"), "name: dirty-in-sandbox\n").unwrap();

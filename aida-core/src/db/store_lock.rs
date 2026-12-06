@@ -298,7 +298,7 @@ fn probe_blocked_cache_holder(root: PathBuf) -> Receiver<crate::io_pressure::Blo
 // trace:BUG-1612 | ai:claude
 pub(crate) fn acquire(root: &Path) -> Result<StoreWriteGuard> {
     let deadline = crate::io_pressure::fail_fast_lock_deadline();
-    acquire_until(root, deadline, None, File::metadata)
+    acquire_until(root, deadline, None, File::metadata, None)
 }
 
 /// [`acquire`] with the fail-fast deadline as a parameter: past `deadline`,
@@ -310,6 +310,7 @@ fn acquire_until(
     deadline: Option<std::time::SystemTime>,
     budget: Option<Duration>,
     lock_metadata: impl FnOnce(&File) -> std::io::Result<Metadata>,
+    launch_common: Option<&Path>,
 ) -> Result<StoreWriteGuard> {
     let key = lock_key(root);
     let reentrant = HELD.with(|held| {
@@ -349,7 +350,6 @@ fn acquire_until(
     let dir = root.join(".aida");
     std::fs::create_dir_all(&dir).with_context(|| format!("Failed to create {}", dir.display()))?;
     let path = dir.join(STORE_WRITE_LOCK_FILE);
-    ensure_lock_excluded(root);
     let file = OpenOptions::new()
         .create(true)
         .read(true)
@@ -467,6 +467,15 @@ fn acquire_until(
         key,
         file: Some(file),
     };
+    if let Some(common) = launch_common {
+        anyhow::ensure!(
+            crate::allocation_authority::common_dir(root)? == common,
+            "contained launch store identity changed"
+        );
+        let _ = crate::git_ops::exclude_store_runtime(common);
+    } else {
+        ensure_lock_excluded(root);
+    }
     super::redo::recover(root)?;
     Ok(guard)
 }
@@ -483,6 +492,10 @@ impl StoreWriteGuard {
     pub(crate) fn is_outermost(&self) -> bool {
         self.file.is_some()
     }
+}
+
+pub fn prepare_launch_store_runtime(root: &Path, common: &Path) -> Result<()> {
+    acquire_until(root, None, None, File::metadata, Some(common)).map(drop)
 }
 
 /// Run `f` as one store-writer transaction: take the store write lock for the
@@ -518,7 +531,8 @@ pub fn with_store_write_lock<T>(root: &Path, f: impl FnOnce() -> Result<T>) -> R
 /// Explicit mediated admission budget, without process-global environment changes.
 // trace:TASK-3223 | ai:codex
 pub fn with_store_write_lock_bounded<T>(root: &Path, f: impl FnOnce() -> Result<T>) -> Result<T> {
-    let guard = acquire_until(root, None, Some(Duration::from_secs(5)), File::metadata)?;
+    let budget = Some(Duration::from_secs(5));
+    let guard = acquire_until(root, None, budget, File::metadata, None)?;
     if guard.is_outermost() {
         crate::git_ops::ensure_store_hooks_supported(root)?;
     }
@@ -709,7 +723,7 @@ mod tests {
         let started = Instant::now();
         let err = std::thread::spawn(move || {
             let read_metadata = |_: &File| panic!("read lock metadata");
-            acquire_until(&r2, Some(std::time::UNIX_EPOCH), None, read_metadata).map(|_| ())
+            acquire_until(&r2, Some(std::time::UNIX_EPOCH), None, read_metadata, None).map(|_| ())
         })
         .join()
         .unwrap()
@@ -729,7 +743,7 @@ mod tests {
         let root = dir.path().to_owned();
         let err = std::thread::spawn(move || {
             let read_metadata = |_: &File| panic!("read lock metadata");
-            acquire_until(&root, None, Some(Duration::ZERO), read_metadata).map(|_| ())
+            acquire_until(&root, None, Some(Duration::ZERO), read_metadata, None).map(|_| ())
         })
         .join()
         .unwrap()

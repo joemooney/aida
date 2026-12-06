@@ -256,6 +256,7 @@ impl PreparedCommit {
     /// Called only after whole-plan admission. Errors honestly leave the
     /// already admitted counter/files as partial persistence, never rollback.
     pub(crate) fn commit(self, root: &Path, paths: &[&str]) -> Result<()> {
+        refuse_tracked_work_mirror(root)?;
         let mut command = host_git_command(root);
         command.args(commit_redaction_args(self.public_email.as_deref()));
         command.args(["commit", "--cleanup=verbatim", "-m", &self.message, "--"]);

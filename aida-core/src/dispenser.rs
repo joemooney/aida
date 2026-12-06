@@ -351,7 +351,6 @@ impl Dispenser for FileDispenser {
                 crate::work_binding::DOCTOR_ALLOCATION_COMMAND
             );
             let mirror = if let Some(root) = &self.work_store {
-                crate::git_ops::prepare_work_mirror_exclude(root)?;
                 let mirror = crate::work_binding::Mirror::open(root)?;
                 mirror.merge(root, &mut state)?;
                 Some((root, mirror))
