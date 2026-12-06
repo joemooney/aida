@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 00:30: main d8e75e9432a (p95). In flight: #5196→#5201 operator train (deputy), #5218 floor review live, #5230 floor (salvaged fix) awaiting green, #5055 repair awaiting lease end; dell1 lanes BUG-2833 P1, BUG-2846, BUG-2849 via product.'
+due_since: 2026-12-06T08:34:48.818193932Z
+due_reason: every 1h
