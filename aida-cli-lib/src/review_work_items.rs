@@ -135,6 +135,8 @@ pub(crate) struct UserWorkItemConfig {
     pub enabled: Option<bool>,
     #[serde(default)]
     pub jira_base_url: Option<String>,
+    /// When set, only tickets from these projects are read. It also limits `work_item_cmd`,
+    /// so list the team keys of other trackers too, such as Linear's `ENG` for `ENG-12`.
     #[serde(default)]
     pub jira_projects: Vec<String>,
     #[serde(default)]
@@ -832,7 +834,10 @@ pub(crate) fn resolve_work_item(
             .jira_projects
             .contains(&key[..key.find('-').unwrap_or(0)].to_ascii_uppercase())
     {
-        bail!("`{key}` is not in a project listed in jira_projects");
+        bail!(
+            "`{key}` is not in a project listed in jira_projects; add the project to that list in \
+             ~/.config/aida/review-work-items.toml or to JIRA_PROJECTS"
+        );
     }
 
     // 2. Operator-configured custom CLI provider (`~/.config/aida/review-work-items.toml`).
@@ -1223,6 +1228,9 @@ fn fetch_http_bounded(url: &str, basic_email: Option<&str>, token: &str) -> Resu
         let status = resp.status();
         if status.as_u16() == 404 || status.as_u16() == 400 || status.as_u16() == 405 {
             return Ok(JiraHttpResult::TryV2);
+        }
+        if status.is_redirection() {
+            bail!("the Jira address redirects elsewhere; set JIRA_BASE_URL to the final address");
         }
         if !status.is_success() {
             return Ok(JiraHttpResult::NotFound);
@@ -1888,7 +1896,8 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let (root, tool) = (tmp.path().join("project"), tmp.path().join("tool"));
         std::fs::create_dir(&root).unwrap();
-        crate::test_exec::write_executable(&tool, "#!/bin/sh\necho '{\"id\":\"X\"}'\n");
+        let item = r#"{"id":"X","provider":"custom","title":"t"}"#;
+        crate::test_exec::write_executable(&tool, &format!("#!/bin/sh\necho '{item}'\n"));
         let reads = |user: &[&str], env: Option<&str>, key: &str| {
             let repo = toml::from_str("jira_projects = [\"SEC\"]").unwrap();
             let user = format!("jira_projects = {user:?}\nwork_item_cmd = [{tool:?}]");
@@ -2097,7 +2106,7 @@ esac
         assert_eq!(dc_item.acceptance_criteria, vec!["Works on Jira v2"]);
 
         let moved = resolve_jira_issue_with_auth(&base, "MOVED-1", None, None, "pat-token");
-        assert!(moved.unwrap().is_none(), "a redirect was followed");
+        assert!(moved.unwrap_err().to_string().contains("redirects"));
 
         // 2. Oversized >64 KiB body must fail as an error, never truncate & succeed.
         let oversized = resolve_jira_issue_with_auth(&base, "BIG-1", None, None, "pat-token");

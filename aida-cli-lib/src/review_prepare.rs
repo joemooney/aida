@@ -222,6 +222,7 @@ pub struct ReviewPrepareArgs {
 
     /// Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`)
     /// resolved read-only via Jira, GitHub/GitLab Issues, AIDA, or user config.
+    /// If `jira_projects` is set, list every project or Linear team key to read there.
     // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
     #[clap(long, value_name = "KEYS")]
     #[clap(help_heading = "Advanced")]
