@@ -8,12 +8,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:53:45.251968934Z
-modified_at: 2026-12-06T02:24:10.676363664Z
+modified_at: 2026-12-06T03:49:20.361200938Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:693d5f7e
 - deferred-comment:finding-hash:ea4ada41
 - deferred-comment:finding-hash:f40086b7
+- deferred-comment:finding-hash:f4f72044
 - memory-to-substrate
 relationships:
 - rel_type:
@@ -113,6 +114,18 @@ comments:
   created_at: 2026-12-06T02:24:10.676357592Z
   modified_at: 2026-12-06T02:24:10.676357592Z
   session_id: 01a249117663
+- id: 01a24978-7369-76c1-b54d-bba8dc0b2d6d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f4f72044
+
+    from-review:TASK-4280
+    Reviewed sha: 54e98a35b8da963685d7bd09b124683916db34ef
+
+    Deferred follow-up: the pending-series dry run at ship_from_seat.rs:2222–2241 announces that message checks pass before parsing the supplied manifest. For a base-only lane with a one-entry manifest, dry run exits successfully as no-change, while the real invocation refuses at seat_clone.rs:5956. Pinned main already skips creating pending commits during dry run. Parse and validate the new manifest in dry-run preflight and distinguish pending work from a branch with no changes.
+  created_at: 2026-12-06T03:49:20.361197102Z
+  modified_at: 2026-12-06T03:49:20.361197102Z
+  session_id: 01a249721dde
 history:
 - id: 01a24798-d7c9-7243-8caa-fb9aaba2bfe2
   author: joe
