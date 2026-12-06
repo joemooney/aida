@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T23:00:21.758530517Z
+modified_at: 2026-12-06T23:01:59.854100104Z
 req_type: Task
 tags:
 - crate-extraction
@@ -342,6 +342,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 requests changes on PR #5254 at bfc4e2bdee2587aa5fd1ba705d0f0b69c3641d9e. Reviewed all of the pinned landed diff from protected main ccd40f136b6e8f74f034f6866ad857a96a625d19 to tree 8c43446ff2e56a5b8b3a0f405357190ff152fcb3. The original head is three commits behind. The base changes include gate/kernel_deps.rs and core/review_engine.rs. Neither blocking finding depends on a line changed by those base commits.. It was punted on: blocked-dependency: Round 3 AC acc845fa workspace verification is blocked. The Rust ratchet passed three tests and formatting passed, and the new guard passed all five fixtures. make check-ci-fast exited 2 when locked all-target offline Cargo metadata needed android_system_properties v0.1.5 in the read-only lane cache. Run cargo fetch --locked on the host that supplies the cache, then rerun FAST before publication. Native edits are retained without a completion declaration.. No triage reason was given.'
   created_at: 2026-12-06T23:00:21.758528859Z
   modified_at: 2026-12-06T23:00:21.758528859Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d97-b836-7600-82f8-1078e6f1ace3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4299):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: bfc4e2bdee25
+    Recorded: 2026-12-06T22:12:11.634898270+00:00
+    Findings:
+    1. TASK-b6b1278890774ef993d2ebc327862470-2112.acc845fa requires the guard to fail if “aida-core … imports aida_review.” At scripts/check-review-crate-direction.py:20–44 and :88–104 the new implementation checks aida-core only through Cargo's dependency graph. A core source fixture containing a cfg-disabled `use aida_review as review;` with an otherwise unchanged manifest should fail the source guard. The current code never reads the file, so the guard would pass. The new dev-dependency fixture exercises a manifest edge only. Restore a token-aware core import check alongside the graph check and restore a source-only negative fixture. Previous head 5f293c3659b6e32f348b11b024124f1d85e6d6f3: no, its source scan and test_gate_and_core_references_are_rejected rejected the source-only input. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 had no review guard. The merge-base diff introduces the incomplete guard, and the three base updates do not affect this result.
+    2. TASK-b6b1278890774ef993d2ebc327862470-2112.acc845fa requires the guard to fail if “anything under aida-cli-lib/src/gate/ imports aida_review.” At scripts/check-review-crate-direction.py:97–109 a source load gets approved by hashing the load syntax, and only files physically inside gate/ are scanned. scripts/review-crate-loads.txt:16 and :52 already approve two Rust modules loaded from ../tests/. With aida-review added as a permitted aida-cli-lib dev dependency, a direct review import added to the already approved src/tests/story_1888_gate_paths_tests.rs becomes part of gate::mandate_gates in test builds. It should fail the guard. The outside file is never scanned, the approval hash is unchanged, and none of the dependency closure predicates sees a forbidden edge. Keep approved Rust source targets in the checked inventory or otherwise pin their Rust source evidence, and cover edits to an already approved external target with a negative fixture. Previous head 5f293c3659b6e32f348b11b024124f1d85e6d6f3: no, its sources() followed this top-level literal #[path] and scanned the target. The two loads predate the PR and are present on pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19, which has no direction guard. The PR's allowlist and scan boundary cause the false pass independently of the three base updates.
+    3. The round-three guard dropped the round-two source confinement check and fixture for review calling into CLI source by file path. A cross-crate Rust source load from aida-review or a dependency can now couple it to files owned by aida-cli-lib without any Cargo edge. Preserve the earlier source-confinement property if the extraction still requires it and restore the round-two regression fixture.
+    4. scripts/check-review-crate-direction.py:97–104 sends every UTF-8 gate file to the Rust lexer. A non-Rust text fixture with an unmatched double quote would fail FAST with an unterminated quoted literal, even if no Rust code loads the fixture. The passing binary fixture only exercises the UTF-8 decode exception. Distinguish known Rust sources from unrelated text data and cover both cases.
+    5. .github/workflows/ci.yml:1428–1430 populates Cargo's cache on CI hosts only. The implementer's lane run hit a missing target dependency despite the five fixtures passing. In a local read-only Cargo cache the same class of failure can prevent make check-ci-fast from evaluating the workspace guard. Document the all-target cache prerequisite and how a lane gets it, or arrange host-side hydration.
+    6. The supplied untraced criteria TASK-b6b1278890774ef993d2ebc327862470-2112.ac35669f and .ac2608ef have no dedicated automated assertions for the export allowlist and slice size. Workspace compile plus pinned source and diff inspection establish these checks for this slice. Preserve that evidence and track the deferred exact-export assertion if the surface grows.
+    7. The signed parent sketch calls for reconciling scripts/ratchet-set.json per slice. S1 adds a FAST Python gate via ci-gate-tiers.toml and leaves the Rust ratchet manifest unchanged. Record the agreed scope or update the applicable inventory.
+    8. The PR description still describes a no-Cargo guard, an aida-core source scan and hard-coded name matching. Update the PR evidence for the resolved Cargo graph, pinned source loads, 300-line cap and exact-head CI run.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T23:01:58.454186989Z
+  modified_at: 2026-12-06T23:01:58.454186989Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
