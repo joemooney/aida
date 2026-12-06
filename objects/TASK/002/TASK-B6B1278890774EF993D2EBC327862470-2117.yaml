@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T14:01:43.749639542Z
+modified_at: 2026-12-06T14:18:09.944107813Z
 req_type: Task
 tags:
 - fast-lane
@@ -101,6 +101,25 @@ comments:
   created_at: 2026-12-06T13:53:19.227791728Z
   modified_at: 2026-12-06T13:53:19.227791728Z
   session_id: 01a24b80ccf3
+- id: 01a24bb8-9b3b-70c2-a638-debcdd8ddfb5
+  author: joe
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b1eefc3701065114f34c03f97f00127fbdb1cc51, with the pending native-seat diff. Reviewed the full merge-base diff against 377410625f00673b0e6fb4da2f3ce006cd947fc0, the working-tree diff, and the untracked-file inventory.
+
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/gate/landing_lane.rs:18` defines the fixed floor, and `:83` parses the typed config. The empty-list floor fixture at `:227` covers all required patterns. The module documentation at `:12` assigns indirect source paths to F2.
+    - AC2: [evidence: behavioral-test] `aida-cli-lib/src/gate/landing_lane.rs:146` implements the pure classification. Eight tests passed in lane job j20261206T140123374-1745252-0, including satellite-only, mixed changes, empty diff, the floor, malformed settings, review-all, unusual paths, and separator-sensitive matching.
+    - AC3: [evidence: behavioral-test] The same job executed all eight tests. Source inspection found only the module registration at `aida-cli-lib/src/gate/mod.rs:33`, with no production callers or Git or file reads.
+    - AC4: [evidence: manual-inspection] `git diff --shortstat origin/main` reported 300 insertions across two files. The story trace is at `aida-cli-lib/src/gate/landing_lane.rs:14`. Both diff whitespace checks and changed-file rustfmt passed.
+
+    The published FAST jobs failed because the config-trust scanner interpreted the missing-file diagnostic at `aida-cli-lib/src/gate/landing_lane.rs:69` as a read site. The revised diagnostic names the file and removes the false match. The trust inventory and guard tests were left intact. Private config fields now require production callers to use the parser.
+
+    Probe findings. Path and glob validation share the same repository-relative checks. Matching is case-sensitive and a single star respects directory separators. Malformed TOML, wrong field types, unsupported brace globs, ambiguous paths, and missing config are covered by refusal assertions. Zero paths classify Slow, and a single machinery match governs any size diff. The fixed floor precedes config matching, and this module has no authority-bearing caller. Indirect source paths and trusted Git evidence remain F2 work.
+
+    At comment time, the pre-push FAST gate and the exact config-trust test group are in launcher jobs j20261206T140134064-1746155-0 and j20261206T140551559-1762760-0. Hosted CI and independent review still need evidence on the republished head.
+  created_at: 2026-12-06T14:18:09.944107813Z
+  modified_at: 2026-12-06T14:18:09.944107813Z
+  session_id: 01a24ba698fe
 history:
 - id: 01a24b77-3446-79d2-bf29-b7bbaded1556
   author: joe
