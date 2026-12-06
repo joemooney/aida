@@ -15,12 +15,12 @@ description: |-
   - Finding fires/silent cases through the injected-halves report builder used by bug_1675_disk_headroom_light_tests.rs.
 
   Size estimate: ~250 lines. Depends on: none. Vendor: codex.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:06:35.557038096Z
-modified_at: 2026-12-06T18:37:23.325392634Z
+modified_at: 2026-12-06T18:47:39.655531710Z
 req_type: Task
 tags:
 - decomposed
@@ -44,6 +44,12 @@ comments:
   modified_at: 2026-12-06T18:37:23.325392634Z
   session_id: 01a24c8641d0
   harness_version: codex-cli 0.167.0
+- id: 01a24cae-e387-7271-8bd1-f92aef33de3c
+  author: aida-publication-done
+  content: Implementer push 45889e66b30c declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T18:47:39.655531008Z
+  modified_at: 2026-12-06T18:47:39.655531008Z
+  session_id: 01a24c8641d0
 history:
 - id: 01a24c1f-32ff-7e02-9e58-3b4da5a8deb8
   author: joe
@@ -86,6 +92,14 @@ history:
   session_id: 01a24c8641d0
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24cae-e387-7271-8bd1-f91cea1e1627
+  author: aida-publication-done
+  timestamp: 2026-12-06T18:47:39.655527948Z
+  session_id: 01a24c8641d0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
