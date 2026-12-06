@@ -6,12 +6,11 @@
 //! machinery = ["aida-cli-lib/src/**"]    # globs; a hit makes the PR Slow
 //! ```
 //!
-//! Fast only when the config is well formed, `mode` is exactly `by-path`, the
-//! diff is non-empty and no path matches `machinery` or the non-configurable
-//! built-in floor (so editing the list or CI is always Slow); every doubt is
-//! Slow. `#[path]`/`include!` targets of machinery are invisible to a path
-//! classifier: F2 handles them or classifies Slow. Pure: F2 reads git.
-// trace:STORY-HOME-903 trace:TASK-4303 | ai:codex — no callers until F2's `decide`.
+//! Fast requires well-formed `by-path` config and a nonempty diff outside the
+//! machinery globs and built-in floor. F2 handles `#[path]`/`include!` targets
+//! or classifies them as Slow. The classifier has no callers until F2.
+// mandate-gate
+// trace:STORY-HOME-903 | ai:codex
 #![cfg_attr(not(test), allow(dead_code))]
 
 /// Always machinery, whatever the project's list says.
@@ -48,8 +47,7 @@ pub(crate) struct LanesConfig {
     machinery: Vec<glob::Pattern>,
 }
 
-/// Why the lanes config cannot be used ([`classify`] treats each as Slow);
-/// the `Display` text is the reason.
+/// Why [`classify`] treats the lanes config as Slow.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum LanesConfigError {
     Absent,
