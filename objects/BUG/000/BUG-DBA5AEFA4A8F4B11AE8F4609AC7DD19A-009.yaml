@@ -34,7 +34,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T20:37:18.294110673Z
+modified_at: 2026-12-06T20:57:16.890864908Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -46,6 +46,13 @@ comments:
     Once an interrupted end can be resumed, this script should no longer be needed.
   created_at: 2026-12-06T20:37:18.294110673Z
   modified_at: 2026-12-06T20:37:18.294110673Z
+- id: 01a24d25-8f5a-79d2-8797-85493ff2524a
+  author: dirtlab
+  content: |
+    Second case of a wrong "tree retained" message (2026-12-06, dell1, TASK-3889, lease 01a24cf22cac, PR #5146). At about 13:50 the finished lane reported that `session end` "did not finish in 45s; tree retained". At 13:56 both the lease and the seat folder were gone, and ~/end-finished.sh had logged nothing, so the end probably went on to complete after the timeout was reported (inferred).
+    So the same message has now covered two opposite results: BUG-2849, where the folder was gone but the lease stayed, and this one, where everything was removed. Acceptance point 2 should cover both: report what is actually there after the timeout.
+  created_at: 2026-12-06T20:57:16.890864908Z
+  modified_at: 2026-12-06T20:57:16.890864908Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
