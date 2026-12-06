@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T08:31:16.622875183Z
+modified_at: 2026-12-06T09:06:29.053063888Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -222,6 +222,12 @@ comments:
   modified_at: 2026-12-06T08:31:16.622875183Z
   session_id: 01a24a7199a9
   harness_version: codex-cli 0.167.0
+- id: 01a24a9a-ce3d-72b2-a88b-d15de7a0d874
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4278-pre-pr-block-mode` at head `0ffe835b32f01a703a65c6aa28fed6f8dc6d0875`.'
+  created_at: 2026-12-06T09:06:29.053057264Z
+  modified_at: 2026-12-06T09:06:29.053057264Z
+  session_id: 01a24a7199a9
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
   author: joe
