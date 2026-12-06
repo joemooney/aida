@@ -3572,6 +3572,7 @@ fn task_2053_bwrap_task_3858_stash_only_clone_hygiene_summary() {
         &[],
         &Default::default(),
         lease.started_at,
+        OriginProof::Observe,
     );
     assert_eq!(row.verdict, "skip");
     let outcome = crate::session_hygiene::HygieneOutcome {
@@ -3584,4 +3585,166 @@ fn task_2053_bwrap_task_3858_stash_only_clone_hygiene_summary() {
         assert!(summary.contains("commit(s) on refs/stash"), "{summary}");
         assert!(!summary.contains("git "), "{summary}");
     }
+}
+
+/// A finished, exited seat at a pushed HEAD whose origin branch then moved to a
+/// commit nobody here fetched: a merge containing HEAD, or (`!descendant`) not.
+// trace:TASK-4195 | ai:claude
+fn task_4195_seat(
+    descendant: bool,
+) -> Option<(impl Sized, impl Sized, Fixture, PathBuf, String, PathBuf)> {
+    if crate::test_env::run_path_isolated_test() || !bwrap_live() {
+        return None;
+    }
+    let scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    let fx = fixture();
+    let clone = seat(&fx, "descendant", "c0ffee004195");
+    seat_commit(&clone, "published.txt");
+    seat_git(&clone, &["push", "-q", "origin", "feat"]);
+    git_ok(&clone, &["update-ref", "-d", "refs/remotes/origin/feat"]);
+    let tree = ["commit-tree", "feat^{tree}", "-p", "feat", "-p", "main"];
+    let other = ["commit-tree", "main^{tree}", "-p", "main"];
+    let tree: &[&str] = if descendant { &tree } else { &other };
+    let merge = seat_git(&fx.origin, &[tree, &["-m", "update branch"]].concat());
+    git_ok(&fx.origin, &["update-ref", "refs/heads/feat", &merge]);
+    let mut lease = crate::list_leases(&fx.main).remove(0);
+    lease.pid_namespace = crate::agent_registry::current_pid_namespace();
+    lease.active_pid = Some(999_999_999);
+    let lease_file = crate::lease_path(&fx.main, &lease.id);
+    std::fs::write(&lease_file, toml::to_string_pretty(&lease).unwrap()).unwrap();
+    let store = fx.main.join(".aida-store");
+    std::fs::create_dir_all(&store).unwrap();
+    aida_core::git_ops::init(&store).unwrap();
+    aida_core::git_ops::configure_user(&store, "Test", "test@example.com").unwrap();
+    let mut req = aida_core::Requirement::new("Finished work".into(), "body".into());
+    req.spec_id = Some(lease.scope.clone());
+    req.status = aida_core::RequirementStatus::Completed;
+    let backend = crate::test_env::home_fixture_backend(&store).unwrap();
+    aida_core::DatabaseBackend::add_requirement(&backend, req).unwrap();
+    let config = "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n";
+    std::fs::write(fx.main.join(".aida/config.toml"), config).unwrap();
+    let ambient = fixture_pr_history(&fx);
+    Some((scan, ambient, fx, clone, merge, lease_file))
+}
+
+fn task_4195_applied_scan(fx: &Fixture) -> crate::session_reap::ReapRow {
+    let lease = crate::list_leases(&fx.main).remove(0);
+    let (live, active, now) = (&[], &Default::default(), lease.started_at);
+    let proof = OriginProof::Corroborate;
+    crate::session_reap::scan_clone_lease(&fx.main, &lease, true, live, active, now, proof)
+}
+
+/// Preview is read-only and unknown, in a partial host clone too; an applied
+/// scan proves ancestry or keeps the seat, writes no ref, and proves it again
+/// once the commit is held but no host ref reaches it.
+// trace:TASK-4195 | ai:claude
+#[test]
+fn task_4195_bwrap_unfetched_origin_descendant_is_unknown_in_preview_and_reaped_on_apply() {
+    let Some((_scan, _ambient, fx, clone, merge, lease_file)) = task_4195_seat(true) else {
+        return;
+    };
+    for (key, value) in [
+        ("remote.origin.promisor", "true"),
+        ("remote.origin.partialclonefilter", "blob:none"),
+        ("extensions.partialClone", "origin"),
+    ] {
+        git_ok(&fx.main, &["config", key, value]);
+    }
+    let refs = || git_ok(&fx.main, &["for-each-ref"]);
+    let before = refs();
+    let preview = crate::session_reap::scan_reapable(&fx.main);
+    assert!(preview.reapable.is_empty(), "{preview:?}");
+    let reason = &preview.skipped[0].reason;
+    assert!(reason.contains("publication proof unknown"), "{reason}");
+    assert!(!reason.contains("origin does not have"), "{reason}");
+    let has = |oid: &str| local_ancestry(&fx.main, oid, oid).is_some();
+    assert!(!has(&merge), "preview fetched origin's commit");
+    assert_eq!(refs(), before, "preview changed host refs");
+    // A fetch that cannot store its objects keeps the seat.
+    use std::os::unix::fs::PermissionsExt;
+    let objects = [".git/objects", ".git/objects/pack"].map(|dir| fx.main.join(dir));
+    let mode = |mode| {
+        for dir in &objects {
+            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(mode)).unwrap();
+        }
+    };
+    mode(0o555);
+    let kept = task_4195_applied_scan(&fx);
+    mode(0o755);
+    assert_eq!(kept.verdict, "skip", "{kept:?}");
+    assert!(kept.reason.contains("not be verified"), "{kept:?}");
+    assert!(!has(&merge) && clone.is_dir() && lease_file.is_file());
+    // The retry proves it; so does a later pass, when the commit is held here
+    // and still no host ref reaches it.
+    for pass in 0..2 {
+        let row = task_4195_applied_scan(&fx);
+        assert_eq!(row.verdict, "reap", "pass {pass}: {row:?}");
+        assert!(has(&merge));
+        assert_eq!(refs(), before, "the ancestry proof wrote a host ref");
+    }
+    let (applied, _) = crate::session_reap::reap_quiet_with_report(&fx.main);
+    assert!(applied.leases[0].1.starts_with("reaped"), "{applied:?}");
+    assert!(!clone.exists() && !lease_file.exists());
+}
+
+/// One applied call on a fresh fixture, no earlier scan: the teardown re-probe
+/// re-establishes the branch proof and the seat is removed.
+// trace:TASK-4195 | ai:claude
+#[test]
+fn task_4195_bwrap_one_applied_reap_removes_a_seat_behind_origin() {
+    let Some((_scan, _ambient, fx, clone, _, lease_file)) = task_4195_seat(true) else {
+        return;
+    };
+    let (applied, scan) = crate::session_reap::reap_quiet_with_report(&fx.main);
+    assert!(
+        applied.leases[0].1.starts_with("reaped"),
+        "{applied:?} {scan:?}"
+    );
+    assert!(!clone.exists() && !lease_file.exists());
+}
+
+/// Origin's unfetched tip does not contain HEAD: fetching it excuses nothing.
+// trace:TASK-4195 | ai:claude
+#[test]
+fn task_4195_bwrap_divergent_origin_tip_keeps_the_seat() {
+    let Some((_scan, _ambient, fx, clone, tip, lease_file)) = task_4195_seat(false) else {
+        return;
+    };
+    let seat = clone.to_str().unwrap();
+    seat_git(
+        &fx.main,
+        &["fetch", "-q", "--no-write-fetch-head", seat, "feat"],
+    );
+    let row = task_4195_applied_scan(&fx);
+    assert_eq!(row.verdict, "skip", "{row:?}");
+    assert!(row.reason.contains("origin does not have"), "{row:?}");
+    assert_eq!(local_ancestry(&fx.main, &tip, &tip), Some(true), "fetched");
+    let (applied, scan) = crate::session_reap::reap_quiet_with_report(&fx.main);
+    assert!(
+        applied.leases.is_empty() && scan.reapable.is_empty(),
+        "{applied:?} {scan:?}"
+    );
+    assert!(clone.is_dir() && lease_file.is_file());
+}
+
+/// A seat off its session branch is refused as before, with no proof fetch; the
+/// fetch itself names no destination ref and never recurses into submodules.
+// trace:TASK-4195 | ai:claude
+#[test]
+fn task_4195_bwrap_branch_mismatch_never_fetches_and_the_fetch_writes_no_ref() {
+    let Some((_scan, _ambient, fx, clone, merge, _)) = task_4195_seat(true) else {
+        return;
+    };
+    seat_git(&clone, &["checkout", "-q", "-b", "other"]);
+    let row = task_4195_applied_scan(&fx);
+    assert!(
+        row.reason.contains("not checked out on its session branch"),
+        "{row:?}"
+    );
+    assert_eq!(local_ancestry(&fx.main, &merge, &merge), None, "fetched");
+    git_ok(&fx.main, &["config", "fetch.recurseSubmodules", "true"]);
+    let fetch = origin_branch_fetch(&fx.main, "feat");
+    let args: Vec<_> = fetch.get_args().filter_map(|arg| arg.to_str()).collect();
+    assert!(args.contains(&"--no-recurse-submodules") && args.contains(&"--refmap="));
+    assert_eq!(args.last(), Some(&"refs/heads/feat"), "no destination ref");
 }
