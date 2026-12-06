@@ -2191,12 +2191,13 @@ pub use remote_credentials::{
 pub fn pull_rebase(repo: &Path, remote: &str, branch: &str) -> Result<()> {
     // trace:TASK-1604 | ai:codex
     let target = fetch_rebase_target(repo, remote, branch)?;
-    rebase_onto_fetched(repo, &target)
+    // trace:BUG-2162 | ai:claude
+    evidence::with_sync_lock(repo, || rebase_onto_pinned(repo, &target))
 }
 
 /// The network half of [`pull_rebase`], for a caller that must not hold the
 /// store write lock across it: fetch `branch` with a deadline and return the
-/// pinned tip for [`rebase_onto_fetched`] to apply under the lock.
+/// pinned tip for [`pull_rebase_fetched`] to apply under the lock.
 // trace:BUG-2824 | ai:claude
 pub fn fetch_store_tip(repo: &Path, remote: &str, branch: &str) -> Result<String> {
     fetch_rebase_target_within(repo, remote, branch, Some(locked_remote::deadline()))
@@ -2205,9 +2206,14 @@ pub fn fetch_store_tip(repo: &Path, remote: &str, branch: &str) -> Result<String
 /// The local half of [`pull_rebase`]: rebase onto an already-fetched commit
 /// behind the same admission and evidence checks. It makes no network call.
 // trace:BUG-2824 | ai:claude
-pub fn rebase_onto_fetched(repo: &Path, target: &str) -> Result<()> {
-    // trace:BUG-2162 | ai:claude
-    evidence::with_sync_lock(repo, || {
+pub fn pull_rebase_fetched(repo: &Path, target: &str) -> Result<()> {
+    evidence::with_sync_lock(repo, || rebase_onto_pinned(repo, target))
+}
+
+/// The admission, evidence gate and rebase both halves share; the caller
+/// holds the sync lock.
+fn rebase_onto_pinned(repo: &Path, target: &str) -> Result<()> {
+    {
         // trace:BUG-2501 | ai:codex — public pulls do not adopt pending work or recovery.
         anyhow::ensure!(
             !rebase_in_progress(repo),
@@ -2224,7 +2230,7 @@ pub fn rebase_onto_fetched(repo: &Path, target: &str) -> Result<()> {
             }
         }
         gate.map_or(Ok(()), |gate| gate.finalize(repo))
-    })
+    }
 }
 
 /// Pull admission ignores untracked files, as Git rebase does. Embedded

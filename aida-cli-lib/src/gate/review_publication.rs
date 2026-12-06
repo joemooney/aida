@@ -413,7 +413,7 @@ fn persist_checked(
         let fetched = git_ops::fetch_store_tip(store, "origin", &branch)?;
         tip = with_store_write_lock(store, || -> Result<String> {
             git_ops::ensure_store_write_safe(store)?;
-            git_ops::rebase_onto_fetched(store, &fetched)?;
+            git_ops::pull_rebase_fetched(store, &fetched)?;
             let tip = head(store)?;
             for (rel, bytes) in files {
                 ensure!(
