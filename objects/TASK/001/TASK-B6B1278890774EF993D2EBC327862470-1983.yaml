@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-06T07:42:55.684116695Z
+modified_at: 2026-12-06T08:56:50.711354352Z
 req_type: Task
 relationships:
 - rel_type:
@@ -449,6 +449,23 @@ comments:
   created_at: 2026-12-06T07:42:55.684116695Z
   modified_at: 2026-12-06T07:42:55.684116695Z
   session_id: 01a24a43211e
+  harness_version: codex-cli 0.167.0
+- id: 01a24a91-fb5e-78d3-ae87-4a465fa75d63
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 2b946ea2c7558ea6a6e5419e06db641eb24e9b3c. The binding December 6 ruling authorizes a merge-only repair of PR #5055. The launcher prepared this merge before the seat started. Its parents are the published PR head a9b6a8f06d5 and current origin/main 1c1801055b. An isolated git merge-tree replay exited 0 and returned tree 95074e0ea6b18b222052a5df6803e264a4c38b31, exactly matching HEAD. The working tree and index are clean. There are no additional lane edits, and both merge-hold labels are present on the open PR.
+
+    AC1: [evidence: behavioral-test] Partial. The retained regression at aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs:3 covers retry of one trip after two rotations and mail to two named seats. The route can still suppress later trips at aida-cli-lib/src/maintenance_schedule.rs:1360–1388 and 1414–1417 and skip a same-timestamp trip at :1394. The pending envelope at aida-cli-lib/src/schedule_ledger.rs:158 remains susceptible to legacy writes and the full-file resolution at aida-core/src/git_ops.rs:3196. Findings 1, 2 and 4 remain open.
+
+    AC2: [evidence: behavioral-test] Partial. The retained test covers concurrent duplicate publication and an unrelated advancing cursor. The crash/reassignment window at aida-core/src/mailbox.rs:1274 and aida-cli-lib/src/maintenance_schedule.rs:1597–1622 remains open (finding 3). Finding 5 remains open against the earlier full-PR cap of 280 changed lines. The current merge-base diff is 320 changed lines. Deferred findings 6 and 7 remain open for recovered due-item evidence and sidecar writer attribution.
+
+    Deep pass checked seat alias normalization, persisted YAML and sidecar JSON interpretation, multiplicity at the route cursor, and the holder-change race. Those gaps belong to the carried patch. The clean merge introduced no manual edits or new admission, grant, or gate paths. No regression was deleted or weakened. The local gate-ledger projection returned no verdict; the supplied findings and the prior spec comment record the changes request. The older head's FAST checks cannot establish results for this merge.
+
+    Formatting, the 363-test ratchet manifest check, and git diff whitespace checks exited 0. The exact-head scheduler regression and FAST gate are running under the launcher.
+  created_at: 2026-12-06T08:56:50.711354352Z
+  modified_at: 2026-12-06T08:56:50.711354352Z
+  session_id: 01a24a8fad9e
   harness_version: codex-cli 0.167.0
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
