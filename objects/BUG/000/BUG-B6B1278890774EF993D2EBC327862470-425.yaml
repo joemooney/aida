@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:44:45.755994732Z
-modified_at: 2026-12-06T15:09:51.814829883Z
+modified_at: 2026-12-06T15:20:58.841297219Z
 req_type: Bug
 tags:
 - from-advisor:BUG-2585
@@ -60,6 +60,12 @@ comments:
   modified_at: 2026-12-06T15:09:28.181770059Z
   session_id: 01a24bd72abf
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24bf1-aad9-76a2-9346-5c0b2432c27b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2661-relay-hold-mandate-successor` at head `bd883143b56b484af32c16a81a25e67690a697cd`.'
+  created_at: 2026-12-06T15:20:58.841290487Z
+  modified_at: 2026-12-06T15:20:58.841290487Z
+  session_id: 01a24bd72abf
 history:
 - id: 01a1ebd7-c084-7293-af4f-5b7d27e30dbc
   author: joe
