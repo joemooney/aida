@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-06T21:42:23.936776346Z
+modified_at: 2026-12-06T22:10:35.339937200Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -496,6 +496,27 @@ comments:
   modified_at: 2026-12-06T21:38:36.131362371Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d68-ada0-7780-a968-550edd041280
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 64d053f245354ae5a693d4e8ea7964518d5a41ce. I reviewed the full merge-base diff against origin/main and the native working-tree diff. The existing merge includes ccd40f136b6e8f74f034f6866ad857a96a625d19, and the reviewed train-check file was identical at 4386e6e7b4da and the merge. The native patch changes only aida-cli-lib/src/pr_train_check.rs, with 47 insertions and 10 deletions, no untracked additions, and working-tree blob 80a8b0e391ee435adc502238ca95d3de5656ad75.
+
+    AC1: [evidence: behavioral-test] The floor-policy E2 probe retains its typed timeout in the match at pr_train_check.rs:700. The timeout preserves completed cars and marks the interrupted car and every later car NotChecked. The fixture at pr_train_check.rs:1342 supplies unreadable config, stalls the E2 cat-file blob read, keeps the clock predicate false, and checks that the completed prefix is preserved and the third car is skipped.
+
+    Pre-fix job j20261206T214311066-2-0 exited 101 at pr_train_check.rs:1359 with the extended fixture and the original implementation. The failed assertion reported:
+    - Actual PR 2: reason "would be ejected: it conflicts with main or an earlier member of this train; merge main into the PR (resolving by hand) and re-train", evidence Read.
+    - Expected PR 2: reason "not stacked: the time budget ran out", evidence NotChecked.
+    - test result: FAILED. 0 passed; 1 failed.
+
+    The review probes found that the existing NotChecked row reason, remedy, and renderer are used consistently. The eight-file PR diff carries typed I/O errors through the existing Git and ledger formats, with the new patch adding no parser or ref handling. The empty report, completed prefix, and multi-car suffix use the existing paths. Ordinary conflicts still report ejection after a completed probe, and a successful floor-only probe with unreadable policy still reports Unknown. Work that reaches the report cannot use that floor probe to advance the tip. Only the configured path or a clean strict car can advance it. The timeout and unreadable-policy fixtures cover both refusal paths, and all existing assertions still run.
+
+    Validation passed with exit 0. Job j20261206T215536931-2-0 ran 83 tests (8 train-check, 52 gate-path, 23 command-registry), including the new case. Job j20261206T215511288-2-0 ran all 53 aida-ci-guards library tests. Job j20261206T215506625-2-0 passed all 48 make check-ci-fast gates, including workspace cargo fmt --all -- --check. git diff --check passed. The launcher reported an overlay-stale warning and the test jobs executed successfully. Native host publication to PR #5032 and the advisor's independent review follow.
+  created_at: 2026-12-06T22:10:35.339937200Z
+  modified_at: 2026-12-06T22:10:35.339937200Z
+  session_id: 01a24d4e9add
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
   author: joe
