@@ -153,6 +153,9 @@ pub(crate) struct JobLedger {
     pub due_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_failure: Option<RoutedFailure>,
+    // trace:TASK-4017 | ai:codex
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pending_mail: Vec<PendingMail>,
     /// Condition jobs: the current / most recent episode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub episode: Option<Episode>,
@@ -208,6 +211,9 @@ pub(crate) fn apply_condition(
     }
 }
 
+/// Trip ID, bounded report, and exact event timestamp for the route cursor.
+pub(crate) type PendingMail = (String, String, DateTime<Utc>);
+
 /// File-system-safe form of a job name (`schedule/<name>.yaml`).
 fn sanitize(job: &str) -> String {
     job.chars()
@@ -223,22 +229,33 @@ fn sanitize(job: &str) -> String {
 
 /// `schedule/<job>.yaml` under the store worktree root.
 pub(crate) fn ledger_path(store_root: &Path, job: &str) -> PathBuf {
-    store_root
-        .join(LEDGER_DIR)
-        .join(format!("{}.yaml", sanitize(job)))
+    store_root.join(ledger_rel(job))
 }
 
 /// Path relative to the store root, for `git add`.
 fn ledger_rel(job: &str) -> String {
-    format!("{LEDGER_DIR}/{}.yaml", sanitize(job))
+    let safe = sanitize(job);
+    use sha2::{Digest, Sha256};
+    let name = if safe == job {
+        safe
+    } else {
+        format!("%{:x}", Sha256::digest(job.as_bytes()))
+    };
+    format!("{LEDGER_DIR}/{name}.yaml")
 }
 
 /// Read one job's ledger. Missing / unreadable / malformed → `None` (a ledger
 /// that cannot be read is "never ran", never an error).
 // trace:STORY-1226 | ai:claude
 pub(crate) fn load(store_root: &Path, job: &str) -> Option<JobLedger> {
-    let text = std::fs::read_to_string(ledger_path(store_root, job)).ok()?;
-    serde_yaml::from_str(&text).ok()
+    let text = std::fs::read_to_string(ledger_path(store_root, job))
+        .or_else(|_| {
+            std::fs::read_to_string(store_root.join(format!("{LEDGER_DIR}/{}.yaml", sanitize(job))))
+        })
+        .ok()?;
+    serde_yaml::from_str::<JobLedger>(&text)
+        .ok()
+        .filter(|ledger| ledger.job == job)
 }
 
 /// Read every job ledger under the store. File-only, never touches git.
@@ -257,7 +274,9 @@ pub(crate) fn load_all(store_root: &Path) -> BTreeMap<String, JobLedger> {
             continue;
         };
         if let Ok(ledger) = serde_yaml::from_str::<JobLedger>(&text) {
-            out.insert(ledger.job.clone(), ledger);
+            if !out.contains_key(&ledger.job) || path == ledger_path(store_root, &ledger.job) {
+                out.insert(ledger.job.clone(), ledger);
+            }
         }
     }
     out
@@ -495,6 +514,16 @@ pub(crate) fn reapply_delta(
         episode,
         cold_boot_at
     );
+    // Per trip: drop what this tick delivered, add what it staged, and keep a
+    // concurrent writer's other trips. trace:BUG-2832 | ai:codex
+    let (was, now) = (&base.pending_mail, &next.pending_mail);
+    out.pending_mail
+        .retain(|m| !was.contains(m) || now.contains(m));
+    for mail in now {
+        if !was.contains(mail) && !out.pending_mail.contains(mail) {
+            out.pending_mail.push(mail.clone());
+        }
+    }
     // BUG-1961: failure_trips is an append-only history, not a scalar, so a
     // whole-field take would clobber a concurrent writer's trips. Append the
     // trips THIS tick added (in `next`, not in `base`) onto the fresh list by
@@ -649,6 +678,7 @@ mod tests {
             due_since: None,
             due_reason: None,
             due_failure: None,
+            pending_mail: Vec::new(),
             episode: Some(Episode {
                 fired_at: Some(at(0, 0)),
                 cleared_at: Some(at(0, 30)),

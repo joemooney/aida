@@ -1001,7 +1001,7 @@ pub fn rotate_if_oversized(project_root: &Path) {
 /// can force rotation with a tiny explicit cap without mutating the process-wide
 /// `AIDA_EVENTS_MAX_BYTES` env var (which would race parallel tests).
 // trace:TASK-993 | ai:claude
-fn rotate_over_cap(project_root: &Path, max_bytes: u64) {
+pub(crate) fn rotate_over_cap(project_root: &Path, max_bytes: u64) {
     let path = events_path(project_root);
     let len = match std::fs::metadata(&path) {
         Ok(m) => m.len(),

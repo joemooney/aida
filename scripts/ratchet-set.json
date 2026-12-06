@@ -787,6 +787,19 @@
         "story_2690_resolved_head_and_inferred_rework_survive_admission_refusal",
         "story_2690_existing_pr_is_not_a_push_and_explicit_signals_survive_error_finalization"
       ]
+    },
+    {
+      "package": "aida-cli-lib",
+      "target": [
+        "--lib"
+      ],
+      "scope": "filter",
+      "filter": "task_4017_route_mail_",
+      "source": "aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs",
+      "tests": [
+        "task_4017_route_mail_retries_each_pending_trip_independently",
+        "task_4017_route_mail_retries_once_and_isolates_cursors"
+      ]
     }
   ],
   "shared_modules": {
