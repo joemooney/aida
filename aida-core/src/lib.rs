@@ -243,6 +243,8 @@ pub mod worktree_holders;
 pub mod worktree_hooks;
 pub mod worktree_pool;
 #[cfg(feature = "native")]
+mod worktree_quarantine;
+#[cfg(feature = "native")]
 pub mod worktree_registration;
 // Migration of pre-pool sibling worktrees into the registry (TASK-1009).
 pub mod worktree_pool_adopt;
