@@ -903,6 +903,16 @@ pub trait Forge {
         Ok(None)
     }
 
+    // trace:BUG-2836 | ai:codex
+    /// Reuse the guard's check snapshot for step evidence.
+    fn landing_steps_with_checks(
+        &self,
+        change: &ChangeRef,
+        _rows: &[crate::ci_gate::CheckRow],
+    ) -> Result<Option<crate::landing_health::StepEvidence>> {
+        self.landing_steps(change)
+    }
+
     // trace:STORY-2849 | ai:codex
     fn landing_tip(&self, _branch: &str) -> Result<(String, chrono::DateTime<chrono::Utc>)> {
         anyhow::bail!("base tip health observation unavailable")
@@ -2131,6 +2141,17 @@ pub fn forge_for_open_change(project_root: &Path) -> Box<dyn Forge> {
     forge_for_kind(project_root, resolve_open_change_forge_kind(project_root))
 }
 
+pub(crate) fn forge_for_landing_health(root: &Path) -> Box<dyn Forge + Sync> {
+    match resolve_open_change_forge_kind(root) {
+        ForgeKind::GitHub => Box::new(GitHubForge {
+            landing_cache: Some(LandingReadCache::default()),
+            ..GitHubForge::new(root)
+        }),
+        ForgeKind::GitLab => Box::new(GitLabForge::new(root)),
+        ForgeKind::None => Box::new(PureGitForge::new(root)),
+    }
+}
+
 // ─────────────────────────── GitHub provider ───────────────────────────
 
 /// GitHub provider — shells out to `gh`, preserving the exact behavior of the
@@ -2220,7 +2241,15 @@ const GH_POST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 pub struct GitHubForge {
     metadata_repo: Option<String>,
+    landing_cache: Option<LandingReadCache>,
     project_root: PathBuf,
+}
+
+// trace:BUG-2836 | ai:codex
+#[derive(Default)]
+struct LandingReadCache {
+    cli: std::sync::OnceLock<Option<PathBuf>>,
+    responses: std::sync::Mutex<std::collections::BTreeMap<String, std::process::Output>>,
 }
 
 impl GitHubForge {
@@ -2351,17 +2380,44 @@ impl GitHubForge {
         Self {
             project_root: project_root.to_path_buf(),
             metadata_repo: None,
+            landing_cache: None,
+        }
+    }
+
+    fn gh_binary(&self) -> Option<PathBuf> {
+        let resolve = || crate::resolve_forge_cli(ForgeKind::GitHub);
+        match &self.landing_cache {
+            Some(cache) => cache.cli.get_or_init(resolve).clone(),
+            None => resolve(),
         }
     }
 
     // trace:STORY-2849 | ai:codex
     fn landing_gh(&self, args: &[&str]) -> Result<std::process::Output> {
         crate::pr_train::before_train_forge_call("read landing health")?;
-        let gh = crate::resolve_forge_cli(ForgeKind::GitHub).context("GitHub CLI unavailable")?;
+        let key = args[args.len() - 1];
+        let cache = self.landing_cache.as_ref().filter(|_| {
+            args[0] == "api" && (key.contains("/commits/") || key.contains("/contents/"))
+        });
+        if let Some(out) = cache.and_then(|cache| cache.responses.lock().unwrap().get(key).cloned())
+        {
+            return Ok(out);
+        }
+        let gh = self.gh_binary().context("GitHub CLI unavailable")?;
         let mut command = Command::new(gh);
         command.current_dir(&self.project_root).args(args);
-        crate::command_output_with_timeout(command, std::time::Duration::from_secs(10))
-            .context("landing health forge read failed or timed out")
+        let timeout =
+            crate::forge_lookup::remaining_call_budget(std::time::Duration::from_secs(10))?;
+        let out = crate::command_output_with_timeout(command, timeout)
+            .context("landing health forge read failed or timed out")?;
+        if let Some(cache) = cache.filter(|_| out.status.success()) {
+            cache
+                .responses
+                .lock()
+                .unwrap()
+                .insert(key.into(), out.clone());
+        }
+        Ok(out)
     }
 
     fn landing_required_checks(&self, change: &ChangeRef) -> Result<Vec<String>> {
@@ -2418,7 +2474,7 @@ impl GitHubForge {
     fn gh(&self, args: &[&str]) -> Result<std::process::Output> {
         // trace:STORY-2401 | ai:codex
         crate::pr_train::before_train_forge_call("GitHub command")?;
-        let gh = crate::resolve_forge_cli(ForgeKind::GitHub).ok_or_else(|| {
+        let gh = self.gh_binary().ok_or_else(|| {
             anyhow::anyhow!("could not invoke `gh` — is the GitHub CLI installed?")
         })?;
         let mut cmd = Command::new(&gh);
@@ -2880,7 +2936,14 @@ impl Forge for GitHubForge {
         &self,
         change: &ChangeRef,
     ) -> Result<Option<crate::landing_health::StepEvidence>> {
-        let rows = self.check_rows(change)?;
+        self.landing_steps_with_checks(change, &self.check_rows(change)?)
+    }
+
+    fn landing_steps_with_checks(
+        &self,
+        change: &ChangeRef,
+        rows: &[crate::ci_gate::CheckRow],
+    ) -> Result<Option<crate::landing_health::StepEvidence>> {
         let mut evidence = crate::landing_health::StepEvidence::default();
         // trace:STORY-2849 | ai:codex — coverage and logs enrich raw step evidence.
         let required = match self.landing_required_checks(change) {
@@ -2915,21 +2978,23 @@ impl Forge for GitHubForge {
         );
         let mut seen = std::collections::BTreeSet::new();
         for row in rows {
-            let Some(run) = row.run_id else { continue };
-            if is_replaced_run(&evidence.replaced_runs, Some(&run))
+            let Some(run) = row.run_id.as_deref() else {
+                continue;
+            };
+            if is_replaced_run(&evidence.replaced_runs, Some(run))
                 || !run.bytes().all(|b| b.is_ascii_digit())
-                || !seen.insert(run.clone())
+                || !seen.insert(run)
             {
                 continue;
             }
-            let pages = match self.landing_run_jobs(&run) {
+            let pages = match self.landing_run_jobs(run) {
                 Ok(pages) => pages,
                 Err(error) => {
                     evidence.unknown.push(format!("run {run} jobs: {error:#}"));
                     continue;
                 }
             };
-            let path = match self.landing_run_path(&run) {
+            let path = match self.landing_run_path(run) {
                 Ok(path) => path,
                 Err(error) => {
                     evidence
@@ -3911,7 +3976,14 @@ impl Forge for GitLabForge {
         &self,
         change: &ChangeRef,
     ) -> Result<Option<crate::landing_health::StepEvidence>> {
-        let rows = self.check_rows(change)?;
+        self.landing_steps_with_checks(change, &self.check_rows(change)?)
+    }
+
+    fn landing_steps_with_checks(
+        &self,
+        _change: &ChangeRef,
+        rows: &[crate::ci_gate::CheckRow],
+    ) -> Result<Option<crate::landing_health::StepEvidence>> {
         let runs: std::collections::BTreeSet<_> = rows
             .iter()
             .filter_map(|row| row.run_id.as_deref())
@@ -5865,7 +5937,7 @@ pub(crate) fn gh_pr_checks_json(project_root: &Path, pr: u64, extra: &[&str]) ->
         .args(["pr", "checks", &pr.to_string()])
         .args(extra)
         .args(["--json", "name,bucket,workflow,link"]);
-    let out = crate::process_retry::command_output_retrying_etxtbsy(&mut cmd)?;
+    let out = crate::forge_lookup::deadline_output(cmd, Command::output_retrying_etxtbsy)?;
     let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
     if stdout.starts_with('[') {
         return Ok(stdout);
@@ -6483,7 +6555,8 @@ fn probe_github_default_branch(project_root: &Path) -> Option<String> {
         "-q",
         ".defaultBranchRef.name",
     ]);
-    let out = crate::command_output_with_timeout(cmd, crate::FORGE_CLI_CALL_TIMEOUT)?;
+    let timeout = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT).ok()?;
+    let out = crate::command_output_with_timeout(cmd, timeout)?;
     if !out.status.success() {
         return None;
     }
@@ -6681,7 +6754,8 @@ fn probe_origin_head_symref(project_root: &Path) -> Option<String> {
         .env("GIT_SSH_COMMAND", batch_mode_ssh_command(project_root))
         .args(["ls-remote", "--symref", "origin", "HEAD"]);
     aida_core::git_ops::configure_remote_credentials(&mut cmd, project_root, "origin"); // trace:BUG-2181 | ai:claude
-    let out = crate::command_output_with_timeout(cmd, crate::FORGE_CLI_CALL_TIMEOUT)?;
+    let timeout = crate::forge_lookup::remaining_call_budget(crate::FORGE_CLI_CALL_TIMEOUT).ok()?;
+    let out = crate::command_output_with_timeout(cmd, timeout)?;
     if !out.status.success() {
         return None;
     }
