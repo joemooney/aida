@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:58:59.026209236Z
-modified_at: 2026-12-06T15:41:34.725792981Z
+modified_at: 2026-12-06T15:41:47.862778488Z
 req_type: Bug
 comments:
 - id: 01a24c04-08ed-7f30-932a-430174b51842
@@ -39,6 +39,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2858-keyring-enosys-skip` at head `e80eefd80e0534bc9cd53737f60566e2671f5326`.'
   created_at: 2026-12-06T15:41:34.725790056Z
   modified_at: 2026-12-06T15:41:34.725790056Z
+  session_id: 01a24ba90ce8
+- id: 01a24c04-b9d6-7763-9567-15826a3f1ace
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `bug-2858-keyring-enosys-skip` at head `e80eefd80e0534bc9cd53737f60566e2671f5326`.'
+  created_at: 2026-12-06T15:41:47.862775808Z
+  modified_at: 2026-12-06T15:41:47.862775808Z
   session_id: 01a24ba90ce8
 history:
 - id: 01a24ba9-5006-7c53-8deb-6be6735c5ef5
