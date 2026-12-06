@@ -1,5 +1,6 @@
 id: 01a24ad1-29df-79e1-93cd-ecec633bded7
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-007
+agreed_id: STORY-3546
 title: 'Review PR-5238: [AI:claude] fix(allocation): mirror the WORK dispenser outside .git and recover the same node (BUG-2849)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a24aad`) for branch `bug-2849-dispenser-mirror`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24ad1-4eec-7dd0-9d0d-96218cca9f57
   author: dirtlab
   timestamp: 2026-12-06T10:06:00.940402713Z
+  changes: []
+- id: 01a24b12-7b81-76e3-a290-a3366c3032e3
+  author: joe
+  timestamp: 2026-12-06T11:17:12.193836396Z
   changes: []
 filed_at:
   code_sha: b86ccafa2463c08423c69e8ce94a8ee131d628d8
