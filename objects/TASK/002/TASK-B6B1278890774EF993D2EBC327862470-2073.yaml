@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-06T20:54:54.350192315Z
+modified_at: 2026-12-06T21:14:28.112187683Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -169,6 +169,22 @@ comments:
   modified_at: 2026-12-06T20:37:06.342999508Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d35-4be6-7963-9cf3-d5e533dfc999
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e2d5db97f61b11f7b06b103064b282304249eb92, with the five-line working-tree change for PR #5165. The branch includes the seat's origin/main at b0403408691dcd5515cb391d76f39333efc9891f.
+
+    AC1 [evidence: behavioral-test] gate_kernels_reach_outside_only_through_listed_leaves passed. The combined story_1888_gate_paths_tests and story_1728_command_registry_tests run passed 75 tests, including all 52 STORY-1888 tests. The CI-guards library passed 53 tests. cargo fmt --all -- --check, make check-ci-fast (48 gates), and git diff --check passed.
+
+    AC2 [evidence: manual-inspection] The single exact-path facade entry in dispatch_deps.rs documents the existing trusted-config probe. A successful absence returns None. Broken refs and failed probes propagate errors. The delivery decision stays in review_blocking::findings_delivery, and no test or authority path changed in this round.
+
+    The branch review checked trusted-ref selection and absence versus unreadable evidence, the prior writer regression's local and collected paths, and replay's Completed and recorded-approval checks. This round exercises the facade and command registry, with the prior round's evidence covering writer behavior. Flag PR #5165 for independent review after the host publishes the Refs TASK-4201 commit.
+  created_at: 2026-12-06T21:14:28.112187683Z
+  modified_at: 2026-12-06T21:14:28.112187683Z
+  session_id: 01a24d22a6fc
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-7181-7d23-bc8d-f7c55958c0ae
   author: joe

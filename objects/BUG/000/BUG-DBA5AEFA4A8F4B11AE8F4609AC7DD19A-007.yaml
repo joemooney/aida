@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-06T19:54:01.095405072Z
+modified_at: 2026-12-06T21:12:54.103230738Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -39,6 +39,28 @@ comments:
   modified_at: 2026-12-06T19:52:21.939638180Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d33-dca5-78d0-a7fa-2b8e91efe956
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b0403408691dcd5515cb391d76f39333efc9891f
+    The merge-base diff was empty because this native seat leaves code edits uncommitted. I reviewed the 150-line working diff and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] The final exec-context check uses a 30-second first attempt and one 60-second retry within the existing 900-second host bound. tests/test_repair_generated.py:299 exercises success after a timeout, a second timeout with rollback, and a refusal that runs once.
+    - AC2: Deferred to slice 2 by the advisor ruling.
+    - AC3: [evidence: behavioral-test] aida-cli-lib/src/seat_clone.rs:5941 names the seat path, branch and verified merge parent. The seat fixture in aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:5510 exercises the retained index and merge parent after repeated timeout, the spec comment, and a successful merge commit after one timeout.
+
+    Adversarial sweep: the phase and generator names remain exact. Only the typed TimeoutExpired exception routes to the retry. The same subprocess reaper runs before rollback, and rollback failure refuses publication. The host's checked branch, repair journal and lease still bind the operation. The store-writer inventory keeps the comment write on its existing atomic update path. Comment-delivery failure leaves the three recovery fields in the returned error. The seat fixture uses the testkit's isolated scratch cwd so fixture host Git probes run outside the private clone.
+
+    Residual scope: the deadline reservation applies to final publish-time exec-context validation. Train dispatch and the prior CLI-help renderer policy retain their existing paths. Exact-head hosted CI follows native publication.
+
+    Local validation: Python under umask 022 ran 27 tests successfully. Formatting and the 48 FAST checks passed. The CI guards ran 53 tests and the gate-path and command-registry filters ran 75 tests, all successful. The broad seat suite on the initial edited fixture (j20261206T203240124-2-0) and on unmodified origin/main in this seat (j20261206T205944522-12-0) each returned 101 with 98 passed, 9 failed, and 1 ignored. All nine failure names matched and hit the same private-clone Git refusal, reported as invalid rework PR base.
+    The exact seat regression on the final working tree (j20261206T205956383-2-0) passed without a sandbox skip in 153.08 seconds. The publication dry run verified completes_spec=false. Native publication maps the supplied origin ID to the agreed trailer (Refs BUG-2869).
+  created_at: 2026-12-06T21:12:54.103230738Z
+  modified_at: 2026-12-06T21:12:54.103230738Z
+  session_id: 01a24d0b7d7c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
