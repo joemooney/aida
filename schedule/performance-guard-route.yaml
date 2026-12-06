@@ -9,13 +9,13 @@ note: 'Advisor 02:18: recurring. main 1c1801055ba; #5201 on train #5241 (12 chec
 due_since: 2026-12-06T09:24:46.567083150Z
 due_reason: on CronJobFailed:performance-guard
 due_failure:
-  trip_id: performance-guard@2026-12-06T09:05:58.422377718Z
+  trip_id: performance-guard@2026-12-06T09:41:07.889660923Z
   performance:
   - command: show
     budget_ms: 2000
-    over_budget: 60
-    denominator: 1039
-    proportion_millipercent: 5775
+    over_budget: 59
+    denominator: 1030
+    proportion_millipercent: 5728
     tolerated_millipercent: 10000
     window_hours: 24
     worst_ms: 6737
