@@ -190,14 +190,14 @@ pages:
     paths:
       - public
 
-# trace:TASK-HOME-2116 | ai:codex
+# trace:TASK-4301 | ai:codex
 mirror-linux-assets:
   stage: release
   image: debian:trixie-slim
   variables:
     GIT_STRATEGY: none
   before_script:
-    - apt-get update && apt-get install -y --no-install-recommends ca-certificates curl tar
+    - apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq tar
   rules: &release_tag_rules
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+/'
   script:
@@ -224,20 +224,38 @@ mirror-linux-assets:
           attempt=$((attempt + 1))
           sleep 40
         done
-        tar -xOzf "$file" aida > "$file.aida"
-        test -s "$file.aida" || { echo "$file has no non-empty aida binary" >&2; exit 1; }
       done
-      chmod +x aida-linux-x86_64.tar.gz.aida
-      banner=$(timeout 10s ./aida-linux-x86_64.tar.gz.aida --version)
-      case "$banner" in
-        "aida $version"|"aida $version "*) ;;
-        *) echo "Expected aida $version, got: $banner" >&2; exit 1 ;;
-      esac
+      curl --fail --silent --show-error --connect-timeout 10 --max-time 60 \
+        --output release.json "https://api.github.com/repos/joemooney/aida/releases/tags/$CI_COMMIT_TAG"
+      printf '%s\n' aida aida-flow aida-porcelain aida-server > expected-members
+      for file in $assets; do
+        # Bind each download to the exact tag and asset without running it.
+        if ! digest=$(jq -ers --arg tag "$CI_COMMIT_TAG" --arg name "$file" '
+          select(length == 1) | .[0] | select(.tag_name == $tag)
+          | [.assets[] | select(.name == $name)] | select(length == 1)
+          | .[0] | select(.state == "uploaded") | .digest
+          | select(type == "string" and test("\\Asha256:[a-f0-9]{64}\\z"))
+        ' release.json) || ! printf '%s  %s\n' "${digest#sha256:}" "$file" | sha256sum --check --status; then
+          echo "GitHub release $CI_COMMIT_TAG: missing or mismatched SHA-256 for $file" >&2
+          exit 1
+        fi
+        # Keep literal path prefixes, escape embedded newlines and scan past tar end markers.
+        tar --absolute-names --quoting-style=escape --ignore-zeros -tzf "$file" > members
+        LC_ALL=C sort -o members members
+        if ! cmp -s expected-members members; then
+          echo "GitHub release $CI_COMMIT_TAG: unexpected or duplicate members in $file" >&2
+          exit 1
+        fi
+      done
       for package_version in "$CI_COMMIT_TAG" latest; do
         for file in $assets; do
-          curl --fail --show-error --connect-timeout 10 --max-time 120 \
+          if ! status=$(curl --fail-with-body --silent --show-error --connect-timeout 10 --max-time 120 \
+            --output /dev/null --write-out '%{http_code}' \
             --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$file" \
-            "$registry/$package_version/$file"
+            "$registry/$package_version/$file") || [ "$status" != 201 ]; then
+            echo "GitLab upload failed for $package_version/$file (HTTP ${status:-unknown}, expected 201)" >&2
+            exit 1
+          fi
         done
       done
 

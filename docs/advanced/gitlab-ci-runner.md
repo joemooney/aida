@@ -119,6 +119,8 @@ Gotchas learned the hard way:
 
 ## 4. Download the latest Linux x86-64 release
 
+The tag pipeline verifies the x86-64 and ARM64 archives against the GitHub release's SHA-256 digests before mirroring them to GitLab.
+
 ```sh
 curl --fail --location --remote-name https://gitlab.joemooney.com/api/v4/projects/2/packages/generic/aida/latest/aida-linux-x86_64.tar.gz
 ```
