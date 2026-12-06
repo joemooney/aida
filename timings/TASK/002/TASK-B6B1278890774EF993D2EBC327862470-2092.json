@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2092",
+  "publishes": [
+    {
+      "at": "2026-12-06T00:08:14.865185199Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-05T04:58:58.619129678Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-05T04:58:58.651589504Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "ExecutionModeChanged",
+        "after": "drive"
+      }
+    },
+    {
+      "ts": "2026-12-05T06:34:04.276595253Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-05T06:34:04.420559607Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-05T08:14:15.987553001Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5156,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "00abea34655d15106f05bdad9199468abcadf8c3"
+      }
+    },
+    {
+      "ts": "2026-12-05T08:15:39.831625944Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2092",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1, head 00abea34655d (1 commit behind main; no finding depends on the newer base). TASK-HOME-2092 AC1 is verified by completion_seam_withholds_and_audits_override (agent-identity edit plus reconcile apply: spec stays Done, store HEAD unchanged, exactly one CompletionWithheld across two retries, completion::awaiting lists it, dry-run stdout shows 'withheld' and not 'would flip'). auto_bump_holds_bug_1288 verifies the released-closure-hold flip veto. AC2 is verified by the same test's Operator leg (completes; history has completion_override with the unchecked text under the grant principal). The atomic variant evaluates the predicate on the locked copy (completion.rs:255). C3 batch-continue and C4 add-only hold, and the advisory-criterion carry-over is tested. One blocking finding: under ADR-76 the refusal paths of the new caller_authority decision (non-TTY, headless env, child or non-operator grant) have no test, so the C1 guards can be mutated away undetected. Non-blocking follow-ups: silent exit-0 withheld on retry, checkbox grammar limited to '- [ ]', untested `aida awaiting` wiring, marker-before-event crash window. CI fast compile and gates are green at the head; the full suite is not run at the fast tier.",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2092 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-05T10:19:43.525935303Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5156,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e94f6af40c5bdf85f9717280f420dfd9cc783a13"
+      }
+    },
+    {
+      "ts": "2026-12-05T10:25:23.234209141Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5156,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e94f6af40c5bdf85f9717280f420dfd9cc783a13"
+      }
+    },
+    {
+      "ts": "2026-12-05T10:26:06.350576262Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2092",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Independent Claude reviewer, round 2 (recorded by the advisor after a stalled store rebase refused the reviewer's handoff). REQUEST CHANGES at e94f6af40c5b (2 commits behind main; the only overlapping base file, scripts/store-writers.toml, does not affect these findings). Acceptance walk for TASK-HOME-2092. AC1 is verified by completion_seam_withholds_and_audits_override (auto_bump_done_tests.rs). It covers an agent-identity edit twice and a reconcile apply twice; the spec stays Done, the store HEAD is unchanged, there is exactly one CompletionWithheld, and four notices print. The dry-run prints 'completion withheld' and never 'would flip', and completion::awaiting lists the spec. The awaiting command wiring is untested, already a deferred finding. The closure-hold release path is covered by auto_bump_holds_bug_1288. AC2 is verified by the same fixture's operator leg, which records a completion_override history entry under the grant principal with the unchecked text. The round-1 C1 blocker is resolved: completion_caller_authority_refuses_operator_bypasses covers no TTY, AIDA_HEADLESS, AIDA_HEADLESS_LANE, both deputy JOB_ENV keys, a non-operator seat and a delegated child grant. The atomic variant evaluates the veto on the copy read under the lock with Evidence. The advisory carry-over is covered. Blocking: (1) the monitor-contract fixture and VERSION were not updated for the new CompletionWithheld event kind, so CI (contracts) is red; reproduced locally. (2) CI (lib-1) is red at this head while main is green; the failing test could not be identified from this sandbox. One p3 follow-up: a withheld legacy edit silently drops the other fields edited in the same command. Previous-head comparison is not required (round 1).",
+        "recovery_hint": "address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2092 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-05T13:54:23.774618827Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5156,
+        "verdict": "APPROVED",
+        "reviewed_sha": "ad6547fb7c96c54e3c09bdf877aad9502d29cd41"
+      }
+    },
+    {
+      "ts": "2026-12-05T22:31:29.013176227Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5156,
+        "verdict": "APPROVED",
+        "reviewed_sha": "8444ee3ec984973fdc00128f2bbef07786972214"
+      }
+    },
+    {
+      "ts": "2026-12-05T23:57:37.477761169Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2092",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5156
+      }
+    },
+    {
+      "ts": "2026-12-06T00:08:14.273869695Z",
+      "spec": "TASK-B6B1278890774EF993D2EBC327862470-2092",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "4507e7fcf4128b0a67caf179cf2966a3e31127b2",
+        "pr": 5156,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
