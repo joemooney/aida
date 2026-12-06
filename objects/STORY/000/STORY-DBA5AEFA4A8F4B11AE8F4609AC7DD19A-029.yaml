@@ -1,0 +1,31 @@
+id: 01a24cf9-6f5c-7113-85c1-d33cde080003
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-029
+title: 'Review PR-5217: [AI:codex] fix(agent): one common agent-new flag set and an agy alias (BUG-2838)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a24cc5`) for branch `bug-2838-agent-new-common-cli`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5217>
+  - Branch: `bug-2838-agent-new-common-cli` → `main`
+
+  ## Covers
+
+  - BUG-2838
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5217` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T20:09:05.116800517Z
+modified_at: 2026-12-06T20:09:05.116800517Z
+req_type: Story
+filed_at:
+  code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: a0e19da111
