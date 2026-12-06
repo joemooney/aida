@@ -2101,15 +2101,19 @@ fn deferred_refs_at_head(
     change: crate::gate::ledger::ChangeKey,
     head: &str,
 ) -> Vec<String> {
-    use crate::forge::ForgeKind;
+    use crate::forge::{Forge, GitHubForge, GitLabForge};
     use crate::gate::ledger::ChangeForge;
+    // Another repository can have this number at this commit; read only origin's.
     let forge = match change.forge {
-        ChangeForge::Pr => ForgeKind::GitHub,
-        ChangeForge::Mr => ForgeKind::GitLab,
+        ChangeForge::Pr => GitHubForge::for_review(root).map(|f| Box::new(f) as Box<dyn Forge>),
+        ChangeForge::Mr => GitLabForge::for_review(root).map(|f| Box::new(f) as Box<dyn Forge>),
+    };
+    let Ok(forge) = forge else {
+        return Vec::new();
     };
     crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(15), || {
-        let Ok(metadata) = crate::forge::forge_for_kind(root, forge)
-            .change_metadata(change.number, &mut crate::network_retry::NoopSink)
+        let Ok(metadata) =
+            forge.change_metadata(change.number, &mut crate::network_retry::NoopSink)
         else {
             return Vec::new();
         };

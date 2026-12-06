@@ -765,6 +765,8 @@ fn bug_2829_records_deferred_approval_with_refs_missing_refs_or_completion() {
         format!("{text}\n[review]\ndeferred_findings = \"comment\"\n"),
     )
     .unwrap();
+    let origin = "https://github.com/acme/aida.git";
+    run_git(&root, &["remote", "add", "origin", origin]);
     crate::review_blocking::commit_config_for_test(&root);
     let head = run_git(&root, &["rev-parse", "HEAD"]);
     let deferred = serde_json::json!({"disposition":"deferred","severity":"minor","rationale":"safe follow-up"});
@@ -820,6 +822,49 @@ fn bug_2829_records_deferred_approval_with_refs_missing_refs_or_completion() {
         rv::read_recorded_verdict(&root, key).unwrap().kind,
         VerdictKind::RequestChanges
     );
+}
+
+// Another repository has the same change number at the same commit.
+// trace:BUG-2829 | ai:claude
+#[test]
+fn bug_2829_refs_come_only_from_the_origin_repository() {
+    use crate::gate::ledger::{ChangeForge, ChangeKey};
+    let (_tmp, root, _store) = init_git_canonical_test_store();
+    let cli = root.join("forge-cli");
+    let vars = [
+        ("AIDA_TEST_GH_BINARY", cli.to_str()),
+        ("AIDA_TEST_GLAB_BINARY", cli.to_str()),
+        ("GH_REPO", Some("other/aida")),
+    ];
+    let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &vars);
+    run_git(&root, &["remote", "add", "origin", "unset"]);
+    let head = "a".repeat(40);
+    for (forge, origin, pinned) in [
+        (
+            ChangeForge::Pr,
+            "https://github.com/acme/aida.git",
+            "* -R acme/aida",
+        ),
+        (
+            ChangeForge::Mr,
+            "https://gitlab.example.com/acme/aida.git",
+            "*projects/acme%2Faida/merge_requests/7 --hostname gitlab.example.com",
+        ),
+    ] {
+        run_git(&root, &["remote", "set-url", "origin", origin]);
+        let reply = |spec: &str| {
+            serde_json::json!({"title": format!("Change (Refs {spec})"), "state": "opened",
+                "headRefOid": head, "sha": head})
+        };
+        let (ours, other) = (reply("TASK-1"), reply("TASK-2"));
+        let script = format!(
+            "#!/bin/sh\ncase \"$*\" in\n{}) echo '{ours}';;\n*) echo '{other}';;\nesac\n",
+            pinned.replace(' ', "\\ ")
+        );
+        crate::test_exec::write_executable(&cli, &script);
+        let refs = deferred_refs_at_head(&root, ChangeKey { forge, number: 7 }, &head);
+        assert_eq!(refs, ["TASK-1"], "{origin}");
+    }
 }
 
 // trace:TASK-3814 | ai:claude — a review recorded against the agreed ID (which
