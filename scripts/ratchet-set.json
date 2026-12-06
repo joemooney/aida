@@ -87,7 +87,7 @@
         "test_verify_observation_citations",
         "t3869_path_text_form_is_lossless_and_injective",
         "s7_s8_telemetry_f_beta_codegraph_and_consolidation",
-        "ab_arm_adversarial_requires_exact_arm_name",
+        "ab_arm_adversarial_matches_exact_names_and_hyphen_prefixes",
         "snippetless_code_finding_without_a_real_match_stays_unlocated",
         "snippetless_code_finding_with_a_real_match_is_anchored",
         "snippetless_identifier_matches_require_boundaries",
