@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T15:34:50.289872866Z
-modified_at: 2026-12-06T08:26:07.282750175Z
+modified_at: 2026-12-06T08:36:14.265844869Z
 req_type: Bug
 comments:
 - id: 01a24a75-6b6c-78b2-995c-a0bdf5474d7e
@@ -35,6 +35,12 @@ comments:
   modified_at: 2026-12-06T08:25:38.924267101Z
   session_id: 01a24a57b8b5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24a7f-1d39-76b0-9e87-9a861f7448e3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2830-zombie-admission` at head `unavailable`.'
+  created_at: 2026-12-06T08:36:14.265839360Z
+  modified_at: 2026-12-06T08:36:14.265839360Z
+  session_id: 01a24a57b8b5
 history:
 - id: 01a246d9-b8bc-72e1-8ac2-6176ce9a48cb
   author: joe
