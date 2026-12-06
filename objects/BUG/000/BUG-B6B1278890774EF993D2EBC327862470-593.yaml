@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-06T06:25:14.011254693Z
+modified_at: 2026-12-06T07:03:17.207340367Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:480a4a19
@@ -185,9 +185,10 @@ comments:
 
     Probes: The measured and allowed path spellings match. The whitespace-separated row retains the exact assertion for all files. The scanner still counts dot calls, associated calls and retry wrappers while the production check read goes through the same deadline boundary. No authority or gate policy changed. Hosted CI at the final head remains pending publication.
 
-    Validation to date: classifier generator and --check, changed-file rustfmt, both diff whitespace checks and the help golden co-change check passed. The baseline Cargo job timed out during compilation after 900 seconds (job j20261206T060312732-3950396-0). The FAST gate j20261206T060359747-3954057-0 and patched test job j20261206T060432431-3957500-0 have no final result yet.
+
+    Validation: All 48 FAST gates passed, including workspace formatting and classifier inventory (job j20261206T060359747-3954057-0). Both diff whitespace checks passed. A source inspection using the ratchet patterns confirmed six direct launches on origin/main and five in this tree, with gh_pr_checks_json the sole removed match. Two Cargo builds timed out before test execution at 900 seconds. With 1,800 seconds, all six landing-health tests passed (job j20261206T064240228-2-0). That command's ratchet filter used the filename and matched no ratchet tests. The exact ratchet command is running in job j20261206T065918806-287688-0.
   created_at: 2026-12-06T06:25:14.011254693Z
-  modified_at: 2026-12-06T06:25:14.011254693Z
+  modified_at: 2026-12-06T07:03:17.207340083Z
   session_id: 01a249f01366
 history:
 - id: 01a2486d-3f29-74b0-8050-99738f23d101
@@ -240,6 +241,11 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24a2c-91a4-7221-b4f5-c283200111ea
+  author: joe
+  timestamp: 2026-12-06T07:06:04.580937632Z
+  session_id: 01a249f01366
+  changes: []
 execution_mode: drain
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
