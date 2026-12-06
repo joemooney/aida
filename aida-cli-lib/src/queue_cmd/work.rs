@@ -5312,6 +5312,19 @@ pub(crate) fn handle_queue_work(
         let launch_vendor = resolved_launch_vendor.unwrap_or_else(|| {
             session::HeadlessVendor::parse(vendor).unwrap_or(session::HeadlessVendor::Claude)
         });
+        // Interactive and headless reviews share the pre-setup outage check.
+        // trace:STORY-3134 | ai:codex
+        if !dry_run
+            && !no_launch
+            && !list_sessions
+            && role.eq_ignore_ascii_case("reviewer")
+            && plan.review_target.is_some()
+        {
+            let root = project_root_for_config
+                .as_deref()
+                .context("cannot resolve reviewer launch root")?;
+            crate::vendor_outage::refuse_launch(root, launch_vendor.as_str())?;
+        }
         // BUG-2146: a malformed agents.toml is a refusal naming the file, not a
         // silent "uncontained". trace:BUG-2146 | ai:claude
         let contained_knob = project_root_for_config

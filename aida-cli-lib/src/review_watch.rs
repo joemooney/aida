@@ -2916,6 +2916,11 @@ fn child_with_program(
         |attempt| {
             admission::require_pinned(root, &attempt.admission_hub)?;
             let checked = (|| {
+                // An outage may have been recorded since the watcher reserved this review.
+                // trace:STORY-3134 | ai:codex
+                if let Some(vendor) = attempt.vendor.as_deref() {
+                    crate::vendor_outage::refuse_launch(root, vendor)?;
+                }
                 let mut current = repo.change(root, id)?;
                 let base_tip = repo.probe(root, &mut current)?;
                 if current.head == attempt.head && refused_fast_conflict(root, &current)? {
@@ -3509,6 +3514,7 @@ pub(crate) fn run_with_program(
                     change,
                     program,
                     Some(claim),
+                    chrono::Utc::now(),
                 )
             },
         );
@@ -4171,7 +4177,16 @@ fn watch_change(
     program: Option<&Path>,
 ) -> Result<()> {
     admit_change(
-        root, repo, store, args, children, authors, change, program, None,
+        root,
+        repo,
+        store,
+        args,
+        children,
+        authors,
+        change,
+        program,
+        None,
+        chrono::Utc::now(),
     )
     .map(|_| ())
 }
@@ -4899,6 +4914,7 @@ fn admit_change(
     mut change: forge::Change,
     program: Option<&Path>,
     claim: Option<&mut PassClaim<'_>>,
+    now: chrono::DateTime<chrono::Utc>,
 ) -> Result<Admission> {
     service::check_controller(root)?;
     service::validate_controller_delegation(root)?;
@@ -4908,6 +4924,21 @@ fn admit_change(
     if let Some(reason) = supersede(store, &change, || Ok(repo.change(root, change.id)?.head))? {
         eprintln!("{key}: {reason}");
         return Ok(Admission::Settled);
+    }
+    // Resolve the same vendor as queue work and pin it in the reservation.
+    // This refusal takes no review reservation and consumes no retry budget.
+    // trace:STORY-3134 | ai:codex
+    let vendor = match &args.vendor {
+        Some(vendor) => vendor.clone(),
+        None => crate::session::resolve_enabled_headless_vendor(root)?
+            .as_str()
+            .to_owned(),
+    };
+    if let Err(error) = crate::vendor_outage::refuse_launch_at(root, &vendor, now) {
+        let reason = error.to_string();
+        eprintln!("{key}: {reason}");
+        record_skip(store, &change, Some(&reason))?;
+        return Ok(Admission::Skipped("vendor outage"));
     }
     // trace:STORY-2705 | ai:codex
     if let Some(reason) = crate::review_implementer_gate::deferred(root, change.id, change.gitlab)?
@@ -5047,7 +5078,7 @@ fn admit_change(
     let (action, outcome) = select_with_coverage(
         store,
         &change,
-        args.vendor.clone(),
+        Some(vendor),
         args.max_concurrent
             .context("unresolved review concurrency")?,
         || dispatch_carried_approval(store, &change),
