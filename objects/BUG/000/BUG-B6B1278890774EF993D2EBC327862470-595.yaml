@@ -16,12 +16,30 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T00:00:58.800091290Z
+modified_at: 2026-12-06T00:15:49.368224524Z
 req_type: Bug
 tags:
 - fast-lane
 - usability
 - user-facing
+comments:
+- id: 01a248b4-f905-7913-9ea1-0796c5388785
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 002b885e5bde9c4328743a89f3406a0cd12be255; origin/main...HEAD is empty in this native lane. Reviewed the 241-line working-tree diff and checked for untracked files.
+
+    AC1: [evidence: behavioral-test] PASS. aida-cli-lib/src/agent_launch_args.rs:1567 registers the visible alias. aida-cli-lib/src/tests/agent_launcher_tests.rs:43 asserts that agy and antigravity select the same command. The help golden verifies the alias at aida-cli-lib/src/tests/golden/cli_help_snapshot.txt:18627. The launch registry lists agy and antigravity for this launcher.
+
+    AC2: [evidence: behavioral-test] PARTIAL. The reported argv parses for Claude, Codex and Antigravity. Permission mode and rotation are defined once at aida-cli-lib/src/agent_launch_args.rs:1171. The warning assertions at aida-cli-lib/src/tests/agent_launcher_tests.rs:43 cover Codex permission mode and all three unsupported Antigravity options. Role, resume, no-resume, description, model and the remaining launch options still have vendor-specific declarations. Complete flag parity and consolidation would take additional changes beyond this bounded slice.
+
+    Adversarial pass. Checked canonical and alias routing, opaque permission and model values, and missing, single and multiple advisory flags. The warnings at aida-cli-lib/src/vendors/mod.rs:41 contain fixed vendor and flag names and the Antigravity dispatch does not forward the unsupported values. Claude and Codex rotation conflicts and the existing preview, background and grant routes remain in place. The focused run exercised task_3736_story_2254_bg_permission_override_refused, the existing Codex background parse checks, and the vendor-literal ratchet. No existing test was skipped or weakened.
+
+    Validation. The final focused lane job j20261205T235854420-2-0 passed 16 tests, including the help golden. Cargo formatting exited 0. make check-ci-fast exited 0 with 48 gates passing. The initial broad agent_launch run exited 101 with private-clone/profile and process-cwd failures in this sandbox, plus a read-only golden regeneration attempt. Snapshot validation now passes. The final broad rerun is j20261206T001501061-2-0. BUG-2838 is in Needs Attention pending a green broad gate and the remaining AC2 work.
+  created_at: 2026-12-06T00:15:49.368224524Z
+  modified_at: 2026-12-06T00:15:49.368224524Z
+  session_id: 01a24898a812
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe

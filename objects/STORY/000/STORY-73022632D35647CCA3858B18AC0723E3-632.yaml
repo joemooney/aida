@@ -1,0 +1,47 @@
+id: 01a248b4-e5ec-7291-884a-619a49f699b2
+spec_id: STORY-73022632d35647cca3858b18ac0723e3-632
+title: 'Review PR-5213: [AI:claude] feat(containment): trusted agy = "native" opt-in for registered agy sessions (STORY-HOME-904)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24898`) for branch `story-home-904-agy-native`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5213>
+  - Branch: `story-home-904-agy-native` → `main`
+
+  ## Covers
+
+  - STORY-B6B1278890774EF993D2EBC327862470-904
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5213` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T00:15:44.620160893Z
+modified_at: 2026-12-06T00:15:50.096337337Z
+req_type: Story
+relationships:
+- rel_type:
+    custom: implements
+  target_id: 01a24888-3c1c-7de0-a538-226f7a6473c2
+  created_at: 2026-12-06T00:15:50.096285484Z
+  created_by: dirtlab
+history:
+- id: 01a248b5-1e7c-75c3-9f61-ed53bfdea0e0
+  author: dirtlab
+  timestamp: 2026-12-06T00:15:59.100060549Z
+  session_id: 01a24898956e
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
+filed_at:
+  code_sha: 7f97618b483b4b619b5eae74e07e6347712d1806
+  branch: story-home-904-agy-native
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 002b885e5b
+  vendor: claude
+  session: 01a24898956e
+  harness_version: 2.1.337 (Claude Code)
