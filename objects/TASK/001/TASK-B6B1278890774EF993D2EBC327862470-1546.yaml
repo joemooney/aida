@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-27T02:05:03.817488762Z
-modified_at: 2026-12-05T16:35:29.881446385Z
+modified_at: 2026-12-06T02:27:24.127994937Z
 req_type: Task
 tags:
 - advisor
@@ -630,6 +630,23 @@ comments:
   created_at: 2026-12-05T16:35:29.881442683Z
   modified_at: 2026-12-05T16:35:29.881442683Z
   session_id: 01a246ed2984
+- id: 01a2492e-35b7-7233-b033-37c6a7ff1aa0
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f70b1874500947553efa8a088f736ac96ed03890 plus the six-file native-lane patch (52 insertions, 8 deletions). Reviewed the origin/main merge-base diff and the pending worktree diff.
+
+    AC1, AC2 and AC4 use the advisor's verified coverage. AC3 uses the December 5 explicit-clearance decision. The mandate regression in story_1698_mandate_tests.rs exercises ordinary Rework coverage, refusal with FIX-FIRST as the primary hold and as a shadow under a newer verdict, and admission after recorded operator clearance. The new story_1687 regression checks the approval-to-release interleaving and asserts no authorization, clearance or label change. The train check regression exercises a new head with a composed ruling under an active mandate.
+
+    The gate recognizes the exact ruling prefix on typed Rework components, including absorbed records. Distinct ordinary and verdict-armed holds retain their composition behavior. Explicit clear retains its existing authority checks. Ship-held mandate decisions refuse the ruling and the mandate writer compares the live hold under lock. Verdict auto-release now checks the live record under that same hold lock before writing authorization. No tests were weakened or skipped.
+
+    Recovered the failing b52e7e1e809 fast-compile log. The protected gate's dependency on the review command's prefix violated its frozen inventory. The hold module now owns the prefix. The three advisor-deferred findings remain deferred.
+
+    Formatting and diff whitespace checks passed. The preliminary lane test timed out before execution. The combined behavioral and ratchet run, fast source gate, and longer retry are still in the lane runner.
+  created_at: 2026-12-06T02:27:24.127994937Z
+  modified_at: 2026-12-06T02:27:24.127994937Z
+  session_id: 01a249143a97
 history:
 - id: 01a21f2b-6783-7aa3-b3e1-2629a817ce3f
   author: aida-session-start
