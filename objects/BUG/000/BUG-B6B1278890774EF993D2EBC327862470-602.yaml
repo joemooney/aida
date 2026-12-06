@@ -8,10 +8,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:24:40.368600825Z
-modified_at: 2026-12-06T20:24:20.519280635Z
+modified_at: 2026-12-06T21:31:30.136637150Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:add8af71
+- deferred-comment:finding-hash:e6280beb
 - lanes
 - safety
 - usability
@@ -133,6 +134,18 @@ comments:
   created_at: 2026-12-06T20:24:20.519274979Z
   modified_at: 2026-12-06T20:24:20.519274979Z
   session_id: 01a24cdf5848
+- id: 01a24d44-e3d8-7832-8e64-e8a2f0684696
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e6280beb
+
+    from-review:BUG-2845
+    Reviewed sha: 1a0d20a9a6c198306db51f4cbfe5c55c5bdb2621
+
+    BUG-2845 deferred follow-up already recorded as finding-hash:add8af71. The new primary hint in aida-cli-lib/src/coordination.rs:1015–1021 suggests bulk pruning even from the reported primary, where aida-cli-lib/src/leases.rs:2977–3010 excludes shared claims with that same clone path and only considers eligible pid-less local harness-worktree leases. An ordinary stale implementer lease can remain while the command reports no stale leases or releases other eligible records. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 does not advertise the bulk prune here. Qualify its scope and eligibility while retaining the never-delete warning.
+  created_at: 2026-12-06T21:31:30.136633758Z
+  modified_at: 2026-12-06T21:31:30.136633758Z
+  session_id: 01a24d40a1a5
 history:
 - id: 01a24971-8b3d-76d0-bb0b-1520199874ce
   author: joe
