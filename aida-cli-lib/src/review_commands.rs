@@ -3248,7 +3248,7 @@ fn handle_review_record_context_with_policy_at(
             if let Some(note) = crate::gate::trailer_coverage::review_record_refusal(
                 &project_root,
                 head,
-                pr_title.as_deref(),
+                &crate::trailer_coverage::title_completion_ids(pr_title.as_deref().unwrap_or("")),
                 n,
                 spec,
             )
@@ -3952,7 +3952,7 @@ pub(crate) fn review_subject(
 
 #[cfg(test)]
 thread_local! {
-    static TEST_REVIEW_PR_SUBJECT: std::cell::RefCell<Option<ReviewPrSubject>> =
+    static TEST_REVIEW_PR_SUBJECT: std::cell::RefCell<Option<(ReviewPrSubject, Option<String>)>> =
         const { std::cell::RefCell::new(None) };
 }
 
@@ -3960,14 +3960,24 @@ thread_local! {
 // trace:BUG-1918 | ai:claude
 #[cfg(test)]
 pub(crate) fn with_review_pr_subject<R>(subject: ReviewPrSubject, f: impl FnOnce() -> R) -> R {
-    struct Reset(Option<ReviewPrSubject>);
+    with_review_pr_subject_and_title(subject, None, f)
+}
+
+#[cfg(test)]
+pub(crate) fn with_review_pr_subject_and_title<R>(
+    subject: ReviewPrSubject,
+    title: Option<&str>,
+    f: impl FnOnce() -> R,
+) -> R {
+    struct Reset(Option<(ReviewPrSubject, Option<String>)>);
     impl Drop for Reset {
         fn drop(&mut self) {
             let prev = self.0.take();
             TEST_REVIEW_PR_SUBJECT.with(|s| *s.borrow_mut() = prev);
         }
     }
-    let prev = TEST_REVIEW_PR_SUBJECT.with(|s| s.borrow_mut().replace(subject));
+    let prev =
+        TEST_REVIEW_PR_SUBJECT.with(|s| s.replace(Some((subject, title.map(str::to_owned)))));
     let _reset = Reset(prev);
     f()
 }
@@ -4014,7 +4024,7 @@ fn review_pr_subject_and_title_from_forge(
     #[cfg(test)]
     {
         if let Some(subject) = TEST_REVIEW_PR_SUBJECT.with(|s| s.borrow().clone()) {
-            return Ok((subject, None));
+            return Ok(subject);
         }
         if !TEST_REVIEW_PR_TRANSPORT.with(|enabled| enabled.get()) {
             return Err(anyhow::anyhow!("no forge under test (PR-{n})"));
