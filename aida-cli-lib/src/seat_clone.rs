@@ -2628,6 +2628,7 @@ const ORIGIN_HEADS_CAP: usize = 5_000;
 
 /// Byte limit per stream, sized for the larger GC advertisement as well.
 const ORIGIN_ADVERTISEMENT_CAP: u64 = 8 * 1024 * 1024;
+const ORIGIN_HEADS_ARGS: &[&str] = &["ls-remote", "--heads", "origin"];
 
 /// The commit ids origin's branches point at right now (`git ls-remote
 /// --heads origin`, host git in main only, bounded, no prompts), for
@@ -2635,12 +2636,7 @@ const ORIGIN_ADVERTISEMENT_CAP: u64 = 8 * 1024 * 1024;
 /// overflow, or more than [`ORIGIN_HEADS_CAP`] distinct tips.
 // trace:BUG-2415 | ai:claude
 pub(crate) fn origin_head_oids(main: &Path, timeout: std::time::Duration) -> Vec<String> {
-    origin_oids(
-        main,
-        timeout,
-        &["ls-remote", "--heads", "origin"],
-        ORIGIN_HEADS_CAP,
-    )
+    origin_oids(main, timeout, ORIGIN_HEADS_ARGS, ORIGIN_HEADS_CAP)
 }
 
 /// GC may corroborate a published source head through origin's PR/MR refs
@@ -2695,12 +2691,18 @@ fn origin_oids(
         return Vec::new();
     }
     let cmd = origin_read_command(main, args);
-    // trace:BUG-2832 | ai:codex
+    // trace:TASK-4193 | ai:codex
     let crate::BoundedCommandOutput::Completed(out) =
         crate::command_output_with_timeout_capped(cmd, timeout, ORIGIN_ADVERTISEMENT_CAP)
     else {
         return Vec::new();
     };
+    parse_origin_oids(&out, cap)
+}
+
+// A child can exit successfully before the reader detects truncation.
+// trace:TASK-4193 | ai:codex
+fn parse_origin_oids(out: &std::process::Output, cap: usize) -> Vec<String> {
     if !out.status.success()
         || out.stdout.len() as u64 > ORIGIN_ADVERTISEMENT_CAP
         || out.stderr.len() as u64 > ORIGIN_ADVERTISEMENT_CAP

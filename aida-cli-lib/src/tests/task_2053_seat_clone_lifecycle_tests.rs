@@ -2479,16 +2479,18 @@ fn bug_2415_bwrap_session_end_ends_a_clone_pushed_by_explicit_refspec() {
     assert!(!ref_exists(&fx.main, &pin));
 }
 
-// trace:BUG-2832 | ai:codex
+// trace:TASK-4193 | ai:codex
 #[test]
-fn bug_2832_oversized_origin_advertisement_retains_seat() {
+fn task_4193_bwrap_oversized_origin_advertisement_retains_seat() {
     use crate::session_reap::{classify_clone_reap, ReapVerdict};
+    use std::io::{BufWriter, Seek, Write};
+    use std::process::Stdio;
 
     if !bwrap_live() {
         return;
     }
     let fx = fixture();
-    let clone = seat(&fx, "oversized-advertisement", "c0ffee002832");
+    let clone = seat(&fx, "oversized-advertisement", "c0ffee004193");
     seat_commit(&clone, "work.txt");
     let head = git_ok(&clone, &["rev-parse", "HEAD"]);
     seat_git(
@@ -2500,6 +2502,28 @@ fn bug_2832_oversized_origin_advertisement_retains_seat() {
             "HEAD:refs/heads/000-published",
         ],
     );
+    let published = "refs/heads/000-published";
+    for dir in [&clone, &fx.main] {
+        git_ok(
+            dir,
+            &["update-ref", "-d", "refs/remotes/origin/000-published"],
+        );
+    }
+    let ordinary_count = || known(probe(&fx.main, &clone)).unpushed;
+    let advertisement = || {
+        let output = origin_read_command(&fx.main, ORIGIN_HEADS_ARGS)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "ls-remote failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(output
+            .stdout
+            .starts_with(format!("{head}\t{published}\n").as_bytes()));
+        output.stdout.len() as u64
+    };
     let classify = || {
         classify_clone_reap(
             || probe_observing_origin(&fx.main, &clone, &[]),
@@ -2509,22 +2533,65 @@ fn bug_2832_oversized_origin_advertisement_retains_seat() {
             || true,
         )
     };
-    assert!(matches!(classify(), ReapVerdict::Reap(_)));
+    assert_eq!(ordinary_count(), 1);
+    assert!(advertisement() <= ORIGIN_ADVERTISEMENT_CAP);
+    let verdict = classify();
+    assert!(matches!(verdict, ReapVerdict::Reap(_)), "{verdict:?}");
 
-    // Many refs to the same tip exceed the byte cap without exceeding the OID cap.
-    use std::fmt::Write as _;
-    let suffix = "x".repeat(128);
-    let mut refs = String::new();
-    for n in 0..50_000 {
-        writeln!(refs, "{head} refs/heads/extra-{n:05}-{suffix}").unwrap();
+    // Long refs to the same tip cross the byte cap with only two distinct OIDs.
+    let prefix = "x".repeat(240) + "/";
+    let prefix = prefix.repeat(4);
+    let mut refs = BufWriter::new(tempfile::tempfile().unwrap());
+    for n in 0..9_000 {
+        writeln!(refs, "create refs/heads/extra/{prefix}{n:05} {head}").unwrap();
     }
-    assert!(refs.len() as u64 > ORIGIN_ADVERTISEMENT_CAP);
-    std::fs::write(fx.origin.join("packed-refs"), refs).unwrap();
+    let mut refs = refs.into_inner().unwrap();
+    refs.rewind().unwrap();
+    let output = crate::test_git::git_command()
+        .arg("-C")
+        .arg(&fx.origin)
+        .args(["update-ref", "--stdin"])
+        .stdin(Stdio::from(refs))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "update-ref failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let bytes = advertisement();
+    assert!(bytes > ORIGIN_ADVERTISEMENT_CAP, "advertised {bytes} bytes");
+    assert_eq!(ordinary_count(), 1);
     let verdict = classify();
     assert!(
         matches!(&verdict, ReapVerdict::Skip(reason) if reason.contains("holds 1 commit(s)")),
         "{verdict:?}"
     );
+}
+
+// trace:TASK-4193 | ai:codex
+#[cfg(unix)]
+#[test]
+fn task_4193_successful_origin_output_rejects_overflow_on_either_stream() {
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{ExitStatus, Output};
+
+    let limit = ORIGIN_ADVERTISEMENT_CAP as usize;
+    let oid = "a".repeat(40);
+    let mut output = Output {
+        status: ExitStatus::from_raw(0),
+        stdout: format!("{oid}\trefs/heads/main\n").into_bytes(),
+        stderr: vec![b'x'; limit],
+    };
+    assert_eq!(parse_origin_oids(&output, ORIGIN_HEADS_CAP), [oid.clone()]);
+    output.stderr.push(b'x');
+    assert!(parse_origin_oids(&output, ORIGIN_HEADS_CAP).is_empty());
+
+    output.stderr.clear();
+    output.stdout.resize(limit, b'\n');
+    assert_eq!(parse_origin_oids(&output, ORIGIN_HEADS_CAP), [oid]);
+    output.stdout.push(b'\n');
+    assert!(parse_origin_oids(&output, ORIGIN_HEADS_CAP).is_empty());
 }
 
 /// BUG-051: an untracked file refuses session end, and the refusal names it.
