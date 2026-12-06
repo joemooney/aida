@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-26T15:20:40.004099676Z
-modified_at: 2026-12-06T15:20:14.220637819Z
+modified_at: 2026-12-06T15:22:36.482693567Z
 req_type: Story
 relationships:
 - rel_type: Child
@@ -173,6 +173,11 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-06T15:20:13.178055416Z
   modified_at: 2026-12-06T15:20:13.178055416Z
+- id: 01a24bf3-2607-7141-a036-a2b2a345b0ed
+  author: joe
+  content: PR-4729 at 92ef5300a15dd4b8067f7214c850fcb1c857a052 conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-12-06T15:22:35.911145077Z
+  modified_at: 2026-12-06T15:22:35.911145077Z
 history:
 - id: 01a21872-4482-70c2-adeb-85e10a5821e5
   author: joe
