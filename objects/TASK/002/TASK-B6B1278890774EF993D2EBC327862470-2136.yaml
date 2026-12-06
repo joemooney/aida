@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:24:05.383597905Z
-modified_at: 2026-12-06T19:02:15.465150859Z
+modified_at: 2026-12-06T19:13:19.282277878Z
 req_type: Task
 tags:
 - allocation
@@ -56,6 +56,12 @@ comments:
   modified_at: 2026-12-06T19:02:15.465150859Z
   session_id: 01a24c8b2cd4
   harness_version: codex-cli 0.167.0
+- id: 01a24cc6-61b2-7a31-b29c-f2a89d88e0e5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2136-node-transfer` at head `5044ab894f945e03863b427f250cdd93973e540c`.'
+  created_at: 2026-12-06T19:13:19.282271694Z
+  modified_at: 2026-12-06T19:13:19.282271694Z
+  session_id: 01a24c8b2cd4
 history:
 - id: 01a24c6b-265d-74c3-a704-41d03994293d
   author: joe
