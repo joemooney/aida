@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T06:57:32.397702919Z
+modified_at: 2026-12-06T06:58:17.520021702Z
 req_type: Story
 tags:
 - lanes
@@ -40,6 +40,12 @@ comments:
   content: Implementer push 0a0ec80dd42a declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T06:57:32.397702349Z
   modified_at: 2026-12-06T06:57:32.397702349Z
+  session_id: 01a249f98d86
+- id: 01a24a25-7130-7c81-b5f4-deaa1aee1e66
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-home-909-s1-host-halt` at head `0a0ec80dd42ab15446f9212aba9df89702e99edd`.'
+  created_at: 2026-12-06T06:58:17.520017161Z
+  modified_at: 2026-12-06T06:58:17.520017161Z
   session_id: 01a249f98d86
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
