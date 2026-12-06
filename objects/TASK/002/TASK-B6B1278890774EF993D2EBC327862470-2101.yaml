@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T04:59:32.210264823Z
+modified_at: 2026-12-06T05:00:19.229039841Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -146,6 +146,12 @@ comments:
   content: Implementer push 1ab5fee81ed6 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T04:59:32.210264287Z
   modified_at: 2026-12-06T04:59:32.210264287Z
+  session_id: 01a2498fcf76
+- id: 01a249b9-6f9d-7632-a607-85e715e50a16
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4278-pre-pr-block-mode` at head `1ab5fee81ed6119d648034a712f0e21ce8d7e72f`.'
+  created_at: 2026-12-06T05:00:19.229036592Z
+  modified_at: 2026-12-06T05:00:19.229036592Z
   session_id: 01a2498fcf76
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
