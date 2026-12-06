@@ -1939,7 +1939,7 @@ where
 
 /// Scope trailer parsing and lookup to the store that supplied the host graph.
 // trace:BUG-2827 | ai:codex
-fn host_trailer_store(
+pub(crate) fn host_trailer_store(
     main: &Path,
 ) -> (
     Option<aida_core::RequirementsStore>,
@@ -2249,13 +2249,26 @@ pub(crate) fn run_from_with_reconciliation(
             )
         },
     )?;
-    let spec = {
-        let (_store, _aliases) = host_trailer_store(&main);
-        aida_core::node_alias::expand_or_keep(&spec)
+    // trace:BUG-2827 | ai:claude — an explicit target (a UUID included) is
+    // vetoed under every key its requirement persists, not only as typed.
+    let (spec, target_keys) = {
+        let (store, _aliases) = host_trailer_store(&main);
+        let target = store
+            .as_ref()
+            .and_then(|store| store.get_requirement_unambiguous(&spec).ok().flatten());
+        let keys: Vec<String> = target
+            .into_iter()
+            .flat_map(|req| [req.spec_id.clone(), req.agreed_id.clone()])
+            .flatten()
+            .collect();
+        (aida_core::node_alias::expand_or_keep(&spec), keys)
     };
     // trace:BUG-2648 | ai:codex — before pruning, committing, bundling or pushing.
     refuse_publication_veto(&main, &seat.root, &scope)?;
     refuse_publication_veto(&main, &seat.root, &spec)?;
+    for key in &target_keys {
+        refuse_publication_veto(&main, &seat.root, key)?;
+    }
     eprintln!(
         "{} aida ship --from-seat — {} on branch {} from {}{}",
         "→".cyan().bold(),

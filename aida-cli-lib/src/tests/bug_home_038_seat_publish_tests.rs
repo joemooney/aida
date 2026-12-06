@@ -1572,6 +1572,26 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
     )
     .is_err());
 
+    // trace:BUG-2827 | ai:claude — the automatic wrapper reads the saved short
+    // declaration while the conflicting ambient map is still uninstalled.
+    crate::native_publication::prepare(&fx.main, &clone).unwrap();
+    crate::native_publication::declare(&clone, Some("TASK-77"), subject, false, false).unwrap();
+    std::fs::write(clone.join("wrapper.txt"), "pending\n").unwrap();
+    let wrapped = crate::ship_from_seat::post_exit_commit(
+        &fx.main,
+        &clone,
+        "TASK-77",
+        "test",
+        true,
+        &test_commit,
+    );
+    assert!(
+        matches!(wrapped, crate::ship_from_seat::PostExitCommit::Committed(_)),
+        "{wrapped:?}"
+    );
+    let wrapped = git_ok(&clone, &["log", "-1", "--format=%s"]);
+    crate::ship_from_seat::pending_message_check(&fx.main, &wrapped, Some("TASK-77")).unwrap();
+
     git_ok(&clone, &["checkout", "-qb", "integration", "HEAD^"]);
     git_ok(
         &clone,
@@ -1623,6 +1643,30 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
                 .as_str()
         ),
     );
+
+    // trace:BUG-2827 | ai:claude — a UUID target is held under its persisted key.
+    let held = bug.spec_id.clone().unwrap();
+    let hold = crate::punt::hold_signal_path(&fx.main, &held);
+    let signal = crate::punt::HoldSignal {
+        spec: held,
+        spec_key: None,
+        branch: branch.into(),
+        reason: Some("manual gate".into()),
+    };
+    crate::punt::write_hold_signal(&hold, &signal).unwrap();
+    git_ok(
+        &clone,
+        &["commit", "--allow-empty", "-qm", "fix: held (BUG-HOME-36)"],
+    );
+    let mut options = opts(&clone, false, true);
+    options.spec = Some(bug.id.to_string());
+    let err = crate::ship_from_seat::run_from(&fx.main, options, &deps)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("PUBLISH SKIPPED"), "{err}");
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+    std::fs::remove_file(&hold).unwrap();
+    git_ok(&clone, &["reset", "--hard", &published]);
 
     for (id, reason) in [
         ("BUG-HOME-37", "resolves to a rejected spec"),
