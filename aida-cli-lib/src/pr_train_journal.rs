@@ -802,7 +802,7 @@ impl ForgeRails<'_> {
                 continue;
             }
             // Merged riders disappear from the candidate set before recovery.
-            // trace:BUG-2832 | ai:codex
+            // trace:BUG-2834 | ai:codex
             let obsolete = entry.change_id.is_some()
                 && entry.train.cars.iter().all(|car| {
                     matches!(
@@ -830,6 +830,7 @@ impl ForgeRails<'_> {
                 continue;
             }
             if mismatched {
+                eprintln!("Retaining mismatched journal {} for an already merged train; recover with its original member set or use `aida pr train --abandon {}`.", entry.path(&dir).display(), entry.path(&dir).file_name().unwrap().to_string_lossy());
                 clear();
                 continue;
             }
