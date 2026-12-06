@@ -1936,6 +1936,7 @@ mod tests {
 
     fn run_git_test(dir: &Path, args: &[&str]) {
         let st = Command::new("git")
+            .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
             .args(args)
             .current_dir(dir)
             .env("GIT_AUTHOR_NAME", "Tester")

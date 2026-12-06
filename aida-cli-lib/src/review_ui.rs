@@ -4086,6 +4086,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
         let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &[]);
         let run_git = |args: &[&str]| {
             let st = Command::new("git")
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
                 .args(args)
                 .current_dir(&root)
                 .env("GIT_AUTHOR_NAME", "Alice")
