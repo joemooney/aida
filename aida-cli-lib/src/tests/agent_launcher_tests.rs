@@ -2,6 +2,7 @@
 // trace:BUG-2398 | ai:codex
 // trace:BUG-2017 | ai:codex — explicit positive global-ID fixture.
 use super::*;
+use crate::agent_launch::AgentNewOptions;
 use clap::Parser;
 use tempfile::TempDir;
 
@@ -43,7 +44,14 @@ fn agent_role_infos_cover_canonical_set_without_fabrications() {
 fn agent_launch_common_flags_and_agy_alias() {
     for vendor in ["claude", "codex", "antigravity", "agy"] {
         let mut argv = vec!["agent", "new", vendor];
-        argv.extend(["--role", "advisor", "--rotate", "--no-resume"]);
+        argv.extend([
+            "--role",
+            "advisor",
+            "--rotate",
+            "--no-resume",
+            "--resume",
+            "latest",
+        ]);
         argv.extend(["--permission-mode", "bypassPermissions"]);
         argv.extend(["--description", "test", "--model", "test-model"]);
         let parsed = crate::agent_launch::AgentArgs::try_parse_from(argv).unwrap();
@@ -54,20 +62,20 @@ fn agent_launch_common_flags_and_agy_alias() {
         else {
             panic!("expected a launch command for {vendor}");
         };
-        let warnings: &[&str] = match (&command, vendor) {
-            (AgentNewCommand::Claude { .. }, "claude") => &[],
-            (AgentNewCommand::Codex { .. }, "codex") => &["codex ignores --permission-mode"],
-            (AgentNewCommand::Antigravity { .. }, "agy" | "antigravity") => &[
-                "antigravity ignores --permission-mode",
-                "antigravity ignores --model",
-                "antigravity ignores --rotate",
-            ],
-            _ => panic!("unexpected launch command for {vendor}"),
-        };
-        let (AgentNewCommand::Claude { common, .. }
-        | AgentNewCommand::Codex { common, .. }
-        | AgentNewCommand::Antigravity { common, .. }) = &command;
-        assert_eq!(common.ignored_flags(&command).as_slice(), warnings);
+        assert!(matches!(
+            (&command, vendor),
+            (AgentNewCommand::Claude { .. }, "claude")
+                | (AgentNewCommand::Codex { .. }, "codex")
+                | (AgentNewCommand::Antigravity { .. }, "agy" | "antigravity")
+        ));
+        let common = command.options();
+        assert_eq!(common.role.as_deref(), Some("advisor"));
+        assert_eq!(common.resume.as_deref(), Some("latest"));
+        assert!(common.no_resume);
+        assert!(common.rotate);
+        assert_eq!(common.permission_mode.as_deref(), Some("bypassPermissions"));
+        assert_eq!(common.description.as_deref(), Some("test"));
+        assert_eq!(common.model.as_deref(), Some("test-model"));
     }
 }
 
@@ -101,17 +109,21 @@ fn parses_agent_new_claude_flags() {
             AgentCommand::New {
                 command:
                     Some(AgentNewCommand::Claude {
-                        role,
-                        spec,
-                        cwd,
-                        common,
-                        model,
-                        no_context,
-                        show_context,
-                        prompt,
-                        no_prompt,
-                        no_default_flags,
-                        extra_flags,
+                        common:
+                            AgentNewOptions {
+                                role,
+                                spec,
+                                cwd,
+                                permission_mode,
+                                model,
+                                no_context,
+                                show_context,
+                                prompt,
+                                no_prompt,
+                                no_default_flags,
+                                extra_flags,
+                                ..
+                            },
                         ..
                     }),
                 ..
@@ -123,7 +135,7 @@ fn parses_agent_new_claude_flags() {
     assert_eq!(role.as_deref(), Some("reviewer"));
     assert_eq!(spec.as_deref(), Some("STORY-432"));
     assert_eq!(cwd.as_deref(), Some(std::path::Path::new("/tmp/project")));
-    assert_eq!(common.permission_mode.as_deref(), Some("acceptEdits"));
+    assert_eq!(permission_mode.as_deref(), Some("acceptEdits"));
     assert_eq!(model.as_deref(), Some("opus-local"));
     assert!(!no_context);
     assert!(!show_context);
@@ -299,16 +311,20 @@ fn parses_agent_new_codex_flags() {
             AgentCommand::New {
                 command:
                     Some(AgentNewCommand::Codex {
-                        role,
-                        spec,
-                        cwd,
-                        bypass_sandbox,
-                        model,
-                        no_context,
-                        show_context,
-                        noexec,
-                        no_prompt,
-                        extra_flags,
+                        common:
+                            AgentNewOptions {
+                                role,
+                                spec,
+                                cwd,
+                                bypass_sandbox,
+                                model,
+                                no_context,
+                                show_context,
+                                noexec,
+                                no_prompt,
+                                extra_flags,
+                                ..
+                            },
                         ..
                     }),
                 ..
@@ -338,7 +354,11 @@ fn parses_agent_new_noexec_aliases() {
     let crate::agent_launch::AgentArgs {
         inner:
             AgentCommand::New {
-                command: Some(AgentNewCommand::Claude { noexec, .. }),
+                command:
+                    Some(AgentNewCommand::Claude {
+                        common: AgentNewOptions { noexec, .. },
+                        ..
+                    }),
                 ..
             },
     } = cli.command.registered::<crate::agent_launch::AgentArgs>()
@@ -353,7 +373,11 @@ fn parses_agent_new_noexec_aliases() {
     let crate::agent_launch::AgentArgs {
         inner:
             AgentCommand::New {
-                command: Some(AgentNewCommand::Antigravity { noexec, .. }),
+                command:
+                    Some(AgentNewCommand::Antigravity {
+                        common: AgentNewOptions { noexec, .. },
+                        ..
+                    }),
                 ..
             },
     } = cli.command.registered::<crate::agent_launch::AgentArgs>()
@@ -455,7 +479,11 @@ fn parses_agent_new_no_exec_and_show_prompt_flags() {
         let crate::agent_launch::AgentArgs {
             inner:
                 AgentCommand::New {
-                    command: Some(AgentNewCommand::Claude { noexec, .. }),
+                    command:
+                        Some(AgentNewCommand::Claude {
+                            common: AgentNewOptions { noexec, .. },
+                            ..
+                        }),
                     ..
                 },
         } = cli.command.registered::<crate::agent_launch::AgentArgs>()
@@ -471,7 +499,11 @@ fn parses_agent_new_no_exec_and_show_prompt_flags() {
     let crate::agent_launch::AgentArgs {
         inner:
             AgentCommand::New {
-                command: Some(AgentNewCommand::Codex { show_prompt, .. }),
+                command:
+                    Some(AgentNewCommand::Codex {
+                        common: AgentNewOptions { show_prompt, .. },
+                        ..
+                    }),
                 ..
             },
     } = cli.command.registered::<crate::agent_launch::AgentArgs>()
@@ -618,22 +650,14 @@ fn parses_agent_new_verbose_flag_for_every_vendor() {
         else {
             panic!("expected agent new command");
         };
-        let verbose = match command.unwrap() {
-            AgentNewCommand::Claude { verbose, .. } => verbose,
-            AgentNewCommand::Codex { verbose, .. } => verbose,
-            AgentNewCommand::Antigravity { verbose, .. } => verbose,
-        };
+        let verbose = command.unwrap().options().verbose;
         assert!(verbose, "--verbose should parse true for {vendor}");
     }
 
     // Default (no --verbose) is false for every vendor's picker default too.
     for token in ["claude", "codex", "antigravity"] {
         let cmd = agent_new_command_for_type(token).unwrap();
-        let verbose = match cmd {
-            AgentNewCommand::Claude { verbose, .. } => verbose,
-            AgentNewCommand::Codex { verbose, .. } => verbose,
-            AgentNewCommand::Antigravity { verbose, .. } => verbose,
-        };
+        let verbose = cmd.options().verbose;
         assert!(
             !verbose,
             "default AgentNewCommand for {token} must not be verbose"
@@ -996,13 +1020,17 @@ fn parses_agent_new_antigravity_flags() {
             AgentCommand::New {
                 command:
                     Some(AgentNewCommand::Antigravity {
-                        role,
-                        spec,
-                        cwd,
-                        bypass_sandbox,
-                        no_context,
-                        show_context,
-                        extra_flags,
+                        common:
+                            AgentNewOptions {
+                                role,
+                                spec,
+                                cwd,
+                                bypass_sandbox,
+                                no_context,
+                                show_context,
+                                extra_flags,
+                                ..
+                            },
                         ..
                     }),
                 ..
@@ -2203,8 +2231,12 @@ fn parses_agent_new_context_flags() {
             AgentCommand::New {
                 command:
                     Some(AgentNewCommand::Codex {
-                        no_context,
-                        show_context,
+                        common:
+                            AgentNewOptions {
+                                no_context,
+                                show_context,
+                                ..
+                            },
                         ..
                     }),
                 ..
@@ -2240,10 +2272,14 @@ fn parses_agent_new_resume_and_duplicate_flags() {
             AgentCommand::New {
                 command:
                     Some(AgentNewCommand::Codex {
-                        no_resume,
-                        resume,
-                        allow_duplicate,
-                        no_duplicate_check,
+                        common:
+                            AgentNewOptions {
+                                no_resume,
+                                resume,
+                                allow_duplicate,
+                                no_duplicate_check,
+                                ..
+                            },
                         ..
                     }),
                 ..
@@ -3731,7 +3767,11 @@ fn agent_new_parses_prompt_file_and_rejects_conflicting_prompt_sources() {
     let crate::agent_launch::AgentArgs {
         inner:
             AgentCommand::New {
-                command: Some(AgentNewCommand::Codex { prompt_file, .. }),
+                command:
+                    Some(AgentNewCommand::Codex {
+                        common: AgentNewOptions { prompt_file, .. },
+                        ..
+                    }),
                 ..
             },
     } = cli.command.registered::<crate::agent_launch::AgentArgs>()
@@ -4263,8 +4303,12 @@ fn allow_duplicate_keeps_the_duplicate_check_on_unlike_no_duplicate_check() {
                 AgentCommand::New {
                     command:
                         Some(AgentNewCommand::Codex {
-                            allow_duplicate,
-                            no_duplicate_check,
+                            common:
+                                AgentNewOptions {
+                                    allow_duplicate,
+                                    no_duplicate_check,
+                                    ..
+                                },
                             ..
                         }),
                     ..
