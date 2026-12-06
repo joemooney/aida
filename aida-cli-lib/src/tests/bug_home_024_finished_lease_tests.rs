@@ -522,9 +522,11 @@ fn bug_2710_deadline_finishes_one_session_before_yield_and_resume() {
     }
     // Model a first session consuming the entire allowance. Advance the
     // clock only once its lease file has actually been released.
-    let first = super::reap_quiet(repo.path(), None, || {
+    let mut state = Default::default();
+    let first = super::reap_quiet(repo.path(), &mut state, || {
         !lease_path(repo.path(), &ids[0]).exists()
-    });
+    })
+    .unwrap();
     assert_eq!((first.visited, first.reaped), (1, 1));
     assert_eq!(first.next_session.as_ref(), Some(&ids[1]));
     assert!(lease_path(repo.path(), &ids[1]).exists());
@@ -532,7 +534,7 @@ fn bug_2710_deadline_finishes_one_session_before_yield_and_resume() {
     let listing = String::from_utf8(listing.stdout).unwrap();
     assert!(!listing.contains("refs/heads/deadline-1"));
     assert!(listing.contains("refs/heads/deadline-2"));
-    let rest = super::reap_quiet(repo.path(), first.next_session.as_deref(), || false);
+    let rest = super::reap_quiet(repo.path(), &mut state, || false).unwrap();
     assert_eq!((rest.visited, rest.reaped, rest.next_session), (1, 1, None));
 }
 
@@ -601,7 +603,8 @@ fn bug_2710_ample_budget_matches_unbounded_reap_decisions() {
         let notes = holder.path().join("dirty2/notes");
         std::fs::write(&notes, "unsaved").unwrap();
         if budgeted {
-            let progress = super::reap_quiet(repo.path(), None, || false);
+            let progress =
+                super::reap_quiet(repo.path(), &mut Default::default(), || false).unwrap();
             assert_eq!(
                 (progress.visited, progress.reaped, progress.next_session),
                 (4, 1, None)
@@ -624,15 +627,14 @@ fn bug_2710_ample_budget_matches_unbounded_reap_decisions() {
 }
 
 // trace:BUG-2667 | ai:codex
-// trace:BUG-2860 | ai:codex
 #[test]
-fn bug_2860_reap_defers_slow_terminal_evidence() {
+fn session_reap_defers_slow_terminal_evidence() {
     use std::time::{Duration, Instant};
     let (_tmp, root, tree, lease) = finished_review(2667);
-    let first = lease_at("01", "PR-1", std::path::Path::new(""), "main", None);
-    write_lease(&root, &first);
     let id = Some(lease.id.as_str());
-    let skipped = super::reap_quiet(&root, id, || true);
+    let mut state = super::ShiftState::default();
+    state.reap_next_session = id.map(str::to_owned);
+    let skipped = super::reap_quiet(&root, &mut state, || true).unwrap();
     assert!(skipped.reaped == 0 && skipped.sub_phases.is_empty());
     assert_eq!(skipped.next_session.as_deref(), id);
     let deadline = Instant::now() + Duration::from_secs(4);
@@ -649,17 +651,59 @@ fn bug_2860_reap_defers_slow_terminal_evidence() {
     };
     let expired = || Instant::now() >= deadline;
     let deferred = crate::forge_lookup::with_forge_lookup_deadline_at(Some(deadline), || {
-        super::reap_quiet_with(&root, None, expired, slow)
+        super::reap_quiet_with(&root, &mut state, expired, slow).unwrap()
     });
     assert!(called.get() && Instant::now() < deadline + Duration::from_secs(3));
-    assert_eq!(deferred.next_session.as_deref(), id);
-    assert_eq!((deferred.visited, deferred.reaped), (1, 0));
+    assert_eq!(deferred.next_session, None);
+    assert_eq!(deferred.reaped, 0);
     assert!(tree.exists() && lease_path(&root, &lease.id).exists());
-    let resumed = super::reap_quiet_with(&root, id, || false, |_| Some(true));
+    let resumed = super::reap_quiet_with(&root, &mut state, || false, |_| Some(true)).unwrap();
     let names: Vec<_> = resumed.sub_phases.iter().map(|(name, _)| *name).collect();
     assert_eq!(names, ["gc", "list", "classify", "teardown", "orphan-pins"]);
-    assert_eq!(
-        (resumed.visited, resumed.reaped, resumed.next_session),
-        (1, 1, None)
-    );
+    assert_eq!((resumed.reaped, resumed.next_session), (1, None));
+}
+
+// trace:BUG-2860 | ai:codex
+#[test]
+fn bug_2860_killed_sibling_resumes_from_saved_state() {
+    use crate::shift::{load_state, state_path};
+    use std::os::unix::process::ExitStatusExt;
+    const CHILD_ROOT: &str = "BUG_2860_CHILD_ROOT";
+    let now = chrono::Utc::now();
+    let run = |root: &std::path::Path, hours, kill| {
+        let mut state = load_state(&state_path(root)).unwrap();
+        let log = state.recover_reap(now + chrono::Duration::hours(hours));
+        let seen = std::cell::RefCell::new(Vec::new());
+        let probe = |pr| {
+            if kill && pr == 2 {
+                // SAFETY: signal only this isolated test process.
+                unsafe { libc::raise(libc::SIGKILL) };
+            }
+            seen.borrow_mut().push(pr);
+            Some(!kill && hours == 0)
+        };
+        super::reap_quiet_with(root, &mut state, || false, probe).unwrap();
+        (log, seen.into_inner())
+    };
+    if let Ok(root) = aida_core::exec_context::Environment::capture().var(CHILD_ROOT) {
+        run(std::path::Path::new(root), 0, true);
+        panic!("never reached lease B");
+    }
+    let (_tmp, root, tree, mut lease) = finished_review(1);
+    for (id, pr) in [("B", 2), ("C", 3)] {
+        lease.id = id.into();
+        lease.scope = format!("PR-{pr}");
+        write_lease(&root, &lease);
+    }
+    let status = std::process::Command::new(crate::aida_bin::current_executable_path().unwrap())
+        .args(["--exact", std::thread::current().name().unwrap()])
+        .env(CHILD_ROOT, &root)
+        .status()
+        .unwrap();
+    assert_eq!(status.signal(), Some(libc::SIGKILL));
+    let (log, seen) = run(&root, 0, false);
+    assert!(log.unwrap().contains("reap \"B\""));
+    assert_eq!(seen, [3]);
+    assert!(tree.exists() && lease_path(&root, "B").exists());
+    assert_eq!(run(&root, 24, false), (None, vec![1, 2, 3]));
 }

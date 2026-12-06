@@ -36,11 +36,11 @@
 //
 // trace:TASK-1177 | ai:claude
 
+use crate::shift::ShiftState;
 use crate::{
     attributable_live_sessions, forge, inspector_pids, lease_has_durable_owner,
     lease_owner_unknown, worktree,
 };
-use aida_core::git_ops::GitProbe;
 use aida_core::DatabaseBackend;
 use anyhow::Result;
 use colored::Colorize;
@@ -51,7 +51,7 @@ use crate::doctor_cmd::{
 };
 use crate::status_prs::collect_unshipped_work_items_bounded;
 use crate::{
-    agent_registry, aggregate_session_activity_into_roles, awaiting_you,
+    active_worktree_paths, agent_registry, aggregate_session_activity_into_roles, awaiting_you,
     collect_unshipped_work_items, confirm, current_user_id, detect_distributed_store_from,
     detect_merged_pr_for_branch_via_forge, extract_referenced_spec_ids_from_commit,
     extract_spec_ids_from_commit, find_project_root, is_plan_commit_subject, lease_path,
@@ -62,7 +62,7 @@ use crate::{
 };
 use aida_core::liveness::{LeaseState, StaleLeaseRecovery};
 use aida_core::{RequirementStatus, Storage};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::{io::IsTerminal, time::Instant};
 
 /// The reap verdict for one session lease. `Reap` carries the reason the pass
@@ -575,7 +575,7 @@ pub(crate) fn spec_landing_commit(
             .arg(project_root)
             .args(args)
             .stderr(std::process::Stdio::null())
-            .probe_output()
+            .output()
             .ok()
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
@@ -640,7 +640,7 @@ pub(crate) fn worktree_head_on_branch(worktree: &std::path::Path, branch: &str) 
         .arg(worktree)
         .args(["symbolic-ref", "--quiet", "HEAD"])
         .stderr(std::process::Stdio::null())
-        .probe_output()
+        .output()
         .ok()
         .filter(|o| o.status.success())
         .is_some_and(|o| {
@@ -660,8 +660,8 @@ pub(crate) fn worktree_status_unreadable(worktree: &std::path::Path) -> bool {
         .args(["status", "--porcelain"])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
-        .probe_output()
-        .is_ok_and(|out| out.status.success())
+        .status()
+        .is_ok_and(|s| s.success())
 }
 
 /// The scan's dirty fact, failing closed: uncommitted entries, OR a status
@@ -692,7 +692,7 @@ pub(crate) fn branch_checked_out_elsewhere(
         .arg(project_root)
         .args(["worktree", "list", "--porcelain", "-z"])
         .stderr(std::process::Stdio::null())
-        .probe_output()
+        .output()
         .ok()
         .filter(|o| o.status.success())
     else {
@@ -794,7 +794,7 @@ pub(crate) fn resolve_local_branch_tip(
             &format!("refs/heads/{branch}^{{commit}}"),
         ])
         .stderr(std::process::Stdio::null())
-        .probe_output()
+        .output()
         .ok()
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
@@ -829,7 +829,7 @@ pub(crate) fn gather_merge_facts_pinned(
                 .arg(project_root)
                 .args(["rev-list", "--count", &format!("{default_ref}..{tip}")])
                 .stderr(std::process::Stdio::null())
-                .probe_output()
+                .output()
                 .ok()
                 .filter(|o| o.status.success())
                 .and_then(|o| {
@@ -957,14 +957,9 @@ pub(crate) fn scan_reapable_with(
         return report;
     }
 
-    let scopes = leases.iter().map(|l| l.scope.clone()).collect::<Vec<_>>();
-    let finished = finished_scopes(project_root, &scopes);
-    let expired =
-        || crate::forge_lookup::forge_lookup_deadline().is_some_and(|end| Instant::now() >= end);
-    if let Some(mut scan) = lease_scanner(project_root, pr_terminal, expired, Some(finished)) {
-        for lease in &leases {
-            scan(lease, &mut report);
-        }
+    let mut scan = lease_scanner(project_root, &leases, pr_terminal);
+    for lease in &leases {
+        scan(lease, &mut report);
     }
     report.reapable.sort_by(|a, b| a.scope.cmp(&b.scope));
     report.skipped.sort_by(|a, b| a.scope.cmp(&b.scope));
@@ -972,73 +967,25 @@ pub(crate) fn scan_reapable_with(
     report
 }
 
-// trace:BUG-2860 | ai:codex
-fn resolve_reap_default_ref(project_root: &std::path::Path) -> Result<Option<String>> {
-    match crate::forge_lookup::forge_lookup_deadline() {
-        Some(end) => crate::resolve_default_branch_ref_until(project_root, end)
-            .map_err(|_| anyhow::anyhow!("default branch lookup exceeded the reap deadline")),
-        None => Ok(resolve_default_branch_ref(project_root)),
-    }
-}
-
 // trace:BUG-2710 | ai:codex
 fn lease_scanner<'a>(
     project_root: &'a std::path::Path,
+    leases: &[SessionLease],
     pr_terminal: impl Fn(u32) -> Option<bool> + 'a,
-    expired: impl Fn() -> bool + 'a,
-    finished: Option<HashSet<String>>,
-) -> Option<impl FnMut(&SessionLease, &mut ReapReport) + 'a> {
-    if expired() {
-        return None;
-    }
-    let default_ref = resolve_reap_default_ref(project_root).ok()?;
-    if expired() {
-        return None;
-    }
+) -> impl FnMut(&SessionLease, &mut ReapReport) + 'a {
+    let default_ref = resolve_default_branch_ref(project_root);
     let live = process_probe::probe_live_claude_sessions();
+    let active = active_worktree_paths(project_root);
     let now = chrono::Utc::now();
-    let active = crate::worktree_gc::active_worktree_paths_while(project_root, &expired)?;
+    let scopes: Vec<String> = leases.iter().map(|l| l.scope.clone()).collect();
+    let finished = finished_scopes(project_root, &scopes);
     let project_canon = project_root
         .canonicalize()
         .unwrap_or_else(|_| project_root.to_path_buf());
     let this_host = crate::coordination::hostname();
-    let store = std::cell::OnceCell::new();
-    let mut statuses = HashMap::new();
 
-    Some(move |lease: &SessionLease, report: &mut ReapReport| {
-        if expired() {
-            return;
-        }
+    move |lease, report| {
         let lease = &reap_view(lease, project_root);
-        let scope = &lease.scope;
-        let spec_finished = if let Some(finished) = &finished {
-            finished.contains(&scope.to_ascii_uppercase())
-        } else {
-            *statuses.entry(scope.clone()).or_insert_with(|| {
-                let backend = store.get_or_init(|| {
-                    let path = detect_distributed_store_from(project_root)?;
-                    // Canonical reads do not need a cache refresh.
-                    aida_core::GitBackend::new(&path).ok()
-                });
-                let status = backend.as_ref().and_then(|backend| {
-                    backend
-                        .get_requirement_by_spec_id_until(
-                            scope,
-                            crate::forge_lookup::forge_lookup_deadline(),
-                        )
-                        .ok()
-                        .flatten()
-                        .map(|req| req.status)
-                });
-                matches!(
-                    status,
-                    Some(RequirementStatus::Done | RequirementStatus::Completed)
-                )
-            })
-        };
-        if expired() {
-            return;
-        }
         let has_worktree = !lease.worktree_path.as_os_str().is_empty();
         // HARD FLOOR: the main checkout and the store worktree are never reap
         // targets, however the rest of the facts read. A lease whose worktree
@@ -1074,7 +1021,7 @@ fn lease_scanner<'a>(
                 branch: lease.branch.clone(),
                 verdict: verdict_label,
                 reason: ending_retained_note(lease, reason),
-                spec_finished,
+                spec_finished: finished.contains(&lease.scope.to_ascii_uppercase()),
                 branch_tip: None,
                 outcome: None,
                 ending_retained: crate::leases::is_ending_retained(lease),
@@ -1086,6 +1033,8 @@ fn lease_scanner<'a>(
             }
             return;
         }
+
+        let spec_finished = finished.contains(&lease.scope.to_ascii_uppercase());
 
         // TASK-2053: a seat clone is judged from the sandboxed probe and the
         // forge, never from host git in the clone or main's branch refs.
@@ -1145,9 +1094,9 @@ fn lease_scanner<'a>(
             process_exited,
             lease,
             || review_branch_within_pr_head(project_root, branch_tip.as_deref(), lease),
-            |pr| (!expired()).then(|| pr_terminal(pr)).flatten(),
+            &pr_terminal,
         );
-        if expired() {
+        if crate::forge_lookup::forge_lookup_deadline().is_some_and(|end| Instant::now() >= end) {
             return;
         }
         let facts = ReapFacts {
@@ -1164,9 +1113,6 @@ fn lease_scanner<'a>(
             worktree,
         };
 
-        if expired() {
-            return;
-        }
         let verdict = classify_session_reap(&facts);
         let row = ReapRow {
             session: lease.id.clone(),
@@ -1205,7 +1151,7 @@ fn lease_scanner<'a>(
             ReapVerdict::Reap(_) => report.reapable.push(row),
             ReapVerdict::Skip(_) => report.skipped.push(row),
         }
-    })
+    }
 }
 
 /// Does the review branch hold nothing the reap would lose? True when its
@@ -1222,16 +1168,7 @@ fn review_branch_within_pr_head(
         return false;
     };
     let within_recorded = lease.pr_head_sha.as_deref().is_some_and(|pr_head| {
-        aida_core::git_ops::host_git_command(project_root)
-            .args([
-                "merge-base",
-                "--is-ancestor",
-                "--end-of-options",
-                tip,
-                pr_head,
-            ])
-            .probe_output()
-            .is_ok_and(|out| out.status.success())
+        aida_core::git_ops::is_ancestor(project_root, tip, pr_head).unwrap_or(false)
     });
     within_recorded || commits_outside_origin(project_root, tip) == Some(0)
 }
@@ -1242,7 +1179,7 @@ fn review_branch_within_pr_head(
 fn commits_outside_origin(project_root: &std::path::Path, tip: &str) -> Option<u64> {
     let out = aida_core::git_ops::host_git_command(project_root)
         .args(["rev-list", "--count", tip, "--not", "--remotes=origin"])
-        .probe_output()
+        .output()
         .ok()?;
     out.status.success().then_some(())?;
     String::from_utf8_lossy(&out.stdout).trim().parse().ok()
@@ -1283,10 +1220,7 @@ fn reap_one_with_clear_hooks(
         return reap_one_clone(project_root, lease, checked_tip);
     }
     let has_worktree = !lease.worktree_path.as_os_str().is_empty();
-    let Ok(default_ref) = resolve_reap_default_ref(project_root) else {
-        return "skipped — default branch lookup exceeded the reap deadline".to_string();
-    };
-    let branch = reap_branch(lease, default_ref.as_deref());
+    let branch = reap_branch(lease, resolve_default_branch_ref(project_root).as_deref());
 
     // The scan proved a specific commit shipped. If the branch moved since
     // (or its tip was never pinned), those proofs say nothing about the new
@@ -1382,9 +1316,7 @@ fn reap_one_with_clear_hooks(
     // destructive call can never be reached by a future caller that skipped
     // the scan's guard.
     if branch.is_empty()
-        || resolve_reap_default_ref(project_root).map_or(true, |default_ref| {
-            branch_is_protected(branch, default_ref.as_deref())
-        })
+        || branch_is_protected(branch, resolve_default_branch_ref(project_root).as_deref())
     {
         return "reaped — lease released".to_string();
     }
@@ -1488,7 +1420,7 @@ fn clone_reap_branch(
         std::str::from_utf8(snapshot.split(|b| *b == 0).next().unwrap_or_default())?.trim();
     anyhow::ensure!(!branch.is_empty(), "seat clone has no session branch");
     anyhow::ensure!(
-        !branch_is_protected(branch, resolve_reap_default_ref(project_root)?.as_deref()),
+        !branch_is_protected(branch, resolve_default_branch_ref(project_root).as_deref()),
         "seat clone session branch is protected"
     );
     Ok(branch.to_owned())
@@ -2663,39 +2595,38 @@ fn short_id(id: &str) -> &str {
 // trace:BUG-2667 | ai:codex
 pub(crate) fn reap_quiet(
     project_root: &std::path::Path,
-    resume: Option<&str>,
+    state: &mut ShiftState,
     expired: impl Fn() -> bool,
-) -> ReapProgress {
-    reap_quiet_with(project_root, resume, expired, |pr| {
+) -> Result<ReapProgress> {
+    reap_quiet_with(project_root, state, expired, |pr| {
         reap_pr_terminal(project_root, pr)
     })
 }
 
 fn reap_quiet_with(
     project_root: &std::path::Path,
-    resume: Option<&str>,
+    state: &mut ShiftState,
     expired: impl Fn() -> bool,
     pr_terminal: impl Fn(u32) -> Option<bool>,
-) -> ReapProgress {
+) -> Result<ReapProgress> {
     let mut progress = ReapProgress {
-        next_session: resume.map(str::to_owned),
+        next_session: state.reap_next_session.clone(),
         ..Default::default()
     };
-    if expired() {
-        return progress;
+    let setup = "setup lease inventory";
+    if expired() || state.reap_skips.contains_key(setup) {
+        return Ok(progress);
     }
+    state.mark_reap(project_root, Some(setup.into()))?;
     let _sweep = crate::forge_confirmation::Sweep::new();
     let started = Instant::now();
     let _ = agent_registry::gc_dead_agents(project_root, false, None);
     progress.finish("gc", started);
-    if expired() {
-        return progress;
-    }
     let started = Instant::now();
-    let Some(mut leases) = leases::list_leases_while(project_root, &expired) else {
-        return progress;
-    };
+    let mut leases = list_leases(project_root);
+    leases.retain(|lease| !lease.id.starts_with("setup "));
     leases.sort_by(|a, b| a.id.cmp(&b.id));
+    let resume = progress.next_session.as_deref();
     let start = resume.map_or(0, |id| leases.partition_point(|l| l.id.as_str() < id));
     // The unbounded pass checks for gone trees before any session teardown.
     // A sibling lease must still pass classification if we remove its tree.
@@ -2705,7 +2636,9 @@ fn reap_quiet_with(
         .map(|lease| &lease.worktree_path)
         .filter(|path| !path.as_os_str().is_empty() && matches!(path.try_exists(), Ok(false)))
         .collect();
+    let mut classify = lease_scanner(project_root, &leases, pr_terminal);
     progress.finish("list", started);
+    state.mark_reap(project_root, None)?;
     let mut release_gone = gone_tree_releaser(project_root);
     // Every lease on one worktree is classified together, before any of them
     // is torn down: reaping one must not make a sibling look on-branch (its
@@ -2713,54 +2646,39 @@ fn reap_quiet_with(
     let mut classified: HashSet<String> = HashSet::new();
     let mut reapable: std::collections::HashMap<String, Option<String>> =
         std::collections::HashMap::new();
-    let (expired, pr_terminal) = (&expired, &pr_terminal);
-    let mut scan = None;
-    let visit = |listed: &SessionLease, progress: &mut ReapProgress| {
+    let mut visit = |listed: &SessionLease,
+                     progress: &mut ReapProgress,
+                     state: &mut ShiftState|
+     -> Result<Option<bool>> {
         let Ok(Some(lease)) = leases::read_exact_lease(project_root, &listed.id) else {
-            return Some(false);
+            return Ok(Some(false));
         };
-        if !expired()
-            && initially_missing.contains(&lease.worktree_path)
+        if initially_missing.contains(&lease.worktree_path)
             && progress.time("teardown", || release_gone(&lease))
         {
-            return Some(true);
-        }
-        if expired() {
-            return None;
+            return Ok(Some(true));
         }
         if !classified.contains(&lease.id) {
             let started = Instant::now();
-            let classify =
-                scan.get_or_insert_with(|| lease_scanner(project_root, pr_terminal, expired, None));
-            let Some(classify) = classify else {
-                progress.finish("classify", started);
-                return None;
-            };
             let tree = &listed.worktree_path;
             let mut report = ReapReport::default();
-            // trace:BUG-2860 | ai:codex
-            for sibling in leases[start..]
-                .iter()
-                .take_while(|_| !expired())
-                .filter(|l| {
-                    l.id == listed.id || (!tree.as_os_str().is_empty() && l.worktree_path == *tree)
-                })
-            {
+            for sibling in leases[start..].iter().filter(|l| {
+                l.id == listed.id || (!tree.as_os_str().is_empty() && l.worktree_path == *tree)
+            }) {
                 if classified.insert(sibling.id.clone()) {
-                    if let Ok(Some(current)) = leases::read_exact_lease(project_root, &sibling.id) {
-                        // A lease that changed groups after listing is not
-                        // covered by this group's pre-teardown snapshot.
-                        if current.worktree_path == sibling.worktree_path
-                            && current.scope == sibling.scope
-                        {
-                            classify(&current, &mut report);
-                        }
+                    if state.reap_skips.contains_key(&sibling.id) {
+                        continue;
                     }
+                    if sibling.id != listed.id && expired() {
+                        progress.next_session = Some(sibling.id.clone());
+                        return Ok(None);
+                    }
+                    state.mark_reap(project_root, Some(sibling.id.clone()))?;
+                    if let Ok(Some(current)) = leases::read_exact_lease(project_root, &sibling.id) {
+                        classify(&current, &mut report);
+                    }
+                    state.mark_reap(project_root, None)?;
                 }
-            }
-            progress.finish("classify", started);
-            if expired() {
-                return None;
             }
             reapable.extend(
                 report
@@ -2768,42 +2686,65 @@ fn reap_quiet_with(
                     .into_iter()
                     .map(|r| (r.session, r.branch_tip)),
             );
-        }
-        if expired() {
-            return None;
+            progress.finish("classify", started);
         }
         let Some(tip) = reapable.remove(&lease.id) else {
-            return Some(false);
+            return Ok(Some(false));
         };
+        state.mark_reap(project_root, Some(lease.id.clone()))?;
         let Ok(Some(current)) = leases::read_exact_lease(project_root, &lease.id) else {
-            return Some(false);
+            return Ok(Some(false));
         };
-        if current.worktree_path != lease.worktree_path
-            || current.scope != lease.scope
-            || current.branch != lease.branch
-        {
-            return Some(false);
+        // Leave a quarantined lease's shared resources in place as well.
+        if leases.iter().any(|other| {
+            state.reap_skips.contains_key(&other.id)
+                && ((!current.worktree_path.as_os_str().is_empty()
+                    && other.worktree_path == current.worktree_path)
+                    || (!current.branch.trim().is_empty()
+                        && other.branch.trim() == current.branch.trim()))
+        }) {
+            return Ok(Some(false));
         }
-        (!expired()).then(|| {
+        Ok(Some(
             progress
                 .time("teardown", || {
                     reap_one(project_root, &current, tip.as_deref())
                 })
-                .starts_with("reaped")
-        })
+                .starts_with("reaped"),
+        ))
     };
-    visit_sessions(&leases[start..], &mut progress, expired, visit);
-    if progress.next_session.is_none() && !expired() {
+    progress.next_session = None;
+    for (index, lease) in leases.iter().enumerate().skip(start) {
+        if state.reap_skips.contains_key(&lease.id) {
+            continue;
+        }
+        progress.next_session = Some(lease.id.clone());
+        if expired() {
+            break;
+        }
+        state.mark_reap(project_root, Some(lease.id.clone()))?;
+        let reaped = visit(lease, &mut progress, state)?;
+        let Some(reaped) = reaped else { break };
+        state.reap_next_session = leases.get(index + 1).map(|next| next.id.clone());
+        state.mark_reap(project_root, None)?;
+        progress.next_session = None;
+        progress.reaped += usize::from(reaped);
+        progress.visited += 1;
+    }
+    state.reap_next_session.clone_from(&progress.next_session);
+    state.mark_reap(project_root, None)?;
+    let setup = "setup orphan-pin read";
+    if progress.next_session.is_none() && !expired() && !state.reap_skips.contains_key(setup) {
+        state.mark_reap(project_root, Some(setup.into()))?;
         let started = Instant::now();
-        for pin in crate::seat_clone::orphan_pins(project_root)
-            .iter()
-            .take_while(|_| !expired())
-        {
+        let pins = crate::seat_clone::orphan_pins(project_root);
+        state.mark_reap(project_root, None)?;
+        for pin in pins.iter().take_while(|_| !expired()) {
             release_orphan_pins(project_root, std::slice::from_ref(pin));
         }
         progress.finish("orphan-pins", started);
     }
-    progress
+    Ok(progress)
 }
 
 #[derive(Default, Debug)]
@@ -2811,7 +2752,6 @@ pub(crate) struct ReapProgress {
     pub visited: usize,
     pub reaped: usize,
     pub next_session: Option<String>,
-    pub after_next_session: Option<Option<String>>,
     pub(crate) sub_phases: Vec<(&'static str, std::time::Duration)>,
 }
 
@@ -2830,25 +2770,6 @@ impl ReapProgress {
         self.finish(phase, started);
         result
     }
-}
-
-fn visit_sessions(
-    leases: &[SessionLease],
-    progress: &mut ReapProgress,
-    expired: impl Fn() -> bool,
-    mut visit: impl FnMut(&SessionLease, &mut ReapProgress) -> Option<bool>,
-) {
-    for (index, lease) in leases.iter().enumerate() {
-        let Some(reaped) = (!expired()).then(|| visit(lease, progress)).flatten() else {
-            progress.next_session = Some(lease.id.clone());
-            progress.after_next_session = Some(leases.get(index + 1).map(|next| next.id.clone()));
-            return;
-        };
-        progress.reaped += usize::from(reaped);
-        progress.visited += 1;
-        progress.next_session = leases.get(index + 1).map(|next| next.id.clone());
-    }
-    progress.next_session = None;
 }
 
 /// What one quiet reap did: the agent-registry GC (removed count, or why it

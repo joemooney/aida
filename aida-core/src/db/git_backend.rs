@@ -520,19 +520,7 @@ fn queue_relative_path_for_file(store_root: &Path, path: &Path, user_id: &str) -
 impl GitBackend {
     /// [`DatabaseBackend::get_requirement_by_spec_id`] for the id exactly
     /// as given (no node-alias expansion).
-    fn get_requirement_by_exact_spec_id(
-        &self,
-        spec_id: &str,
-        deadline: Option<std::time::Instant>,
-    ) -> Result<Option<Requirement>> {
-        let check = || -> Result<()> {
-            anyhow::ensure!(
-                deadline.is_none_or(|end| std::time::Instant::now() < end),
-                "spec lookup deadline elapsed"
-            );
-            Ok(())
-        };
-        check()?;
+    fn get_requirement_by_exact_spec_id(&self, spec_id: &str) -> Result<Option<Requirement>> {
         if let Some(req) = self.get_requirement_by_object_file(spec_id)? {
             return Ok(Some(req));
         }
@@ -544,10 +532,8 @@ impl GitBackend {
         }
         #[cfg(test)]
         super::cache_refresh::test_count("agreed_id_store_scan");
-        let files = object_store::list_objects_until(&self.objects_root, deadline)?;
-        check()?;
+        let files = object_store::list_objects(&self.objects_root)?;
         for (_name, path) in &files {
-            check()?;
             if let Ok(req) = object_store::read_object_from_path(path) {
                 // trace:BUG-B6B1278890774EF993D2EBC327862470-046 | ai:claude
                 if req
@@ -559,20 +545,7 @@ impl GitBackend {
                 }
             }
         }
-        check()?;
         Ok(None)
-    }
-
-    /// Resolve a canonical object with the ordinary literal-first lookup order.
-    // trace:BUG-2860 | ai:codex
-    pub fn get_requirement_by_spec_id_until(
-        &self,
-        spec_id: &str,
-        deadline: Option<std::time::Instant>,
-    ) -> Result<Option<Requirement>> {
-        crate::node_alias::resolve_literal_first(spec_id, |id| {
-            self.get_requirement_by_exact_spec_id(id, deadline)
-        })
     }
 
     /// The object file `spec_id` names, read directly: no agreed-id scan of
@@ -3259,7 +3232,9 @@ impl DatabaseBackend for GitBackend {
 
     fn get_requirement_by_spec_id(&self, spec_id: &str) -> Result<Option<Requirement>> {
         // trace:STORY-B6B1278890774EF993D2EBC327862470-078 | ai:claude
-        self.get_requirement_by_spec_id_until(spec_id, None)
+        crate::node_alias::resolve_literal_first(spec_id, |id| {
+            self.get_requirement_by_exact_spec_id(id)
+        })
     }
 
     fn get_requirement(&self, id: &uuid::Uuid) -> Result<Option<Requirement>> {

@@ -545,7 +545,9 @@ pub(crate) struct ShiftState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reap_next_session: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reap_stalled_session: Option<String>,
+    pub(crate) reap_in_flight: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) reap_skips: BTreeMap<String, DateTime<Utc>>,
     /// Guards that refused on the last tick (event only on change).
     #[serde(default)]
     pub last_refused: Vec<String>,
@@ -592,6 +594,22 @@ impl ShiftState {
         self.waves
             .last()
             .filter(|w| !w.launched() && w.outcome.is_none())
+    }
+    // trace:BUG-2860 | ai:codex
+    pub(crate) fn recover_reap(&mut self, now: DateTime<Utc>) -> Option<String> {
+        self.reap_skips.retain(|_, until| *until > now);
+        let step = self.reap_in_flight.take()?;
+        if !step.starts_with("setup ") {
+            self.reap_next_session = Some(step.clone());
+        }
+        self.reap_skips
+            .insert(step.clone(), now + Duration::hours(24));
+        Some(format!("night shift: interrupted reap {step:?}, skip 24h"))
+    }
+
+    pub(crate) fn mark_reap(&mut self, root: &Path, step: Option<String>) -> Result<()> {
+        self.reap_in_flight = step;
+        save_state_to(&state_path(root), self)
     }
 }
 
@@ -1447,11 +1465,16 @@ fn budget_evidence_verdict(cfg: &ShiftConfig, p: &Probes, now: DateTime<Utc>) ->
 /// Every side effect of a tick. Production is [`RealExec`]; tests record.
 pub(crate) trait ShiftExec {
     /// Reap finished sessions; returns the count.
-    fn reap(
+    fn reap(&mut self, _: Option<&str>, _: Option<Instant>) -> crate::session_reap::ReapProgress {
+        Default::default()
+    }
+    fn reap_saved(
         &mut self,
-        resume: Option<&str>,
+        state: &mut ShiftState,
         deadline: Option<Instant>,
-    ) -> crate::session_reap::ReapProgress;
+    ) -> Result<crate::session_reap::ReapProgress> {
+        Ok(self.reap(state.reap_next_session.as_deref(), deadline))
+    }
     fn tag_batch(&mut self, batch: &str, specs: &[String]) -> Result<()>;
     /// Start the wave: in its own transient unit under the systemd driver,
     /// else detached. Returns its pid and/or unit, and how it was isolated.
@@ -1795,15 +1818,17 @@ impl<'a> RealExec<'a> {
 }
 
 impl ShiftExec for RealExec<'_> {
-    fn reap(
+    fn reap_saved(
         &mut self,
-        resume: Option<&str>,
+        state: &mut ShiftState,
         deadline: Option<Instant>,
-    ) -> crate::session_reap::ReapProgress {
-        crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
-            crate::session_reap::reap_quiet(&self.project_root, resume, || {
-                deadline.is_some_and(|end| Instant::now() >= end)
-            })
+    ) -> Result<crate::session_reap::ReapProgress> {
+        if let Some(message) = state.recover_reap(self.now) {
+            state.mark_reap(&self.project_root, None)?;
+            eprintln!("{message}");
+        }
+        crate::session_reap::reap_quiet(&self.project_root, state, || {
+            deadline.is_some_and(|end| Instant::now() >= end)
         })
     }
     fn tag_batch(&mut self, batch: &str, specs: &[String]) -> Result<()> {
@@ -2563,10 +2588,10 @@ pub(crate) fn tick_core(
 
     ctx.phase(TickPhase::Reap);
     // 1. Reap first, so dead-pid leases are freed before a wave starts.
-    if live && ctx.optional_ok() && ctx.state_error.is_none() {
-        // trace:BUG-2710 BUG-2860 | ai:codex
+    if live && ctx.optional_allowed && ctx.state_error.is_none() {
+        // trace:BUG-2710 | ai:codex
         let deadline = ctx.clock.map(|(start, budget)| start + budget);
-        let progress = exec.reap(state.reap_next_session.as_deref(), deadline);
+        let progress = exec.reap_saved(state, deadline)?;
         if ctx.phase_trace && !progress.sub_phases.is_empty() {
             let timings = progress
                 .sub_phases
@@ -2578,24 +2603,8 @@ pub(crate) fn tick_core(
         }
         report.reaped = progress.reaped;
         report.reap_visited = progress.visited;
-        let mut next = progress.next_session;
-        let stalled = next.clone().filter(|_| progress.visited == 0);
-        let previous_stall = state.reap_stalled_session.take();
-        if let (Some(id), Some(after)) = (&stalled, progress.after_next_session) {
-            if stalled == previous_stall {
-                eprintln!(
-                    "night shift: skipped reap cursor {id:?} after two passes without progress"
-                );
-                next = after;
-            } else {
-                state.reap_stalled_session = stalled;
-            }
-        }
-        if next != state.reap_next_session || state.reap_stalled_session != previous_stall {
-            state.reap_next_session.clone_from(&next);
-            exec.save_state(state)?;
-        }
-        report.reap_next_session = next;
+        state.reap_next_session.clone_from(&progress.next_session);
+        report.reap_next_session = progress.next_session;
     }
 
     ctx.phase(TickPhase::Settle);

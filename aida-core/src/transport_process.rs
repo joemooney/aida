@@ -17,10 +17,6 @@ pub struct Group {
 
 impl Group {
     pub fn spawn(mut cmd: Command) -> Result<Self> {
-        Self::spawn_command(&mut cmd)
-    }
-
-    fn spawn_command(cmd: &mut Command) -> Result<Self> {
         let child = cmd
             .spawn()
             .map_err(|_| anyhow::anyhow!("Transport Git process unavailable"))?;
@@ -95,12 +91,12 @@ pub fn drain(
 /// Run a local reader to completion under a cap and deadline. On exit, the
 /// whole group is killed before reaping so no helper outlives the read.
 pub fn bounded(
-    mut cmd: Command,
+    cmd: Command,
     input: &[u8],
     cap: usize,
     deadline: Instant,
 ) -> Result<(ExitStatus, Vec<u8>)> {
-    let (status, stdout, _) = bounded_capture(&mut cmd, input, cap, deadline, false)?;
+    let (status, stdout, _) = bounded_capture(cmd, input, cap, deadline, false)?;
     Ok((status, stdout))
 }
 
@@ -108,16 +104,16 @@ pub fn bounded(
 /// spawn kills and reaps the group before the caller examines write evidence.
 // trace:TASK-3096 | ai:codex
 pub fn bounded_with_stderr(
-    mut cmd: Command,
+    cmd: Command,
     input: &[u8],
     cap: usize,
     deadline: Instant,
 ) -> Result<(ExitStatus, Vec<u8>, Vec<u8>)> {
-    bounded_capture(&mut cmd, input, cap, deadline, true)
+    bounded_capture(cmd, input, cap, deadline, true)
 }
 
-pub(crate) fn bounded_capture(
-    cmd: &mut Command,
+fn bounded_capture(
+    mut cmd: Command,
     input: &[u8],
     cap: usize,
     deadline: Instant,
@@ -135,8 +131,7 @@ pub(crate) fn bounded_capture(
         Stdio::null()
     })
     .process_group(0);
-    anyhow::ensure!(Instant::now() < deadline, "Transport read deadline elapsed");
-    let mut group = Group::spawn_command(cmd)?;
+    let mut group = Group::spawn(cmd)?;
     let rx = drain(group.child.stdout.take().unwrap(), cap);
     let err_rx = group.child.stderr.take().map(|pipe| drain(pipe, cap));
     let mut errors = None;

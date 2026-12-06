@@ -1,7 +1,6 @@
 // trace:TASK-3781 | ai:codex
 
 use super::*;
-use aida_core::git_ops::GitProbe;
 
 /// One-line result of the post-ship GC. Names the worktrees it passed over for
 /// want of a local merge signal (a full `aida doctor` run may still reclaim
@@ -537,18 +536,29 @@ pub(crate) fn branch_content_fully_landed(
     default_ref: &str,
     branch: &str,
 ) -> bool {
-    use std::process::Command as PCmd;
+    use std::io::Write;
+    use std::process::{Command as PCmd, Stdio};
 
     let run = |args: &[&str]| -> Option<std::process::Output> {
         PCmd::new("git")
             .arg("-C")
             .arg(project_root)
             .args(args)
-            .probe_output()
+            .output()
             .ok()
     };
     let patch_id = |patch: &[u8]| -> Option<Option<String>> {
-        let output = patch_id_output(project_root, patch)?;
+        let mut child = PCmd::new("git")
+            .arg("-C")
+            .arg(project_root)
+            .args(["patch-id", "--stable"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        child.stdin.take()?.write_all(patch).ok()?;
+        let output = child.wait_with_output().ok()?;
         if !output.status.success() {
             return None;
         }
@@ -721,7 +731,7 @@ pub(crate) fn branch_paths_match_default(
             .arg(project_root)
             .args(args)
             .stderr(std::process::Stdio::null())
-            .probe_output()
+            .output()
             .ok()
             .filter(|o| o.status.success())
             .map(|o| o.stdout)
@@ -819,40 +829,20 @@ pub(super) fn patch_id_pairs(
     project_root: &std::path::Path,
     log_p_output: &[u8],
 ) -> Option<Vec<String>> {
-    let output = patch_id_output(project_root, log_p_output)?;
-    if !output.status.success() {
-        return None;
-    }
-    let stdout = String::from_utf8(output.stdout).ok()?;
-    Some(
-        stdout
-            .lines()
-            .filter_map(|line| line.split_whitespace().next())
-            .map(str::to_string)
-            .collect(),
-    )
-}
-
-// trace:BUG-2860 | ai:codex
-fn patch_id_output(project_root: &std::path::Path, input: &[u8]) -> Option<std::process::Output> {
     use std::io::Write;
     use std::process::{Command as PCmd, Stdio};
 
-    let mut cmd = PCmd::new("git");
-    cmd.arg("-C")
+    let mut child = PCmd::new("git")
+        .arg("-C")
         .arg(project_root)
-        .args(["patch-id", "--stable"]);
-    if crate::forge_lookup::forge_lookup_deadline().is_some() {
-        return aida_core::git_ops::scoped_git_probe(&mut cmd, input).ok();
-    }
-    let mut child = cmd
+        .args(["patch-id", "--stable"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
         .ok()?;
     let mut stdin = child.stdin.take()?;
-    let input = input.to_vec();
+    let input = log_p_output.to_vec();
     // BUG-1288 fix-up: writing the WHOLE stream to stdin before reading any
     // stdout deadlocks once the log is large enough to fill both the stdin
     // and stdout OS pipe buffers at once (patch-id blocks writing output
@@ -868,7 +858,17 @@ fn patch_id_output(project_root: &std::path::Path, input: &[u8]) -> Option<std::
     });
     let output = child.wait_with_output().ok()?;
     let _ = writer.join();
-    Some(output)
+    if !output.status.success() {
+        return None;
+    }
+    let stdout = String::from_utf8(output.stdout).ok()?;
+    Some(
+        stdout
+            .lines()
+            .filter_map(|line| line.split_whitespace().next())
+            .map(str::to_string)
+            .collect(),
+    )
 }
 
 // trace:BUG-1719 | ai:codex
