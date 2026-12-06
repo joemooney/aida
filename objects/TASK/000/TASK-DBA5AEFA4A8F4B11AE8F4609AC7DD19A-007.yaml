@@ -1,0 +1,28 @@
+id: 01a24b9a-82b5-71a1-b78b-9a7e09f1856b
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-007
+title: 'Landing-lane floor: decide whether Cargo.lock joins the built-in machinery floor'
+description: |
+  gate/landing_lane.rs BUILTIN_FLOOR covers **/Cargo.toml and **/build.rs but not Cargo.lock. A lockfile-only PR (dependency bump) would classify Fast under a by-path config that does not list it. Decide in F2/F7 whether the floor or the project's machinery list should hold it.
+
+  Raised by the implementer while working TASK-4303.
+  Branch: task-4303-landing-lane-classifier  ·  Commit: b1eefc3701  ·  PR #5260
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T13:45:46.933411735Z
+modified_at: 2026-12-06T13:45:46.933411735Z
+req_type: Task
+tags:
+- from-implementer:TASK-4303
+- kind:followup-suggestion
+- severity:minor
+filed_at:
+  code_sha: b1eefc3701065114f34c03f97f00127fbdb1cc51
+  branch: task-4303-landing-lane-classifier
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 377410625f
+  vendor: claude
+  session: 01a24b80ccf3
+  harness_version: 2.1.337 (Claude Code)

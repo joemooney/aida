@@ -590,3 +590,11 @@
   added_at: 2026-12-06T13:36:54.724099959Z
   for_role: reviewer
   added_by_machine: disrad-dvp98b3puw
+- user_id: dirtlab
+  requirement_id: 01a24b99-9b3f-7b10-a126-fe801a997b45
+  position: 2543000
+  added_by: dirtlab
+  note: auto-queue retry reused canonical review story; covers 1 spec
+  added_at: 2026-12-06T13:45:26.720298529Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
