@@ -8,9 +8,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:42:19.160637867Z
-modified_at: 2026-12-05T23:40:22.621490466Z
+modified_at: 2026-12-06T00:51:28.401148291Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:5b5cc7da
+- deferred-comment:finding-hash:a1602ff7
 - memory-to-substrate
 comments:
 - id: 01a24836-010a-7dd2-8d8b-04e875826c6e
@@ -50,6 +52,30 @@ comments:
   modified_at: 2026-12-05T23:40:22.621490466Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a248d5-1d8d-7683-a7bf-e6e0a2043664
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5b5cc7da
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-900
+    Reviewed sha: 3600e51f72705ab3fd78f15e3a2048d26de28d3f
+
+    Follow-up: one failed required-check read aborts all output. With two approved PRs and one timing out during landing_required_checks, throughput.rs:34–38 returns an error before emitting the independently readable tip, other PRs, holder or stall evidence. Represent the affected PR's CI as unavailable and retain partial findings, while keeping unknown evidence ineligible. The request-per-approved-PR loop also runs outside the 120-second train-probe budget; bound the full audit.
+  created_at: 2026-12-06T00:50:56.013976964Z
+  modified_at: 2026-12-06T00:50:56.013976964Z
+  session_id: 01a248cedf77
+- id: 01a248d5-9c11-75f0-91a5-5202235d99e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a1602ff7
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-900
+    Reviewed sha: 3600e51f72705ab3fd78f15e3a2048d26de28d3f
+
+    Follow-up: the new category is discoverable for GitLab projects but immediately fails through stalled_reviews::open_prs at throughput.rs:24. Until the shipped cross-project workflow supports the configured forge, make the supported GitHub scope explicit in command help and exclude unsupported forges from future schedule seeding.
+  created_at: 2026-12-06T00:51:28.401144099Z
+  modified_at: 2026-12-06T00:51:28.401144099Z
+  session_id: 01a248cedf77
 history:
 - id: 01a2478a-b814-71b0-9bc1-5d4282ae18e3
   author: joe
