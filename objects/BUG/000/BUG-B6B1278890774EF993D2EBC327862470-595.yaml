@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T03:33:29.119318775Z
+modified_at: 2026-12-06T03:58:41.019675485Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c71f47c
@@ -101,6 +101,26 @@ comments:
   modified_at: 2026-12-06T03:23:54.745262829Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24981-01cc-7f93-b173-b60bed35467a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 26f39b8f7bc9860c93ec35c8f41617582b5f260d. Compared origin/main...HEAD at base 4f34af082874f156e57f26630887466dfc04c819, reviewed the native seat's pending diff, and checked for untracked additions.
+
+    AC1: [evidence: behavioral-test] The Antigravity command exposes the visible agy alias at aida-cli-lib/src/agent_launch_args.rs:1397. The test at aida-cli-lib/src/tests/agent_launcher_tests.rs:44 routes both spellings to the same command, and the rebuilt CLI help lists the alias.
+
+    AC2: [evidence: behavioral-test] AgentNewOptions at aida-cli-lib/src/agent_launch_args.rs:1171 declares the union of 33 named launch options and is flattened into all three vendor commands. The shared-argv test verifies the parsed values across vendors. The CLI regression agent_new_reports_unsupported_options_on_stderr at aida-cli/tests/story_1486_launch_profile.rs:234 drives ordinary command dispatch with a preview and stub executables. The direct CLI probes also observed exit 1 and the named diagnostic for agy --bg --role advisor and codex --sandbox, plus stderr warnings and exit 0 for the ignored permission-mode, model, and rotation flags.
+
+    The manual at docs/cli/06-roles-sessions.md:462 documents the alias, the unsupported-option behavior, and the positional Codex background spec. The live flag check resolved --final to aida session handoff.
+
+    Adversarial pass. Checked matching flag names and canonical vendor names in help and diagnostics, plus the existing hyphen-valued argument handling, spec normalization, and prompt-source conflicts. Omitted options keep their defaults, repeatable options retain their vectors, and the CLI covers both a single advisory warning and multiple warnings in the same preview. The preview output does not forward ignored values. Unsupported posture or background flags return before dispatch. Existing preview routing, inline-grant eligibility, Codex background conflicts, branch/base requirements, trusted policy, and delegated-grant checks still apply. The focused suite includes story_2254_bg_rejects_unsupported_requests_before_setup and the vendor literal ratchet.
+
+    The focused library run j20261206T033825177-2-0 passed 17 tests. The CLI regression passed in j20261206T034053660-2-0. The full live manual verifier exited 0, and the regenerated help snapshot passed against the compiled test binary. Exact-head hosted CI follows native host publication.
+  created_at: 2026-12-06T03:58:41.019675485Z
+  modified_at: 2026-12-06T03:58:41.019675485Z
+  session_id: 01a24969a117
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
