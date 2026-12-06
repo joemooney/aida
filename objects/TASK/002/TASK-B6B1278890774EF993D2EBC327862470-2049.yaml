@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 40d9b070c62f62147c16895184b0daa252388ef8
 
   Calibration adds an unbounded archive read before reviewer spawn. With calibration enabled and a dispatcher-supplied head, aida-cli-lib/src/review_launch.rs:83-90 calls prior_head even at rounds 1 and 2, where no comparison is required. The new launch call at review_launch.rs:194 reaches archived_recordings, which enumerates the entire archive and materializes each JSON record (aida-cli-lib/src/gate/review_verdict.rs:2769-2792). The 1 MiB per-file cap leaves total entries, bytes and work uncapped. A large retained local archive can delay or exhaust the launcher before the vendor starts, whereas the pinned base has no calibration scan and the watcher separately limits archive entries (aida-cli-lib/src/review_watch.rs:1121). Skip the historical lookup before round 3 and use a bounded aggregate scan for later rounds, with unknown on exhaustion.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:36:56.462916140Z
-modified_at: 2026-12-06T05:30:35.277544975Z
+modified_at: 2026-12-06T05:40:59.623878141Z
 req_type: Task
 tags:
 - carried-from:TASK-4014
@@ -43,6 +43,12 @@ comments:
   modified_at: 2026-12-06T05:30:35.277544975Z
   session_id: 01a249c48f7f
   harness_version: codex-cli 0.167.0
+- id: 01a249de-ac67-7ed2-9169-d7ede077e654
+  author: aida-publication-done
+  content: Implementer push 4dc5ae757459 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T05:40:59.623877617Z
+  modified_at: 2026-12-06T05:40:59.623877617Z
+  session_id: 01a249c48f7f
 history:
 - id: 01a23f30-71c2-79e0-be66-d1affa3851ec
   author: joe
@@ -82,6 +88,14 @@ history:
   session_id: 01a249c48f7f
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a249de-ac67-7ed2-9169-d7d08cc1686d
+  author: aida-publication-done
+  timestamp: 2026-12-06T05:40:59.623875921Z
+  session_id: 01a249c48f7f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 execution_mode: drain
 filed_at:
   code_sha: 40d9b070c62f62147c16895184b0daa252388ef8
