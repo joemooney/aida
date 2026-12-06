@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T10:06:03.089102534Z
+modified_at: 2026-12-06T11:05:49.163461583Z
 req_type: Bug
 tags:
 - allocation
@@ -207,6 +207,28 @@ comments:
   created_at: 2026-12-06T10:04:36.915392446Z
   modified_at: 2026-12-06T10:04:36.915392446Z
   session_id: 01a24aadcaf2
+- id: 01a24b08-1044-7d50-ac42-fa9e54e3a0de
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: af4beafc2b92, plus its uncommitted native-seat diff for PR-5238. The supplemental patch changes 346 lines. I reviewed the PR merge-base diff and the pending changes and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] `bug_2849_recovers_the_same_node_above_every_issued_id`, `bug_2849_f1_a_failed_mirror_fails_the_dispense`, and `bug_2849_f2_separate_git_dir_mirrors_into_its_work_tree` exercise normal publication, failure after a successful mirror, and a separate gitdir. `bug_2849_f3_contained_ids_survive_counter_loss` reserves a sequence under the shared dispense lock with read-only Git metadata, leaves the sequence unfiled, deletes the Git counter, and checks that recovery skips the reservation. The mirror file and directory are synced before success.
+    - AC2: [evidence: behavioral-test] `bug_2849_store_max_wins_over_a_stale_mirror`, `bug_2849_f4_metadata_ids_raise_the_recovered_floor`, `bug_2849_f5_an_incomplete_inventory_refuses_recovery`, and `bug_2849_f7_automatic_bootstrap_never_adopts_a_copied_mirror` cover the floor, metadata, inventory refusal, and explicit namespace transfer. Recovery also refuses missing tracked metadata.
+    - AC3: [evidence: behavioral-test] `bug_2849_recovers_the_same_node_above_every_issued_id` deletes the counter with and without its binding, recovers the same node, and checks the next sequences.
+
+    Probe findings and fixes
+
+    - Cross-reference and format. The prepared publisher admits the clone-relative mirror name and writes the exact sealed TOML bytes. The ordinary writer and recovery parse the same typed state. Recovery compares node IDs case-insensitively when scanning persisted IDs.
+    - Multiplicity. Normal, contained, and prepared allocation use the same permanent dispense lock and fold in all prefixes from a matching mirror. Publication refuses a lower high-water. Separate Git directories resolve from the invoking clone and conflicting in-process root mappings refuse.
+    - Authority and failure. A successful empty tracking probe and positive ignore match precede mirror reads or writes. F6 and F11 exercise a higher-priority ignore negation and a malformed tracked mirror. F8 and F9 exercise linked directories or exclusions and non-UTF-8 exclusion preservation. F10/F12 checks that cold prepared intake preserves the original bytes and refuses with an acquire instruction. A contained allocator opens the existing lock read-only and publishes only under the store lock via the pinned runtime directory. Named WORK recovery asserts that the old clone is retired, and automatic bootstrap never imports a foreign namespace.
+    - Residual limits. Retain the sibling mirror before deleting the entire clone. A contained session requires a writable runtime directory and an effective exclude rule. The operator is responsible for retiring the old namespace owner before using `--hijack`. Independent review and exact-head forge CI follow host publication.
+
+    Validation at recording time. The BUG-2849 filter passed 14 tests and the final work_binding filter passed 31 tests. Formatting and diff whitespace checks passed. The broader allocation and prepared-transport run and the fast gate were handed to the launcher. Native publication dry run confirmed the completing declaration for BUG-2849. Pending diff SHA-256 is be22692a4eb7a071eeca0632e27c43d674bfcd74eaddb67a5584034b39bcc270.
+  created_at: 2026-12-06T11:05:49.163461583Z
+  modified_at: 2026-12-06T11:05:49.163461583Z
+  session_id: 01a24af9b6aa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
