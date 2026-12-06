@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T12:50:24.065596928Z
-modified_at: 2026-12-06T11:13:04.440385673Z
+modified_at: 2026-12-06T11:53:48.449153374Z
 req_type: Bug
 tags:
 - authority
@@ -241,6 +241,33 @@ comments:
   created_at: 2026-12-06T11:00:34.324083364Z
   modified_at: 2026-12-06T11:00:34.324083364Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b33-fea1-73e3-99dd-a1e38d350e62
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 7669ccc911 (PR #5244, round 3; Refs-only slice 3).
+
+    Acceptance evidence (AC3/AC4 filtered brief) [evidence: behavioral-test], one test per blocking finding, TempDir fixtures:
+    - F1 spec-alias bypass: bug_2633_spec_projected_promotion_review_is_scoped_to_the_lane (through resolve_rework_findings).
+    - F2 branchless fails closed: bug_2633_branchless_verdict_is_scoped_unless_its_head_is_confirmed (real git refs; also refs/remotes/origin/promote/*).
+    - F3 no instruction to edit the promotion: bug_2633_promotion_targeted_and_mixed_findings_are_withheld.
+    - F4 file attribution: bug_2633_file_attribution_is_the_lanes_reviewed_contribution (real git history; exact path match).
+
+    Gates at this head: targeted cargo test (bug_2633 bug_2430 bug_2500 bug_2403 bug_2629 bug2656 bug_2525 rework review_verdict_display) 448 passed, 0 failed, rc=0; cargo fmt --all -- --check rc=0; make check-ci-fast rc=0 (first run failed the git auto-maintenance ratchet on my new fixture; fixed by spawning git through test_git::git_command, then rerun clean).
+
+    Probe findings and fixes: an Option-repeat zip in the file loop would never terminate with no reviewed sha; replaced before any run. reviewed_sha is passed to git only when all-hex.
+
+    Residual risks:
+    - 282 changed lines against the 250 cap: 14 existing rework tests recorded branchless change-keyed verdicts outside a repository, the exact input F2 must fail closed on, so their fixtures now record a reviewed_branch.
+    - Legacy branchless verdicts on a lane's own PR are filtered once no ref points at the reviewed commit.
+    - The other-spec / pull-request filter is broad (UTF-8, #12 and the lane's own PR number also withhold a finding; it is counted, not shown).
+    - Head confirmation is local refs only, no forge call.
+    - A wider filter run also showed 21 process-fixture tests failing for want of a built aida binary in the lane target, and task_1715 alias_answers_the_cross_cutting_gates failing on a CmdPolicy comparison; neither touches this diff, and I did not check them against main.
+    - Findings 5-8 deferred by ruling, untouched.
+  created_at: 2026-12-06T11:53:48.449153374Z
+  modified_at: 2026-12-06T11:53:48.449153374Z
+  session_id: 01a24b0e5557
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e53e-1797-7df3-aa66-99404ac6e2aa
