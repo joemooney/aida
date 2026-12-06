@@ -21,7 +21,7 @@ const RAW_GIT_ALLOWLIST: &[(&str, usize)] = &[
     ("aida-cli-lib/src/doctor_cmd.rs", 1),
     ("aida-cli-lib/src/doctor/remote.rs", 3),
     ("aida-cli-lib/src/doctor/store_repair.rs", 4),
-    ("aida-cli-lib/src/doctor/worktrees.rs", 10),
+    ("aida-cli-lib/src/doctor/worktrees.rs", 9),
     ("aida-cli-lib/src/doctor_root.rs", 4),
     ("aida-cli-lib/src/leases.rs", 1),
     // trace:TASK-3428 | ai:codex — split the original six-site debt.
