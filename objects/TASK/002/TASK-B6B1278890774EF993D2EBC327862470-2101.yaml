@@ -8,9 +8,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T01:13:58.224449946Z
+modified_at: 2026-12-06T02:58:47.085049637Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:b88695be
+- deferred-comment:finding-hash:ba2d92fa
 - review-adoption
 relationships:
 - rel_type: Child
@@ -64,6 +66,30 @@ comments:
   created_at: 2026-12-06T01:13:58.224445442Z
   modified_at: 2026-12-06T01:13:58.224445442Z
   session_id: 01a248b89868
+- id: 01a24948-c509-73f3-9266-00995564a274
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b88695be
+
+    from-review:TASK-4278
+    Reviewed sha: e337b0fe63984b7a289202fa0a1d55e85d5d69ed
+
+    5. Deferred follow-up. Put the skip notice where the derived Markdown body cannot hide it. review_pre_pr.rs:83 appends the notice after arbitrary commit-body Markdown. For example, an unclosed HTML comment in a commit body can hide the notice in the rendered PR while the raw body still contains it. Put the notice before the derived body or render it independently. Pinned main had no skip notice. The raw body annotation is present, so this is a presentation follow-up.
+  created_at: 2026-12-06T02:57:15.529721710Z
+  modified_at: 2026-12-06T02:57:15.529721710Z
+  session_id: 01a2493bb6f6
+- id: 01a2494a-2aad-70b1-9e83-a417c2cc2fec
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ba2d92fa
+
+    from-review:TASK-4278
+    Reviewed sha: e337b0fe63984b7a289202fa0a1d55e85d5d69ed
+
+    6. Deferred follow-up. Give a runnable override command in the refusal. The shared refusal at review_pre_pr.rs:21 advertises bare --skip-pre-pr-review --reason flags even for a direct aida pr ship invocation routed through pr_cmd/mod.rs:624. Those flags belong to top-level aida ship, and a seat publication must be retried on the host with --from-seat. Name the applicable command in the refusal so operators do not retry with unsupported flags. Pinned main only warned and did not advertise an override.
+  created_at: 2026-12-06T02:58:47.085045360Z
+  modified_at: 2026-12-06T02:58:47.085045360Z
+  session_id: 01a2493bb6f6
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
   author: joe
