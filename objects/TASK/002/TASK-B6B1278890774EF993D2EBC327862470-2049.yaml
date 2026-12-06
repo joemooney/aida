@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 40d9b070c62f62147c16895184b0daa252388ef8
 
   Calibration adds an unbounded archive read before reviewer spawn. With calibration enabled and a dispatcher-supplied head, aida-cli-lib/src/review_launch.rs:83-90 calls prior_head even at rounds 1 and 2, where no comparison is required. The new launch call at review_launch.rs:194 reaches archived_recordings, which enumerates the entire archive and materializes each JSON record (aida-cli-lib/src/gate/review_verdict.rs:2769-2792). The 1 MiB per-file cap leaves total entries, bytes and work uncapped. A large retained local archive can delay or exhaust the launcher before the vendor starts, whereas the pinned base has no calibration scan and the watcher separately limits archive entries (aida-cli-lib/src/review_watch.rs:1121). Skip the historical lookup before round 3 and use a bounded aggregate scan for later rounds, with unknown on exhaustion.
-status: Approved
+status: InProgress
 priority: Medium
-owner: joe
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:36:56.462916140Z
-modified_at: 2026-12-06T02:08:16.096004268Z
+modified_at: 2026-12-06T02:41:26.646844265Z
 req_type: Task
 tags:
 - carried-from:TASK-4014
@@ -42,6 +42,13 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a2493a-4a76-7ba2-8377-faa383982501
+  author: aida-session-start
+  timestamp: 2026-12-06T02:41:26.646841902Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: 40d9b070c62f62147c16895184b0daa252388ef8
