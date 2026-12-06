@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: Covered by product's 30-min audit.
+due_since: 2026-12-06T02:06:56.371498772Z
+due_reason: every 1h
