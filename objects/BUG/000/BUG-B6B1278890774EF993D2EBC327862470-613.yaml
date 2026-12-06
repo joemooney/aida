@@ -8,8 +8,25 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:57:31.226538831Z
-modified_at: 2026-12-06T12:16:35.545633503Z
+modified_at: 2026-12-06T12:19:58.472396270Z
 req_type: Bug
+comments:
+- id: 01a24b4b-f3da-7972-a283-e2c52f8feb01
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b483ff650ef00cfc7d1669abb448f8493f447188. Inspected the empty origin/main...HEAD diff, all three native worktree edits against HEAD, and the untracked inventory (empty).
+
+    AC1: [evidence: behavioral-test] scripts/release.sh:608 and tests/test_release_pr_flow.sh:273 verify that the preview and pushed tag contain the same 32,764-byte annotation, with the first 144 subjects and exactly 957 omitted. The next subject would exceed 32 KiB.
+    AC2: [evidence: behavioral-test] tests/test_release_pr_flow.sh:162 imports 1,101 commits, including multibyte subjects and an oversized subject, into the existing fixture invoked through aida-cli/tests/bug_2809_release.rs:5. The fixture passed against the edited script and failed against HEAD's old script with a 388,772-byte annotation.
+
+    Adversarial probes: preview and tag use the same file; accumulation uses bytes under LC_ALL=C and complete Git subject records. Direct probes passed for initial releases, an empty range, one subject, an exact 32 KiB fit, footer-induced eviction, an oversized first subject followed by a short one, and propagation of a failed Git log. The range uses a fully qualified tag ref and the pinned bump base. The existing PR body and merge-lease assertions passed. No authority-granting paths changed. No reviewer verdict recorded.
+
+    Residual risks: the formatter still traverses the full range to report the exact number of omitted commits. Local fixture, formatting and ratchet manifest checks passed. Launcher Cargo and fast gate results are tracked separately. Exact-head CI will follow host publication.
+  created_at: 2026-12-06T12:19:58.472396270Z
+  modified_at: 2026-12-06T12:19:58.472396270Z
+  session_id: 01a24b47fb2e
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24b48-4cba-74c2-a157-b9e40b019136
   author: aida-session-start
