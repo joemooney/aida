@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a20e45-d7f7-7aa0-81bb-272cc4c9cec6
+  position: -1984000
+  added_by: role:implementer
+  added_at: 2026-12-06T23:06:30.719874785Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24b2f-b078-74f1-bce7-def466eb0493
   position: -1983000
   added_by: role:implementer
@@ -351,13 +357,6 @@
   added_by: role:implementer
   note: '#4769 CR at d6e3bbb: fix-first ruling releasable by ship-held mandate'
   added_at: 2026-12-05T14:43:53.881299028Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a20e45-d7f7-7aa0-81bb-272cc4c9cec6
-  position: -1867000
-  added_by: role:implementer
-  note: PR-5014 at fac298c10b2ce24fd0c54c555fa1487c25ec19f8 conflicts with the protected base; resolve the conflict before review
-  added_at: 2026-12-05T13:50:30.080587634Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a21d95-3a89-73c0-99fd-ea51efd1fe57
