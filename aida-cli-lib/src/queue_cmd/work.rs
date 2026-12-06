@@ -7214,7 +7214,6 @@ pub(crate) fn handle_queue_work(
                 // here, before the reset, so the refusal keeps the prior verdict.
                 // trace:BUG-b6b1278890774ef993d2ebc327862470-045 | ai:claude
                 refuse_unpresentable_contained_reviewer(contained)?;
-                clear_standalone_reviewer_verdict(verdict_path);
                 // The `/aida-review` skill writes the verdict here — it keys off
                 // this env var. Setting it for standalone runs too is what makes
                 // the skill "always write the verdict file" (BUG-226 acceptance).
@@ -8205,6 +8204,10 @@ pub(crate) fn run_standalone_reviewer(
     let reviewer_session = match &launch {
         QueueWorkLaunch::Fresh(id) | QueueWorkLaunch::Resume(id) => id.clone(),
     };
+    // Recheck before clearing the verdict and handing off to the vendor.
+    // trace:STORY-3134 | ai:codex
+    crate::vendor_outage::refuse_launch(project_root, launch_vendor.as_str())?;
+    clear_standalone_reviewer_verdict(verdict_path);
     let (status, log_path, child_grant): (
         std::process::ExitStatus,
         Option<std::path::PathBuf>,
@@ -8724,7 +8727,10 @@ pub(crate) fn run_standalone_reviewer(
     // it; a clean exit returns `Ok(())` so `main` records telemetry.
     // A fresh trusted verdict can settle incomplete AGY execution evidence;
     // actual process/terminal failure still propagates. trace:TASK-2838 | ai:codex
-    if let Some(code) = reviewer_vendor_exit_code(launch_vendor, status, outcome.is_ok()) {
+    if let Some(mut code) = reviewer_vendor_exit_code(launch_vendor, status, outcome.is_ok()) {
+        if watch_prompt.is_some() && code == crate::vendor_outage::LAUNCH_REFUSED_EXIT_CODE {
+            code = 1; // The watcher reserves this code for pre-spawn refusals.
+        }
         // No verdict: return the vendor's code with the recovery text, so
         // the draft reaches the caller like any other error.
         // trace:BUG-2187 | ai:claude

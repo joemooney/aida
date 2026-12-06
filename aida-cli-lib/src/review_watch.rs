@@ -2991,7 +2991,7 @@ fn child_with_program(
             // An observed queue exit alone cannot prove an unrecorded reviewer
             // stopped. Ambiguous descendants retain the distributed claim.
             // trace:STORY-2492 | ai:codex
-            finish_admission(root, &store, key, token, &attempt.head, &status.to_string())?;
+            finish_admission(root, &store, key, token, &attempt.head, status)?;
             if !status.success() {
                 // trace:TASK-1993 | ai:claude
                 let log = format!("{key}-{token}.log");
@@ -3011,7 +3011,7 @@ fn finish_admission(
     key: &str,
     token: &str,
     head: &str,
-    status: &str,
+    status: std::process::ExitStatus,
 ) -> Result<()> {
     let current = store.load()?;
     let finished = current
@@ -3025,7 +3025,12 @@ fn finish_admission(
             .flatten()
             .all(|p| p.observable() && !p.alive())
     {
-        let inconclusive = admission::Hub::load(root)?.is_some()
+        // Require pre-spawn proof before giving back the attempt. trace:STORY-3134 | ai:codex
+        let outage = status.code() == Some(crate::vendor_outage::LAUNCH_REFUSED_EXIT_CODE)
+            && finished.worker.is_some()
+            && !(finished.reviewer_spawning || finished.reviewer.is_some());
+        let inconclusive = !outage
+            && admission::Hub::load(root)?.is_some()
             && !review_publication::watcher_history(root, key)?
                 .iter()
                 .any(|(body, _)| {
@@ -3036,10 +3041,16 @@ fn finish_admission(
                 });
         admission::transition(root, key, head, token, admission::State::Terminal,
             format!("{}owner observed queue exit {status}; all recorded worker/reviewer identities stopped",
-                if inconclusive {
+                if outage { admission::PRE_REVIEWER_OUTAGE }
+                else if inconclusive {
                     if store.history(key)?.contains(head) { admission::INCONCLUSIVE }
                     else { admission::NO_VERDICT }
                 } else { admission::VERDICT }))?;
+        if outage {
+            let reason = log_tail(store, &format!("{key}-{token}.log"))
+                .unwrap_or_else(|| status.to_string());
+            return Err(crate::vendor_outage::LaunchRefused(reason).into());
+        }
     }
     Ok(())
 }
@@ -3071,6 +3082,10 @@ fn execute_reservation(
         return Err(error);
     }
     if let Err(error) = work(&attempt) {
+        if error.is::<crate::vendor_outage::LaunchRefused>() {
+            retry_busy(|| store.transition(key, token, Phase::Failed))?;
+            return Err(error);
+        }
         // The exit was observed in-process, so it is not ambiguous: record it
         // terminally with its reason. Only a lost dispatcher stays Running.
         // trace:TASK-1993 | ai:claude
@@ -5640,6 +5655,8 @@ pub(crate) fn fixture_admission_exit(
     unclaimed: bool,
     before_exit: impl FnOnce(),
 ) -> Result<()> {
+    use std::os::unix::process::ExitStatusExt;
+    let vendor = crate::session::HeadlessVendor::Codex.as_str();
     let store = Store::open(root, "github:github.com/fixture/review")?;
     let change = forge::Change {
         id: 7,
@@ -5668,6 +5685,7 @@ pub(crate) fn fixture_admission_exit(
         "PR-7",
         &attempt.token,
         |_| {
+            crate::vendor_outage::refuse_launch(root, vendor)?;
             admission::transition(
                 root,
                 "PR-7",
@@ -5678,6 +5696,9 @@ pub(crate) fn fixture_admission_exit(
             )
         },
         |_| {
+            before_exit();
+            let code = crate::vendor_outage::refuse_launch(root, vendor)
+                .map_or_else(|e| crate::exit_code_for_error(&e), |()| 0);
             let mut child = Command::new("sleep").arg("0.05").spawn()?;
             let identity = Identity::child(&child)?;
             store.record_worker("PR-7", &attempt.token, Some(identity))?;
@@ -5692,14 +5713,13 @@ pub(crate) fn fixture_admission_exit(
                     Ok(())
                 })?;
             }
-            before_exit();
             finish_admission(
                 root,
                 &store,
                 "PR-7",
                 &attempt.token,
                 &attempt.head,
-                "fixture observed exit",
+                std::process::ExitStatus::from_raw(code << 8), // Modeled queue worker exit.
             )
         },
     )
@@ -5708,7 +5728,7 @@ pub(crate) fn fixture_admission_exit(
 #[cfg(test)]
 // trace:BUG-2518 | ai:codex
 pub(crate) fn fixture_admission_retry(root: &Path, exhausted: bool) -> Result<()> {
-    fixture_admission_retry_cancel(root, exhausted, None)
+    fixture_admission_retry_cancel(root, exhausted, None, || {})
 }
 
 #[cfg(test)]
@@ -5717,6 +5737,7 @@ pub(crate) fn fixture_admission_retry_cancel(
     root: &Path,
     exhausted: bool,
     cancellation: Option<u8>,
+    before_exit: impl FnOnce(),
 ) -> Result<()> {
     let store = Store::open(root, "github:github.com/fixture/review")?;
     let change = forge::Change {
@@ -5806,7 +5827,7 @@ pub(crate) fn fixture_admission_retry_cancel(
                 })?;
             }
         }
-        fixture_admission_exit(root, false, false, || {})?;
+        fixture_admission_exit(root, false, false, before_exit)?;
     }
     Ok(())
 }
