@@ -1,5 +1,6 @@
 id: 01a24c81-0e3d-7f40-b481-bef96cc0504d
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-005
+agreed_id: BUG-2863
 title: Review-watch supervising worker holds admission.lock during a drain
 description: |-
   Split out of BUG-2833 by decision D3 of its signed-off sketch (advisor, 2026-12-06 ~10:54). It comes from amendment 3 of the BUG-2833 round 4 ruling: "The review-watch supervising worker holding admission.lock during a drain is the same class."
@@ -24,6 +25,11 @@ req_type: Bug
 tags:
 - locking
 - review-watch
+history:
+- id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
+  author: joe
+  timestamp: 2026-12-06T18:54:00.946786156Z
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main

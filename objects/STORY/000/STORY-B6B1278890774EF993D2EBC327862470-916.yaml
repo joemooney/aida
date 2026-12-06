@@ -1,5 +1,6 @@
 id: 01a24c78-3ea6-7060-8dbe-5a8a5dea1ec0
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-916
+agreed_id: STORY-3563
 title: 'Review Workbench: Keyboard-first triage navigation and shortcut cheat-sheet'
 description: |-
   ## Problem
@@ -26,6 +27,11 @@ req_type: Story
 tags:
 - area:review-workbench
 - review-adoption
+history:
+- id: 01a24cb4-ae10-7ef0-b26e-a346c991694d
+  author: joe
+  timestamp: 2026-12-06T18:53:59.184726886Z
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main

@@ -1,5 +1,6 @@
 id: 01a24cb1-fea3-76a2-92e0-4ac4296c6551
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-025
+agreed_id: STORY-3568
 title: 'Review PR-5279: [AI:codex] fix(allocation): mirror WORK reservations in the store (Refs BUG-2849)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24c76`) for branch `bug-2849-s1-store-mirror`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T18:51:24.604529099Z
   session_id: 01a24c76da47
+  changes: []
+- id: 01a24cb4-af8b-75f2-90ef-c2254ff9f4b6
+  author: joe
+  timestamp: 2026-12-06T18:53:59.563799011Z
   changes: []
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4

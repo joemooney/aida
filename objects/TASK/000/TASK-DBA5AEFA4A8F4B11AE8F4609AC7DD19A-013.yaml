@@ -1,5 +1,6 @@
 id: 01a24c80-ca69-71a1-ac0e-d21dec8f7234
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-013
+agreed_id: TASK-4332
 title: 'BUG-2833 S3: split the auto-train handler into plan, run and publish'
 description: |-
   Slice S3 of the signed-off BUG-2833 sketch "train worker yield redesign" (advisor signoff 2026-12-06 ~10:54, with amendments A1-A5). Read `aida show BUG-2833 --comments --full`: the sketch (sections 3 and 6) and the signoff after it.
@@ -31,6 +32,10 @@ history:
 - id: 01a24c80-ec54-7631-a27f-7117fb86eb0b
   author: dirtlab
   timestamp: 2026-12-06T17:57:27.252868676Z
+  changes: []
+- id: 01a24cb4-b2b5-7de3-83c0-532fa07b4f86
+  author: joe
+  timestamp: 2026-12-06T18:54:00.373707498Z
   changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d

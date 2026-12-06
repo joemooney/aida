@@ -1,5 +1,6 @@
 id: 01a24c80-44bd-7163-a78a-812e87135244
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-004
+agreed_id: BUG-2865
 title: 'seat_publish tests fail in a private seat clone: host git refused in a seat-clone cwd'
 description: 'Filed by the advisor seat (claude-advisor-125). Observed 2026-12-06 in two separate lanes (BUG-2858, BUG-2811 S1): 9 seat_publish_tests fail on UNMODIFIED origin/main when cargo test runs inside a private seat clone, with ''host git refused in a seat-clone cwd''. CI and the primary checkout pass. Effect: lanes see environmental failures and hold publication under an rc=0 brief rule. AC1: seat_publish tests set up their own fixture cwd (or mark the host-git guard as test-scoped) so they pass when run from a seat clone. AC2: a test runs the seat_publish fixture from a simulated seat-clone cwd and passes. Do NOT weaken the production host-git-in-seat refusal.'
 status: Approved
@@ -19,6 +20,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24cb4-b568-7110-8327-6a6914fd3bd5
+  author: joe
+  timestamp: 2026-12-06T18:54:01.064883925Z
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
