@@ -1,13 +1,7 @@
 job: landing-health-guard-route
-last_run: 2026-12-06T18:30:41.823930778Z
+last_run: 2026-12-06T19:00:27.483397225Z
 last_by:
   seat: product
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   vendor: claude
 result: done
-due_since: 2026-12-06T18:39:24.007047189Z
-due_reason: on CronJobFailed:landing-health-guard
-due_failure:
-  trip_id: landing-health-guard@2026-12-06T18:20:07.913963061Z
-  job: landing-health-guard
-  error: "exit 1: landing-health: probable infrastructure or base cause: 6 open PRs fail check Build (ubuntu-latest), step Require every CI lane; error: Build (ubuntu-latest)\tRequire every CI lane\t2026-12-06T18:08:29.0450741Z ##[error]Process completed with exit code 1.; PRs {5211, 5234, 5235, 5271, 5273, 5274}; probable infrastructure or base cause: 5 open PRs fail check CI (fast compile), step Ratchet set; error: CI (fast compile)\tRatchet set\t2026-12-06T17:46:16.0687262Z ^[[1m^[[91merror^[[0m: test failed, to rerun pass `-p aida-ci-guards --lib`; PRs {5234, 5235, 5271, 5273, 5274}; probable infrastructure or base cause: 3 open PRs fail check CI (fast gates), step Run : \"${EXEC_CONTEXT_BASE:?FAST requires a trusted base for the environment ratchet}\"; error: CI (fast gates)\tRun : \"${EXEC_CONTEXT_BASE:?FAST requires a trusted base for the environment ratchet}\"\t2026-12-06T17:43:18.9088354Z cache::is_broken_fts_vtable_error\taida-core/src/db/cache.rs:965; PRs {5235, 5273, 5274}"
