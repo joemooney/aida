@@ -289,6 +289,7 @@ mod tests {
     // trace:STORY-2571 | ai:codex
     #[test]
     fn story2571_retired_controller_key_survives_until_reviews_finish() {
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         let (temp, _guard, parent) = fixture();
         let root = temp.path();
         rebind(root, "default", &parent).unwrap();
@@ -596,6 +597,7 @@ mod tests {
     // trace:STORY-2571 | ai:codex
     #[test]
     fn bug2640_ac230781_retired_cap_reuses_authority_and_admits_unrelated_change() {
+        crate::grant_keyring::skip_without_keyctl!(); // trace:BUG-2858 | ai:claude
         let (temp, _guard, parent) = fixture();
         let root = temp.path();
         rebind(root, "default", &parent).unwrap();
