@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:24:40.368600825Z
-modified_at: 2026-12-06T07:41:44.700655Z
+modified_at: 2026-12-06T18:44:04.548925485Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:add8af71
@@ -69,6 +69,13 @@ comments:
   created_at: 2026-12-06T07:41:49.467131777Z
   modified_at: 2026-12-06T07:41:49.467131777Z
   session_id: 01a24a444c4c
+- id: 01a24cab-9a67-71a1-812b-3a1b45a65474
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06, from product''s 11:18 triage): one CODEX round on #5233 from head 8be36553610. Fix exactly the BLOCKING findings in the recorded verdict at that head, nothing else. A holder on another host must never be labelled from the caller''s filesystem. For a foreign host, print only what the record states. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T18:44:04.327691870Z
+  modified_at: 2026-12-06T18:44:04.327691870Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24971-8b3d-76d0-bb0b-1520199874ce
   author: joe
