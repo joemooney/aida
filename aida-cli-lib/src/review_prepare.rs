@@ -2691,10 +2691,103 @@ fn collect_cross_window_same_file_helpers(
     )
 }
 
-/// Deterministic same-directory lookup for unmodified helper/extension definitions called by
-/// added lines in this batch (for example C# extension methods like `HexToBytes` in
-/// `StringExtensions.cs`, Go package helpers, or Kotlin/Java package utilities). Reads strictly
-/// from git-tracked blobs at `target_rev` screened by `classify_raw_path_exclusion`.
+/// Safely extract a 1-based line window around `line_no` within `lines`,
+/// returning `None` when `line_no` is 0 or lies past `lines.len()` (for example
+/// when a `git grep` match falls past a bounded `LOOKUP_BLOB_BYTES_CAP` prefix read).
+// trace:BUG-2856 | ai:antigravity
+fn slice_line_window<'a>(
+    lines: &'a [&'a str],
+    line_no: usize,
+    before: usize,
+    after: usize,
+) -> Option<(usize, usize, &'a [&'a str])> {
+    if lines.is_empty() || line_no == 0 || line_no > lines.len() {
+        return None;
+    }
+    let start = line_no.saturating_sub(before).max(1);
+    let end = line_no.saturating_add(after).min(lines.len());
+    Some((start, end, &lines[start - 1..end]))
+}
+
+/// Safely extract up to `max_lines` 1-based lines starting `before` lines before
+/// `line_no` (clamped to line 1), preserving the full `max_lines` window even when
+/// `line_no` is near the top of the file. Returns `None` when `line_no` is 0 or
+/// lies past `lines.len()`.
+// trace:BUG-2856 | ai:antigravity
+fn slice_line_window_capped<'a>(
+    lines: &'a [&'a str],
+    line_no: usize,
+    before: usize,
+    max_lines: usize,
+) -> Option<(usize, usize, &'a [&'a str])> {
+    if lines.is_empty() || line_no == 0 || line_no > lines.len() || max_lines == 0 {
+        return None;
+    }
+    let start = line_no.saturating_sub(before).max(1);
+    let end = start
+        .saturating_add(max_lines.saturating_sub(1))
+        .min(lines.len());
+    Some((start, end, &lines[start - 1..end]))
+}
+
+/// Collapse a single `git grep` fallback line to a bounded one-line preview of at
+/// most `max_bytes` UTF-8 bytes (including any `...` truncation markers) when the
+/// matching line falls past or is cut by the `LOOKUP_BLOB_BYTES_CAP` blob prefix.
+/// When `needle` lies past the leading preview window, centers the bounded preview
+/// around `needle` so the matched text itself is preserved.
+// trace:BUG-2856 | ai:antigravity
+fn truncate_lookup_line_around(raw: &str, max_bytes: usize, needle: Option<&str>) -> String {
+    const MARKER: &str = "...";
+    let single = raw.trim_end_matches(['\r', '\n']);
+    if single.len() <= max_bytes {
+        return single.to_owned();
+    }
+    if max_bytes <= MARKER.len() {
+        let mut cut = max_bytes;
+        while cut > 0 && !single.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        return single[..cut].to_owned();
+    }
+    if let Some(n) = needle.filter(|n| !n.is_empty()) {
+        if let Some(pos) = single.find(n) {
+            let prefix_budget = max_bytes - MARKER.len();
+            if pos + n.len() > prefix_budget && max_bytes > MARKER.len() * 2 {
+                let inner_budget = max_bytes - MARKER.len() * 2;
+                let lead = inner_budget.saturating_sub(n.len()) / 2;
+                let mut lo = pos.saturating_sub(lead);
+                while lo < single.len() && !single.is_char_boundary(lo) {
+                    lo += 1;
+                }
+                let mut hi = (lo + inner_budget).min(single.len());
+                while hi > lo && !single.is_char_boundary(hi) {
+                    hi -= 1;
+                }
+                return if hi == single.len() {
+                    format!("{MARKER}{}", &single[lo..hi])
+                } else {
+                    format!("{MARKER}{}{MARKER}", &single[lo..hi])
+                };
+            }
+        }
+    }
+    let mut cut = max_bytes - MARKER.len();
+    while cut > 0 && !single.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    format!("{}{MARKER}", &single[..cut])
+}
+
+#[cfg(test)]
+fn truncate_lookup_line(raw: &str, max_bytes: usize) -> String {
+    truncate_lookup_line_around(raw, max_bytes, None)
+}
+
+/// Deterministic same-directory lookup for unmodified helper/extension definitions
+/// called by added lines in this batch (for example C# extension methods like
+/// `HexToBytes` in `StringExtensions.cs`, Go package helpers, or Kotlin/Java package
+/// utilities). Reads strictly from git-tracked blobs at `target_rev` screened by
+/// `classify_raw_path_exclusion`.
 // trace:STORY-3120 | ai:antigravity
 fn collect_same_dir_callee_definitions(
     root: &Path,
@@ -2781,7 +2874,7 @@ fn collect_same_dir_callee_definitions(
     };
     let stdout = String::from_utf8_lossy(&bytes);
 
-    let mut matched_defs: Vec<(String, usize, String)> = Vec::new();
+    let mut matched_defs: Vec<(String, usize, String, String)> = Vec::new();
     let mut matched_file_set: BTreeSet<String> = BTreeSet::new();
     for line in stdout.lines() {
         if matched_defs.len() >= MAX_MATCHED_FILES {
@@ -2818,7 +2911,7 @@ fn collect_same_dir_callee_definitions(
             continue;
         };
         matched_file_set.insert(path.clone());
-        matched_defs.push((path, line_no, matched_name.clone()));
+        matched_defs.push((path, line_no, matched_name.clone(), text.to_owned()));
     }
 
     if matched_defs.is_empty() {
@@ -2827,11 +2920,11 @@ fn collect_same_dir_callee_definitions(
 
     let mut sections: Vec<String> = Vec::new();
     let mut total_bytes = 0usize;
-    for (path, line_no, name) in matched_defs {
+    for (path, line_no, name, matched_line) in matched_defs {
         if total_bytes >= MAX_TOTAL_BYTES {
             break;
         }
-        let Ok(Some(text)) = read_file_at_revision_bounded(
+        let Ok(Some((text, truncated))) = read_file_at_revision_bounded_status(
             root,
             Some(target_rev),
             path.as_bytes(),
@@ -2845,22 +2938,39 @@ fn collect_same_dir_callee_definitions(
         }
         seen_paths.insert(path.clone());
         let all_lines: Vec<&str> = text.lines().collect();
-        let snippet = if all_lines.len() <= MAX_FILE_FULL_LINES {
+        let complete_len = if truncated && !text.ends_with('\n') {
+            all_lines.len().saturating_sub(1)
+        } else {
+            all_lines.len()
+        };
+        let complete_lines = &all_lines[..complete_len];
+        // trace:BUG-2856 | ai:antigravity
+        let snippet = if !truncated
+            && all_lines.len() <= MAX_FILE_FULL_LINES
+            && line_no > 0
+            && line_no <= all_lines.len()
+        {
             all_lines
                 .iter()
                 .enumerate()
                 .map(|(i, l)| format!("L{}: {l}", i + 1))
                 .collect::<Vec<_>>()
                 .join("\n")
-        } else {
-            let start = line_no.saturating_sub(5).max(1);
-            let end = (start + MAX_SNIPPET_LINES - 1).min(all_lines.len());
-            all_lines[start - 1..end]
+        } else if let Some((start, _, window)) =
+            slice_line_window_capped(complete_lines, line_no, 5, MAX_SNIPPET_LINES)
+        {
+            window
                 .iter()
                 .enumerate()
                 .map(|(i, l)| format!("L{}: {l}", start + i))
                 .collect::<Vec<_>>()
                 .join("\n")
+        } else {
+            let preview = truncate_lookup_line_around(&matched_line, 240, Some(&name));
+            if preview.trim().is_empty() {
+                continue;
+            }
+            format!("L{line_no}: {preview}")
         };
         let block = format!(
             "### Same-Package Callee `{name}` in {} (line {line_no})\n{}\n",
@@ -3759,7 +3869,7 @@ fn fulfill_pass0_lookup_request(
             continue;
         }
         let rev_prefix = format!("{target_rev}:");
-        let mut candidates: Vec<(bool, bool, String, usize)> = Vec::new();
+        let mut candidates: Vec<(bool, bool, String, usize, String)> = Vec::new();
         let mut seen_hit_files: BTreeSet<String> = BTreeSet::new();
         // With `git grep -n -z`, each line is `<rev>:<path>\0<line_no>\0<text>\n`,
         // so filenames containing `:` parse losslessly.
@@ -3771,6 +3881,10 @@ fn fulfill_pass0_lookup_request(
             let Some(line_bytes) = parts.next() else {
                 continue;
             };
+            let matched_line = parts
+                .next()
+                .map(|b| String::from_utf8_lossy(b).into_owned())
+                .unwrap_or_default();
             let path_str = String::from_utf8_lossy(rev_and_path);
             let path = path_str.strip_prefix(&rev_prefix).unwrap_or(&path_str);
             let Ok(line_no) = String::from_utf8_lossy(line_bytes).trim().parse::<usize>() else {
@@ -3791,16 +3905,22 @@ fn fulfill_pass0_lookup_request(
                 .parent()
                 .and_then(Path::to_str)
                 .is_some_and(|dir| batch_dirs.contains(dir));
-            candidates.push((is_test_like_path(path), !same_dir, path.to_owned(), line_no));
+            candidates.push((
+                is_test_like_path(path),
+                !same_dir,
+                path.to_owned(),
+                line_no,
+                matched_line,
+            ));
         }
         // Prefer production source files (and sibling files in the same directory)
         // before test files, then deterministic path order.
         candidates.sort();
-        for (_, _, path, line_no) in candidates.into_iter().take(MAX_HITS_PER_GREP) {
+        for (_, _, path, line_no, matched_line) in candidates.into_iter().take(MAX_HITS_PER_GREP) {
             if total_bytes >= MAX_TOTAL_BYTES {
                 break;
             }
-            let Ok(Some(text)) = read_file_at_revision_bounded(
+            let Ok(Some((text, truncated))) = read_file_at_revision_bounded_status(
                 root,
                 Some(target_rev),
                 path.as_bytes(),
@@ -3813,12 +3933,28 @@ fn fulfill_pass0_lookup_request(
             if lines.is_empty() {
                 continue;
             }
-            let start = line_no.saturating_sub(16).max(1);
-            let end = (line_no + 10).min(lines.len());
-            let mut snippet = String::new();
-            for (offset, l) in lines[start - 1..end].iter().enumerate() {
-                snippet.push_str(&format!("{:>5}: {l}\n", start + offset));
-            }
+            let complete_len = if truncated && !text.ends_with('\n') {
+                lines.len().saturating_sub(1)
+            } else {
+                lines.len()
+            };
+            let complete_lines = &lines[..complete_len];
+            // trace:BUG-2856 | ai:antigravity
+            let (start, end, snippet) = if let Some((start, end, window)) =
+                slice_line_window(complete_lines, line_no, 16, 10)
+            {
+                let mut s = String::new();
+                for (offset, l) in window.iter().enumerate() {
+                    s.push_str(&format!("{:>5}: {l}\n", start + offset));
+                }
+                (start, end, s)
+            } else {
+                let preview = truncate_lookup_line_around(&matched_line, 240, Some(query));
+                if preview.trim().is_empty() {
+                    continue;
+                }
+                (line_no, line_no, format!("{line_no:>5}: {preview}\n"))
+            };
             let block = format!(
                 "### Grep Match {} in {} (lines {start}-{end})\n{}\n",
                 code_span(query),
@@ -6464,6 +6600,22 @@ fn read_file_at_revision_bounded(
     excludes: &[(&str, CompiledGlob)],
     max_bytes: usize,
 ) -> Result<Option<String>> {
+    Ok(
+        read_file_at_revision_bounded_status(root, rev, path, excludes, max_bytes)?
+            .map(|(text, _)| text),
+    )
+}
+
+/// Like `read_file_at_revision_bounded`, also returning `true` when the blob read
+/// hit `max_bytes` so callers know whether the final line in the prefix may be partial.
+// trace:BUG-2856 | ai:antigravity
+fn read_file_at_revision_bounded_status(
+    root: &Path,
+    rev: Option<&str>,
+    path: &[u8],
+    excludes: &[(&str, CompiledGlob)],
+    max_bytes: usize,
+) -> Result<Option<(String, bool)>> {
     use std::os::unix::ffi::OsStrExt;
     if let Some(rev) = rev {
         if raw_review_path_excluded(path, excludes) {
@@ -6494,7 +6646,7 @@ fn read_file_at_revision_bounded(
             return Ok(None);
         }
         let oid = meta.next().context("missing ls-tree blob id")?;
-        let (bytes, _) = git_bytes_bounded(
+        let (bytes, truncated) = git_bytes_bounded(
             root,
             &["cat-file".as_ref(), "blob".as_ref(), oid.as_ref()],
             max_bytes,
@@ -6508,9 +6660,9 @@ fn read_file_at_revision_bounded(
                 String::from_utf8(raw[..valid].to_vec())?
             }
         };
-        return Ok(Some(text));
+        return Ok(Some((text, truncated)));
     }
-    read_file_at_revision(root, None, path, excludes)
+    Ok(read_file_at_revision(root, None, path, excludes)?.map(|s| (s, false)))
 }
 
 fn read_file_at_revision(
@@ -14676,5 +14828,143 @@ pub fn label() -> &'static str {
             "{md}"
         );
         assert!(md.contains("Malformed Waiver Markers"), "{md}");
+    }
+
+    // trace:BUG-2856 | ai:antigravity
+    #[test]
+    fn bug2856_bounded_lookup_past_64k_prefix_never_panics() {
+        // 1. Pure slice_line_window boundary checks.
+        let sample = ["a", "b", "c", "d", "e"];
+        assert!(slice_line_window(&[], 1, 2, 2).is_none());
+        assert!(slice_line_window(&sample, 0, 2, 2).is_none());
+        assert!(slice_line_window(&sample, 6, 2, 2).is_none());
+        assert!(slice_line_window(&sample, 2490, 16, 10).is_none());
+        assert_eq!(
+            slice_line_window(&sample, 3, 1, 1),
+            Some((2, 4, &sample[1..4]))
+        );
+        assert_eq!(
+            slice_line_window(&sample, 1, 16, 10),
+            Some((1, 5, &sample[0..5]))
+        );
+
+        // 1b. Full 60-line callee window is preserved near line 1 (1..=60, not 1..=55).
+        let hundred: Vec<&str> = vec!["line"; 100];
+        let (c_start, c_end, c_win) = slice_line_window_capped(&hundred, 1, 5, 60).unwrap();
+        assert_eq!((c_start, c_end, c_win.len()), (1, 60, 60));
+
+        // 1c. truncate_lookup_line counts the `...` marker inside max_bytes for ASCII & multibyte.
+        let long_ascii = "a".repeat(300);
+        let trunc_ascii = truncate_lookup_line(&long_ascii, 240);
+        assert_eq!(trunc_ascii.len(), 240);
+        assert!(trunc_ascii.ends_with("..."));
+
+        let long_utf8 = "🦀".repeat(80); // 320 bytes
+        let trunc_utf8 = truncate_lookup_line(&long_utf8, 240);
+        assert!(trunc_utf8.len() <= 240, "got {} bytes", trunc_utf8.len());
+        assert!(trunc_utf8.ends_with("..."));
+
+        // 2. Real git repo with a >70 KiB tracked file whose target symbol appears
+        //    strictly past the 64 KiB LOOKUP_BLOB_BYTES_CAP prefix, plus a single-line
+        //    >70 KiB file where the cap cuts through line 1 before the match.
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        let run_git = |args: &[&str]| {
+            let st = std::process::Command::new("git")
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .current_dir(root)
+                .env("GIT_AUTHOR_NAME", "Tester")
+                .env("GIT_AUTHOR_EMAIL", "tester@example.com")
+                .env("GIT_COMMITTER_NAME", "Tester")
+                .env("GIT_COMMITTER_EMAIL", "tester@example.com")
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {args:?} failed");
+        };
+        run_git(&["init", "-b", "main", "-q"]);
+        let mut large_file = String::with_capacity(80 * 1024);
+        for i in 0..1700 {
+            large_file.push_str(&format!(
+                "// padding line {i:04} to exceed 64 KiB lookup blob cap cleanly\n"
+            ));
+        }
+        let target_decl = "pub fn deep_past_cap_helper(val: usize) -> usize { val + 1 }";
+        large_file.push_str(target_decl);
+        large_file.push('\n');
+        assert!(large_file.len() > LOOKUP_BLOB_BYTES_CAP + 4096);
+        std::fs::write(root.join("src/large.rs"), &large_file).unwrap();
+
+        let mut single_line = "x".repeat(LOOKUP_BLOB_BYTES_CAP + 128);
+        single_line.push_str(" single_line_past_cap_marker();");
+        std::fs::write(root.join("src/minified.rs"), &single_line).unwrap();
+
+        std::fs::write(
+            root.join("src/caller.rs"),
+            "pub fn run() -> usize {\n    let x = deep_past_cap_helper(41);\n    x\n}\n",
+        )
+        .unwrap();
+        run_git(&["add", "."]);
+        run_git(&["commit", "-q", "-m", "seed large file"]);
+
+        // Pass-0 lookup grep hitting past 64 KiB must emit the numbered fallback declaration body.
+        let req = Pass0LookupRequest {
+            lookup_files: Vec::new(),
+            lookup_grep: vec![
+                "deep_past_cap_helper".into(),
+                "single_line_past_cap_marker".into(),
+            ],
+        };
+        let pass0_out =
+            fulfill_pass0_lookup_request(root, "HEAD", &["src/caller.rs".to_string()], &[], &req);
+        assert!(
+            pass0_out.contains(&format!(" 1701: {target_decl}")),
+            "expected numbered fallback declaration in Pass-0 body, got:\n{pass0_out}"
+        );
+        // Single-line truncated file falls back to bounded grep preview (<= 240 bytes + line prefix).
+        assert!(
+            pass0_out.contains("src/minified.rs") && pass0_out.contains("    1: "),
+            "expected bounded single-line truncated fallback, got:\n{pass0_out}"
+        );
+        let minified_line = pass0_out
+            .lines()
+            .find(|l| l.trim_start().starts_with("1: "))
+            .expect("missing numbered line 1 for minified.rs");
+        let minified_body = minified_line
+            .trim_start()
+            .strip_prefix("1: ")
+            .expect("strip line-number prefix");
+        assert!(
+            minified_body.len() <= 240 && minified_body.contains("single_line_past_cap_marker"),
+            "minified fallback preview must be <= 240 bytes and contain the match: {minified_body}"
+        );
+
+        // Same-directory callee lookup hitting past 64 KiB must emit the numbered fallback declaration.
+        let mut patches = BTreeMap::new();
+        patches.insert(
+            "src/caller.rs".to_string(),
+            "+    let x = deep_past_cap_helper(41);\n".to_string(),
+        );
+        let mut cache = BTreeMap::new();
+        cache.insert(
+            "src/caller.rs".to_string(),
+            "pub fn run() -> usize {\n    let x = deep_past_cap_helper(41);\n    x\n}\n"
+                .to_string(),
+        );
+        let mut seen = BTreeSet::new();
+        let callee_out = collect_same_dir_callee_definitions(
+            root,
+            "HEAD",
+            &["src/caller.rs".to_string()],
+            &patches,
+            &cache,
+            &[],
+            &mut seen,
+        );
+        assert!(
+            callee_out.contains(&format!("L1701: {target_decl}")),
+            "expected numbered fallback callee declaration in body, got:\n{callee_out}"
+        );
     }
 }
