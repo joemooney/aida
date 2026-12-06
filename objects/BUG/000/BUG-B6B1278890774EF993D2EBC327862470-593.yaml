@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-06T07:15:40.134516935Z
+modified_at: 2026-12-06T07:19:20.625315464Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:480a4a19
@@ -190,6 +190,13 @@ comments:
   created_at: 2026-12-06T06:25:14.011254693Z
   modified_at: 2026-12-06T07:15:40.134516736Z
   session_id: 01a249f01366
+- id: 01a24a38-70b7-7293-aa77-e595508fc480
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 00:02 MST): CI-only round on top of 905cff0c549, ≤40 lines, NO logic change: add the new batched landing-health forge read to the forge command allowlist (story_2401 task3682 ratchet, :292) or route it through the existing forge boundary, and regenerate docs/internal/architecture/external-tool-output-classifiers.md with a bare python3 external-prose-classifiers.py. The reviewer checks only this delta plus r2.'
+  created_at: 2026-12-06T07:19:02.583719193Z
+  modified_at: 2026-12-06T07:19:02.583719193Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2486d-3f29-74b0-8050-99738f23d101
   author: joe
