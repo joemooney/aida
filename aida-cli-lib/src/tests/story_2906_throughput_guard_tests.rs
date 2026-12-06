@@ -1788,3 +1788,41 @@ fn bug_2730_discovery_deadline_keeps_listed_pages() {
         });
     assert!(refused.is_err());
 }
+
+// A verdict that could not be read is no decision: the reconciler waits (no
+// reviewer, no rework lane, no train) and the guard says it is unreadable.
+// trace:BUG-2846 | ai:claude
+#[test]
+fn bug_2846_an_unreadable_verdict_is_shown_unreadable_and_routes_nothing() {
+    let why = "verdict unreadable: review publication command failed or timed out, retry";
+    let fake = Fake {
+        approval: Err(why.into()),
+        // A change request recorded earlier at this content must not be
+        // re-read as the standing decision either.
+        ..changes_requested(45)
+    };
+    let (row, fact) = observed(21, &fake);
+    assert_eq!(
+        (row.state.clone(), row.action.clone()),
+        (State::Unknown, Action::Wait)
+    );
+    assert_eq!(fact.standing, Standing::Unknown(why.into()));
+    assert_eq!(class_of(&fact, &Policy::default()), None);
+    let report = build_report(
+        &facts(vec![fact]),
+        &Policy::default(),
+        &mut Memory::default(),
+        now(),
+    );
+    assert!(
+        report.unknown.contains(&format!("#21: {why}")),
+        "{:?}",
+        report.unknown
+    );
+    let shown = render(&report);
+    assert!(shown.contains(&format!("Not read: #21: {why}")), "{shown}");
+    assert!(
+        !shown.to_lowercase().contains("changes requested"),
+        "{shown}"
+    );
+}

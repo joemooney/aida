@@ -1211,6 +1211,15 @@ impl Evidence for Live {
                 pr.branch.as_deref(),
                 Some(head),
             );
+        // A publication that could not be read is no decision: neither an
+        // approval nor a request for changes, and nothing is dispatched on it.
+        // trace:BUG-2846 | ai:claude
+        if let Some(why) = candidates
+            .iter()
+            .find_map(crate::gate::review_publication::unreadable_reason)
+        {
+            return Err(why);
+        }
         // Without the forge's answer the verdicts were looked up under only
         // the specs the title and branch claim: "none found" proves nothing.
         if !forge_answered {

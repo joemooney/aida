@@ -1273,9 +1273,10 @@ pub(crate) fn disagreement(
     ))
 }
 
-/// Synced evidence wins. Invalid evidence becomes an explicit non-approval
-/// for the affected change only; Option-shaped legacy readers must never fall
-/// back to a local approval over a refused publication.
+/// Synced evidence wins. Evidence that cannot be read or verified becomes an
+/// explicit [`UNREADABLE`] non-approval for the affected change only;
+/// Option-shaped legacy readers must never fall back to a local approval over
+/// a publication that could not be read.
 pub(crate) fn current(root: &Path, ids: &[&str]) -> Option<rv::CurrentVerdict> {
     resolve_current(root, ids, None)
 }
@@ -1316,13 +1317,45 @@ fn resolve_current(root: &Path, ids: &[&str], head: Option<&str>) -> Option<rv::
             value
         }
         Err(e) => {
-            eprintln!("review publication refused: {e:#}");
-            Some(rv::CurrentVerdict {
-                body: serde_json::json!({"verdict":"request-changes", "summary":format!("review publication refused: {e:#}")}).to_string(),
-                source: rv::VerdictSource::File(root.join(".aida-store").join(CHANGES)), written_at: None,
-            })
+            let why = format!("{e:#}");
+            eprintln!("{}", unreadable_summary(&why));
+            Some(unreadable(root, &why))
         }
     }
+}
+
+/// The verdict word of a publication read that timed out, failed or did not
+/// verify. It parses to [`rv::VerdictKind::Unknown`]: never an approval, so
+/// landing stays refused, and never a reviewer's request for changes, so no
+/// rework is dispatched and no surface reports one.
+// trace:BUG-2846 | ai:claude
+pub(crate) const UNREADABLE: &str = "unreadable";
+
+fn unreadable_summary(why: &str) -> String {
+    let why: Vec<&str> = why.split_whitespace().collect();
+    format!("verdict unreadable: {}, retry", why.join(" "))
+}
+
+// trace:BUG-2846 | ai:claude
+fn unreadable(root: &Path, why: &str) -> rv::CurrentVerdict {
+    rv::CurrentVerdict {
+        body: serde_json::json!({"verdict": UNREADABLE, "summary": unreadable_summary(why)})
+            .to_string(),
+        source: rv::VerdictSource::File(root.join(".aida-store").join(CHANGES)),
+        written_at: None,
+    }
+}
+
+/// `verdict unreadable: <reason>, retry` when `verdict` stands for a
+/// publication read that failed, not for a reviewer's decision.
+// trace:BUG-2846 | ai:claude
+pub(crate) fn unreadable_reason(verdict: &rv::RecordedVerdict) -> Option<String> {
+    (verdict.kind == rv::VerdictKind::Unknown && verdict.raw == UNREADABLE).then(|| {
+        verdict
+            .summary
+            .clone()
+            .unwrap_or_else(|| unreadable_summary("no reason recorded"))
+    })
 }
 
 /// Re-read signature and current roster at every authority boundary. This is
@@ -1821,5 +1854,58 @@ mod story_2696_tests {
         assert!(serde_json::from_value::<Receipt>(value).is_err());
         receipt.version = 3;
         assert!(verify(&receipt, &signed, &roster).is_err());
+    }
+}
+
+// trace:BUG-2846 | ai:claude
+#[cfg(test)]
+mod bug_2846_tests {
+    use super::*;
+
+    /// A read that times out (or cannot run) is no decision: unknown, not a
+    /// request for changes, and still nothing a merge or a train accepts.
+    #[test]
+    fn bug_2846_review_publication_read_timeout_is_unknown_not_request_changes() {
+        let temp = tempfile::TempDir::new().unwrap();
+        // The bounded runner answers a timeout and a failed launch alike.
+        let error = run(Command::new(temp.path().join("no-such-reader"))).unwrap_err();
+        let why = format!("{error:#}");
+        assert!(why.contains("failed or timed out"), "{why}");
+        let current = unreadable(temp.path(), &why);
+        let verdict = rv::parse_recorded_verdict(&current.body).unwrap();
+        assert_eq!(verdict.kind, rv::VerdictKind::Unknown);
+        assert_eq!(
+            unreadable_reason(&verdict).as_deref(),
+            Some("verdict unreadable: review publication command failed or timed out, retry")
+        );
+        // Not a change request: the rework and CR readers pass over it.
+        assert!(!verdict.kind.requires_changes() && !verdict.kind.blocks_done());
+        assert!(!rv::is_outstanding_refusal(&verdict, false));
+        // Landing stays refused: no approval for the merge gate, and the
+        // train's at-tip reading of the same body is an error, never clear.
+        assert!(!verdict.kind.approves());
+        let candidates = [verdict];
+        assert_eq!(
+            super::super::ship::approval_authority_refusal(&candidates, &Default::default()),
+            Some(super::super::ship::ApprovalAuthorityRefusal::NoApproval)
+        );
+        let head = "1".repeat(40);
+        assert!(super::super::ship::approved_match_head(&candidates, Some(&head)).is_none());
+        assert!(rv::reconcile_artifacts_for_sha([current.body.as_str()], &head).is_err());
+    }
+
+    #[test]
+    fn bug_2846_a_reviewers_own_verdict_is_never_read_as_unreadable() {
+        for word in [
+            "request-changes",
+            "approved",
+            "rejected",
+            "waiting",
+            "maybe",
+        ] {
+            let body = serde_json::json!({"verdict": word, "summary": "s"}).to_string();
+            let verdict = rv::parse_recorded_verdict(&body).unwrap();
+            assert_eq!(unreadable_reason(&verdict), None, "{word}");
+        }
     }
 }

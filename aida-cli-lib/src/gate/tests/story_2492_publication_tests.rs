@@ -659,7 +659,15 @@ fn a_malformed_publication_refuses_only_its_own_change() {
         kind_of(current(&f.a, &["PR-7"])),
         Some(rv::VerdictKind::Approved)
     );
-    assert!(kind_of(current(&f.a, &["PR-99"])).is_some_and(|k| k.blocks_done()));
+    // Unreadable evidence is unknown: never an approval, and never a
+    // reviewer's request for changes (no rework is routed on it).
+    // trace:BUG-2846 | ai:claude
+    let unread = current(&f.a, &["PR-99"])
+        .and_then(|v| rv::parse_recorded_verdict(&v.body))
+        .unwrap();
+    assert_eq!(unread.kind, rv::VerdictKind::Unknown);
+    assert!(!unread.kind.approves() && !unread.kind.requires_changes());
+    assert!(unreadable_reason(&unread).is_some_and(|why| why.ends_with(", retry")));
     assert!(current(&f.a, &["PR-5"]).is_none());
     assert!(current(&f.a, &["TASK-42"]).is_none());
 }
