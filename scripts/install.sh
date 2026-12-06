@@ -14,7 +14,7 @@
 #   ./scripts/install.sh --prefix /usr/local/bin  # install to a different directory (may need sudo)
 #
 # Auto-detects platform via `uname -sm`. Supported targets (Linux only):
-#   linux  x86_64  aarch64
+#   linux  x86_64
 #
 # trace:EPIC-1-001 | ai:claude
 
@@ -91,7 +91,11 @@ case "$uname_s" in
 esac
 case "$uname_m" in
     x86_64|amd64) arch=x86_64 ;;
-    arm64|aarch64) arch=arm64 ;;
+    # trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-011 | ai:codex
+    arm64|aarch64)
+        echo "aida: No arm64 Linux binary is published. Build AIDA from source: https://github.com/joemooney/aida#build-from-source" >&2
+        exit 1
+        ;;
     *) echo "error: unsupported architecture: $uname_m" >&2; exit 1 ;;
 esac
 target="${os}-${arch}"
