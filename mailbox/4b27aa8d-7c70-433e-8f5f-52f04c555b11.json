@@ -1,0 +1,18 @@
+{
+  "id": "4b27aa8d-7c70-433e-8f5f-52f04c555b11",
+  "thread_id": "repair-refusal-08cfedc9d3f09d1d54ce64b1d37442bc",
+  "from": "dirtlab",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796585456865,
+  "body": "Head: 87115683c8a7d0730cc593733684e3dc9dc6875f\nLane: 01a24cb6d120\nConflict paths: [\"aida-cli-lib/src/findings_gate.rs\"]\nValidation: None\nReason: repair regeneration refused: Traceback (most recent call last):\n  File \"<string>\", line 493, in main\n  File \"<string>\", line 258, in run_generator\n  File \"/usr/lib/python3.12/subprocess.py\", line 1264, in wait\n    return self._wait(timeout=timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/subprocess.py\", line 2045, in _wait\n    raise TimeoutExpired(self.args, timeout)\nsubprocess.TimeoutExpired: Command '('python3', 'scripts/check-exec-context.py', '--base', 'a0e19da1119b545a74317d8ebb11f0c220daa6c4')' timed out after 26.40477653197013 seconds\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"<string>\", line 510, in <module>\n  File \"<string>\", line 502, in main\nRuntimeError: Command '('python3', 'scripts/check-exec-context.py', '--base', 'a0e19da1119b545a74317d8ebb11f0c220daa6c4')' timed out after 26.40477653197013 seconds; generator writes rolled back to the pre-run working tree\n",
+  "subject": "Conflict repair refused for PR #5180",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "shell_user"
+}
