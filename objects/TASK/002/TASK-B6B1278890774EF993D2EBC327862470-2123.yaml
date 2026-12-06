@@ -20,10 +20,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:06:35.557038096Z
-modified_at: 2026-12-06T18:50:48.005358610Z
+modified_at: 2026-12-06T19:33:54.080748720Z
 req_type: Task
 tags:
 - decomposed
+- deferred-comment:finding-hash:1dcefdca
+- deferred-comment:finding-hash:3afd686e
+- deferred-comment:finding-hash:9a073e27
+- deferred-comment:finding-hash:df000b3d
+- deferred-comment:finding-hash:f75f7137
 relationships:
 - rel_type:
     custom: implemented-by
@@ -62,6 +67,66 @@ comments:
   created_at: 2026-12-06T18:50:48.005355279Z
   modified_at: 2026-12-06T18:50:48.005355279Z
   session_id: 01a24c8641d0
+- id: 01a24cd5-ec87-75d3-ac0c-fa8178229ed4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9a073e27
+
+    from-review:TASK-4310
+    Reviewed sha: 45889e66b30c895fa663f968e5f6d9a3083fe46d
+
+    The host-keyed aggregate can compare unlike filesystems. With project space unchanged, unmounting a separate build-cache filesystem that previously contributed 100 GiB makes the next sample drop by 100 GiB and can issue a growth finding (doctor/disk.rs:295–321; disk_emergency.rs:982–1003). Require comparable device and capacity evidence across the window. Existing linked draft TASK-4331 covers this topology-change follow-up.
+  created_at: 2026-12-06T19:30:17.863757116Z
+  modified_at: 2026-12-06T19:30:17.863757116Z
+  session_id: 01a24ccbad40
+- id: 01a24cd6-ac57-7e52-8a9d-994dc006d838
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f75f7137
+
+    from-review:TASK-4310
+    Reviewed sha: 45889e66b30c895fa663f968e5f6d9a3083fe46d
+
+    A malformed regular history file causes every later append to return before writing (disk_emergency.rs:941–950, 968–976). On a healthy disk the guard can continue to return success with growth unavailable, and ordinary successful disk-guard stderr is not logged by the scheduler (maintenance_schedule.rs:4218–4238). Preserve the suspect file and provide a recovery path or a persistent scheduler-visible degraded state.
+  created_at: 2026-12-06T19:31:06.967053686Z
+  modified_at: 2026-12-06T19:31:06.967053686Z
+  session_id: 01a24ccbad40
+- id: 01a24cd7-7bb0-72f2-a694-fcdbc10a084d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1dcefdca
+
+    from-review:TASK-4310
+    Reviewed sha: 45889e66b30c895fa663f968e5f6d9a3083fe46d
+
+    The supplied `aida criteria` gaps .ac55d681 and .ac9761cc remain untraced by the new tests. The comments at story_1916_disk_emergency_tests.rs:1588,1609 and bug_1675_disk_headroom_light_tests.rs:454 use only the task-level alias. Add criterion-qualified trace markers. Also assert the actual human `render_status` growth line and its insufficient-history fallback. The human fixture at story_1916_disk_emergency_tests.rs:740–792 sets a growth rate without checking the rendered line, and the threshold fixture asserts the rate formatter rather than the human status block.
+  created_at: 2026-12-06T19:32:00.048543276Z
+  modified_at: 2026-12-06T19:32:00.048543276Z
+  session_id: 01a24ccbad40
+- id: 01a24cd8-5d9b-75e2-9189-e7f45dbc96a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:df000b3d
+
+    from-review:TASK-4310
+    Reviewed sha: 45889e66b30c895fa663f968e5f6d9a3083fe46d
+
+    The scaffold at init_cmd.rs:3011–3021 and the guard documentation omit the new operator setting. Add `growth_warn_gib_per_day` under `[doctor.disk_headroom]` and explain the 30 GiB/day default, zero disable, and 24h sample requirement.
+  created_at: 2026-12-06T19:32:57.883539469Z
+  modified_at: 2026-12-06T19:32:57.883539469Z
+  session_id: 01a24ccbad40
+- id: 01a24cd9-3920-78a3-9fd0-632fe869c370
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3afd686e
+
+    from-review:TASK-4310
+    Reviewed sha: 45889e66b30c895fa663f968e5f6d9a3083fe46d
+
+    When a guard run has both a STUCK floor finding and a `disk-headroom-growth` finding, `stuck.or(...)` drops the growth detail from the last stderr line (maintenance_schedule.rs:4771–4780). The advisor route receives only that line and a count (lines 4349–4356). Retain the stuck evidence and include the growth rate so the advisor can act on both.
+  created_at: 2026-12-06T19:33:54.080744995Z
+  modified_at: 2026-12-06T19:33:54.080744995Z
+  session_id: 01a24ccbad40
 history:
 - id: 01a24c1f-32ff-7e02-9e58-3b4da5a8deb8
   author: joe
