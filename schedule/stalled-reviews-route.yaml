@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '10:59: reviews stalled behind the store-pull convoy. 10 waiting launchers stopped at 10:45, staggered relaunch from about 11:15.'
+due_since: 2026-12-06T18:10:18.234312612Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-06T17:54:42.372276688Z
+  job: stalled-reviews
+  error: 'exit 1: '

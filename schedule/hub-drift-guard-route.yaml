@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '10:59: aida remote status shows main, aida-store and release v0.17.0 in sync on both hubs.'
+due_since: 2026-12-06T18:10:18.234312612Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-06T17:54:42.372276688Z
+  job: hub-drift-guard
+  error: 'exit 1: '

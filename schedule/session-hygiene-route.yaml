@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '10:59: timed out at 300 s, not a finding. Host contention today; the reap-pass deadline work is BUG-2860, PR 5276.'
+due_since: 2026-12-06T18:10:18.234312612Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-06T17:54:42.372276688Z
+  job: session-hygiene
+  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'

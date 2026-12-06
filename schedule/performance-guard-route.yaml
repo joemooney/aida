@@ -6,3 +6,22 @@ last_by:
   vendor: claude
 result: done
 note: '10:59: aida show worst 6201 ms over the 5000 ms ceiling during this morning''s store write-lock convoy; 7.5% over budget is inside the 10% tolerance. Root cause BUG-2861, fix in PR 5274.'
+due_since: 2026-12-06T18:10:18.234312612Z
+due_reason: on CronJobFailed:performance-guard
+due_failure:
+  trip_id: performance-guard@2026-12-06T17:54:42.372276688Z
+  performance:
+  - command: show
+    budget_ms: 2000
+    over_budget: 74
+    denominator: 1017
+    proportion_millipercent: 7276
+    tolerated_millipercent: 10000
+    window_hours: 24
+    worst_ms: 6201
+    excluded_samples: 0
+    lineage_scoped: true
+    ceiling_ms: 5000
+    ceiling_breached: true
+  job: performance-guard
+  error: 'exit 1: '
