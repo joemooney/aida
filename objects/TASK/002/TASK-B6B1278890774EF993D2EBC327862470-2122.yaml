@@ -1,0 +1,34 @@
+id: 01a24c17-39ec-7fd0-b95d-48d5e7886869
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2122
+title: 'STORY-2711 S3: aida gc --apply applies each collector''s eligible set, host-interactive only'
+description: |-
+  Add `aida gc --apply` over the report from S1/S2. It applies only each collector's own eligible set, through that collector's existing mutation path and authority checks, and never widens them: worktrees through worktree_lifecycle_gc's apply loop with `authorize_apply` (worktree_lifecycle_gc.rs:1400; host-only, interactive operator terminal, refused in a seat clone or headless/scheduled) and a revalidation of the head and dirty/lease/lock state just before each delete; sessions through session_reap.rs:1196 `reap_one`; mail through the archive path; queue through the revalidated dead-entry removal (prune_gc.rs:205 `revalidate_dead_queue_entries`); store via the non-squash compact only. The advisor ruling of 2026-11-15 stands: no scheduled or guard-driven apply.
+
+  ## Acceptance
+  1. `aida gc --apply` removes only items the dry run marked eligible; dirty, leased, locked, unmerged, live-session, unread and young items survive. A collector failure is reported with a nonzero exit while the other collectors' results are still printed (partial outcome, not all-or-nothing).
+  2. `aida gc --apply` is refused in a seat clone and under scheduled/headless execution (AIDA_SCHEDULE_CHILD=1 / autonomous), with the same refusal as `worktree gc --apply`, and is not in the scheduler's allowed command list.
+
+  ## Tests
+  - Fixture with eligible + retained items per collector: after --apply only eligible ones are gone.
+  - A worktree that turns dirty between plan and apply is kept (revalidation).
+  - Refusal tests for seat clone and AIDA_SCHEDULE_CHILD=1; maintenance_schedule allow-list test asserts no `gc --apply` entry.
+
+  Size estimate: ~280 lines. Depends on: S1 and S2 landed. Vendor: codex (supervised: destructive gc; needs an independent review, not the fast lane).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T16:02:00.300016053Z
+modified_at: 2026-12-06T16:02:00.300016053Z
+req_type: Task
+tags:
+- decomposed
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
