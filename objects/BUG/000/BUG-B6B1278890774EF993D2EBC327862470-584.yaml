@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T20:34:13.831555424Z
+modified_at: 2026-12-06T20:38:48.726744757Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -290,6 +290,13 @@ comments:
   created_at: 2026-12-06T20:34:14.074140528Z
   modified_at: 2026-12-06T20:34:14.074140528Z
   session_id: 01a24d0c11a7
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d14-a5fb-7701-b92f-e42dda2b8b21
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 13:38 MST): one CODEX round on #5195 from head 8c92287ad45. This is the last round, TEST ONLY. Fix blocking finding 3: in a healthy store, a valid short target resolves to a requirement whose OTHER persisted key carries the hold, distinct from the raw lease key and the expanded target key; assert the hold refusal before the bundle callback and an unchanged remote tip. Show that the test fails when the target_keys veto loop is removed, then restore the loop. Findings 1 and 2 (a lease RECORDED under a short HOME scope) are DEFERRED by the advisor: main refuses both the same way, they fail closed, and none of the roughly 1,800 distinct lease scopes on either host has that form. They stay open on BUG-2827, so this PR becomes a partial slice: its title and completing trailer become (Refs BUG-2827). No production code changes. Cap 80 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T20:38:48.571564423Z
+  modified_at: 2026-12-06T20:38:48.571564423Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
