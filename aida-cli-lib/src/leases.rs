@@ -301,6 +301,20 @@ pub(crate) struct SessionLease {
     // trace:BUG-2383 | ai:claude
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) lane_jobs: Option<crate::lane_job::RunnerRecord>,
+    /// BUG-2761: the supervisor-held owner lock this lease is bound to (see
+    /// `session::owner_lock`). Absent on every older lease, which stays
+    /// operator-only exactly as before.
+    // trace:BUG-2761 | ai:claude
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) owner_lock: Option<LeaseOwnerLock>,
+}
+
+/// The lease's half of the owner lock: which record generation it trusts.
+// trace:BUG-2761 | ai:claude
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, ts_rs::TS)]
+pub(crate) struct LeaseOwnerLock {
+    pub(crate) protocol: u32,
+    pub(crate) generation: String,
 }
 
 pub(crate) fn leases_dir(project_root: &std::path::Path) -> std::path::PathBuf {
@@ -515,6 +529,7 @@ pub(crate) fn session_harness_worktree_register(
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        owner_lock: None,
     };
 
     std::fs::create_dir_all(leases_dir(&project_root))?;

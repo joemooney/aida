@@ -3698,6 +3698,7 @@ pub(crate) fn session_start_with_receipt(
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        owner_lock: None,
     };
     let lease_file = lease_path(&project_root, &id);
     // STORY-1429: atomic, so a reader never sees a half-written lease.

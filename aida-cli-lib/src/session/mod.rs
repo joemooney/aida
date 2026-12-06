@@ -31,6 +31,10 @@ include!("lease_lock.rs");
 #[cfg(test)]
 include!("inline_tests.rs");
 
+// trace:BUG-2761 | ai:claude
+#[cfg(target_os = "linux")]
+pub(crate) mod owner_lock;
+
 // Declared here rather than inside the included headless.rs so the path
 // resolves from this directory. trace:BUG-2652 | ai:codex
 #[path = "../vendors/headless_bash_probe.rs"]

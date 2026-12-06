@@ -109,6 +109,7 @@ fn write_fake_lease(project_root: &std::path::Path, branch: &str, worktree: &std
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        owner_lock: None,
     };
     std::fs::write(
         leases.join(format!("{}.toml", lease.id)),

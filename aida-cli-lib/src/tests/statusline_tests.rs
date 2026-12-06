@@ -5585,6 +5585,7 @@ fn entry_scope_session_match_decision_table() {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        owner_lock: None,
     };
 
     // No routing tags = visible everywhere.
@@ -6038,6 +6039,7 @@ fn parent_project_root_for_session_returns_recorded_parent() {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        owner_lock: None,
     };
     std::fs::write(
         leases.join("abcdef123456.toml"),
