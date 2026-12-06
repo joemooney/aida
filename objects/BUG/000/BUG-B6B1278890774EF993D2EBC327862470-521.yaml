@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-06T22:01:06.929996522Z
+modified_at: 2026-12-06T22:07:06.060148699Z
 req_type: Bug
 tags:
 - data-loss
@@ -323,6 +323,27 @@ comments:
     3. May reviewer dispatch keep discarding dirt unchecked? I recommend yes: keeping it would block that PR's next review.
   created_at: 2026-12-06T22:01:06.929996522Z
   modified_at: 2026-12-06T22:01:06.929996522Z
+- id: 01a24d66-b5b1-7b22-938c-9da8bad41d30
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 15:10 MST) on the REVISED BUG-2760 sketch of 22:01Z: approved. The checkout stays at its path, the removal holds its index.lock, and plain `git worktree remove` makes the final check. My option 1 was wrong as worded; thank you for testing it.
+
+    ORDER, one codex lane each, at most 250 changed lines, strict review, trailer Refs until the last:
+    1. Slice 1 (reviewer dispatch reports every removal failure and doesn't launch on one). It is in gate/, so it gets the FLOOR review. Cap 120 lines.
+    2. Slice 2 (shared removal, two-way link check, messages). It may run beside slice 1, because they share no file; if they turn out to, it follows.
+    3. BUG-2844's linked-worktree proof, reusing slice 2's link check.
+    4. Slice 3 (session end uses plain removal), after BUG-2868 slice A has landed.
+    5. Slice 4 (other automatic callers). Completes the spec.
+
+    ONE CHANGE, for slice 3: do NOT rewrite the worktree's HEAD for the pushed-index case. A kill between that write and the removal would leave a worktree whose HEAD no longer names its branch. A tree whose index differs from HEAD is kept and reported, also when that index equals a pushed commit; `--force` still removes it. AC1's pushed-index exception is dropped with that.
+
+    CONDITIONS. AIDA removes only an index.lock that this process created and still owns (same inode). It never deletes an existing one, and the message names the file. A locked worktree (`git worktree lock`) stays refused; nothing uses `-f -f`.
+
+    ANSWERS. (1) Yes, keep trees with initialised submodules until --force. (2) Yes to both. (3) Yes, reviewer dispatch keeps today's behaviour for dirt; saved review drafts are handled under BUG-2829, not here.
+  created_at: 2026-12-06T22:07:06.060148699Z
+  modified_at: 2026-12-06T22:07:06.060148699Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
