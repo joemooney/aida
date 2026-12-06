@@ -8,13 +8,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T11:20:57.703449744Z
+modified_at: 2026-12-06T12:44:19.891048958Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
 - deferred-comment:finding-hash:17cdf277
+- deferred-comment:finding-hash:27dbefc4
 - deferred-comment:finding-hash:2e99b43a
 - deferred-comment:finding-hash:2f8b3b3f
+- deferred-comment:finding-hash:34b085ef
 - deferred-comment:finding-hash:6aec1b71
 - deferred-comment:finding-hash:6b53cccb
 - deferred-comment:finding-hash:6fd99b09
@@ -22,6 +24,9 @@ tags:
 - deferred-comment:finding-hash:8ccde2e1
 - deferred-comment:finding-hash:8ce8d51d
 - deferred-comment:finding-hash:9bcf9f49
+- deferred-comment:finding-hash:ae41937c
+- deferred-comment:finding-hash:d283e6eb
+- deferred-comment:finding-hash:e7d01517
 - memory-to-substrate
 relationships:
 - rel_type:
@@ -518,6 +523,71 @@ comments:
   created_at: 2026-12-06T11:20:57.703446233Z
   modified_at: 2026-12-06T11:20:57.703446233Z
   session_id: 01a24ae0c50a
+- id: 01a24b5f-982d-7780-91ef-a43fe461dea2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7d01517
+
+    from-review:BUG-2833
+    Reviewed sha: c40408643f94aa0527db46e26b2180ec0067a0a9
+
+    Deferred follow-up (existing disposition 6aec1b71). Revocation does not stop a CI write for the current candidate. An already-started full-tier gate can finish a slow read after revocation and request or reapply ci:full beside the manual train. Guard the actual mutation, including a multi-step reapply. Pinned main held admission over that call.
+  created_at: 2026-12-06T12:41:25.805022740Z
+  modified_at: 2026-12-06T12:41:25.805022740Z
+  session_id: 01a24b5756de
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b60-561f-7fb3-8d92-334de532bc80
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34b085ef
+
+    from-review:BUG-2833
+    Reviewed sha: c40408643f94aa0527db46e26b2180ec0067a0a9
+
+    Deferred follow-up (existing disposition 9bcf9f49). A post-push refusal can be attributed to the old head. The first metadata snapshot sets JUDGED_HEAD, but advisor_train_eligible can return a refusal from a later snapshot before the head comparison runs. Carry the observed head with refusal evidence. Pinned main published no head-qualified report.
+  created_at: 2026-12-06T12:42:14.431043351Z
+  modified_at: 2026-12-06T12:42:14.431043351Z
+  session_id: 01a24b5756de
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b61-179a-75d2-ae8a-e78631ec46c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ae41937c
+
+    from-review:BUG-2833
+    Reviewed sha: c40408643f94aa0527db46e26b2180ec0067a0a9
+
+    Deferred follow-up (existing disposition 6fd99b09). The long-hold watchdog can log ownership after revocation. It stops at pass exit and can continue emitting held-admission messages after a manual train is admitted. Stop or suppress the logging when the claim drops. Pinned main retained its claim through that read.
+  created_at: 2026-12-06T12:43:03.962517651Z
+  modified_at: 2026-12-06T12:43:03.962517651Z
+  session_id: 01a24b5756de
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b61-ae4e-7c93-bccf-bbbe162d8386
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:27dbefc4
+
+    from-review:BUG-2833
+    Reviewed sha: c40408643f94aa0527db46e26b2180ec0067a0a9
+
+    Deferred follow-up (existing disposition 826dd728). A capped inventory can still be marked complete. GitHub list_changes stops at 1,000 and the full report lacks a truncation signal. Paginate or mark an incomplete inventory. Pinned main had a smaller 30-result limit. The intervening forge changes affect landing-health code and do not remove this cap.
+  created_at: 2026-12-06T12:43:42.542165930Z
+  modified_at: 2026-12-06T12:43:42.542165930Z
+  session_id: 01a24b5756de
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b62-4033-7982-9d9e-3abf6f16541e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d283e6eb
+
+    from-review:BUG-2833
+    Reviewed sha: c40408643f94aa0527db46e26b2180ec0067a0a9
+
+    Deferred follow-up. A stacking read for a would-be review ejection can stop unrelated cars. pr_train.rs:6129–6159 now makes a failed name-only Git diff fatal before review selection. If candidate A has an active review reservation and its stacking diff errors while B is eligible, the current pass stops before considering B. Pinned main selected and ejected A first and never diffed it. Keep the read revocable but only propagate errors for members that remain selected.
+  created_at: 2026-12-06T12:44:19.891044773Z
+  modified_at: 2026-12-06T12:44:19.891044773Z
+  session_id: 01a24b5756de
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
