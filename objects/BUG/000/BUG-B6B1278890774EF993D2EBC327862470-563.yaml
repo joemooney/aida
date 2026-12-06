@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T12:30:40.753094369Z
+modified_at: 2026-12-06T12:31:47.611205596Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -205,6 +205,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 request changes for PR-5239 at fd1fd81d5c0080a5885a69a9108254c159359810. Reviewed the complete landed-tree diff a92476ba71c4e5ab7e8ffb14b8153770a655aa52 against protected main a4e4fed53b369e500f91b5478c09f72623b66423, with the merge-base diff used for attribution. The head is two commits behind. The intervening base changes do not affect the publication paths cited in these findings.. No triage reason was given.'
   created_at: 2026-12-06T12:30:40.753092782Z
   modified_at: 2026-12-06T12:30:40.753092782Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b56-a3d9-74d1-80e7-ae0765ccb5c9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2803):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: fd1fd81d5c00
+    Recorded: 2026-12-06T11:23:51.527325859+00:00
+    Findings:
+    1. Serialize fast-gate rebinding with receipt replacement and release. In aida-cli-lib/src/lane_fast_gate.rs:1172–1193, publication_ready reads a ready receipt and later writes the whole old receipt after sandboxed Git reads. If an operator releases that receipt or another reservation supersedes it during the read, the delayed write restores the old owner, head and native_ready, and check_import can accept the restored receipt. Pinned main's publication_ready only reads, so it cannot undo either state change. Compare the receipt generation and readiness under the existing receipt lock before the write, and verify that a released or superseded receipt stays in force.
+    2. BUG-b6b1278890774ef993d2ebc327862470-563.AC2 requires that “the lane exits with an actionable message” and reports “publish pending.” In aida-cli-lib/src/ship_from_seat.rs:798–807, after a clean post-exit commit result, a full ref-accounting timeout followed by a readable clean leased branch with a different tree makes publication_ready return PublishPending with the host command. The new .is_ok() drops that error and publish_queue_exit_with instead reports “could not inspect clean lane for pending publication” and classifies it as generic failure. Pinned main fails generically at this same timeout. Preserve the typed binding refusal and the command through the real exit path, and exercise the production fallback with both faults present.
+    3. BUG-b6b1278890774ef993d2ebc327862470-563.AC2 requires that “the watch/lane-end reports it as 'publish pending'.” A persistent status-read failure after a host commit produces the typed error, but aida-cli-lib/src/lane_result.rs:444–468 only persists its terminal kind. standalone_implementer.rs:1640–1673 emits the canonical terminal line before finish_result only for a resolved punt or hold. The normal failure path returns with no emitted implementer: publish-pending line. The test calls Attempt::line directly, so it passes without any terminal emission. Furthermore, the headless and resume routes return errors without a publish-pending outcome, and phase_driver_trait.rs:3668–3678 treats the typed native error on resume as a spawn failure. Pinned main also produces no publish-pending outcome. Wire the typed disposition to the actual terminal consumers and assert the emitted report at the launcher boundary.
+    4. Keep unreadable off-branch accounting visible. In aida-cli-lib/src/ship_from_seat.rs:940–957 a clean leased branch whose head matches the PR is reported as Probe::Known with zero unpushed commits, even when the full probe timed out and an off-branch commit or stash is unsent. That result can write a durable NoChange handoff via record_queue_exit and let the phase driver proceed as if the lane produced no pending work. Pinned main surfaces the unknown probe and emits no NoChange receipt for the same input. The fallback may prove that the leased head is already published, but should preserve the uncertainty about remaining work.
+    5. Cover the replacement-ref guard at the tree-identity boundary. The changed-tree test in aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:7277–7290 has no replace ref and would still pass if --no-replace-objects were removed from seat_clone.rs:2164. Pinned main had no tree-equivalence route, so this security-sensitive comparison is newly reachable. Add a bwrap-backed regression confirming that tree equivalence uses the real commit objects when the repository has replacement metadata.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T12:31:38.969613012Z
+  modified_at: 2026-12-06T12:31:38.969613012Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
