@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:40:45.891101501Z
-modified_at: 2026-12-02T22:13:42.565901399Z
+modified_at: 2026-12-06T12:15:20.672242966Z
 req_type: Task
 tags:
 - carried-from:TASK-3701
@@ -63,6 +63,13 @@ comments:
   modified_at: 2026-12-02T22:13:13.283160816Z
   session_id: 01a22f3f-5553-7181-986c-0b79ae5516a3
   harness_version: 2.1.331 (Claude Code)
+- id: 01a24b48-81f1-79c2-a7e6-c2a7391afcf4
+  author: joe
+  content: 'ADVISOR: SUPERSEDED. The operator-side fix was applied by the integration seat on Joe''s go-ahead (05:06 MST): project build_timeout and runner maximum_timeout 3600→7200, so no .gitlab-ci.yml change is needed. Nightly verification is pipeline 435.'
+  created_at: 2026-12-06T12:15:20.672242966Z
+  modified_at: 2026-12-06T12:15:20.672242966Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a238a1-d5f7-7430-a407-2865d39d0343
   author: joe
