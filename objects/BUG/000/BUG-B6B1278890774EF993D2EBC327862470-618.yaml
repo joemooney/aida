@@ -10,6 +10,15 @@ feature: Uncategorized
 created_at: 2026-12-06T20:15:41.511415187Z
 modified_at: 2026-12-06T20:15:41.511415187Z
 req_type: Bug
+relationships:
+- rel_type: Child
+  target_id: 01a2477c-aa9c-7e03-8429-824bca0a0f23
+  created_at: 2026-12-06T20:16:30.609826442Z
+history:
+- id: 01a24d00-f746-7c33-9174-8b6453c78206
+  author: joe
+  timestamp: 2026-12-06T20:17:18.662276659Z
+  changes: []
 filed_at:
   code_sha: 905b7168084f8815101362d6231ed92facf35dd7
   branch: pr-5190
