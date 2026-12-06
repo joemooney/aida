@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T15:18:19.932123966Z
+modified_at: 2026-12-06T15:22:07.581825160Z
 req_type: Bug
 tags:
 - allocation
@@ -349,6 +349,13 @@ comments:
   created_at: 2026-12-06T15:18:58.201087708Z
   modified_at: 2026-12-06T15:18:58.201087708Z
   session_id: 01a24be1c3e9
+- id: 01a24bf2-b5f7-7670-85fa-fce8e920421e
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 08:25 MST): #5238 round 2 is at 842 changed lines (my cap was 350) with 4 blocking findings: the mirror under the contained write boundary, linked separate-git-dir seats losing the mirror, the recovery high-water ignoring committed-but-staged-deleted IDs, and --hijack adopting a namespace without transfer proof. Another patch round will not converge. NEXT ROUND IS SKETCH-ONLY (Opus, ≤25 min, no code): (1) where the dispenser mirror lives so that every seat layout (standard, linked, --separate-git-dir, contained) can write it and recover it; (2) the recovery high-water source of truth (the committed store tip, not materialized paths); (3) the authority model for re-binding a WORK node (what proves the previous owner retired or transferred; --hijack alone is not enough); (4) a ≤300-line slice plan, with the parts of #5238 that are already right kept as slice 1. Post one comment ending ''ADVISOR SIGNOFF NEEDED'' and punt. #5238 stays open as-is until the sketch is signed.'
+  created_at: 2026-12-06T15:22:07.223235887Z
+  modified_at: 2026-12-06T15:22:07.223235887Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
