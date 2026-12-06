@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T01:13:25.618431739Z
+modified_at: 2026-12-06T01:13:58.224449946Z
 req_type: Task
 tags:
 - review-adoption
@@ -57,6 +57,12 @@ comments:
   content: 'Lane exit evidence: retained branch `task-4278-pre-pr-block-mode` at head `e337b0fe63984b7a289202fa0a1d55e85d5d69ed`.'
   created_at: 2026-12-06T01:13:25.618428635Z
   modified_at: 2026-12-06T01:13:25.618428635Z
+  session_id: 01a248b89868
+- id: 01a248ea-34d0-7e83-8531-5baf836cc8ed
+  author: lane-recovery
+  content: 'Lane recovery: no open PR; retained branch `task-4278-pre-pr-block-mode` at head `e337b0fe63984b7a289202fa0a1d55e85d5d69ed`.'
+  created_at: 2026-12-06T01:13:58.224445442Z
+  modified_at: 2026-12-06T01:13:58.224445442Z
   session_id: 01a248b89868
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
