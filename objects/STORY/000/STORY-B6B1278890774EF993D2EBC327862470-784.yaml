@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-06T16:43:57.705239254Z
+modified_at: 2026-12-06T16:57:34.975386015Z
 req_type: Story
 relationships:
 - rel_type:
@@ -126,6 +126,12 @@ comments:
   modified_at: 2026-12-06T16:43:57.705239254Z
   session_id: 01a24c19a643
   harness_version: codex-cli 0.167.0
+- id: 01a24c4a-1bff-7aa3-9dfc-48c3f1bed4e1
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-2862-s1-precode-preflight` at head `0d062fe67d84a5beffa531f8f999fdfcb5ba0745`.'
+  created_at: 2026-12-06T16:57:34.975382577Z
+  modified_at: 2026-12-06T16:57:34.975382577Z
+  session_id: 01a24c19a643
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
