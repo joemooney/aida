@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-06T05:27:56.455810785Z
+modified_at: 2026-12-06T06:25:14.011254693Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:480a4a19
@@ -170,6 +170,25 @@ comments:
   created_at: 2026-12-06T05:27:56.455807337Z
   modified_at: 2026-12-06T05:27:56.455807337Z
   session_id: 01a249baf205
+- id: 01a24a07-d72a-7793-9735-84aa57f4e559
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1bc4962d22c162dd3e458c4223897a05c4ca919b. Reviewed the origin/main merge-base diff, the native working-tree patch (SHA-256 8549dcb9bb65d93382ac896167f3824afac203c715c4acb4fb3e8e60cab44cfb), and the empty untracked-file list. The train changes in the merge-base diff come from the integration parent and match BUG-2834 commit a9545853c07. The advisor ruling scopes this round to the CI delta.
+
+    AC1: [evidence: behavioral-test] The existing GitHub fixture checks a 20-PR scan, exactly one check-row read per PR, and the deadline error when a check stalls (aida-cli-lib/src/landing_health.rs:675). The prior live acceptance run recorded 66.31 seconds for 53 PRs against the 120-second limit.
+
+    AC2: [evidence: behavioral-test] The existing scheduler fixture exercises the timeout streak, reset, failed-append retry and operator delivery (aida-cli-lib/src/tests/maintenance_schedule_tests.rs:4005). [evidence: configuration-validation] A TOML parse confirmed the threshold of three and the enabled CronJobFailed operator binding in .aida/config.toml:727.
+
+    CI ruling: [evidence: behavioral-test] The GitHub check read at aida-cli-lib/src/forge.rs:5940 already uses deadline_output. The patch updates the exact forge.rs allowance from six to five in aida-cli-lib/src/tests/story_2401_forge_read_ratchet_tests.rs:288. [evidence: documentation-inspection] Regenerated the classifier inventory and checked its 37 markers. The generated Markdown matched the tracked file byte for byte.
+
+    Probes: The measured and allowed path spellings match. The whitespace-separated row retains the exact assertion for all files. The scanner still counts dot calls, associated calls and retry wrappers while the production check read goes through the same deadline boundary. No authority or gate policy changed. Hosted CI at the final head remains pending publication.
+
+    Validation to date: classifier generator and --check, changed-file rustfmt, both diff whitespace checks and the help golden co-change check passed. The baseline Cargo job timed out during compilation after 900 seconds (job j20261206T060312732-3950396-0). The FAST gate j20261206T060359747-3954057-0 and patched test job j20261206T060432431-3957500-0 have no final result yet.
+  created_at: 2026-12-06T06:25:14.011254693Z
+  modified_at: 2026-12-06T06:25:14.011254693Z
+  session_id: 01a249f01366
 history:
 - id: 01a2486d-3f29-74b0-8050-99738f23d101
   author: joe
