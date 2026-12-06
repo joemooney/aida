@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-613
 agreed_id: BUG-2857
 title: 'Release tag notes are unbounded: a >128 KiB annotated tag breaks every GitLab tag-pipeline job (MAX_ARG_STRLEN)'
 description: 'v0.17.0''s annotated tag is 139,570 bytes. GitLab injects the annotation as CI_COMMIT_TAG_MESSAGE, and Linux rejects any single env string over 128 KiB, so release-linux-assets and pages died in ''prepare environment'' (exec /usr/bin/dumb-init: Argument list too long) and gitlab-release was skipped. That''s why the GitLab v0.17.0 release object is missing (pipeline #429). Source: scripts/release.sh:603-619 builds the notes from an unbounded git log prev_tag..HEAD. BUG-2809 (#5206) bounded only the release PR body. AC1: tag notes are capped at ≤32 KiB (a count, the first N subjects, then ''… N more; see CHANGELOG.md''). AC2: a test asserts the cap with a synthetic >1000-commit range. Investigation by the integration seat, 2026-12-06.'
-status: Done
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:57:31.226538831Z
-modified_at: 2026-12-06T13:15:50.747747711Z
+modified_at: 2026-12-06T15:02:49.389388138Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -78,6 +78,19 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24be1-0b25-7923-9120-fe8ffeb569a9
+  author: aida-auto-bump
+  timestamp: 2026-12-06T15:02:49.381498225Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a24be1-0b2d-7102-82bb-a3997a3e0f66
+  timestamp: 2026-12-06T15:02:49.389386887Z
+  agent: aida
+  commit_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  summary: Completed via merge eacf5def
 execution_mode: drain
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
@@ -88,3 +101,7 @@ filed_at:
   vendor: claude
   session: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T15:02:49.381492542Z
+  completion_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
