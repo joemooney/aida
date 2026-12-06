@@ -16,8 +16,16 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T20:21:27.232062700Z
-modified_at: 2026-12-05T20:21:27.232062700Z
+modified_at: 2026-12-06T04:52:06.746211252Z
 req_type: Bug
+comments:
+- id: 01a249b2-abdb-7330-892b-5dfdf0688986
+  author: joe
+  content: 'Recurrence (herdr fork, 2026-12-05): host-side ship auto-commit deleted all of .claude/ on two separate MRs in joework/herdr — commit e12db63b on MR !1 (BUG-001) and b4234f4a on MR !3 (BUG-002). Both caught pre-merge via ''git diff --stat aida-main...branch'' and fixed by force-with-lease to the clean commit. Mitigation in use: advisor checks diff --stat for .claude/ deletions before every merge.'
+  created_at: 2026-12-06T04:52:06.746211252Z
+  modified_at: 2026-12-06T04:52:06.746211252Z
+  session_id: 01a247c3-a365-7321-907d-724e0050483b
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 61556433ad199ba0eeaafcc64118e01ae8622ff7
   branch: main
