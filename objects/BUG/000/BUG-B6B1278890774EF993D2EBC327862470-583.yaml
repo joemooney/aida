@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T03:35:27.296654221Z
+modified_at: 2026-12-06T03:39:56.758427495Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3deaeab8
@@ -158,6 +158,31 @@ comments:
   modified_at: 2026-12-06T03:35:26.924981128Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2496f-df47-72f1-abed-53e89c38d187
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5f7d25dacf5497f0357f4c99af4b3265c9605527. Reviewed the merge-base diff, the native working-tree edits, and the untracked file list. The combined diff is 150 changed lines.
+
+    - AC1: [evidence: behavioral-test] PASS. `bug_2826_the_title_trailer_wins_over_the_branch_name` (aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:629) accepts the title spec and refuses the branch spec and an unrelated resolved spec. `review_record_refuses_an_approval_under_a_foreign_bare_id` (same file:291) confirms the recorder writes no verdict on refusal.
+    - AC2: [evidence: behavioral-test] PASS. The precedence test checks both IDs in the success note and refusal. Its reordered title list and separate lease scope also verify that a matching branch claim emits no diagnostic.
+
+    Probe findings and fixes:
+
+    1. The GitHub and GitLab adapters read the title from change metadata. The recorder takes the title and branch from that read. The title helper reuses the squash trailer parser, including its case and Refs handling.
+    2. The fallback test at aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs:652 covers absent, plain, Refs-only, and repeated Refs/completing titles. A repeated mixed-case Refs ID no longer overrides the branch.
+    3. The comparison uses resolved branch-name and title memberships. Lease scopes still participate in fallback coverage.
+    4. The regressions exercise mixed case, comma-separated IDs, reordered claims and a legacy bare foreign ID.
+    5. The recording check runs on the PR-bound approval path after grant and seat checks. Authorship and current-head checks still gate persistence. Both foreign-spec refusal tests passed.
+
+    Validation: the lane runner executed 20 targeted tests and all passed (j20261206T032341496-2-0). Rustfmt and git diff --check passed. The tests cover the recording decision and existing refusal through the recorder. Live forge execution and exact-head hosted CI remain unverified for the native edits.
+
+    The fast gate passed all 48 checks, including the gate downward-dependency ratchet (j20261206T032359910-2-0).
+  created_at: 2026-12-06T03:39:56.758427495Z
+  modified_at: 2026-12-06T03:39:56.758427495Z
+  session_id: 01a2495efa53
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
