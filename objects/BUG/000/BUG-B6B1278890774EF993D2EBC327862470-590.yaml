@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T21:32:04.794101710Z
+modified_at: 2026-12-06T21:32:54.172681630Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -794,6 +794,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Publication-only manual gate for Refs BUG-2833 S1. All S1 checks passed and the 300-line patch is retained uncommitted. The native declaration and host seat preflight require a parenthesized spec trailer, which conflicts with the binding requirement for plain Refs BUG-2833 S1 in the commit subject and PR title. Preserve the handoff for host publication in the required format. No S1 design or review finding is disputed.. No triage reason was given.'
   created_at: 2026-12-06T21:32:04.794093759Z
   modified_at: 2026-12-06T21:32:04.794093759Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d46-0b3f-7f81-a3cf-d95a23f1f22f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5286):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: d3396dcea043
+    Recorded: 2026-12-06T21:15:53.803477048+00:00
+    Findings:
+    1. F1. Preserve existing waiter queues when the new reader refuses them (admission_owner.rs:769–803). Start with a valid old-format queue over 1 MiB containing live waiter A, then retry a different manual train B. Pinned main b0403408691dc reads the queue and keeps B behind A. This head's bounded reader refuses the file, manual_waiters treats it as empty, and B's success or busy-path update can overwrite it with [] or just B. Even release-waiter for A can overwrite the queue before reporting that the ID was absent. Preserve the existing file and report the read failure until a bounded migration or explicit recovery succeeds. Cover upgrade from a valid oversized queue.
+    2. F2. Corrupt epoch evidence stops every ordinary merge-admission path (admission_owner.rs:552–566). With no contenders and an epoch file containing `corrupt`, pinned main b0403408691dc admits an otherwise eligible land, ship, or manual/automatic train. This head returns `read the admission epoch` before the receipt and every retry fails. The signed-off re-plan requirement applies to planned boarding. Give ordinary acquisition a safe recovery from an invalid epoch under the serializer, using a fresh generation, or provide an explicit supported recovery that invalidates old plans. Keep the planned refusal and test both paths.
+    3. F3. The waiter and epoch checks have no test of their placement inside the serializer (admission_owner.rs:436–485, 1344–1389). Both fixtures finish the competing update before invoking acquire_planned. A change that moved the check before receipts.lock would still pass them, then allow a competing serializer holder to register a waiter or advance the epoch before the worker actually acquires the lock. These new gate interleavings do not exist at pinned main b0403408691dc. Synchronize the competing update while the planned caller is waiting for the serializer and assert refusal without receipt or an additional epoch bump. Also exercise unreadable waiter evidence at the new auto-train admission check, where treating it as an empty queue would currently pass the fixtures.
+    4. F4. Exercise the planned admission deadline under serializer contention (admission_owner.rs:50–56, 436–440). The planned fixtures all use an available receipts.lock. A mutation from the new 250 ms wait to the existing one-second grace would pass those fixtures and the existing ordinary-admission serializer tests. Pinned main b0403408691dc has no planned entry point. Hold receipts.lock across the planned bound, use a watchdog and verify typed refusal within a tolerance that rules out the old grace, with no receipt or epoch change.
+    5. F5. The new claim tests do not enforce an upper deadline (story_2905_merge_claim_tests.rs:9–31). Acquisition checks only that at least two seconds elapsed, and release checks only eventual retention. A longer internal timeout still passes. Reintroducing pinned main b0403408691dc's blocking flock wedges a test that holds the lock itself until the command/job times out. Verify the upper bound for both changed paths with a bounded fixture or controllable deadline and a watchdog.
+    6. F6. The new coordination.lock file-type refusals have no gate coverage (merge_claim.rs:129–144). The fixtures only open a regular lock file. Removing O_NOFOLLOW would let a symlink to a regular file succeed as on pinned main b0403408691dc. Removing O_NONBLOCK lets opening a FIFO wait before the deadline helper runs. Test both cases through claim, with a watchdog, and check that a refusal writes no claim.
+    7. F7. Deferred follow-up. A release timeout can leave a false live claim after the coordination lock clears (merge_claim.rs:88–105, 281–292). Let an unrelated claim operation hold the lock for more than two seconds as a long-lived auto-train drops its final guard for an unmerged PR. On pinned main b0403408691dc the original guard removes the record as soon as the lock clears. This head leaves a row owned by the live worker, so a different hand continues to refuse and a later same-hand pass re-enters with releases=false, leaving the row behind again. Add a safe bounded cleanup or reclamation path that distinguishes an abandoned row from a live guard, and exercise handoff after contention clears.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T21:32:45.759359835Z
+  modified_at: 2026-12-06T21:32:45.759359835Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
