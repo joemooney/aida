@@ -310,6 +310,7 @@ impl Dispenser for FileDispenser {
 
         let result = (|| {
             let mut state = self.load_state()?;
+            crate::work_binding::merge_mirror(&self.path, &mut state)?;
             // A counter recorded under another node must never be advanced and
             // written back under that node while IDs format as this one.
             // trace:BUG-b6b1278890774ef993d2ebc327862470-001 | ai:claude
@@ -339,7 +340,8 @@ impl Dispenser for FileDispenser {
     }
 
     fn peek(&self, object_type: &str) -> Result<u32> {
-        let state = self.load_state()?;
+        let mut state = self.load_state()?;
+        crate::work_binding::merge_mirror(&self.path, &mut state)?;
         let current = state
             .sequences
             .get(&object_type.to_uppercase())

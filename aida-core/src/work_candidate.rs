@@ -135,6 +135,16 @@ impl Candidate<'_> {
         // allocator. A cold/legacy snapshot is published only when this
         // candidate actually consumes a sequence.
         let counter_bytes = if changed {
+            if self.initial_counter.is_none() {
+                if let Some(m) =
+                    mirror(&crate::allocation_authority::common_dir(self.root)?, false)?
+                {
+                    anyhow::ensure!(
+                        m.path.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound),
+                        "WORK mirror retained or unreadable; run `aida node acquire --hijack <node>` before allocating"
+                    );
+                }
+            }
             Some(counter_bytes(&state)?)
         } else {
             None
@@ -208,7 +218,7 @@ impl Sealed<'_> {
         [
             (COUNTER_FILE, self.counter_bytes.as_deref()),
             (BINDING_FILE, self.binding_bytes.as_deref()),
-            (MIRROR_FILE, self.counter_bytes.as_deref()), // trace:BUG-2849 | ai:claude
+            (MIRROR_REL, self.counter_bytes.as_deref()), // trace:BUG-2849 | ai:claude
         ]
         .into_iter()
         .filter_map(|(name, bytes)| bytes.map(|bytes| (name, bytes)))
@@ -221,12 +231,12 @@ impl Sealed<'_> {
         if let Some(bytes) = self.counter_bytes {
             // The admitted counter bytes, under their admitted mirror name.
             // trace:BUG-2849 | ai:claude
-            mirror_bytes(&counter_path(self.candidate.root)?, &bytes)?;
-            publish_bytes(&counter_path(self.candidate.root)?, &bytes)
+            mirror_bytes(&counter_path(self.candidate.root)?, &bytes, true)?;
+            publish_private(&counter_path(self.candidate.root)?, &bytes)
                 .map_err(|_| anyhow::anyhow!("Admitted WORK counter persistence could not be confirmed; inspect local state before retry"))?;
         }
         if let Some(bytes) = self.binding_bytes {
-            publish_bytes(&crate::allocation_authority::common_dir(self.candidate.root)?.join(BINDING_FILE), &bytes)
+            publish_private(&crate::allocation_authority::common_dir(self.candidate.root)?.join(BINDING_FILE), &bytes)
                 .map_err(|_| anyhow::anyhow!("Admitted WORK counter may be persisted; binding persistence could not be confirmed"))?;
         }
         Ok(())
@@ -265,20 +275,24 @@ impl Sealed<'_> {
 // Unlike generic object writes, allocator state must remain owner-only even
 // under a permissive inherited umask. Existing admissible legacy modes are
 // read by the unchanged allocator reader; the admitted replacement is 0600.
-fn publish_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
+fn publish_private(path: &Path, bytes: &[u8]) -> Result<()> {
+    let temporary = path.with_extension(format!("prepared-{}.tmp", uuid::Uuid::new_v4()));
+    publish_bytes(path, &temporary, bytes)
+}
+
+pub(super) fn publish_bytes(path: &Path, temporary: &Path, bytes: &[u8]) -> Result<()> {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;
-    let temporary = path.with_extension(format!("prepared-{}.tmp", uuid::Uuid::new_v4()));
     let result = (|| -> Result<()> {
         let mut file = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o600)
             .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
-            .open(&temporary)?;
+            .open(temporary)?;
         file.write_all(bytes)?;
         file.sync_all()?;
-        std::fs::rename(&temporary, path)?;
+        std::fs::rename(temporary, path)?;
         std::fs::File::open(
             path.parent()
                 .context("invalid allocation state destination")?,
@@ -316,11 +330,14 @@ pub(crate) fn with_unspent<T>(
                     read(&counter)?.context("WORK counter missing; explicit recovery required")?;
                 // trace:BUG-b6b1278890774ef993d2ebc327862470-001 | ai:claude
                 super::ensure_bound(&state, &binding.node_id, &counter)?;
+                let initial = state.clone();
+                let mut state = state;
+                merge_mirror(&counter, &mut state)?;
                 let candidate = Candidate {
                     root,
                     binding,
                     original: state.clone(),
-                    initial_counter: Some(state.clone()),
+                    initial_counter: Some(initial),
                     publish_binding: false,
                     detached: Arc::new(Detached {
                         state: Mutex::new(state),

@@ -1422,11 +1422,7 @@ impl CloneDispenser {
     /// write lock, held until the new object is written, so no other seat
     /// and no host writer can pick the same number in between.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-053 | ai:claude
-    fn contained_next(
-        &self,
-        state: &crate::dispenser::DispenserState,
-        prefix: &str,
-    ) -> Result<u32> {
+    fn contained_next(&self, prefix: &str) -> Result<u32> {
         if !crate::db::store_write_lock_held(&self.root) {
             bail!(
                 "this session cannot write the ID counter in {}, and a new ID can only be issued while holding the store write lock",
@@ -1436,7 +1432,27 @@ impl CloneDispenser {
                     .display()
             )
         }
-        self.contained_peek(state, prefix)
+        use fs2::FileExt;
+        use std::os::unix::fs::OpenOptionsExt;
+        let path = crate::work_binding::counter_path(&self.root)?;
+        let lock = std::fs::File::options()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path.with_extension("lock"))?;
+        anyhow::ensure!(lock.metadata()?.is_file(), "invalid WORK allocation lock");
+        lock.lock_exclusive()?;
+        let mut state = self
+            .contained_state()?
+            .context("WORK counter access changed; retry")?;
+        crate::work_binding::merge_mirror(&path, &mut state)?;
+        let seq = self.contained_peek(&state, prefix)?;
+        state.sequences.insert(prefix.to_uppercase(), seq);
+        crate::work_binding::mirror_bytes(
+            &path,
+            toml::to_string_pretty(&state)?.as_bytes(),
+            false,
+        )?;
+        Ok(seq)
     }
 
     fn contained_peek(
@@ -1549,17 +1565,20 @@ impl crate::dispenser::Dispenser for CloneDispenser {
         self.format_id(prefix, seq)
     }
     // trace:BUG-B6B1278890774EF993D2EBC327862470-053 | ai:claude — a contained
-    // session mints past the read-only counter and the filed high-water; the
-    // host's counter then jumps past what contained sessions filed.
+    // session reserves in the mirror under the same lock as the host.
     fn next(&self, prefix: &str) -> Result<u32> {
-        if let Some(state) = self.contained_state()? {
-            return self.contained_next(&state, prefix);
+        if self.contained_state()?.is_some() {
+            return self.contained_next(prefix);
         }
         let inner = self.inner()?;
         inner.next_above(prefix, self.filed_high_water(prefix)?)
     }
     fn peek(&self, prefix: &str) -> Result<u32> {
-        if let Some(state) = self.contained_state()? {
+        if let Some(mut state) = self.contained_state()? {
+            crate::work_binding::merge_mirror(
+                &crate::work_binding::counter_path(&self.root)?,
+                &mut state,
+            )?;
             return self.contained_peek(&state, prefix);
         }
         // Preview what `next` will issue: past the counter and the filed
@@ -3032,9 +3051,7 @@ mod tests {
             assert_eq!(add_bug(root, "host third"), format!("BUG-{node}-005"));
         }
 
-        /// A contained mint cannot write the mirror; the store object it
-        /// files under the store lock is its record, and recovery reads it.
-        // trace:BUG-2849 | ai:claude
+        /// Reserve even when no store object is ever filed.
         #[test]
         fn bug_2849_f3_contained_ids_survive_counter_loss() {
             let Some((dir, node)) = bound_clone() else {
@@ -3043,7 +3060,11 @@ mod tests {
             assert_eq!(add_bug(dir.path(), "host"), format!("BUG-{node}-001"));
             {
                 let _ro = ReadOnlyGit::new(dir.path());
-                assert_eq!(add_bug(dir.path(), "seat"), format!("BUG-{node}-002"));
+                crate::db::with_store_write_lock(dir.path(), || {
+                    assert_eq!(dispenser(dir.path(), None).unwrap().next("BUG")?, 2);
+                    Ok(())
+                })
+                .unwrap();
             }
             std::fs::remove_file(crate::work_binding::counter_path(dir.path()).unwrap()).unwrap();
             crate::work_binding::bootstrap(dir.path()).unwrap();
