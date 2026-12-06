@@ -2024,6 +2024,9 @@ fn select_with_probes(
         // End ownership even if a concurrent fork retains the descriptor.
         // trace:BUG-2650 | ai:codex
         let _member = RuntimeLock(member, false);
+        if let Some(reason) = reviewer_marker_block(store, change) {
+            return Ok(Action::Skip(reason));
+        }
         store.reconcile_lost_dispatchers(state);
         let total = state.entries.values().flat_map(|e| &e.attempts).filter(|a| active(a)).count();
         // Apply this watcher's limit under the admission lock. Existing reviews
@@ -2208,6 +2211,99 @@ fn probe_unneeded(store: &Store, change: &forge::Change) -> Result<Option<String
     probe_unneeded_with_coverage(store, change, || dispatch_carried_approval(store, change))
 }
 
+/// Watch admission requires evidence that a matching marker ended or belongs to the caller.
+// trace:TASK-HOME-2091 trace:BUG-2806 | ai:codex
+fn blocks_review_dispatch(root: &Path, pr: u64, head: &str) -> anyhow::Result<bool> {
+    use crate::gate::review_marker::{self, covers_head, expired_reason, marker_path};
+    use aida_core::proc_identity::{observe_legacy_registry, Verdict};
+    use anyhow::{bail, ensure};
+
+    let path = marker_path(root, pr);
+    match std::fs::symlink_metadata(&path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        result => result?,
+    };
+    let body = String::from_utf8(crate::gate::dispatch_io::read_bounded_regular_file(
+        &path,
+        16 * 1024,
+        false,
+    )?)?;
+    let m = review_marker::read(root, pr).context("cannot read review marker")?;
+    let field = |name: &str| {
+        let mut values = body.lines().filter_map(|line| {
+            let (key, value) = line.split_once('=')?;
+            (key.trim() == name).then(|| value.trim())
+        });
+        let first = values.next();
+        ensure!(values.next().is_none(), "duplicate {name} in review marker");
+        Ok(first)
+    };
+    ensure!(
+        field("head_sha")?.unwrap_or_default() == m.head_sha,
+        "review marker head changed during admission"
+    );
+    if !covers_head(&m.head_sha, Some(head)) {
+        return Ok(false);
+    }
+    ensure!(
+        field("pid")?.and_then(|pid| pid.parse().ok()) == Some(m.pid) && m.pid <= i32::MAX as u32,
+        "invalid holder PID in review marker"
+    );
+    if m.pid == 0 {
+        ensure!(
+            m.started_at != 0
+                && field("ttl_secs")?.and_then(|ttl| ttl.parse().ok()) == Some(m.ttl_secs)
+                && field("started_at")?.and_then(|time| time.parse().ok()) == Some(m.started_at),
+            "invalid claim expiry in review marker"
+        );
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)?
+            .as_secs();
+        return Ok(expired_reason(&m, "", now).is_none());
+    }
+    ensure!(
+        !m.host.is_empty()
+            && field("host")? == Some(m.host.as_str())
+            && m.host == crate::coordination::hostname(),
+        "holder host is unavailable or foreign"
+    );
+    let namespace = field("pid_namespace")?
+        .filter(|ns| !ns.is_empty())
+        .map(|ns| ns.parse::<std::num::NonZeroU64>().map(|ns| ns.get()))
+        .transpose()
+        .context("invalid holder PID namespace in review marker")?;
+    let start = field("pid_start")?.filter(|s| !s.is_empty());
+    ensure!(
+        start == m.pid_start.as_deref(),
+        "review marker identity changed during admission"
+    );
+    match observe_legacy_registry(m.pid, start, namespace) {
+        Verdict::Alive => Ok(m.pid != std::process::id()),
+        Verdict::Dead(_) => {
+            ensure!(
+                crate::gate::kernel_deps::review_ownership_ended(root, &m) != Some(None),
+                "review ownership is active or unreadable"
+            );
+            Ok(false)
+        }
+        Verdict::ForeignUnknown(reason) => {
+            bail!("holder liveness could not be verified ({reason:?})")
+        }
+    }
+}
+
+fn reviewer_marker_block(store: &Store, change: &forge::Change) -> Option<String> {
+    let key = change.key();
+    let head = &change.head;
+    match blocks_review_dispatch(&store.root, change.id, head) {
+        Ok(false) => None,
+        Ok(true) => Some(format!("live reviewer already holds {key} at {head}")),
+        Err(error) => Some(format!(
+            "cannot rule out a live reviewer for {key} at {head}: {error:#}"
+        )),
+    }
+}
+
 /// Fast freshness (synthetic-merge conflict probing, no branch update) applies
 /// only to a change based on the protected branch. Integration-track and
 /// stacked changes keep the ordinary stale-base handling, never a refusal.
@@ -2243,6 +2339,9 @@ fn probe_unneeded_with_coverage(
     let notice_settles = crate::review_helpers::read_stale_base_policy(&store.root)?
         == crate::pr_rebase::StaleBasePolicy::RefuseOnOverlap;
     let recorded = store.transaction(&key, |state| {
+        if let Some(reason) = reviewer_marker_block(store, change) {
+            return Ok(Some((reason, false)));
+        }
         let Some(entry) = state.entries.get(&key) else {
             return Ok(None);
         };
@@ -4862,6 +4961,7 @@ fn admit_change(
     // Fast reviews need no branch update. Probe a synthetic merge and route
     // actual textual conflicts before reserving a reviewer or spending a round.
     // trace:STORY-2763 | ai:codex
+    let live = ready::Live { root, repo };
     let fast = fast_freshness(root, &change);
     if fast {
         // Preserve the existing active-review and exact-head reservation
@@ -4885,6 +4985,9 @@ fn admit_change(
                 |c| forge::Repository::probe(repo, root, c).context("base evidence refused"),
                 |c| refused_fast_conflict(root, c),
             )? {
+                if let Err(error) = report(root, store, &change, &live) {
+                    eprintln!("{key}: conflict report failed: {error:#}");
+                }
                 record_skip(
                     store,
                     &change,
@@ -4897,9 +5000,6 @@ fn admit_change(
         // A fast change skips the branch update, so a conflict is still
         // routed before any reviewer reservation.
     }
-    // A reviewed head is reported on, and needs no base probe to be skipped.
-    // trace:TASK-1945 | ai:claude
-    let live = ready::Live { root, repo };
     // A notified stale head whose author is gone gets its branch updated, or
     // is routed to the advisor, instead of waiting forever.
     // trace:BUG-2426 | ai:claude
@@ -4950,6 +5050,9 @@ fn admit_change(
     // textual conflict is routed to implementer rework instead of being
     // notified or having its branch updated.
     if refused_fast_conflict(root, &change)? {
+        if let Err(error) = report(root, store, &change, &live) {
+            eprintln!("{key}: conflict report failed: {error:#}");
+        }
         crate::review_launch::route_rework(root, change.id, &change.head, &base_tip)?;
         record_skip(
             store,
@@ -5269,7 +5372,11 @@ fn report(
         }
         // Not throttled: a failed delivery is retried on the next pass, and
         // never stops the readiness report.
-        if let Err(error) = notice::send(root, store, change, history, evidence) {
+        // trace:TASK-4022 | ai:codex
+        let blocked = entry
+            .and_then(|e| e.skipped.as_ref())
+            .is_some_and(|r| r.head == change.head);
+        if let Err(error) = notice::send(root, store, change, history, evidence, blocked) {
             eprintln!("{key}: review notice not delivered; retried next pass: {error:#}");
         }
     }

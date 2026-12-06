@@ -5239,7 +5239,8 @@ fn story_2749_completion_drops_track_and_landed_tags() {
         .iter()
         .map(|t| t.to_string())
         .collect();
-    crate::completion::mark_completed(&mut r);
+    crate::completion::mark_completed(&mut r, None, crate::completion::Authority::Evidence)
+        .unwrap();
     assert_eq!(r.status, RequirementStatus::Completed);
     assert_eq!(r.tags.iter().collect::<Vec<_>>(), [&"perf".to_string()]);
 }

@@ -1,5 +1,6 @@
 use anyhow::{Context, Result};
 use colored::Colorize;
+use pulldown_cmark::{Event, Options, Parser, Tag};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -212,6 +213,12 @@ fn criteria_report_from_parts(
     }
 }
 
+pub(crate) fn is_advisory_acceptance_item(text: &str) -> bool {
+    let body = explicit_label(text).map_or(text, |(_, body)| body);
+    EvidenceType::from_text(body) == EvidenceType::BehavioralTest
+        && is_post_deployment_criterion(body)
+}
+
 /// Shallow, advisory detection of outcome criteria whose evidence can only
 /// exist after the shipping change has been deployed. These are deliberately
 /// excluded from the untraced/blocking set; a human should confirm and split
@@ -256,50 +263,112 @@ pub(crate) fn parse_acceptance_criteria(spec: &str, description: &str) -> Vec<Cr
     // trace:BUG-1219 | ai:codex
     // Parse both supported section forms. A malformed/migrating spec that has
     // both must not silently lose the inline criteria to heading precedence.
+    acceptance_items(description)
+        .map(|(text, _)| criterion_from_text(spec, &text))
+        .collect()
+}
+
+pub(crate) fn acceptance_items(description: &str) -> impl Iterator<Item = (String, bool)> {
     [
         headed_acceptance_criteria(description),
         inline_acceptance_criteria(description),
     ]
     .into_iter()
     .flatten()
-    .map(|text| criterion_from_text(spec, &text))
-    .collect()
 }
 
-fn headed_acceptance_criteria(description: &str) -> Vec<String> {
-    let mut in_section = false;
-    let mut lines = Vec::new();
-    for line in description.lines() {
-        let trimmed = line.trim();
-        if let Some(title) = trimmed.strip_prefix('#') {
+fn headed_acceptance_criteria(description: &str) -> Vec<(String, bool)> {
+    acceptance_criteria_after(description, |line| {
+        line.trim().strip_prefix('#').is_some_and(|title| {
             let title = title.trim_start_matches('#').trim();
-            if in_section && !title.is_empty() {
-                break;
-            }
-            if title.eq_ignore_ascii_case("acceptance")
+            title.eq_ignore_ascii_case("acceptance")
                 || title
                     .to_ascii_lowercase()
                     .starts_with("acceptance criteria")
-            {
-                in_section = true;
-                continue;
-            }
-        }
-        if in_section {
-            lines.push(line);
-        }
-    }
-    collect_bulleted_criteria(lines)
+        })
+    })
 }
 
-fn inline_acceptance_criteria(description: &str) -> Vec<String> {
-    let lines: Vec<_> = description.lines().collect();
-    for (index, line) in lines.iter().enumerate() {
-        if is_inline_acceptance_marker(line) {
-            return collect_bulleted_criteria(lines[index + 1..].iter().copied());
-        }
+fn inline_acceptance_criteria(description: &str) -> Vec<(String, bool)> {
+    acceptance_criteria_after(description, is_inline_acceptance_marker)
+}
+
+// trace:TASK-HOME-2094 | ai:codex
+// trace:TASK-HOME-2092 | ai:codex
+fn acceptance_criteria_after(
+    description: &str,
+    is_marker: impl Fn(&str) -> bool,
+) -> Vec<(String, bool)> {
+    let mut lines = lines_outside_code(description, None);
+    let Some((end, marker)) = lines.find(|(_, line)| is_marker(line)) else {
+        return Vec::new();
+    };
+    if is_inline_acceptance_marker(marker) {
+        // Treat the legacy marker as a heading so it cannot absorb an
+        // immediately following indented code block as paragraph text.
+        let start = end - marker.trim_start().len();
+        let marker_range = start..start + marker.trim().len();
+        let section = lines_outside_code(description, Some(marker_range))
+            .skip_while(|(line_end, _)| *line_end <= end);
+        collect_bulleted_criteria(section)
+    } else {
+        collect_bulleted_criteria(lines)
     }
-    Vec::new()
+}
+
+// trace:TASK-HOME-2094 trace:TASK-3743 | ai:codex
+fn lines_outside_code(
+    text: &str,
+    inline_marker: Option<std::ops::Range<usize>>,
+) -> impl Iterator<Item = (usize, &str)> {
+    let mut normalized = normalize_fence_suffixes(text);
+    if let Some(marker) = inline_marker {
+        // Preserve byte offsets even if emphasis surrounds Unicode whitespace.
+        let heading = format!("#{:width$}", "", width = marker.len() - 1);
+        normalized
+            .get_or_insert_with(|| text.to_owned())
+            .replace_range(marker, &heading);
+    }
+    let blocks: Vec<_> = Parser::new_ext(normalized.as_deref().unwrap_or(text), Options::empty())
+        .into_offset_iter()
+        .filter_map(|(event, range)| {
+            matches!(event, Event::Start(Tag::CodeBlock(_))).then_some(range)
+        })
+        .collect();
+    let mut blocks = blocks.into_iter().peekable();
+    let mut end = 0;
+    text.split_inclusive('\n').filter_map(move |line| {
+        let start = end;
+        end += line.len();
+        while blocks.peek().is_some_and(|block| block.end <= start) {
+            blocks.next();
+        }
+        let in_code = blocks.peek().is_some_and(|block| block.start < end);
+        (!in_code).then_some((end, line))
+    })
+}
+
+fn normalize_fence_suffixes(text: &str) -> Option<String> {
+    // pulldown-cmark 0.13.6 accepts only spaces after a closing fence.
+    // Substitute at equal byte length so offsets still index the original text.
+    let mut normalized = None;
+    let mut start = 0;
+    for line in text.split_inclusive('\n') {
+        let body = line.trim_end_matches(['\r', '\n']);
+        let content = body.trim_end_matches([' ', '\t']);
+        if (content.ends_with("```") || content.ends_with("~~~"))
+            && body[content.len()..].contains('\t')
+        {
+            normalized
+                .get_or_insert_with(|| text.to_owned())
+                .replace_range(
+                    start + content.len()..start + body.len(),
+                    &" ".repeat(body.len() - content.len()),
+                );
+        }
+        start += line.len();
+    }
+    normalized
 }
 
 fn is_inline_acceptance_marker(line: &str) -> bool {
@@ -311,12 +380,14 @@ fn is_inline_acceptance_marker(line: &str) -> bool {
         || marker.eq_ignore_ascii_case("Acceptance criteria:")
 }
 
-fn collect_bulleted_criteria<'a>(lines: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-    let mut criteria: Vec<String> = Vec::new();
+fn collect_bulleted_criteria<'a>(
+    lines: impl Iterator<Item = (usize, &'a str)>,
+) -> Vec<(String, bool)> {
+    let mut criteria: Vec<(String, bool)> = Vec::new();
     let mut saw_blank = false;
-    for line in lines {
+    for (_, line) in lines {
         let trimmed = line.trim();
-        if trimmed.starts_with("```") || trimmed.starts_with('#') {
+        if trimmed.starts_with('#') {
             break;
         }
         if trimmed.is_empty() {
@@ -324,7 +395,7 @@ fn collect_bulleted_criteria<'a>(lines: impl IntoIterator<Item = &'a str>) -> Ve
             continue;
         }
         if let Some(text) = bullet_text(trimmed) {
-            criteria.push(text.to_string());
+            criteria.push((text.to_string(), trimmed.starts_with("- [ ] ")));
             saw_blank = false;
             continue;
         }
@@ -332,7 +403,7 @@ fn collect_bulleted_criteria<'a>(lines: impl IntoIterator<Item = &'a str>) -> Ve
             break;
         }
         if line.chars().next().is_some_and(char::is_whitespace) {
-            if let Some(current) = criteria.last_mut() {
+            if let Some((current, _)) = criteria.last_mut() {
                 current.push(' ');
                 current.push_str(trimmed);
             }
@@ -347,6 +418,7 @@ fn bullet_text(t: &str) -> Option<&str> {
     }
     let rest = t
         .strip_prefix("- [ ] ")
+        .or_else(|| t.strip_prefix("- [\t] "))
         .or_else(|| t.strip_prefix("- [x] "))
         .or_else(|| t.strip_prefix("- [X] "))
         .or_else(|| t.strip_prefix("- "))
@@ -1473,7 +1545,7 @@ mod tests {
     }
 
     #[test]
-    fn acceptance_sections_join_continuations_and_stop_at_fences_or_prose() {
+    fn acceptance_sections_join_continuations_skip_fences_and_stop_at_prose() {
         // trace:BUG-1219 | ai:codex
         let desc = "Acceptance criteria:\n- first line\n  continued line\n\nprose after section\n- not included";
         let criteria = parse_acceptance_criteria("BUG-1", desc);
@@ -1482,8 +1554,73 @@ mod tests {
 
         let desc = "## Acceptance\n- before fence\n```text\n- inside fence\n```\n- after fence";
         let criteria = parse_acceptance_criteria("BUG-1", desc);
-        assert_eq!(criteria.len(), 1);
+        assert_eq!(criteria.len(), 2);
         assert_eq!(criteria[0].text, "before fence");
+        assert_eq!(criteria[1].text, "after fence");
+    }
+
+    // trace:TASK-HOME-2094.AC1 | ai:codex
+    #[test]
+    fn acceptance_criteria_skip_markdown_code_blocks() {
+        // trace:TASK-HOME-2094 | ai:codex
+        let check = |description: &str, expected: &[&str]| {
+            let criteria = parse_acceptance_criteria("TASK-HOME-2094", description);
+            let texts: Vec<_> = criteria
+                .iter()
+                .map(|criterion| criterion.text.as_str())
+                .collect();
+            assert_eq!(texts, expected, "{description:?}");
+        };
+        let cases: &[(&str, &[&str])] = &[
+            ("~~~\n- [ ] example\n~~~\n", &[]),
+            ("```text\n- [ ] example\n```", &[]),
+            ("    - [ ] x\n", &[]),
+            ("~~~\n- [ ] example\n~~~\n- [ ] AC1", &["AC1"]),
+            ("```\n- [ ] example\n```` \t\n- [ ] AC1", &["AC1"]),
+            (
+                "```\r\n# fake heading\r\n- [ ] example\r\n```\r\n\t- [ ] code\r\n\r\n- [ ] café\r\n# Notes\r\n- [ ] outside",
+                &["café"],
+            ),
+            ("~~~~\n~~~\n- [ ] example", &[]),
+        ];
+        for marker in ["## Acceptance", "Acceptance:"] {
+            for (section, expected) in cases {
+                let description =
+                    format!("~~~\n{marker}\n- [ ] fake section\n~~~\n{marker}\n{section}");
+                check(&description, expected);
+            }
+        }
+        let cases: &[(&str, &[&str])] = &[
+            (
+                "## Acceptance Criteria (required)\n- [ ] Validate the result",
+                &["Validate the result"],
+            ),
+            ("## Acceptance\n\n    - [ ] example", &[]),
+            ("## Acceptance\n- [\t] Validate the result", &["Validate the result"]),
+            ("## Acceptance\n    ```text\n    - [ ] example\n    ```", &[]),
+            ("Acceptance:\n2) Second outcome", &["Second outcome"]),
+            ("Acceptance:\nAC1. First line\n    additional constraint", &["First line additional constraint"]),
+            ("*\u{a0}Acceptance:*\n- [ ] Unicode spacing", &["Unicode spacing"]),
+            (
+                "- Context\n  ## Acceptance\n    - [ ] Parent\n      - [ ] Nested\n        continued",
+                &["Parent", "Nested continued"],
+            ),
+        ];
+        for (description, expected) in cases {
+            check(description, expected);
+        }
+    }
+
+    // trace:TASK-HOME-2094.AC2 | ai:codex
+    #[test]
+    fn acceptance_criteria_preserve_legacy_paragraph_continuations() {
+        for marker in ["Acceptance:", "## Acceptance"] {
+            let description = format!("{marker}\nAC1. First line\n  additional constraint");
+            let criteria = parse_acceptance_criteria("TASK-HOME-2094", &description);
+            assert_eq!(criteria.len(), 1, "{description:?}");
+            assert_eq!(criteria[0].label, "AC1");
+            assert_eq!(criteria[0].text, "First line additional constraint");
+        }
     }
 
     #[test]

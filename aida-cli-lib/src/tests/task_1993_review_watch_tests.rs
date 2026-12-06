@@ -136,6 +136,110 @@ fn dispatch(action: Action) -> Attempt {
         other => panic!("expected dispatch: {other:?}"),
     }
 }
+
+// trace:TASK-HOME-2091 trace:BUG-2806 | ai:codex
+#[cfg(target_os = "linux")]
+mod reviewer_marker_admission {
+    use super::*;
+    use crate::gate::review_marker::{self, Marker};
+
+    fn assert_skip(store: &Store, change: &forge::Change) -> String {
+        let (Action::Skip(reason), _) =
+            select_with_coverage(store, change, None, 2, || None).unwrap()
+        else {
+            panic!("expected reviewer marker to block dispatch");
+        };
+        assert!(reason.contains("live reviewer"), "{reason}");
+        assert!(reason.contains(&change.key()), "{reason}");
+        assert!(reason.contains(&change.head), "{reason}");
+        assert_eq!(
+            probe_unneeded_with_coverage(store, change, || None).unwrap(),
+            Some(reason.clone())
+        );
+        reason
+    }
+
+    #[test]
+    fn foreign_live_holder_blocks_only_its_head() {
+        const FIXTURE_ROOT: &str = "AIDA_TASK_2091_MARKER_FIXTURE";
+        let c = change(2091, 1, false);
+        let environment = aida_core::exec_context::Environment::capture();
+        if let Some(root) = environment.get(FIXTURE_ROOT) {
+            let store = Store::open(Path::new(root), "github:github.com/owner/repo").unwrap();
+            let reason = assert_skip(&store, &c);
+            assert!(
+                reason.starts_with("live reviewer already holds"),
+                "{reason}"
+            );
+            let different = change(c.id, 2, false);
+            assert_eq!(
+                dispatch(select(&store, &different, None, 2).unwrap()).head,
+                different.head
+            );
+            return;
+        }
+
+        let (temp, _) = fixture();
+        let marker = Marker::for_this_process(c.id, Some(&c.head), None, "manual reviewer");
+        review_marker::write(temp.path(), &marker).unwrap();
+        let module = module_path!().split_once("::").unwrap().1;
+        let output = Command::new(crate::aida_bin::current_executable_path().unwrap())
+            .args([
+                "--exact",
+                &format!("{module}::foreign_live_holder_blocks_only_its_head"),
+            ])
+            .env(FIXTURE_ROOT, temp.path())
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "{stdout}\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    #[test]
+    fn drain_phase_three_marker_owned_by_caller_allows_dispatch() {
+        let (temp, store) = fixture();
+        let c = change(2091, 1, false);
+        let _guard = review_marker::hold(
+            temp.path(),
+            Marker::for_this_process(c.id, Some(&c.head), None, "the drain's reviewer phase"),
+        )
+        .unwrap();
+        assert!(probe_unneeded_with_coverage(&store, &c, || None)
+            .unwrap()
+            .is_none());
+        assert_eq!(dispatch(select(&store, &c, None, 2).unwrap()).head, c.head);
+    }
+
+    #[test]
+    fn reaped_holder_allows_dispatch() {
+        let (temp, store) = fixture();
+        let c = change(2091, 1, false);
+        let mut child = Command::new("/bin/true").spawn().unwrap();
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "deputy reviewer");
+        marker.pid = child.id();
+        marker.pid_start = aida_core::liveness::process_start_identity(child.id());
+        review_marker::write(temp.path(), &marker).unwrap();
+        assert!(child.wait().unwrap().success());
+        assert_eq!(dispatch(select(&store, &c, None, 2).unwrap()).head, c.head);
+    }
+
+    #[test]
+    fn unreadable_marker_and_missing_holder_identity_block_dispatch() {
+        let (temp, store) = fixture();
+        let c = change(2091, 1, false);
+        let mut marker = Marker::for_this_process(c.id, Some(&c.head), None, "manual reviewer");
+        marker.pid_start = None;
+        let path = review_marker::write(temp.path(), &marker).unwrap();
+        assert!(assert_skip(&store, &c).contains("holder liveness could not be verified"));
+        std::fs::write(path, [0xff]).unwrap();
+        assert!(assert_skip(&store, &c).contains("cannot rule out"));
+    }
+}
+
 fn complete(store: &Store, c: &forge::Change, attempt: &Attempt) {
     execute_reservation(store, &c.key(), &attempt.token, |_| Ok(()), |_| Ok(())).unwrap();
 }
