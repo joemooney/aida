@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-06T02:28:30.474227944Z
+modified_at: 2026-12-06T02:37:36.974834454Z
 req_type: Bug
 tags:
 - adoption
@@ -50,6 +50,12 @@ comments:
   modified_at: 2026-12-06T02:27:26.927253644Z
   session_id: 01a2491b3464
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24936-c94e-7d12-ab14-70e66be2eddd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2841-gates-default-branch` at head `af5eae3a55e978c73f0118bb7f932f15bb384d41`.'
+  created_at: 2026-12-06T02:37:36.974830616Z
+  modified_at: 2026-12-06T02:37:36.974830616Z
+  session_id: 01a2491b3464
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
