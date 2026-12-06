@@ -220,6 +220,13 @@ pub struct ReviewPrepareArgs {
     #[clap(value_parser = crate::spec_arg::spec_id_csv)]
     pub specs: Option<String>,
 
+    /// Comma-separated external or AIDA work-item keys (for example `PROJ-123,#42`)
+    /// resolved read-only via Jira, GitHub/GitLab Issues, AIDA, or user config.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[clap(long, value_name = "KEYS")]
+    #[clap(help_heading = "Advanced")]
+    pub work_item: Option<String>,
+
     /// Check a reviewer coverage ledger (JSON) against the file list. Exits
     /// non-zero if any reviewable file is missing or skipped without a reason.
     #[clap(long, value_name = "LEDGER_JSON")]
@@ -609,13 +616,23 @@ fn review_prepare(
         .map(|(pb, samples)| registry.enrich_with_content_facets(pb, &samples))
         .collect();
 
-    // 6. Resolve linked AIDA requirements and extract their `## Acceptance` criteria.
-    let linked_specs = resolve_linked_specs(
+    // 6. Resolve linked AIDA requirements and optional external work items
+    //    (Jira, GitHub/GitLab Issues, custom user provider) for AC-aware review.
+    let mut linked_specs = resolve_linked_specs(
         &project_root,
         storage,
         args,
         merge_base.as_deref(),
         head_ref.as_deref(),
+    )?;
+    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(Some(&rules_cfg));
+    enrich_linked_specs_with_work_items(
+        &project_root,
+        args,
+        &wi_cfg,
+        merge_base.as_deref(),
+        head_ref.as_deref(),
+        &mut linked_specs,
     )?;
 
     let parent_env = Environment::capture().to_pairs();
@@ -6899,6 +6916,106 @@ fn resolve_linked_specs(
         }
     }
     Ok(out)
+}
+
+/// Resolve explicit `--work-item` keys (failing closed on invalid/unresolvable keys) or
+/// best-effort auto-detected keys from commits when `[work_items].enabled` is true.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+fn enrich_linked_specs_with_work_items(
+    project_root: &Path,
+    args: &ReviewPrepareArgs,
+    wi_cfg: &crate::review_work_items::EffectiveWorkItemConfig,
+    merge_base: Option<&str>,
+    head_ref: Option<&str>,
+    linked_specs: &mut Vec<LinkedSpecAcceptance>,
+) -> Result<()> {
+    let explicit = args.work_item.is_some();
+    let mut keys: Vec<String> = Vec::new();
+    if let Some(ref csv) = args.work_item {
+        for raw in csv.split(',') {
+            let k = raw.trim();
+            if !k.is_empty() {
+                keys.push(k.to_string());
+            }
+        }
+        anyhow::ensure!(
+            !keys.is_empty(),
+            "--work-item requires at least one key (for example `PROJ-123` or `#42`)"
+        );
+    } else if wi_cfg.enabled {
+        let mut corpus = String::new();
+        if let (Some(mb), Some(head)) = (merge_base, head_ref) {
+            let text = if args.commit.is_some() {
+                git_text(project_root, &["show", "-s", "--format=%B", head, "--"])
+                    .unwrap_or_default()
+            } else {
+                let range = format!("{mb}..{head}");
+                git_text(
+                    project_root,
+                    &[
+                        "log",
+                        "-n",
+                        "32",
+                        "--format=%s",
+                        "--end-of-options",
+                        &range,
+                        "--",
+                    ],
+                )
+                .unwrap_or_default()
+            };
+            corpus.push_str(&text);
+            corpus.push('\n');
+        }
+        if let Ok(branch) = git_text(project_root, &["rev-parse", "--abbrev-ref", "HEAD"]) {
+            corpus.push_str(branch.trim());
+        }
+        keys = crate::review_work_items::extract_work_item_keys(&corpus, &wi_cfg.jira_projects)
+            .into_iter()
+            .take(5)
+            .collect();
+    } else {
+        return Ok(());
+    }
+
+    if keys.is_empty() {
+        return Ok(());
+    }
+
+    let mut seen: BTreeSet<String> = linked_specs
+        .iter()
+        .map(|s| s.spec_id.to_ascii_uppercase())
+        .collect();
+    let aida_store = crate::review_work_items::load_aida_store_readonly(project_root);
+
+    for key in keys {
+        if !seen.insert(key.to_ascii_uppercase()) {
+            continue;
+        }
+        match crate::review_work_items::resolve_work_item(
+            project_root,
+            &key,
+            wi_cfg,
+            aida_store.as_ref(),
+            true,
+        ) {
+            Ok(Some(item)) => {
+                if seen.insert(item.id.to_ascii_uppercase()) || item.id.eq_ignore_ascii_case(&key) {
+                    linked_specs.push(crate::review_work_items::work_item_to_linked_spec(&item));
+                }
+            }
+            Ok(None) if explicit => {
+                anyhow::bail!(
+                    "--work-item `{key}` could not be resolved via AIDA, custom provider, GitHub/GitLab Issues, or Jira"
+                );
+            }
+            Err(e) if explicit => {
+                return Err(e.context(format!("resolve --work-item `{key}`")));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 fn render_bundle_markdown(bundle: &ReviewPreparationBundle) -> String {

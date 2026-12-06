@@ -267,6 +267,8 @@ struct StateSnapshot {
     out_sarif: Option<String>,
     findings: Vec<UiFinding>,
     files: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    active_work_items: Vec<crate::review_work_items::WorkItem>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -299,6 +301,7 @@ pub(crate) struct WorkbenchState {
     dev_html: Option<PathBuf>,
     findings: Vec<UiFinding>,
     feedback_events: Vec<FeedbackEvent>,
+    active_work_items: Vec<crate::review_work_items::WorkItem>,
     token: String,
 }
 
@@ -808,9 +811,11 @@ impl WorkbenchState {
             dev_html: args.dev_html.clone(),
             findings,
             feedback_events,
+            active_work_items: Vec::new(),
             token: generate_session_token()?,
         };
         state.refresh_feedback_summaries();
+        state.refresh_active_work_items();
         Ok(state)
     }
 
@@ -834,7 +839,90 @@ impl WorkbenchState {
         self.has_active_review = true;
         self.active_scope = None;
         self.refresh_feedback_summaries();
+        self.refresh_active_work_items();
         Ok(())
+    }
+
+    fn refresh_active_work_items(&mut self) {
+        let wi_cfg =
+            crate::review_work_items::EffectiveWorkItemConfig::load(Some(&self.trusted.rules));
+        let mut text = String::new();
+        if let Some(ref scope) = self.active_scope {
+            text.push_str(scope);
+            text.push(' ');
+        }
+        text.push_str(&self.sarif_path_display);
+        text.push(' ');
+        if let Some(linked) = self
+            .sarif_doc
+            .pointer("/runs/0/properties/aidaTelemetry/linkedSpecs")
+            .and_then(|v| v.as_array())
+        {
+            for v in linked {
+                if let Some(s) = v.as_str() {
+                    text.push_str(s);
+                    text.push(' ');
+                }
+            }
+        }
+        if let Ok(out) = std::process::Command::new("git")
+            .args(["rev-parse", "--abbrev-ref", "HEAD"])
+            .current_dir(&self.project_root)
+            .output()
+        {
+            if out.status.success() {
+                text.push_str(String::from_utf8_lossy(&out.stdout).trim());
+            }
+        }
+
+        let keys = crate::review_work_items::extract_work_item_keys(&text, &wi_cfg.jira_projects);
+        if keys.is_empty() {
+            self.active_work_items.clear();
+            return;
+        }
+        let aida_store = crate::review_work_items::load_aida_store_readonly(&self.project_root);
+        let mut resolved = Vec::new();
+        let mut seen = BTreeSet::new();
+        for key in keys.into_iter().take(6) {
+            if let Ok(Some(item)) = crate::review_work_items::resolve_work_item(
+                &self.project_root,
+                &key,
+                &wi_cfg,
+                aida_store.as_ref(),
+                wi_cfg.enabled,
+            ) {
+                if seen.insert(item.id.to_ascii_uppercase()) {
+                    resolved.push(item);
+                }
+            }
+        }
+        self.active_work_items = resolved;
+    }
+
+    fn resolve_single_work_item(
+        &self,
+        key: &str,
+    ) -> Result<(Option<crate::review_work_items::WorkItem>, Option<String>)> {
+        let wi_cfg =
+            crate::review_work_items::EffectiveWorkItemConfig::load(Some(&self.trusted.rules));
+        let aida_store = crate::review_work_items::load_aida_store_readonly(&self.project_root);
+        match crate::review_work_items::resolve_work_item(
+            &self.project_root,
+            key,
+            &wi_cfg,
+            aida_store.as_ref(),
+            true,
+        ) {
+            Ok(Some(item)) => Ok((Some(item), None)),
+            Ok(None) => Ok((
+                None,
+                Some(
+                    "No provider returned details (configure Jira env/config, gh/glab CLI, or ~/.config/aida/review-work-items.toml)"
+                        .to_string(),
+                ),
+            )),
+            Err(e) => Ok((None, Some(format!("lookup failed: {e}")))),
+        }
     }
 
     fn hub_snapshot(&self) -> Result<crate::review_hub::HomeBaseSnapshot> {
@@ -889,6 +977,7 @@ impl WorkbenchState {
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
         self.refresh_feedback_summaries();
+        self.refresh_active_work_items();
         Ok(())
     }
 
@@ -1013,6 +1102,7 @@ impl WorkbenchState {
             out_sarif: self.out_sarif.as_ref().map(|p| p.display().to_string()),
             findings: self.findings.clone(),
             files,
+            active_work_items: self.active_work_items.clone(),
         }
     }
 
@@ -2894,6 +2984,40 @@ fn handle_parsed_request(
             },
             Err(e) => send_error_json(stream, "500 Internal Server Error", &format!("{e:#}")),
         },
+        ("POST", "/api/hub/work-item") => {
+            #[derive(Deserialize)]
+            struct Req {
+                key: String,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            let key = parsed.key.trim();
+            if !crate::review_work_items::is_safe_work_item_key(key) {
+                send_error_json(
+                    stream,
+                    "400 Bad Request",
+                    &format!("invalid work-item key `{key}`"),
+                );
+                return;
+            }
+            match state.resolve_single_work_item(key) {
+                Ok((work_item, note)) => send_json(
+                    stream,
+                    "200 OK",
+                    &serde_json::json!({
+                        "key": key,
+                        "work_item": work_item,
+                        "note": note,
+                    }),
+                ),
+                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+            }
+        }
         ("POST", "/api/hub/sync") => {
             #[derive(Deserialize, Default)]
             struct Req {
