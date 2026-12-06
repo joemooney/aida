@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T16:38:20.706287492Z
-modified_at: 2026-12-06T19:43:11.815119647Z
+modified_at: 2026-12-06T20:06:34.440616974Z
 req_type: Story
 tags:
 - agents
@@ -489,6 +489,24 @@ comments:
   modified_at: 2026-12-06T18:49:01.420212389Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cf7-24b8-7fb2-9017-8b31a401d0cb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD 11ed16f8d088ec2d8d95daf67c36b15b7b4a6a3a, its merge-base diff against origin/main, and the uncommitted Round 4 changes for PR #5168. The seat was already merged with origin/main at a0e19da1119b.
+
+    AC4 [evidence: behavioral-test] The hub admission regression seeds two charged attempts, introduces a vendor outage between dispatcher and modeled queue worker checks, exercises the CLI exit mapping and signed settlement, and runs the same head after the original outage record expires. A third actual review still exhausts local and hub retry policy. The queue work path checks the resolved launch vendor again after forge and draft preparation, before resetting the prior verdict and handing off to the vendor.
+
+    Probe findings. The existing stopped-worker identity checks and signed owner/token/head checks still gate settlement. A raw reviewer exit cannot use the reserved pre-spawn outage code, including the contained wrapper path. Missing or ambiguous worker identity retains the existing conservative settlement behavior. The refund is scoped to a signed terminal on the same head. Legacy hub readers can still refuse the final retry when their older counter sees three Running records. Findings 2 and 3 are deferred by the advisor.
+
+    Host handoff. This is a non-completing slice. Use [AI:codex] fix(review-watch): preserve retries across late vendor outages Refs STORY-3134 for the commit and PR title, with bare Refs. Independent review follows publication.
+
+    Validation checkpoint. Formatting, whitespace, the direct portability ratchet, and all 53 aida-ci-guards tests passed. The initial targeted run passed the outage regression and reported 654 passed, 1 failed overall. The failure was bug_2726_host_keeps_clean_rework_local_or_retains_conflicts_before_launch, where the private-clone Git refusal changed fixture status. The first FAST run found a shell portability issue in the regression fixture. The fixture was corrected without changing the baseline. Final-tree tests, the FAST rerun, and any required main comparison are publication gates.
+  created_at: 2026-12-06T20:06:34.440616974Z
+  modified_at: 2026-12-06T20:06:34.440616974Z
+  session_id: 01a24ce167aa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a21393-1ee3-7441-ae2a-65732125161c
   author: joe
