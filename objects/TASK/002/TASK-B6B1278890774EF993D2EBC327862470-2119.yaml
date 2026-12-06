@@ -13,12 +13,12 @@ description: |-
   - Command-registry test: `aida gc` parses and is registered as a read/plan command; existing worktree gc parse tests stay green.
 
   Size estimate: ~260 lines. Depends on: none. Vendor: codex.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-06T17:16:14.174041118Z
+modified_at: 2026-12-06T17:25:52.028389182Z
 req_type: Task
 tags:
 - decomposed
@@ -52,6 +52,12 @@ comments:
   modified_at: 2026-12-06T17:16:14.174041118Z
   session_id: 01a24c345bcb
   harness_version: codex-cli 0.167.0
+- id: 01a24c64-011c-7f32-b9b1-1b59379faab9
+  author: aida-publication-done
+  content: Implementer push 424b577f410e declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T17:25:52.028388641Z
+  modified_at: 2026-12-06T17:25:52.028388641Z
+  session_id: 01a24c345bcb
 history:
 - id: 01a24bfb-c1ea-7083-83ec-748f59bf835d
   author: joe
@@ -81,6 +87,14 @@ history:
   session_id: 01a24c345bcb
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24c64-011c-7f32-b9b1-1b45ad36e231
+  author: aida-publication-done
+  timestamp: 2026-12-06T17:25:52.028385616Z
+  session_id: 01a24c345bcb
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
