@@ -25,11 +25,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-06T18:55:36.508823882Z
+modified_at: 2026-12-06T19:52:21.939638180Z
 req_type: Bug
 tags:
 - conflict-repair
 - lanes
+comments:
+- id: 01a24cea-bd1a-71d2-a85e-c9e54c4b337c
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 12:53 MST): approved, one launch over the WIP limit. Slice 1 (codex, cap 150 changed lines, titled Refs): when a generator check times out during the host commit, retry it once with a larger but bounded budget; and when the host commit still fails, name the path where the resolved merge is kept. Only a timeout is retried. A check that ran and refused still refuses, and no check is ever skipped. Slice 2: the next lane launch resumes the retained merge. Evidence: three finished merges stranded on 2026-12-06 (BUG-2846, TASK-3724, BUG-2829).'
+  created_at: 2026-12-06T19:52:21.939638180Z
+  modified_at: 2026-12-06T19:52:21.939638180Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
