@@ -11,12 +11,12 @@ description: |-
   AC1: `aida agent new <vendor>` accepts aliases (agy -> antigravity; also gemini if it maps to the same launcher), shown in --help.
   AC2: ONE shared flag set for every vendor (--role, --rotate, --resume/--no-resume, --permission-mode, --description, --model …), defined once and flattened into each vendor. A flag a vendor can't honour gives a clear message naming the vendor and flag (e.g. 'antigravity has no permission modes; ignoring --permission-mode' or a refusal with a reason), never a clap 'unexpected argument'. Tests: the same argv parses for claude, codex and agy; an unsupported flag gives the named message.
   Off machinery (CLI parsing only), so FAST lane per Joe's 2026-12-05 ruling. The launch POSTURE refusal is a separate slow-lane spec.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-05T23:45:45.043065945Z
+modified_at: 2026-12-06T00:00:58.800091290Z
 req_type: Bug
 tags:
 - fast-lane
@@ -60,6 +60,15 @@ history:
   session_id: 01a24898a812
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a248a7-62bd-7553-a46a-b2d62ed0d410
+  author: dirtlab
+  timestamp: 2026-12-06T00:00:59.069824118Z
+  session_id: 01a24898a812
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
@@ -70,3 +79,8 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: The required broad agent_launch test gate exited 101 in the native lane. Its launch fixtures could not read the private clone profile or process cwd. Publication needs a green run in an environment that supports those fixtures. The patch covers the reported agy command within the 250-line limit. Complete cross-vendor flag unification remains open.
+  raised_by: implementer
+  raised_at: 2026-12-06T00:00:58.800091290Z
