@@ -16,9 +16,10 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-06T19:54:31.187309432Z
+modified_at: 2026-12-06T20:28:03.776908895Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:3a7976b7
 - lock
 - performance
 - store
@@ -112,6 +113,19 @@ comments:
   created_at: 2026-12-06T19:54:31.187303480Z
   modified_at: 2026-12-06T19:54:31.187303480Z
   session_id: 01a24cb31c20
+- id: 01a24d0a-cf40-7100-abba-31528e79c178
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3a7976b7
+
+    from-review:BUG-2861
+    Reviewed sha: 59ebbf6dcde0bf406f166face3b8c9767ba581bf
+
+    Fence stale full-rebuild publication for an unborn store (aida-core/src/db/cache.rs:625, 2367–2411; aida-core/src/db/cached_git_backend.rs:716, 756, 1138–1179). Start with a healthy SQLite schema, a missing source stamp and an unborn store. Pause strict refresh A after it loads the objects and before its SQLite transaction. Add a spec successfully with auto-commit off. The empty post-write HEAD leaves the source stamp missing. Run strict refresh B to completion so it publishes the new spec and stamps an empty HEAD. Release A. On pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4, the matching empty stamps cause A to skip its refill and preserve B's row in this ordering. The changed refresh_head_reached rejects the empty stamps, so A now replaces B's rows with its older snapshot and stamps an empty HEAD again. Later strict reads see the cache as current and omit the added spec. Fence publication using an observation that changes when intervening projection writes publish, and reload on a failed fence. Add a deterministic two-refresh regression with a barrier between object load and cache publication.
+  created_at: 2026-12-06T20:28:03.776900103Z
+  modified_at: 2026-12-06T20:28:03.776900103Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
