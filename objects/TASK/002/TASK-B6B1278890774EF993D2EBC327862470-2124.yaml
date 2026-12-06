@@ -14,12 +14,12 @@ description: |-
   - Temp-dir fixture with target-0 / target-v2-1, asserting finding text and that both dirs survive.
 
   Size estimate: ~130 lines. Depends on: none. Vendor: codex.
-status: Done
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:11:50.803325490Z
-modified_at: 2026-12-06T18:25:02.152301811Z
+modified_at: 2026-12-06T20:30:53.978625653Z
 req_type: Task
 tags:
 - decomposed
@@ -149,6 +149,20 @@ history:
   author: joe
   timestamp: 2026-12-06T17:33:40.403748646Z
   changes: []
+- id: 01a24d0d-678a-7711-9a83-6acc23e1a3e9
+  author: aida-auto-bump
+  timestamp: 2026-12-06T20:30:53.834802542Z
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+processing_record:
+- id: 01a24d0d-681a-72b3-bb67-d22d8c173243
+  timestamp: 2026-12-06T20:30:53.978619955Z
+  agent: aida
+  commit_sha: b35a08bf25b22b5c6e15c6ed611e41d1b2db4149
+  summary: Round 1 PASS for completing TASK-b6b1278890774ef993d2ebc327862470-2124. Reviewed the full diff of landed tree 05fb606fcf997397b2c487f4a85869ef61953504 against protected main acbf3d6368a2fdcf5fa957475a6ca5bc575e375d and attributed the changes against merge base eacf5def68fc13cd3795457cd72b1e01a5d20838. The one intervening base commit changes only tests/test_ci_test_shards.py. None of the findings depends on that commit. TASK-b6b1278890774ef993d2ebc327862470-2124.acb1b4b1 — verified by source inspection of the production-report fixture (`cargo test -p aida-cli-lib stale_cache_disk_report_preserves_entries_and_refuses_expired_measurement`) for the finding ID, stale name and size, and live-slot exclusion, and the pure verdict fixture (`cargo test -p aida-cli-lib stale_cache_verdict_counts_only_non_v2_dirs_and_requires_strictly_above_threshold`) for below-threshold, equal-threshold, empty and live-only cases. TASK-b6b1278890774ef993d2ebc327862470-2124.ac536233 — verified by source inspection of the read-only walk and `cargo test -p aida-cli-lib stale_cache_disk_report_preserves_entries_and_refuses_expired_measurement`; the fixture checks both artifacts survive, the finding is ineligible for healing and floor reclaim, and an expired scan yields no stale finding. The scanner propagates an inconclusive subtree measurement and checks the deadline before returning the verdict. The supplied untraced list is accurate for criterion-level markers. Both criteria have behavioral tests in this diff. GitHub FAST CI succeeded at the exact original PR head. FAST compiled the tests and skipped the full test shards. The implementer reported 295 passing targeted tests on the pending diff. No local tests or builds were run during review. Three deferred follow-ups cover the scheduled alert's incorrect floor diagnosis, the added walk budget near the scheduler cutoff, and missing criterion-qualified test traces.
+  review_verdict: approved
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
@@ -158,3 +172,7 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T20:30:53.834794188Z
+  completion_sha: b35a08bf25b22b5c6e15c6ed611e41d1b2db4149
