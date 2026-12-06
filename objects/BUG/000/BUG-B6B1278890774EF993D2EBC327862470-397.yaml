@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T12:50:24.065596928Z
-modified_at: 2026-12-06T18:36:13.600960868Z
+modified_at: 2026-12-06T19:24:05.027296838Z
 req_type: Bug
 tags:
 - authority
@@ -351,6 +351,13 @@ comments:
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
   created_at: 2026-12-06T18:36:13.803844304Z
   modified_at: 2026-12-06T18:36:13.803844304Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cd0-3ba3-7f93-a26b-c288194d56c5
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06, from product''s 11:18 triage): one CODEX round on #5244 from head 7669ccc9111. Fix exactly the BLOCKING findings in the recorded verdict at that head, nothing else. REPLACE the prose matching, do not patch it: two rounds show that spec IDs, files and PR targets cannot be read reliably out of review text. A verdict on a promotion, on a shared head, or on a change whose link to this lane''s branch is not proven by recorded data NEVER has its findings rendered into a lane brief. The brief then shows only the newest advisor or operator ruling on this lane''s own spec; with no such ruling it says so and tells the lane to punt. It never names the promotion PR as a work target. Delete LaneScope::owns, targets_a_change and the git-log file attribution. A verdict proven to belong to the lane''s own branch renders as today. The four recorded findings become regression tests of this rule. Cap 200 changed lines; the diff should shrink. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T19:24:04.899578679Z
+  modified_at: 2026-12-06T19:24:04.899578679Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
