@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:26.123780108Z
-modified_at: 2026-12-05T19:58:10.650662937Z
+modified_at: 2026-12-06T03:34:36.999023560Z
 req_type: Story
 tags:
 - memory-to-substrate
@@ -44,6 +44,13 @@ comments:
   created_at: 2026-12-05T19:58:10.650662937Z
   modified_at: 2026-12-05T19:58:10.650662937Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2496b-e757-7892-a7fd-ebea0394e920
+  author: joe
+  content: 'Evidence 2026-12-05 (dell1 incident halt): the advisor stopped aida-autoland.timer at 20:16:43 MST, but the aida-autoland.service run that started at 20:15:13 kept going until 20:24:43 and launched a TASK-4277 lane on dell1 at 20:24:47, mid-recovery (log ~/lanes/lane-TASK-4277.auto.2024.log). The launch itself was a legitimate red-CI rework (#5224 CI red), but it ignored the declared halt. Needs: (a) a host-level HALT state in AIDA (e.g. `aida host halt dell1 --reason …`) that every launcher (autoland, advisor loops worker, filler, manual lane-run) checks immediately before each launch, not just at loop start; (b) stopping a scheduled launcher must also stop or drain its in-flight run; (c) launches record their launcher identity (autoland / loops / seat handle) in the lane receipt, so ''who started this lane?'' is one query instead of a /proc/environ trace.'
+  created_at: 2026-12-06T03:34:36.999023560Z
+  modified_at: 2026-12-06T03:34:36.999023560Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24780-8882-7c91-9611-6d09d0d42293
