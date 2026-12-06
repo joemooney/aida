@@ -2087,7 +2087,7 @@ pub(crate) fn try_emit_nonblocking_findings_on_completion(
 // trace:TASK-4029 | ai:codex
 pub(crate) enum FindingsDelivery<'a> {
     Resolve(&'a str),
-    Collected((bool, bool)),
+    Resolved((bool, bool)),
 }
 impl<'a> From<&'a str> for FindingsDelivery<'a> {
     fn from(sha: &'a str) -> Self {
@@ -2123,9 +2123,9 @@ pub(crate) fn emit_verdict_findings<'a>(
     let (sha, (tier_policy, comment)) = match delivery.into() {
         FindingsDelivery::Resolve(sha) => (
             sha,
-            crate::gate::kernel_deps::review_blocking::findings_delivery(project_root),
+            crate::gate::kernel_deps::review_blocking::findings_delivery(project_root)?,
         ),
-        FindingsDelivery::Collected(policy) => ("", policy),
+        FindingsDelivery::Resolved(policy) => ("", policy),
     };
 
     // Resolve the PR the review happened against, when not already known —
