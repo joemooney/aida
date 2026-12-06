@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:26:57.564877606Z
-modified_at: 2026-12-06T03:29:50.658771254Z
+modified_at: 2026-12-06T03:31:43.443922547Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:571ed4c1
@@ -126,6 +126,28 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep review of STORY-HOME-904 (STORY-3525), a completing spec. The generated worksheet refers to the description because it has no standalone Acceptance section. All six files in the 11,795-byte landed diff were reviewed against pinned main d623cf29a333548743c2b00d56a967d590ecca16 and attributed against merge base 4e6016279f46b38aa87236f7c513655dd60ea560. Original head 7f97618b483b4b619b5eae74e07e6347712d1806 is one commit behind. The intervening base commit touches review launch and its ratchet, and no finding depends on that change.. No triage reason was given.'
   created_at: 2026-12-06T03:29:50.658767105Z
   modified_at: 2026-12-06T03:29:50.658767105Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24968-4ed2-7421-8f5c-fa0dc54e2296
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (STORY-3525):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 7f97618b483b
+    Recorded: 2026-12-06T00:51:35.757008473+00:00
+    Findings:
+    1. AC1 promises a “native-sandbox (not AIDA-contained) session.” With [contained] enable = true and trusted antigravity = "native", vendor_containment_posture (session/containment.rs:357) and agent_containment_posture (agent_launch.rs:8770) permit and label the child Native, but tool_contained_flags falls through to an empty vector for Antigravity (agent_launch.rs:2300), wrapped_agent_program_and_args passes it through, and spawn_agent only stamps the environment for Native (launch/spawn.rs:85). AGY's checked-in capability row remains outer-only with native = "none" and native_layer = "none". Pinned main refuses this containment request. Require evidence of an applied native sandbox, or amend the approved scope and use an explicitly uncontained posture that accurately describes the launch.
+    2. AC1 says a trusted default-branch opt-in yields the native posture. `aida agent new antigravity --cwd <project-B> --role advisor --no-resume` from project A resolves defaults and admission against B (agent_launch.rs:3266–3333), but agy_native_launch (vendors/mod.rs:25) reads the process project via containment_posture. With only B opted in and containment enabled there, the launch passes admission but its posture is stamped none. With only A opted in and B ordinarily uncontained, B's child is falsely stamped native. Pinned main stamps none and cannot borrow a different project's native policy. Resolve once and carry the target project's decision through preview, launch and bookkeeping.
+    3. AC1 requires “a visible posture marker in `aida agent list` and its receipt.” With trusted AGY opt-in, agent_launch_context and agent_launch_env_inputs derive a child/preview environment marker, but the SpawnedRow call (agent_launch.rs:8182) records no posture. `aida agent list` and its JSON view (agent_registry_root.rs:66) read the registry and leases, neither of which gets this launch fact. SessionStartReceipt (session_start.rs:1517) carries lease and cleanup only, and the native spawn produces no containment receipt. Main also lacks those fields, but the PR claims them. Persist the actual posture in the launch receipt and expose it in the list.
+    4. AC2 requires the refusal to “name the exact opt-in line and where it goes, instead of steering to --vendor claude.” Run `aida agent new antigravity --role advisor --no-resume` with containment enabled and no trusted AGY key. The changed AGY error still appends SUPPORTED_CONTAINMENT_VENDORS (session/containment.rs:353–371), which ends in “Use --vendor claude or AIDA_HEADLESS_VENDOR=claude”. The updated refusal test requires that same suffix. Give this interactive refusal the project-specific opt-in and keep headless conformance guidance accurate.
+    5. The new AGY native stamp activates Codex-only publication behavior. With an opted-in regular AGY worktree, `aida ship -m '<subject> (SPEC)'` enters native_publication::declare, which requires a clone lease, and plain `aida ship` hits a Codex read-only-Git refusal (pr_cmd/mod.rs:3576–3634, native_publication.rs:98). The AGY launcher neither provisions the Codex clone nor runs its host commit step (agent_launch.rs:7133 and 7491). With the same trusted TOML and containment off, pinned main gives AGY the ordinary ship path. Separate the posture display from the Codex host-publication selector.
+    6. The interactive opt-in changes where contained headless paths refuse. With headless vendor AGY, containment enabled and trusted agy = "native", run_harvest_agent passes require_child_containment, then spawn_vendor_headless_forking creates its log and starts the tee before LaunchContext rejects AGY's existing headless argv. CI-fix can similarly pass its early gate and reach CI lookup and log/grant setup (harvest.rs:817, session/headless.rs:474–529, phase_driver_trait.rs:4166–4335). Pinned main refuses those requests in the containment preflight. Scope the opt-in to interactive agent new or preserve early conformance refusal on these headless entry points.
+    7. The changed shared policy also makes `aida config permissions show` misreport AGY. With AGY configured as the headless default, containment enabled and only the AGY opt-in committed, permission_posture_for_agent now reads Native, attributes it to `codex = "native"`, reports ready, and suppresses the default-headless-vendor refusal finding (config_cmd.rs:1959–1989, 2127–2136, 2330–2372). Headless AGY still refuses in session/headless.rs:1102. Pinned main reports the refusal. Keep the headless warning and name the actual source/surface in the permission report.
+    8. ADR-76: `cargo test -p aida-cli-lib story_home_904_agy` covers resolver/helper calls only. The new tests would still pass if the AGY branch of agent_containment_posture were removed, since neither calls the actual agent-new launch/command path. The branch-local test likewise never enters launch admission. Main introduces no AGY native launch contract. Add a fake executable fixture through the normal entry point that checks the actual child posture and registration/lease/grant for an eligible target, wrong-root and branch-local refusal, and contained-parent refusal.
+    9. The story uses the literal `aida agent new agy`, but AgentNewCommand defines the `antigravity` subcommand without an `agy` alias and rewrite_agent_default_new leaves explicit `agent new` unchanged. The new policy alias operates on TOML keys, outside CLI parsing. Track the pre-existing CLI alias gap separately.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T03:31:42.418132682Z
+  modified_at: 2026-12-06T03:31:42.418132682Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
