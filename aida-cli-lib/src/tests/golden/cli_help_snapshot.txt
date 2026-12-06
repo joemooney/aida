@@ -33077,7 +33077,7 @@ Usage: aida host status [OPTIONS]
 
 Options:
       --check [<HOST>]
-          
+          Exit 0 if HOST (default: this host) may launch, 10 if a halt or bad record blocks it
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -66969,7 +66969,7 @@ Working on aida itself
       {
         "name": "check",
         "takes_value": true,
-        "help": ""
+        "help": "Exit 0 if HOST (default: this host) may launch, 10 if a halt or bad record blocks it"
       },
       {
         "name": "format",

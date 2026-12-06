@@ -57,9 +57,13 @@ class LaneRunTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertEqual(calls, ["dev check-fresh", HOST])
             self.assertIn("halted", result.stderr)
-        with tempfile.TemporaryDirectory() as tmp:  # an older binary: queue work re-checks
-            result, calls = run_wrapper(Path(tmp), HALT="2")
-            self.assertEqual(calls, ["dev check-fresh", HOST, "queue work BUG-2648"])
+        # An aida without the check (2) or a failed check (1) never launches.
+        for code in ("1", "2"):
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp:
+                result, calls = run_wrapper(Path(tmp), HALT=code, AIDA_LANE_ALLOW_STALE="1")
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(calls, [HOST])
+                self.assertIn("did not run", result.stderr)
 
     def test_unknown_freshness_or_older_binary_warns_and_continues(self):
         for fresh in ("1", "2", "3"):

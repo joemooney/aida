@@ -39,6 +39,7 @@ pub(crate) enum HostAction {
     /// List halt records. With --check, exit 10 when launches on HOST
     /// (default: this host) are blocked.
     Status {
+        /// Exit 0 if HOST (default: this host) may launch, 10 if a halt or bad record blocks it.
         #[clap(long, value_name = "HOST", num_args = 0..=1, default_missing_value = "")]
         check: Option<String>,
     },
