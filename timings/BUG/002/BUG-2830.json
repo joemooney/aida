@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2830",
+  "publishes": [
+    {
+      "at": "2026-12-06T13:08:02.920644360Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T10:19:34.350655934Z",
+      "spec": "BUG-2830",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5240,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d9e5b65636dcd371afd51ee997ca8d82680a58af"
+      }
+    },
+    {
+      "ts": "2026-12-06T10:22:30.344586230Z",
+      "spec": "BUG-2830",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — BUG-2830 PARTIAL. Reviewed PR head d9e5b65636dcd371afd51ee997ca8d82680a58af as landed tree d3a2212409f431174beb4ca9658d18b4217e0d62 on protected main b86ccafa2463c08423c69e8ce94a8ee131d628d8. The head is two commits behind. The intervening commits did not change the reviewed paths or evidence for these findings.\n\nAC1 — A loop child that exits under the deputy is reaped, and no defunct children accumulate.\nunverified\nThe ordinary post-exec path is covered by the implementer's reported runs of the supervisor and reaping-helper regressions. An unsuccessful first reap can still leave a zombie permanently, as finding 1 details.\n\nAC2 — An admission claim whose owner PID is a zombie is reclaimed as dead by the next claimant, with a test that keeps a child unreaped.\nverified by source tracing the unchanged Dead(Exited) and admission receipt cleanup paths, plus the implementer-reported passing cargo test --profile agent -p aida-cli-lib --lib -- admission deputy bug2830 --skip deputy::tests::worker_fixtures. The regression keeps a real child unreaped through the next manual train's successful claim and checks removal of the old receipt.\n\nAC3 — aida advisor loops drain reports a zombie claim holder as dead rather than waiting on it.\nunverified\nThe admission test verifies that holders() omits the zombie, and drain returns after journaling without waiting on a holder. The literal drain command does not report the zombie as dead on either pinned main or this change. Its output never inspects the holder. The advisor should track the pre-existing command-reporting gap as a linked follow-up. Finding 4 covers the misleading evidence in this diff.\n\nBUG-2830 bug protocol, PR touches at least one test file — met. The diff includes deputy_shell/tests.rs and additional test cases in admission_owner.rs and review_watch_service.rs.\n\nExact-head GitHub FAST gates, compile, aggregate Build (ubuntu-latest), and merge-hold status passed. Full test shards were skipped. The implementer reported 238 targeted tests passed with the independently flaky deputy worker fixture group excluded. This review performed source inspection and did not execute local tests. The reaping failure is a source finding and does not depend on waiting for CI.",
+        "recovery_hint": "address the review findings, move BUG-2830 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T10:27:54.081658538Z",
+      "spec": "BUG-2830",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T11:42:50.535353908Z",
+      "spec": "BUG-2830",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5240,
+        "verdict": "APPROVED",
+        "reviewed_sha": "4c76d7e8cd0ee4cec26eb6a7cacfdaff926e9a38"
+      }
+    },
+    {
+      "ts": "2026-12-06T13:00:41.550318169Z",
+      "spec": "BUG-2830",
+      "seat": "advisor",
+      "kind": {
+        "event": "PrMerged",
+        "pr": 5240
+      }
+    },
+    {
+      "ts": "2026-12-06T13:06:45.351851912Z",
+      "spec": "BUG-2830",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "9aa2a844fbc5b824b077fea682c8e1f409d9e5fc",
+        "pr": 5240,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
