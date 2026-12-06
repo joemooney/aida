@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 21:11Z trip during the reviewer-dispatch retry burst under store lock contention; the retries are bounded (4x150s) and no loop remains.
+due_since: 2026-12-06T02:36:00.589602619Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-06T01:48:08.625032351Z
+  job: watchdog
+  error: 'exit 1: '

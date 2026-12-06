@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Recurring trip; same causes as the 17:56 closure (IO saturation / CRs in rework / GitLab release object / dell1 seat cleanup by product).
+due_since: 2026-12-06T02:36:00.589602619Z
+due_reason: on CronJobFailed:hub-drift-guard
+due_failure:
+  trip_id: hub-drift-guard@2026-12-06T02:13:22.405536157Z
+  job: hub-drift-guard
+  error: 'exit 1: '
