@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
 
   Lines 1431 and 1524–1557. A failure to send any route mail or to save its marker withholds every job's event cursor, including unrelated substrate jobs that already executed. The next tick prefers their stale last_seen_event_ts over last_run_at and can execute the same event-triggered command again while the mailbox is unavailable. Settle unrelated cursors independently and retain only the undelivered trip for retry.
-status: Draft
+status: Approved
 priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T16:29:27.604868545Z
-modified_at: 2026-12-01T16:29:27.604868545Z
+modified_at: 2026-12-06T06:45:00.931459941Z
 req_type: Task
 tags:
 - carried-from:STORY-3321
@@ -27,6 +27,15 @@ history:
   author: joe
   timestamp: 2026-12-04T03:54:29.053207946Z
   changes: []
+- id: 01a24a19-4983-7eb0-85d5-916f20baa7a0
+  author: joe
+  timestamp: 2026-12-06T06:45:00.931456485Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 4d4df7812431faaaf7a667a796c3929dd0126bc5
   branch: pr-5042
