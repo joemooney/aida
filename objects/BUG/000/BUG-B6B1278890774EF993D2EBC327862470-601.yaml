@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-601
 agreed_id: BUG-2844
 title: Seat cleanup tooling must refuse to delete a primary checkout
 description: 'INCIDENT 2026-12-05 20:11 MST: the product seat ran rm -rf on the ''clone='' path from an implementer admission refusal for STORY-HOME-900 (''holder state Unknown; host=…; lease=01a249336c68; launcher=unbound; agent=implementer; clone=/home/dirtlab/ai/aida''). That path was dell1''s PRIMARY checkout, not a seat. It deleted .git, the tree and the .aida-store worktree. Every seat''s alternates pointed at the deleted object store, lanes and integration''s work stopped, and a full restore was needed (re-clone, store worktree, 3 missing seat objects carried from the iMac). AC1: AIDA''s own seat cleanup paths (session end --discard, worktree gc, salvage/cleanup helpers, doctor heal) refuse to delete a path that is a primary checkout: .git is a directory (not a gitfile) AND it has worktrees/, OR it equals the project root, OR it''s an alternates target of any seat. The refusal is named and says ''this is the primary checkout; never delete it''. AC2: a shared helper is_primary_checkout(path) that agent-facing docs and the seat-recovery playbook point to, and a `aida seat cleanup <path>` command (salvage → end lease → remove) that agents use instead of raw rm -rf, with the guard built in. AC3: tests: primary refused; a seat (gitfile or private clone) allowed; an alternates target refused. SLOW lane (seat lifecycle). Related: the admission refusal-label bug filed alongside.'
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T22:14:45.224653758Z
+modified_at: 2026-12-06T22:54:49.313225448Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -230,6 +230,25 @@ comments:
   modified_at: 2026-12-06T22:11:06.637170773Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d91-12fd-7923-9f3d-be41b77bae9b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: ccd40f136b6e8f74f034f6866ad857a96a625d19. The merge-base diff is empty in this native seat. I reviewed the uncommitted diff against HEAD and checked untracked files. The candidate changes 200 lines across aida-cli-lib/src/sandbox_cmd.rs and scripts/store-writers.toml. Binary diff SHA-256 018ee7f5e016bb92f844bbf43431ecd6545ef30e5466519bbdc66b4e18a7fcf3.
+
+    - AC1: [evidence: behavioral-test] Part A only. The command dispatch at sandbox_cmd.rs:256 routes reset, destroy, and forced create to the same removal check at line 209. sandbox_deletion_preserves_unproven_folders at line 544 drives all three verbs against an unmarked directory, an ordinary Git repo at the injected default, a symlink ending in /., a FIFO marker, and an oversized marker. Each case preserves the original file. The same test checks that plain create leaves a nonempty folder without .git. sandbox_create_and_seed_round_trip at line 503 checks the injected default fallback and the real marked create/reset/forced-create/destroy lifecycle with a test-local Git template for allocation authority.
+    - On the installed binary at pinned origin/main ccd40f136b, all three destructive verbs removed the original file in every refusal fixture, including the /.-spelled symlink. Plain create initialized .git in the nonempty fixture. The seeded lifecycle and unmarked default fallback worked with the test-local allocation template on main.
+    - The writer and reader use the same literal path and exact versioned device/inode encoding. The marker stays under .git. The reader caps input at 128 bytes and refuses a marker symlink and nonregular files. .git must itself be a real directory for the marker to count.
+    - Every deletion reaches the proof once before the existing retry loop. An absent directory is a no-op. The only marker-free allowance is the default path with no .git entry. An unreadable or mismatched marker cannot grant deletion. Canonical path checks protect the current project and home. The existing test assertions remain in place.
+    - The fast gate found four unclassified sink sites for the marker. scripts/store-writers.toml:2093 classifies the bounded read as read-only and keeps all three exclusive-creation sites blocked from mediated routing. The inventory validator passed after classification.
+    - The filesystem can change after verification and before recursive deletion. Filed the separate Draft BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-010 for directory replacement, with a deterministic TempDir regression requested. Independent strict review remains due after publication.
+    - Validation on the final diff passed. The targeted library run executed 83 tests, including 8 sandbox tests and 75 gate-path and command-registry tests. The requested standalone gate-path and command-registry run executed 75 tests. aida-ci-guards executed 53 tests. cargo fmt --all -- --check and make check-ci-fast both returned 0. No command or flag was added, removed, or renamed.
+    - Publication requires a manual host step. The native declaration dry run produced a parenthesized Refs suffix, and the host publication code copies that commit subject into the title. The requested PR title is fix(sandbox): require proof before deleting sandbox folders — Refs BUG-2844. Keep it as a Part A reference and send it to the advisor for strict review after opening the PR against main.
+  created_at: 2026-12-06T22:54:42.858884595Z
+  modified_at: 2026-12-06T22:54:42.858884595Z
+  session_id: 01a24d6c48a0
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
@@ -284,6 +303,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d91-2c34-7d80-9dda-9b93327661f5
+  author: dirtlab
+  timestamp: 2026-12-06T22:54:49.396245072Z
+  session_id: 01a24d6c48a0
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
@@ -293,3 +321,8 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: other
+  detail: 'Part A is implemented and every required local gate passed. Manual host publication is required because the native launcher copies the parenthesized Refs commit suffix into the PR title. Open the Part A PR against main with the exact title fix(sandbox): require proof before deleting sandbox folders — Refs BUG-2844 and route it to the advisor for strict review. The native worktree holds the uncommitted 200-line diff.'
+  raised_by: implementer
+  raised_at: 2026-12-06T22:54:49.313225448Z
