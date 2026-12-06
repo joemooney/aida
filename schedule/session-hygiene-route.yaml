@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-06T19:52:15.043009045Z
 due_reason: on CronJobFailed:session-hygiene
 due_failure:
-  trip_id: session-hygiene@2026-12-06T19:35:12.447029338Z
+  trip_id: session-hygiene@2026-12-06T20:00:18.786542425Z
   job: session-hygiene
   error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
