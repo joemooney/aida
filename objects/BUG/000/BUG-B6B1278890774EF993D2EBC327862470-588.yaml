@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-05T23:02:45.942044337Z
+modified_at: 2026-12-06T00:20:59.852035824Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -112,6 +112,31 @@ comments:
   modified_at: 2026-12-05T22:45:16.076142185Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a248b9-b684-7e21-a7c9-806f244d7584
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 57a2695e621858cfd85ab91ba7de389587f6c224. Reviewed the origin/main merge-base diff and the native working-tree diff (SHA-256 1be056c355e861343c24f3569b44c7e961f9f8c9e018b22f28cf80de2da09566). The worktree has no untracked additions. The round changes 150 lines.
+
+    - AC1: [evidence: behavioral-test] PASS. `bug_2831_pickup_only_reaps_an_ended_redundant_clone` exercises same-branch pickup, read-only preflight, exact published HEAD, removal and repeat admission. It checks that the saved bundle exceeds 64 MiB and fetches HEAD into an empty repository. Pickup logs the clone and bundle paths. See aida-cli-lib/src/worktree_lifecycle_gc.rs:1232 and :2944 and aida-cli-lib/src/seat_clone.rs:3207.
+    - AC2: [evidence: behavioral-test] PASS. The pickup fixture keeps a late `.aida/merge-hold` save and names the path, in addition to the existing lease, remote-tip, dirty-state and live-holder refusals. `bug_2831_unattended_scan_refuses_denied_cwd_and_late_ancestor` verifies denied cwd evidence and a launcher ancestor entering after a clear scan. See aida-cli-lib/src/seat_clone.rs:6836, aida-cli-lib/src/worktree_lifecycle_gc.rs:2938 and aida-core/src/worktree_holders.rs:920.
+
+    Deep pass:
+
+    1. Branch discovery uses the same case-sensitive branch as the full origin ref. The bundle uses the same full OID that pickup pins and directory identity remains part of reinspection.
+    2. The ignored-file check consumes NUL-delimited paths and refuses malformed text. The bundle check reads a bounded header, requires the pinned HEAD, and refuses prerequisites. The output descriptor goes to a fixed shell command with no caller-provided shell text.
+    3. The admission loop checks each matching orphan independently. Holder scanning makes any visible holder a refusal and retains incomplete same-UID cwd evidence when no holder can be named. The second pickup in the regression covers the zero-candidate case.
+    4. A late file cannot pass through the guarded deletion callback. The bundle stages through a private file, is synced before an atomic replacement, and leaves the clone in place on a generation or publication error. Matching HEAD keeps concurrent attempts keyed to the same recovery commit.
+    5. The destructive path requires the existing host pin, marker, alternates, ownership, origin and mailbox checks. Pickup adds the final ignored-path and no-exemption cwd checks. The read-only watcher stays outside teardown. The sink inventory reflects temporary-file publication, and the behavioral test stays in FULL. No test was weakened or skipped.
+
+    The first pickup run reached the expected refusal on an unrelated same-UID process with an unreadable cwd. The regression now runs in a private PID namespace where it supplies its own visible holder. Production still fails closed on unreadable same-UID cwd evidence. The isolated run and a syscall trace identified the mailbox source nonce as the first ignored path seen during teardown. Pickup recognizes that exact lifecycle marker, which the mailbox guard validates. A separate Linux probe confirmed that a live same-UID non-dumpable helper returns EACCES for cwd while retaining the same UID on its proc directory. A standalone sandbox probe also restored the pinned commit from a 68,178,500-byte bundle. The isolated fixture now passes the invoked test binary path to bubblewrap, resolving the portability ratchet finding. Residual limits follow Linux process visibility and the point-in-time checks with filesystem deletion immediately afterward.
+
+    Final validation passed with exit 0 for each command. The lane-runner targeted `cargo test --profile agent -p aida-cli-lib --lib -- bug_2831` and `cargo test --profile agent -p aida-core --lib -- bug_2831` each executed one passing regression with a 2400-second timeout. `cargo fmt --all -- --check`, `make check-ci-fast` (48 gates), and both diff whitespace checks passed. Hosted CI applies to the next published PR head.
+  created_at: 2026-12-06T00:20:59.852035824Z
+  modified_at: 2026-12-06T00:20:59.852035824Z
+  session_id: 01a2488c715b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
   author: joe
