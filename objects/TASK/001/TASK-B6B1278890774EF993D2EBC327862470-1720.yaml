@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-06T22:59:24.652489297Z
+modified_at: 2026-12-06T23:06:04.141743658Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -605,6 +605,22 @@ comments:
   modified_at: 2026-12-06T21:50:17.150739311Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d9b-7896-7370-9e0b-851fd10529a6
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: e0d509381c3a44605ce4e25a4c1c8c07019e792d, the seat's merge of origin/main into the PR branch, plus the uncommitted native-seat candidate. The diff against origin/main is 101 insertions and 57 deletions. Diff SHA-256 is fc3b150810d099b2bf48db866451145356e6de3a823e56d2355849b1808f701f.
+
+    AC1: [evidence: behavioral-test] The strict scan reads the persisted boolean from the successful read's TOML at leases.rs:2452. The lease-refusal module tests a true field under a plain filename and the exact ordinary-session header and next command.
+
+    AC2: [evidence: behavioral-test] The MCP refusal at queue_cmd/work.rs:1048 gives a quoted cat command for the scanned file. The duplicate embedded ID and directory open-event test at tests/bug_2698_lease_refusal_tests.rs:118 checks that formatting names the scanned claim and opens neither it nor any other file. The formatting code has no caller identity check, selector verification, release command, or lease inventory. The strict scan keeps main's retry and scope behavior and does not use the diagnostic label in an admission or destruction decision.
+
+    Adversarial sweep: The TOML parser handles inline comments and other valid TOML spellings. The filename fallback covers legacy files without a boolean. Mixed and single-blocker formatting are covered. A cross-branch duplicate cannot affect the path passed to cat. There are no new grant, bypass, or mutation paths. The current published SHA's FAST run is linked in #5066. Local launcher gates are tracked separately.
+  created_at: 2026-12-06T23:06:04.141743658Z
+  modified_at: 2026-12-06T23:06:04.141743658Z
+  session_id: 01a24d950e19
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
