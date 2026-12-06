@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:28:23.237404248Z
-modified_at: 2026-12-06T04:31:59.550139540Z
+modified_at: 2026-12-06T04:33:16.862399334Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -133,6 +133,12 @@ comments:
   modified_at: 2026-12-06T04:21:08.431992817Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a249a0-ae3e-7942-8c77-6d2d5b7456e0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2834-s1` at head `7bb571c52e5f649b08f04b4284e5c32fa2053578`.'
+  created_at: 2026-12-06T04:33:16.862393907Z
+  modified_at: 2026-12-06T04:33:16.862393907Z
+  session_id: 01a2499d808e
 history:
 - id: 01a247c0-382d-7bb2-8bd5-7be50e585936
   author: joe
