@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 08:18: recurring; p97 landed; reviews chained; sketches signed.'
+due_since: 2026-12-06T16:21:13.984283517Z
+due_reason: every 1h

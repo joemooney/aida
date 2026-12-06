@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 07:08: recurring; #5210 train in flight; p97 next; review chains running.'
+due_since: 2026-12-06T16:21:13.984283517Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-06T16:04:08.440925460Z
+  job: stalled-reviews
+  error: 'exit 1: '
