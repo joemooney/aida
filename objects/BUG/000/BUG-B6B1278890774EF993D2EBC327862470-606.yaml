@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T08:41:40.238150958Z
+modified_at: 2026-12-06T08:51:08.059992256Z
 req_type: Bug
 tags:
 - allocation
@@ -113,6 +113,13 @@ comments:
   created_at: 2026-12-06T08:41:42.903081579Z
   modified_at: 2026-12-06T08:41:42.903081579Z
   session_id: 01a24a7bde80
+- id: 01a24a8c-c011-7123-ae88-a738edfe4cfb
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 01:50 MST): round 2: fix the round-1 codex findings recorded on the PR''s gate ledger; no scope growth; ≤200 changed lines this round; same PR. Prefer Fable while the window lasts. Independent codex re-review.'
+  created_at: 2026-12-06T08:51:07.921007202Z
+  modified_at: 2026-12-06T08:51:07.921007202Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
