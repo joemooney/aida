@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:44:45.755994732Z
-modified_at: 2026-12-06T18:22:41.735780780Z
+modified_at: 2026-12-06T18:24:50.166838107Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a97db3e5
@@ -151,6 +151,12 @@ comments:
   content: Implementer push a46f6ad6ab96 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T18:22:41.735779881Z
   modified_at: 2026-12-06T18:22:41.735779881Z
+  session_id: 01a24c7d1fba
+- id: 01a24c99-fdf6-7a31-9b7e-ce6e0e24fcbd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2661-relay-hold-mandate-successor` at head `a46f6ad6ab96ec2d6a8c55111a28630138e4caee`.'
+  created_at: 2026-12-06T18:24:50.166832934Z
+  modified_at: 2026-12-06T18:24:50.166832934Z
   session_id: 01a24c7d1fba
 history:
 - id: 01a1ebd7-c084-7293-af4f-5b7d27e30dbc
