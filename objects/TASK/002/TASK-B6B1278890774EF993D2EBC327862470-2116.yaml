@@ -8,8 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T14:42:29.078992904Z
+modified_at: 2026-12-06T16:46:59.675943794Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:3ade2b7f
+- deferred-comment:finding-hash:5328589c
+- deferred-comment:finding-hash:e597214a
 relationships:
 - rel_type:
     custom: implemented-by
@@ -96,6 +100,45 @@ comments:
   created_at: 2026-12-06T14:42:29.078987657Z
   modified_at: 2026-12-06T14:42:29.078987657Z
   session_id: 01a24bb5dad4
+- id: 01a24c3f-0938-7382-9bf9-3d34e020507f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3ade2b7f
+
+    from-review:TASK-4301
+    Reviewed sha: d8a2943ef34aa5e4c2f881037812005fb42484f8
+
+    Deferred follow-up. .gitlab-ci.yml:236–241 updates the two latest paths independently. If the x86-64 PUT succeeds and the ARM64 PUT fails, latest serves two versions. An older tag retried after a newer one can also roll latest backward. The pinned base had no automated latest writes. Make latest promotion monotonic and recoverable as a pair. The implementer notes reference Draft BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-002 for this failure mode.
+  created_at: 2026-12-06T16:45:29.272089142Z
+  modified_at: 2026-12-06T16:45:29.272089142Z
+  session_id: 01a24c312d15
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c3f-b108-7650-8e07-7cceb27172fb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5328589c
+
+    from-review:TASK-4301
+    Reviewed sha: d8a2943ef34aa5e4c2f881037812005fb42484f8
+
+    Deferred follow-up. The committed mirror fixture only covers an x86-64 download that never succeeds. It does not exercise a successful byte-identical mirror, either architecture’s version refusal, duplicate members, or a transport-success/HTTP-non-201 upload. Add focused coverage for those branches when fixing the mirror. This is release publishing coverage, outside the gate and authority code covered by ADR-76.
+  created_at: 2026-12-06T16:46:12.232733769Z
+  modified_at: 2026-12-06T16:46:12.232733769Z
+  session_id: 01a24c312d15
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24c40-6a5b-75a2-8bfc-a5f6d6f029d8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e597214a
+
+    from-review:TASK-4301
+    Reviewed sha: d8a2943ef34aa5e4c2f881037812005fb42484f8
+
+    Deferred follow-up. TASK-4301 scopes the change to .gitlab-ci.yml and the release mirror. The patch also changes the unrelated Pages runtime to install Git and Python from APT on every run and changes four files outside the named YAML scope. The Pages change adds package-mirror and image availability dependencies to existing manual Pages publishes. Split those changes into separately scoped work or update the task scope explicitly.
+  created_at: 2026-12-06T16:46:59.675939597Z
+  modified_at: 2026-12-06T16:46:59.675939597Z
+  session_id: 01a24c312d15
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b69-2bbb-7731-b729-1087db06faba
   author: aida-session-start
