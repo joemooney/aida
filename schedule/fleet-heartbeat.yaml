@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 04:38: recurring; p93 on train #5248; #5210 next; Fable reviews live.'
+due_since: 2026-12-06T12:54:29.526278041Z
+due_reason: every 1h
