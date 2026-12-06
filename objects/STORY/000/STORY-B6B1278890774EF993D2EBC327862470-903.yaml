@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444591Z
-modified_at: 2026-12-06T15:02:21.343100384Z
+modified_at: 2026-12-06T17:50:12.826769979Z
 req_type: Story
 tags:
 - review-adoption
@@ -348,6 +348,16 @@ comments:
   modified_at: 2026-12-06T15:02:21.343100384Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24c7a-4b5a-73b3-979c-3d8067262bac
+  author: joe
+  content: |-
+    ADDENDUM for STORY-3530 S12/S13 (PR #5255 / STORY-3547 landed after the 04:24 MST sketch):
+    PR #5255 adds two standalone-capable review modules that should move into `aida-review` alongside S12/S13 with zero new seams:
+    1. `aida-cli-lib/src/review_work_items.rs` (~1.4k lines): only cli-lib deps are `forge_observed::observe_github_issue_json` (fits behind `ReviewForge`) and `launch::review_work_item_cmd::run_user_work_item_cmd` (fits behind `ReviewHost::run_capped`).
+    2. `aida-cli-lib/src/launch/review_work_item_cmd.rs` (~60 lines): bounded launcher helper moving with `launch/review_runner.rs` / `ReviewHost`.
+    Five follow-up Workbench UI stories are filed under tag `area:review-workbench` (+ `review-adoption`) and recommended to land inside `aida-review` after S13.
+  created_at: 2026-12-06T17:50:12.826769979Z
+  modified_at: 2026-12-06T17:50:12.826769979Z
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
   author: joe
