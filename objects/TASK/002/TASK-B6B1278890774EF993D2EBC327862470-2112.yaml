@@ -10,12 +10,12 @@ description: |-
   2. A dependency-direction guard (a test or CI guard script, wired into make check-ci-fast or the existing ratchet framework) fails if aida-core or anything under aida-cli-lib/src/gate/ imports `aida_review`, and if `aida-review` depends on aida-cli-lib.
   3. The guard has a negative test (a fixture import is rejected) and passes on the tree.
   4. ≤150 counted lines (D1: a byte-identical git mv counts 0, only as its own R100 commit; there are no moves in S1). No gate/ edits.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T11:49:06.296751396Z
-modified_at: 2026-12-06T22:57:30.515143354Z
+modified_at: 2026-12-06T23:00:21.758530517Z
 req_type: Task
 tags:
 - crate-extraction
@@ -337,6 +337,13 @@ comments:
   modified_at: 2026-12-06T22:57:30.226076458Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d96-3e7e-76a3-9f6c-0f6db4e4746b
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 3 requests changes on PR #5254 at bfc4e2bdee2587aa5fd1ba705d0f0b69c3641d9e. Reviewed all of the pinned landed diff from protected main ccd40f136b6e8f74f034f6866ad857a96a625d19 to tree 8c43446ff2e56a5b8b3a0f405357190ff152fcb3. The original head is three commits behind. The base changes include gate/kernel_deps.rs and core/review_engine.rs. Neither blocking finding depends on a line changed by those base commits.. It was punted on: blocked-dependency: Round 3 AC acc845fa workspace verification is blocked. The Rust ratchet passed three tests and formatting passed, and the new guard passed all five fixtures. make check-ci-fast exited 2 when locked all-target offline Cargo metadata needed android_system_properties v0.1.5 in the read-only lane cache. Run cargo fetch --locked on the host that supplies the cache, then rerun FAST before publication. Native edits are retained without a completion declaration.. No triage reason was given.'
+  created_at: 2026-12-06T23:00:21.758528859Z
+  modified_at: 2026-12-06T23:00:21.758528859Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b33-6f42-74a2-9af3-2c88c339f8ab
   author: joe
@@ -448,6 +455,15 @@ history:
   session_id: 01a24d668a1c
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24d96-3e7e-76a3-9f6c-0f5ba560ff53
+  author: joe
+  timestamp: 2026-12-06T23:00:21.758501690Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
@@ -461,26 +477,3 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
-attention_reason:
-  category: blocked-dependency
-  detail: Round 3 AC acc845fa workspace verification is blocked. The Rust ratchet passed three tests and formatting passed, and the new guard passed all five fixtures. make check-ci-fast exited 2 when locked all-target offline Cargo metadata needed android_system_properties v0.1.5 in the read-only lane cache. Run cargo fetch --locked on the host that supplies the cache, then rerun FAST before publication. Native edits are retained without a completion declaration.
-  raised_by: implementer
-  raised_at: 2026-12-06T18:39:12.618928332Z
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 3 requests changes on PR #5254 at bfc4e2bdee2587aa5fd1ba705d0f0b69c3641d9e. Reviewed all of the pinned landed diff from protected main ccd40f136b6e8f74f034f6866ad857a96a625d19 to tree 8c43446ff2e56a5b8b3a0f405357190ff152fcb3. The original head is three commits behind. The base changes include gate/kernel_deps.rs and core/review_engine.rs. Neither blocking finding depends on a line changed by those base commits.
-
-    TASK-b6b1278890774ef993d2ebc327862470-2112.ac35669f — verified by exact-head CI (fast compile and required Build) and inspection of Cargo.toml, Cargo.lock and aida-review/src/lib.rs. The crate is a workspace member with only the listed exports, applying the advisor's LaunchVendor removal. No review module moves.
-    TASK-b6b1278890774ef993d2ebc327862470-2112.acc845fa — unverified. FAST wiring, resolved Cargo closure checks and direct gate name checks are evidenced. Source inspection shows the two false passes in the findings.
-    TASK-b6b1278890774ef993d2ebc327862470-2112.ac66d469 — verified by exact-head CI run 47690302691, fast gates job 146212501657. Five unittest cases passed, including fixture imports under the resolved library and extern names, and the real workspace guard printed 'ok: aida-review dependency direction holds'. The two missing negative cases belong to the AC2 findings.
-    TASK-b6b1278890774ef993d2ebc327862470-2112.ac2608ef — verified by the pinned base-to-landed numstat and name-status. 298 insertions plus 2 deletions, no moves, no gate/ edits. The round-three advisor ruling explicitly supersedes the worksheet's 150-line cap with a 300-line whole-slice cap.
-
-    Previous reviewed head 5f293c3659b6e32f348b11b024124f1d85e6d6f3. Did the same core source-only scenario fail there? No. That revision scanned core source and had a negative fixture. Did the same approved external-module scenario fail there? No. That revision followed the existing top-level literal module path and scanned the target. These are two distinct regressions in coverage on the new head.
-
-    FAST gates, FAST compile and the required Build succeeded on the original head. The merge-hold status was pending when checked. No local Cargo, test or build commands were run. Review counterexamples are source-based. Deferred follow-ups cover source confinement, non-Rust text fixtures, lane cache hydration, export and scope evidence, ratchet reconciliation and the stale PR description.
-  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2112 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T22:15:56.869411890Z
