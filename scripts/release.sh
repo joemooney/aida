@@ -133,7 +133,7 @@ release_base=${AIDA_RELEASE_BASE:-main}
 release_branch="release/v$new"
 # Keep PR creation and recovery independent of the size of the tag notes.
 # trace:BUG-2809 | ai:codex
-# trace:BUG-2832 | ai:codex
+# trace:BUG-2809 | ai:codex
 release_pr_body='Bump the workspace version for release. See CHANGELOG.md for release history and the annotated release tag for the full per-commit notes.'
 
 # BUG-2193 (folded into TASK-1721): `aida pr ship` holds the base branch's
