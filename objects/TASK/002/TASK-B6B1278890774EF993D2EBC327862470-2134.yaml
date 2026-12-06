@@ -1,5 +1,6 @@
 id: 01a24c54-9bfa-7df3-ada2-ffa7e2553b63
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2134
+agreed_id: TASK-4317
 title: 'STORY-2868 S3: one gate readiness decision for land status and the train gate, with a #4130 regression test'
 description: |-
   AC2 (#4130 shape, advisor comment 2026-11-17 23:59): `aida review verdict` showed APPROVED while `aida land status` and the train gate said WAITING on the same ledger; the advisor's recorded fix is "one readiness function used by verdict, land status and the train gate". Partly landed: STORY-2893 (be435bcf380, #4318) makes `aida review verdict` show the train check's next actor (aida-cli-lib/src/review_commands.rs:4509 `observe_pr_next_actor` -> `crate::pr_train::next_actors`, pr_train_check.rs:921). Still split: land status composes readiness itself in aida-cli-lib/src/land.rs:1200-1255 (`merge_approval_subject_observed` + `approval_decision` + `corpus_gate_decision`), while the train member gate uses `observe_merge_path_approval_gate` + `corpus_gate_decision` (aida-cli-lib/src/pr_train.rs:2722-2790), and review_watch_ready.rs:511/662/738 composes a third copy. Extract one read-only readiness decision in aida-cli-lib/src/gate/ (approval at head incl. carry-over, then the verdict corpus) and route land.rs `Evidence::approval` and the train gate's read-only path through it.
@@ -21,6 +22,11 @@ modified_at: 2026-12-06T17:09:03.098964992Z
 req_type: Task
 tags:
 - decomposed
+history:
+- id: 01a24c6b-267b-7a13-a62b-376c1b319fd0
+  author: joe
+  timestamp: 2026-12-06T17:33:40.347132013Z
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

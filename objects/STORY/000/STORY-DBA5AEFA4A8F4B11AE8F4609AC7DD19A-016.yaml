@@ -1,5 +1,6 @@
 id: 01a24bdf-1a08-7530-af4a-b01ec25ea611
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-016
+agreed_id: STORY-3558
 title: 'Review PR-5263: [AI:codex] feat: Launch preflight skips specs whose approval still requires a sketch or advisor sign-off (STORY-2862)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24bb3`) for branch `story-2862-s1-precode-preflight`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T15:01:08.379506895Z
   session_id: 01a24bb317c7
+  changes: []
+- id: 01a24c6b-2378-7053-8f8e-496613362e5c
+  author: joe
+  timestamp: 2026-12-06T17:33:39.576257020Z
   changes: []
 filed_at:
   code_sha: 73d10d701c3741fdeca4fdc530fe90317d7439b2

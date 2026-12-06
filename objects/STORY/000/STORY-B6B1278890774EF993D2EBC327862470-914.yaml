@@ -1,5 +1,6 @@
 id: 01a24c5d-52b0-79c0-86f1-900e76edee69
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-914
+agreed_id: STORY-3557
 title: 'Review Workbench: Explicit Publish Summary to PR preview modal'
 description: |-
   ## Problem
@@ -27,6 +28,11 @@ req_type: Story
 tags:
 - area:review-workbench
 - review-adoption
+history:
+- id: 01a24c6b-234b-7a72-9408-390fae95bd69
+  author: joe
+  timestamp: 2026-12-06T17:33:39.531144189Z
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

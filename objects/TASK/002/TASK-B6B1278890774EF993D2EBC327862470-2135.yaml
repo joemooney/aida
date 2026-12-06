@@ -1,5 +1,6 @@
 id: 01a24c58-20bc-7002-bc38-f3fa7f9c6e52
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2135
+agreed_id: TASK-4321
 title: 'STORY-2748 S5: aida ps --watch refreshes the table in place'
 description: ''
 status: Draft
@@ -11,6 +12,11 @@ modified_at: 2026-12-06T17:12:53.692254883Z
 req_type: Task
 tags:
 - decomposed
+history:
+- id: 01a24c6b-2693-7632-872f-6576b09f2bba
+  author: joe
+  timestamp: 2026-12-06T17:33:40.371395056Z
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

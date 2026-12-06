@@ -1,5 +1,6 @@
 id: 01a24c29-1b94-7142-b0e4-f3bb83480bf8
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2126
+agreed_id: TASK-4312
 title: 'STORY-2748 S3: publish a bounded per-host activity snapshot on store push'
 description: ''
 status: Draft
@@ -21,6 +22,10 @@ history:
   timestamp: 2026-12-06T16:24:12.190787479Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24c6b-2663-77b3-9d9e-fa63288d4e8f
+  author: joe
+  timestamp: 2026-12-06T17:33:40.323729518Z
   changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838

@@ -1,5 +1,6 @@
 id: 01a24c1b-6d25-7420-9613-78ff3e1d0d6b
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2123
+agreed_id: TASK-4310
 title: 'STORY-2711 S4: disk guard records per-host growth telemetry and warns on 24h growth rate'
 description: |-
   The disk-headroom guard (doctor/disk.rs:10 `disk_headroom_light_report`, run by the `disk-headroom-guard` job every 30m) keeps only dedupe state in `<main>/.aida/disk-guard-state.json` (disk_emergency.rs:889 GuardState) and has no history, so it cannot warn before the floor is hit. On 2026-11-17/18 dell1 lost ~68 GiB in 2h. Add per-host growth telemetry: each guard run appends (timestamp, host, free bytes, bytes reclaimed by floor_reclaim/emergency this run) to a bounded local history (keep ~7 days), and the guard computes the 24h net consumption rate (free-space drop plus reclaimed bytes). A new `[doctor.disk_headroom] growth_warn_gib_per_day` key (default 30) raises a finding when exceeded.
@@ -39,6 +40,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24c6b-265a-77e2-920a-f6c67a8d9db3
+  author: joe
+  timestamp: 2026-12-06T17:33:40.314807221Z
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

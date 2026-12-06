@@ -1,5 +1,6 @@
 id: 01a24c37-a38f-7893-a636-dbf3c120acf1
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-912
+agreed_id: STORY-3561
 title: 'Review Workbench: Interactive acceptance-criteria verification and manual work-item pinning'
 description: |
   ## Problem
@@ -27,6 +28,11 @@ req_type: Story
 tags:
 - area:review-workbench
 - review-adoption
+history:
+- id: 01a24c6b-23e6-7371-8d1a-41f9f0c36897
+  author: joe
+  timestamp: 2026-12-06T17:33:39.686469646Z
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main

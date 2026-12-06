@@ -1,5 +1,6 @@
 id: 01a24bf3-7e59-7c11-bea6-67ace99afbdd
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-017
+agreed_id: STORY-3562
 title: 'Review PR-5264: [AI:claude] fix(relay): end the hold on a mandate-renewed parent grant (BUG-2661)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a24bd7`) for branch `bug-2661-relay-hold-mandate-successor`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24bf3-b989-7b11-8d44-e0052d1ae4ed
   author: dirtlab
   timestamp: 2026-12-06T15:23:13.673910867Z
+  changes: []
+- id: 01a24c6b-2439-71e0-800c-2a27bde783d3
+  author: joe
+  timestamp: 2026-12-06T17:33:39.769464576Z
   changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838

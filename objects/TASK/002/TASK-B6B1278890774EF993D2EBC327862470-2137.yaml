@@ -1,5 +1,6 @@
 id: 01a24c67-bffb-73c0-abec-0aa28136dc1b
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2137
+agreed_id: TASK-4318
 title: 'STORY-2868 S4: aida land metrics --accept gives the A3 48h PASS/FAIL verdict'
 description: |-
   AC4 (A3 acceptance): over 48 consecutive hours, at least one merge in every hour in which a PR was READY, and no PR READY for more than 2h without merging. The data already exists in `aida land metrics` (TASK-3813, completed): aida-cli-lib/src/land_metrics.rs:241-258 builds per-hour `{merges, ready[]}` and land_metrics.rs:280-299 builds `ready_waits[].over_2h`. Nothing turns it into the A3 verdict. Add an acceptance mode to `aida land metrics` (args at aida-cli-lib/src/land_args.rs:13-24).
@@ -21,6 +22,11 @@ modified_at: 2026-12-06T17:29:57.499495657Z
 req_type: Task
 tags:
 - decomposed
+history:
+- id: 01a24c6b-267e-7d71-a442-01c3f312c25a
+  author: joe
+  timestamp: 2026-12-06T17:33:40.350367620Z
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main

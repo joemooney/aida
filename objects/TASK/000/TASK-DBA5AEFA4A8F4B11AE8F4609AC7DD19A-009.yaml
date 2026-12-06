@@ -1,5 +1,6 @@
 id: 01a24c04-2be4-72f0-aeb6-908eda57e754
 spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-009
+agreed_id: TASK-4328
 title: story_2326 launch env tests race with task_2707 canary env vars
 description: |
   background_handoff_env_has_no_seat_keys, companion_marker_survives_spawn_agent and spawn_agent_stamps_posture_markers (aida-cli-lib/src/tests/story_2326_launch_tests.rs) failed once and passed on an identical rerun. The failing asserts contained registry-canary-2707 / handle-canary-2707, which task_2707_registry_and_launch_tokens_absent_in_outer_and_inner sets in the process env (aida-cli-lib/src/containment/tests/launch_tests.rs:274). The story_2326 tests appear to read ambient env without holding the env guard.
@@ -17,6 +18,11 @@ tags:
 - from-implementer:BUG-2858
 - kind:bug-spotted
 - severity:minor
+history:
+- id: 01a24c6b-2760-7cd0-abaa-13fe53dce281
+  author: joe
+  timestamp: 2026-12-06T17:33:40.576230467Z
+  changes: []
 filed_at:
   code_sha: e80eefd80e0534bc9cd53737f60566e2671f5326
   branch: bug-2858-keyring-enosys-skip

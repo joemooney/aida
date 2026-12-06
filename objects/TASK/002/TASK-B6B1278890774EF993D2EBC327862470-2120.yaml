@@ -1,5 +1,6 @@
 id: 01a24c00-e171-73f2-9d79-800e471c6a14
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2120
+agreed_id: TASK-4319
 title: 'STORY-2711 S2: aida gc dry-run adds mail, queue and store collectors'
 description: |-
   Extend the `aida gc` dry-run report (from S1) with the remaining three collectors, computed data-only. Mail: mailbox_cmd.rs:1613 `archive_mailbox_older_than` mutates when called (the `mailbox gc` arm at mailbox_cmd.rs:1112 archives directly), so split out a pure "would archive" selector (read, past the 30d default retention, read-watermark respected) and count it. Queue: queue_cmd/prune_gc.rs:29 `dead_queue_entries` already selects dead entries purely; count them. Store: `store compact` (store_cmd_args.rs:32, store_cmd.rs:30) runs git gc when called; report only the store repo's loose/packed size (git count-objects -v) and never run gc on the dry-run path.
@@ -34,6 +35,10 @@ history:
   timestamp: 2026-12-06T15:46:39.804235604Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a24c6b-2682-7ee3-a643-70d9a258049c
+  author: joe
+  timestamp: 2026-12-06T17:33:40.354535790Z
   changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838

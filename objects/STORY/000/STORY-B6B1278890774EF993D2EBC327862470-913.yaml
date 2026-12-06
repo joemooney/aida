@@ -1,5 +1,6 @@
 id: 01a24c4b-c413-7720-b7a2-68d1104818fe
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-913
+agreed_id: STORY-3559
 title: 'Review Workbench: Whole-PR file diff explorer with inline finding annotations'
 description: |
   ## Problem
@@ -28,6 +29,11 @@ req_type: Story
 tags:
 - area:review-workbench
 - review-adoption
+history:
+- id: 01a24c6b-239e-75b2-a8f2-b19104b695d2
+  author: joe
+  timestamp: 2026-12-06T17:33:39.614227510Z
+  changes: []
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
