@@ -2,18 +2,22 @@
 
 trace:BUG-2648 | ai:codex
 trace:TASK-3812 | ai:claude (stale-binary refusal)
+trace:STORY-HOME-909 | ai:claude (host halt refusal)
 """
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
+HOST = "host status --check"
 WRAPPER = Path(__file__).resolve().parents[1] / "scripts/lane-run.sh"
 
-# `dev check-fresh` exits $FRESH (default 0); every other call exits $CODE.
+# `dev check-fresh` exits $FRESH and `host status` $HALT (default 0); every
+# other call exits $CODE.
 STUB = ('#!/bin/bash\n'
         'printf "%s\\n" "$*" >> "$CALLS"\n'
         'if [ "$1 $2" = "dev check-fresh" ]; then exit "${FRESH:-0}"; fi\n'
+        'if [ "$1 $2" = "host status" ]; then exit "${HALT:-0}"; fi\n'
         'echo "implementer: $OUTCOME"\n'
         'exit "$CODE"\n')
 
@@ -38,7 +42,7 @@ class LaneRunTests(unittest.TestCase):
             with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as tmp:
                 result, calls = run_wrapper(Path(tmp), OUTCOME=outcome, CODE=str(code))
                 self.assertEqual(result.returncode, code)
-                self.assertEqual(calls, ["dev check-fresh", "queue work BUG-2648"])
+                self.assertEqual(calls, ["dev check-fresh", HOST, "queue work BUG-2648"])
 
     def test_stale_binary_refuses_before_queue_work(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -47,22 +51,36 @@ class LaneRunTests(unittest.TestCase):
             self.assertEqual(calls, ["dev check-fresh"])
             self.assertIn("REFUSED", result.stderr)
 
+    def test_halted_host_refuses_before_queue_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result, calls = run_wrapper(Path(tmp), HALT="10")
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(calls, ["dev check-fresh", HOST])
+            self.assertIn("halted", result.stderr)
+        # An aida without the check (2) or a failed check (1) never launches.
+        for code in ("1", "2"):
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp:
+                result, calls = run_wrapper(Path(tmp), HALT=code, AIDA_LANE_ALLOW_STALE="1")
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(calls, [HOST])
+                self.assertIn("did not run", result.stderr)
+
     def test_unknown_freshness_or_older_binary_warns_and_continues(self):
         for fresh in ("1", "2", "3"):
             with self.subTest(fresh=fresh), tempfile.TemporaryDirectory() as tmp:
                 result, calls = run_wrapper(Path(tmp), FRESH=fresh)
                 self.assertEqual(result.returncode, 0)
-                self.assertEqual(calls, ["dev check-fresh", "queue work BUG-2648"])
+                self.assertEqual(calls, ["dev check-fresh", HOST, "queue work BUG-2648"])
                 self.assertIn("warning", result.stderr)
 
     def test_override_skips_the_check_and_limits_pass_through(self):
         with tempfile.TemporaryDirectory() as tmp:
             result, calls = run_wrapper(Path(tmp), FRESH="10", AIDA_LANE_ALLOW_STALE="1")
             self.assertEqual(result.returncode, 0)
-            self.assertEqual(calls, ["queue work BUG-2648"])
+            self.assertEqual(calls, [HOST, "queue work BUG-2648"])
         with tempfile.TemporaryDirectory() as tmp:
             result, calls = run_wrapper(Path(tmp), AIDA_LANE_FRESH_ARGS="--max-hours 12")
-            self.assertEqual(calls, ["dev check-fresh --max-hours 12", "queue work BUG-2648"])
+            self.assertEqual(calls, ["dev check-fresh --max-hours 12", HOST, "queue work BUG-2648"])
 
 
 if __name__ == "__main__":

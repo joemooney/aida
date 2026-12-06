@@ -2055,6 +2055,68 @@ fn saturated_host() -> std::os::unix::net::UnixDatagram {
     holder
 }
 
+/// `aida queue work` spawns no vendor (the fixture's exits 47) while the host
+/// is halted or its record is unreadable, including a halt recorded during
+/// setup, whose refusal rolls the setup back. An expired halt launches.
+// trace:STORY-HOME-909 | ai:claude
+#[test]
+fn host_halt_queue_work_spawns_no_vendor_while_halted() {
+    with_cold_pickup(|fx, storage| {
+        story_2768_snapshot(&fx.main, 0);
+        let _disk = crate::machine_readiness::test_lane_available_bytes(u64::MAX);
+        let store = fx.root.join("halt-store");
+        let record = store.join("coordination/host-halts/_all.json");
+        std::fs::create_dir_all(record.parent().unwrap()).unwrap();
+        let halt = |expires: &str| {
+            format!(
+                r#"{{"host":null,"who":"joe","reason":"stop","at":"2020-01-01T00:00:00Z","expires_at":{expires}}}"#
+            )
+        };
+        let later = std::cell::Cell::new(0);
+        let pickup = |at_start: Option<String>, during_setup: Option<String>| {
+            cold_host(crate::lane_admission::TestHost::prefix(), || {});
+            let _ = std::fs::remove_file(&record);
+            if let Some(body) = at_start {
+                std::fs::write(&record, body).unwrap();
+            }
+            let late = record.clone();
+            let hook = during_setup.map(|body| {
+                Box::new(move || std::fs::write(late, body).unwrap()) as Box<dyn FnOnce()>
+            });
+            crate::host_halt::TEST_GATE.set(Some((store.clone(), hook, later.get())));
+            let error = headless_pickup(storage).unwrap_err();
+            (crate::exit_code_for_error(&error), format!("{error:#}"))
+        };
+        for (what, at_start, during_setup, expect) in [
+            ("active", Some(halt("null")), None, "halted by joe: stop"),
+            ("unreadable", Some("{".into()), None, "unreadable"),
+            (
+                "halted during setup",
+                None,
+                Some(halt("null")),
+                "halted by joe: stop",
+            ),
+        ] {
+            let (code, message) = pickup(at_start, during_setup);
+            assert!(
+                code != 47 && message.contains(expect),
+                "{what}: {code} {message}"
+            );
+            assert!(
+                crate::list_leases(&fx.main).is_empty(),
+                "{what}: setup kept"
+            );
+        }
+        later.set(1); // lands after the setup recheck: only the launch boundary is left
+        let (code, message) = pickup(None, Some(halt("null")));
+        assert!(code != 47 && message.contains("halted by joe"), "{message}");
+        assert!(crate::list_leases(&fx.main).is_empty(), "setup kept");
+        let (code, message) = pickup(Some(halt(r#""2020-01-02T00:00:00Z""#)), None);
+        assert_eq!(code, 47, "an expired halt launches the vendor: {message}");
+        crate::host_halt::TEST_GATE.set(None);
+    });
+}
+
 // trace:BUG-2740.AC1 | ai:codex
 #[test]
 fn bug_2740_full_host_reports_branch_owner_before_wait() {

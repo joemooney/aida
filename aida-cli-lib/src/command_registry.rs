@@ -88,6 +88,7 @@ pub(crate) static REGISTRY: &[&CommandReg] = &[
     &crate::help::HELP_ALL,
     &crate::history::HISTORY,
     &crate::presence_cmd::HOME,
+    &crate::host_halt::HOST,
     &crate::human_cmd::HUMAN,
     &crate::identity_gate::IDENTITY,
     &crate::import_export_cmd::IMPORT,

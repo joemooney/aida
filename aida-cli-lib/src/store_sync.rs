@@ -129,7 +129,7 @@ thread_local! {
 /// process cwd.
 // trace:BUG-2381 | ai:claude
 #[cfg(not(test))]
-fn store_discovery_start() -> Option<std::path::PathBuf> {
+pub(crate) fn store_discovery_start() -> Option<std::path::PathBuf> {
     std::env::current_dir().ok()
 }
 

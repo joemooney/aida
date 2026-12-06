@@ -205,6 +205,8 @@ mod land;
 mod lane_cmd;
 mod lane_job;
 mod now;
+// trace:STORY-HOME-909 | ai:claude
+mod host_halt;
 // trace:STORY-2768 | ai:claude
 mod wip_limit;
 // trace:STORY-2640 | ai:codex

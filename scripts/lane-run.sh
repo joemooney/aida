@@ -20,4 +20,18 @@ if [ "${AIDA_LANE_ALLOW_STALE:-0}" != 1 ]; then
     echo "lane-run: warning: binary freshness check unavailable (exit $rc); continuing" >&2
   fi
 fi
+# trace:STORY-HOME-909 | ai:claude
+# A halted host (`aida host halt`) refuses here: exit 10 is a halt or an
+# unreadable halt record. Any other failure refuses too: an `aida` without
+# this check (exit 2) has no halt gate in its `queue work` either, and a
+# check that cannot run proves nothing. No override.
+rc=0
+aida host status --check || rc=$?
+if [ "$rc" = 10 ]; then
+  echo "lane-run: REFUSED: this host is halted (above); \`aida host status\` lists halts." >&2
+  exit 1
+elif [ "$rc" != 0 ]; then
+  echo "lane-run: REFUSED: the host halt check did not run (exit $rc). Rebuild aida if it predates \`aida host\`." >&2
+  exit 1
+fi
 exec aida queue work "$@"

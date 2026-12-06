@@ -553,6 +553,10 @@ hermetic audit. `JSON not honoured` means unsupported and explicitly rejected.
 | `aida presence away` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida presence home` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida presence status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida host` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida host halt` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida host resume` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
+| `aida host status` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida solo` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |
 | `aida whoami` | JSON honoured | whoami |
 | `aida _bg-fetch` | JSON not honoured | Explicitly rejected before dispatch (no local --json contract) |

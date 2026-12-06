@@ -5319,6 +5319,11 @@ pub(crate) fn handle_queue_work(
             .map(load_agents_contained)
             .transpose()?
             .unwrap_or(false);
+        // A halted host refuses before the vendor preflight probe and before
+        // any lease, worktree or status write. trace:STORY-HOME-909 | ai:claude
+        if !no_launch && !list_sessions && !dry_run {
+            crate::host_halt::refuse_if_halted(true)?;
+        }
         // trace:STORY-2642 | ai:codex — a resume uses its recorded vendor.
         if crate::lane_host::needs_preflight(no_human, dry_run, no_launch, list_sessions)
             && preflight_vendor != Some(launch_vendor)
@@ -7163,6 +7168,11 @@ pub(crate) fn handle_queue_work(
             // trace:BUG-1918 | ai:claude
             crate::gate::review_authority::export_worker_session_env(&lease.id);
 
+            // Setup can take minutes: recheck the halt here, at the last point
+            // before any vendor is spawned or exec'd, while the pre-agent
+            // rollback is still armed. trace:STORY-HOME-909 | ai:claude
+            crate::host_halt::refuse_if_halted(false)?;
+
             // TASK-112: exec — resume the prior conversation, or cold-launch
             // with the minted session id so this conversation is itself
             // resumable later. trace:TASK-112 | ai:claude
@@ -7214,6 +7224,7 @@ pub(crate) fn handle_queue_work(
 
             eprintln!();
             if let Some((pr, verdict_path)) = standalone_reviewer {
+                crate::host_halt::refuse_if_halted(false)?; // trace:STORY-HOME-909 | ai:claude
                 return run_standalone_reviewer(
                     &project_root,
                     pr,
@@ -7287,6 +7298,8 @@ pub(crate) fn handle_queue_work(
                 }
                 headless_child_grant = Some(grant);
             }
+            // The launch boundary, after grants and lease stamps. trace:STORY-HOME-909 | ai:claude
+            crate::host_halt::refuse_if_halted(false)?;
             // STORY-1662: spawn the standalone implementer, wait, and report its
             // outcome instead of exec'ing the vendor.
             // trace:STORY-1662 | ai:claude
