@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T09:06:29.053063888Z
+modified_at: 2026-12-06T19:21:01.142579434Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -233,6 +233,13 @@ comments:
   created_at: 2026-12-06T09:06:29.053057264Z
   modified_at: 2026-12-06T09:06:29.053057264Z
   session_id: 01a24a7199a9
+- id: 01a24ccd-02da-7c31-aed2-ec16316ef5b4
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06, from product''s 11:18 triage): one CODEX round on #5220 from head 0ffe835b32f. Fix exactly the BLOCKING findings in the recorded verdict at that head, nothing else. Fix the three blocking findings only. This spec reads done although its PR is open; this ruling returns it to rework. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T19:20:33.754261185Z
+  modified_at: 2026-12-06T19:20:33.754261185Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
   author: joe
