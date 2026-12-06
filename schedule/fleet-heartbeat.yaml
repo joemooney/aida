@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 05:58: recurring; #5240 on train #5251; Fable winding down; BUG-2833 escalated to Joe.'
+due_since: 2026-12-06T14:02:08.404355361Z
+due_reason: every 1h
