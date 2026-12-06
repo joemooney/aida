@@ -2485,6 +2485,7 @@ fn task_4193_bwrap_oversized_origin_advertisement_retains_seat() {
     use crate::session_reap::{classify_clone_reap, ReapVerdict};
     use std::io::{BufWriter, Seek, Write};
     use std::process::Stdio;
+    use std::time::Duration;
 
     if !bwrap_live() {
         return;
@@ -2511,18 +2512,30 @@ fn task_4193_bwrap_oversized_origin_advertisement_retains_seat() {
     }
     let ordinary_count = || known(probe(&fx.main, &clone)).unpushed;
     let advertisement = || {
-        let output = origin_read_command(&fx.main, ORIGIN_HEADS_ARGS)
-            .output()
-            .unwrap();
+        let fixture_cap = 2 * ORIGIN_ADVERTISEMENT_CAP;
+        let crate::BoundedCommandOutput::Completed(output) =
+            crate::command_output_with_timeout_capped(
+                origin_read_command(&fx.main, ORIGIN_HEADS_ARGS),
+                Duration::from_secs(20),
+                fixture_cap,
+            )
+        else {
+            panic!("fixture ls-remote did not complete");
+        };
         assert!(
             output.status.success(),
             "ls-remote failed: {}",
             String::from_utf8_lossy(&output.stderr)
         );
-        assert!(output
-            .stdout
-            .starts_with(format!("{head}\t{published}\n").as_bytes()));
-        output.stdout.len() as u64
+        let bytes = output.stdout.len() as u64;
+        assert!(
+            bytes <= fixture_cap,
+            "fixture ls-remote stdout was truncated"
+        );
+        let advertised = std::str::from_utf8(&output.stdout).unwrap();
+        let published_row = format!("{head}\t{published}");
+        assert!(advertised.lines().any(|line| line == published_row));
+        bytes
     };
     let classify = || {
         classify_clone_reap(
@@ -2559,6 +2572,8 @@ fn task_4193_bwrap_oversized_origin_advertisement_retains_seat() {
         "update-ref failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
+    // Keep the live probe from opening thousands of loose refs on a busy runner.
+    git_ok(&fx.origin, &["pack-refs", "--all", "--prune"]);
     let bytes = advertisement();
     assert!(bytes > ORIGIN_ADVERTISEMENT_CAP, "advertised {bytes} bytes");
     assert_eq!(ordinary_count(), 1);
@@ -2585,13 +2600,19 @@ fn task_4193_successful_origin_output_rejects_overflow_on_either_stream() {
     };
     assert_eq!(parse_origin_oids(&output, ORIGIN_HEADS_CAP), [oid.clone()]);
     output.stderr.push(b'x');
-    assert!(parse_origin_oids(&output, ORIGIN_HEADS_CAP).is_empty());
+    assert!(
+        parse_origin_oids(&output, ORIGIN_HEADS_CAP).is_empty(),
+        "successful ls-remote with valid stdout credited an OID despite oversized stderr"
+    );
 
     output.stderr.clear();
     output.stdout.resize(limit, b'\n');
     assert_eq!(parse_origin_oids(&output, ORIGIN_HEADS_CAP), [oid]);
     output.stdout.push(b'\n');
-    assert!(parse_origin_oids(&output, ORIGIN_HEADS_CAP).is_empty());
+    assert!(
+        parse_origin_oids(&output, ORIGIN_HEADS_CAP).is_empty(),
+        "successful ls-remote credited an OID despite oversized stdout"
+    );
 }
 
 /// BUG-051: an untracked file refuses session end, and the refusal names it.
