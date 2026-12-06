@@ -502,3 +502,11 @@
   added_by: dirtlab
   added_at: 2026-12-06T02:23:15.586818516Z
   for_role: implementer
+- user_id: dirtlab
+  requirement_id: 01a2492c-3876-7300-82e3-ee5fa28e18e0
+  position: 2485000
+  added_by: dirtlab
+  note: auto-queued by `session end` (01a24820); covers 1 spec
+  added_at: 2026-12-06T02:26:59.511934485Z
+  for_role: reviewer
+  added_by_machine: disrad-dvp98b3puw
