@@ -20,6 +20,17 @@ tags:
 - fast-lane
 - floor
 - gate
+relationships:
+- rel_type: Child
+  target_id: 01a24857-6964-7153-a2f1-524d50c35de9
+  created_at: 2026-12-06T13:06:20.904225146Z
+history:
+- id: 01a24b77-3446-79d2-bf29-b7bbaded1556
+  author: joe
+  timestamp: 2026-12-06T13:07:13.094858751Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: b483ff650ef00cfc7d1669abb448f8493f447188
   branch: main
