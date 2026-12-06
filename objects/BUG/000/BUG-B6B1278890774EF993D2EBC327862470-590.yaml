@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-590
 agreed_id: BUG-2833
 title: Train admission starves manual/supervised trains behind a live auto-train worker (BUG-2771 regression)
 description: 'Observed 2026-12-05 11:13-11:29 MST: a cooperative manual train for approved supervised PRs #5152/#5156 (green full CI, active mandate covering ship-held and supervised) failed 3/3 attempts with ''admission busy: PID 990218 … purpose legacy auto-train; gave up after waiting 180s''. 990218 was a LIVE `aida advisor loops train-worker` (not the BUG-2830 zombie) holding admission for 20+ min without boarding those PRs or yielding. BUG-2771 (yield to a manual train that gave up waiting) is completed but didn''t prevent this. AC1: an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound. AC2: a worker whose mandate covers supervised/ship-held specs boards approved, green, supervised PRs itself, or reports why each one is skipped. Related: BUG-2830, BUG-2771.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T01:22:26.529853601Z
+modified_at: 2026-12-06T01:23:33.855918238Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -222,6 +222,13 @@ comments:
   modified_at: 2026-12-06T01:22:26.403144501Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a248f2-fd5f-7aa1-ad35-ee420f9fae72
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Round-2 findings for PR #5186 (reviewed c3953da754) cannot be met within the 150-line rework cap. No code changed this round. Estimated size of new non-merge lines including tests: F1 (interrupt held pre-boarding work: a watcher releases the claim during assembly, with an atomic Assembling/Boarding/Yielded handoff so the pass cannot board after yielding, plus a slow-gate test through the real handler) ~110. This changes admission semantics, so it needs a sketch and advisor signoff per CLAUDE.md. F2 (drop the Claim before record_failure on AssemblyYield, with a delayed-bookkeeping test) ~25. F3+F4 (persist the full pass''s refusals at the judged head from pr_train, including recovery-entered passes; the prescan writes only when it refused everything; scan/pass inventory-difference test) ~80. F5 (fold recovered.landed into the report and complete_landed_specs before yielding, with test) ~50. F6 (read_regular_file_result_with_limit for auto-train.skips; FIFO/oversize/malformed through status) ~30. F7 (judge returns the observed head; record against it) ~30. F8 (timestamped snapshot {observed_at, rows}, shown as ''last observed <t>'' and separate from live worker state) ~35. Total ~360 lines. F1 also expands scope: assembly operations bounded by the forge''s 15s per-attempt timeout are compared against an artificial 10s wait_secs, while the default bound is 180s, and pinned main never yielded mid-assembly. Proposed split: (a) this PR takes F2, F5, F6, F7, F8 (~170 lines, a raised cap); (b) a follow-up spec covers F1 preemption (design) and F3/F4 full-pass skip reporting (~190).. No triage reason was given.'
+  created_at: 2026-12-06T01:23:33.855913654Z
+  modified_at: 2026-12-06T01:23:33.855913654Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
@@ -291,6 +298,15 @@ history:
   timestamp: 2026-12-06T01:02:01.233864636Z
   session_id: 01a248d6c15d
   changes: []
+- id: 01a248f2-fd5f-7aa1-ad35-ee31a6b5655a
+  author: joe
+  timestamp: 2026-12-06T01:23:33.855900697Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -304,9 +320,3 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-05T19:10:59.803775Z
   implemented_by: dirtlab
-attention_reason:
-  category: design-fork
-  detail: 'Round-2 findings for PR #5186 (reviewed c3953da754) cannot be met within the 150-line rework cap. No code changed this round. Estimated size of new non-merge lines including tests: F1 (interrupt held pre-boarding work: a watcher releases the claim during assembly, with an atomic Assembling/Boarding/Yielded handoff so the pass cannot board after yielding, plus a slow-gate test through the real handler) ~110. This changes admission semantics, so it needs a sketch and advisor signoff per CLAUDE.md. F2 (drop the Claim before record_failure on AssemblyYield, with a delayed-bookkeeping test) ~25. F3+F4 (persist the full pass''s refusals at the judged head from pr_train, including recovery-entered passes; the prescan writes only when it refused everything; scan/pass inventory-difference test) ~80. F5 (fold recovered.landed into the report and complete_landed_specs before yielding, with test) ~50. F6 (read_regular_file_result_with_limit for auto-train.skips; FIFO/oversize/malformed through status) ~30. F7 (judge returns the observed head; record against it) ~30. F8 (timestamped snapshot {observed_at, rows}, shown as ''last observed <t>'' and separate from live worker state) ~35. Total ~360 lines. F1 also expands scope: assembly operations bounded by the forge''s 15s per-attempt timeout are compared against an artificial 10s wait_secs, while the default bound is 180s, and pinned main never yielded mid-assembly. Proposed split: (a) this PR takes F2, F5, F6, F7, F8 (~170 lines, a raised cap); (b) a follow-up spec covers F1 preemption (design) and F3/F4 full-pass skip reporting (~190).'
-  lean: Raise this PR's cap to ~180 lines for F2/F5/F6/F7/F8, which this PR introduced (F5 is a regression that drops spec completion). File F1 (preemptive yield during an in-flight gate) and F3/F4 (complete skip inventory from the full pass) as a follow-up story with an advisor-signed sketch, and narrow BUG-2833 AC1 to 'between member gates' for this slice.
-  raised_by: implementer
-  raised_at: 2026-12-05T23:12:58.601316Z
