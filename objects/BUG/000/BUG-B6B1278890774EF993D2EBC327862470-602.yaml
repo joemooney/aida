@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:24:40.368600825Z
-modified_at: 2026-12-06T20:23:06.322350173Z
+modified_at: 2026-12-06T20:24:20.519280635Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:add8af71
@@ -126,6 +126,12 @@ comments:
   content: Implementer push 1a0d20a9a6c1 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T20:23:06.322349650Z
   modified_at: 2026-12-06T20:23:06.322349650Z
+  session_id: 01a24cdf5848
+- id: 01a24d07-6727-76e0-95dc-9010ad8d4ebd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2845-refusal-path-label` at head `unavailable`.'
+  created_at: 2026-12-06T20:24:20.519274979Z
+  modified_at: 2026-12-06T20:24:20.519274979Z
   session_id: 01a24cdf5848
 history:
 - id: 01a24971-8b3d-76d0-bb0b-1520199874ce
