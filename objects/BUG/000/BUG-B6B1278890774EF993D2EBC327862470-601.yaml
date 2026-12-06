@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-06T23:26:48.633165711Z
+modified_at: 2026-12-06T23:27:34.065480601Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -290,6 +290,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: other: Part A is implemented and every required local gate passed. Manual host publication is required because the native launcher copies the parenthesized Refs commit suffix into the PR title. Open the Part A PR against main with the exact title fix(sandbox): require proof before deleting sandbox folders — Refs BUG-2844 and route it to the advisor for strict review. The native worktree holds the uncommitted 200-line diff.. No triage reason was given.'
   created_at: 2026-12-06T23:26:48.633160766Z
   modified_at: 2026-12-06T23:26:48.633160766Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24daf-25cd-7cc0-82ed-20f27728315b
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5294):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a89f24204f1c
+    Recorded: 2026-12-06T23:17:46.695423387+00:00
+    Findings:
+    1. F1. Use the supported (Refs BUG-2844) trailer in PR #5294’s title and commit subject and add the explicit aida: no-complete body marker for this partial delivery. The exact head and title end in “— Refs BUG-2844” and the body’s free prose does not match NO_COMPLETE_BODY_MARKERS. aida review prompt --pr 5294 refused with no spec trailers. On pinned main eded6402dca, pr_ship.rs:358–381 and :416–435 show that these metadata leave branch fallback eligible to add (BUG-2844) from bug-2844-sandbox-marker when no closure hold applies. The train shares the same subject derivation. This PR’s metadata can therefore give completion credit to work the advisor approved as Part A only. With recognized Refs the same pinned landing code suppresses that fallback. Keep Part A non-completing and verify worksheet and landing provenance with the corrected metadata.
+    2. F2. Refuse a malformed environment-derived default on destructive calls instead of redirecting them to another directory. sandbox_cmd.rs:34–39 maps a slash-bearing USER/USERNAME to the shared default fallback, then :232–248 permits deleting that directory without a marker when .git is absent. With a TempDir as TMPDIR, USER=team/person, an absent team/person sandbox, and an unrelated aida-sandbox-default folder containing data, pinned main eded6402dca uses the former path and preserves the fallback data. The landed code selects and removes the latter folder on a no-path destroy, reset, or forced create. The expected result is refusal with both locations preserved. Add a regression through default-path resolution for the three destructive verbs.
+    3. F3. Exercise the new ownership proof with a readable short wrong marker and real marker transplants. sandbox_cmd.rs:503–539 checks a real lifecycle, and :544–575 checks missing, FIFO, and oversized markers. Both tests would still pass if :238 accepted every marker the bounded reader could read, or if either directory identity were dropped. The guard is new relative to pinned main eded6402dca, which had no marker check. Cover a copied marker and a moved .git directory, and assert each destructive verb preserves the unproven destination. Keep the FIFO test bounded so a blocking-open regression yields a test failure.
+    4. F4. Deferred follow-up. Ordinary sandbox creation still seeds global META IDs using an unattached RequirementsStore at sandbox_cmd.rs:334–339. A stock new repository uses WORK allocation, and GitBackend::save rejects the new global IDs. Pinned main eded6402dca has the same fresh-repository failure, but its non-force create could initialize a pre-enrolled empty repository; the landed :312–317 rejects that folder because it already contains .git. The positive test now sets GIT_TEMPLATE_DIR to a synthetic HOME, so it avoids both the production default and the removed setup route. Seed through the destination’s allocation mechanism and demonstrate the lifecycle with normal Git templates.
+    5. F5. Exercise the new protected-root check at sandbox_cmd.rs:222–230 with valid matching marker evidence so an earlier rejection cannot make the test pass. Use disposable paths to verify refusal for the project/home itself and for an ancestor, including an alias spelling, with a positive control outside those roots. Pinned main eded6402dca had no protected-root branch. The new fixtures never take it, and removing the branch would leave them green.
+    6. F6. Deferred follow-up. With a valid marked sandbox and HOME pointing to a nonexistent directory, sandbox_cmd.rs:221–226 makes canonicalization of HOME mandatory and refuses every existing target even if the target and current project are resolvable. Pinned main eded6402dca removed the verified target regardless of HOME. Define the intended behavior for missing homes, such as service accounts using /nonexistent, and test it while retaining protection for real home directories.
+    7. F7. Deferred follow-up. The PR body says to remove legacy unmarked sandboxes by hand. An unmarked folder is exactly the case where the command lacks provenance, and raw removal of a misidentified checkout caused BUG-2844. Change the migration guidance to use a fresh sandbox path and reserve any cleanup of a legacy path for an operator who independently verifies it. This guidance is introduced by the PR publication and is separate from the pre-existing deletion implementation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T23:27:33.837788707Z
+  modified_at: 2026-12-06T23:27:33.837788707Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
