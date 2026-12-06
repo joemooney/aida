@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T12:50:24.065596928Z
-modified_at: 2026-12-06T09:49:01.621642989Z
+modified_at: 2026-12-06T10:08:59.574095910Z
 req_type: Bug
 tags:
 - authority
@@ -190,6 +190,18 @@ comments:
   content: Reference merge `cca5773b3aec0e36e91af442a497ed49301a2ed3` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-11-18T16:27:38.345260255Z
   modified_at: 2026-11-18T16:27:38.345260255Z
+- id: 01a24ad4-08b6-7423-a8c1-5a8d9704334f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 04c1b04b09 (PR #5244, slice 3, Refs trailer; slice 2 still open).
+    Acceptance evidence: AC3 [evidence: behavioral-test] review_verdict_display.rs lane_scope + rework_findings_comment_scoped, wired into the three change-keyed render sites of resolve_rework_review_inner. AC4 filtered-brief test [evidence: behavioral-test] bug_2633_promotion_verdict_brief_keeps_only_the_lanes_findings, bug_2633_unattributable_promotion_findings_give_the_explicit_none_message, bug_2633_single_spec_verdict_brief_is_unchanged. Lane job j20261206T095327421-52-0: 15 passed, 0 failed. cargo fmt --check clean. make check-ci-fast j20261206T100101888-9-0 exit 0.
+    Probe findings: ID/path matching is case-insensitive on both sides with word boundaries (BUG-25311 and vendor/src/lease.rs do not match BUG-2531 or src/lease.rs; tested). 0 attributable findings gives the explicit none message; spec-keyed reviews are never filtered (tested). No existing test changed.
+    Residual risks: (1) fail-open: a promotion verdict with no reviewed_branch and no other-spec review in the ledger renders unfiltered. (2) multi-spec detection reads ledger reviews recorded for another spec, not commit trailers. (3) file attribution via git log subject match is untested against a real history and over-attributes a squash commit citing several specs. (4) phase_driver_trait caller left unscoped (it verifies the PR head is the spec's own).
+  created_at: 2026-12-06T10:08:59.574095910Z
+  modified_at: 2026-12-06T10:08:59.574095910Z
+  session_id: 01a24ac1880b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e53e-1797-7df3-aa66-99404ac6e2aa
   author: aida-session-start
