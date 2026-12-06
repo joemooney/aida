@@ -214,11 +214,19 @@ impl ExcludedFile {
     /// reading as a pass. Policy exclusions (generated, lockfile, substrate,
     /// secret, user pattern, pure deletion) need no review.
     // trace:BUG-2793 | ai:claude
+    // trace:TASK-3668 | ai:codex
     pub fn is_unreviewed(&self) -> bool {
         self.reason.starts_with("oversize: ")
             || self.reason == ExclusionReason::BinaryFile.label()
-            || self.reason.starts_with("non_regular:")
+            || (self.reason.starts_with("non_regular:") && !self.is_inspected_link())
             || self.reason.starts_with("unreadable")
+    }
+
+    /// A changed symlink whose old and new targets were read and recorded in
+    /// the reason: it counts as REVIEWED. One without that evidence does not.
+    // trace:BUG-2832 | ai:codex
+    pub fn is_inspected_link(&self) -> bool {
+        self.reason.starts_with("non_regular:symlink: ") && self.kind != FileChangeKind::Scanned
     }
 }
 
@@ -297,6 +305,11 @@ pub struct ProjectReviewRulesConfig {
     // trace:TASK-HOME-2100 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pre_pr_review: Option<toml::Value>,
+    /// Optional read-only work-item tracker configuration (`[work_items]`: Jira,
+    /// GitHub/GitLab Issues, key extraction), read strictly from the trusted base.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work_items: Option<toml::Value>,
 }
 
 /// A single path-scoped rule entry in `.aida/review-rules.toml`.
@@ -1459,7 +1472,11 @@ pub fn verify_coverage_ledger(
         .chain(&inventory.unreviewed_files)
         .cloned()
         .collect();
-    let total_reviewable = inventory.reviewable_files.len() + not_reviewable_by_batch.len();
+    // An inspected link is a reviewed file, in both counts. trace:BUG-2832 | ai:codex
+    let links = inventory.excluded_files.iter();
+    let links = links.filter(|f| f.is_inspected_link()).count();
+    reviewed_count += links;
+    let total_reviewable = inventory.reviewable_files.len() + not_reviewable_by_batch.len() + links;
     let accounted = reviewed_count + skipped_count.saturating_sub(skipped_without_reason.len());
     let coverage_rate_pct = if total_reviewable == 0 {
         100
@@ -5664,12 +5681,14 @@ mod tests {
                 "link",
                 "Cargo.lock",
                 "gone.rs",
+                "fifo",
             ],
             false,
         );
         entries[0].additions = 3; // 36 tokens > cap 32
         entries[2].is_binary = true;
-        entries[3].non_regular = Some(NonRegularKind::Symlink);
+        entries[3].non_regular = Some(NonRegularKind::Gitlink);
+        entries[6].non_regular = Some(NonRegularKind::Other);
         entries[5].kind = FileChangeKind::Deleted;
         let inv =
             classify_diff_inventory(&entries, &Default::default(), &[], 32, |_| false).unwrap();
@@ -5688,20 +5707,31 @@ mod tests {
             .iter()
             .map(|f| f.path.as_str())
             .collect();
-        assert_eq!(unreviewed, ["big.rs", "link", "logo.png"]);
-        assert_eq!(rep.total_reviewable, 4);
+        assert_eq!(unreviewed, ["big.rs", "fifo", "link", "logo.png"]);
+        assert_eq!(rep.total_reviewable, 5);
         assert_eq!(rep.reviewed_count, 1);
-        assert_eq!(rep.coverage_rate_pct, 25);
+        assert_eq!(rep.coverage_rate_pct, 20);
 
         // Policy exclusions alone keep today's pass.
-        let policy = diff_entries(&["small.rs", "Cargo.lock", "vendor/x.rs"], false);
-        let inv =
+        let mut policy = diff_entries(&["small.rs", "Cargo.lock", "vendor/x.rs", "link"], false);
+        policy[3].non_regular = Some(NonRegularKind::Symlink);
+        let mut inv =
             classify_diff_inventory(&policy, &Default::default(), &[], 32, |_| false).unwrap();
         assert_eq!(inv.excluded_files.len(), 2);
+        // A link with no recorded targets stays uncovered. trace:BUG-2832 | ai:codex
+        let rep = verify_coverage_ledger(&inv, &reviewed);
+        assert!(!rep.passed, "{rep:?}");
+        assert_eq!(rep.not_reviewable_by_batch[0].path, "link");
+        assert_eq!((rep.reviewed_count, rep.total_reviewable), (1, 2));
+        // With both targets recorded it is one more reviewed file.
+        let mut link = inv.unreviewed_files.pop().unwrap();
+        link.reason.push_str(": old → new");
+        inv.excluded_files.push(link);
         let rep = verify_coverage_ledger(&inv, &reviewed);
         assert!(rep.passed, "{rep:?}");
         assert!(rep.not_reviewable_by_batch.is_empty());
-        assert_eq!((rep.total_reviewable, rep.coverage_rate_pct), (1, 100));
+        assert_eq!((rep.reviewed_count, rep.total_reviewable), (2, 2));
+        assert_eq!(rep.coverage_rate_pct, 100);
     }
 
     #[test]

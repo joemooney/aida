@@ -268,6 +268,8 @@ struct StateSnapshot {
     out_sarif: Option<String>,
     findings: Vec<UiFinding>,
     files: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    active_work_items: Vec<crate::review_work_items::WorkItem>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -293,6 +295,13 @@ pub(crate) struct WorkbenchState {
     out_sarif: Option<PathBuf>,
     sarif_doc: serde_json::Value,
     trusted: TrustedBase,
+    /// Work-item rules loaded strictly from the repository's verified trusted default branch
+    /// (never from a checked-out PR `HEAD`).
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    trusted_work_items_rules: Option<aida_core::review_engine::ProjectReviewRulesConfig>,
+    /// Cached `scope -> "<title> <head_branch>"` context populated from Home Base snapshots
+    /// so opening a PR linked only by its title still surfaces its work item in the drawer.
+    cached_scope_context: BTreeMap<String, String>,
     exclude_patterns: Vec<String>,
     agent_flag: Option<String>,
     effort_flag: Option<String>,
@@ -306,6 +315,7 @@ pub(crate) struct WorkbenchState {
     /// publish refusal invariant inside the Workbench.
     // trace:STORY-3557 | ai:antigravity
     unconfined_session_producers: Vec<String>,
+    active_work_items: Vec<crate::review_work_items::WorkItem>,
     token: String,
 }
 
@@ -674,7 +684,8 @@ impl WorkbenchState {
                     } else {
                         anchor_status = "stale".to_string();
                     }
-                } else if !lines.is_empty() && start_line <= lines.len() {
+                // trace:BUG-2856 | ai:antigravity
+                } else if !lines.is_empty() && start_line >= 1 && start_line <= lines.len() {
                     let clamped_end = end_line.min(lines.len()).max(start_line);
                     existing_code = Some(lines[start_line - 1..clamped_end].join("\n"));
                     end_line = clamped_end;
@@ -818,6 +829,12 @@ impl WorkbenchState {
         let sync_ref =
             normalize_sync_ref(args.sync_ref.as_deref().unwrap_or(DEFAULT_REVIEW_SYNC_REF))?;
         let trusted = trusted_review_base(&project_root, &git_ref, Some(&git_ref))?;
+        let trusted_work_items_rules = crate::trusted_config::local_trusted_default_branch_sha(
+            &project_root,
+        )
+        .and_then(|sha| {
+            crate::launch::review_tuning::committed_review_rules(&project_root, Some(&sha)).ok()
+        });
         let exclude_patterns = trusted.rules.exclude.clone();
         let excludes = compile_exclusions(&exclude_patterns)?;
         let default_author = git_user_identity(&project_root);
@@ -889,6 +906,8 @@ impl WorkbenchState {
             out_sarif: args.out.clone(),
             sarif_doc,
             trusted,
+            trusted_work_items_rules,
+            cached_scope_context: BTreeMap::new(),
             exclude_patterns,
             agent_flag: args.agent.clone(),
             effort_flag: args.effort.clone(),
@@ -897,9 +916,11 @@ impl WorkbenchState {
             findings,
             feedback_events,
             unconfined_session_producers: Vec::new(),
+            active_work_items: Vec::new(),
             token: generate_session_token()?,
         };
         state.refresh_feedback_summaries();
+        state.refresh_active_work_items();
         Ok(state)
     }
 
@@ -924,7 +945,102 @@ impl WorkbenchState {
         self.active_scope = None;
         self.unconfined_session_producers.clear();
         self.refresh_feedback_summaries();
+        self.refresh_active_work_items();
         Ok(())
+    }
+
+    fn refresh_active_work_items(&mut self) {
+        let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(
+            self.trusted_work_items_rules.as_ref(),
+        );
+        let mut text = String::new();
+        if let Some(ref scope) = self.active_scope {
+            text.push_str(scope);
+            text.push(' ');
+            if let Some(ctx) = self.cached_scope_context.get(scope) {
+                text.push_str(ctx);
+                text.push(' ');
+            }
+        }
+        text.push_str(&self.sarif_path_display);
+        text.push(' ');
+        for ptr in [
+            "/runs/0/properties/aidaTelemetry/linked_specs",
+            "/runs/0/properties/aidaTelemetry/linkedSpecs",
+        ] {
+            if let Some(linked) = self.sarif_doc.pointer(ptr).and_then(|v| v.as_array()) {
+                for v in linked {
+                    if let Some(s) = v.as_str() {
+                        text.push_str(s);
+                        text.push(' ');
+                    }
+                }
+            }
+        }
+        if self.active_scope.is_none() {
+            if let Ok(out) = std::process::Command::new("git")
+                .args(["rev-parse", "--abbrev-ref", "HEAD"])
+                .current_dir(&self.project_root)
+                .output()
+            {
+                if out.status.success() {
+                    let b = String::from_utf8_lossy(&out.stdout);
+                    let trimmed = b.trim();
+                    if trimmed != "HEAD" {
+                        text.push_str(trimmed);
+                    }
+                }
+            }
+        }
+
+        let keys = crate::review_work_items::extract_work_item_keys(&text, &wi_cfg.jira_projects);
+        if keys.is_empty() {
+            self.active_work_items.clear();
+            return;
+        }
+        let aida_snapshot =
+            crate::review_work_items::AidaStoreSnapshot::load_once(&self.project_root);
+        let mut resolved = Vec::new();
+        let mut seen = BTreeSet::new();
+        for key in keys.into_iter().take(6) {
+            if let Ok(Some(item)) = crate::review_work_items::resolve_work_item(
+                &self.project_root,
+                &key,
+                &wi_cfg,
+                &aida_snapshot,
+                wi_cfg.enabled,
+            ) {
+                if seen.insert((
+                    item.provider.to_ascii_lowercase(),
+                    item.id.to_ascii_uppercase(),
+                )) {
+                    resolved.push(item);
+                }
+            }
+        }
+        self.active_work_items = resolved;
+    }
+
+    fn record_hub_scope_context(&mut self, hub: &crate::review_hub::HomeBaseSnapshot) {
+        for pr in &hub.prs {
+            self.cached_scope_context
+                .insert(pr.scope.clone(), format!("{} {}", pr.title, pr.head_branch));
+        }
+        for br in &hub.local_branches {
+            self.cached_scope_context
+                .insert(br.scope.clone(), br.branch.clone());
+        }
+    }
+
+    fn resolve_single_work_item(
+        &self,
+        key: &str,
+    ) -> Result<(Option<crate::review_work_items::WorkItem>, Option<String>)> {
+        resolve_single_work_item_unlocked(
+            &self.project_root,
+            self.trusted_work_items_rules.as_ref(),
+            key,
+        )
     }
 
     fn hub_snapshot(&self) -> Result<crate::review_hub::HomeBaseSnapshot> {
@@ -980,6 +1096,7 @@ impl WorkbenchState {
         self.active_scope = Some(scope_clean);
         self.unconfined_session_producers.clear();
         self.refresh_feedback_summaries();
+        self.refresh_active_work_items();
         Ok(())
     }
 
@@ -1104,6 +1221,7 @@ impl WorkbenchState {
             out_sarif: self.out_sarif.as_ref().map(|p| p.display().to_string()),
             findings: self.findings.clone(),
             files,
+            active_work_items: self.active_work_items.clone(),
         }
     }
 
@@ -3134,6 +3252,12 @@ pub(crate) fn serve_workbench(
                                 return;
                             }
                         };
+                        // Run remote/network Home Base and work-item lookups WITHOUT holding the
+                        // shared WorkbenchState lock so slow trackers never block review actions.
+                        // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+                        if try_handle_unlocked_hub_request(&mut stream, bound_port, &req, shared) {
+                            return;
+                        }
                         let Ok(mut guard) = shared.lock() else {
                             send_error_json(
                                 &mut stream,
@@ -3367,6 +3491,141 @@ fn request_is_authenticated(req: &ParsedHttpRequest, expected_token: &str) -> bo
     false
 }
 
+fn resolve_single_work_item_unlocked(
+    project_root: &Path,
+    trusted_rules: Option<&aida_core::review_engine::ProjectReviewRulesConfig>,
+    key: &str,
+) -> Result<(Option<crate::review_work_items::WorkItem>, Option<String>)> {
+    let wi_cfg = crate::review_work_items::EffectiveWorkItemConfig::load(trusted_rules);
+    let aida_snapshot = crate::review_work_items::AidaStoreSnapshot::load_once(project_root);
+    match crate::review_work_items::resolve_work_item(
+        project_root,
+        key,
+        &wi_cfg,
+        &aida_snapshot,
+        true,
+    ) {
+        Ok(Some(item)) => Ok((Some(item), None)),
+        Ok(None) => Ok((
+            None,
+            Some(
+                "No provider returned details (configure Jira env/config, gh/glab CLI, or ~/.config/aida/review-work-items.toml)"
+                    .to_string(),
+            ),
+        )),
+        Err(e) => Ok((None, Some(format!("lookup failed: {e}")))),
+    }
+}
+
+/// Handle read-only remote Home Base and work-item fetches without holding the shared
+/// `WorkbenchState` mutex across network/subprocess I/O.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+fn try_handle_unlocked_hub_request(
+    stream: &mut TcpStream,
+    bound_port: u16,
+    req: &ParsedHttpRequest,
+    shared: &std::sync::Mutex<&mut WorkbenchState>,
+) -> bool {
+    if !matches!(
+        (req.method.as_str(), req.path.as_str()),
+        ("GET", "/api/hub") | ("POST", "/api/hub/work-item")
+    ) {
+        return false;
+    }
+    if !host_is_valid(&req.headers, bound_port) {
+        send_error_json(
+            stream,
+            "403 Forbidden",
+            "Host header must match loopback 127.0.0.1 or localhost",
+        );
+        return true;
+    }
+    let (project_root, remote, sync_ref, trusted_rules, token) = {
+        let Ok(guard) = shared.lock() else {
+            send_error_json(
+                stream,
+                "500 Internal Server Error",
+                "workbench state lock poisoned",
+            );
+            return true;
+        };
+        (
+            guard.project_root.clone(),
+            guard.remote.clone(),
+            guard.sync_ref.clone(),
+            guard.trusted_work_items_rules.clone(),
+            guard.token.clone(),
+        )
+    };
+    if !request_is_authenticated(req, &token) {
+        send_error_json(
+            stream,
+            "401 Unauthorized",
+            "missing or invalid session token; open the URL printed by `aida review ui`",
+        );
+        return true;
+    }
+    if req.method == "POST" && !origin_is_valid_for_post(&req.headers, bound_port) {
+        send_error_json(
+            stream,
+            "403 Forbidden",
+            "Origin header refused for cross-site POST",
+        );
+        return true;
+    }
+
+    match (req.method.as_str(), req.path.as_str()) {
+        ("GET", "/api/hub") => match build_home_base_snapshot(&project_root, &remote, &sync_ref) {
+            Ok(hub) => {
+                if let Ok(mut guard) = shared.lock() {
+                    guard.record_hub_scope_context(&hub);
+                }
+                match serde_json::to_value(&hub) {
+                    Ok(val) => send_json(stream, "200 OK", &val),
+                    Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+                }
+            }
+            Err(e) => send_error_json(stream, "500 Internal Server Error", &format!("{e:#}")),
+        },
+        ("POST", "/api/hub/work-item") => {
+            #[derive(Deserialize)]
+            struct Req {
+                key: String,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return true;
+                }
+            };
+            let key = parsed.key.trim();
+            if !crate::review_work_items::is_safe_work_item_key(key) {
+                send_error_json(
+                    stream,
+                    "400 Bad Request",
+                    &format!("invalid work-item key `{key}`"),
+                );
+                return true;
+            }
+            match resolve_single_work_item_unlocked(&project_root, trusted_rules.as_ref(), key) {
+                Ok((work_item, note)) => send_json(
+                    stream,
+                    "200 OK",
+                    &serde_json::json!({
+                        "key": key,
+                        "work_item": work_item,
+                        "note": note,
+                    }),
+                ),
+                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+            }
+        }
+        _ => return false,
+    }
+    true
+}
+
 fn handle_http_connection(stream: &mut TcpStream, bound_port: u16, state: &mut WorkbenchState) {
     let req = match read_http_request(stream) {
         Ok(r) => r,
@@ -3462,12 +3721,49 @@ fn handle_parsed_request(
             }
         }
         ("GET", "/api/hub") => match state.hub_snapshot() {
-            Ok(hub) => match serde_json::to_value(&hub) {
-                Ok(val) => send_json(stream, "200 OK", &val),
-                Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
-            },
+            Ok(hub) => {
+                state.record_hub_scope_context(&hub);
+                match serde_json::to_value(&hub) {
+                    Ok(val) => send_json(stream, "200 OK", &val),
+                    Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+                }
+            }
             Err(e) => send_error_json(stream, "500 Internal Server Error", &format!("{e:#}")),
         },
+        ("POST", "/api/hub/work-item") => {
+            #[derive(Deserialize)]
+            struct Req {
+                key: String,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            let key = parsed.key.trim();
+            if !crate::review_work_items::is_safe_work_item_key(key) {
+                send_error_json(
+                    stream,
+                    "400 Bad Request",
+                    &format!("invalid work-item key `{key}`"),
+                );
+                return;
+            }
+            match state.resolve_single_work_item(key) {
+                Ok((work_item, note)) => send_json(
+                    stream,
+                    "200 OK",
+                    &serde_json::json!({
+                        "key": key,
+                        "work_item": work_item,
+                        "note": note,
+                    }),
+                ),
+                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+            }
+        }
         ("POST", "/api/hub/sync") => {
             #[derive(Deserialize, Default)]
             struct Req {
