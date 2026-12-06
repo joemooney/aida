@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T03:32:28.436742603Z
+modified_at: 2026-12-06T03:35:27.296654221Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3deaeab8
@@ -139,6 +139,25 @@ comments:
   created_at: 2026-12-06T01:27:58.137459140Z
   modified_at: 2026-12-06T01:27:58.137459140Z
   session_id: 01a248c41561
+- id: 01a2496b-bbcc-76b2-8d3a-a63408150d31
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2826):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 1d0151da9325
+    Recorded: 2026-12-06T01:17:17.723553229+00:00
+    Findings:
+    1. Required CI fails at gate/trailer_coverage.rs:304. The new parse::title_completion_ids call is outside the frozen orchestrator inventory. GitHub Actions run 47582634943, job 145870480540, fails gate_orchestrators_reach_outside_only_through_their_frozen_inventory with 'gate/trailer_coverage.rs: new crate::trailer_coverage::title_completion_ids'. Job 145874426563 fails because its COMPILE lane failed. The pinned main has neither this call nor an inventory entry for it, and the same inventory is present in the landed tree. Keep title parsing outside the gate and pass the parsed data in, or obtain the required operator approval for an inventory change. Verify with cargo test --profile dev -p aida-cli-lib --lib gate_orchestrators_reach_outside_only_through_their_frozen_inventory.
+    2. The title override at gate/trailer_coverage.rs:304–310 reopens the BUG-2365 foreign bare-ID recording path. In the existing PR-3159 fixture, branch TASK-<node>-138 with title '(TASK-139)' resolves the bare ID to unrelated Draft TASK-1-114. Pinned main refuses the approval under that foreign ID before any write. The landed tree treats the resolution as a new claim and admits it, so an otherwise independent reviewer can record an exact-head approval with ledger credit under the wrong spec. Ship's separate branch completion filter does not prevent that recorder write. Preserve the foreign-ID refusal while supporting an explicitly identified legitimate slice, and extend the recorder fixture to actually supply the incident title.
+    3. BUG-2826 AC1 says 'review record --spec B is accepted and review record --spec A is refused (the trailer wins).' At gate/trailer_coverage.rs:309 the title claim is expanded through TrailerCoverage::for_pr. For a branch naming A, title '(B)', and a queued review story for this PR that still has an implements link to A, lines 90–105 reinsert A into the title coverage. record_refusal at line 323 then accepts A and prints the mismatch note. A direct supersede relationship between A and B can produce the same outcome through lines 72–89. Main accepted A via the branch, which AC1 expressly requires this change to reverse under a title override. Make precedence clear for the displaced branch spec and add a regression with an overlapping coverage source.
+    4. ADR-76: the changed approval path from forge title through review_commands.rs:3239–3259 into the gate has no recorder regression. Both new tests call review_record_check directly at gate/tests/trailer_coverage_tests.rs:631 and :651. The existing recorder fixture injects a subject whose title is forced to None at review_commands.rs:4019–4021. Dropping pr_title at the production gate call would therefore leave those tests green while the recorder retained main's behavior. Add a recorder-level case with title B and branch A that verifies the accepted B verdict is written with the expected credit and refusal of A writes nothing.
+    5. The new title_completion_ids at trailer_coverage.rs:29–30 promotes B for a title ending in '(Refs B) (B)'. The trailing syntax parser extracts B, while the existing completion decision in pr_ship.rs:383–402 withholds IDs also marked Refs. On branch A, main keeps the recorder's branch claim, whereas this patch replaces it even though B was declared reference-only. Use the existing Refs exclusion for review title claims and cover the repeated-ID form.
+    6. The new mismatch note at gate/trailer_coverage.rs:308–319 treats claim order and lease-only IDs as branch-name disagreements. For branch A, lease B and title '(A)', it says the branch names A and B. The same members in reversed order also produce a mismatch. Main emits no such false note. Compare the resolved branch-name and title memberships without regard to order, and keep lease scopes in the fallback coverage calculation.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T03:35:26.924981128Z
+  modified_at: 2026-12-06T03:35:26.924981128Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
