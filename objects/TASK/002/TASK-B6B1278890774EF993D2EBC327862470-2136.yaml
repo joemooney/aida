@@ -1,0 +1,33 @@
+id: 01a24c62-6087-7203-9ad3-e1808aca8d90
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2136
+title: 'BUG-2849 S3: WORK node transfer record, release --to, root transfer, staging guard'
+description: |-
+  Slice S3 of the signed-off BUG-2849 sketch "dispenser mirror and recovery" (advisor signoff 2026-12-06 ~10:09: all 4 decisions yes; S1→S2 serial, S3 independent, S4 needs S2+S3 and is the only completing slice). Read the sketch on `aida show BUG-2849 --comments` (sections 3 and 7).
+
+  ## Acceptance
+  1. A transfer record for WORK re-binding beyond --hijack: `aida node release --to <node>` plus a root-only `transfer` that consumes the record, with a staging guard so no host sweep ever commits a planted record.
+  2. Refusals: non-root, contained and no-terminal callers refuse with a typed reason; a live lease refuses; two racing transfers produce exactly one winner.
+
+  ## Tests
+  - Non-root, contained and no-terminal callers refuse; a live lease refuses; two racing transfers yield one winner; neither host sweep commits a planted record.
+
+  Size estimate: ~290 lines. Depends on: none (independent of S1/S2). Vendor: codex. Use "Refs BUG-2849 S3" in commits; NO parenthesized trailer (S4 completes BUG-2849).
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:24:05.383597905Z
+modified_at: 2026-12-06T17:24:05.383597905Z
+req_type: Task
+tags:
+- allocation
+- decomposed
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
