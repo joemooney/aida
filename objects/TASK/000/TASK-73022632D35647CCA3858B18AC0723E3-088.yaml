@@ -9,12 +9,12 @@ description: |
 
   Raised by the implementer while working BUG-2793.
   Branch: bug-2793-review-prepare-oversize  ·  Commit: b3923d00d7  ·  PR #4864
-status: Approved
+status: Completed
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T14:11:46.175814796Z
+modified_at: 2026-12-06T21:13:49.147379435Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:03509ce4
@@ -420,6 +420,24 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a24d34-b33c-7530-88d1-a395d942f2ca
+  author: aida-auto-bump
+  timestamp: 2026-12-06T21:13:49.116284647Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Completed
+processing_record:
+- id: 01a24d34-b35b-71d0-910a-b8b56617bc18
+  timestamp: 2026-12-06T21:13:49.147375778Z
+  agent: aida
+  commit_sha: 66924c1bc43b88d8d2471223415ff8dad6a48644
+  summary: 'Advisor promotion verification p99 at 57796a61d7d: parent == main a0e19da1119 and the tree equals origin/integration. The only three changed files (review_prepare.rs, review_report.rs, review_engine.rs) are byte-identical to #5200''s head 3423e8a83af, which the independent codex reviewer approved in round 4 (gate ledger PR-5200 #16; the reviewer''s draft also reads approved). Ledger record #20 is a sweep_pending placeholder from a retried save of that same draft, not a new verdict. No gate/ or .aida/ files. Three deferred findings are filed on TASK-3668. Landing still requires full CI green at this head.'
+  punted:
+  - 'punted: Round 1 full sweep of PR #5200 at 24d55f463b2f00486b9bea0ccb3f9f0990c7b31c. TASK-3668 is completing. The generated worksheet had no acceptance section, so the acceptance rows use the three clauses of the advisor ruling on TASK-3668. The 64-addition, 15-deletion merge-base diff and affected call paths were reviewed. The merge base is 61556433ad199ba0eeaafcc64118e01ae8622ff7. Pinned default main is 2a866b9906d5207d2c3cc9a455565c6d79e8c2bb and the PR’s integration base is a2bfcb1d1bf1fbd1cbfcf0ce67e2c9dc02a82fd7 (749 commits ahead of the head). The two changed files at both pinned tips have identical blobs to the merge base. The findings do not depend on any intervening base changes. AC1a — “SYMLINK changes count as REVIEWED” — unverified (a committed retarget can pass with zero reviewed files and zero files in the denominator). AC1b — “retargeting a symlink must not fail coverage or exit 6” — verified by the link-only committed-range branch in review_prepare.rs:421–453 and 774–780 and the implementer’s recorded exit-0 run for a normal retarget. AC1c — “Still surface the old→new target in the report” — unverified (terminal, Markdown and JSON show the pair; HTML and SARIF omit it). AC2a — “GITLINK (submodule pointer) changes stay NOT REVIEWED (exit 6) by default” — verified by the gitlink coverage case in review_engine.rs:3596–3635, the CLI’s exit-6 branch, and the recorded gitlink-only run. AC2b — “name the submodule and the old..new commit range, and say to review that range in the submodule” — verified by the committed gitlink endpoint lookup, the unreviewed row and message in review_prepare.rs:432–447, 987–989 and 2130–2161, and the implementer’s recorded full-range report. AC3 — “‘non_regular: other’ stays NOT REVIEWED” — verified by the core coverage fixture for Other, the CLI type-change fixture at review_prepare.rs:6413–6423, and the implementer’s recorded exit 6 for a symlink-to-regular change. TASK-3668 fails AC1a and AC1c. The workspace coverage regression and new untested verification path also block. Retain the classification and trace follow-ups alongside those blockers. CI: FULL run 47571117936 succeeded at the exact head. Earlier FAST run 47570872624 failed on task3682_forge_call_tracks_launch_and_live_thread_scopes at task_3684_forge_caller_tests.rs:193 (expected 5, got 4). That test is unchanged by this PR. The FAST aggregate reflects the same failure. Source and existing evidence only.'
+  - 'punted: Round 2 requests changes on PR-5200 at 59e9270f3e6e86d79402d629c09223fa588fd8d4. TASK-3668 is the sole completing spec. The worksheet has no formal acceptance section, so the three clauses of the advisor ruling supply the criteria. FAIL AC1, committed symlink retargets can bypass exit 6 and show both targets in JSON, Markdown and terminal cards, but count as zero reviewed files and disappear from HTML and SARIF. PASS AC2, the committed gitlink bump keeps exit 6 and failed coverage, names the path and full old..new range, and instructs the reviewer to inspect it in the submodule. The enriched row retains the unreviewed classifier label. PASS AC3, non_regular:other stays uncovered, including Git type changes. Round 1’s incorrect trace was corrected, and the new Git-backed CLI fixture covers the basic committed retarget and pointer bump. Workspace verification still drops symlinks that lack target evidence, and that coverage branch remains untested. Findings describe the source-derived behavior and round 1 comparisons. Pinned trusted main d623cf29a333548743c2b00d56a967d590ecca16. Pinned current integration de7a7d762f34c0cec8ea0ed59ee327492520acd7, nine base-side commits ahead; integration merge base a2bfcb1d1bf1fbd1cbfcf0ce67e2c9dc02a82fd7. The intervening changes to review_prepare.rs add advisory pre-PR wiring, and changes to review_engine.rs affect review configuration and adversarial-arm selection. None alter the coverage classifier, counters, endpoint handling, workspace comparison, or HTML/SARIF paths underlying these findings. Exact-head GitHub FAST gates, FAST compilation, and Build (ubuntu-latest) passed. Full test shards were skipped and merge-hold-gate was pending. No local tests or builds were run under reviewer policy.'
+  - 'punted: Round 3 full-sweep review of PR #5200 at d52a26d98068c29a655c797107b1a477995849f2. TASK-3668 is completing. The generated worksheet has no formal acceptance section, so these rows use the TASK-3668 advisor ruling, including its narrower round 3 instruction. I inspected the entire 3-file merge-base diff and affected rendering and verification paths. The PR merge base is bfec21b401c4bdb40d9396715a2d68b0c5fdbd9f. Pinned default main is 377410625f00673b0e6fb4da2f3ce006cd947fc0. Pinned origin/integration is 0e80061850f7953f35c1330745659b16fa230525, four commits ahead of the reviewed head on the base side. All three reviewed files have identical blobs at the merge base, pinned main, and current integration tip. No finding depends on intervening base changes. Acceptance - AC1 — Count a committed symlink retarget as reviewed and show the old and new targets in the reports — unverified. The ordinary retarget verifies at one reviewed file of one and the HTML, explicit --sarif, and default SARIF archive paths show both endpoints. The separate telemetry SARIF archive still omits those endpoints. See finding 1. - AC2 — Keep a gitlink bump NOT REVIEWED with exit 6, name the submodule and full old..new SHAs, and direct the reader to review that range — verified by the source walk and the exact-head implementer evidence for `cargo test -p aida-cli-lib bug2793_unreviewed_files_are_never_a_pass_in_any_output`, including its real gitlink fixture and enriched row classification. - AC3 — Keep non_regular:other NOT REVIEWED — verified by the classifier and coverage source, the type-change fixture, and the exact-head implementer evidence for `cargo test -p aida-core bug2793_unreviewable_files_fail_coverage_and_policy_exclusions_do_not`, which asserts Other is uncovered and included in the failed denominator. The previous head''s zero-file pass, omitted HTML/explicit SARIF evidence, and uninspected workspace-link pass are addressed in the ordinary output paths. The expanded CLI fixture now checks the workspace case and both requested report formats. The exact-head implementer reports that the focused CLI and core runs passed. Hosted FAST gates, compilation, and Build (ubuntu-latest) passed at the reviewed SHA, the FULL test shard was skipped, and the merge-hold status was pending in the PR rollup. I ran no local Cargo or build commands. The explicit review claim was refused because its shared marker path is read-only in this lane. Changes requested for one claimed acceptance gap in the telemetry SARIF output. The same archive scenario already failed at previous reviewed head 59e9270f3e6e86d79402d629c09223fa588fd8d4 because the archive also used the findings-and-telemetry-only serializer. Deferred findings cover contradictory inventory labels, endpoint-read diagnostics for synthetic blobs above the cap, and newly misattributed traces.'
+  review_verdict: approved
 execution_mode: drain
 filed_at:
   code_sha: b3923d00d78c15fee71d10f0ddc344ef7e7ba46b
@@ -430,3 +448,7 @@ filed_at:
   vendor: claude
   session: 01a22744075c
   harness_version: 2.1.319 (Claude Code)
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-06T21:13:49.116277353Z
+  completion_sha: 66924c1bc43b88d8d2471223415ff8dad6a48644
