@@ -327,6 +327,74 @@ fn requested_changes_at_the_content_dispatch_rework_until_the_round_cap() {
 }
 
 #[test]
+fn rework_round_cap_applies_to_conflicts_requested_changes_and_red_ci() {
+    let cap = MAX_CONTENT_ROUNDS;
+    let blocked = (&State::Blocked, &Action::AdvisorRuling);
+    for (conflict, ci, state) in [
+        (true, Ci::Green, State::Conflict),
+        (false, Ci::Green, State::ChangesRequested),
+        (false, Ci::Red("build".into()), State::CiFailed),
+    ] {
+        for count in [cap - 1, cap, cap + 1] {
+            let row = derive(
+                &pr("main", "feature"),
+                &Fake {
+                    conflict: Ok(conflict),
+                    ci: Ok(ci.clone()),
+                    rounds: Ok(Rounds {
+                        at_content: state == State::ChangesRequested,
+                        content_rounds: count,
+                        since: None,
+                    }),
+                    ..Fake::default()
+                },
+            );
+            let decision = (&row.state, &row.action);
+            if count < cap {
+                assert_eq!(decision, (&state, &Action::DispatchRework));
+            } else {
+                assert_eq!(decision, blocked);
+                let reason = format!("round cap reached ({count} content rounds, cap {cap})");
+                assert!(row.reason.contains(&reason), "{}", row.reason);
+            }
+        }
+    }
+}
+
+#[test]
+fn promotion_and_live_lane_take_precedence_over_the_round_cap() {
+    let fake = Fake {
+        conflict: Ok(true),
+        rounds: blocking(MAX_CONTENT_ROUNDS),
+        lane: Ok(Some("lease-1".into())),
+        ..Fake::default()
+    };
+    let waiting = derive(&pr("main", "feature"), &fake);
+    assert_eq!(
+        (waiting.state, waiting.action),
+        (State::Conflict, Action::Wait)
+    );
+    let promotion = derive(&pr("main", "promote/integration-9"), &fake);
+    assert_eq!(promotion.action, Action::AdvisorRuling);
+    assert!(promotion.reason.contains("cut it again from integration"));
+}
+
+#[test]
+fn a_conflict_with_unreadable_rounds_cannot_dispatch_rework() {
+    let row = derive(
+        &pr("main", "feature"),
+        &Fake {
+            conflict: Ok(true),
+            rounds: Err("ledger unreadable".into()),
+            ..Fake::default()
+        },
+    );
+    assert_eq!((row.state, row.action), (State::Unknown, Action::Wait));
+    let reason = "review rounds unknown (ledger unreadable)";
+    assert!(row.reason.contains(reason), "{}", row.reason);
+}
+
+#[test]
 fn requested_changes_at_older_content_only_need_a_new_review() {
     let fake = Fake {
         rounds: Ok(Rounds {

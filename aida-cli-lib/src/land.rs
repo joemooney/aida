@@ -460,40 +460,61 @@ pub(crate) fn derive(pr: &Pr, evidence: &dyn Evidence) -> Row {
     // again.
     // trace:STORY-2768 | ai:claude
     let promotion = branch.starts_with(PROMOTE_PREFIX);
-    // Rework goes to a lane only when none is already on the branch.
-    let rework = |state: State, since: Option<String>, reason: String| match evidence.lane(pr) {
-        _ if promotion => row(
-            State::Blocked,
-            Action::AdvisorRuling,
-            since,
-            format!(
-                "{reason}; a promotion is never reworked by a lane: cut it again from integration"
-            ),
-        ),
-        // A lane that refused over unpushed work in its seat is never
-        // launched over: someone has to look at the seat first.
-        Ok(None) => match evidence.rework_stop(pr) {
-            Some(stop) => row(
+    // Reuse the round snapshot when requested changes already needed it.
+    // trace:TASK-HOME-2089 trace:BUG-2806 | ai:codex
+    let rework = |state: State, reason: String, rounds: Option<Rounds>| {
+        let since = rounds.as_ref().and_then(|rounds| rounds.since.clone());
+        if promotion {
+            return row(
                 State::Blocked,
                 Action::AdvisorRuling,
                 since,
-                format!("{reason}; rework refused: {stop}"),
-            ),
-            None => row(state, Action::DispatchRework, since, reason),
-        },
-        Ok(Some(lane)) => Row {
-            actor: Some(lane),
-            ..row(state, Action::Wait, since, reason)
-        },
-        Err(why) => unknown("lane liveness", why),
+                format!("{reason}; a promotion is never reworked by a lane: cut it again from integration"),
+            );
+        }
+        match evidence.lane(pr) {
+            Ok(None) => {
+                let rounds = match rounds.map_or_else(|| evidence.rounds(pr), Ok) {
+                    Ok(rounds) => rounds,
+                    Err(why) => return unknown("review rounds", why),
+                };
+                if rounds.content_rounds >= MAX_CONTENT_ROUNDS {
+                    return row(
+                        State::Blocked,
+                        Action::AdvisorRuling,
+                        rounds.since,
+                        format!(
+                            "{reason}; round cap reached ({} content rounds, cap {MAX_CONTENT_ROUNDS})",
+                            rounds.content_rounds
+                        ),
+                    );
+                }
+                // A lane that refused over unpushed work in its seat is never
+                // launched over: someone has to look at the seat first.
+                match evidence.rework_stop(pr) {
+                    Some(stop) => row(
+                        State::Blocked,
+                        Action::AdvisorRuling,
+                        since,
+                        format!("{reason}; rework refused: {stop}"),
+                    ),
+                    None => row(state, Action::DispatchRework, since, reason),
+                }
+            }
+            Ok(Some(lane)) => Row {
+                actor: Some(lane),
+                ..row(state, Action::Wait, since, reason)
+            },
+            Err(why) => unknown("lane liveness", why),
+        }
     };
     match evidence.conflict(pr) {
         Ok(false) => {}
         Ok(true) => {
             return rework(
                 State::Conflict,
-                None,
                 format!("conflicts with `{}`", pr.base),
+                None,
             )
         }
         Err(why) => return unknown("mergeability", why),
@@ -537,8 +558,8 @@ pub(crate) fn derive(pr: &Pr, evidence: &dyn Evidence) -> Row {
     if let (Ci::Red(failed), true) = (&ci, evidence.ci_gates_landing()) {
         return rework(
             State::CiFailed,
-            None,
             format!("CI failed on the head: {failed}"),
+            None,
         );
     }
     let refusal = match evidence.approval(pr) {
@@ -599,9 +620,10 @@ pub(crate) fn derive(pr: &Pr, evidence: &dyn Evidence) -> Row {
     };
     let rounds = match evidence.rounds(pr) {
         Ok(rounds) => rounds,
-        Err(why) => return unknown("review history", why),
+        Err(why) => return unknown("review rounds", why),
     };
-    if rounds.content_rounds >= MAX_CONTENT_ROUNDS {
+    // Keep the existing review gate for older blocking verdicts.
+    if !rounds.at_content && rounds.content_rounds >= MAX_CONTENT_ROUNDS {
         return row(
             State::Blocked,
             Action::AdvisorRuling,
@@ -615,11 +637,11 @@ pub(crate) fn derive(pr: &Pr, evidence: &dyn Evidence) -> Row {
     if rounds.at_content {
         return rework(
             State::ChangesRequested,
-            rounds.since,
             format!(
                 "changes requested at this content (round {})",
                 rounds.content_rounds
             ),
+            Some(rounds),
         );
     }
     let timeouts = evidence.review_timeouts(pr);
@@ -1949,4 +1971,4 @@ pub(crate) static LAND: CommandReg = CommandReg {
 
 #[cfg(test)]
 #[path = "tests/story_2768_land_tests.rs"]
-mod tests;
+mod story_2768_land_tests;
