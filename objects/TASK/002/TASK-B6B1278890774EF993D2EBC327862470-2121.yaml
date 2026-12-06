@@ -2,13 +2,24 @@ id: 01a24c10-5bc6-7693-9f83-972e8be891f3
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2121
 agreed_id: TASK-4323
 title: 'STORY-2748 S2: aida ps lists sessions on other hosts from synced coordination claims'
-description: ''
+description: |
+  AC3 multi-host, first step with no new store writer. `aida ps` is host-local: aida-cli-lib/src/ps_integrate.rs:2836 `handle_ps` builds rows only from local `.aida/sessions` leases (`gather_running_work`), so lanes on another host (dell1) are invisible or appear as orphaned In-Progress specs. The cross-clone claim registry already syncs through the aida-store branch (`coordination/leases/<scope>.toml`, aida-cli-lib/src/coordination.rs:1750 `list_claims`, :525 `partition_claims`), and `aida session leases` already renders foreign claims (aida-cli-lib/src/leases.rs:2779 `print_cross_clone_leases`, which splits ours vs foreign by canonical clone path). Reuse that read in `aida ps`: add a "Other hosts" section to human output and a `remote_sessions` array to `--json`/TOON with host, scope, agent, claim age, and a staleness reason; live claims shown by default, claims `partition_claims` marks stale only under `--all` (mirroring the existing `--all` contract). A spec held by a live foreign claim must not be listed as orphaned. Read-only: no store writes, no change to claim liveness rules.
+
+  ## Acceptance
+  1. With a fixture store holding a claim whose host differs from this host and whose heartbeat is within TTL, `aida ps --json` lists it under `remote_sessions` with host, scope, agent and age, and that scope does not appear in `orphaned`.
+  2. A foreign claim past its TTL is omitted by default and shown with its staleness reason under `aida ps --all`; claims from this clone are never duplicated into `remote_sessions`.
+
+  ## Tests
+  - Unit test in ps_integrate.rs (or a new aida-cli-lib/src/tests/story_2748_ps_remote_tests.rs) building a temp `.aida-store/coordination/leases/` with one live foreign, one stale foreign and one own-clone claim, asserting the JSON projection and orphan suppression.
+  - CLI help snapshot unchanged (no new flag).
+
+  Size estimate: ~220 lines. Depends on: none. Vendor: codex.
 status: Draft
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T15:54:30.214231994Z
-modified_at: 2026-12-06T15:54:30.214231994Z
+modified_at: 2026-12-06T17:37:51.860610571Z
 req_type: Task
 tags:
 - decomposed
@@ -27,6 +38,26 @@ history:
   author: joe
   timestamp: 2026-12-06T17:33:40.374733719Z
   changes: []
+- id: 01a24c6e-fcf4-7513-9fc2-66260067a235
+  author: joe
+  timestamp: 2026-12-06T17:37:51.860609738Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: ''
+    new_value: |
+      AC3 multi-host, first step with no new store writer. `aida ps` is host-local: aida-cli-lib/src/ps_integrate.rs:2836 `handle_ps` builds rows only from local `.aida/sessions` leases (`gather_running_work`), so lanes on another host (dell1) are invisible or appear as orphaned In-Progress specs. The cross-clone claim registry already syncs through the aida-store branch (`coordination/leases/<scope>.toml`, aida-cli-lib/src/coordination.rs:1750 `list_claims`, :525 `partition_claims`), and `aida session leases` already renders foreign claims (aida-cli-lib/src/leases.rs:2779 `print_cross_clone_leases`, which splits ours vs foreign by canonical clone path). Reuse that read in `aida ps`: add a "Other hosts" section to human output and a `remote_sessions` array to `--json`/TOON with host, scope, agent, claim age, and a staleness reason; live claims shown by default, claims `partition_claims` marks stale only under `--all` (mirroring the existing `--all` contract). A spec held by a live foreign claim must not be listed as orphaned. Read-only: no store writes, no change to claim liveness rules.
+
+      ## Acceptance
+      1. With a fixture store holding a claim whose host differs from this host and whose heartbeat is within TTL, `aida ps --json` lists it under `remote_sessions` with host, scope, agent and age, and that scope does not appear in `orphaned`.
+      2. A foreign claim past its TTL is omitted by default and shown with its staleness reason under `aida ps --all`; claims from this clone are never duplicated into `remote_sessions`.
+
+      ## Tests
+      - Unit test in ps_integrate.rs (or a new aida-cli-lib/src/tests/story_2748_ps_remote_tests.rs) building a temp `.aida-store/coordination/leases/` with one live foreign, one stale foreign and one own-clone claim, asserting the JSON projection and orphan suppression.
+      - CLI help snapshot unchanged (no new flag).
+
+      Size estimate: ~220 lines. Depends on: none. Vendor: codex.
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
