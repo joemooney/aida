@@ -9,6 +9,6 @@ note: Hygiene kept seats needing salvage; product cleared the dell1 stale seats 
 due_since: 2026-12-05T23:57:48.232666340Z
 due_reason: on CronJobFailed:session-hygiene
 due_failure:
-  trip_id: session-hygiene@2026-12-05T23:41:52.881067829Z
+  trip_id: session-hygiene@2026-12-06T00:06:53.523078911Z
   job: session-hygiene
   error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
