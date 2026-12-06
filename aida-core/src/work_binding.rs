@@ -136,20 +136,17 @@ pub fn load(root: &Path) -> Result<Option<WorkBinding>> {
 }
 
 pub fn counter_path(root: &Path) -> Result<PathBuf> {
-    let common = crate::allocation_authority::common_dir(root)?;
+    let (root, gitdir, common) = crate::allocation_authority::git_identity(root)?;
     // trace:BUG-2849 | ai:claude
-    if common.file_name().is_some_and(|n| n != ".git") {
-        let top = root.canonicalize().ok().and_then(|r| {
-            let top = r.ancestors().find(|a| a.join(".git").exists())?;
-            Some(top.to_path_buf())
-        });
-        if let (Some(top), Ok(mut roots)) = (top, CLONE_ROOTS.lock()) {
-            let known = roots.entry(common.clone()).or_insert_with(|| top.clone());
-            anyhow::ensure!(
-                *known == top,
-                "conflicting WORK clone roots for Git directory"
-            );
-        }
+    if gitdir == common && common != root.join(".git") {
+        let mut roots = CLONE_ROOTS
+            .lock()
+            .map_err(|_| anyhow::anyhow!("WORK clone root registry unavailable"))?;
+        let known = roots.entry(common.clone()).or_insert_with(|| root.clone());
+        anyhow::ensure!(
+            *known == root,
+            "conflicting WORK clone roots for Git directory"
+        );
     }
     Ok(common.join(COUNTER_FILE))
 }
@@ -158,20 +155,21 @@ pub fn counter_path(root: &Path) -> Result<PathBuf> {
 /// bound state is read by bounded O_NOFOLLOW/O_NONBLOCK handle on every read.
 pub fn bound_counter_state(path: &Path) -> Result<Option<DispenserState>> {
     let parent = path.parent().context("invalid counter path")?;
-    if !crate::allocation_authority::in_git_clone(parent)? {
+    let root = counter_worktree(path)?.unwrap_or_else(|| parent.to_path_buf());
+    if !crate::allocation_authority::in_git_clone(&root)? {
         return Ok(None);
     }
-    if crate::allocation_authority::resolve(parent)?.authoritative {
+    if crate::allocation_authority::resolve(&root)?.authoritative {
         return Ok(None);
     }
-    let Some(binding) = load(parent)? else {
+    let Some(binding) = load(&root)? else {
         return Ok(None);
     };
     let original = parent
         .canonicalize()?
         .join(path.file_name().context("invalid counter file")?);
     anyhow::ensure!(
-        original == counter_path(parent)?,
+        original == counter_path(&root)?,
         "alternate WORK counter path refused"
     );
     let state: DispenserState =
@@ -186,11 +184,29 @@ pub fn bound_counter_state(path: &Path) -> Result<Option<DispenserState>> {
 static CLONE_ROOTS: std::sync::Mutex<std::collections::BTreeMap<PathBuf, PathBuf>> =
     std::sync::Mutex::new(std::collections::BTreeMap::new());
 
+pub(crate) fn counter_worktree(counter: &Path) -> Result<Option<PathBuf>> {
+    if !counter.ends_with(COUNTER_FILE) {
+        return Ok(None);
+    }
+    let parent = counter.parent().context("invalid WORK counter path")?;
+    let common = match parent.canonicalize() {
+        Ok(common) => common,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
+    let roots = CLONE_ROOTS
+        .lock()
+        .map_err(|_| anyhow::anyhow!("WORK clone root registry unavailable"))?;
+    Ok(roots.get(&common).cloned())
+}
+
 /// The clone root's `.aida/`, pinned: every mirror read and write goes
 /// through `path`, under this handle, never back through the directory name.
 // trace:BUG-2849 | ai:claude
 struct Mirror {
     root: PathBuf,
+    common: PathBuf,
+    root_pin: std::fs::File,
     shown: PathBuf,
     path: PathBuf,
     pin: std::fs::File,
@@ -202,22 +218,30 @@ struct Mirror {
 fn mirror(common: &Path, create: bool) -> Result<Option<Mirror>> {
     use std::os::fd::AsRawFd;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
-    let root = match common.file_name() {
-        Some(n) if n == ".git" => common.parent().map(Path::to_path_buf),
-        _ => CLONE_ROOTS.lock().ok().and_then(|r| r.get(common).cloned()),
+    let root = match counter_worktree(&common.join(COUNTER_FILE))? {
+        Some(root) => root,
+        None if common.ends_with(".git") => common
+            .parent()
+            .context("cannot locate the WORK clone for mirror access")?
+            .to_path_buf(),
+        None => bail!("cannot locate the WORK clone for mirror access"),
     };
-    let Some(root) = root else {
-        bail!("cannot locate the WORK clone for mirror access");
+    let open_directory = |path: &Path| {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(path)
     };
-    let dir = root.join(".aida");
+    let root_pin = open_directory(&root)?;
+    anyhow::ensure!(
+        crate::allocation_authority::common_dir(&root)? == common,
+        "WORK mirror clone identity changed"
+    );
+    let dir = PathBuf::from(format!("/proc/self/fd/{}", root_pin.as_raw_fd())).join(".aida");
     if create {
         let _ = std::fs::create_dir(&dir);
     }
-    let pin = match std::fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-        .open(&dir)
-    {
+    let pin = match open_directory(&dir) {
         Ok(pin) => pin,
         Err(e) if !create && e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => bail!("cannot pin the runtime directory {}: {e}", dir.display()),
@@ -232,9 +256,11 @@ fn mirror(common: &Path, create: bool) -> Result<Option<Mirror>> {
         false => bail!("pinned WORK mirror access requires Linux"),
     };
     Ok(Some(Mirror {
+        shown: root.join(".aida").join(MIRROR_FILE),
         root,
-        shown: dir.join(MIRROR_FILE),
         path: path.join(MIRROR_FILE),
+        common: common.to_path_buf(),
+        root_pin,
         pin,
     }))
 }
@@ -268,6 +294,15 @@ impl Mirror {
 
     fn verify_directory(&self) -> Result<()> {
         use std::os::unix::fs::MetadataExt;
+        let named_root = std::fs::symlink_metadata(&self.root)?;
+        let pinned_root = self.root_pin.metadata()?;
+        anyhow::ensure!(
+            named_root.is_dir()
+                && named_root.dev() == pinned_root.dev()
+                && named_root.ino() == pinned_root.ino()
+                && crate::allocation_authority::common_dir(&self.root)? == self.common,
+            "WORK mirror clone identity changed"
+        );
         let named = std::fs::symlink_metadata(self.shown.parent().unwrap())?;
         let pinned = self.pin.metadata()?;
         anyhow::ensure!(
@@ -342,7 +377,7 @@ pub(crate) fn mirror_bytes(counter: &Path, bytes: &[u8], update_exclude: bool) -
     candidate::publish_bytes(&m.path, &m.path.with_extension(suffix), bytes)
         .context("cannot persist WORK mirror, so no ID was issued")?;
     m.verify_directory()?;
-    std::fs::File::open(&m.root)?.sync_all()?;
+    m.root_pin.sync_all()?;
     Ok(())
 }
 
@@ -372,39 +407,66 @@ fn recover(root: &Path, common: &Path, node: &str) -> Result<Option<DispenserSta
         return Ok(None);
     };
     ensure_bound(&state, node, &m.shown)?;
-    let not_found = |e: &std::io::Error| e.kind() == std::io::ErrorKind::NotFound;
-    let mut ids = match crate::seat_clone_detect::read_regular_file_result_with_limit(
-        &root.join("metadata.yaml"),
-        16 * 1024 * 1024,
-    ) {
-        Ok(text) => serde_yaml::to_string(&serde_yaml::from_str::<serde_yaml::Value>(&text)?)?,
-        Err(e) if not_found(&e) => {
-            let out = Mirror::git(root)
-                .args(["ls-files", "-z", "--", "metadata.yaml"])
-                .output()?;
-            anyhow::ensure!(
-                out.status.success() && out.stdout.is_empty(),
-                "store metadata inventory unavailable"
-            );
-            String::new()
-        }
-        Err(e) => bail!("cannot read the store metadata, so recovery is refused: {e}"),
-    };
     let objects = root.join("objects");
     anyhow::ensure!(
         std::fs::symlink_metadata(&objects)?.is_dir(),
         "unsafe store object inventory"
     );
-    for (stem, _) in crate::object_store::list_objects_strict(&objects)? {
-        ids.push('\n');
-        ids.push_str(&stem);
+    let inventory = crate::object_store::list_objects_strict(&objects)?;
+    let materialized: std::collections::HashSet<_> = inventory
+        .iter()
+        .map(|(_, path)| path.strip_prefix(root))
+        .collect::<std::result::Result<_, _>>()?;
+    let tracked = Mirror::git(root)
+        .args(["ls-files", "-z", "--", "objects/", "metadata.yaml"])
+        .output()?;
+    anyhow::ensure!(tracked.status.success(), "cannot verify store inventory");
+    let mut tracked_metadata = false;
+    for name in tracked.stdout.split(|b| *b == 0).filter(|b| !b.is_empty()) {
+        if name == b"metadata.yaml" {
+            tracked_metadata = true;
+        } else if name.ends_with(b".yaml") {
+            anyhow::ensure!(
+                materialized.contains(Path::new(std::str::from_utf8(name)?)),
+                "tracked store object absent from recovery inventory: {}",
+                String::from_utf8_lossy(name)
+            );
+        }
     }
-    let node_re = regex::escape(node);
-    let issued = regex::Regex::new(&format!(r"(?i)(\$?[A-Z][A-Z0-9_-]*)-{node_re}-(\d+)"))?;
-    for found in issued.captures_iter(&ids) {
-        let seq: u32 = found[2].parse().context("unreadable issued ID sequence")?;
-        let high = state.sequences.entry(found[1].to_uppercase()).or_default();
-        *high = (*high).max(seq);
+    #[derive(Default, Deserialize)]
+    #[serde(default)]
+    struct MetadataIds {
+        users: Vec<MetadataId>,
+        teams: Vec<MetadataId>,
+    }
+    #[derive(Deserialize)]
+    struct MetadataId {
+        spec_id: Option<String>,
+    }
+    let metadata: MetadataIds = match crate::seat_clone_detect::read_regular_file_result_with_limit(
+        &root.join("metadata.yaml"),
+        16 * 1024 * 1024,
+    ) {
+        Ok(text) => serde_yaml::from_str(&text)?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && !tracked_metadata => {
+            MetadataIds::default()
+        }
+        Err(e) => bail!("cannot read the store metadata, so recovery is refused: {e}"),
+    };
+    let suffix = format!("-{}", node.to_ascii_uppercase());
+    let ids = inventory.into_iter().map(|(stem, _)| stem).chain(
+        metadata
+            .users
+            .into_iter()
+            .chain(metadata.teams)
+            .filter_map(|row| row.spec_id),
+    );
+    for key in ids.filter_map(|id| crate::id_identity::IdKey::parse(&id)) {
+        if let Some(prefix) = key.prefix.strip_suffix(&suffix) {
+            let seq: u32 = key.seq.parse().context("unreadable issued ID sequence")?;
+            let high = state.sequences.entry(prefix.to_string()).or_default();
+            *high = (*high).max(seq);
+        }
     }
     anyhow::ensure!(
         state.sequences.values().any(|n| *n > 0),
@@ -1271,41 +1333,62 @@ mod tests {
         let (d, node) = issued_one();
         let (mirror, counter) = (mirror_of(d.path()), counter_path(d.path()).unwrap());
         let before = std::fs::read(&counter).unwrap();
-        std::fs::remove_file(&mirror).unwrap();
-        std::fs::create_dir_all(mirror.join("blocked")).unwrap();
-        let refused = format!("{:#}", try_next(d.path()).unwrap_err());
-        assert!(refused.contains("no ID was issued"), "{refused}");
+        let ignore = d.path().join(".gitignore");
+        std::fs::write(&ignore, "!/.aida/work-dispenser-mirror.*.toml\n").unwrap();
+        let refused = try_next(d.path()).unwrap_err();
+        assert!(refused
+            .to_string()
+            .contains("unsafe WORK mirror staging path"));
         assert_eq!(std::fs::read(&counter).unwrap(), before);
-        std::fs::remove_dir_all(&mirror).unwrap();
+        assert_eq!(std::fs::read(&mirror).unwrap(), before);
+        std::fs::remove_file(ignore).unwrap();
+        if unsafe { libc::geteuid() } != 0 {
+            use std::os::unix::fs::PermissionsExt;
+            let dir = mirror.parent().unwrap();
+            let original = std::fs::metadata(dir).unwrap().permissions();
+            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o500)).unwrap();
+            let result = try_next(d.path());
+            std::fs::set_permissions(dir, original).unwrap();
+            assert!(result.unwrap_err().to_string().contains("no ID was issued"));
+            assert_eq!(std::fs::read(&counter).unwrap(), before);
+            assert_eq!(std::fs::read(&mirror).unwrap(), before);
+        }
+        recovered(d.path()).unwrap();
         assert_eq!(next_id(d.path()), format!("BUG-{node}-002"));
     }
 
     #[test]
     fn bug_2849_f2_separate_git_dir_mirrors_into_its_work_tree() {
-        let d = tempfile::tempdir().unwrap();
-        let (git, tree) = (d.path().join("meta.git"), d.path().join("tree"));
-        let out = crate::test_git::git_command()
-            .args(["init", "-q", "-b", "aida-store", "--separate-git-dir"])
-            .args([&git, &tree])
-            .output()
-            .unwrap();
-        assert!(out.status.success());
-        std::fs::create_dir(tree.join("objects")).unwrap();
-        let node = bootstrap(&tree).unwrap().unwrap().node_id;
-        assert_eq!(next_id(&tree), format!("BUG-{node}-001"));
-        assert!(mirror_of(&tree).is_file());
-        assert_eq!(recovered(&tree).unwrap().unwrap().node_id, node);
-        assert_eq!(next_id(&tree), format!("BUG-{node}-002"));
+        for name in ["meta.git", ".git"] {
+            let d = tempfile::tempdir().unwrap();
+            let (git, tree) = (d.path().join(name), d.path().join("tree"));
+            let out = crate::test_git::git_command()
+                .args(["init", "-q", "-b", "aida-store", "--separate-git-dir"])
+                .args([&git, &tree])
+                .output()
+                .unwrap();
+            assert!(out.status.success());
+            std::fs::create_dir(tree.join("objects")).unwrap();
+            let node = bootstrap(&tree).unwrap().unwrap().node_id;
+            assert_eq!(next_id(&tree), format!("BUG-{node}-001"));
+            assert!(mirror_of(&tree).is_file());
+            assert!(!mirror_of(d.path()).exists());
+            assert_eq!(recovered(&tree).unwrap().unwrap().node_id, node);
+            assert_eq!(next_id(&tree), format!("BUG-{node}-002"));
+        }
     }
 
     #[test]
     fn bug_2849_f4_metadata_ids_raise_the_recovered_floor() {
         let (d, node) = issued_one();
-        let meta = format!("users:\n- spec_id: $USER-{node}-020\n");
+        let meta = format!(
+            "users:\n- spec_id: $USER-{node}-020\n  name: $USER-{node}-900\nteams:\n- spec_id: $TEAM-{node}-030\n"
+        );
         std::fs::write(d.path().join("metadata.yaml"), meta).unwrap();
         recovered(d.path()).unwrap();
         let provider = crate::allocation_authority::dispenser(d.path(), None).unwrap();
         assert_eq!(provider.next("$USER").unwrap(), 21);
+        assert_eq!(provider.next("$TEAM").unwrap(), 31);
     }
 
     #[test]
@@ -1313,6 +1396,26 @@ mod tests {
         let (d, _) = issued_one();
         std::os::unix::fs::symlink(d.path(), d.path().join("objects/BUG")).unwrap();
         assert!(recovered(d.path()).is_err());
+        assert!(!counter_path(d.path()).unwrap().exists());
+    }
+
+    #[test]
+    fn bug_2849_f5_an_absent_tracked_object_refuses_recovery() {
+        let (d, node) = issued_one();
+        let path = crate::object_store::relative_object_path(&format!("BUG-{node}-020")).unwrap();
+        let object = d.path().join(&path);
+        std::fs::create_dir_all(object.parent().unwrap()).unwrap();
+        std::fs::write(&object, "fixture").unwrap();
+        let out = crate::test_git::git_command()
+            .arg("-C")
+            .arg(d.path())
+            .args(["add", "--", &path])
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        std::fs::remove_file(object).unwrap();
+        let error = recovered(d.path()).unwrap_err();
+        assert!(error.to_string().contains("tracked store object absent"));
         assert!(!counter_path(d.path()).unwrap().exists());
     }
 
@@ -1327,6 +1430,15 @@ mod tests {
         let refused = format!("{:#}", recovered(d.path()).unwrap_err());
         assert!(refused.contains("explicit recovery required"), "{refused}");
         assert!(!counter_path(d.path()).unwrap().exists());
+    }
+
+    #[test]
+    fn bug_2849_f6_a_git_policy_refusal_is_not_an_empty_index() {
+        let (d, node) = issued_one();
+        let common = crate::allocation_authority::common_dir(d.path()).unwrap();
+        std::fs::write(d.path().join(crate::seat_clone_detect::MARKER_RELATIVE), "").unwrap();
+        let error = recover(d.path(), &common, &node).unwrap_err();
+        assert!(error.to_string().contains("tracking probe failed"));
     }
 
     #[test]
@@ -1386,6 +1498,26 @@ mod tests {
         assert!(err.to_string().contains("aida node acquire"));
         assert_eq!(std::fs::read(mirror_of(d.path())).unwrap(), old);
         assert!(load(d.path()).unwrap().is_none());
+    }
+
+    #[test]
+    fn bug_2849_f12_prepared_retry_respects_a_newer_mirror() {
+        let (d, _) = issued_one();
+        let counter = counter_path(d.path()).unwrap();
+        let first = std::fs::read(&counter).unwrap();
+        try_next(d.path()).unwrap();
+        // Simulate an interrupted publish: reservation is durable, Git state lags.
+        std::fs::write(&counter, first).unwrap();
+        std::fs::remove_file(counter.with_file_name(BINDING_FILE)).unwrap();
+        candidate::with_unspent(d.path(), |c| {
+            assert_eq!(c.dispenser().next("BUG")?, 3);
+            c.seal()?.apply()
+        })
+        .unwrap();
+        assert_eq!(
+            std::fs::read(mirror_of(d.path())).unwrap(),
+            std::fs::read(counter).unwrap()
+        );
     }
 
     /// A mirror Git tracks is never read (malformed here) and never written.

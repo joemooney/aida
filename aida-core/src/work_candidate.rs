@@ -366,6 +366,9 @@ pub(crate) fn with_unspent<T>(
                 };
                 binding.validate()?;
                 merge_legacy_state(root, &legacy, &mut state)?;
+                if initial_counter.is_some() {
+                    merge_mirror(&counter, &mut state)?;
+                }
                 let candidate = Candidate {
                     root,
                     binding,

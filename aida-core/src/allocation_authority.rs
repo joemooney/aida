@@ -196,6 +196,11 @@ fn destination(path: &Path) -> Result<PathBuf> {
 /// Resolve only filesystem Git identity, never process Git overrides or store config.
 /// A linked code/store worktree shares its common directory with the main clone.
 pub fn common_dir(from: &Path) -> Result<PathBuf> {
+    git_identity(from).map(|(_, _, common)| common)
+}
+
+/// Return the worktree root, per-worktree Git directory, and common directory.
+pub(crate) fn git_identity(from: &Path) -> Result<(PathBuf, PathBuf, PathBuf)> {
     let start = destination(from)?;
     for root in start.ancestors() {
         let dotgit = root.join(".git");
@@ -221,13 +226,14 @@ pub fn common_dir(from: &Path) -> Result<PathBuf> {
         anyhow::ensure!(gitdir.is_dir(), "invalid clone Git directory");
         let gitdir = gitdir.canonicalize()?;
         let common = gitdir.join("commondir");
-        return match std::fs::read_to_string(common) {
+        let common = match std::fs::read_to_string(common) {
             Ok(text) if !text.trim().is_empty() && text.len() < 4096 => {
-                Ok(gitdir.join(text.trim()).canonicalize()?)
+                gitdir.join(text.trim()).canonicalize()?
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(gitdir.canonicalize()?),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => gitdir.clone(),
             _ => bail!("invalid clone common Git directory"),
         };
+        return Ok((root.to_path_buf(), gitdir, common));
     }
     bail!("allocation requires a clone-local Git identity")
 }
@@ -1256,7 +1262,10 @@ pub fn admit_file_dispenser(path: &Path, mode: &crate::dispenser::IdMode) -> Res
     let resolved = destination(path)?;
     let path = resolved.as_path();
     let parent = path.parent().context("invalid dispenser location")?;
-    let root = if parent.file_name().and_then(|s| s.to_str()) == Some(".aida") {
+    let counter_worktree = crate::work_binding::counter_worktree(path)?;
+    let root = if let Some(worktree) = &counter_worktree {
+        worktree
+    } else if parent.file_name().and_then(|s| s.to_str()) == Some(".aida") {
         parent.parent().context("invalid dispenser location")?
     } else {
         parent
