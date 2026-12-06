@@ -216,12 +216,17 @@ impl ExcludedFile {
     // trace:BUG-2793 | ai:claude
     // trace:TASK-3668 | ai:codex
     pub fn is_unreviewed(&self) -> bool {
-        let reason = self.reason.split(": ").next().unwrap_or_default();
         self.reason.starts_with("oversize: ")
             || self.reason == ExclusionReason::BinaryFile.label()
-            || (reason.starts_with("non_regular:")
-                && (reason != "non_regular:symlink" || self.kind == FileChangeKind::Scanned))
+            || (self.reason.starts_with("non_regular:") && !self.is_inspected_link())
             || self.reason.starts_with("unreadable")
+    }
+
+    /// A changed symlink whose old and new targets were read and recorded in
+    /// the reason: it counts as REVIEWED. One without that evidence does not.
+    // trace:BUG-2832 | ai:codex
+    pub fn is_inspected_link(&self) -> bool {
+        self.reason.starts_with("non_regular:symlink: ") && self.kind != FileChangeKind::Scanned
     }
 }
 
@@ -1462,7 +1467,11 @@ pub fn verify_coverage_ledger(
         .chain(&inventory.unreviewed_files)
         .cloned()
         .collect();
-    let total_reviewable = inventory.reviewable_files.len() + not_reviewable_by_batch.len();
+    // An inspected link is a reviewed file, in both counts. trace:BUG-2832 | ai:codex
+    let links = inventory.excluded_files.iter();
+    let links = links.filter(|f| f.is_inspected_link()).count();
+    reviewed_count += links;
+    let total_reviewable = inventory.reviewable_files.len() + not_reviewable_by_batch.len() + links;
     let accounted = reviewed_count + skipped_count.saturating_sub(skipped_without_reason.len());
     let coverage_rate_pct = if total_reviewable == 0 {
         100
@@ -5701,13 +5710,23 @@ mod tests {
         // Policy exclusions alone keep today's pass.
         let mut policy = diff_entries(&["small.rs", "Cargo.lock", "vendor/x.rs", "link"], false);
         policy[3].non_regular = Some(NonRegularKind::Symlink);
-        let inv =
+        let mut inv =
             classify_diff_inventory(&policy, &Default::default(), &[], 32, |_| false).unwrap();
-        assert_eq!(inv.excluded_files.len(), 3);
+        assert_eq!(inv.excluded_files.len(), 2);
+        // A link with no recorded targets stays uncovered. trace:BUG-2832 | ai:codex
+        let rep = verify_coverage_ledger(&inv, &reviewed);
+        assert!(!rep.passed, "{rep:?}");
+        assert_eq!(rep.not_reviewable_by_batch[0].path, "link");
+        assert_eq!((rep.reviewed_count, rep.total_reviewable), (1, 2));
+        // With both targets recorded it is one more reviewed file.
+        let mut link = inv.unreviewed_files.pop().unwrap();
+        link.reason.push_str(": old → new");
+        inv.excluded_files.push(link);
         let rep = verify_coverage_ledger(&inv, &reviewed);
         assert!(rep.passed, "{rep:?}");
         assert!(rep.not_reviewable_by_batch.is_empty());
-        assert_eq!((rep.total_reviewable, rep.coverage_rate_pct), (1, 100));
+        assert_eq!((rep.reviewed_count, rep.total_reviewable), (2, 2));
+        assert_eq!(rep.coverage_rate_pct, 100);
     }
 
     #[test]
