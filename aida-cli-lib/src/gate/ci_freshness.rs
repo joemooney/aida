@@ -7,7 +7,7 @@ use crate::{pr_stale_check_warning, StaleCheckWarning};
 
 /// The stale-definition gate's own predicate: PR `pr_number`'s base branch
 /// and the staleness warning its ship branch carries against it. A warning
-/// carries head/base workflow digests for [`ship_behind_base_gate`], so
+/// carries head/base workflow digests for [`behind_base_gate_on`], so
 /// `aida pr ship-batch` reads this, never a re-implementation.
 // trace:STORY-1887 | ai:claude
 pub(crate) fn ship_stale_definition_warning(
@@ -107,23 +107,6 @@ pub(crate) fn behind_base_refusal(
 /// drain's merge phase call it.
 // trace:TASK-1606 | ai:codex
 // trace:STORY-1690 | ai:claude
-pub(crate) fn ship_behind_base_gate(
-    project_root: &std::path::Path,
-    ship_branch: &str,
-    pr_number: u64,
-    override_stale_check: bool,
-) -> std::result::Result<(), (crate::gate::ship::ShipRefusal, String)> {
-    behind_base_gate_on(
-        project_root,
-        ship_branch,
-        pr_number,
-        &pr_ship_target_branch(pr_number),
-        override_stale_check,
-    )
-}
-
-/// [`ship_behind_base_gate`] against a known base branch.
-// trace:STORY-1690 | ai:claude
 pub(crate) fn behind_base_gate_on(
     project_root: &std::path::Path,
     ship_branch: &str,
@@ -149,8 +132,12 @@ pub(crate) fn fetch_refs(
     crate::pr_cmd::fetch_ship_refs(project_root, base_branch, ship_branch)
 }
 
-/// The base branch change `pr` targets, as the ship flow resolves it.
-// trace:STORY-2903 | ai:claude
-pub(crate) fn target_branch(pr: u64) -> String {
-    crate::pr_cmd::pr_ship_target_branch(pr)
+/// Resolve an admitted or local landing target.
+// trace:STORY-2903 trace:TASK-HOME-2095 | ai:codex
+pub(crate) fn target_branch(root: &std::path::Path, observed: &str) -> String {
+    if observed.is_empty() {
+        crate::forge::default_branch_of(root)
+    } else {
+        observed.to_owned()
+    }
 }

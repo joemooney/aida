@@ -33,6 +33,8 @@ pub(crate) use check::{next_actors, pr_train_check_handler, CheckOptions, NextAc
 pub(crate) mod culprit;
 #[path = "pr_train_journal.rs"]
 mod journal;
+// trace:TASK-3920 | ai:claude
+pub(crate) use journal::Parked;
 // trace:TASK-3963 | ai:claude
 #[path = "pr_train_regen.rs"]
 pub(crate) mod regen;
@@ -4739,6 +4741,8 @@ impl TrainForge for LiveTrainForge<'_> {
     }
 
     fn merge(&mut self, change: &crate::forge::ChangeRef, tip: &str) -> Result<()> {
+        let admitted_base =
+            crate::gate::ci_freshness::target_branch(&self.project_root, &change.base);
         self.dispatch_check()?;
         // trace:BUG-2401 | ai:codex — fresh policy, rows and head under the
         // merge lease; no member-hold tolerance survives to the merge call.
@@ -4762,16 +4766,22 @@ impl TrainForge for LiveTrainForge<'_> {
         // every attempt under the landing captured now (promotion 23 review
         // F1); the live train's own path is `merge_verified`, whose context
         // also re-judges every car. trace:STORY-2903 trace:STORY-2905 | ai:claude
-        crate::gate::landing_merge::merge(
-            self.forge,
-            &self.main_worktree,
+        let entry = crate::gate::landing_merge::Entry::capture(&self.main_worktree);
+
+        let attempt = crate::gate::landing_merge::Attempt::new(
             crate::gate::landing_merge::Caller::Train,
-            &crate::gate::landing_merge::Entry::capture(&self.main_worktree),
+            &entry,
             change,
+            admitted_base,
             &[],
             &opts,
-            &mut crate::network_retry::StderrSink,
             &crate::pr_train::pr_head_pin_journals,
+        );
+        crate::gate::landing_merge::land(
+            self.forge,
+            &self.main_worktree,
+            &attempt,
+            &mut crate::network_retry::StderrSink,
         )
         .map(|_| ())
         .map_err(crate::gate::landing_merge::MergeError::into_anyhow)
@@ -6340,6 +6350,32 @@ pub(crate) fn pr_head_pin_journals(root: &Path, pr: u64) -> Result<Vec<(String, 
 // trace:STORY-2857 | ai:codex
 pub(crate) fn admission_train_running(root: &Path) -> Result<bool> {
     journal::lock_held(&root.join(".aida/train"))
+}
+
+/// Park, or with `None` unpark the record carrying `token`, under the
+/// admission serializer held by the caller.
+#[cfg_attr(not(test), allow(dead_code))] // the park point (slice 2) calls it
+pub(crate) fn park_recovery(root: &Path, record: Option<&Parked>, token: &str) -> Result<bool> {
+    let dir = root.join(".aida/train");
+    journal::park(&dir, record, token)
+}
+
+/// A parked record owned by `owner`, parked `age` seconds ago, expiring in
+/// `ttl`, for train PR #900 with members #11 and #12.
+#[cfg(test)]
+pub(crate) fn test_parked(
+    owner: aida_core::proc_identity::ProcIdentity,
+    age: i64,
+    ttl: i64,
+) -> Parked {
+    let now = chrono::Utc::now();
+    let at = now - chrono::Duration::seconds(age);
+    let to = now + chrono::Duration::seconds(ttl);
+    serde_json::from_value(serde_json::json!({"version": 1, "token": uuid::Uuid::new_v4().to_string(),
+        "branch": "train/abc-1", "change_id": 900, "step": "Ci", "tip": "c".repeat(40), "expected_main": "b".repeat(40),
+        "member_heads": [[11, format!("{:040}", 11)], [12, format!("{:040}", 12)]], "owner": owner,
+        "position": at, "parked_at": at, "deadline": to, "expires_at": to}))
+    .unwrap()
 }
 
 /// Whether a journaled train awaits recovery: the auto-train's unclaimed

@@ -15,7 +15,8 @@
 
 use super::*;
 use crate::gate::mandate::MandateRefusal;
-use crate::gate::mandate_gates::{load_human_gates_at, HumanGates};
+use crate::gate::mandate_gates::{load_human_gates_at, HumanGates, ProtectedPaths};
+use crate::gate::train_generated::{ledger_entry, TrainEntry};
 use std::time::{Duration, Instant};
 
 /// `aida pr train --check` options.
@@ -534,17 +535,18 @@ fn stack_eligible(
     repo: &Path,
     base_tip: &str,
     rows: &mut [Row],
-    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    ledger: Option<&'static TrainEntry>,
     expired: impl FnMut() -> bool,
 ) -> Result<()> {
-    stack_eligible_with(repo, base_tip, rows, ledger, |_| {}, expired)
+    stack_eligible_with(repo, base_tip, rows, Ok(ledger), |_| {}, expired)
 }
 
+// trace:TASK-4223 | ai:codex
 fn stack_eligible_with(
     repo: &Path,
     base_tip: &str,
     rows: &mut [Row],
-    ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
+    ledger: Result<Option<&'static TrainEntry>, &anyhow::Error>,
     mut completed: impl FnMut(&Row),
     mut expired: impl FnMut() -> bool,
 ) -> Result<()> {
@@ -571,12 +573,21 @@ fn stack_eligible_with(
             completed(row);
             continue;
         }
-        // The runner can report a timeout independently of the follow-up
-        // clock check. Either means stacking reached no verdict.
-        // trace:TASK-3724 | ai:codex
-        let car = add_car_with_ledger(repo, base_tip, &tip, member, ledger);
-        match car {
-            _ if expired() || car.as_ref().is_err_and(git_timed_out) => {
+        let car = add_car_with_ledger(repo, base_tip, &tip, member, ledger.ok().flatten());
+        let unreadable = ledger.err().filter(|_| {
+            // A dry probe against the always-protected floor can identify a
+            // policy-dependent refusal. Its car never advances the stack.
+            car.is_err()
+                && !expired()
+                && ledger_entry(ProtectedPaths::floor_ref()).is_some_and(|entry| {
+                    add_ledger_car(repo, base_tip, &tip, member, entry).is_ok()
+                })
+        });
+        match (car, unreadable) {
+            // The runner can report a timeout independently of the follow-up
+            // clock check. Either means stacking reached no verdict.
+            // trace:TASK-3724 | ai:codex
+            (ref car, _) if expired() || car.as_ref().is_err_and(git_timed_out) => {
                 timed_out = true;
                 *row = stacked_row(
                     row.pr,
@@ -584,8 +595,14 @@ fn stack_eligible_with(
                     Evidence::NotChecked,
                 );
             }
-            Ok(car) => tip = car.commit,
-            Err(why) => {
+            (Ok(car), _) => tip = car.commit,
+            (Err(_), Some(error)) => {
+                let reason = format!(
+                    "not stacked: ledger fallback needs readable human-gate config: {error:#}"
+                );
+                *row = stacked_row(row.pr, reason, Evidence::Unknown);
+            }
+            (Err(why), None) => {
                 *row = stacked_row(row.pr, format!("would be ejected: {why:#}"), Evidence::Read)
             }
         }
@@ -662,20 +679,8 @@ fn stack_report_inner(
             anyhow::ensure!(!expired(), "the time budget ran out");
             let gates = load(repo, &tip);
             anyhow::ensure!(!expired(), "the time budget ran out");
-            let ledger = gates
-                .as_ref()
-                .ok()
-                .and_then(|g| crate::gate::train_generated::ledger_entry(&g.protected));
-            if let Err(error) = gates {
-                for row in rows.iter_mut().filter(|r| r.eligible) {
-                    let reason = format!("not stacked: human-gate config unreadable: {error:#}");
-                    *row = stacked_row(row.pr, reason, Evidence::Unknown);
-                    completed(row);
-                }
-            } else {
-                stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)?;
-            }
-            Ok(())
+            let ledger = gates.as_ref().map(|g| ledger_entry(&g.protected));
+            stack_eligible_with(repo, &tip, rows, ledger, &mut completed, expired)
         });
     if let Err(e) = stacked {
         let evidence = if expired() {
@@ -944,7 +949,18 @@ mod task3964_stacked_tests {
         let refs = git(r, &["for-each-ref"]);
         // Listed #2 first: the train's order (numeric on a tie) still stacks #1 first.
         let mut rows = vec![eligible(2, &b), eligible(1, &a), eligible(3, &c)];
+        let mut unreadable = rows.clone();
+        stack_eligible_with(
+            r,
+            &main,
+            &mut unreadable,
+            Err(&anyhow::anyhow!("unreadable policy")),
+            |_| {},
+            || false,
+        )
+        .unwrap();
         stack_eligible(r, &main, &mut rows, None, || false).unwrap();
+        assert_eq!(unreadable, rows);
         assert!(rows[1].eligible, "{:?}", rows[1]);
         for (row, cause) in [(&rows[0], "conflicts"), (&rows[2], STACKED_DRIFT)] {
             assert!(!row.eligible);
@@ -1114,14 +1130,15 @@ mod task3964_stacked_tests {
         let rendered = render_json(None, &checked);
         let rendered_rows = rendered["prs"].as_array().unwrap();
         assert_eq!(rendered_rows.len(), 2);
-        for row in rendered_rows {
-            assert_eq!(row["eligible"], false, "{row}");
-            assert_eq!(row["evidence"], "unknown", "{row}");
-            assert!(row["reason"]
-                .as_str()
-                .unwrap()
-                .contains("human-gate config unreadable"));
-        }
+        assert_eq!(checked[0], rows[0]);
+        let row = &rendered_rows[1];
+        assert_eq!(row["eligible"], false, "{row}");
+        assert_eq!(row["gate"], STACKED_GATE, "{row}");
+        assert_eq!(row["evidence"], "unknown", "{row}");
+        assert!(row["reason"]
+            .as_str()
+            .unwrap()
+            .contains("ledger fallback needs readable human-gate config"));
         drop(_home);
 
         // Stall Git during E2 and leave evidence that we reached the chosen command.

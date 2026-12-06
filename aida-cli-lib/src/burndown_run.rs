@@ -1404,7 +1404,9 @@ pub(crate) fn merge_wave_pr(
     // unserialized. Contention here just skips the PR for this wave.
     // trace:TASK-1244 | ai:claude
     let lease_root = main_worktree_root_from(project_root);
-    let lease_target = crate::pr_cmd::pr_ship_target_branch(pr.number);
+    let forge = forge::forge_for(project_root);
+    let lease_target =
+        crate::gate::landing_merge::admit_base(project_root, forge.as_ref(), pr.number);
     let _merge_lease = match crate::merge_lock::acquire(
         &lease_root,
         &lease_target,
@@ -1461,16 +1463,22 @@ pub(crate) fn merge_wave_pr(
         match_head: wave_match_head, // trace:BUG-1918
     };
     // trace:STORY-2903 | ai:claude
-    match crate::gate::landing_merge::merge(
-        forge::forge_for(project_root).as_ref(),
-        project_root,
+
+    let attempt = crate::gate::landing_merge::Attempt::new(
         crate::gate::landing_merge::Caller::Burndown,
         landing_entry,
         &change_ref,
+        lease_target,
         std::slice::from_ref(&pr.spec),
         &opts,
-        &mut sink,
         &crate::pr_train::pr_head_pin_journals,
+    );
+    match crate::gate::landing_merge::land(
+        // Keep the forge used at admission through the live recheck.
+        forge.as_ref(),
+        project_root,
+        &attempt,
+        &mut sink,
     ) {
         Ok(_) => {
             println!(
