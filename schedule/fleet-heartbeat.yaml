@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-06T10:28:16.624021436Z
+last_run: 2026-12-06T11:42:57.494104416Z
 last_by:
   seat: advisor
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: 'Advisor 03:30: recurring; p96 on full CI; Fable reviews in flight.'
-due_since: 2026-12-06T11:34:14.700514769Z
-due_reason: every 1h
+note: 'Advisor 04:38: recurring; p93 on train #5248; #5210 next; Fable reviews live.'
