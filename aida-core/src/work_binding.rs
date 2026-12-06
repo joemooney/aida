@@ -1392,7 +1392,7 @@ mod tests {
     }
 
     #[test]
-    fn bug_2849_f5_an_incomplete_inventory_refuses_recovery() {
+    fn bug_2849_f5_an_incomplete_object_listing_refuses_recovery() {
         let (d, _) = issued_one();
         std::os::unix::fs::symlink(d.path(), d.path().join("objects/BUG")).unwrap();
         assert!(recovered(d.path()).is_err());
