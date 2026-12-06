@@ -8,12 +8,40 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T07:37:37.158741435Z
+modified_at: 2026-12-06T07:56:44.306115245Z
 req_type: Bug
 tags:
 - gate
 - machinery
 - review
+comments:
+- id: 01a24a5a-f392-7430-92b7-5a311569eca1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 60937d1aeb (git diff origin/main...HEAD, 5 files).
+
+    Acceptance evidence
+    - AC1 [behavioral-test]: bug_2846_review_publication_read_timeout_is_unknown_not_request_changes (gate/review_publication.rs) - the bounded runner's failure gives VerdictKind::Unknown with word 'unreadable'; a reviewer's own words are never read as unreadable (second test). Existing variant reused, no new enum.
+    - AC2 [behavioral-test]: same test asserts !requires_changes, !blocks_done, !is_outstanding_refusal; bug_2846_an_unreadable_verdict_is_shown_unreadable_and_routes_nothing (land stalls tests) - reconciler row unknown/wait, stalls prints 'Not read: #N: verdict unreadable: <reason>, retry', no 'changes requested' even with an earlier CR at the content.
+    - AC3 [behavioral-test]: same unit test - approval_authority_refusal = NoApproval, approved_match_head = None, reconcile_artifacts_for_sha(body) is Err (train refuses). Two-clone fixture tests: malformed/forged/symlinked publication never approves.
+    - AC4: covered by the above. Targeted run: cargo test -p aida-cli-lib --lib -- bug_2846 review_publication: 48 passed, 0 failed.
+
+    Probe findings
+    - Cross-reference: the 'verdict unreadable: ' prefix is produced in review_publication and matched by a literal in land_stalls; on drift stalls degrades to 'approval unknown (verdict unreadable ...)', still not a CR.
+    - Multiplicity: first unreadable candidate wins in Live::approval; the projection is returned alone per root.
+    - Authority/fail-open: audited every reader of current()/current_at_head() and of blocks_done(); none turns Unknown into an approval. dispatch_authority, review_marker and pr_state returned no credit before and after (no reviewed_sha). queue done refuses Unknown explicitly.
+    - Fix during review: one existing fixture test asserted blocks_done on a forged publication; updated to assert unreadable and non-approving.
+
+    Residual risks
+    - All read errors (including a forged or malformed committed publication) are now Unknown, not a blocking refusal; landing still refuses, but rework is no longer routed on them.
+    - Live::approval's detection is exercised through the fake evidence and the unit-level unreadable_reason test, not through a live forge read.
+    - The timeout itself is simulated by a command that cannot launch (same None result from the bounded runner), not by waiting out the 10 s bound.
+    - Other display surfaces show 'UNKNOWN (unreadable)' through the generic path; queue done says 'unrecognised verdict word unreadable'.
+  created_at: 2026-12-06T07:56:44.306115245Z
+  modified_at: 2026-12-06T07:56:44.306115245Z
+  session_id: 01a24a493c0c
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2498d-9696-7180-a7ac-20a98af32962
   author: joe
