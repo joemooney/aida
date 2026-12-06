@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T17:58:28.577032278Z
-modified_at: 2026-12-06T10:00:03.699313294Z
+modified_at: 2026-12-06T10:02:20.587424248Z
 req_type: Task
 tags:
 - from-advisor:TASK-4017
@@ -38,6 +38,13 @@ comments:
   content: 'Product seat 2026-12-06 03:00: the Fable lane punted correctly, and the brief''s premise was wrong (my miss: I didn''t check that the target had landed). TASK-4259 depends on TASK-4017 (#5055, still OPEN). Main''s JobLedger has no pending or sent mail field yet, and #5055''s model is a SINGLE pending_mail slot with no sent marker, so ''union by ID, sent wins'' would invent a schema that contradicts the open PR. Re-scope after #5055 lands: decide (advisor) whether the ledger becomes multi-entry pending plus sent markers, or whether the merge resolver only needs to keep a non-empty pending_mail slot from either side (sent = slot cleared plus a deterministic mailbox id). Don''t lane until then.'
   created_at: 2026-12-06T10:00:03.699313294Z
   modified_at: 2026-12-06T10:00:03.699313294Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ace-bc16-77a0-ad42-4f07308803b3
+  author: joe
+  content: 'ADVISOR RULING (relayed by the product seat, 2026-12-06 03:02; applies after TASK-4017 #5055 lands): no schema invention. The schedule-ledger conflict resolver keeps a non-empty pending_mail slot from either side; if both sides are non-empty and differ, keep the newer by recorded timestamp and log the loser as a conflict event. Multi-entry pending/sent is OUT of scope (a separate spec only if the single slot proves lossy). Parked until #5055 lands.'
+  created_at: 2026-12-06T10:02:20.587424248Z
+  modified_at: 2026-12-06T10:02:20.587424248Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
 history:
