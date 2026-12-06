@@ -75,6 +75,12 @@ set `[doctor.disk_headroom] ci_cache_dir` and `ci_cache_max_gib` (0 disables)
 to change that.
 <!-- trace:TASK-3910 | ai:claude -->
 
+The guard also lists top-level directories outside `target-v2-*` and their
+sizes when their combined size exceeds `ci_cache_stale_warn_gib` (default 10,
+in `[doctor.disk_headroom]`). This report requires a complete scan within the
+walk budget and leaves the cache untouched.
+<!-- trace:TASK-HOME-2124 | ai:codex -->
+
 The pipeline sets `GIT_CLEAN_FLAGS: none`. The checkout and Cargo target are
 deliberately persistent, and cleaning the checkout caused Cargo to recompile
 unchanged workspace crates after GitLab refreshed their mtimes. Build outputs
