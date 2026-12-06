@@ -8,8 +8,75 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:40:42.949501200Z
-modified_at: 2026-12-06T11:40:42.949501200Z
+modified_at: 2026-12-06T14:38:29.899062896Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:194cf0cf
+- deferred-comment:finding-hash:4ba33c96
+- deferred-comment:finding-hash:4faed179
+- deferred-comment:finding-hash:57d7786f
+- deferred-comment:finding-hash:d79613a5
+comments:
+- id: 01a24bc3-d7df-7232-9b7d-9df20b697f72
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4faed179
+
+    from-review:BUG-2856
+    Reviewed sha: abeffb47f8b71623acd625d0d2b5572a0ba558e4
+
+    aida-cli-lib/src/review_prepare.rs:2700 — The PR body states a 240-byte fallback preview, but truncate_lookup_line takes up to 240 bytes and adds three more. A long ASCII line yields 243 preview bytes. Count the truncation marker inside the bound and assert the limit with ASCII and multibyte input.
+  created_at: 2026-12-06T14:30:55.711953895Z
+  modified_at: 2026-12-06T14:30:55.711953895Z
+  session_id: 01a24bbefe27
+- id: 01a24bc5-dd93-7f33-bd68-28010d26c62d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d79613a5
+
+    from-review:BUG-2856
+    Reviewed sha: abeffb47f8b71623acd625d0d2b5572a0ba558e4
+
+    aida-cli-lib/src/review_prepare.rs:14611 — The regression only checks for the symbol and pathname, both of which already appear in each section heading. A regression that renders an empty or incorrect fenced preview can pass both assertions. Assert the numbered fallback declaration in each body, including text that the headings do not contain.
+  created_at: 2026-12-06T14:33:08.243713529Z
+  modified_at: 2026-12-06T14:33:08.243713529Z
+  session_id: 01a24bbefe27
+- id: 01a24bc7-1867-7942-b0b5-649508cb1d12
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:194cf0cf
+
+    from-review:BUG-2856
+    Reviewed sha: abeffb47f8b71623acd625d0d2b5572a0ba558e4
+
+    aida-cli-lib/src/review_prepare.rs:2866 — The ordinary callee window loses up to five usable lines near the beginning of a large file. For a definition on line 1 of a file above the 80-line threshold, pinned main reads lines 1–60 and this change reads 1–55. Preserve the 60-line window from the clamped start.
+  created_at: 2026-12-06T14:34:28.839274066Z
+  modified_at: 2026-12-06T14:34:28.839274066Z
+  session_id: 01a24bbefe27
+- id: 01a24bc9-904e-7613-8a56-7b75f3d37ce9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:57d7786f
+
+    from-review:BUG-2856
+    Reviewed sha: abeffb47f8b71623acd625d0d2b5572a0ba558e4
+
+    aida-cli-lib/src/review_prepare.rs:3844 — The lookup can still miss the matched text when the 64 KiB cap cuts through the matched line and no earlier newline exists. The retained fragment counts as line 1, so a Git match later on that same line takes the ordinary window and emits the fragment without the match. This limitation predates the PR and is outside the literal line-number criterion. Retain whether the last line is partial and use the verified grep text when that line is requested.
+  created_at: 2026-12-06T14:37:10.606790578Z
+  modified_at: 2026-12-06T14:37:10.606790578Z
+  session_id: 01a24bbefe27
+- id: 01a24bca-c60b-73f1-a12c-88419e8fd844
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4ba33c96
+
+    from-review:BUG-2856
+    Reviewed sha: abeffb47f8b71623acd625d0d2b5572a0ba558e4
+
+    aida-cli-lib/src/review_prepare.rs:2669 — The first line of the old callee doc comment now documents slice_line_window, and the replacement callee comment has a dangling “added lines in this batch.” Put each sentence on the function it describes.
+  created_at: 2026-12-06T14:38:29.899050563Z
+  modified_at: 2026-12-06T14:38:29.899050563Z
+  session_id: 01a24bbefe27
 filed_at:
   code_sha: a4e4fed53b369e500f91b5478c09f72623b66423
   branch: main
