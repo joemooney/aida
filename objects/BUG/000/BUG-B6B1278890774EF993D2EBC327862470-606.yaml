@@ -8,10 +8,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T13:54:01.576384322Z
+modified_at: 2026-12-06T15:13:32.023631428Z
 req_type: Bug
 tags:
 - allocation
+- deferred-comment:finding-hash:016189d9
+- deferred-comment:finding-hash:1632386f
 - deferred-comment:finding-hash:4eb05399
 - deferred-comment:finding-hash:a1b4ff99
 - machinery
@@ -317,6 +319,30 @@ comments:
   created_at: 2026-12-06T13:54:01.576380871Z
   modified_at: 2026-12-06T13:54:01.576380871Z
   session_id: 01a24b93b536
+- id: 01a24be9-930a-7be2-885e-23573964467e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1632386f
+
+    from-review:BUG-2849
+    Reviewed sha: 35888d937e3dfb759f2acc01f3798aff8b036950
+
+    Deferred follow-up for the advisor. The round-two patch changes 842 lines across the seven BUG-2849 files since round-one head b775d05544a5, beyond the advisor’s recorded 350-line cap. Reconcile the scope before authorizing the next implementation round.
+  created_at: 2026-12-06T15:12:08.458676476Z
+  modified_at: 2026-12-06T15:12:08.458676476Z
+  session_id: 01a24be1c3e9
+- id: 01a24bea-d977-7943-8574-17c05e76b66b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:016189d9
+
+    from-review:BUG-2849
+    Reviewed sha: 35888d937e3dfb759f2acc01f3798aff8b036950
+
+    Deferred follow-up. Document the WORK recovery use of node acquire --hijack and the namespace transfer prerequisite in CLI help once the recovery authority is settled. The PR body acknowledges that the new WORK use is absent from help.
+  created_at: 2026-12-06T15:13:32.023627053Z
+  modified_at: 2026-12-06T15:13:32.023627053Z
+  session_id: 01a24be1c3e9
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
   author: joe
