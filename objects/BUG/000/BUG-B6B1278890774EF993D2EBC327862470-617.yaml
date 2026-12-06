@@ -1,0 +1,33 @@
+id: 01a24c2d-d27e-7810-9b73-eb341a1e71ca
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-617
+agreed_id: BUG-2861
+title: aida add holds the store write lock for 5+ min (93 MB written for one Draft spec); a sleeping pull holds the pull marker 20 min, stalling every iMac seat's sync
+description: |-
+  Observed 2026-12-06 08:38-09:15 on the iMac primary. A single `aida add --type task --status draft …` (filing one Draft spec) held the store write lock (.aida-store/.aida/store-write.lock, FLOCK WRITE) plus registry/blocks.lock for 5-6 minutes, twice (pids 2652870 and 2914783). One of them wrote 93 MB in ~53,000 write calls with no lock contention of its own. Meanwhile 6-8 other syncs and writes (advisor, product, and reviewer launchers' `db sync --pull`) queued behind it. The iMac store stopped pushing for ~40 minutes (18 commits ahead), so approvals never reached the lane host and dell1 sat idle.
+  The disk was NOT the bottleneck (sdb NVMe on uas, write-back cache: 1% busy, 1.8 ms write wait). The work is the write volume done while holding the store lock, apparently a cache-db rebuild or full re-index.
+  Related: a reviewer launcher's `db sync --pull` held the pull "running" marker for 20 min while sleeping, so every other pull waited on it (I stopped it at 09:00).
+
+  ## Acceptance
+  1. `aida add` (and other single-object store writes) do no O(store) work while holding the store write lock. Cache or index refresh happens after the lock is released, or incrementally for the one object. A test asserts that a single add writes O(1) objects under the lock.
+  2. Lock hold time is bounded and observable: hold-time telemetry per operation (store-writer-info already records the holder), and a warning when a holder exceeds N seconds.
+  3. The pull "running" marker can't be held indefinitely by a sleeping process: a bounded wait, or the marker is released while the holder retries.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T16:26:41.150482549Z
+modified_at: 2026-12-06T16:26:41.150482549Z
+req_type: Bug
+tags:
+- lock
+- performance
+- store
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
