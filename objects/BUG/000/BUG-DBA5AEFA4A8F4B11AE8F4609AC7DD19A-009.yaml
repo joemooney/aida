@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T21:30:43.466292038Z
+modified_at: 2026-12-06T21:34:24.242284134Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -71,6 +71,104 @@ comments:
   modified_at: 2026-12-06T21:20:20.573568580Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d47-7636-7153-8bc5-5d549047e0fc
+  author: dirtlab
+  content: |
+    DESIGN SKETCH (for advisor signoff)
+
+    From reading the code at ccd40f136b; nothing was reproduced.
+
+    ## Where the brief or spec is wrong
+    - **The timed-out child is killed.** `run_bounded` SIGKILLs its process group. In TASK-3889 the kill probably landed after the lease was deleted, during the claim push, lane recovery or review hand-off (inferred). Those steps may have been lost.
+    - **A clean end may have no salvage.** `destroy_inner` salvages only unshipped work or unpublished `slice-*` tags.
+    - **A half-deleted folder is another state.** Once `.git` is gone, it gets the same "has no .git directory" refusal.
+    - **Quiet reap and review launch can already release these leases without proof**, through `release_gone_worktree_lease`. The cargo target stays.
+    - **The live-process check passes on a missing folder** (`scan_holders`).
+    - `session end` prints "base pin released" even if removing the pin failed.
+
+    ## Recommended design
+    Write one durable proof before the first deletion, then read progress from disk instead of step flags. New module: `seat_end.rs`.
+
+    **1. Order**
+
+    | Step | Left if interrupted after it |
+    |---|---|
+    | a. Lock, probe, salvage, retire mail | Everything; start again |
+    | b. Write proof | Everything; probe again |
+    | c. Rename folder to sibling `.aida-ending-<seat>` | Renamed folder, target, pin, lease |
+    | d. Complete mail retirement, delete renamed folder | Target, pin, lease |
+    | e. Delete cargo target | Pin, lease |
+    | f. Delete pin if its OID is unchanged | Lease |
+    | g. Release store claim, hand off review | Lease; g is safe to repeat |
+    | h. Delete lease | Proof only |
+    | i. Ownership, lane recovery, manifest, activity; proof last | Nothing |
+
+    The rename keeps partial folders off the seat path. The lease blocks a successor until its claim, target and pin can no longer be hit by this end. Lane recovery counts leases, so it follows h. A failure in c-f keeps the lease; a failure in g only warns, as today.
+
+    **2. Record**
+    - `<main>/.aida/seat-ends/<seat>.json`: lease ID, path, inode, HEAD, each ref's OID and where it is saved, dirty state, salvage hashes, mail operation ID, pin OID.
+    - The host process doing the end writes it. Salvage, record and directory are fsynced before c (`write_atomic` doesn't fsync).
+    - Contained lanes have no write grant there, and the writer refuses when `process_contained()`. An uncontained same-user process could forge it, as it can a lease today.
+
+    **3. Resume**
+    - `session end`, launch, reap and GC share one `seat_end::resume`. Launch and reap still need proof that the owner is dead.
+    - The proof holds if lease and path match; every ref is on origin or in a hash-matched bundle that was test-unpacked in the sandbox before b; and uncommitted/untracked work is empty or in a `salvage_complete` patch.
+    - Mail must be `Committed` or later in its own journal; resume completes that operation.
+    - Live processes are checked against the renamed folder, the target and `(deleted)` working directories.
+    - If the original folder still exists: same inode, run a full end; different inode, refuse.
+    - `--discard-unpushed` isn't needed. Refusal: `Session X was NOT ended. Its seat folder PATH is missing and its work can't be proven saved: REASON. Still present: LIST.`
+
+    **4. Timeout**
+    45 s limits the wait and no longer kills. The child logs to a file and continues. Otherwise a slow host might never reach b. The caller reports from the lock, record and disk. If something else kills the child, resume covers it.
+
+    **5. Messages**
+    - `Session X ended: seat folder, cargo target, pin and lease removed.`
+    - `Session X is partly ended: seat folder removed; still present: cargo target, pin, lease. Run aida session end X to finish.`
+    - `Session X was not ended; nothing was removed: REASON.`
+    - `Session X is still ending (pid N) after 45s. Removed so far: LIST.`
+    - Launch: `Lease X's seat folder is already gone; finishing its interrupted end.`
+
+    **6. Concurrency**
+    A per-seat `flock` is held from a to i; the kernel drops it on death. Anyone else gets "still ending" and changes nothing. Whoever gets the lock re-reads everything first.
+
+    **7. Old leases**
+    With no record, build one only if the owner is dead, mail is retired, and the newest salvage:
+    - names this path and postdates the lane's finish;
+    - has the handed-off HEAD, which is on origin;
+    - has a bundle that unpacks, if any;
+    - ends with both work sections empty.
+
+    Otherwise refuse as in 3. `--force --discard-unpushed` remains the operator's way out.
+
+    **8. Tests**
+    - Kill a real `session end` after each step, then recover by `session end` and by launch. Today a missing folder fails with "no .git directory", and a kill after h loses the hand-off.
+    - Kill mid-delete: refused as unreadable today.
+    - Time out before and after the folder goes: both say "tree retained" today.
+    - Reap a missing clone without proof: released today, must be kept.
+    - Refuse a changed bundle, missing ref, unretired mail, live `(deleted)` process or contained writer.
+    - Two resumers: only one acts.
+
+    **9. Slices (≤300 lines each)**
+    1. True messages, read from disk.
+    2. Lock and proof; deletion unchanged.
+    3. Rename, plus resume from `session end` and launch. New interruptions recover.
+    4. Reap, GC, dismiss and gone-tree release use resume.
+    5. Reorder g-i; wait without killing.
+    6. Old leases.
+
+    No file is under `gate/` or `containment/`, but 2-6 change deletion/containment code (`seat_clone.rs`, `session_end.rs`, `session_reap.rs`, `seat_end.rs`) and need strict review.
+
+    ## Rejected
+    Step flags in the ownership journal: it is keyed by work item, not seat; hand-off clears the holder; and a flag can disagree with the disk after a kill.
+
+    ## Questions for the advisor
+    1. Can "every ref on origin and nothing uncommitted" count as proof when no salvage file exists? Acceptance 1 and 3 assume a file. I recommend yes.
+    2. May the child outlive the launcher after 45 s? I recommend yes; if not, kill it and rely on resume.
+    3. May launch finish old leases automatically, or only an explicit `session end`? I recommend both, with the same proof.
+  created_at: 2026-12-06T21:34:18.678662675Z
+  modified_at: 2026-12-06T21:34:18.678662675Z
+  session_id: 01a24d43d619
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
@@ -92,9 +190,23 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d47-8bf2-78e1-a3f6-991ae174cc7f
+  author: dirtlab
+  timestamp: 2026-12-06T21:34:24.242316836Z
+  session_id: 01a24d43d619
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
+attention_reason:
+  category: other
+  detail: sketch posted; no code by design
+  raised_by: implementer
+  raised_at: 2026-12-06T21:34:24.242284134Z
