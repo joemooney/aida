@@ -2011,6 +2011,9 @@ pub(crate) enum TrailerVerdict {
     Nonexistent,
     /// The id resolves but the spec is rejected — a dead provenance link.
     Rejected,
+    /// The id names more than one spec, so it identifies none of them.
+    // trace:BUG-2811 | ai:claude
+    Ambiguous,
 }
 
 impl TrailerVerdict {
@@ -2018,6 +2021,7 @@ impl TrailerVerdict {
         match self {
             TrailerVerdict::Nonexistent => "does not exist in the requirement graph",
             TrailerVerdict::Rejected => "resolves to a rejected spec",
+            TrailerVerdict::Ambiguous => "names more than one spec",
         }
     }
 }
@@ -2045,6 +2049,9 @@ pub(crate) enum SpecResolution {
     Rejected,
     /// Resolves to nothing.
     Missing,
+    /// Names more than one spec; `aida show` refuses it too.
+    // trace:BUG-2811 | ai:claude
+    Ambiguous,
 }
 
 /// Pure, testable core of the validity gate: given commits as
@@ -2075,6 +2082,7 @@ where
                 SpecResolution::Live => continue,
                 SpecResolution::Rejected => TrailerVerdict::Rejected,
                 SpecResolution::Missing => TrailerVerdict::Nonexistent,
+                SpecResolution::Ambiguous => TrailerVerdict::Ambiguous,
             };
             violations.push(TrailerViolation {
                 sha: sha.clone(),

@@ -7210,3 +7210,104 @@ fn bug_2784_publication_merge_unions_json_list_additions() {
         "{merged}"
     );
 }
+
+/// The seat trailer lookup answers as `aida show` does for each outcome.
+// trace:BUG-2811 trace:BUG-2804 | ai:claude
+#[test]
+fn bug_2811_seat_trailer_lookup_matches_show() {
+    use crate::ship_from_seat::resolve_seat_trailer_spec as resolve;
+    use crate::trace::SpecResolution;
+    let mut store = aida_core::RequirementsStore::new();
+    for (spec_id, agreed_id) in [
+        ("TASK-0123456789abcdef0123456789abcdef-042", None),
+        ("BUG-2", None),
+        ("BUG-3", None),
+        ("BUG-0123456789abcdef0123456789abcdef-007", Some("BUG-3")),
+    ] {
+        let mut req = title_spec(spec_id);
+        req.spec_id = Some(spec_id.into());
+        req.agreed_id = agreed_id.map(str::to_string);
+        if spec_id == "BUG-2" {
+            req.status = aida_core::RequirementStatus::Rejected;
+        }
+        store.requirements.push(req);
+    }
+    for (id, want) in [
+        (
+            "TASK-0123456789abcdef0123456789abcdef-042",
+            SpecResolution::Live,
+        ),
+        (
+            "TASK-0123456789ABCDEF0123456789ABCDEF-0042",
+            SpecResolution::Live,
+        ),
+        ("bug-0002", SpecResolution::Rejected),
+        ("BUG-3", SpecResolution::Ambiguous),
+        (
+            "BUG-0123456789abcdef0123456789abcdef-7",
+            SpecResolution::Live,
+        ),
+        ("TASK-999999", SpecResolution::Missing),
+    ] {
+        assert_eq!(resolve(Some(&store), id), want, "{id}");
+    }
+    assert_eq!(resolve(None, "TASK-999999"), SpecResolution::Live);
+}
+
+/// A seat commit naming a spec by a re-padded origin ID publishes; unknown
+/// and rejected IDs are then refused, with every SHA, ID and reason and the
+/// next step on the error's first line, and nothing pushed.
+// trace:BUG-2811 trace:BUG-2804 | ai:claude
+#[test]
+fn bug_2811_seat_refusal_lists_every_reference_on_its_first_line() {
+    let fx = fixture();
+    let mut store = aida_core::RequirementsStore::new();
+    let mut rejected = title_spec("Rejected");
+    rejected.spec_id = Some("BUG-2".into());
+    rejected.status = aida_core::RequirementStatus::Rejected;
+    let mut origin = title_spec("Agreed ID pending");
+    origin.spec_id = Some("TASK-0123456789abcdef0123456789abcdef-042".into());
+    origin.req_type = aida_core::RequirementType::Task;
+    store
+        .requirements
+        .extend([title_spec("Seat publication"), rejected, origin]);
+    aida_core::Storage::new(fx.main.join("requirements.yaml"))
+        .save(&store)
+        .unwrap();
+    let (clone, tip) = seat_with_commit(
+        &fx,
+        "lookup",
+        "c0ffee281101",
+        "seat-lookup",
+        "fix: seat (BUG-1 TASK-0123456789ABCDEF0123456789ABCDEF-0042)",
+    );
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| panic!("--no-pr reached the forge"),
+        after_open: &|_, _| panic!("--no-pr opened a PR"),
+    };
+    let publish = || crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, true), &deps);
+    let pushed = || git_ok(&fx.origin, &["rev-parse", "refs/heads/seat-lookup"]);
+    publish().unwrap();
+    assert_eq!(pushed(), tip);
+
+    let commit = |subject: &str| {
+        git_ok(&clone, &["commit", "--allow-empty", "-qm", subject]);
+        git_ok(&clone, &["rev-parse", "--short", "HEAD"])
+    };
+    let missing = commit("fix: unknown (TASK-999999)");
+    let dead = commit("fix: partial (Refs BUG-2)");
+    let error = publish().unwrap_err().to_string();
+    let first = error.lines().next().unwrap();
+    for want in [
+        "2 commit trailer reference(s) failed the spec lookup".to_string(),
+        format!("{missing} (TASK-999999) does not exist in the requirement graph"),
+        format!("{dead} (BUG-2) resolves to a rejected spec"),
+        "aida show <SPEC-ID>".to_string(),
+    ] {
+        assert!(first.contains(&want), "missing `{want}` in: {error}");
+    }
+    assert_eq!(pushed(), tip, "a refused trailer moved origin");
+    assert_eq!(import_refs(&fx.main), "", "the refused import kept its ref");
+}
