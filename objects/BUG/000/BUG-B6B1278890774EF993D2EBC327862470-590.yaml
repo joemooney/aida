@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-590
 agreed_id: BUG-2833
 title: Train admission starves manual/supervised trains behind a live auto-train worker (BUG-2771 regression)
 description: 'Observed 2026-12-05 11:13-11:29 MST: a cooperative manual train for approved supervised PRs #5152/#5156 (green full CI, active mandate covering ship-held and supervised) failed 3/3 attempts with ''admission busy: PID 990218 … purpose legacy auto-train; gave up after waiting 180s''. 990218 was a LIVE `aida advisor loops train-worker` (not the BUG-2830 zombie) holding admission for 20+ min without boarding those PRs or yielding. BUG-2771 (yield to a manual train that gave up waiting) is completed but didn''t prevent this. AC1: an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound. AC2: a worker whose mandate covers supervised/ship-held specs boards approved, green, supervised PRs itself, or reports why each one is skipped. Related: BUG-2830, BUG-2771.'
-status: Approved
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T11:11:01.937276341Z
+modified_at: 2026-12-06T11:19:56.086853775Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -506,6 +506,12 @@ comments:
   modified_at: 2026-12-06T11:11:01.937276341Z
   session_id: 01a24ae0c50a
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b14-fbb6-7c71-a594-7287b3f77c1e
+  author: aida-publication-done
+  content: Implementer push c40408643f94 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T11:19:56.086853271Z
+  modified_at: 2026-12-06T11:19:56.086853271Z
+  session_id: 01a24ae0c50a
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
@@ -649,6 +655,14 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a24b14-fbb6-7c71-a594-727f987f9459
+  author: aida-publication-done
+  timestamp: 2026-12-06T11:19:56.086851773Z
+  session_id: 01a24ae0c50a
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Done
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
