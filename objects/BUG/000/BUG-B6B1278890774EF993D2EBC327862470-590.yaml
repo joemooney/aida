@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052559Z
-modified_at: 2026-12-05T23:39:10.980754251Z
+modified_at: 2026-12-06T00:31:35.537632684Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -152,6 +152,29 @@ comments:
   created_at: 2026-12-05T23:39:10.980754251Z
   modified_at: 2026-12-05T23:39:10.980754251Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a248c3-6871-7143-8c1b-ca75a9de1124
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d23374eef6 (round 2: c708bf859b source + d23374eef6 generated store-writer rows; 300 changed source lines incl. tests, +3 generated toml rows).
+
+    Round-2 findings:
+    1/2 (AC1) [evidence: behavioral-test] admission_owner::AssemblyGate: run_passes scopes each pass with an atomic gate (busy/assembling/yielded/done) and, while a claim is held, a watcher thread (watch_assembly, 250ms) that, whenever the pass is assembling and yield_reason names a waiter, wins assembling->yielded and drops the Claim at once, inside whatever slow forge read or setup the pass is in and before any bookkeeping. The handler opens assembly at its start, closes it (assembling->busy, or AssemblyYield) before recovery's journal lock and before boarding; once yielded it can neither recover nor board. Checkpoints before each member gate / abandoned-train close stop further work early. fetch_base now runs before review locks are taken. Test: bug2833_assembling_auto_train_yields_to_a_waiting_manual_train_within_its_bound (real run_passes; pass blocked 15s in one uncheckpointed op; wait_secs=10 manual train admitted inside bound while the op still runs; assembly_close then returns AssemblyYield and no auto-train claim is held).
+    3/4 (AC2) [evidence: behavioral-test partial] The full pass records its own refusals (pr, head judged via the gate's JUDGED_HEAD, reason) after judging every candidate, recovery-entered passes included; the pre-scan records only when it judged every PR (nothing wanted). No handler-level test (needs a live forge); covered by inspection.
+    5 On a yield after recovery, the checkpoint wrapper records recovered culprits, prints recovered landed/ejected and calls complete_landed_specs. Inspection only.
+    6 skip_lines uses read_regular_file_result_with_limit (64 KiB, O_NONBLOCK/O_NOFOLLOW). Test: train-status shows nothing for malformed, oversized and FIFO records without hanging.
+    7 A pre-scan refusal whose judged head differs from the discovered head becomes Unavailable (not cached; the pass judges). Inspection only.
+    8 The record carries observed_at; each line reads 'auto-train skipped #N at <head> as of its poll at <time>: <reason>'.
+
+    Gates: targeted 19/19 (bug2833/2771/2769/task3917/3924/story2905) and pr_train:: + review_watch::train 411/411 passed; cargo fmt --check rc=0; check-ci-fast: first run failed only on store-writer inventory (regenerated in d23374eef6), rerun pending at time of writing.
+
+    Probes: P1 purpose literal unchanged; skip line wording matches tests. P3 0 candidates writes an empty record (correct); N refusals N lines; a rider refusal (no head read) omits 'at <head>'. P4 malformed/oversized/FIFO tested. P5 the watcher only releases a claim; the CAS makes boarding/recovery fail closed after a release; refusal path asserted in the AC1 test; no test weakened.
+
+    Residual risks: after a yield the one in-flight assembly operation finishes without the claim (a member read, an abandoned-train close, or select_train_members' review locks until the next checkpoint a few local steps later); none boards a car. Findings 3/4/5/7 lack handler-level tests within the 300-line cap.
+  created_at: 2026-12-06T00:31:35.537632684Z
+  modified_at: 2026-12-06T00:31:35.537632684Z
+  session_id: 01a248a490dc
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
