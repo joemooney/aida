@@ -1,0 +1,31 @@
+id: 01a24c74-2e2d-7561-acc1-628955180369
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-003
+title: auto-queue-review refuses Refs-only slices (no (REQ-ID) trailer), so every non-completing slice needs a hand-filed review story
+description: |-
+  Observed 2026-12-06 on PR #5271 (BUG-2811 slice 1, a non-completing slice). Our slicing rules require non-completing slices to use "Refs SPEC" with NO parenthesized trailer, so the squash merge doesn't complete the spec early. But `aida pr auto-queue-review --branch <b>` refuses exactly those PRs: "PR #5271 carries no `(REQ-ID)` trailers in its commit range — no reviewer story was filed". The advisor had to hand-file the review story. Every Refs-only slice (S1 of BUG-2811, BUG-2760, BUG-2849, …) hits this.
+
+  ## Acceptance
+  1. auto-queue-review also recognizes `Refs SPEC-ID[ SPEC-ID…]` lines in commit messages (and, failing that, in the PR body/title). It files a "Review PR-<n>" story linked to those specs as non-completing.
+  2. A non-completing review story never completes the referenced specs at merge; only parenthesized trailers do.
+  3. A PR with neither a trailer nor Refs still refuses with today's message.
+
+  ## Tests
+  - A Refs-only commit range files a non-completing story linked to both specs; a mixed range (one trailer, one Refs) links both and completes only the trailer spec; neither → refuses.
+
+  Size estimate: ~150 lines. Vendor: codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:43:32.141764722Z
+modified_at: 2026-12-06T17:43:32.141764722Z
+req_type: Bug
+tags:
+- queue
+- review
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68
