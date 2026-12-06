@@ -1,0 +1,18 @@
+{
+  "id": "review-lease-a46365bcc2c5c983218235915c1be4648ee2f62e1ea3d9404fa157c43bc9bd08",
+  "thread_id": "review-lease-a46365bcc2c5c983218235915c1be4648ee2f62e1ea3d9404fa157c43bc9bd08",
+  "from": "review-launch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796546202114,
+  "body": "lease 01a249f01366 (implementer, seat /home/joe/ai/aida-worktrees/aida-seat-aida-bug-b6b1278890774ef993d2ebc327862470-593) holds branch `bug-2836-s1` and its session has exited, but it was not ended automatically: its seat has 2 commit(s) that no remote has. Commit and push the work on its branch, or discard it with `aida session end 01a249f01366 --force --discard-unpushed`, then retry To keep its tree and work: `aida queue work BUG-b6b1278890774ef993d2ebc327862470-593 --resume --sandbox` re-enters it in place, contained, since it is a seat's private clone (a new session starts there when none was recorded), or `aida session end 01a249f01366 --force` discards it.",
+  "subject": "Review blocked by retained lease 01a249f01366",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
