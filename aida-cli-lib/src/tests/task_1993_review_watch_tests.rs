@@ -5503,7 +5503,8 @@ sys.exit(1)
                 1,
                 || Ok(true),
                 move || {
-                    // The first pass is a train stack in progress until released.
+                    let _car = crate::admission_owner::board()?; // trace:BUG-2833 | ai:claude
+                                                                 // The first pass is a train stack in progress until released.
                     if passes.fetch_add(1, Ordering::SeqCst) == 0 {
                         started.store(true, Ordering::SeqCst);
                         while !release.load(Ordering::SeqCst) {

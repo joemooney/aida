@@ -187,26 +187,26 @@ fn train_wanted(root: &Path, refused: &mut Refusals) -> Result<bool> {
             },
         })
     })?;
-    // Every open PR is judged only when none is wanted; a pass that runs
-    // records its own full judgment. trace:BUG-2833 | ai:claude
-    if !wanted {
-        record_refusals(&main, refused);
-    }
+    // What it judged is reported either way: the pass a wanted PR asks for
+    // may not get admission. trace:BUG-2833 | ai:claude
+    record_refusals(&main, refused, wanted);
     Ok(wanted)
 }
 
 /// Persist why each refused PR stays off the auto-train, for `train-status`
 /// (a supervised PR the mandate cover does not let it land, among others).
-/// A failed write is logged: the record is a report, never a gate.
+/// A pre-scan that stopped at a PR the train wants judged only some: its
+/// record says so. A failed write is logged: a report, never a gate.
 // trace:BUG-2833 | ai:claude
-fn record_refusals(root: &Path, refused: &Refusals) {
+fn record_refusals(root: &Path, refused: &Refusals, wanted: bool) {
     let mut skips: Vec<crate::admission_owner::Skip> = refused
         .0
         .iter()
         .map(|(pr, (head, at, reason))| (*pr, head.clone(), reason.clone(), *at))
         .collect();
     skips.sort();
-    crate::admission_owner::record_skips(root, &skips, None);
+    let partial = wanted.then_some("the pre-scan stopped at a PR the train wants");
+    crate::admission_owner::record_skips(root, &skips, partial);
 }
 
 /// A refused change is judged again after this, or when its head moves.
@@ -381,18 +381,17 @@ pub(super) fn run_passes(
         let (stop, stopped) = std::sync::mpsc::channel::<()>();
         let held = admission.is_some();
         let outcome = std::thread::scope(|scope| {
-            // trace:BUG-2833 | ai:claude
-            let (gate, leave) = crate::admission_owner::AssemblyGate::enter(root);
+            // The pass owns the claim from here, and gives it back by the
+            // time it leaves. trace:BUG-2769 trace:BUG-2833 | ai:claude
+            let (claim, leave) = crate::admission_owner::PassClaim::enter(root, admission.take());
             if held {
                 scope.spawn(move || watch_hold(root, held_since, recovering, stopped));
-                let claim = &mut admission;
-                scope.spawn(move || watch_assembly(root, &gate, claim));
+                scope.spawn(move || watch_claim(&claim));
             }
             let outcome = crate::gate::landing_merge::auto_train_pass(stand_down, &mut pass);
             drop((stop, leave));
             outcome
         });
-        admission = None; // trace:BUG-2769 trace:BUG-2833 | ai:claude
         match outcome {
             Err(line) => {
                 eprintln!("auto-train: {line}");
@@ -426,29 +425,15 @@ pub(super) fn run_passes(
     }
 }
 
-/// While a pass assembles (no car in flight), give its claim up the moment a
-/// land, ship, manual train or drain waits: a slow forge read in assembly
-/// cannot outlast the waiter's bound. The pass then cannot board.
+/// Until a car boards, revoke the pass's claim the moment a land, ship,
+/// manual train or drain waits: no read before boarding can outlast the
+/// waiter's bound. The pass then cannot board.
 // trace:BUG-2833 | ai:claude
-fn watch_assembly(
-    root: &Path,
-    gate: &crate::admission_owner::AssemblyGate,
-    claim: &mut Option<crate::admission_owner::Claim>,
-) {
-    use crate::admission_owner::ASSEMBLING;
-    let mut state = gate.state();
-    while state <= ASSEMBLING {
+fn watch_claim(claim: &crate::admission_owner::PassClaim) {
+    while claim.held() {
         std::thread::sleep(std::time::Duration::from_millis(250));
-        state = gate.state();
-        let Some(why) = (state == ASSEMBLING)
-            .then(|| crate::admission_owner::yield_reason(root, ADMISSION_PURPOSE))
-            .flatten()
-        else {
-            continue;
-        };
-        if gate.try_yield() {
-            *claim = None;
-            eprintln!("auto-train: admission yielded mid-assembly: {why}");
+        if let Some(why) = claim.revoke_for_waiter() {
+            eprintln!("auto-train: admission yielded before boarding: {why}");
         }
     }
 }
@@ -870,78 +855,123 @@ mod bug2769_idle_admission_tests {
         assert_eq!(*asked.borrow(), [1, 1], "unreadable evidence is not kept");
     }
 
-    /// BUG-2833 AC1 through the real worker loop: a pass blocked in one forge
-    /// read longer than a manual train's bound while assembling (no car in
-    /// flight) gives its claim up to that waiter inside the bound, before the
-    /// read or any bookkeeping returns; the pass then cannot board.
+    /// BUG-2833 AC1 through the real worker loop: a pass that has not boarded
+    /// (a stacking read outlasting any bound) loses its claim to a waiting
+    /// manual train inside that train's bound, and then cannot board. The
+    /// same under a drain: the 2026-12-06 failure, where a drained pass kept
+    /// admission past a manual train's whole 180s wait.
     // trace:BUG-2833 trace:BUG-2833.AC1 | ai:claude
     #[test]
-    fn bug2833_assembling_auto_train_yields_to_a_waiting_manual_train_within_its_bound() {
-        let (_temp, root) = ci_gated_repo();
-        std::fs::create_dir_all(root.join(".aida")).unwrap();
-        let bound = Duration::from_secs(10);
-        std::fs::write(
-            root.join(".aida/config.toml"),
-            format!("[admission]\nwait_secs = {}\n", bound.as_secs()),
-        )
-        .unwrap();
-        let (gated, passes) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
-        let worker = {
-            let (root, gated, passes) = (root.clone(), gated.clone(), passes.clone());
-            std::thread::spawn(move || {
-                let pass_root = root.clone();
-                run_passes(
-                    &root,
-                    1,
-                    || Ok(true),
-                    move || {
-                        passes.fetch_add(1, Ordering::SeqCst);
-                        crate::admission_owner::assembly_open();
-                        gated.fetch_add(1, Ordering::SeqCst);
-                        std::thread::sleep(Duration::from_secs(15));
-                        let error = crate::admission_owner::assembly_close().unwrap_err();
-                        assert!(error.is::<crate::admission_owner::AssemblyYield>());
-                        let held = claims(&pass_root);
-                        assert!(!held.iter().any(|p| p == ADMISSION_PURPOSE), "{held:?}");
-                        Err(error)
-                    },
-                )
-            })
-        };
-        wait_for("the pass gates members under the claim", || {
-            gated.load(Ordering::SeqCst) >= 1
-                && claims(&root).iter().any(|p| p == ADMISSION_PURPOSE)
-        });
-        let started = Instant::now();
-        let manual = crate::admission_owner::manual_train_admission(&root, false, &[5152, 5156])
-            .unwrap()
-            .expect("the manual train takes its own claim");
-        assert!(started.elapsed() < bound, "{:?}", started.elapsed());
-        assert!(!worker.is_finished(), "the slow read is still running");
-        assert!(crate::admission_owner::manual_waiters(&root).is_empty());
-        assert_eq!(
-            passes.load(Ordering::SeqCst),
-            1,
-            "no pass beside the manual train"
-        );
-        drop(manual);
-
-        crate::review_watch::stop_test_loops(&root);
-        assert!(worker.join().unwrap().is_err(), "stopped by the fixture");
+    fn bug2833_unboarded_pass_loses_its_claim_to_a_waiting_manual_train_within_its_bound() {
+        for drained in [false, true] {
+            let (_temp, root) = ci_gated_repo();
+            std::fs::create_dir_all(root.join(".aida")).unwrap();
+            let bound = Duration::from_secs(10);
+            std::fs::write(
+                root.join(".aida/config.toml"),
+                format!("[admission]\nwait_secs = {}\n", bound.as_secs()),
+            )
+            .unwrap();
+            let (reading, passes) = (
+                Arc::new(AtomicBool::new(true)),
+                Arc::new(AtomicUsize::new(0)),
+            );
+            let worker = {
+                let (root, reading, passes) = (root.clone(), reading.clone(), passes.clone());
+                std::thread::spawn(move || {
+                    let pass_root = root.clone();
+                    run_passes(
+                        &root,
+                        1,
+                        || Ok(true),
+                        move || {
+                            passes.fetch_add(1, Ordering::SeqCst);
+                            while reading.load(Ordering::SeqCst) {
+                                std::thread::sleep(Duration::from_millis(20));
+                            }
+                            let error = crate::admission_owner::board().err().unwrap();
+                            assert!(error.is::<crate::admission_owner::AssemblyYield>());
+                            let held = claims(&pass_root);
+                            assert!(!held.iter().any(|p| p == ADMISSION_PURPOSE), "{held:?}");
+                            Err(error)
+                        },
+                    )
+                })
+            };
+            wait_for("the pass reads under its claim", || {
+                passes.load(Ordering::SeqCst) == 1
+                    && claims(&root).iter().any(|p| p == ADMISSION_PURPOSE)
+            });
+            if drained {
+                let now = chrono::Utc::now();
+                crate::admission_drain::fixture_drain(&root, "joe (uid 1)", "train", 600, now)
+                    .unwrap();
+            }
+            let started = Instant::now();
+            let manual =
+                crate::admission_owner::manual_train_admission(&root, false, &[5152, 5156])
+                    .unwrap()
+                    .expect("the manual train takes its own claim");
+            assert!(started.elapsed() < bound, "{:?}", started.elapsed());
+            assert!(crate::admission_owner::manual_waiters(&root).is_empty());
+            reading.store(false, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_secs(2));
+            assert_eq!(
+                passes.load(Ordering::SeqCst),
+                1,
+                "none beside the manual train"
+            );
+            // Stopped while the manual train still holds: no later pass boards.
+            crate::review_watch::stop_test_loops(&root);
+            assert!(worker.join().unwrap().is_err(), "stopped by the fixture");
+            drop(manual);
+        }
     }
 
-    /// BUG-2833 AC2: the pre-scan records why each PR it refuses stays off
-    /// the auto-train (a supervised PR: the gate's own refusal, verbatim) and
-    /// records nothing for a PR it would board; once a refused PR's new head
-    /// is admitted, its skip goes.
+    /// BUG-2833 AC1 and ADR-76 at the one boarding transition. While a car
+    /// is boarded or an abandoned train is being retired, a waiter cannot
+    /// revoke the claim and no manual train enters. A waiter the watcher has
+    /// not polled wins the next boarding, and the claim is gone when that
+    /// returns (before any recovered-spec publication); a revoked pass never
+    /// boards.
+    // trace:BUG-2833 trace:BUG-2833.AC1 | ai:claude
+    #[test]
+    fn bug2833_boarding_consults_the_waiter_and_a_boarded_car_keeps_the_claim() {
+        use crate::admission_owner::{self as owner, PassClaim};
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let held = || claims(root).iter().any(|p| p == ADMISSION_PURPOSE);
+        let claim = owner::acquire(root, ADMISSION_PURPOSE, true).unwrap();
+        let (pass, _leave) = PassClaim::enter(root, Some(claim));
+        let retiring = owner::board().unwrap();
+        owner::record_test_waiter(root, &[5152]);
+        assert!(pass.revoke_for_waiter().is_none() && held());
+        assert!(owner::cooperative_train(root, false).is_err());
+        drop(retiring);
+        let error = owner::board().err().unwrap();
+        assert!(error.is::<owner::AssemblyYield>() && !held() && !pass.held());
+        let manual = owner::cooperative_train(root, false).unwrap();
+        assert!(manual.is_some() && owner::board().is_err());
+    }
+
+    /// BUG-2833 AC2: every judgment is reported. A pre-scan that refuses a
+    /// supervised PR (the gate's own words) and then wants another records
+    /// the refusal, marked incomplete; so does a pass interrupted after it,
+    /// naming where it stopped. A full judgment drops the mark, and a skip
+    /// goes once its PR's new head is admitted.
     // trace:BUG-2833 trace:BUG-2833.AC2 | ai:claude
     #[test]
-    fn bug2833_prescan_records_why_each_refused_pr_is_skipped_and_not_a_boarded_one() {
+    fn bug2833_known_refusals_are_reported_on_a_prescan_miss_and_an_interrupted_pass() {
         use crate::pr_train::MemberGateError::Refused;
         type Verdict = Result<std::result::Result<(), crate::pr_train::MemberGateError>>;
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
         let supervised = crate::pr_train::auto_train_supervised_refusal(root).unwrap();
+        let lines = || crate::admission_owner::skip_lines(root);
+        let row = |lines: &[String]| {
+            lines[0].starts_with("auto-train skipped #5152 at aaaaaaaa as judged at ")
+                && lines[0].ends_with(&format!(": {supervised}"))
+        };
         let mut refused = Refusals::default();
         let changes = [change(5152, "aaaaaaaaaaaa"), change(5156, "bbbbbbbbbbbb")];
         let judge = |c: &forge::Change| -> Verdict {
@@ -950,39 +980,52 @@ mod bug2769_idle_admission_tests {
                 _ => Ok(()),
             })
         };
-        assert!(wanted_among(&changes, &mut refused, REJUDGE, judge).unwrap());
-        record_refusals(root, &refused);
-        let lines = crate::admission_owner::skip_lines(root);
-        assert_eq!(lines.len(), 1, "{lines:?}");
-        assert!(lines[0].starts_with("auto-train skipped #5152 at aaaaaaaa as judged at "));
-        assert!(lines[0].ends_with(&format!(": {supervised}")), "{lines:?}");
+        let wanted = wanted_among(&changes, &mut refused, REJUDGE, judge).unwrap();
+        record_refusals(root, &refused, wanted);
+        assert!(
+            wanted && lines().len() == 2 && row(&lines()),
+            "{:?}",
+            lines()
+        );
+        assert!(
+            lines()[1].contains("incomplete: the pre-scan stopped"),
+            "{:?}",
+            lines()
+        );
+        let refuse_all = |_: &forge::Change| -> Verdict { Ok(Err(Refused(supervised.clone()))) };
+        let wanted = wanted_among(&changes[..1], &mut refused, REJUDGE, refuse_all).unwrap();
+        record_refusals(root, &refused, wanted);
+        assert!(
+            !wanted && lines().len() == 1 && row(&lines()),
+            "{:?}",
+            lines()
+        );
         let moved = [change(5152, "cccccccccccc"), change(5156, "bbbbbbbbbbbb")];
         let admit = |_: &forge::Change| -> Verdict { Ok(Ok(())) };
-        assert!(wanted_among(&moved, &mut refused, REJUDGE, admit).unwrap());
-        record_refusals(root, &refused);
-        assert!(crate::admission_owner::skip_lines(root).is_empty());
-        // 500 supervised skips all show; a partial pass says so. trace:BUG-2833 | ai:claude
-        let row = |pr| (pr, "a".repeat(40), supervised.clone(), chrono::Utc::now());
-        let rows: Vec<_> = (0..500).map(row).collect();
-        crate::admission_owner::record_skips(root, &rows, Some("it stopped at #9"));
-        assert_eq!(crate::admission_owner::skip_lines(root).len(), 501);
-    }
-
-    /// BUG-2833 AC1: a waiter the watcher has not yet seen still wins the
-    /// boarding handoff; a boarded pass cannot be yielded.
-    // trace:BUG-2833 trace:BUG-2833.AC1 | ai:claude
-    #[test]
-    fn bug2833_boarding_handoff_yields_to_a_waiter_published_after_the_last_poll() {
-        use crate::admission_owner::{self as owner, AssemblyGate};
-        let (one, two) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-        let (gate, _leave) = AssemblyGate::enter(one.path());
-        owner::assembly_open();
-        owner::record_test_waiter(one.path(), &[5152]);
-        let error = owner::assembly_close().unwrap_err();
-        assert!(error.is::<owner::AssemblyYield>() && !gate.try_yield());
-        let (gate, _leave) = AssemblyGate::enter(two.path());
-        owner::assembly_open();
-        assert!(owner::assembly_close().is_ok() && !gate.try_yield());
+        let wanted = wanted_among(&moved, &mut refused, REJUDGE, admit).unwrap();
+        record_refusals(root, &refused, wanted);
+        assert_eq!(lines().len(), 1, "only the incomplete mark: {:?}", lines());
+        // The full pass, interrupted at #5156 (a yield, an unreadable PR).
+        let mut pass = crate::admission_owner::SkipReport::new(Some(root));
+        pass.judging(5152);
+        let at = chrono::Utc::now();
+        pass.1.push((5152, "a".repeat(40), supervised.clone(), at));
+        pass.judging(5156);
+        drop(pass);
+        assert!(lines().len() == 2 && row(&lines()), "{:?}", lines());
+        assert!(
+            lines()[1].ends_with("incomplete: it stopped at #5156"),
+            "{:?}",
+            lines()
+        );
+        // 500 supervised skips all show, and a pass that judged all is whole.
+        let mut pass = crate::admission_owner::SkipReport::new(Some(root));
+        pass.1 = (0..500)
+            .map(|pr| (pr, "a".repeat(40), supervised.clone(), at))
+            .collect();
+        pass.complete();
+        drop(pass);
+        assert_eq!(lines().len(), 500);
     }
 
     /// BUG-2771 AC1-AC3 through the real worker loop: a manual train that
@@ -1020,6 +1063,7 @@ mod bug2769_idle_admission_tests {
                         Ok(true)
                     },
                     move || {
+                        let _car = crate::admission_owner::board()?; // trace:BUG-2833 | ai:claude
                         trains.fetch_add(1, Ordering::SeqCst);
                         while !release.load(Ordering::SeqCst) {
                             std::thread::sleep(Duration::from_millis(20));

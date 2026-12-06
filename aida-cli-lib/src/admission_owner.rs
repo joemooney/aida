@@ -1179,82 +1179,112 @@ impl std::fmt::Display for AssemblyYield {
 }
 impl std::error::Error for AssemblyYield {}
 
-/// A worker pass, as its claim watcher sees it: busy (recovering a retained
-/// train or boarding), assembling (no car in flight: the watcher may give the
-/// claim up), yielded (it may no longer board), or done.
-// trace:BUG-2833 | ai:claude
-#[derive(Default)]
-pub(crate) struct AssemblyGate(std::sync::atomic::AtomicU8, PathBuf);
-use std::sync::atomic::Ordering::SeqCst;
-const BUSY: u8 = 0;
-pub(crate) const ASSEMBLING: u8 = 1;
-const YIELDED: u8 = 2;
-const DONE: u8 = 3;
+/// A worker pass's admission claim. It is held only while a car is boarded
+/// or in flight ([`board`]); until then the watcher revokes it the moment a
+/// land, ship, manual train or drain waits. One lock orders the two, and a
+/// revoked pass can never board. trace:BUG-2833 | ai:claude
+pub(crate) struct PassClaim(std::sync::Mutex<(bool, Option<Claim>)>, PathBuf);
 thread_local! {
-    static GATE: std::cell::RefCell<Option<std::sync::Arc<AssemblyGate>>> =
+    static PASS: std::cell::RefCell<Option<std::sync::Arc<PassClaim>>> =
         const { std::cell::RefCell::new(None) };
 }
-impl AssemblyGate {
-    /// Scope a pass on this thread; the gate is done when the guard drops.
-    pub(crate) fn enter(root: &Path) -> (std::sync::Arc<Self>, impl Drop) {
-        struct Leave(std::sync::Arc<AssemblyGate>);
+impl PassClaim {
+    /// Scope a pass and its claim on this thread, until the guard drops.
+    pub(crate) fn enter(root: &Path, claim: Option<Claim>) -> (std::sync::Arc<Self>, impl Drop) {
+        struct Leave(std::sync::Arc<PassClaim>);
         impl Drop for Leave {
             fn drop(&mut self) {
-                self.0 .0.store(DONE, SeqCst);
-                GATE.with(|g| g.borrow_mut().take());
+                self.0.state().1 = None;
+                PASS.with(|p| p.borrow_mut().take());
             }
         }
-        let gate = std::sync::Arc::new(Self(Default::default(), root.to_path_buf()));
-        GATE.with(|g| *g.borrow_mut() = Some(gate.clone()));
-        (gate.clone(), Leave(gate))
+        let pass = std::sync::Arc::new(Self(
+            std::sync::Mutex::new((false, claim)),
+            root.to_path_buf(),
+        ));
+        PASS.with(|p| *p.borrow_mut() = Some(pass.clone()));
+        (pass.clone(), Leave(pass))
     }
-    pub(crate) fn state(&self) -> u8 {
-        self.0.load(SeqCst)
+    fn state(&self) -> std::sync::MutexGuard<'_, (bool, Option<Claim>)> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
-    /// The watcher's yield: won only while the pass is assembling.
-    pub(crate) fn try_yield(&self) -> bool {
-        self.0
-            .compare_exchange(ASSEMBLING, YIELDED, SeqCst, SeqCst)
-            .is_ok()
+    pub(crate) fn held(&self) -> bool {
+        self.state().1.is_some()
     }
-    fn step(from: u8, to: u8) -> Result<()> {
-        GATE.with(|g| {
-            match g
-                .borrow()
-                .as_ref()
-                .map(|g| g.0.compare_exchange(from, to, SeqCst, SeqCst))
-            {
-                Some(Err(YIELDED)) => {
-                    Err(AssemblyYield("a waiting land, ship, manual train or drain".into()).into())
-                }
-                _ => Ok(()),
+    /// The watcher's revocation: the waiter named, unless a car is boarded.
+    pub(crate) fn revoke_for_waiter(&self) -> Option<String> {
+        let mut state = self.state();
+        let why = (!state.0 && state.1.is_some())
+            .then(|| yield_reason(&self.1, "legacy auto-train"))
+            .flatten()?;
+        state.1 = None;
+        Some(why)
+    }
+}
+
+/// Whether a worker pass on this thread owns the claim (the train takes none).
+// trace:BUG-2833 | ai:claude
+pub(crate) fn pass_scoped() -> bool {
+    PASS.with(|p| p.borrow().is_some())
+}
+
+/// The one boarding transition: under the claim's lock, a waiter (or an
+/// earlier revocation) wins and the claim is released before this returns;
+/// otherwise the claim is kept until the guard drops. Outside a worker pass,
+/// nothing. trace:BUG-2833 | ai:claude
+pub(crate) fn board() -> Result<impl Drop> {
+    struct Boarded(Option<std::sync::Arc<PassClaim>>);
+    impl Drop for Boarded {
+        fn drop(&mut self) {
+            if let Some(pass) = &self.0 {
+                pass.state().0 = false;
             }
-        })
+        }
     }
-}
-
-/// Assembly starts (no car in flight); outside a worker pass, nothing.
-// trace:BUG-2833 | ai:claude
-pub(crate) fn assembly_open() {
-    let _ = AssemblyGate::step(BUSY, ASSEMBLING);
-}
-
-/// `Err(AssemblyYield)` once the watcher gave the claim up.
-// trace:BUG-2833 | ai:claude
-pub(crate) fn assembly_checkpoint() -> Result<()> {
-    AssemblyGate::step(ASSEMBLING, ASSEMBLING)
-}
-
-/// Before recovery or boarding: keep the claim, or stop if it was given up or a waiter waits.
-// trace:BUG-2833 | ai:claude
-pub(crate) fn assembly_close() -> Result<()> {
-    let gate = GATE.with(|g| g.borrow().clone());
-    if let Some(g) = gate.filter(|g| g.state() == ASSEMBLING) {
-        if let Some(why) = yield_reason(&g.1, "legacy auto-train").filter(|_| g.try_yield()) {
+    let pass = PASS.with(|p| p.borrow().clone());
+    if let Some(pass) = &pass {
+        let mut state = pass.state();
+        if state.1.is_none() {
+            return Err(AssemblyYield("a waiter that arrived earlier in this pass".into()).into());
+        }
+        if let Some(why) = yield_reason(&pass.1, "legacy auto-train") {
+            state.1 = None;
             return Err(AssemblyYield(why).into());
         }
+        state.0 = true;
     }
-    AssemblyGate::step(ASSEMBLING, BUSY)
+    Ok(Boarded(pass))
+}
+
+/// A pass's skip report. Dropped before [`SkipReport::complete`] (a failed
+/// read, a yield, any early return) it is written as explicitly partial.
+// trace:BUG-2833 | ai:claude
+pub(crate) struct SkipReport(
+    pub(crate) Option<PathBuf>,
+    pub(crate) Vec<Skip>,
+    Option<String>,
+);
+impl SkipReport {
+    pub(crate) fn new(root: Option<&Path>) -> Self {
+        Self(
+            root.map(Path::to_path_buf),
+            Vec::new(),
+            Some("it judged no PR".into()),
+        )
+    }
+    pub(crate) fn judging(&mut self, pr: u64) {
+        self.2 = Some(format!("it stopped at #{pr}"));
+    }
+    pub(crate) fn complete(&mut self) {
+        self.2 = None;
+    }
+}
+impl Drop for SkipReport {
+    fn drop(&mut self) {
+        if let Some(root) = &self.0 {
+            record_skips(root, &self.1, self.2.as_deref());
+        }
+    }
 }
 
 fn skips_file(root: &Path) -> PathBuf {

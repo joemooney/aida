@@ -5821,6 +5821,14 @@ pub(crate) fn split_bounded_train<T>(members: &mut Vec<T>, max: usize) -> Vec<T>
 /// the same order. trace:STORY-2693 | ai:codex
 // trace:TASK-3964 | ai:claude
 fn sort_for_stacking(repo: &Path, main: &str, members: &mut [Member]) -> Result<()> {
+    stack(&stacking_files(repo, main, members)?, members);
+    Ok(())
+}
+
+/// The files each member changes: the slow half of the stacking order, read
+/// before a car boards. trace:BUG-2833 | ai:claude
+type StackingFiles = std::collections::BTreeMap<u64, std::collections::BTreeSet<Vec<u8>>>;
+fn stacking_files(repo: &Path, main: &str, members: &[Member]) -> Result<StackingFiles> {
     let mut files = std::collections::BTreeMap::new();
     for member in members.iter() {
         let range = format!("{main}...{}", member.head);
@@ -5835,9 +5843,12 @@ fn sort_for_stacking(repo: &Path, main: &str, members: &mut [Member]) -> Result<
         let paths = changed.stdout.split(|b| *b == 0).filter(|p| !p.is_empty());
         files.insert(member.pr, paths.map(<[u8]>::to_vec).collect());
     }
-    let order = overlap::order(&files);
+    Ok(files)
+}
+
+fn stack(files: &StackingFiles, members: &mut [Member]) {
+    let order = overlap::order(files);
     members.sort_by_key(|m| order.iter().position(|pr| *pr == m.pr).unwrap());
-    Ok(())
 }
 
 // Unit tests exercise the actual deadline through the CLI handler.
@@ -5867,8 +5878,6 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             return res;
         }
     }
-    // Setup holds no car: it may yield. trace:BUG-2833 | ai:claude
-    crate::admission_owner::assembly_open();
     // STORY-1662: a standalone implementer stops at an open PR; the train is
     // a merge path like any other. trace:STORY-1690 | ai:claude
     crate::standalone_implementer::refuse_under_marker("pr train")?;
@@ -5894,10 +5903,10 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             return Err(crate::gate::ship::ShipRefusal::Review.error(why));
         }
     }
-    // Yielded in setup: take no claim. trace:BUG-2833 | ai:claude
-    crate::admission_owner::assembly_checkpoint()?;
     // trace:STORY-2857 | ai:codex
-    let admission = if opts.dry_run {
+    // A worker pass's claim is its own, revocable until a car boards: the
+    // train takes none beside it. trace:BUG-2833 | ai:claude
+    let admission = if opts.dry_run || crate::admission_owner::pass_scoped() {
         None
     } else {
         // A manual train waits a bounded time for the auto-train to yield.
@@ -5908,8 +5917,6 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             opts.prs, // trace:BUG-2771 | ai:claude
         )?
     };
-    // No car in flight until recovery or boarding. trace:BUG-2833 | ai:claude
-    crate::admission_owner::assembly_checkpoint()?;
     let kind = crate::forge::resolve_forge_kind(&project_root);
     if let Some(why) = forge_refusal(kind) {
         anyhow::bail!(why);
@@ -5952,8 +5959,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     let recovered = if opts.dry_run || !journal::recovery_needed(&journal_dir)? {
         Outcome::default()
     } else if let Some(requested) = requested {
-        // trace:BUG-2833 | ai:claude
-        crate::admission_owner::assembly_close()?;
+        // A retained train is in flight. trace:BUG-2833 | ai:claude
+        let _in_flight = crate::admission_owner::board()?;
         // Recovery mutates the journal; discovery and eligibility never hold it.
         let _recovery_lock = journal::lock(&journal_dir)?;
         // Recovery may publish the retained train before fresh selection.
@@ -5993,7 +6000,6 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     } else {
         Outcome::default()
     };
-    crate::admission_owner::assembly_open(); // trace:BUG-2833 | ai:claude
     if report_automatic_idle(
         opts.all_ready,
         &candidates,
@@ -6016,31 +6022,35 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // and a confused "who landed it". Read the live trains once and refuse
     // such candidates, naming the other train. trace:BUG-2220 | ai:claude
     let (open_trains, leased_trains, abandoned) = live_trains(&main_worktree)?;
-    // A pass that yields keeps what its recovery landed. trace:BUG-2833 | ai:claude
-    let checkpoint = |step: fn() -> Result<()>| -> Result<()> {
-        let Err(error) = step() else { return Ok(()) };
+    // A pass that yields has released its claim, and keeps what its recovery
+    // landed. trace:BUG-2833 | ai:claude
+    let yielded = |error: anyhow::Error| {
         for (pr, head, train) in &recovered.culprits {
             let _ = culprit::record(&main_worktree, *pr, head, *train);
         }
-        report_automatic_idle(true, &[], &recovered, std::io::stdout().lock())?;
+        let _ = report_automatic_idle(true, &[], &recovered, std::io::stdout().lock());
         if !recovered.landed.is_empty() {
             complete_landed_specs(&main_worktree, &recovered.landed);
         }
-        Err(error)
+        error
     };
     // BUG-2412: a train PR whose owning process died (a killed or timed-out
     // `aida pr train`) would otherwise block its riders forever. Close it so
     // its members ride this train. trace:BUG-2412 | ai:claude
     for (train, branch, owner) in &abandoned {
-        checkpoint(crate::admission_owner::assembly_checkpoint)?;
+        // The retirement completes under the claim, or never starts (ADR-76).
+        // trace:BUG-2833 | ai:claude
+        let _retiring = crate::admission_owner::board().map_err(&yielded)?;
         close_abandoned_train(&main_worktree, *train, branch, owner, opts.dry_run)?;
     }
     let mut members = Vec::new();
     let mut refused = Vec::new();
-    let mut skips = Vec::new(); // trace:BUG-2833 | ai:claude
+    // trace:BUG-2833 | ai:claude
+    let report = ADVISOR_LOOP.with(std::cell::Cell::get) && !opts.dry_run && backoff.is_none();
+    let mut skips = crate::admission_owner::SkipReport::new(report.then_some(&*main_worktree));
     for pr in candidates {
+        skips.judging(pr); // trace:BUG-2833 | ai:claude
         crate::gate::dispatch_auth::checkpoint(dispatch_ctx, "pr train")?;
-        checkpoint(crate::admission_owner::assembly_checkpoint)?; // trace:BUG-2833 | ai:claude
         let mut checks = LiveChecks {
             project_root: &project_root,
             main_worktree: &main_worktree,
@@ -6069,30 +6079,31 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
             Err(MemberGateError::Unavailable(reason))
                 if ADVISOR_LOOP.with(std::cell::Cell::get) =>
             {
-                // Settled refusals stay visible. trace:BUG-2833 | ai:claude
-                if !opts.dry_run && backoff.is_none() {
-                    let why = format!("it stopped at #{pr}: its evidence was unavailable");
-                    crate::admission_owner::record_skips(&main_worktree, &skips, Some(&why));
-                }
                 anyhow::bail!("PR #{pr} admission evidence unavailable: {reason}");
             }
             Err(error) => {
                 let reason = error.reason();
                 println!("  ✗ #{pr} not eligible: {reason}");
                 let head = JUDGED_HEAD.with(|h| h.take()).unwrap_or_default();
-                skips.push((pr, head, reason.clone(), chrono::Utc::now())); // trace:BUG-2833 | ai:claude
+                skips.1.push((pr, head, reason.clone(), chrono::Utc::now())); // trace:BUG-2833 | ai:claude
                 refused.push(Ejected { pr, reason });
             }
         }
     }
     // Every open PR was judged: the skip report is this pass's. trace:BUG-2833 | ai:claude
-    if ADVISOR_LOOP.with(std::cell::Cell::get) && !opts.dry_run && backoff.is_none() {
-        crate::admission_owner::record_skips(&main_worktree, &skips, None);
-    }
-    // The boarding handoff, before review locks: a yielded pass holds none,
-    // and a pass holding them keeps admission (ADR-76). trace:BUG-2833 | ai:claude
+    skips.complete();
+    drop(skips);
+    // Everything above ran under a claim a waiter can revoke at any instant,
+    // the stacking reads included. Boarding is the one transition that keeps
+    // it: before the review locks, so a yielded pass holds none (ADR-76), and
+    // only for a train that has a car. trace:BUG-2833 | ai:claude
     let main = fetch_base(&main_worktree, &base)?;
-    checkpoint(crate::admission_owner::assembly_close)?;
+    let mut stacking = stacking_files(&main_worktree, &main, &members)?;
+    let _boarded = if opts.dry_run || members.is_empty() {
+        None
+    } else {
+        Some(crate::admission_owner::board().map_err(&yielded)?)
+    };
     // Lock candidates before truncation so blocked members cannot consume a
     // bounded train's slots. The locks prevent reservations through publication.
     // trace:BUG-2650 | ai:codex
@@ -6114,7 +6125,8 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     };
     // Gate all candidates before choosing a bounded train: waiting approved
     // PRs must contribute to the overlap cost. trace:STORY-2693 | ai:codex
-    sort_for_stacking(&main_worktree, &main, &mut members)?;
+    stacking.retain(|pr, _| members.iter().any(|m| m.pr == *pr));
+    stack(&stacking, &mut members);
     let waiting: Vec<u64> = split_bounded_train(&mut members, opts.max)
         .iter()
         .map(|m| m.pr)
