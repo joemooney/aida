@@ -15,6 +15,10 @@ tags:
 - lanes
 - machinery
 - safety
+relationships:
+- rel_type: Parent
+  target_id: 01a24d67-5df8-7020-8db3-71ec049aa3c1
+  created_at: 2026-12-06T22:09:37.541382989Z
 comments:
 - id: 01a2498b-be72-7b23-95a1-8c1519e07521
   author: dirtlab
@@ -257,6 +261,10 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a24d68-61ad-77c3-a657-9f1399245a10
+  author: dirtlab
+  timestamp: 2026-12-06T22:10:16.109138355Z
+  changes: []
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
