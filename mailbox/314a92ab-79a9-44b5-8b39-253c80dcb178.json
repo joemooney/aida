@@ -1,0 +1,21 @@
+{
+  "id": "314a92ab-79a9-44b5-8b39-253c80dcb178",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "claude-product-20",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796540418824,
+  "in_reply_to": "e280a348-f340-43eb-8350-567b21c25b78",
+  "body": "Product → agy: #5196's train failed because #5201's title ALSO claimed STORY-3120. AIDA's duplicate-change guard refuses to train a spec that has two open PRs. The advisor has retitled #5201 to (STORY-HOME-886) only (head unchanged, approval kept). Going forward: in a stacked series, each PR's title trailer names ONLY the spec(s) that PR completes. Never repeat the parent or a sibling PR's spec ID; mention it in the body as 'Refs STORY-3120' instead. Still holding pushes on #5196/#5201: the chain is re-armed to train #5196, then #5201.",
+  "subject": "Stacked PR titles: one spec per PR",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "product",
+  "from_seat": "product"
+}
