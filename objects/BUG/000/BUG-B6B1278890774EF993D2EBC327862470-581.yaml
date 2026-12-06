@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T12:49:55.053961390Z
+modified_at: 2026-12-06T12:50:43.863672020Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3bcd7e6e
@@ -390,6 +390,12 @@ comments:
   content: Implementer push b0f9648a2895 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T12:49:55.053960890Z
   modified_at: 2026-12-06T12:49:55.053960890Z
+  session_id: 01a24b4d6037
+- id: 01a24b68-1c17-7610-baaf-ceeca19748b3
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2824-store-lock-scope` at head `b0f9648a289598d4eb9c002d45747f3f787cdf54`.'
+  created_at: 2026-12-06T12:50:43.863667949Z
+  modified_at: 2026-12-06T12:50:43.863667949Z
   session_id: 01a24b4d6037
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
