@@ -369,6 +369,14 @@ struct PrPublishPreviewResponse {
     default_pr_number: Option<u64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     linked_specs: Vec<String>,
+    /// The change this preview would be posted to.
+    // trace:STORY-3557 | ai:claude
+    #[serde(skip_serializing_if = "Option::is_none")]
+    target_pr: Option<u64>,
+    /// [`pr_publish_digest`] of `markdown` and `target_pr`; publishing must
+    /// send it back.
+    // trace:STORY-3557 | ai:claude
+    content_digest: String,
     markdown: String,
     markdown_bytes: usize,
     max_bytes: usize,
@@ -389,6 +397,19 @@ struct PrPublishRequest {
     include_dismissed: bool,
     #[serde(default)]
     finding_ids: Option<Vec<usize>>,
+    /// `content_digest` of the preview the user confirmed.
+    // trace:STORY-3557 | ai:claude
+    #[serde(default)]
+    content_digest: Option<String>,
+}
+
+/// Digest of the exact comment text and the change it goes to, so a
+/// confirmation covers only the preview the user saw.
+// trace:STORY-3557 | ai:claude
+fn pr_publish_digest(target_pr: Option<u64>, markdown: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let target = target_pr.map_or_else(|| "none".to_string(), |n| n.to_string());
+    format!("{:x}", Sha256::digest(format!("{target}\n{markdown}")))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1965,6 +1986,17 @@ impl WorkbenchState {
             );
         };
 
+        // A recorded PR number that cannot be read cannot be matched either.
+        // trace:STORY-3557 | ai:claude
+        if t.get("pr_number")
+            .is_some_and(|v| !v.is_null() && v.as_u64().is_none_or(|n| n == 0))
+        {
+            return refuse(
+                "PR publishing is disabled: the PR number recorded in this review is not valid."
+                    .to_string(),
+            );
+        }
+
         let review_id = t
             .get("review_id")
             .and_then(|v| v.as_str())
@@ -2071,7 +2103,20 @@ impl WorkbenchState {
     /// from `review_prepare`, paired with confinement/anchoring eligibility.
     // trace:STORY-3557 | ai:antigravity
     fn build_pr_publish_preview(&self, req: &PrPublishPreviewRequest) -> PrPublishPreviewResponse {
-        let elig = self.evaluate_pr_publish_eligibility();
+        let mut elig = self.evaluate_pr_publish_eligibility();
+        // A review that belongs to one PR is never posted to another.
+        // trace:STORY-3557 | ai:claude
+        if let (true, Some(reviewed), Some(asked)) =
+            (elig.can_post, elig.default_pr_number, req.pr_number)
+        {
+            if reviewed != asked {
+                elig.can_post = false;
+                elig.disable_reason = Some(format!(
+                    "This review is for PR #{reviewed}, so it cannot be posted to PR #{asked}. \
+                     Enter {reviewed}, or open the review of PR #{asked}."
+                ));
+            }
+        }
         let selected_set: Option<BTreeSet<usize>> = req
             .finding_ids
             .as_ref()
@@ -2275,6 +2320,8 @@ impl WorkbenchState {
             provenance_summary: elig.provenance_summary,
             default_pr_number: elig.default_pr_number,
             linked_specs: elig.linked_specs,
+            target_pr,
+            content_digest: pr_publish_digest(target_pr, &markdown),
             markdown_bytes: markdown.len(),
             max_bytes: COMMENT_CAP,
             truncated,
@@ -2285,15 +2332,14 @@ impl WorkbenchState {
         }
     }
 
-    /// Post the server-generated sanitized review summary to `req.pr_number`
-    /// through the audited [`crate::forge::Forge`] adapter after enforcing
-    /// explicit confirmation and confinement/anchoring eligibility.
-    // trace:STORY-3557 | ai:antigravity
-    fn publish_pr_comment_with_forge(
+    /// Rebuild the comment for `req` and refuse unless the user confirmed it,
+    /// the review may be posted to that change, and the rebuilt comment is the
+    /// one whose preview digest `req` carries.
+    // trace:STORY-3557 | ai:claude
+    fn checked_pr_publish_preview(
         &self,
-        forge: &dyn crate::forge::Forge,
         req: &PrPublishRequest,
-    ) -> Result<PrPublishResponse> {
+    ) -> Result<PrPublishPreviewResponse> {
         anyhow::ensure!(
             req.confirm,
             "Explicit confirmation is required before posting a review comment to a PR."
@@ -2316,6 +2362,26 @@ impl WorkbenchState {
                     .unwrap_or_else(|| "PR publishing is disabled for this review.".to_string())
             );
         }
+        match req.content_digest.as_deref() {
+            None => bail!("Nothing was posted: preview the comment before you publish it."),
+            Some(seen) if seen != preview.content_digest => bail!(
+                "Nothing was posted: the comment or its target changed after the preview. \
+                 Check the new preview, then confirm again."
+            ),
+            Some(_) => Ok(preview),
+        }
+    }
+
+    /// Post the server-generated sanitized review summary to `req.pr_number`
+    /// through the audited [`crate::forge::Forge`] adapter after enforcing
+    /// explicit confirmation and confinement/anchoring eligibility.
+    // trace:STORY-3557 | ai:antigravity
+    fn publish_pr_comment_with_forge(
+        &self,
+        forge: &dyn crate::forge::Forge,
+        req: &PrPublishRequest,
+    ) -> Result<PrPublishResponse> {
+        let preview = self.checked_pr_publish_preview(req)?;
         let change = crate::forge::ChangeRef {
             id: req.pr_number,
             url: String::new(),
@@ -2336,28 +2402,8 @@ impl WorkbenchState {
     }
 
     fn publish_pr_comment(&self, req: &PrPublishRequest) -> Result<PrPublishResponse> {
-        anyhow::ensure!(
-            req.confirm,
-            "Explicit confirmation is required before posting a review comment to a PR."
-        );
-        anyhow::ensure!(
-            req.pr_number > 0,
-            "A valid positive PR/MR number is required."
-        );
-        let preview = self.build_pr_publish_preview(&PrPublishPreviewRequest {
-            pr_number: Some(req.pr_number),
-            include_waivers: req.include_waivers,
-            include_dismissed: req.include_dismissed,
-            finding_ids: req.finding_ids.clone(),
-        });
-        if !preview.can_post {
-            bail!(
-                "{}",
-                preview
-                    .disable_reason
-                    .unwrap_or_else(|| "PR publishing is disabled for this review.".to_string())
-            );
-        }
+        // Refuse before resolving the forge.
+        self.checked_pr_publish_preview(req)?;
         let forge = pr_forge(&self.project_root)?;
         self.publish_pr_comment_with_forge(forge.as_ref(), req)
     }
@@ -5287,6 +5333,7 @@ pub fn discount(price: u64, off: u64) -> u64 {
             include_waivers: true,
             include_dismissed: false,
             finding_ids: None,
+            content_digest: None,
         };
 
         sarif["runs"][0]["properties"] = serde_json::json!({
@@ -5359,6 +5406,10 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(preview_ok.default_pr_number, Some(5255));
         assert!(preview_ok.markdown.contains("`STORY-3557`"));
 
+        let req = PrPublishRequest {
+            content_digest: Some(preview_ok.content_digest.clone()),
+            ..req
+        };
         let posted = confined_state
             .publish_pr_comment_with_forge(&forge, &req)
             .unwrap();
@@ -5369,5 +5420,155 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(comments.len(), 1);
         assert_eq!(comments[0].0, 5255);
         assert_eq!(comments[0].1, preview_ok.markdown);
+    }
+
+    /// A workbench on a confined range review whose telemetry records
+    /// `pr_number` (`Null` for none).
+    // trace:STORY-3557 | ai:claude
+    fn publishable_state(root: &Path, pr_number: serde_json::Value) -> WorkbenchState {
+        let git = |args: &[&str]| {
+            let status = Command::new("git").current_dir(root).args(args).status();
+            assert!(status.unwrap().success(), "git {args:?} failed");
+        };
+        git(&["init", "-q"]);
+        std::fs::write(root.join("auth.rs"), "fn check() {}\n").unwrap();
+        git(&["add", "-A"]);
+        crate::test_git::commit_fixture(root);
+        let mut sarif = findings_to_sarif_json_with_suppressed(
+            &[RawReviewFinding {
+                path: "auth.rs".into(),
+                severity: "high".into(),
+                category: "security".into(),
+                message: "Timing leak".into(),
+                existing_code: Some("fn check() {}".into()),
+                suggestion_code: None,
+                start_line: Some(1),
+                end_line: Some(1),
+                resolved_span: None,
+                anchor_status: None,
+            }],
+            &[],
+        );
+        sarif["runs"][0]["properties"] = serde_json::json!({
+            "aidaTelemetry": {
+                "review_id": "rev-20261206T120000Z-deadbeef",
+                "mode": "range",
+                "pr_number": pr_number,
+                "head_ref": "0123456789abcdef0123456789abcdef01234567",
+                "finder_agent": "claude"
+            }
+        });
+        let path = root.join("review.sarif");
+        std::fs::write(&path, sarif.to_string()).unwrap();
+        WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(path),
+            git_ref: Some("HEAD".into()),
+            ..Default::default()
+        })
+        .unwrap()
+    }
+
+    /// The preview for `pr` and the publish request that confirms it.
+    // trace:STORY-3557 | ai:claude
+    fn preview_and_request(
+        state: &WorkbenchState,
+        pr: u64,
+    ) -> (PrPublishPreviewResponse, PrPublishRequest) {
+        let preview = state.build_pr_publish_preview(&PrPublishPreviewRequest {
+            pr_number: Some(pr),
+            include_waivers: true,
+            ..Default::default()
+        });
+        let req = PrPublishRequest {
+            pr_number: pr,
+            confirm: true,
+            include_waivers: true,
+            include_dismissed: false,
+            finding_ids: None,
+            content_digest: Some(preview.content_digest.clone()),
+        };
+        (preview, req)
+    }
+
+    // trace:STORY-3557 | ai:claude
+    #[test]
+    fn story3557_publish_refuses_a_pr_other_than_the_reviewed_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+        let state = publishable_state(tmp.path(), serde_json::json!(5255));
+        let forge = crate::forge::fake::RecordingForge::new();
+
+        let (preview, req) = preview_and_request(&state, 77);
+        assert!(!preview.can_post);
+        let err = state.publish_pr_comment_with_forge(&forge, &req);
+        let err = err.unwrap_err().to_string();
+        assert!(err.contains("This review is for PR #5255"), "{err}");
+        assert!(forge.commented().is_empty());
+
+        let (preview, req) = preview_and_request(&state, 5255);
+        assert!(preview.can_post, "{:?}", preview.disable_reason);
+        state.publish_pr_comment_with_forge(&forge, &req).unwrap();
+        assert_eq!(forge.commented()[0].0, 5255);
+    }
+
+    // trace:STORY-3557 | ai:claude
+    #[test]
+    fn story3557_publish_refuses_an_unreadable_recorded_pr() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+        let state = publishable_state(tmp.path(), serde_json::json!("5255"));
+        assert!(!preview_and_request(&state, 5255).0.can_post);
+    }
+
+    // trace:STORY-3557 | ai:claude
+    #[test]
+    fn story3557_publish_without_a_recorded_pr_goes_only_to_the_previewed_number() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+        let state = publishable_state(tmp.path(), serde_json::Value::Null);
+        let forge = crate::forge::fake::RecordingForge::new();
+
+        let (preview, mut req) = preview_and_request(&state, 77);
+        assert_eq!(
+            (preview.default_pr_number, preview.target_pr),
+            (None, Some(77))
+        );
+        req.pr_number = 78;
+        assert!(state.publish_pr_comment_with_forge(&forge, &req).is_err());
+        assert!(forge.commented().is_empty());
+        req.pr_number = 77;
+        state.publish_pr_comment_with_forge(&forge, &req).unwrap();
+        assert_eq!(forge.commented()[0].0, 77);
+    }
+
+    // trace:STORY-3557 | ai:claude
+    #[test]
+    fn story3557_publish_needs_the_digest_of_the_current_preview() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+        let mut state = publishable_state(tmp.path(), serde_json::json!(5255));
+        let forge = crate::forge::fake::RecordingForge::new();
+        let (_, seen) = preview_and_request(&state, 5255);
+
+        let missing = PrPublishRequest {
+            content_digest: None,
+            ..seen.clone()
+        };
+        let err = state.publish_pr_comment_with_forge(&forge, &missing);
+        let err = err.unwrap_err().to_string();
+        assert!(err.contains("preview the comment"), "{err}");
+
+        // The review changes after the preview was shown.
+        state.findings[0].message = "Another message".into();
+        let err = state.publish_pr_comment_with_forge(&forge, &seen);
+        let err = err.unwrap_err().to_string();
+        assert!(err.contains("changed after the preview"), "{err}");
+        assert!(forge.commented().is_empty());
+
+        let (preview, current) = preview_and_request(&state, 5255);
+        state
+            .publish_pr_comment_with_forge(&forge, &current)
+            .unwrap();
+        assert_eq!(forge.commented(), vec![(5255, preview.markdown)]);
     }
 }
