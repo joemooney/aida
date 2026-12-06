@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-590
 agreed_id: BUG-2833
 title: Train admission starves manual/supervised trains behind a live auto-train worker (BUG-2771 regression)
 description: 'Observed 2026-12-05 11:13-11:29 MST: a cooperative manual train for approved supervised PRs #5152/#5156 (green full CI, active mandate covering ship-held and supervised) failed 3/3 attempts with ''admission busy: PID 990218 … purpose legacy auto-train; gave up after waiting 180s''. 990218 was a LIVE `aida advisor loops train-worker` (not the BUG-2830 zombie) holding admission for 20+ min without boarding those PRs or yielding. BUG-2771 (yield to a manual train that gave up waiting) is completed but didn''t prevent this. AC1: an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound. AC2: a worker whose mandate covers supervised/ship-held specs boards approved, green, supervised PRs itself, or reports why each one is skipped. Related: BUG-2830, BUG-2771.'
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T02:38:03.475164831Z
+modified_at: 2026-12-06T04:33:42.103092410Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -282,6 +282,12 @@ comments:
   created_at: 2026-12-06T02:38:03.475161610Z
   modified_at: 2026-12-06T02:38:03.475161610Z
   session_id: 01a2490c772d
+- id: 01a249a1-5cac-7370-95e7-3142373056bc
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T04:34:01.516886343Z
+  modified_at: 2026-12-06T04:34:01.516886343Z
+  session_id: 01a2499acc9a
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
@@ -375,6 +381,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a249a1-5cac-7370-95e7-31340167e3d5
+  author: aida-orchestrator
+  timestamp: 2026-12-06T04:34:01.516883641Z
+  session_id: 01a2499acc9a
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: c3f6283106220014ce46c47e55e0b0f982057c36
   branch: main
@@ -388,3 +402,20 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-05T19:10:59.803775Z
   implemented_by: dirtlab
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    BUG-2833 acceptance worksheet
+
+    AC1 — FAIL. Candidate gating can yield, but late assembly keeps admission during pre-boarding Git diffs. A handoff initiated by the handler itself can also retain admission through recovered-spec publication. Previous head d23374eef682d3845cc4f78ec7254508670ebb2b allowed a disjoint waiter through during sorting, but a waiter arriving after the last poll at handoff could still time out. See findings 1–2.
+
+    AC2 — FAIL. Known supervised refusals never reach train-status when the pre-scan wants a different PR and cannot acquire admission, or when a later checkpoint interrupts the full pass. Previous head d23374eef682d3845cc4f78ec7254508670ebb2b had both omissions. See finding 3.
+
+    ADR-76 — FAIL. The new release path can hand admission to a manual train while the automatic pass is still mutating abandoned-train state. The previous head d23374eef682d3845cc4f78ec7254508670ebb2b had the same untested handoff. See finding 4.
+
+    Reviewed the supplied landing tree 03d983e677d7bace06230b49a94ce08ef2d5553a on pinned main 4f34af082874f156e57f26630887466dfc04c819, attributed changes against the merge base, and attested original head 68c3bc54825d79950570badf06f8257ad915df9a. The head is one commit behind and none of the findings depends on the intervening base change. Exact-head FAST gates and compile passed; merge-hold-gate was pending. Findings are from source inspection. The standalone launch claim attempt was refused by the read-only filesystem and the verdict uses the standalone draft handoff.
+  recovery_hint: address the review findings, move BUG-2833 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T04:33:42.103092410Z
