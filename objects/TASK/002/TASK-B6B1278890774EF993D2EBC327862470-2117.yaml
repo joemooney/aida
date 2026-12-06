@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T17:21:44.103422844Z
+modified_at: 2026-12-06T17:22:51.314239057Z
 req_type: Task
 tags:
 - fast-lane
@@ -205,6 +205,12 @@ comments:
   content: Implementer push 3badf96d6c5a declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T17:21:44.103421712Z
   modified_at: 2026-12-06T17:21:44.103421712Z
+  session_id: 01a24c43d370
+- id: 01a24c61-3f32-7b43-8c98-87f5149c50e0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4303-landing-lane-classifier` at head `3badf96d6c5a177b659ce4479593b3b7655b5c44`.'
+  created_at: 2026-12-06T17:22:51.314233064Z
+  modified_at: 2026-12-06T17:22:51.314233064Z
   session_id: 01a24c43d370
 history:
 - id: 01a24b77-3446-79d2-bf29-b7bbaded1556
