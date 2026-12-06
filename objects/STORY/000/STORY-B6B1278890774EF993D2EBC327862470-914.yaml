@@ -1,0 +1,36 @@
+id: 01a24c5d-52b0-79c0-86f1-900e76edee69
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-914
+title: 'Review Workbench: Explicit Publish Summary to PR preview modal'
+description: |-
+  ## Problem
+  After triaging findings, adding waivers/comments, and verifying ACs in `aida review ui`, reviewers still have to leave the Workbench and switch to the CLI (`--post-comment`) or forge web UI to publish their review summary back to the PR/MR.
+
+  ## Goal
+  Close the review loop with an explicit, human-confirmed **Publish Summary to PR** workflow inside the Workbench.
+
+  ## Acceptance Criteria
+  - AC1: Clicking **Publish to PR** opens a preview modal showing the exact sanitized Markdown summary (selected confirmed findings, accepted/new waivers, optional AC verification summary) generated through the existing code-fenced comment sanitizer (`review_report` / `review_prepare`).
+  - AC2: Posting requires an explicit confirmation click in the modal and routes strictly through the audited `ReviewForge` / `forge` adapter (`gh`/`glab`), preserving the unconfined-review post refusal invariant.
+  - AC3: Unconfined or unanchored local runs clearly explain why PR posting is disabled instead of silently failing or bypassing safety checks.
+  - AC4: Unit tests verify preview generation, code-fence sanitization, and unconfined-post refusal on the UI publish endpoint.
+
+  ## Subsystem & Sequencing
+  - Subsystem tag: `area:review-workbench`.
+  - Recommended inside `aida-review` after `STORY-3530` S13 (reusing `ReviewForge::comment`).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:18:34.160762319Z
+modified_at: 2026-12-06T17:18:34.160762319Z
+req_type: Story
+tags:
+- area:review-workbench
+- review-adoption
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: antigravity
