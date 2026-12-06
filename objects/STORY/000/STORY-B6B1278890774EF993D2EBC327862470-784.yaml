@@ -16,8 +16,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-06T18:08:09.460556725Z
+modified_at: 2026-12-06T20:47:52.582114190Z
 req_type: Story
+tags:
+- deferred-comment:finding-hash:077ea52c
+- deferred-comment:finding-hash:3a14f9ed
+- deferred-comment:finding-hash:e7faa68a
+- deferred-comment:finding-hash:f48cd89a
 relationships:
 - rel_type:
     custom: implemented-by
@@ -164,6 +169,58 @@ comments:
   created_at: 2026-12-06T18:08:09.460550508Z
   modified_at: 2026-12-06T18:08:09.460550508Z
   session_id: 01a24c652ed8
+- id: 01a24d1b-a7cf-7482-81aa-edbb346f1e4e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e7faa68a
+
+    from-review:STORY-2862
+    Reviewed sha: de8edb306d552ff2d0fb830a8b305055c1f041fb
+
+    6. The unconditional gate at work.rs:5165-5172 now blocks queue work --list-sessions for an Approved gated spec, even if the caller is only inspecting its previous session records. Pinned main reaches print_scope_sessions at :5888 without claiming or launching anything. Exempt the read-only session listing from the new launch prerequisite.
+  created_at: 2026-12-06T20:46:27.791547017Z
+  modified_at: 2026-12-06T20:46:27.791547017Z
+  session_id: 01a24d15af70
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d1c-16fd-7e53-8dae-5507cb52acbf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:077ea52c
+
+    from-review:STORY-2862
+    Reviewed sha: de8edb306d552ff2d0fb830a8b305055c1f041fb
+
+    7. check_scoped at precode.rs:41 uses GitBackend::open_existing, which requires metadata.yaml before looking up the target. A configured Git store with canonical objects and no metadata.yaml is still readable with default metadata through GitBackend::load_metadata (git_backend.rs:1263); pinned main can start an ordinary session in that layout. The new direct agent and session preflights refuse even an ungated approval as 'incomplete canonical store'. Use a read-only lookup compatible with the established objects-only store layout, while still refusing unreadable target evidence.
+  created_at: 2026-12-06T20:46:56.253801657Z
+  modified_at: 2026-12-06T20:46:56.253801657Z
+  session_id: 01a24d15af70
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d1c-84fd-7521-ad5e-a3156ae62c36
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f48cd89a
+
+    from-review:STORY-2862
+    Reviewed sha: de8edb306d552ff2d0fb830a8b305055c1f041fb
+
+    9. The repository's CLI/MCP parity rule in docs/internal/agents/aida-repository-guide.md:357 requires new filters and fields on matching MCP schemas and handlers. The new --launch-ready filter has no equivalent in list_requirements at mcp.rs:1559, so MCP clients querying approved work cannot request the same ready-only selection. Expose the same predicate through the MCP list schema and handler. Pinned main had no CLI/MCP difference for this filter.
+  created_at: 2026-12-06T20:47:24.413818134Z
+  modified_at: 2026-12-06T20:47:24.413818134Z
+  session_id: 01a24d15af70
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d1c-f306-7373-aed4-d1b659030ed4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3a14f9ed
+
+    from-review:STORY-2862
+    Reviewed sha: de8edb306d552ff2d0fb830a8b305055c1f041fb
+
+    10. The new gate at work.rs:5165-5172 also blocks an explicit standalone reviewer of an existing PR when the backing spec is pending pre-code triage. For example, an advisor can reopen a shipped spec as Approved with a prerequisite for its next implementation pass while its previous PR is still open. standalone_review_plan at :2224 anchors that read-only PR review to the backing spec, and the new unconditional gate rejects it before reviewer setup. Pinned main permits the PR-scoped review. Apply the prerequisite to implementation admission while preserving independent review of existing changes.
+  created_at: 2026-12-06T20:47:52.582107193Z
+  modified_at: 2026-12-06T20:47:52.582107193Z
+  session_id: 01a24d15af70
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
