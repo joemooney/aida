@@ -1173,6 +1173,7 @@ pub(crate) fn agent_new_command_for_type(token: &str) -> Option<AgentNewCommand>
             force: false,
             cwd: None,
             bypass_sandbox: false,
+            uncontained: false,
             no_context: false,
             no_title: false,
             show_context: false,
@@ -1473,6 +1474,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             force,
             cwd,
             bypass_sandbox,
+            uncontained,
             no_context,
             no_title,
             show_context,
@@ -1498,6 +1500,7 @@ pub(crate) fn dispatch_agent_new(cmd: &AgentNewCommand, git_read_only: bool) -> 
             *force,
             cwd.as_deref(),
             *bypass_sandbox,
+            *uncontained,
             AgentContextOptions::new(!*no_context, *show_context),
             !*no_title,
             *noexec,
@@ -3116,6 +3119,7 @@ pub(crate) fn agent_new_antigravity(
     force: bool,
     cwd: Option<&std::path::Path>,
     bypass_sandbox: bool,
+    uncontained: bool,
     context: AgentContextOptions,
     title: bool,
     noexec: bool,
@@ -3143,6 +3147,13 @@ pub(crate) fn agent_new_antigravity(
         prompt_style: session::HeadlessVendor::Agy.profile().interactive_prompt,
         contained: false,
     })?;
+    // trace:TASK-HOME-2111 | ai:claude
+    let base = cwd
+        .map(std::path::PathBuf::from)
+        .unwrap_or(std::env::current_dir()?);
+    let launch_root = agent_launch_project_root_from(&find_aida_project_root_from(&base)?);
+    let knob_skipped = bypass_sandbox || !flag_options.use_config_defaults;
+    refuse_agy_launch_posture(&launch_root, uncontained, knob_skipped)?;
     // TASK-646: resolve the child role before launch (flag → picker → default).
     let role = match resolve_child_role(&child_role_project_root(cwd)?, role, "antigravity")? {
         Some(r) => Some(r),
@@ -3176,8 +3187,24 @@ pub(crate) fn agent_new_antigravity(
         prompt_style: session::HeadlessVendor::Agy.profile().interactive_prompt,
         contained: false,
     };
+    // AC4/AC5: warn on every opted-out launch; audit every non-preview one.
+    // trace:TASK-HOME-2111 | ai:claude
+    if uncontained {
+        eprintln!("{} {AGY_UNCONTAINED_WARNING}", "warning:".yellow().bold());
+        if !(noexec || show_prompt || context.show) {
+            let kind = crate::events::EventKind::UncontainedLaunch {
+                vendor: "antigravity".into(),
+                operator: crate::kernel::current_user_id(None),
+                cwd: base.display().to_string(),
+            };
+            let mut event = crate::events::Event::new(spec.clone(), "", kind);
+            event.seat = crate::events::active_seat();
+            crate::events::emit(&launch_root, &event);
+        }
+    }
     // STORY-495: `--bypass-sandbox` is an explicit posture; without it the
-    // uniform knob is free to inject the bypass flag.
+    // uniform knob is free to inject the bypass flag. So is `--uncontained`:
+    // this launch alone skips the knob and records posture `none`.
     agent_new_with_config_wake(
         config,
         role,
@@ -3194,9 +3221,41 @@ pub(crate) fn agent_new_antigravity(
         flag_options,
         name,
         description,
-        bypass_sandbox,
+        bypass_sandbox || uncontained,
         false,
     )
+}
+
+/// TASK-HOME-2111 AC5: the warning every `--uncontained` agy launch prints.
+pub(crate) const AGY_UNCONTAINED_WARNING: &str = "agy is running UNCONTAINED by operator opt-in; \
+     AIDA containment for agy is tracked as debt in TASK-3048";
+
+/// TASK-HOME-2111: `--uncontained` needs an operator at a terminal (a contained
+/// parent was refused already). Without it the `[agents] contained` knob
+/// refuses agy naming the flag; headless refusals in `session` are unchanged.
+// trace:TASK-HOME-2111 | ai:claude
+fn refuse_agy_launch_posture(
+    root: &std::path::Path,
+    uncontained: bool,
+    knob_skipped: bool,
+) -> Result<()> {
+    let headless = std::env::var_os("AIDA_HEADLESS").is_some_and(|v| !v.is_empty());
+    let terminal = crate::kernel::authority_stdin_is_terminal()
+        && crate::kernel::authority_stdout_is_terminal();
+    if uncontained && (headless || !terminal) {
+        anyhow::bail!(
+            "--uncontained needs an operator at an interactive terminal; a headless or \
+             scripted launch never runs agy uncontained."
+        );
+    }
+    if !uncontained && !knob_skipped && load_agents_contained(root)? {
+        anyhow::bail!(
+            "`antigravity` has no sandbox AIDA can apply, and [agents] contained requests one; \
+             refusing to launch it. To run it uncontained for this launch only, pass \
+             `aida agent new antigravity --uncontained` at an interactive terminal."
+        );
+    }
+    Ok(())
 }
 
 // why: command-dispatch fn whose params mirror distinct CLI flags; bundling into a struct adds indirection without clarifying the call sites.
@@ -8797,3 +8856,8 @@ mod bug_2385_vendor_routing_tests;
 #[cfg(test)]
 #[path = "tests/bug_2467_delegator_launch_tests.rs"]
 mod bug_2467_delegator_launch_tests;
+
+// trace:TASK-HOME-2111 | ai:claude
+#[cfg(all(test, unix))]
+#[path = "tests/task_home_2111_agy_uncontained_tests.rs"]
+mod task_home_2111_agy_uncontained_tests;

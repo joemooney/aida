@@ -605,6 +605,14 @@ pub enum EventKind {
         grant_id: Option<String>,
         mandate: Option<String>,
     },
+    /// An operator launched `vendor` with `--uncontained`: no AIDA or native
+    /// containment for that one session. Audit trail. **Silent.**
+    // trace:TASK-HOME-2111 | ai:claude
+    UncontainedLaunch {
+        vendor: String,
+        operator: String,
+        cwd: String,
+    },
     /// Forward-compat catch-all: a kind a newer binary wrote that this one
     /// does not know. Never emitted by this binary; produced only by
     /// deserializing an unrecognized `event` tag. Classified **actionable**
@@ -677,6 +685,7 @@ impl EventKind {
             // STORY-1436: a correct refusal is recorded for counting, not a wake.
             | EventKind::GateHeld { .. }
             | EventKind::ActivityHeartbeat { .. }
+            | EventKind::UncontainedLaunch { .. }
             | EventKind::StoreGcSkippedLowMemory => false,
             // STORY-1218: a tick wakes only for what needs a human.
             EventKind::ShiftTick {
@@ -781,6 +790,7 @@ impl EventKind {
             EventKind::ShipBatchStep { .. } => "ShipBatchStep",
             EventKind::ReviewWatchReady { .. } => "ReviewWatchReady",
             EventKind::LandModeChanged { .. } => "LandModeChanged",
+            EventKind::UncontainedLaunch { .. } => "UncontainedLaunch",
             EventKind::Unknown => "Unknown",
         }
     }
@@ -829,6 +839,7 @@ impl EventKind {
             "ShipBatchStep",
             "ReviewWatchReady",
             "LandModeChanged",
+            "UncontainedLaunch",
         ]
     }
 }

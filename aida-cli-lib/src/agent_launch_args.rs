@@ -1609,6 +1609,13 @@ pub enum AgentNewCommand {
         #[clap(long)]
         bypass_sandbox: bool,
 
+        /// Run this one launch without containment (Antigravity has no sandbox
+        /// AIDA can apply), overriding `[agents] contained`. Needs a terminal;
+        /// refused inside a contained session; never saved or inherited.
+        // trace:TASK-HOME-2111 | ai:claude
+        #[clap(long)]
+        uncontained: bool,
+
         /// Do not write/inject the AIDA launch-context snapshot.
         #[clap(long)]
         no_context: bool,
