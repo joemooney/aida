@@ -72,21 +72,39 @@ fn halts_dir(store: &Path) -> PathBuf {
     store.join("coordination/host-halts")
 }
 
+/// `leaf`'s name in the records directory, opened link-free and addressed through
+/// that handle so a later swap redirects nothing. `Ok(None)`: no directory.
+type Pin = (std::fs::File, PathBuf);
+fn pin(store: &Path, leaf: &Path, create: bool) -> Result<Option<Pin>, String> {
+    use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
+    let (mut at, mut pinned) = (store.to_path_buf(), None);
+    for part in ["coordination", "host-halts"] {
+        let next = at.join(part);
+        let _ = create && std::fs::create_dir(&next).is_ok();
+        let mut open = std::fs::OpenOptions::new();
+        open.read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW);
+        let dir = match open.open(&next) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            other => other.map_err(|e| format!("{part} is not a real directory: {e}"))?,
+        };
+        let fd = format!("/proc/self/fd/{}", dir.as_raw_fd());
+        at = [next, fd.into()][cfg!(target_os = "linux") as usize].clone();
+        pinned = Some((dir, at.join(leaf.file_name().unwrap_or_default())));
+    }
+    Ok(pinned)
+}
+
 /// `Ok(None)` only for a record genuinely absent from real directories. A
 /// link, a FIFO or other special file, an oversized file, or a record that
 /// parses but is not a valid halt for `target` is `Err` (never read through,
 /// never blocked on).
 fn read_record(store: &Path, target: &Target) -> Result<Option<HaltRecord>, String> {
     use std::io::ErrorKind::NotFound;
-    for dir in [store.join("coordination"), halts_dir(store)] {
-        match std::fs::symlink_metadata(&dir) {
-            Err(e) if e.kind() == NotFound => return Ok(None),
-            Ok(meta) if meta.file_type().is_dir() => {}
-            Ok(_) => return Err(format!("{} is not a directory", dir.display())),
-            Err(e) => return Err(e.to_string()),
-        }
-    }
-    let read = aida_core::seat_clone_detect::read_regular_file_result(&target.path(store));
+    let Some((_pin, path)) = pin(store, &target.path(store), false)? else {
+        return Ok(None);
+    };
+    let read = aida_core::seat_clone_detect::read_regular_file_result(&path);
     let text = match read {
         Err(e) if e.kind() == NotFound => return Ok(None),
         other => other.map_err(|e| format!("not a readable regular file: {e}"))?,
@@ -167,7 +185,12 @@ thread_local! {
     /// Fixture seam: the gate's store (the host is `testhost`) and a hook run
     /// once after the first gate passes, standing in for an operator halting
     /// during setup. Production has no override: `AIDA_HOST_OVERRIDE` is not read.
-    pub(crate) static TEST_GATE: std::cell::RefCell<Option<(PathBuf, LateHook)>> =
+    pub(crate) static TEST_GATE: std::cell::RefCell<Option<(PathBuf, LateHook, u8)>> =
+        const { std::cell::RefCell::new(None) };
+}
+thread_local! {
+    /// The first check's store: after the chdir a recheck would resolve another.
+    static PICKED: std::cell::RefCell<Option<Option<(PathBuf, Target)>>> =
         const { std::cell::RefCell::new(None) };
 }
 
@@ -191,14 +214,20 @@ fn local() -> Result<Option<(PathBuf, Target)>> {
 /// pickup's first check and prints expiry notices (once); the recheck at the
 /// spawn boundary is silent unless it refuses.
 pub(crate) fn refuse_if_halted(early: bool) -> Result<()> {
-    let Some((store, host)) = local()? else {
+    let gate = PICKED.take().filter(|_| !early).map_or_else(local, Ok)?;
+    PICKED.set(Some(gate.clone()));
+    let Some((store, host)) = gate else {
         return Ok(());
     };
     let notices = check(&store, &host, Utc::now()).map_err(anyhow::Error::msg)?;
-    if early {
+    if early || cfg!(test) {
         notices.iter().for_each(|n| eprintln!("{n}"));
         #[cfg(test)]
-        if let Some(hook) = TEST_GATE.with(|g| g.borrow_mut().as_mut().and_then(|g| g.1.take())) {
+        let due = |g: &mut (_, LateHook, u8)| {
+            g.1.take_if(|_| g.2.checked_sub(1).map(|n| g.2 = n).is_none())
+        };
+        #[cfg(test)]
+        if let Some(hook) = TEST_GATE.with(|g| g.borrow_mut().as_mut().and_then(due)) {
             hook();
         }
     }
@@ -220,7 +249,12 @@ fn publish(
     use aida_core::git_ops;
     let (changed, pushable) = aida_core::db::with_store_write_lock(store, || {
         let who = authorize()?;
-        let (path, git) = (target.path(store), git_ops::is_git_repo(store));
+        ensure!(
+            git_ops::probe_git_repo(store)? && store.join(".git").symlink_metadata().is_ok(),
+            "{} is not the root of a git store, so a halt there would reach no other host; restore the store first",
+            store.display()
+        );
+        let path = target.path(store);
         let rel = path.strip_prefix(store)?.to_string_lossy().into_owned();
         let query = |args: &[&str]| -> Result<bool> {
             let mut cmd = git_ops::host_git_command(store);
@@ -229,19 +263,33 @@ fn publish(
             Ok(!out.stdout.is_empty())
         };
         ensure!(
-            !git || !query(&["ls-files", "--unmerged"])?,
+            !query(&["ls-files", "--unmerged"])?,
             "the store holds unmerged halt state at {rel}; resolve it before changing the halt"
         );
-        let mut changed = apply(&path, who)?;
-        if !git {
-            return Ok((changed, None));
+        let pinned = pin(store, &path, true).map_err(anyhow::Error::msg)?;
+        let (_pin, live) = pinned.context("the halt records directory is missing")?;
+        // Kept aside until the commit: a failed change puts the record back.
+        struct Prior(PathBuf, PathBuf, bool);
+        impl Drop for Prior {
+            fn drop(&mut self) {
+                let _ = self.2 && std::fs::rename(&self.0, &self.1).is_ok();
+                let _ = std::fs::remove_file(&self.0);
+            }
         }
+        let mut prior = Prior(live.with_extension("prior"), live.clone(), false);
+        let _ = std::fs::remove_file(&prior.0);
+        prior.2 = match std::fs::hard_link(&live, &prior.0) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => bail!("cannot keep {rel}: {e}"),
+            linked => linked.is_ok(),
+        };
+        let mut changed = apply(&live, who)?;
         if query(&["status", "--porcelain"])? {
             git_ops::add(store, &[&rel])?;
             let message = format!("aida host {verb} {}", target.arg());
             git_ops::commit_paths(store, &message, &[&rel])?;
             changed = true;
         }
+        prior.2 = false;
         let head = (git_ops::head_sha(store)?, git_ops::current_branch(store)?);
         Ok((
             changed,
@@ -280,7 +328,6 @@ pub(crate) fn halt(
             at,
             expires_at,
         })?;
-        std::fs::create_dir_all(halts_dir(store))?;
         aida_core::write_atomic(path, rec)
             .with_context(|| format!("could not write {}", path.display()))?;
         Ok(true)
@@ -462,6 +509,7 @@ mod tests {
         Target::host(name).unwrap()
     }
     fn halt_for(store: &Path, target: &Target, reason: &str, hours: Option<i64>) -> Result<()> {
+        let _ = store.join(".git").exists() || aida_core::git_ops::init(store).is_ok();
         let at = Utc::now() - chrono::Duration::hours(2);
         let times = (at, hours.map(|h| at + chrono::Duration::hours(h)));
         halt(store, target, reason, times, joe)
@@ -527,6 +575,8 @@ mod tests {
             );
         };
         std::fs::create_dir_all(halts_dir(&store)).unwrap();
+        halt_for(&store, &dell1, "x", None).unwrap();
+        resume(&store, &dell1, joe).unwrap();
         symlink(store.join("nowhere"), &path).unwrap();
         blocked("dangling link");
         assert!(
@@ -631,6 +681,102 @@ mod tests {
         std::fs::remove_file(dell1.path(&store)).unwrap();
         assert!(resume(&store, &dell1, joe).unwrap());
         assert!(git(&["log", "-1", "--format=%s"]).contains("aida host resume dell1"));
+    }
+
+    /// Finding 1: a plain directory, or a repository git cannot answer for.
+    #[test]
+    fn host_halt_refuses_a_store_that_is_not_a_git_root() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("broken")).unwrap();
+        std::fs::write(dir.path().join("broken/.git"), "gitdir: /nonexistent\n").unwrap();
+        for store in [dir.path().to_path_buf(), dir.path().join("broken")] {
+            assert!(halt(&store, &Target::Fleet, "r", (Utc::now(), None), joe).is_err());
+            assert!(resume(&store, &Target::Fleet, joe).is_err());
+            assert!(!store.join("coordination").exists(), "nothing is written");
+        }
+    }
+
+    /// Finding 2: git cannot take its index lock after the record is unlinked.
+    #[test]
+    fn host_halt_failed_resume_keeps_the_halt_in_force() {
+        use std::{fs::Permissions, os::unix::fs::PermissionsExt};
+        let dir = tempfile::tempdir().unwrap();
+        halt_for(dir.path(), &Target::Fleet, "stop", None).unwrap();
+        std::fs::set_permissions(dir.path().join(".git"), Permissions::from_mode(0o500)).unwrap();
+        let failed = format!("{:#}", resume(dir.path(), &Target::Fleet, joe).unwrap_err());
+        std::fs::set_permissions(dir.path().join(".git"), Permissions::from_mode(0o700)).unwrap();
+        assert!(failed.contains("index.lock"), "{failed}");
+        assert!(check(dir.path(), &host("h"), Utc::now()).is_err());
+        assert!(resume(dir.path(), &Target::Fleet, joe).unwrap());
+    }
+
+    /// Finding 3: a real relative `AIDA_STORE`, which names nothing after the chdir.
+    #[test]
+    fn host_halt_recheck_reads_the_store_resolved_before_the_chdir() {
+        if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let record = Target::Fleet.path(&dir.path().join("s"));
+        std::fs::create_dir_all(dir.path().join("s/objects")).unwrap();
+        std::fs::create_dir_all(record.parent().unwrap()).unwrap();
+        let _env = crate::test_env::EnvVarGuard::set("AIDA_STORE", "s");
+        std::env::set_current_dir(dir.path()).unwrap();
+        refuse_if_halted(true).unwrap();
+        let halt = r#"{"host":null,"who":"joe","reason":"stop","at":"2020-01-01T00:00:00Z","expires_at":null}"#;
+        std::fs::write(record, halt).unwrap();
+        std::env::set_current_dir(dir.path().join("s/objects")).unwrap();
+        let refusal = refuse_if_halted(false).unwrap_err().to_string();
+        assert!(refusal.contains("halted by joe: stop"), "{refusal}");
+    }
+
+    /// Finding 5: a swapped records directory redirects no write and no pinned read.
+    #[test]
+    fn host_halt_linked_records_directory_takes_no_mutation() {
+        let dir = tempfile::tempdir().unwrap();
+        let (store, away) = (dir.path().join("s"), dir.path().join("away"));
+        std::fs::create_dir(&store).unwrap();
+        halt_for(&store, &Target::Fleet, "stop", None).unwrap();
+        let (_pin, pinned) = pin(&store, &Target::Fleet.path(&store), false)
+            .unwrap()
+            .unwrap();
+        std::fs::rename(halts_dir(&store), &away).unwrap();
+        std::os::unix::fs::symlink(&away, halts_dir(&store)).unwrap();
+        assert!(pinned.exists() || !cfg!(target_os = "linux"));
+        assert!(resume(&store, &Target::Fleet, joe).is_err());
+        assert!(halt_for(&store, &host("h"), "x", None).is_err());
+        assert!(away.join("_all.json").exists() && !away.join("h.json").exists());
+    }
+
+    /// Finding 6: the real handler refuses a managed session without a grant.
+    #[test]
+    fn host_halt_cli_dispatch_enforces_the_control_actor() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().canonicalize().unwrap().join("s");
+        std::fs::create_dir_all(store.join("objects")).unwrap();
+        aida_core::git_ops::init(&store).unwrap();
+        let mut pins = vec![("AIDA_STORE", store.to_str()), ("AIDA_HEADLESS", Some("1"))];
+        pins.extend(["AIDA_AGENT_NAME", "AIDA_AGENT_TYPE", "AIDA_SESSION_ID"].map(|k| (k, None)));
+        let mut env = crate::test_env::AmbientGuard::hermetic_and(dir.path(), None, &pins);
+        env.set_terminal(true);
+        let ctx = crate::cmdkit::DispatchCtx {
+            globals: None,
+            store: None,
+        };
+        let cli = |args: &[&str]| run(&(HOST.command)().get_matches_from(args), &ctx);
+        let (halt, lift) = (
+            ["host", "halt", "--all", "--reason", "r"],
+            ["host", "resume", "--all"],
+        );
+        let record = Target::Fleet.path(&store);
+        assert!(cli(&halt).is_err() && !record.exists());
+        env.unset_key("AIDA_HEADLESS");
+        cli(&halt).unwrap();
+        let held = std::fs::read(&record).unwrap();
+        env.set_key("AIDA_HEADLESS", "1");
+        assert!(cli(&lift).is_err() && std::fs::read(&record).unwrap() == held);
+        env.unset_key("AIDA_HEADLESS");
+        assert!(cli(&lift).is_ok() && !record.exists());
     }
 
     #[test]

@@ -2072,6 +2072,7 @@ fn host_halt_queue_work_spawns_no_vendor_while_halted() {
                 r#"{{"host":null,"who":"joe","reason":"stop","at":"2020-01-01T00:00:00Z","expires_at":{expires}}}"#
             )
         };
+        let later = std::cell::Cell::new(0);
         let pickup = |at_start: Option<String>, during_setup: Option<String>| {
             cold_host(crate::lane_admission::TestHost::prefix(), || {});
             let _ = std::fs::remove_file(&record);
@@ -2082,7 +2083,7 @@ fn host_halt_queue_work_spawns_no_vendor_while_halted() {
             let hook = during_setup.map(|body| {
                 Box::new(move || std::fs::write(late, body).unwrap()) as Box<dyn FnOnce()>
             });
-            crate::host_halt::TEST_GATE.set(Some((store.clone(), hook)));
+            crate::host_halt::TEST_GATE.set(Some((store.clone(), hook, later.get())));
             let error = headless_pickup(storage).unwrap_err();
             (crate::exit_code_for_error(&error), format!("{error:#}"))
         };
@@ -2106,6 +2107,10 @@ fn host_halt_queue_work_spawns_no_vendor_while_halted() {
                 "{what}: setup kept"
             );
         }
+        later.set(1); // lands after the setup recheck: only the launch boundary is left
+        let (code, message) = pickup(None, Some(halt("null")));
+        assert!(code != 47 && message.contains("halted by joe"), "{message}");
+        assert!(crate::list_leases(&fx.main).is_empty(), "setup kept");
         let (code, message) = pickup(Some(halt(r#""2020-01-02T00:00:00Z""#)), None);
         assert_eq!(code, 47, "an expired halt launches the vendor: {message}");
         crate::host_halt::TEST_GATE.set(None);
