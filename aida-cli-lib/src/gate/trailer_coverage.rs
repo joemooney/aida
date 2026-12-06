@@ -38,6 +38,8 @@ use crate::trailer_coverage as parse;
 pub(crate) struct TrailerCoverage {
     /// Store ids of every covered spec.
     covered: BTreeSet<uuid::Uuid>,
+    /// Direct claims, before expanding the set through relationships.
+    claimed_ids: BTreeSet<uuid::Uuid>,
     /// Display ids of the claimed specs, for the refusal message.
     claimed: Vec<String>,
 }
@@ -70,7 +72,7 @@ impl TrailerCoverage {
             return None;
         }
         // Bundled by a recorded supersede, in either direction, one hop.
-        let claimed_ids: Vec<uuid::Uuid> = covered.iter().copied().collect();
+        let claimed_ids = covered.clone();
         for req in &store.requirements {
             let claimed_req = claimed_ids.contains(&req.id);
             for rel in &req.relationships {
@@ -104,7 +106,11 @@ impl TrailerCoverage {
                 }
             }
         }
-        Some(TrailerCoverage { covered, claimed })
+        Some(TrailerCoverage {
+            covered,
+            claimed_ids,
+            claimed,
+        })
     }
 
     /// The spec trailer `id` resolves to when this PR does not cover it;
@@ -271,17 +277,73 @@ pub(crate) fn admits(
     }
 }
 
-/// `aida review record <spec> --pr <n>` against PR `n`'s head `branch`: the
-/// refusal when the PR does not cover `spec`.
+/// `aida review record <spec> --pr <n>` against PR `n`'s head `branch` and
+/// parsed title claims: `Err(refusal)` when the PR does not cover `spec`, else
+/// `Ok(Some(note))` when the title trailer and the branch name disagree.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
 pub(crate) fn review_record_refusal(
     project_root: &Path,
     branch: &str,
+    title_ids: &[String],
     pr: u64,
     spec: &str,
-) -> Option<String> {
-    let store = crate::load_store_for_lookup(project_root)?;
-    pr_trailer_coverage(project_root, &store, branch, Some(pr))?.record_refusal(&store, spec, pr)
+) -> Result<Option<String>, String> {
+    let Some(store) = crate::load_store_for_lookup(project_root) else {
+        return Ok(None);
+    };
+    let scopes = parse::lease_scopes_for_branch(project_root, branch);
+    review_record_check(&store, branch, &scopes, title_ids, pr, spec)
+}
+
+// trace:BUG-2826 | ai:claude
+fn review_record_check(
+    store: &RequirementsStore,
+    branch: &str,
+    lease_scopes: &[String],
+    title_ids: &[String],
+    pr: u64,
+    spec: &str,
+) -> Result<Option<String>, String> {
+    let fallback = TrailerCoverage::for_pr(store, branch, lease_scopes, Some(pr));
+    // A bare title ID can confirm existing coverage. To add a spec outside
+    // that coverage, use its node-qualified ID (a node alias also works).
+    let eligible_ids: Vec<_> = title_ids
+        .iter()
+        .filter(|id| {
+            id.split('-').count() == 3
+                || fallback
+                    .as_ref()
+                    .is_none_or(|cov| cov.uncovered(store, id).is_none())
+        })
+        .cloned()
+        .collect();
+    let Some(mut cov) = TrailerCoverage::for_pr(store, "", &eligible_ids, Some(pr)) else {
+        return fallback
+            .and_then(|cov| cov.record_refusal(store, spec, pr))
+            .map_or(Ok(None), Err);
+    };
+    // Only an explicit title claim can add credit outside existing coverage.
+    if let Some(fallback) = fallback {
+        cov.covered
+            .retain(|id| cov.claimed_ids.contains(id) || fallback.covered.contains(id));
+    }
+    let mismatch = TrailerCoverage::for_pr(store, branch, &[], None)
+        .filter(|b| b.claimed_ids != cov.claimed_ids)
+        .map(|b| {
+            for displaced in b.claimed_ids.difference(&cov.claimed_ids) {
+                cov.covered.remove(displaced);
+            }
+            format!(
+                "PR-{pr}'s title trailer names {} but its branch names {}; the title trailer takes precedence",
+                cov.claimed.join(", "),
+                b.claimed.join(", ")
+            )
+        });
+    match (cov.record_refusal(store, spec, pr), mismatch) {
+        (Some(refusal), Some(note)) => Err(format!("{refusal} ({note})")),
+        (Some(refusal), None) => Err(refusal),
+        (None, note) => Ok(note.map(|note| format!("note: {note}"))),
+    }
 }
 
 /// The refusal for a rebase/merge ship of PR `pr` whose branch commits

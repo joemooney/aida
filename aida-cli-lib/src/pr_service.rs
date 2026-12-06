@@ -74,6 +74,16 @@ pub(crate) fn fetch_change_info_via_resolved_forge(
     n: u64,
     forge_kind: crate::forge::ForgeKind,
 ) -> Result<pr_rebase::PrInfo> {
+    fetch_change_info_and_title_via_resolved_forge(project_root, n, forge_kind).map(|(i, _)| i)
+}
+
+/// [`fetch_change_info_via_resolved_forge`] plus the change's title.
+// trace:BUG-2826 | ai:claude
+pub(crate) fn fetch_change_info_and_title_via_resolved_forge(
+    project_root: &std::path::Path,
+    n: u64,
+    forge_kind: crate::forge::ForgeKind,
+) -> Result<(pr_rebase::PrInfo, String)> {
     let noun = forge_kind.change_noun();
     let cli = forge_kind.cli_name();
     let m = crate::forge::forge_for_kind(project_root, forge_kind)
@@ -99,7 +109,7 @@ pub(crate) fn fetch_change_info_via_resolved_forge(
         !m.head_sha.is_empty(),
         "the forge did not return a head SHA for {noun} {n}"
     );
-    Ok(pr_rebase::PrInfo {
+    let info = pr_rebase::PrInfo {
         n,
         base_ref: m.base_ref,
         head_ref: m.head_ref,
@@ -107,7 +117,8 @@ pub(crate) fn fetch_change_info_via_resolved_forge(
         is_cross_repository: m.is_cross_repository,
         head_repo_owner: m.head_repo,
         is_draft: m.is_draft,
-    })
+    };
+    Ok((info, m.title))
 }
 
 /// Run `gh pr view <N> --json …` and return the parsed JSON. Pulled

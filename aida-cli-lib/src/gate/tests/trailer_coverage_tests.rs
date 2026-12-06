@@ -236,11 +236,11 @@ fn the_squash_subject_drops_the_refused_trailer_and_names_the_claim() {
 /// A git project whose root holds one commit and a store with the incident
 /// specs (legacy YAML, which `load_store_for_lookup` reads at the root);
 /// returns it and the head sha.
-fn incident_project() -> (tempfile::TempDir, String) {
+fn incident_project(store: &RequirementsStore) -> (tempfile::TempDir, String) {
     let root = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(root.path().join(".aida")).unwrap();
     crate::Storage::new(root.path().join("requirements.yaml"))
-        .save(&incident_store())
+        .save(store)
         .unwrap();
     let head = crate::test_git::commit_fixture(root.path());
     (root, head)
@@ -248,7 +248,12 @@ fn incident_project() -> (tempfile::TempDir, String) {
 
 /// `aida review record <spec> --verdict approved --pr 3159` from an
 /// independent reviewer, the forge reporting PR-3159's head as [`BRANCH`].
-fn record_approval(root: &std::path::Path, head: &str, spec: &str) -> anyhow::Result<()> {
+fn record_approval(
+    root: &std::path::Path,
+    head: &str,
+    spec: &str,
+    title: Option<&str>,
+) -> anyhow::Result<()> {
     let root_str = root.to_str().unwrap();
     let _pinned = crate::test_env::EnvVarsGuard::apply(&[
         ("AIDA_PROJECT_ROOT", Some(root_str)),
@@ -265,7 +270,7 @@ fn record_approval(root: &std::path::Path, head: &str, spec: &str) -> anyhow::Re
         session_ids: vec!["independent-reviewer".into()],
         ..Default::default()
     };
-    crate::with_review_pr_subject(subject, || {
+    crate::with_review_pr_subject_and_title(subject, title, || {
         crate::gate::review_authority::with_identity_source(reviewer, || {
             crate::handle_review_record_fixture_at(
                 root.to_path_buf(),
@@ -289,10 +294,11 @@ fn record_approval(root: &std::path::Path, head: &str, spec: &str) -> anyhow::Re
 /// nothing completes the legacy spec.
 #[test]
 fn review_record_refuses_an_approval_under_a_foreign_bare_id() {
-    let (root, head) = incident_project();
+    let (root, head) = incident_project(&incident_store());
+    let title = "[AI:claude] fix(ship-from-seat): quarantine cleanup (TASK-139)";
     let err = format!(
         "{:#}",
-        record_approval(root.path(), &head, "TASK-139")
+        record_approval(root.path(), &head, "TASK-139", Some(title))
             .expect_err("an approval under an uncovered spec must be refused")
     );
     assert!(err.starts_with("refused:"), "{err}");
@@ -305,15 +311,11 @@ fn review_record_refuses_an_approval_under_a_foreign_bare_id() {
         "no verdict may be written"
     );
     assert!(!crate::gate::review_verdict::verdict_path(root.path(), "TASK-139").exists());
+    assert!(crate::gate::review_verdict::read_recorded_verdict(root.path(), "PR-3159").is_none());
 
     // The ship approval gate drops the foreign id from the ids it looks
     // verdicts up under, so no approval under TASK-139 can satisfy it.
-    let ids = crate::pr_cmd::ship_gate_known_ids(
-        root.path(),
-        BRANCH,
-        Some("[AI:claude] fix(ship-from-seat): quarantine cleanup (TASK-139)"),
-        Some(3159),
-    );
+    let ids = crate::pr_cmd::ship_gate_known_ids(root.path(), BRANCH, Some(title), Some(3159));
     assert!(
         !ids.iter().any(|id| id.eq_ignore_ascii_case("TASK-139")),
         "{ids:?}"
@@ -328,8 +330,8 @@ fn review_record_refuses_an_approval_under_a_foreign_bare_id() {
 /// not cover.
 #[test]
 fn review_record_accepts_the_claimed_spec() {
-    let (root, head) = incident_project();
-    record_approval(root.path(), &head, NODE_138).expect("the claimed spec records");
+    let (root, head) = incident_project(&incident_store());
+    record_approval(root.path(), &head, NODE_138, None).expect("the claimed spec records");
     assert!(crate::gate::review_verdict::read_recorded_verdict(root.path(), NODE_138).is_some());
 }
 
@@ -622,4 +624,66 @@ fn a_final_slice_rebase_completes_only_the_covered_spec() {
         "{trailer:?}"
     );
     assert!(trailer.notes.iter().any(|n| n.contains("TASK-1-114")));
+}
+
+// trace:BUG-2826 | ai:claude
+#[test]
+fn bug_2826_the_title_trailer_wins_over_the_branch_name() {
+    use crate::gate::review_verdict::{read_recorded_verdict, VerdictKind};
+
+    let mut store = incident_store();
+    let branch_id = id_of(&store, NODE_138);
+    store.requirements[2]
+        .relationships
+        .push(rel(RelationshipType::Supersedes, branch_id));
+    let (root, head) = incident_project(&store);
+    let title = format!("[AI:claude] feat(x): slice ({NODE_140})");
+    let title_ids = [NODE_140.into()];
+    let check = |spec| review_record_check(&store, BRANCH, &[], &title_ids, 3159, spec);
+    let note = check(NODE_140)
+        .expect("recorded")
+        .expect("mismatch reported");
+    assert!(note.contains(NODE_140) && note.contains(NODE_138), "{note}");
+    let record = |spec| record_approval(root.path(), &head, spec, Some(&title));
+    let err = record(NODE_138).unwrap_err().to_string();
+    assert!(err.starts_with("refused:"), "{err}");
+    assert!(err.contains(NODE_140) && err.contains(NODE_138), "{err}");
+    assert!(read_recorded_verdict(root.path(), "PR-3159").is_none());
+    record(NODE_140).expect("the title spec records");
+    let verdict = read_recorded_verdict(root.path(), NODE_140).expect("the title spec gets credit");
+    assert_eq!(verdict.kind, VerdictKind::Approved);
+    assert_eq!(verdict.reviewed_sha.as_deref(), Some(head.as_str()));
+    assert!(read_recorded_verdict(root.path(), NODE_138).is_none());
+    let scopes = [NODE_139.to_string()];
+    assert_eq!(
+        review_record_check(&store, BRANCH, &scopes, &[NODE_138.into()], 3159, NODE_138),
+        Ok(None)
+    );
+    let branch = format!("{BRANCH}/{}", NODE_140.to_ascii_lowercase());
+    let reversed = [NODE_140.into(), NODE_138.into()];
+    assert_eq!(
+        review_record_check(&store, &branch, &scopes, &reversed, 3159, NODE_138),
+        Ok(None)
+    );
+}
+
+// trace:BUG-2826 | ai:claude
+#[test]
+fn bug_2826_the_branch_decides_without_a_title_trailer() {
+    let store = incident_store();
+    let scopes = [NODE_139.to_string()];
+    let refs = format!("feat(x): slice (Refs {NODE_140})");
+    let repeated = format!("{refs} ({})", NODE_140.to_ascii_lowercase());
+    for title in [
+        None,
+        Some("feat(x): no trailer"),
+        Some(&refs),
+        Some(&repeated),
+    ] {
+        let ids = parse::title_completion_ids(title.unwrap_or_default());
+        let check = |spec| review_record_check(&store, BRANCH, &scopes, &ids, 3159, spec);
+        assert_eq!(check(NODE_138), Ok(None), "{title:?}");
+        assert_eq!(check(NODE_139), Ok(None), "{title:?}");
+        assert!(check(NODE_140).unwrap_err().contains(NODE_138), "{title:?}");
+    }
 }

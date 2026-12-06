@@ -3236,19 +3236,25 @@ fn handle_review_record_context_with_policy_at(
         // BUG-1918: a PR-keyed review (recorded from anywhere, e.g. main) is
         // about the PR's head branch and the specs it ships — resolved from
         // the forge as the ship gate does, never from the recorder's cwd.
+        let mut pr_title = None; // trace:BUG-2826 | ai:claude
         let (subjects, author_branch) = review_subject(spec, pr, branch.as_deref(), |n| {
-            review_pr_subject_from_forge(&project_root, n)
+            let (subject, title) = review_pr_subject_and_title_from_forge(&project_root, n)?;
+            pr_title = title;
+            Ok(subject)
         })?;
-        // BUG-HOME-048: an approval for PR N is recorded only under a spec PR
-        // N covers — the same coverage check that decides which title
-        // trailers complete — so a foreign bare id (`TASK-139`) cannot carry
-        // an approval the ship gate would accept.
+        // Refuse foreign approval keys after resolving the PR's recording claim.
         // trace:BUG-B6B1278890774EF993D2EBC327862470-048 | ai:claude
         if let (Some(n), Some(head)) = (review_pr_number(spec, pr), author_branch.as_deref()) {
-            if let Some(refusal) =
-                crate::gate::trailer_coverage::review_record_refusal(&project_root, head, n, spec)
+            if let Some(note) = crate::gate::trailer_coverage::review_record_refusal(
+                &project_root,
+                head,
+                &crate::trailer_coverage::title_completion_ids(pr_title.as_deref().unwrap_or("")),
+                n,
+                spec,
+            )
+            .map_err(anyhow::Error::msg)?
             {
-                anyhow::bail!(refusal);
+                eprintln!("{note}");
             }
         }
         let authors = crate::gate::review_author::review_recorder_authors(
@@ -3946,7 +3952,7 @@ pub(crate) fn review_subject(
 
 #[cfg(test)]
 thread_local! {
-    static TEST_REVIEW_PR_SUBJECT: std::cell::RefCell<Option<ReviewPrSubject>> =
+    static TEST_REVIEW_PR_SUBJECT: std::cell::RefCell<Option<(ReviewPrSubject, Option<String>)>> =
         const { std::cell::RefCell::new(None) };
 }
 
@@ -3954,14 +3960,24 @@ thread_local! {
 // trace:BUG-1918 | ai:claude
 #[cfg(test)]
 pub(crate) fn with_review_pr_subject<R>(subject: ReviewPrSubject, f: impl FnOnce() -> R) -> R {
-    struct Reset(Option<ReviewPrSubject>);
+    with_review_pr_subject_and_title(subject, None, f)
+}
+
+#[cfg(test)]
+pub(crate) fn with_review_pr_subject_and_title<R>(
+    subject: ReviewPrSubject,
+    title: Option<&str>,
+    f: impl FnOnce() -> R,
+) -> R {
+    struct Reset(Option<(ReviewPrSubject, Option<String>)>);
     impl Drop for Reset {
         fn drop(&mut self) {
             let prev = self.0.take();
             TEST_REVIEW_PR_SUBJECT.with(|s| *s.borrow_mut() = prev);
         }
     }
-    let prev = TEST_REVIEW_PR_SUBJECT.with(|s| s.borrow_mut().replace(subject));
+    let prev =
+        TEST_REVIEW_PR_SUBJECT.with(|s| s.replace(Some((subject, title.map(str::to_owned)))));
     let _reset = Reset(prev);
     f()
 }
@@ -3997,6 +4013,14 @@ pub(crate) fn review_pr_subject_from_forge(
     project_root: &std::path::Path,
     n: u64,
 ) -> Result<ReviewPrSubject> {
+    review_pr_subject_and_title_from_forge(project_root, n).map(|(subject, _)| subject)
+}
+
+// trace:BUG-2826 | ai:claude
+fn review_pr_subject_and_title_from_forge(
+    project_root: &std::path::Path,
+    n: u64,
+) -> Result<(ReviewPrSubject, Option<String>)> {
     #[cfg(test)]
     {
         if let Some(subject) = TEST_REVIEW_PR_SUBJECT.with(|s| s.borrow().clone()) {
@@ -4012,8 +4036,8 @@ pub(crate) fn review_pr_subject_from_forge(
 fn review_pr_subject_from_forge_transport(
     project_root: &std::path::Path,
     n: u64,
-) -> Result<ReviewPrSubject> {
-    let info = crate::pr_cmd::fetch_change_info_via_resolved_forge(
+) -> Result<(ReviewPrSubject, Option<String>)> {
+    let (info, title) = crate::pr_cmd::fetch_change_info_and_title_via_resolved_forge(
         project_root,
         n,
         crate::forge::resolve_open_change_forge_kind(project_root),
@@ -4032,10 +4056,11 @@ fn review_pr_subject_from_forge_transport(
                 })
         })
         .unwrap_or_default();
-    Ok(ReviewPrSubject {
+    let subject = ReviewPrSubject {
         head_ref: info.head_ref,
         commit_subjects,
-    })
+    };
+    Ok((subject, Some(title)))
 }
 
 #[cfg(test)]

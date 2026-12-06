@@ -24,6 +24,12 @@ pub(crate) fn uncovered_phrase(id: &str, req: &Requirement, claimed: &[String]) 
     )
 }
 
+/// BUG-2826: the completion ids a PR title's trailing `(SPEC-ID)` group names.
+// trace:BUG-2826 | ai:claude
+pub(crate) fn title_completion_ids(title: &str) -> Vec<String> {
+    crate::pr_ship::derive_squash_trailer(title, "", "", false, |_| true, |_| None).ids
+}
+
 /// The spec ids the pull-side auto-bump completes from `message` once it is
 /// a commit on the default branch: the subject's trailers, and — on a
 /// `(#N)` squash/merge subject — the body's trailer lines, minus `(Refs …)`
