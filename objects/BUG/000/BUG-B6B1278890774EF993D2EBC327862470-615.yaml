@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-615
 agreed_id: BUG-2859
 title: 'aida-ci-guards shard-union fixture test leaks its child''s ::error:: lines as GitHub annotations'
 description: 'The passing aida-ci-guards test that runs scripts/ci-test-shards.py against a fixture lets the child''s expected failure output (''::error::no test shard runs these cargo test --workspace targets: aida-cli:lib:cli'', ''::error::more than one test shard runs these targets: aida-cli:test:one'') reach the job log, where GitHub renders it as error annotations even on green runs (e.g. main run 47652434713). On 2026-12-06 this noise misled the landing-health guard diagnosis into a shared-cause theory across 9 PRs. AC1: the fixture test captures the child''s stdout/stderr and asserts on it, so no ::error:: line from a fixture reaches the job log. AC2: a regression check (grep for ''::error::'' in the test''s own output) fails if a fixture annotation leaks again. Off-machinery test hygiene.'
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:39:19.853028707Z
-modified_at: 2026-12-06T14:08:09.051537330Z
+modified_at: 2026-12-06T14:18:28.826067528Z
 req_type: Bug
 comments:
 - id: 01a24bae-fd9c-7ad2-a121-e27d8d2444ce
@@ -29,6 +29,12 @@ comments:
   modified_at: 2026-12-06T14:08:09.051537330Z
   session_id: 01a24ba909b5
   harness_version: codex-cli 0.167.0
+- id: 01a24bb8-725a-7ab2-9b48-a20d8f93d15b
+  author: aida-publication-done
+  content: Implementer push b893705332f5 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T14:18:28.826066648Z
+  modified_at: 2026-12-06T14:18:28.826066648Z
+  session_id: 01a24ba909b5
 history:
 - id: 01a24ba9-3f27-7b90-9f73-385f263f30e0
   author: aida-session-start
@@ -43,6 +49,14 @@ history:
   session_id: 01a24ba909b5
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24bb8-725a-7ab2-9b48-a1f8262952c7
+  author: aida-publication-done
+  timestamp: 2026-12-06T14:18:28.826064383Z
+  session_id: 01a24ba909b5
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 377410625f00673b0e6fb4da2f3ce006cd947fc0
   branch: main
