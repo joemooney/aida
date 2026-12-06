@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-06T04:20:42.462733395Z
+modified_at: 2026-12-06T04:30:45.050290780Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:480a4a19
@@ -120,6 +120,25 @@ comments:
   modified_at: 2026-12-06T04:19:59.438382450Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2499e-5dc8-7c81-9443-18113b3086c1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 8c1f92de181c2f87e1d89abd98de0d1d75da7495.
+    Reviewed the origin/main merge-base diff and the pending native worktree diff (SHA-256 1ff90219f1355ea6c9cadd7ba2cebd878dcef8a996d6fdf638db9ab74ad0d5ca). There were no untracked additions. The event-log change in the merge-base diff is inherited from origin/integration at 7b9b5c2203.
+
+    AC1: [evidence: behavioral-test] PASS. landing_health_github_adapter_required_dependencies (aida-cli-lib/src/landing_health.rs:675) scanned 20 fake PRs within the schedule ceiling, made one check-row read per PR, and returned the shared deadline error when one check command stalled. The earlier profile observed 74 gh launches including 31 version probes in 35 seconds. The final launcher-built binary ran the scheduled doctor argv over 53 open PRs in 66.31 seconds against the 120-second ceiling, returning valid JSON with seven findings and eleven unknown observations. Exit 1 was the expected --fail-on-findings result.
+
+    AC2: [evidence: behavioral-test] PASS. landing_health_tick_routes_timeout_streak_only_to_operator (aida-cli-lib/src/tests/maintenance_schedule_tests.rs:4005) covers real scheduler timeouts, the colored scan-budget error, persisted streaks, reset after success, one escalation on the third timeout, retry after a failed event write, and the refusal to show the escalation to a headless advisor. landing_health_tick_routes_to_live_codex_advisor_or_product verifies ordinary finding routing. TOML validation confirmed the 15-minute cadence, threshold of three, and enabled operator-only CronJobFailed binding (.aida/config.toml:710 and :728).
+
+    Probe findings and fixes: Matched timeout diagnostics and event routing with the same predicate. Normalized ANSI before comparing the doctor error and rejected historical raw timeout events on the diagnosis route. Checked Git branch percent-encoding, pinned workflow reads, and TOML settings. Checked empty, singleton, and multi-PR evidence, a stalled worker, and a failed event append. The first targeted run exposed a fixture that passed empty check rows despite a populated fake forge. Updated both fixture paths to supply the same check snapshot as production. Reviewed the operator-only delivery gate and verified that the headless refusal remains effective.
+
+    Validation: The final targeted run executed six tests with zero failures. The FAST gate passed all 48 checks, and the CLI build, formatting, merge-base diff checks, and the 344-test ratchet manifest check passed. There is no PR-head CI result yet. A slow forge can still exhaust the read budget, which counts toward the operator alert.
+  created_at: 2026-12-06T04:30:45.050290780Z
+  modified_at: 2026-12-06T04:30:45.050290780Z
+  session_id: 01a24984f60c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2486d-3f29-74b0-8050-99738f23d101
   author: joe

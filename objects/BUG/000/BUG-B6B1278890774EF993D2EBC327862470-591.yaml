@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-591
 agreed_id: BUG-2834
 title: Train driver opens a train for a member that is already MERGED (stray no-op train holds admission and blocks drains)
 description: 'Observed 2026-12-05: the advisor hand-merged p88 #5183 at 18:12:30Z, and 25 s later the auto-train opened train PR #5184 ''[train] land #5183'' (built on c3f6283106) for that already-merged member. The open stray train blocked the advisor''s drain job (which waits for ''no open train PR'') and held train admission, so approved, green supervised PRs #5152/#5156 sat unlanded for about an hour. AC1: at train build time, and again just before opening the train PR, the driver re-reads each member''s forge state and drops any member that is MERGED or CLOSED (or whose approved diff is already on the base). If no members remain, no train PR is opened and the reason is logged. AC2: a train PR whose every member is already merged is closed automatically on the next driver pass with an explanatory comment, releasing admission. Tests for both (forge fake: a member merged between eligibility and open).'
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:28:23.237404248Z
-modified_at: 2026-12-06T04:30:15.399398965Z
+modified_at: 2026-12-06T04:31:59.550139540Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -209,6 +209,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2499f-8092-7d21-ba1c-11141b973511
+  author: dirtlab
+  timestamp: 2026-12-06T04:31:59.634147727Z
+  session_id: 01a2499d808e
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: ed8020d27fa7fe5f72f96073b4f95e77ee5029e8
@@ -219,3 +228,9 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: Round 4 finding 1 (AC1) conflicts with the train-only scope. gate/ledger/mod.rs::open_change_bound_with_riders owns both spec duplicate discovery and forge.open_change, and its only callback runs after creation. Moving the rider read between those calls while preserving shared duplicate checks and publication binding needs a pre-create seam in gate/, which the ruling forbids. A second train-local publication path would duplicate the gate policy. Stopping as directed by the scope rule. Finding 2 (AC2) remains outstanding, and finding 3 is deferred by the ruling.
+  lean: Advisor override for finding 1, or authorize the narrow pre-create seam in the shared helper.
+  raised_by: implementer
+  raised_at: 2026-12-06T04:31:59.550139540Z
