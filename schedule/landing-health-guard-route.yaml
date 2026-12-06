@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Diagnosed 06:35. ''Require every CI lane'' is an aggregator. #5238 fails its own ratchet-set registration: CI-only Opus round running 06:40. #5254 and #5182 share a shard-guard error (no shard runs aida-cli:lib:cli; aida-cli:test:one runs in more than one shard). Advisor ruling 06:32: the shared cause is owned by integration.'
+due_since: 2026-12-06T13:46:12.551798266Z
+due_reason: on CronJobFailed:landing-health-guard
+due_failure:
+  trip_id: landing-health-guard@2026-12-06T13:22:43.032917686Z
+  job: landing-health-guard
+  error: "exit 1: landing-health: probable infrastructure or base cause: 10 open PRs fail check Build (ubuntu-latest), step Require every CI lane; error: Build (ubuntu-latest)\tRequire every CI lane\t2026-12-06T13:12:52.0321782Z ##[error]Process completed with exit code 1.; PRs {4769, 5166, 5182, 5190, 5211, 5234, 5235, 5238, 5254, 5255}; probable infrastructure or base cause: 7 open PRs fail check CI (fast compile), step Ratchet set; error: CI (fast compile)\tRatchet set\t2026-12-06T13:12:46.5951305Z ^[[1m^[[91merror^[[0m: test failed, to rerun pass `-p aida-ci-guards --lib`; PRs {5182, 5190, 5234, 5235, 5238, 5254, 5255}; probable infrastructure or base cause: 6 open PRs fail check CI (fast gates), step Run : \"${EXEC_CONTEXT_BASE:?FAST requires a trusted base for the environment ratchet}\"; error: CI (fast gates)\tRun : \"${EXEC_CONTEXT_BASE:?FAST requires a trusted base for the environment ratchet}\"\t2026-12-06T13:06:24.5564703Z cache::is_broken_fts_vtable_error\taida-core/src/db/cache.rs:965; PRs {5182, 5190, 5235, 5238, 5254, 5255}"

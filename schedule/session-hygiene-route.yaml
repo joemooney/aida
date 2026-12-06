@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 06:08: recurring; #5240 landed; reviews chained; Fable wound down.'
+due_since: 2026-12-06T13:46:12.551798266Z
+due_reason: on CronJobFailed:session-hygiene
+due_failure:
+  trip_id: session-hygiene@2026-12-06T13:22:43.032917686Z
+  job: session-hygiene
+  error: 'exit 124: timed out: session hygiene did not complete within 300s (killed)'
