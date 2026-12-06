@@ -6,12 +6,12 @@ description: |
   Follow-up to TASK-HOME-2091 and PR #5152. Dispatch admission uses a bounded, non-symlink raw read for field validation and the existing gate marker reader for the parsed value. The gate reader opens the marker path a second time. If a concurrent replacement changes the file type, the second open can block while review-watch is holding its admission lock. The field consistency checks run after that open.
 
   Expose or reuse a checked marker read that supplies the parsed marker and any dispatch metadata from one bounded regular-file snapshot. Keep dispatch liveness separate from the merge verdict. Add a targeted test for replacement between marker reads that proves admission returns promptly and conservatively.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T09:09:05.535822174Z
-modified_at: 2026-12-06T04:48:07.888784095Z
+modified_at: 2026-12-06T05:35:28.640863693Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c1ec02e
@@ -143,6 +143,12 @@ comments:
   created_at: 2026-12-06T04:48:07.888780925Z
   modified_at: 2026-12-06T04:48:07.888780925Z
   session_id: 01a249934318
+- id: 01a249d9-a04f-7111-9722-526b4a1bba6c
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T05:35:28.847661104Z
+  modified_at: 2026-12-06T05:35:28.847661104Z
+  session_id: 01a249d604b8
 history:
 - id: 01a24630-414b-7a70-8ae4-b1de740b0ea9
   author: joe
@@ -260,6 +266,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a249d9-a04f-7111-9722-525e9e2f314c
+  author: aida-orchestrator
+  timestamp: 2026-12-06T05:35:28.847655335Z
+  session_id: 01a249d604b8
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   aida_version: 0.17.0
@@ -267,3 +281,19 @@ filed_at:
   vendor: codex
   session: 01a2456e8863
   harness_version: codex-cli 0.167.0
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2 for BUG-2822 (BUG-73022632d35647cca3858b18ac0723e3-008). Reviewed the landed tree ae4c6b5144fc9d18b104e7ae17d3a63ee96ba551 against pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa. This draft attests the original PR head ed71282f833c68fa8422c8bad156867ffc11d5ef.
+
+    - PASS — One bounded snapshot. The pinned base opens the marker again via read_to_string after the checked read. The landed watcher uses one same-UID, size-bounded regular-file open with O_NOFOLLOW and O_NONBLOCK. Raw field checks and the parsed marker use the same bytes. Missing markers and read errors retain distinct outcomes, and errors block dispatch.
+    - PASS — Dispatch liveness remains separate from the merge verdict. The watcher alone calls the new snapshot API. The merge marker and verdict paths keep their existing readers and authority checks.
+    - PASS — Targeted replacement regression. The new admission-level test swaps a matching live claim for a FIFO at the snapshot boundary, verifies a prompt live-claim block and verifies a subsequent attempt blocks on the refused FIFO. Both FIFO tests run in exact-test children subject to a 30-second parent deadline that kills and reaps a stuck child. This closes both round-one findings. The author reports eight focused tests passed at this head.
+    - FAIL — The claimed 150-line floor limit is exceeded. The pinned-base landed diff and the merge-base PR diff both show 200 additions and 13 deletions, with 156 additions in the two test files. Request changes on the floor scope criterion. The one-commit base advance affects events.rs and does not contribute to the count or alter any of these conclusions.
+
+    Exact-head FAST gates, FAST compilation and Build (ubuntu-latest) succeeded. The merge-hold status was pending at review time. Review used source and existing evidence only.
+  recovery_hint: address the review findings, move BUG-2822 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T05:35:28.640863693Z
