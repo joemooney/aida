@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T23:20:08.444154601Z
+modified_at: 2026-12-06T23:30:24.067728367Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -281,6 +281,17 @@ comments:
   created_at: 2026-12-06T23:20:08.444149528Z
   modified_at: 2026-12-06T23:20:08.444149528Z
   session_id: 01a24da35fd8
+- id: 01a24db2-7453-7fb0-9812-ebb0d76aeb71
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 16:35 MST): new scope, replaces the A1 rulings of 15:25 and 15:55. No lock now. One codex lane, at most 120 changed lines, trailer (Refs BUG-2868).
+    FIX: read_seat treats a missing seat folder as nothing to lose, while session_end refuses the same folder as unreadable, so a half-finished end blocks every relaunch. session_end finishes such an end only when ALL of this holds: the folder's parent exists and is readable and the folder is really absent (NotFound, no other error); the lease has ended and no process of that session is alive; the seat's recorded head is on origin, or in the seat's pin together with a complete salvage copy. It then removes cargo target, pin and lease in today's order. In every other case it refuses as today. It never deletes a pin that is the only copy of a commit.
+    TESTS: the reported case; an unreadable parent; a commit that exists only in the pin; a live process. Each must fail without the fix or the guard it covers.
+    PAUSED until there are fewer than 30 open PRs: the per-seat lock (A1) and waiting without killing (A2). The draft and caller list stay in dell1 ~/salvage/BUG-2868-a1-r2-20261206. The independent review happens after publish and must be clean, because this deletes things.
+  created_at: 2026-12-06T23:30:24.067728367Z
+  modified_at: 2026-12-06T23:30:24.067728367Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
