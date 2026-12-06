@@ -21,11 +21,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T21:57:48.006192240Z
-modified_at: 2026-12-06T21:57:48.006192240Z
+modified_at: 2026-12-06T22:14:57.669941278Z
 req_type: Task
 tags:
 - hooks
 - safety
+comments:
+- id: 01a24d6d-37d8-76b0-9465-8a0cc913d9bf
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 15:10 MST): approved, one small codex lane, at most 200 changed lines, strict review. Extend aida-core/templates/hooks/aida-git-guardrails.sh (the template master), no second hook. Check each target itself, every registered checkout and the current project root inside it, and folders at most three levels below it; no full scan, so the hook stays fast. If a target can''t be resolved, block only when the command is a recursive delete of an absolute or home path outside temporary and build folders. State the known limits in the docs.'
+  created_at: 2026-12-06T22:14:57.669941278Z
+  modified_at: 2026-12-06T22:14:57.669941278Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
