@@ -1,0 +1,27 @@
+id: 01a24c2d-9acc-7cc1-b33e-43fb93376c3a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2127
+title: Require evidence for cross-file Challenger refutations
+description: |
+  Improve Challenger handling of refutations that rely on cross-file contracts. Primary caller is the strictly confined `aida review prepare --run-review --adversarial` path, including headless benchmark runs. ReviewBench blind-cohort audit found Finder candidates for exact-search normalization and typed return conversion that Challenger discarded based on a caller assumption and a pre-existing-behavior assumption.
+
+  AC1: [evidence: behavioral-test] Add synthetic fixtures for caller or type invariants and base/head reachability. Discard candidates when the applicable invariant or unchanged reachability is supported by the supplied evidence. Preserve plausible findings when the refutation relies only on undocumented external behavior, an assumed sole caller, or an unchanged hunk whose reachability changed. Preserve existing treatment of other substantiated refutations.
+
+  AC2: [evidence: behavioral-test] Compare pinned baseline and candidate binaries under strict zero-tool confinement, applying BUG-2856's engine fix to both binaries when absent from the base. Use the official ReviewBench scorer on the seven diagnostic PRs and a newly sealed held-out set. Attach per-PR outputs and aggregate High and High+Medium precision, recall, F1 and F0.5, trap avoidance, coverage, partial outcomes, durations and timeout counts. Record configuration and data hashes so a second operator can repeat the comparison.
+
+  Scope: Challenger refutation evidence only. Separate future specs own CodeGraph ranking, Pass-0 prompts, batching and checklist changes. Preserve Workbench UI files and runner authority. One AIDA spec and one PR.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T16:26:26.892923936Z
+modified_at: 2026-12-06T16:26:26.892923936Z
+req_type: Task
+tags:
+- review-engine
+- reviewbench
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
