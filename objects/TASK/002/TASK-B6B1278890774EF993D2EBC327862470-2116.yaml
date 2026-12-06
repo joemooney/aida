@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T12:44:48.562549567Z
-modified_at: 2026-12-06T14:23:58.419786129Z
+modified_at: 2026-12-06T14:32:14.322763929Z
 req_type: Task
 relationships:
 - rel_type:
@@ -81,6 +81,13 @@ comments:
     Reviewed HEAD: 8b05f141b80a338232ed182acb51ffdedbcb800a and the final native worktree diff. The multiplicity probe found that tar extraction to stdout can concatenate duplicate members while a CLI banner comes from the first binary. The mirror now requires exactly one aida member at .gitlab-ci.yml:229. The upload reply probe found that curl can exit zero on a redirect. The mirror now requires the package API's documented HTTP 201 at .gitlab-ci.yml:252. The final shell fixture passed all seven cases, including byte-identical uploads of both real archives and refusal of the duplicate member, wrong ARM64 version, missing archive, transport failure, redirect, and malformed tag. The committed-inventory relay contract passed again. Git diff --check passed.
   created_at: 2026-12-06T14:23:58.419786129Z
   modified_at: 2026-12-06T14:23:58.419786129Z
+  session_id: 01a24bb5dad4
+  harness_version: codex-cli 0.167.0
+- id: 01a24bc5-0b38-70d0-bd0e-792f6f8c0a7e
+  author: dirtlab
+  content: 'Final validation on the native worktree: make check-ci-fast passed all 48 gates after the last YAML edit. The launcher ran gitlab_release_mirror_refuses_missing_assets with 1 passed and 0 failed. Publication declaration recorded for the host.'
+  created_at: 2026-12-06T14:32:14.322763929Z
+  modified_at: 2026-12-06T14:32:14.322763929Z
   session_id: 01a24bb5dad4
   harness_version: codex-cli 0.167.0
 history:
