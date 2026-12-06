@@ -30,10 +30,76 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:50:58.509741760Z
-modified_at: 2026-12-06T11:50:58.509741760Z
+modified_at: 2026-12-06T13:31:44.889257776Z
 req_type: Story
 tags:
+- deferred-comment:finding-hash:23d441d5
+- deferred-comment:finding-hash:6fcfc0a3
+- deferred-comment:finding-hash:9260b0db
+- deferred-comment:finding-hash:95d74ded
+- deferred-comment:finding-hash:aff42761
 - review-adoption
+comments:
+- id: 01a24b8b-007f-77a1-ab09-9bc94e183686
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:23d441d5
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-910
+    Reviewed sha: a42b43b487ef257ad27fe6cab3f8acc02cf26ada
+
+    Home Base's existing fast snapshot now waits on up to 25 sequential external lookups by default and up to 50 when configured, each with a 10-second deadline at review_work_items.rs:1186–1218. The HTTP handler holds the shared workbench lock during this work (review_ui.rs:2653 onward), so slow providers freeze unrelated review actions for minutes. Pinned main has no per-ticket blocking loop. Move remote retrieval off that lock or enforce a short overall budget and populate details asynchronously.
+  created_at: 2026-12-06T13:28:50.559847508Z
+  modified_at: 2026-12-06T13:28:50.559847508Z
+  session_id: 01a24b84d36c
+- id: 01a24b8b-7a82-73d3-91de-4c7c57c8d9cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9260b0db
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-910
+    Reviewed sha: a42b43b487ef257ad27fe6cab3f8acc02cf26ada
+
+    CI fast compile's ratchet set fails story_2401_no_new_raw_gh_reads_outside_forge on the new raw gh invocation at review_work_items.rs:874. Workspace/test compilation itself passed. Move the bounded issue lookup into the existing forge observation boundary. Named evidence: cargo test -p aida-ci-guards --lib story_2401_no_new_raw_gh_reads_outside_forge. https://github.com/joemooney/aida/actions/runs/47652887184/job/146092751504
+  created_at: 2026-12-06T13:29:21.794391081Z
+  modified_at: 2026-12-06T13:29:21.794391081Z
+  session_id: 01a24b84d36c
+- id: 01a24b8c-0a2b-7c60-ba75-d8c3332a3b90
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:95d74ded
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-910
+    Reviewed sha: a42b43b487ef257ad27fe6cab3f8acc02cf26ada
+
+    CI fast gates fails tests.test_exec_context_ratchet.ExecContextRatchetTests.test_repository_matches_exact_ledger on seven new ambient reads across review_work_items.rs and launch/review_work_item_cmd.rs. Route user/Jira inputs and helper environment through the approved explicit Environment/ExecContext boundary. This is independent of the forge ratchet. https://github.com/joemooney/aida/actions/runs/47652887184/job/146092751446
+  created_at: 2026-12-06T13:29:58.571102872Z
+  modified_at: 2026-12-06T13:29:58.571102872Z
+  session_id: 01a24b84d36c
+- id: 01a24b8c-fd67-7ca2-a6c4-b4d0042ef9e0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6fcfc0a3
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-910
+    Reviewed sha: a42b43b487ef257ad27fe6cab3f8acc02cf26ada
+
+    At lib.rs:342 the new story trace sits on the unchanged review_waiting declaration; put it immediately above the added review_work_items declaration so the trace identifies the right module.
+  created_at: 2026-12-06T13:31:00.839129975Z
+  modified_at: 2026-12-06T13:31:00.839129975Z
+  session_id: 01a24b84d36c
+- id: 01a24b8d-a979-7d20-b0ee-81249532071c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aff42761
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-910
+    Reviewed sha: a42b43b487ef257ad27fe6cab3f8acc02cf26ada
+
+    The story's optional AIDA delivery record names rework_rounds, traced_files and has_merge_hold. review_work_items.rs:41–49 and :756–765 return type, priority and tags only, so even a resolved AIDA item with these delivery signals cannot surface them. Add the listed metadata from read-only evidence or document a separately scoped follow-up.
+  created_at: 2026-12-06T13:31:44.889253225Z
+  modified_at: 2026-12-06T13:31:44.889253225Z
+  session_id: 01a24b84d36c
 history:
 - id: 01a24b3d-55e3-7753-9e3a-3de08d814c07
   author: joe
