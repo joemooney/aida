@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:05:28.864746334Z
-modified_at: 2026-12-06T16:57:35.213204913Z
+modified_at: 2026-12-06T17:11:32.435248412Z
 req_type: Task
 tags:
 - fast-lane
@@ -175,6 +175,31 @@ comments:
   modified_at: 2026-12-06T16:56:50.689054047Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24c56-e3e7-7a21-9388-4689a8df7f8a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 1b9c6d53e0d9e7b9e201a058721d9538402f9d4a and the pending native-seat edits. The host had already merged origin/main at eacf5def68fc13cd3795457cd72b1e01a5d20838. Reviewed the committed merge-base diff, the working-tree diff, and the untracked inventory.
+
+    - AC1: [evidence: behavioral-test] The typed config parser and built-in floor are in aida-cli-lib/src/gate/landing_lane.rs:81 and :17. The floor test at :225 covers the required patterns with an empty machinery list. The module documentation at :9 assigns indirect source paths to F2.
+    - AC2: [evidence: behavioral-test] The pure classifier at aida-cli-lib/src/gate/landing_lane.rs:144 has tests for satellite-only and mixed changes, empty diffs, the floor, malformed config, and review-all at :205–:271.
+    - AC3: [evidence: behavioral-test] The classifier suite exercises malformed TOML and fields, separator-aware globs, and invalid changed paths. Source inspection found only the registration at aida-cli-lib/src/gate/mod.rs:33 and the test inventory entry, with no production callers or Git or file reads.
+    - AC4: [evidence: manual-inspection] The prospective diff against the merge base is 299 added lines across three files. This round changes 15 lines. The story trace is at aida-cli-lib/src/gate/landing_lane.rs:13. The whitespace checks passed, and the checkout has no untracked files.
+
+    Round 2 blockers. The literal floor marker at aida-cli-lib/src/gate/landing_lane.rs:12 is exercised by every_floor_source_file_carries_the_marker. The GATE_KERNELS entry at aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:3509 is exercised by every_gate_module_is_a_dispatch_module_a_kernel_or_an_orchestrator and adds this module to gate_kernels_reach_outside_only_through_listed_leaves. Both original regression assertions remain intact. Comparing HEAD with the working tree confirmed the exact marker changes from absent to present and kernel membership from zero to one.
+
+    Adversarial probes. Config and changed paths share the same repository-relative checks, and glob matching is case-sensitive. Malformed TOML, wrong field types, brace globs, and directory separators are exercised by the classifier suite. Zero changes go Slow, and any machinery or floor hit makes a mixed change Slow. Empty config, paths with traversal or embedded NUL, and review-all fail closed. The module is registered but has no production entry point, granting path, or bypass. The existing ratchets check protected paths, exclusive kernel membership, and kernel reach. No test was disabled or weakened. The deferred literal-directory finding remains with the advisor's disposition, and trusted Git evidence and indirect source paths are F2 work.
+
+    Hosted CI and independent review apply to the host-published head. This is an implementer self-review.
+
+    Validation on the reviewed working tree
+    - `AIDA_CARGO_TIMEOUT=2400 aida lane job run -- cargo test --profile agent -p aida-cli-lib --lib -- landing_lane story_1888_gate_paths` — exit 0, 60 passed, 0 failed, 0 ignored (job j20261206T165208210-2-0).
+    - `cargo fmt --all -- --check` — exit 0.
+    - `aida lane job run -- make check-ci-fast` — exit 0, all 48 FAST gates passed (job j20261206T165219217-2-0).
+  created_at: 2026-12-06T17:11:32.435248412Z
+  modified_at: 2026-12-06T17:11:32.435248412Z
+  session_id: 01a24c43d370
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24b77-3446-79d2-bf29-b7bbaded1556
   author: joe
