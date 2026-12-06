@@ -1,12 +1,4 @@
 - user_id: claude-advisor-125
-  requirement_id: 01a24b99-9b3f-7b10-a126-fe801a997b45
-  position: 3000
-  added_by: claude-advisor-125
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-06T16:28:31.583942614Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-125
   requirement_id: 01a24c83-183f-7410-8725-8dd14404a082
   position: 4000
   added_by: claude-advisor-125
@@ -52,29 +44,5 @@
   added_by: claude-advisor-125
   note: auto-queued by `aida pr` ((no-sess); covers 1 spec
   added_at: 2026-12-06T22:11:02.180099470Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-125
-  requirement_id: 01a23475-0e9b-79c2-b21c-aee00f1bd034
-  position: 11000
-  added_by: claude-advisor-125
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-06T23:15:22.922487219Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-125
-  requirement_id: 01a2428e-93c1-73d2-9f9e-38dd07eb188c
-  position: 12000
-  added_by: claude-advisor-125
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-06T23:15:34.958188029Z
-  for_role: reviewer
-  added_by_machine: imac
-- user_id: claude-advisor-125
-  requirement_id: 01a24025-4add-72e2-9bea-0639bb35968c
-  position: 13000
-  added_by: claude-advisor-125
-  note: auto-queue retry reused canonical review story; covers 1 spec
-  added_at: 2026-12-06T23:27:00.191002955Z
   for_role: reviewer
   added_by_machine: imac
