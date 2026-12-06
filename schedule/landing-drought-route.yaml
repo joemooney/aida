@@ -1,14 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-06T16:27:37.981896216Z
+last_run: 2026-12-06T18:01:51.194890730Z
 last_by:
   seat: advisor
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: 'Advisor 09:23: recurring; store drained; reviews relaunching; 3 gc slices approved.'
-due_since: 2026-12-06T17:51:50.834942587Z
-due_reason: on CronJobFailed:landing-drought
-due_failure:
-  trip_id: landing-drought@2026-12-06T17:29:25.119063374Z
-  job: landing-drought
-  error: 'exit 1: '
+note: '10:59: main is 38 min old; train 5275 is landing 5267.'
