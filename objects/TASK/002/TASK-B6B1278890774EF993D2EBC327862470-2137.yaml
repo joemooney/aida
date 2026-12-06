@@ -1,0 +1,32 @@
+id: 01a24c67-bffb-73c0-abec-0aa28136dc1b
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2137
+title: 'STORY-2868 S4: aida land metrics --accept gives the A3 48h PASS/FAIL verdict'
+description: |-
+  AC4 (A3 acceptance): over 48 consecutive hours, at least one merge in every hour in which a PR was READY, and no PR READY for more than 2h without merging. The data already exists in `aida land metrics` (TASK-3813, completed): aida-cli-lib/src/land_metrics.rs:241-258 builds per-hour `{merges, ready[]}` and land_metrics.rs:280-299 builds `ready_waits[].over_2h`. Nothing turns it into the A3 verdict. Add an acceptance mode to `aida land metrics` (args at aida-cli-lib/src/land_args.rs:13-24).
+
+  ## Acceptance
+  1. `aida land metrics --since 48h --accept` prints PASS or FAIL and, on FAIL, every hour that had a READY PR and zero merges and every PR READY for more than 2h without merging (from `over_2h` entries with `merged:false` or a wait over 7200 s that ended in the window unmerged); `--json` adds an `acceptance` object with the same fields. Exit status is non-zero on FAIL.
+  2. A window shorter than 48h, or one starting before metrics recording began (`recording_began`), is reported as INSUFFICIENT-DATA, never PASS.
+
+  ## Tests
+  - Fixture tests in land_metrics.rs's test module (or aida-cli/tests/task_3228_land_metrics.rs style): a 48h window with one READY hour lacking a merge -> FAIL naming that hour; a PR READY 2h05m unmerged -> FAIL naming it; a clean window -> PASS; a 24h window -> INSUFFICIENT-DATA.
+
+  Size estimate: ~170 lines. Depends on: none. Floor: no. Vendor: codex.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:29:57.499495657Z
+modified_at: 2026-12-06T17:29:57.499495657Z
+req_type: Task
+tags:
+- decomposed
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
