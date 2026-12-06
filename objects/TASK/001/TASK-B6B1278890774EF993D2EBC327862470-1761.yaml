@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-06T21:14:14.754737022Z
+modified_at: 2026-12-06T21:36:26.763862564Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -467,6 +467,13 @@ comments:
   created_at: 2026-12-06T21:14:29.338888036Z
   modified_at: 2026-12-06T21:14:29.338888036Z
   session_id: 01a24d31a3e0
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d49-0123-7242-999c-8864d1ff4656
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:25 MST): one CODEX round on #5032 from head 4386e6e7b4d. Fix the one blocking finding: in pr_train_check.rs:699-729, keep the timeout that add_ledger_car returns (Err(Some(TimedOut))) instead of dropping it through is_ok(). The interrupted car is reported as not-checked, never as ''would be ejected'', and no later car is evaluated against the old tip. Extend the existing independent-timeout fixture as the finding describes; it must fail before the fix. Cap 60 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:35:59.779688019Z
+  modified_at: 2026-12-06T21:35:59.779688019Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23029-5876-72e2-8102-661c21996145
