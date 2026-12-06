@@ -46,3 +46,11 @@
   added_at: 2026-12-06T22:00:40.044926880Z
   for_role: reviewer
   added_by_machine: imac
+- user_id: claude-advisor-125
+  requirement_id: 01a24d64-e334-7812-bc40-ce4a3245f38c
+  position: 10000
+  added_by: claude-advisor-125
+  note: auto-queued by `aida pr` ((no-sess); covers 1 spec
+  added_at: 2026-12-06T22:11:02.180099470Z
+  for_role: reviewer
+  added_by_machine: imac
