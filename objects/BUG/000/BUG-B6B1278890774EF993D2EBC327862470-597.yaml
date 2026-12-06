@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-597
 agreed_id: BUG-2840
 title: aida pull can exit with the store worktree mid-rebase, leaving it detached and blocking every AIDA write
 description: 'Observed 2026-12-05 ~16:14-16:22 MST on the iMac primary: `aida pull` (PID 3972996, live binary) ran for ~10 min, then exited while .aida-store was in an interactive rebase onto e2f6f648b5b (7 of 21 picks done, the ''editing a commit'' stop, no conflicted files). Every later write (aida add/comment/edit) refused ''store worktree detached / rebase in progress'' until the product seat ran `git rebase --abort` by hand (backup ref refs/backup/aida-store-pre-abort-16xx). The local branch was 19 ahead / 4 behind with duplicated ''update TASK-…'' commits (the same commit picked repeatedly in the todo). AC1: pull never leaves a rebase in progress on exit (success, error, timeout or signal): it completes or aborts and restores the branch, via an RAII guard. AC2: a stale rebase-merge dir with no live owner is auto-recovered (abort + backup ref) by the next store command, with a logged notice, instead of refusing all writes. AC3: no duplicate picks of the same commit in the rebase todo. SLOW lane (store).'
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-06T02:37:23.993597034Z
+modified_at: 2026-12-06T02:37:56.861435960Z
 req_type: Bug
 tags:
 - machinery
@@ -39,6 +39,13 @@ comments:
   modified_at: 2026-12-06T02:37:23.993597034Z
   session_id: 01a24919ec28
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24937-16fd-7a11-a0a6-0d7c099eac86
+  author: aida-publication-done
+  content: Implementer push 30c0cd18cfc0 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-06T02:37:56.861435391Z
+  modified_at: 2026-12-06T02:37:56.861435391Z
+  session_id: 01a24919ec28
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
@@ -56,6 +63,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24937-16fd-7a11-a0a6-0d69136e22f4
+  author: aida-publication-done
+  timestamp: 2026-12-06T02:37:56.861433931Z
+  session_id: 01a24919ec28
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
