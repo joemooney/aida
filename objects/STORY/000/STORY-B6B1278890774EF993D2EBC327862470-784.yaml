@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-06T20:55:16.645515545Z
+modified_at: 2026-12-06T20:56:42.190768156Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:077ea52c
@@ -227,6 +227,13 @@ comments:
   created_at: 2026-12-06T20:55:31.225222455Z
   modified_at: 2026-12-06T20:55:31.225222455Z
   session_id: 01a24d15af70
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d25-0737-7e92-95e1-e98b2c6483b0
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 13:57 MST): one CODEX round on #5263 from head de8edb306d5. REPLACE this PR''s scope with slice 1 only, at most 250 changed lines against main. KEEP: the canonical pre-code field, the command that sets and clears it, and the launch-ready filter. FIX finding 3: both store conflict resolvers (conflict.rs) merge the whole field atomically, a one-sided gate edit survives an unrelated field conflict, and two divergent gate edits resolve to PENDING; test both sync paths. FIX finding 9: the same filter on the MCP list schema and handler, through one shared predicate. REMOVE every launch refusal this PR adds (work.rs, drain_gate.rs, session and agent start, precode check_scoped). Findings 1, 2, 4, 6, 7, 8 and 10 all come from checking in several places before the pull; they go to slice 2, which makes ONE check at the claim itself, after the refresh, for implementation claims only. Slice 2 needs a short sketch on STORY-2862 and advisor signoff before any code. Finding 5 (the filler scripts) goes to slice 3. Partial slice: title and trailer become (Refs STORY-2862). GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T20:56:42.039728856Z
+  modified_at: 2026-12-06T20:56:42.039728856Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
