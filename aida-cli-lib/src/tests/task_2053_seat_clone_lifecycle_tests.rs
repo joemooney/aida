@@ -2585,6 +2585,26 @@ fn task_4193_bwrap_oversized_origin_advertisement_retains_seat() {
 }
 
 // trace:TASK-4193 | ai:codex
+#[test]
+fn task_4193_origin_capture_stops_at_cap_plus_one() {
+    use std::process::Command;
+    use std::time::Duration;
+
+    let mut cmd = Command::new("head");
+    cmd.args([
+        "-c",
+        &(2 * ORIGIN_ADVERTISEMENT_CAP).to_string(),
+        "/dev/zero",
+    ]);
+    let crate::BoundedCommandOutput::Completed(output) =
+        capture_origin_advertisement(cmd, Duration::from_secs(20))
+    else {
+        panic!("oversized origin capture did not complete");
+    };
+    assert_eq!(output.stdout.len() as u64, ORIGIN_ADVERTISEMENT_CAP + 1);
+}
+
+// trace:TASK-4193 | ai:codex
 #[cfg(unix)]
 #[test]
 fn task_4193_successful_origin_output_rejects_overflow_on_either_stream() {

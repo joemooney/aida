@@ -2690,14 +2690,20 @@ fn origin_oids(
     if timeout.is_zero() {
         return Vec::new();
     }
-    let cmd = origin_read_command(main, args);
-    // trace:TASK-4193 | ai:codex
     let crate::BoundedCommandOutput::Completed(out) =
-        crate::command_output_with_timeout_capped(cmd, timeout, ORIGIN_ADVERTISEMENT_CAP)
+        capture_origin_advertisement(origin_read_command(main, args), timeout)
     else {
         return Vec::new();
     };
     parse_origin_oids(&out, cap)
+}
+
+// trace:TASK-4193 | ai:codex
+fn capture_origin_advertisement(
+    cmd: std::process::Command,
+    timeout: std::time::Duration,
+) -> crate::BoundedCommandOutput {
+    crate::command_output_with_timeout_capped(cmd, timeout, ORIGIN_ADVERTISEMENT_CAP)
 }
 
 // A child can exit successfully before the reader detects truncation.
