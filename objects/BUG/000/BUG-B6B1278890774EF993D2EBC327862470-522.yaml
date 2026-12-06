@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T22:11:37.588392655Z
+modified_at: 2026-12-06T22:33:48.181078174Z
 req_type: Bug
 tags:
 - lanes
@@ -959,6 +959,24 @@ comments:
     4. Before 5: may someone try one throwaway scope on dell1, and how should lanes be protected from oomd?
   created_at: 2026-12-06T22:11:37.588392655Z
   modified_at: 2026-12-06T22:11:37.588392655Z
+- id: 01a24d7e-faee-7e51-83bd-53b46f9746ca
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 15:25 MST) on the process sketch of 22:11Z (BUG-2761, BUG-2721, TASK-4042, TASK-3895): slices 1 to 4 are approved; 5 and 6 are not.
+    SLICE 1 (at most 250 lines, strict review, Refs BUG-2761), with these conditions:
+    - FIRST prove with a test that a contained lane can't write the journal in the primary's .aida. If it can, stop and come back to me.
+    - It applies only to runs in contained seats. Any other run stays unknown and needs --attest.
+    - `ended` is written by the launcher only after publication has succeeded, been refused or been skipped, under the journal lock, and only if the entry still names this lane and head.
+    - Without `ended`, the launcher AND the worker must both be proven gone on the same node, with boot, PID namespace and start time checked. A zombie, another host or an unreadable fact means unknown: refuse.
+    - Releasing and reserving again is one journal transaction. A late publication from the old run is refused, also when it read the journal before the release; test that order.
+    SLICE 2 after slice 1: salvage is complete and verified before the lease is released; the old folder is kept. It takes BUG-2868's per-seat lock.
+    SLICES 3 and 4 are independent, at most 200 lines each, in #5160 (BUG-2721) and #5242 (TASK-4042), which shrink to them.
+    #5249 is closed and its fixtures reused. TASK-3895 stays parked and is closed as superseded once 1 and 2 have landed. Entries without the new fields, #5180's included, still need the operator.
+    ANSWERS. (1) Yes, for contained seats as above. (2) Yes; amend TASK-4042. (3) Wait. (4) No trial on dell1 until slice 5 is wanted; that would be the operator's decision.
+  created_at: 2026-12-06T22:33:48.181078174Z
+  modified_at: 2026-12-06T22:33:48.181078174Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
