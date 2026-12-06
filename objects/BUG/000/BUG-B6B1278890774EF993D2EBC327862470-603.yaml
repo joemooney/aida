@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-603
 agreed_id: BUG-2846
 title: A review-verdict read timeout is synthesised as request-changes, so autoland and stalls treat it as a real CR
 description: 'Observed 2026-12-05 21:05 MST: `aida land stalls` printed ''review publication refused: review publication command failed or timed out'' six times during heavy IO and store contention (8 queued db syncs earlier). The run covered PRs 5190, 5192, 5196, 5199, 5201, 5209, 5210, 5211, 5213, 5215, 5216, 5217, 5218, 5220, 5222, 5223, 5224 and 5225; many showed state UNKNOWN or BLOCKED. Advisor diagnosis: aida-cli-lib/src/gate/review_publication.rs:~1319 (resolve_current) fails closed on a read timeout by SYNTHESISING a request-changes verdict. Merge stays safe, but autoland and the stalls view read that synthetic CR as real, so they can spawn spurious rework lanes (cost: lane slots, tokens, seat churn) and mislabel PRs to operators. AC1: the read result distinguishes Unknown(timeout/IO) from a real published verdict. AC2: dispatch consumers (autoland''s CR detection, review-watch, `aida land stalls`, rework queueing) treat Unknown as ''no decision'': no rework launch, no CR display (show ''verdict unreadable (timeout)''). AC3: merge and train gates stay fail-closed: Unknown blocks landing exactly as today. AC4: tests: a forced read timeout gives Unknown, which blocks the train and does NOT queue a rework. SLOW lane (gate/).'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T12:18:02.899257303Z
+modified_at: 2026-12-06T12:19:53.610845134Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -158,6 +158,13 @@ comments:
   modified_at: 2026-12-06T12:17:24.312480816Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b4b-e08a-75e0-98b4-f8e46f555e73
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2 for BUG-2846 at 43665f1f3b9618e50ce1623cf866e92f898e8162. Reviewed the full landing diff from protected main a4e4fed53b369e500f91b5478c09f72623b66423 to tree 2f532774afb881b572f5ca3f84b08c5207ac1848. The head is two commits behind main. The finding is in branch-head inference and does not depend on either intervening base commit.. No triage reason was given.'
+  created_at: 2026-12-06T12:19:53.610843223Z
+  modified_at: 2026-12-06T12:19:53.610843223Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2498d-9696-7180-a7ac-20a98af32962
   author: joe
@@ -224,6 +231,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24b4b-e08a-75e0-98b4-f8d83d828cba
+  author: joe
+  timestamp: 2026-12-06T12:19:53.610825239Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
@@ -237,22 +253,3 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T08:02:38.365260970Z
   implemented_by: dirtlab
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2 for BUG-2846 at 43665f1f3b9618e50ce1623cf866e92f898e8162. Reviewed the full landing diff from protected main a4e4fed53b369e500f91b5478c09f72623b66423 to tree 2f532774afb881b572f5ca3f84b08c5207ac1848. The head is two commits behind main. The finding is in branch-head inference and does not depend on either intervening base commit.
-
-    BUG-2846 (bug protocol): met. The landing diff changes gate/tests/story_2492_publication_tests.rs and tests/story_2906_throughput_guard_tests.rs.
-
-    AC1 FAIL. Publication reader deadlines and launch failures become Unknown, as do branch probe deadlines. A branch probe that exits with a fatal I/O diagnostic still becomes an absent ref, letting an older local verdict answer. See finding 1.
-    AC2 PARTIAL. An unreadable projection has no change-request semantics. Autoland returns Unknown/Wait before consulting earlier rounds, and land stalls displays the retry reason. On the branch I/O path in finding 1, an option-shaped queue reader can still see a cached refusal instead of unreadable evidence.
-    AC3 PASS. The head-pinned ship reader selects the unreadable projection without falling through to local approvals. The ship authority check sees no approval, and the verified train read reaches a reconciliation error and refuses landing.
-    AC4 PASS. The started-reader regression in story_2906_throughput_guard_tests.rs checks elapsed time against the deadline, production publication selection, the verified train's verdict read and reconciliation, and the production autoland approval adapter followed by Unknown/Wait even with earlier same-content refusal evidence. The two-head regression separately checks that a true absent ref returns no publication while a stalled branch probe returns Unknown.
-
-    Exact-head FAST CI passed fast gates, fast compilation and Build (ubuntu-latest). The merge-hold status context was pending when checked. The PR reports 50 targeted tests passed on this head. Review used source and existing evidence.
-    Round size follow-up: the round-2 fix commit changes 253 lines across six files after excluding the base sync, exceeding the advisor's 200 changed-line cap by 53. This is a review-process finding.
-  recovery_hint: address the review findings, move BUG-2846 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T11:44:45.695628300Z
