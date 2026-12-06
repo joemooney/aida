@@ -9,6 +9,6 @@ note: Recurring; causes unchanged (IO, CR'd PRs in rework, the 4f34af0 landing 8
 due_since: 2026-12-06T04:11:44.648589319Z
 due_reason: on CronJobFailed:hub-drift-guard
 due_failure:
-  trip_id: hub-drift-guard@2026-12-06T03:53:26.704477249Z
+  trip_id: hub-drift-guard@2026-12-06T04:18:27.176128618Z
   job: hub-drift-guard
   error: 'exit 1: '
