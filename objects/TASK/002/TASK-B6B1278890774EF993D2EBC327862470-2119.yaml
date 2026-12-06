@@ -14,12 +14,12 @@ description: |-
   - Command-registry test: `aida gc` parses and is registered as a read/plan command; existing worktree gc parse tests stay green.
 
   Size estimate: ~260 lines. Depends on: none. Vendor: codex.
-status: Done
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-06T17:27:24.684772618Z
+modified_at: 2026-12-06T18:49:21.853741176Z
 req_type: Task
 tags:
 - decomposed
@@ -122,6 +122,15 @@ history:
   author: joe
   timestamp: 2026-12-06T17:33:40.386655479Z
   changes: []
+- id: 01a24cb0-72bd-76e2-a36a-fcbfd49758e7
+  author: dirtlab
+  timestamp: 2026-12-06T18:49:21.853725433Z
+  session_id: 01a24caf5523
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: InProgress
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
