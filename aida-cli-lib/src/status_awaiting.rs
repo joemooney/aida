@@ -1294,6 +1294,7 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     };
 
     awaiting_you::AwaitingReport {
+        completion_withheld: Vec::new(),
         idle_eligible,
         // trace:TASK-3452 | ai:codex
         ci_relay_skipped: crate::ci_relay::awaiting_skipped(project_root),
@@ -1827,7 +1828,8 @@ pub(crate) fn handle_awaiting_command(
     // Full view: reuse the exact same machinery as `aida status --awaiting`.
     let store = backend.load()?;
     let ctx = collect_user_context(&project_root, &store, backend, no_ci);
-    let report = collect_awaiting_report(&project_root, backend, &ctx, no_ci);
+    let mut report = collect_awaiting_report(&project_root, backend, &ctx, no_ci);
+    report.completion_withheld = crate::completion::awaiting(&project_root, &store);
     // STORY-1655: approvals awaiting this human may be self-approved; say so.
     // trace:STORY-1655 | ai:claude
     if !json && crate::gate::solo_review::effective(&project_root) {

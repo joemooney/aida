@@ -282,6 +282,36 @@ pub(crate) fn confirm_snapshot<T: PartialEq>(
     }
 }
 
+/// Observe open GitHub PRs via `gh pr list --json ...` inside the STORY-2401
+/// forge boundary so callers outside `forge*.rs` never spawn raw `gh`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
+pub(crate) fn observe_open_github_prs_json(
+    root: &std::path::Path,
+    timeout: Duration,
+) -> Observed<String> {
+    let Some(gh) = crate::resolve_gh_binary() else {
+        return Observed::Transient("`gh` CLI not found on PATH".to_string());
+    };
+    let mut cmd = std::process::Command::new(gh);
+    cmd.current_dir(root).args([
+        "pr",
+        "list",
+        "--state",
+        "open",
+        "--limit",
+        "50",
+        "--json",
+        "number,url,title,headRefName,baseRefName,headRefOid,author,updatedAt,isDraft,statusCheckRollup",
+    ]);
+    let out = match crate::forge_lookup::with_forge_lookup_timeout(timeout, || {
+        crate::forge_lookup::forge_lookup_output(cmd)
+    }) {
+        Ok(o) => o,
+        Err(e) => return Observed::Transient(format!("failed to invoke gh: {e}")),
+    };
+    observe_gh_stdout(out)
+}
+
 #[cfg(test)]
 #[path = "tests/story_2401_forge_observed_tests.rs"]
 mod forge_observed_tests;
