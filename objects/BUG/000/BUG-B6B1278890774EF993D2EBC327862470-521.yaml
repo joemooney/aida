@@ -9,12 +9,12 @@ description: |
   ## Acceptance
   - AC1: Live worktree removal SYNCHRONIZES the existence/index check with `git worktree remove`: quarantine-rename the checkout (STORY-3059 style), re-check existence + staged-index retention on the quarantined path, then remove; any change → restore and RETAIN. Preserve explicitly authorized dirty-worktree removal and the existing pushed-index exception.
   - AC2: A deterministic test injecting the index change + checkout disappearance inside the window → RETAINED; plus controls for authorized dirty removal and the pushed-index exception.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:03:00.704105673Z
-modified_at: 2026-12-06T14:38:15.887925005Z
+modified_at: 2026-12-06T14:41:34.222766529Z
 req_type: Bug
 tags:
 - data-loss
@@ -67,6 +67,81 @@ comments:
   modified_at: 2026-11-25T16:44:28.430400633Z
   session_id: 01a20448-b751-7890-8e46-e4ec00a362d8
   harness_version: 2.1.330 (Claude Code)
+- id: 01a24bcd-7ce8-7161-a25e-ef53be7ea512
+  author: dirtlab
+  content: |
+    ## SKETCH (for advisor signoff): synchronized live worktree removal
+
+    Checked against origin/main 73d10d701c. The target exists (`remove_worktree_unguarded`, aida-core/src/git_ops.rs:5358). Note: the STORY-3059 code on main is the closed-PR reap veto (session_reap.rs:1513), not a quarantine. The rename-under-lock precedent to mirror is BUG-1694/BUG-2749's `inspect_missing_registration` (aida-core/src/worktree_registration.rs:92-107): claim the path with create_dir, take admin `index.lock` with create_new, then rename into a tempdir quarantine.
+
+    ### 1. Race window today
+    - git_ops.rs:5364 `target.try_exists()` is the only sample. When it is false, the missing path (git_ops.rs:4036 → worktree_registration.rs:124 `registered_index_matches_tip`) retains a staged index.
+    - git_ops.rs:5368-5375 builds argv and spawns `git worktree remove [--force]`. Nothing is locked or pinned between the sample and the spawn.
+    - Inside git, `remove_worktree` validates with MISSING_OK. With the checkout gone (even without `--force`), or with `--force`, it skips `check_clean_worktree` and `delete_git_dir`s the admin dir, deleting its `index`. Verified on git 2.43: stage a file, mv the checkout away, run `git worktree remove` → rc=0, registration and index gone. So if the checkout disappears and the index changes after the 5364 sample, the staged work is lost.
+    - Wider window, same shape: session end classifies dirt and the pushed-index exception (session_end.rs:1596, `staged_tree_is_pushed` at :277) long before session_end.rs:2045 calls `remove_worktree_with(.., force=true)`. A `git add` in between is discarded under `--force`.
+
+    ### 2. Design: quarantine-rename + recheck (new aida-core/src/worktree_quarantine.rs, called from git_ops.rs:5358)
+    0. **Pin.** Record the admin-dir `index` digest (SHA-256 of the bytes, or Absent) and HEAD. By default this happens at entry. `remove_worktree_with` gains `Option<IndexPin>` so session end can pin when it classifies (§3).
+    1. **Resolve and lock.** Read `<wt>/.git`, then the admin dir. Require that `admin/gitdir` points back (same check as worktree_gitdir_matches, worktree_registration.rs:197). `File::create_new(admin/index.lock)`. While held, every cooperating git index writer fails.
+    2. **Journal.** Write `<common>/aida-removals/<nonce>.json` with {orig, quarantine, admin, pid, boot_id, pin, phase:"quarantined"}.
+    3. **Rename** `wt` to sibling `<parent>/.<name>.aida-removing-<nonce>` (same parent, so the same filesystem). ENOENT means the checkout vanished in the window: release the lock and fall through to `retire_missing_registration`, which RETAINS a non-tip index (git_ops.rs:4036).
+    4. **Recheck on the quarantined path,** with git `--git-dir=<admin> --work-tree=<quarantine>` and the env-cleared builder from worktree_registration.rs:140-152:
+       - The quarantine still exists, is a directory, and is not a mount point (st_dev equals the parent's).
+       - The index digest equals the pin, and there is no split/shared index.
+       - When `force == false`, status is clean.
+       - Any mismatch restores and RETAINS.
+    5. **Commit.** Set journal phase to "committed". With the lock still held, run `git worktree remove --force -- <orig>`. The original path is now missing, so git takes MISSING_OK and prunes only this registration (no repo-wide `prune`, per TASK-1543). Then `remove_dir_all(quarantine)` and delete the journal.
+    6. **Restore (any failure before 5).** Rename the quarantine back to orig, remove index.lock, delete the journal, return Err "retained". If orig was re-created meanwhile, leave the quarantine in place and keep the journal (phase "stranded"). The error names both paths.
+    - **Crash recovery** (new pass at the start of `session_gc`, worktree_gc.rs:237, and `lossless_prune_worktrees` :55; dry-run reports it, which covers widening item f). For each journal whose pid/boot_id is dead:
+      - "quarantined": admin present, so rename back (or leave it stranded and report), then drop our index.lock. Only drop it if it is the empty lock we created (recorded inode), never a lock git wrote.
+      - "committed": admin already gone, so finish `remove_dir_all(quarantine)`.
+      - "committed" with admin still present: re-run step 5.
+      - Until gc runs, the registration looks "missing" to git. That is safe because AIDA never runs `git worktree prune` (TASK-1543) and gc.worktreePruneExpire defaults to 3 months.
+
+    ### 3. Callers of the live path
+    All of these reach git_ops.rs:5358 and pick up the synchronization with no change:
+    - via `remove_worktree_with` (guard.rs:549): worktree_pool_destroy.rs:317 `destroy`, :417 `teardown_worktree_path`; leases.rs:3684 `force_cleanup_lease`; session_start.rs:1740 `release_tree`; session_end.rs:2045.
+    - via `remove_worktree_retained` (guard.rs:536): git_ops.rs:5346 `remove_worktree_at` (worktree_pool.rs:898 `create_reserved`, phase_driver.rs:2813), mail_retention.rs:54 (worktree_dismiss.rs:117, orchestrator_leases.rs:2077, worktree_gc.rs:392, compete_cmd.rs:705/917, pr_train.rs:1819), gate/dispatch_reviewer_hold.rs:27, queue_cmd/work.rs:4249.
+    - the stub build: mailbox_lifecycle_stub.rs:95/104.
+    - pr_cmd/rebase.rs:55 (direct unguarded call, after `worktree unlock`).
+
+    Callers that CHANGE:
+    - session_end.rs:1596/2045 pins at classification, so authorized dirt and the pushed-index exception stay authorized only for the index that was judged.
+    - pr_lease_takeover.rs:502 pins the same way.
+    - Outside this live path (widening c/a, later slice): docs_sweep.rs:1844 raw `worktree remove --force` and git_ops.rs:4154 `remove_store_worktree` move onto the choke point.
+
+    ### 4. Fail-closed modes (each one restores or never moves, then RETAINS with an Err naming the cause)
+    - index.lock already present (git running, or a stale lock): never steal it, refuse.
+    - `admin/locked` present: refuse unless the caller unlocked it first (rebase.rs:52 does).
+    - Backlink mismatch or unreadable admin dir: refuse.
+    - Rename EXDEV/EBUSY (checkout is a mount point or bind mount): refuse. No copy fallback.
+    - Quarantine name collision: create_new semantics with a fresh nonce; refuse after 3 tries.
+    - Index digest changed after the pin: restore and retain. A writer that ignores index.lock and changes the index after step 4 is a documented residual. No other change goes unseen: the index is gone after step 5, so nothing can write it.
+    - Journal write fails: refuse before rename.
+    - Restore rename fails: leave the quarantine in place and keep the journal; gc reports it.
+    - A process whose cwd is inside the checkout keeps writing into the quarantine. Untracked files are removed in step 5 when force=true, which matches today's force contract; tracked/index changes are caught by the lock.
+
+    ### 5. Slices (each ≤300 lines; no slice edits `gate/`)
+    - **S1 core:** worktree_quarantine.rs, git_ops.rs:5358 entry pin plus steps 1-6, injectable hooks, unit tests T1-T3, T6. About 280 lines. Note: S1 changes behavior that gate/dispatch_reviewer_hold.rs:27 reaches transitively, so treat it as floor-adjacent and review it STRICT.
+    - **S2 pins:** `IndexPin` through `remove_worktree_with`; session_end.rs and pr_lease_takeover.rs pin at classification; T4. About 150 lines.
+    - **S3 recovery:** journal recovery in the worktree_gc.rs gc/dry-run report; T5. About 220 lines.
+    - **S4 widening (separate child):** route docs_sweep.rs:1844 and git_ops.rs:4154 through the choke point, plus a ratchet banning raw `"worktree","remove"`/`"prune"` argv outside worktree_quarantine.rs (widening a-c). The env-allowlist finding (comment 2) stays with TASK-3874 S1.
+
+    ### 6. Deterministic tests (hooks, not sleeps)
+    `remove_worktree_synchronized(repo, wt, force, pin, Hooks { after_pin, after_rename, before_commit })`, using the same closure-injection pattern as worktree_registration.rs:22-23. Every test checks that `<common>/worktrees/<id>/index` survives, or is gone, as stated.
+    - **T1 (AC2):** `after_pin` runs `git add new.txt` then `rm -rf` the checkout. Expect Err and RETAINED.
+    - **T1b:** `after_pin` only does `git add` (the checkout stays), force=true. Expect Err, RETAINED, and the checkout restored at orig.
+    - **T2:** `after_rename` runs `git -C <quarantine> add x`. Expect git to fail on index.lock and the removal to proceed with the pinned index.
+    - **T3 (authorized dirty control):** staged and untracked dirt pinned at entry, force=true. Expect it removed.
+    - **T4 (pushed-index control, command-level, beside bug_2205_pushed_index_tests.rs):** session end with a staged tree equal to a pushed commit is removed. A second `git add` after classification is RETAINED.
+    - **T5:** `before_commit` returns an injected abort that leaves the journal at "quarantined". gc recovery restores the checkout at orig with the registration intact. The "committed" variant finishes the delete.
+    - **T6:** pre-existing index.lock; rename failure injected through a hook returning Err; orig re-created before restore. All three expect RETAINED and the paths reported.
+
+    ADVISOR SIGNOFF NEEDED
+  created_at: 2026-12-06T14:41:27.784231911Z
+  modified_at: 2026-12-06T14:41:27.784231911Z
+  session_id: 01a24bca45b2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210a8-d5f3-7f70-837f-115f437b6824
   author: joe
@@ -79,6 +154,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24bcd-960e-7b42-ad29-b57b894bccd9
+  author: dirtlab
+  timestamp: 2026-12-06T14:41:34.222887431Z
+  session_id: 01a24bca45b2
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 5d24023de56baef16fe94a5e39d89bc9bccd1dc3
@@ -87,3 +171,9 @@ filed_at:
   aida_version: 0.16.0
   aida_build_sha: 260a82ae939
   vendor: claude
+attention_reason:
+  category: design-fork
+  detail: sketch posted for advisor signoff
+  lean: approve the quarantine-rename + index.lock + journal design; implement S1 (core) first
+  raised_by: implementer
+  raised_at: 2026-12-06T14:41:34.222766529Z
