@@ -15,10 +15,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T17:44:45.755994732Z
-modified_at: 2026-12-06T18:24:50.166838107Z
+modified_at: 2026-12-06T20:59:46.212554452Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1ee6c414
 - deferred-comment:finding-hash:a97db3e5
+- deferred-comment:finding-hash:b6284b24
 - from-advisor:BUG-2585
 - linked:BUG-2585
 - linked:TASK-3119
@@ -158,6 +160,32 @@ comments:
   created_at: 2026-12-06T18:24:50.166832934Z
   modified_at: 2026-12-06T18:24:50.166832934Z
   session_id: 01a24c7d1fba
+- id: 01a24d27-3bcb-7180-99d0-7503ee73192f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b6284b24
+
+    from-review:BUG-2661
+    Reviewed sha: a46f6ad6ab96ec2d6a8c55111a28630138e4caee
+
+    The new receipt-error guarantee is broader than the lookup. With a readable matching receipt followed by an unrelated malformed receipt in directory iteration order, superseded_by returns at aida-cli-lib/src/gate/relay_parent.rs:655 and the relay adopts the fully validated replacement. With the same files in the opposite order, it holds. Pinned main refused all mandate replacements. Describe the actual contract as refusing errors encountered during lookup, or explicitly require and test whole-store validation.
+  created_at: 2026-12-06T20:59:06.571814139Z
+  modified_at: 2026-12-06T20:59:06.571814139Z
+  session_id: 01a24d233558
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d27-d6a4-7461-b1bc-694e5220b308
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1ee6c414
+
+    from-review:BUG-2661
+    Reviewed sha: a46f6ad6ab96ec2d6a8c55111a28630138e4caee
+
+    Successor discovery rescans the same receipt directory for every eligible mandate replacement, including when none supersedes this relay. For C eligible candidates and R receipts, a no-match probe reads and parses up to C×R receipts on each hold or seat display check. Pinned main did no receipt I/O here. Resolve the predecessor once per discovery, lazily on the first eligible replacement, and reuse that result for the remaining candidates.
+  created_at: 2026-12-06T20:59:46.212550351Z
+  modified_at: 2026-12-06T20:59:46.212550351Z
+  session_id: 01a24d233558
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ebd7-c084-7293-af4f-5b7d27e30dbc
   author: joe
