@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:34:01.265274140Z
-modified_at: 2026-12-06T06:55:54.595614529Z
+modified_at: 2026-12-06T11:56:49.378540251Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -118,6 +118,13 @@ comments:
   created_at: 2026-12-06T06:55:54.595609240Z
   modified_at: 2026-12-06T06:55:54.595609240Z
   session_id: 01a249e692c8
+- id: 01a24b36-60ac-73e3-8ab7-d600822218b7
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 04:58 MST): rework round on the existing PR: fix ONLY the blocking findings of the latest request-changes on its gate ledger; ≤200 changed lines; same branch; Claude/Fable lane via integration. Independent codex re-review.'
+  created_at: 2026-12-06T11:56:24.620694251Z
+  modified_at: 2026-12-06T11:56:24.620694251Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-716e-7311-abde-b4bf56a1ebf7
   author: joe
