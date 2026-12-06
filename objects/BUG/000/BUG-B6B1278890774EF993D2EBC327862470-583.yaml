@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T19:18:54.223999592Z
+modified_at: 2026-12-06T19:59:35.239786413Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -272,6 +272,27 @@ comments:
   modified_at: 2026-12-06T18:38:16.640195752Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cf0-bd9a-7af2-b2b5-8afa46464d1b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: af5102b91f54b6c23306e215becf95581ee372f7. Read the `origin/main...HEAD` merge-base diff and the native worktree diff. The round adds a single 30-line recorder regression in `aida-cli-lib/src/gate/tests/trailer_coverage_tests.rs`.
+
+    - AC1: [evidence: behavioral-test] `bug_2826_the_title_trailer_wins_over_the_branch_name` (line 631) verifies that the title claim gets exact-head approval and the displaced branch claim gets no verdict. `bug_2826_qualified_title_adds_only_its_own_outside_credit` (line 672) verifies that neither B nor C belongs to branch A's fallback coverage, B gets the exact-head approval, and C is refused with no spec-keyed or PR-keyed verdict.
+    - AC2: [evidence: behavioral-test] The existing recorder regression at line 631 checks that the refusal names both the branch and title claims. The branch fallback regression at line 702 checks absent, plain, and Refs titles.
+
+    Probe findings. (1) Both forge adapters supply the title through the same recorder path. The recorder uses the shared completion parser and the gate compares resolved claims. (2) The existing fallback cases cover absent, plain, Refs-only, and repeated same-ID title groups. Mixed agreed and stored IDs in Refs remain the deferred follow-up. (3) Reordered title claims compare by resolved membership, and lease scopes contribute to fallback coverage. (4) The new fixture exercises a qualified title outside fallback coverage and a separate spec linked only to that title. (5) This path runs for PR-bound approvals after seat and grant checks. Author independence and exact-head checks still govern persisted credit. The new refusal assertion and the existing foreign and displaced claim regressions exercise the write boundary. No existing tests were weakened.
+
+    Mutation evidence. Removing the qualified-title exception refused B and failed at line 694 (job j20261206T194312709-5-0, rc=101). Removing the retain guard recorded an approval for C and failed at line 688 (job j20261206T194732396-5-0, rc=101). Restored the production source byte-for-byte after both checks.
+
+    Residual risk. The fixture injects forge metadata and a current SHA. Hosted CI and independent review follow host publication.
+
+    Validation of the unmutated source. The trailer coverage, gate-path, and command-registry suites passed 96 tests (j20261206T191959637-2-0, rc=0). CI guards passed 53 tests (j20261206T192030217-2-0, rc=0). `make check-ci-fast` passed all 48 gates (j20261206T192040568-3-0, rc=0). `cargo fmt --all -- --check` and `git diff --check` passed. The targeted suite was also resubmitted after restoring the production source (j20261206T195315975-13-0).
+  created_at: 2026-12-06T19:59:35.239786413Z
+  modified_at: 2026-12-06T19:59:35.239786413Z
+  session_id: 01a24ccb1943
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
