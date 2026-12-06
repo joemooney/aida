@@ -29,12 +29,12 @@ description: |
   Raising the 45 s limit is not a fix by itself: any limit can fall between two steps.
 
   This is containment and deletion code: a short design sketch and advisor signoff come before any implementation. Related: BUG-2817.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T22:01:33.410338248Z
+modified_at: 2026-12-06T22:05:30.688763263Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -257,9 +257,23 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24d64-0710-77f0-a5ca-1f42b158f572
+  author: dirtlab
+  timestamp: 2026-12-06T22:05:30.768538642Z
+  session_id: 01a24d601dfa
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
+attention_reason:
+  category: design-fork
+  detail: 'Slice A exceeds the binding 250-line cap in the sizing draft: rustfmt plus git diff --no-index counted 261 additions and 29 deletions (290 changed lines across eight files) for detached wait/logging, disk summaries, and initial end/reap/GC locks alone. That excludes the launch coverage, the lookup after lease unlink, remaining teardown callers, and the required real-child regression suite. Queue pickup writes the reclaim journal before calling session end; review hand-off occurs after lease unlink, so a lock only around clone deletion or a preflight-only check leaves a mutation race. On the installed origin/main binary ccd40f136b, isolated real session end probes reproduced: a second end removed the folder/target/pin/lease while the first was paused; a missing folder with target/pin/lease present got the generic refusal instead of a partial report; and an injected pin deletion failure still printed base pin released. The launcher kill remains established by source inspection. No source changes or publication. Need an approved cap or slice adjustment that preserves full lock coverage and tests.'
+  raised_by: implementer
+  raised_at: 2026-12-06T22:05:30.688763263Z
