@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2838",
+  "publishes": [
+    {
+      "at": "2026-12-06T23:48:44.657412591Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T03:02:10.136326037Z",
+      "spec": "BUG-2838",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5217,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f363aec6eff9926db285366031c418552c8ef776"
+      }
+    },
+    {
+      "ts": "2026-12-06T03:05:18.260670588Z",
+      "spec": "BUG-2838",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Request changes for PR #5217 at f363aec6eff9926db285366031c418552c8ef776. The PR body says Fixes BUG-2838, so the two criteria in the full spec description apply. The generated worksheet found no structured acceptance section; the description supplies AC1 and AC2.\nBUG-2838 AC1 (visible agy alias) — verified by the Antigravity visible alias declaration at agent_launch_args.rs:1567, the help golden on the successful exact-head CI lib-1 lane, and the PR’s focused parser-test report. The conditional gemini alias does not apply because the launch registry lists only agy and antigravity and default-vendor tests treat gemini as unrecognized.\nBUG-2838 AC2 (one shared flag set defined once, with named unsupported-option diagnostics and regression coverage) — unverified. The reported argv and model variant parse according to the focused evidence, and warnings for the three options are wired through dispatch, but the PR leaves both duplicate declarations and concrete clap rejections in scope.\nBUG-2838 (bug protocol): the PR touches at least one test file — met. It changes aida-cli-lib/src/tests/agent_launcher_tests.rs and the CLI help golden.\nReviewed the full pinned landing diff from main 4f34af082874f156e57f26630887466dfc04c819 to tree c288e81ea4fd47e34d729759542b3ca603ec78e5, and attributed the findings using merge base 002b885e5bde9c4328743a89f3406a0cd12be255. The original head is three commits behind; none of the findings depends on intervening base changes.\nExact-head FULL CI failed because the contracts lane rejected the manual’s --final citation (job 145914386307); the FULL aggregate propagated that failure. The earlier FAST aggregate failed when fast compile was cancelled. Both FULL library lanes succeeded. The reviewer used source, forge logs and the PR’s reported evidence without running local builds or tests.\nThe incomplete claimed acceptance blocks. The manual drift and warning-test gap are additional findings.",
+        "recovery_hint": "address the review findings, move BUG-2838 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T03:22:56.341605061Z",
+      "spec": "BUG-2838",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T05:08:52.581810180Z",
+      "spec": "BUG-2838",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5217,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "40deda2f8e5410b64005ea6153f6ee8c999a470c"
+      }
+    },
+    {
+      "ts": "2026-12-06T05:11:24.409949677Z",
+      "spec": "BUG-2838",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2. Reviewed PR 5217 at 40deda2f8e5410b64005ea6153f6ee8c999a470c as landed on protected main 4f650133a474c1fa96ab202a70bc3923d1d760fa (tree e4acb788dac8c1590122ef4378f7ae234ba9895b). Read the complete supplied diff and matched it against Git. The merge base is 4f34af082874f156e57f26630887466dfc04c819. The one intervening main commit changes only events.rs and neither finding depends on it.\n\nBUG-2838 AC1 PASS. AgentNewCommand registers agy as a visible alias of antigravity. The help golden exposes it and the parser regression checks both spellings. The existing launch registry explicitly rejects gemini, so the conditional gemini alias does not apply.\nBUG-2838 AC2 PASS for shared parser and vendor diagnostics. All three vendors flatten AgentNewOptions, the same representative argv is tested for all three, and the CLI integration test exercises named warnings and refusals on stderr. The manual now qualifies --final with aida session handoff, addressing the previous manual drift finding. The ADR-76 containment coverage gap below blocks independently of acceptance.\nBUG-2838 (bug protocol): met. The PR touches aida-cli-lib/src/tests/agent_launcher_tests.rs and aida-cli/tests/story_1486_launch_profile.rs, among other test files.\n\nRequest changes for missing regression coverage of the newly reachable Antigravity --sandbox refusal. The detached Codex duplicate-option help caveat is a deferred follow-up for behavior already present on pinned main. Exact-head FAST gates, compile and aggregate Build passed in run 47606874695. The merge-hold-gate status was pending at review time. No local builds or tests were run.",
+        "recovery_hint": "address the review findings, move BUG-2838 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T18:32:06.786950704Z",
+      "spec": "BUG-2838",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T20:26:04.358699933Z",
+      "spec": "BUG-2838",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T22:27:57.369547994Z",
+      "spec": "BUG-2838",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5217,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d8337411957540a85811e3124fdf875884c93c75"
+      }
+    },
+    {
+      "ts": "2026-12-06T22:28:13.295573362Z",
+      "spec": "BUG-2838",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 3 full sweep of PR #5217 at d8337411957540a85811e3124fdf875884c93c75 as landed on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19 (tree 17dfe509cc97d9c7a0164fc104e2a0c1c9ee15bd). The full 11-file evidence diff matches the Git diff byte for byte. BUG-2838 is a completing spec. The generated worksheet found no structured Acceptance section, so the two criteria come from the full spec description.\n\nAC1 (Antigravity alias accepted and shown in help) — verified by the visible alias in agent_launch_args.rs:1407, the agent new help golden, and the implementer-reported parser pass for `cargo test -p aida-cli-lib --lib agent_launch_common_flags_and_agy_alias`. The conditional Gemini spelling does not apply because the launch registry explicitly excludes Gemini from this launcher.\nAC2 (one flattened flag set, shared argv parses, unsupported flags name the vendor and flag) — verified by AgentNewOptions and all three flatten sites, the shared parser case, the exact Codex reproduction in `cargo test -p aida-cli-lib --lib agent_launch_parses_operator_codex_permission_mode_command`, and the vendor-specific warnings and refusals in `cargo test -p aida-cli --test story_1486_launch_profile agent_new_reports_unsupported_options_on_stderr`. Source inspection verifies the additional named refusal paths. The implementer published passing focused evidence, including the Antigravity sandbox regression and the restored Claude background help regression. The named-seat runtime refusal is present; its independent ADR-76 coverage gap blocks.\n\nBlocking finding: the new Antigravity --seat refusal needs the same CLI regression coverage as the new sandbox refusals. Previous reviewed head 40deda2f8e5410b64005ea6153f6ee8c999a470c: yes, the same coverage gap existed. The validator's named-seat predicate is identical and the earlier CLI matrix also lacks a --seat row. Both heads have correct refusal code. Pinned main's Antigravity parser excludes --seat, which kept it out of dispatch. The round-2 Antigravity --sandbox coverage gap is resolved.\n\nFollow-ups: extend the diagnostic matrix to cover the remaining cross-vendor refusals for --no-mail-wake, --branch and --base. Retain the previously deferred detached Codex --no-duplicate-check help clarification under finding-hash:1ab357af.\n\nCI pending at review time. FAST gates passed and fast compile was pending at the reviewed SHA. No local tests or builds were run in this reviewer seat. The explicit review-claim command was refused because the claim directory is read-only from this worktree.",
+        "recovery_hint": "address the review findings, move BUG-2838 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:48:44.229860975Z",
+      "spec": "BUG-2838",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "34d7fc38d0715fd0fe3da6bc324aaf00e5d742c9",
+        "pr": 5217,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
