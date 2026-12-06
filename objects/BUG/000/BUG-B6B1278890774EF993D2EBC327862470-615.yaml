@@ -8,7 +8,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:39:19.853028707Z
-modified_at: 2026-12-06T14:19:24.122664290Z
+modified_at: 2026-12-06T14:20:18.912285823Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -40,6 +40,12 @@ comments:
   content: Implementer push b893705332f5 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T14:18:28.826066648Z
   modified_at: 2026-12-06T14:18:28.826066648Z
+  session_id: 01a24ba909b5
+- id: 01a24bba-2060-73e2-8a8b-2282a09e335b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2859-fixture-annotation-leak` at head `b893705332f58cb2de5fc89b8ac8ae2ca51b581b`.'
+  created_at: 2026-12-06T14:20:18.912282691Z
+  modified_at: 2026-12-06T14:20:18.912282691Z
   session_id: 01a24ba909b5
 history:
 - id: 01a24ba9-3f27-7b90-9f73-385f263f30e0
