@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T11:22:39.501514682Z
-modified_at: 2026-12-06T13:11:16.730566408Z
+modified_at: 2026-12-06T22:38:37.464350080Z
 req_type: Task
 tags:
 - carried-from:STORY-3131
@@ -209,6 +209,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-06T13:11:16.557892692Z
   modified_at: 2026-12-06T13:11:16.557892692Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d82-56e5-7060-9dd0-58d97a6029dc
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:20 MST): one CODEX round on #5242 from head 3f95ab193b4. SHRINK to slice 4 of the signed-off sketch on BUG-2761 (2026-12-06 22:11Z). Keep the group leader unreaped until its pipes have settled, so its group number can''t be reused before the kill. Drop the pipe scan and the descendant tracking. A helper that moved to its own session may survive, as on main; say so in the code comment and the PR description. One deterministic test with a hook at the kill that fails on main, no sleeps. At most 200 changed lines in total against main. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T22:38:37.285966666Z
+  modified_at: 2026-12-06T22:38:37.285966666Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
