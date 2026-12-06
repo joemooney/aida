@@ -11,7 +11,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T09:09:05.535822174Z
-modified_at: 2026-12-06T04:47:10.376839822Z
+modified_at: 2026-12-06T04:47:54.623702740Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c1ec02e
@@ -130,6 +130,12 @@ comments:
   content: Implementer push ed71282f833c declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T04:47:10.376839237Z
   modified_at: 2026-12-06T04:47:10.376839237Z
+  session_id: 01a249934318
+- id: 01a249ae-12ff-7892-9401-37a497c69f5a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2822-floor-marker-snapshot` at head `ed71282f833c68fa8422c8bad156867ffc11d5ef`.'
+  created_at: 2026-12-06T04:47:54.623699552Z
+  modified_at: 2026-12-06T04:47:54.623699552Z
   session_id: 01a249934318
 history:
 - id: 01a24630-414b-7a70-8ae4-b1de740b0ea9
