@@ -1,0 +1,40 @@
+id: 01a24c28-3ee6-74a3-9731-abcc23431423
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-616
+agreed_id: BUG-2860
+title: 'night-shift tick killed at 120 s on every run since 11-29: reap classification over 576 leases ignores the tick deadline and never persists its cursor'
+description: |-
+  Observed 2026-12-06 on the iMac primary (product seat). The `night-shift` schedule job (`aida shift tick`, every 10m) has been KILLED at the 120 s job timeout on every run since 2026-11-29: 200 of the last 200 entries in .aida/schedule.log are status=124, and the last success was 2026-11-29T23:08 (elapsed 102 s, reap=100713 ms).
+
+  Evidence:
+  - Phase markers on every failed run: config through budget take ~3 s total, then `last-phase=reap@~2.6-3.1s`. The tick dies inside the reap phase.
+  - shift.rs TICK_DEADLINE is 90 s and reap gets a deadline closure, but session_reap.rs checks `expired()` only between leases and between steps. The per-lease classify (lease_scanner plus classify over every sibling) is unbounded.
+  - `aida session reap --dry-run --json` (classification only, no teardown) used 199 s of CPU and did NOT finish in 400 s (rc=124) over 576 lease files in .aida/sessions/. Classification is CPU-bound and O(leases), and possibly O(leases^2) via the sibling filter `leases[start..].iter().filter(...)` for each listed lease.
+  - The tick is killed before the `persist` phase, so `reap_next_session` in .aida/shift-state.json never advances (stuck at 01a1cac539d2, with 493 of 576 leases ahead). Every tick re-does the same unfinishable slice: no progress, ~2 CPU-minutes burned every ~10-25 min on a 6-core host already at load 30-40, plus store and cache lock pressure while it runs.
+
+  ## Acceptance
+  1. The reap phase respects the tick deadline INSIDE classification: check `expired()` per sibling and inside the scanner, and bound any per-lease git/forge call. A tick never exceeds TICK_DEADLINE plus a small margin.
+  2. Progress is durable: `reap_next_session` advances and is persisted for each lease visited (or the state is saved before the reap's last expensive step), so a killed tick resumes past the work it finished. A run that classifies 0 leases twice in a row from the same cursor advances the cursor past the offender and logs it.
+  3. Classification cost is linear in leases (no per-lease rescan of the full lease list) and is measured: a test with 600 synthetic leases finishes within a bound.
+  4. Tests: a deadline that expires mid-classification stops within the bound and persists the cursor; a resumed tick starts after the last visited lease.
+
+  Operator note: a one-time backlog clean-up of the 576 iMac leases (most are stale) is separate and should follow the fix.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T16:20:35.686266103Z
+modified_at: 2026-12-06T16:20:35.686266103Z
+req_type: Bug
+tags:
+- night-shift
+- performance
+- reap
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
