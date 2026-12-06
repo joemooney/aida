@@ -8,9 +8,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-06T00:38:27.250445912Z
+modified_at: 2026-12-06T03:39:55.684107554Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:1739482e
+- deferred-comment:finding-hash:afc1eb20
 - memory-to-substrate
 relationships:
 - rel_type:
@@ -143,6 +145,32 @@ comments:
   created_at: 2026-12-06T00:38:27.250441340Z
   modified_at: 2026-12-06T00:38:27.250441340Z
   session_id: 01a2488c715b
+- id: 01a2496f-4270-7190-96b2-8094f76a9846
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1739482e
+
+    from-review:BUG-2831
+    Reviewed sha: 96b171e73619ddf6c0ad460780e34b4d712c0a6e
+
+    Follow-up: the pickup salvage writes a full-history bundle for every reaped seat, and nothing retains or prunes it. salvage_head_bundle runs `git bundle create - HEAD`. For this repository HEAD history is about 445 MiB (git rev-list --objects --disk-usage HEAD). Seat clones borrow objects through alternates, so removing a clone frees far less than the bundle adds. Each reaped seat therefore grows <main>/.aida/salvage by roughly the repository history size, even though origin already holds HEAD. The directory is already 6.4 GiB here and has no retention code. This works against the lane-host disk floor the spec is meant to relieve. The 120 s PROBE_TIMEOUT also bounds the bundle write, so on a slow disk a large history becomes a repeatable refusal. Consider an incremental bundle against a pinned origin or default-branch prerequisite that is verified fetchable, deduplication by HEAD across seats, or a retention policy for published-*.bundle files.
+  created_at: 2026-12-06T03:39:18.000365105Z
+  modified_at: 2026-12-06T03:39:18.000365105Z
+  session_id: 01a249659f2e
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2496f-d5a4-76a2-b823-e15a64ba0d97
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:afc1eb20
+
+    from-review:BUG-2831
+    Reviewed sha: 96b171e73619ddf6c0ad460780e34b4d712c0a6e
+
+    Follow-up: the new lease-held refusal in inspect_queue_work_branch (queue_cmd/work.rs) tells the operator to run `aida session end -- <id>` whenever a lease exists. It no longer says to continue the work in that seat first. A lease often belongs to a live, actively working lane, and following the printed command would end that lane's session mid-work. Restore the 'continue it in that seat' option, or only suggest session end once the holder is known to have exited.
+  created_at: 2026-12-06T03:39:55.684103181Z
+  modified_at: 2026-12-06T03:39:55.684103181Z
+  session_id: 01a249659f2e
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
   author: joe
