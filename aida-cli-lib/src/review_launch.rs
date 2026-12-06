@@ -99,7 +99,7 @@ fn calibration_context(root: &Path, pr: u64) -> String {
     })
 }
 
-// trace:BUG-2832 | ai:codex
+// trace:TASK-4230 | ai:codex
 fn calibration_round(
     dispatched_round: Option<usize>,
     history: impl FnOnce() -> Option<(usize, Option<String>)>,
@@ -680,7 +680,7 @@ pub(crate) mod tests {
         }
     }
 
-    // trace:BUG-2832 | ai:codex
+    // trace:TASK-4230 | ai:codex
     #[test]
     fn task_4230_calibration_hides_partial_history_on_archive_refusal() {
         use crate::gate::review_verdict::{verdict_archive_dir, verdict_path};
