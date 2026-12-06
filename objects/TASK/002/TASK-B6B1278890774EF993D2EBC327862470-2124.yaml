@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:11:50.803325490Z
-modified_at: 2026-12-06T16:36:45.603008126Z
+modified_at: 2026-12-06T16:53:42.461080022Z
 req_type: Task
 tags:
 - decomposed
@@ -26,6 +26,24 @@ relationships:
 - rel_type: Child
   target_id: 01a1cad4-2d59-7ec3-aafa-5c9c9f23373b
   created_at: 2026-12-06T16:14:29.748170003Z
+comments:
+- id: 01a24c46-9007-7371-a016-d4206e9f403b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: eacf5def68fc13cd3795457cd72b1e01a5d20838. The origin/main merge-base diff is empty at the native seat HEAD. Reviewed the full pending worktree diff (SHA-256 413bad2f6845dbc214b75c7608e2c98ca35c4c239706048f1b3932a4b0e3858c) and confirmed the untracked list is empty.
+
+    AC1: [evidence: behavioral-test] The pure verdict test at aida-cli-lib/src/tests/task_3910_ci_cache_tests.rs:84 covers empty, live-only, below, equal and above threshold with multiple stale directories. The production-report fixture at :104 verifies the finding ID, the stale directory name and size, and exclusion of the live slot. The configuration test at :65 covers the 10 GiB default and a TOML override with an inline comment. The runner guide at docs/advanced/gitlab-ci-runner.md:78 matches the implementation.
+
+    AC2: [evidence: behavioral-test] The fixture at aida-cli-lib/src/tests/task_3910_ci_cache_tests.rs:104 reads both artifacts after the check, verifies the finding cannot heal or trigger floor reclaim, and verifies an expired walk yields no stale finding. The fixture also verifies a symlink alias to the live slot is omitted.
+
+    The scan and verdict use the same literal byte prefix, preserve directory names with escaped display, and require successful reads and time-budget completion for stale measurements. The finding grants no additional authority and the existing cap tests remain enabled. The stale scan uses logical file sizes from a live filesystem, so it is not a point-in-time snapshot. No additional fixes were needed in the self-review.
+
+    Targeted doctor tests exited 0 with 295 passed, 0 failed. Formatting and diff checks exited 0. The launcher is running the local fast gate. Exact PR-head CI evidence awaits host publication.
+  created_at: 2026-12-06T16:53:42.461080022Z
+  modified_at: 2026-12-06T16:53:42.461080022Z
+  session_id: 01a24c3669ba
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c23-a521-7290-a834-b552e9630e6c
   author: joe
