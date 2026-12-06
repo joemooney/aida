@@ -1,0 +1,39 @@
+id: 01a24d3e-9611-7b72-8310-03163a107565
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-619
+agreed_id: BUG-2871
+title: CI (fast compile) exhausts the hosted runner while building the aida-cli-lib tests
+description: |
+  SYMPTOM: the "Ratchet set" step of CI (fast compile) intermittently never finishes. The job is cancelled 45 minutes after it starts (40-minute limit plus grace), the step has no end time, and the log is lost (HTTP 404). Every such PR needs a manual rerun.
+
+  CAUSE (INFERRED, not measured): the 16 GiB hosted runner runs out of memory while building the aida-cli-lib unit-test binary with full debug info. This is the failure fixed for the lib shards in BUG-2768 and for the live-bwrap step in BUG-2792 by setting CARGO_PROFILE_DEV_DEBUG=line-tables-only. The fast-compile job never got that setting. No memory reading exists from a stuck run.
+
+  EVIDENCE (checked 2026-12-06):
+  - The step's own 25-minute limit never fired, which an ordinary hung test would have triggered. The runner itself had stopped responding.
+  - Among cancelled CI runs since 2026-12-01, at least 21 jobs ended with a step that never finished, all in this step; 10 of them on 2026-12-06 UTC. The lib shards, which run the same aida-cli-lib tests with line tables, had none.
+  - Intermittent: PR 5032 at 4386e6e7b4d was cancelled this way (job 146213264926) and passed on a rerun of the same commit (job 146245764414).
+  - Not just slow: every successful step since 12:55Z took 21.1 minutes or less.
+  - Other examples: jobs 146235911522 (PR 5164), 146233098246 (PR 5233), 146121871835, 146207152539.
+
+  SLICE A: set CARGO_PROFILE_DEV_DEBUG=line-tables-only for the whole fast-compile job, so cargo check and the ratchet set agree.
+  SLICE B, after A lands: give scripts/check-ratchets.py the memory floor and deadline watch that scripts/ci-test-shards.py has (AIDA_CI_MEM_FLOOR_MIB, AIDA_CI_TEST_DEADLINE_SECS), so a stalled build fails early and names the cause and the running command.
+
+  ACCEPTANCE:
+  - AC1: the fast-compile job builds with line tables only, and a CI guard fails if that setting is removed.
+  - AC2: when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.
+  One green run does not prove AC1 fixed the stall, because the failure is intermittent. Compare the cancellation rate over the following days.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T21:24:37.009153481Z
+modified_at: 2026-12-06T21:24:37.009153481Z
+req_type: Bug
+filed_at:
+  code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b0403408691
+  vendor: claude
+  session: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
