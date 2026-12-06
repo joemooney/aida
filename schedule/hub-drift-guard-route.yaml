@@ -9,6 +9,6 @@ note: 'Release drift only: GitLab release object for v0.17.0 missing (tag 1003fe
 due_since: 2026-12-05T23:57:48.232666340Z
 due_reason: on CronJobFailed:hub-drift-guard
 due_failure:
-  trip_id: hub-drift-guard@2026-12-06T00:06:53.523078911Z
+  trip_id: hub-drift-guard@2026-12-06T00:32:11.221997082Z
   job: hub-drift-guard
   error: 'exit 1: '

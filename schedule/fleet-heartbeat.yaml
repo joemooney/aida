@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: Fleet covered by product's 30-min throughput audit today.
+due_since: 2026-12-06T00:55:27.903951859Z
+due_reason: every 1h
