@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T08:54:05.766489129Z
+modified_at: 2026-12-06T08:56:08.820870817Z
 req_type: Bug
 comments:
 - id: 01a2325e-2a72-7e93-926d-ad401364bf9a
@@ -94,6 +94,13 @@ comments:
   created_at: 2026-12-06T08:54:06.056226427Z
   modified_at: 2026-12-06T08:54:06.056226427Z
   session_id: 01a24a8c5c7f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24a91-56d3-70e3-861e-3588554b6c2f
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 01:56 MST): round 2 on #5239: fix the round-1 codex findings on PR-5239''s gate ledger; ≤250 changed lines; same PR; no scope growth; Fable. Independent codex re-review.'
+  created_at: 2026-12-06T08:56:08.659199217Z
+  modified_at: 2026-12-06T08:56:08.659199217Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
