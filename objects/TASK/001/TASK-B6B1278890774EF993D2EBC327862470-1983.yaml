@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-06T10:41:37.018531145Z
+modified_at: 2026-12-06T12:13:48.073902688Z
 req_type: Task
 relationships:
 - rel_type:
@@ -532,6 +532,22 @@ comments:
   created_at: 2026-12-06T10:41:37.018529994Z
   modified_at: 2026-12-06T10:41:37.018529994Z
   session_id: 01a24ad8a933
+- id: 01a24b46-4ced-7ef3-b173-950663c5aae2
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8f2cee7d48ee5a0170c093fe65a5143ec2bb4899, its merge-base diff, and the native resolution against both parents. Incoming main: b483ff650ef00cfc7d1669abb448f8493f447188. Resolved scheduler blob: c580fcb26d5bb752920596632f127a39ff203b15.
+
+    AC1: [evidence: behavioral-test] The existing two-trip fixture in aida-cli-lib/src/tests/maintenance_schedule_route_mail_tests.rs:97 seeds A and B in the ledger, blocks A and asserts B delivers with the event stream empty. The separate test at line 3 covers one trip across two rotations. The combined fresh-scan scenario with two trips and two rotations remains untested. The repair places the incoming landing-health filter before trip staging in aida-cli-lib/src/maintenance_schedule.rs:1405.
+
+    The overlap check covered job and error matching, timeout classification, zero or multiple matching events, and the interaction with delivery failure. The merged ordering keeps an excluded event out of mail staging. The scheduler formatting check and whitespace checks against both parents passed. Targeted launcher tests and the FAST gate are in progress.
+
+    The existing ledger compatibility, recipient and sidecar ownership, timestamp boundary, due-publication, writer inventory and production restart findings remain outside this merge repair. The historical whole-PR scope exception is still with Joe. This is an implementer self-review for a Refs-only repair. Independent Codex review remains pending.
+  created_at: 2026-12-06T12:13:48.073902688Z
+  modified_at: 2026-12-06T12:13:48.073902688Z
+  session_id: 01a24b40b533
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
