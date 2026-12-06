@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T18:32:05.733798699Z
+modified_at: 2026-12-06T18:32:39.247926628Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1ab357af
@@ -172,6 +172,21 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2. Reviewed PR 5217 at 40deda2f8e5410b64005ea6153f6ee8c999a470c as landed on protected main 4f650133a474c1fa96ab202a70bc3923d1d760fa (tree e4acb788dac8c1590122ef4378f7ae234ba9895b). Read the complete supplied diff and matched it against Git. The merge base is 4f34af082874f156e57f26630887466dfc04c819. The one intervening main commit changes only events.rs and neither finding depends on it.. No triage reason was given.'
   created_at: 2026-12-06T18:32:05.733795966Z
   modified_at: 2026-12-06T18:32:05.733795966Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ca1-259c-7893-badd-c09c25155ca8
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2838):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 40deda2f8e54
+    Recorded: 2026-12-06T05:08:10.587872251+00:00
+    Findings:
+    1. Cover Antigravity's newly reachable containment refusal. On pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa, the Antigravity parser has no --sandbox, so clap refuses the request before dispatch. This PR's shared AgentNewOptions now accepts it and aida-cli-lib/src/vendors/mod.rs:65 supplies the sole explicit refusal. The new CLI matrix at aida-cli/tests/story_1486_launch_profile.rs:275 checks --sandbox only for Codex. Narrowing the predicate from !is_claude to is_codex would leave that matrix passing while Antigravity continues with no sandbox parameter at aida-cli-lib/src/agent_launch.rs:1302. Extend the CLI matrix with aida agent new agy --sandbox --role advisor --no-exec and assert exit 1 with the Antigravity-specific --sandbox refusal before preview. This is an ADR-76 test gap for changed containment-option enforcement. The current predicate correctly refuses.
+    2. Deferred follow-up for BUG-2838. Clarify that foreground Codex honors --no-duplicate-check while Codex --bg always enforces detached ownership and duplicate checks. The shared --no-duplicate-check entry at aida-cli-lib/src/agent_launch_args.rs:1294 promises to skip the check entirely, but detached dispatch hardcodes duplicate checking at aida-cli-lib/src/agent_launch.rs:1254 and the background owner enforces it. Pinned main 4f650133a474c1fa96ab202a70bc3923d1d760fa advertises the same help and enforces the same check. Document the detached exception or give a named diagnostic while preserving the guard.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T18:32:39.068361706Z
+  modified_at: 2026-12-06T18:32:39.068361706Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
