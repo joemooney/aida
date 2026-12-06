@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: after a review launcher prints its completion banner, it releases the store write lock and exits within a bounded time (≤60 s). Any post-verdict step that can block (forge calls, store push or pull) runs with a deadline and never holds the store write lock across a network call. Covered by a test that injects a hanging post-verdict forge call and asserts the lock is released and the process exits.
   - AC2: a store-write-lock timeout names the holder's operation, not "operation unknown". The holder records its operation label in the lock's sidecar on acquisition.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T04:27:31.990440501Z
+modified_at: 2026-12-06T04:34:50.110824134Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:df98291a
@@ -237,6 +237,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a249a2-1a7e-7db3-80cc-c07d6d9665a3
+  author: dirtlab
+  timestamp: 2026-12-06T04:34:50.110864965Z
+  session_id: 01a2498eda0b
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -251,3 +260,9 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-05T23:31:40.683307153Z
   implemented_by: dirtlab
+attention_reason:
+  category: blocked-dependency
+  detail: 'Round 2 on PR #5210: findings 2, 3 and 5 are fixed and pushed (875a44da0b, 5f9d04c4ae). Findings 1 and 4 are punted. F1 (fetch outside the writer transaction on the publication retry) needs an edit to aida-cli-lib/src/gate/review_publication.rs (fetch and pin before with_store_write_lock, then validate under the lock). The brief forbids touching gate/ because this PR does not. Core cannot release a caller''s outer guard, so the retry fetch stays bounded at 60s under the lock. F4 (launcher-level regression: reviewer launcher + stalled post-verdict forge call + banner + external watchdog + independent lock contender) needs a new end-to-end harness, est. 250-400 lines, over the 150-line cap. Needed: authorize a gate/ change of about 40 lines for F1 and a separate follow-up spec, or a cap raise to about 450, for F4.'
+  lean: Land this PR as the bounded-deadline slice (Refs) and file F1+F4 as a follow-up spec that may touch gate/.
+  raised_by: implementer
+  raised_at: 2026-12-06T04:34:50.110824134Z
