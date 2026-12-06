@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T20:03:24.086438790Z
+modified_at: 2026-12-06T20:04:10.585659171Z
 req_type: Bug
 tags:
 - allocation
@@ -518,6 +518,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: sketch posted for advisor signoff. No triage reason was given.'
   created_at: 2026-12-06T20:03:24.086436961Z
   modified_at: 2026-12-06T20:03:24.086436961Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24cf4-efcb-7581-8c4e-a5150fc93746
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5279):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 78fd4f48ef7e
+    Recorded: 2026-12-06T19:28:25.932278661+00:00
+    Findings:
+    1. Bind launch-time mirror setup to the verified project store. At containment.rs:1969–1975 the launcher verifies the code worktree's main, then separately uses detect_distributed_store_from(&main) as the authority for a host Git-metadata write. The resolver accepts the working-tree config's store_path and checks that the selected directory exists; it does not validate that it belongs to the verified checkout or is the store granted by contained_store_write_paths_for. prepare_work_mirror_exclude then resolves that directory's common Git directory and rewrites info/exclude there. A config selecting a different Git checkout therefore makes this launch change that checkout's metadata, while the actual compatibility store can remain unprepared. Pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4 does not make a Git-metadata write from this launch entry point. Pass the verified store and common-directory identity into the preparation step and cover a mismatched store in a launch regression.
+    2. Make the ignore decision against the actual store index and committed tree. work_binding.rs:167–177 and 216–228 use host_fetch_git_command check-ignore as proof that the mirror is untracked, while the command leaves GIT_INDEX_FILE, GIT_DIR and GIT_WORK_TREE inherited. An alternate index without a record for a path tracked in the real store can positively report the path as ignored, and Mirror then reads or rewrites the real worktree file. A staged deletion in the ordinary index likewise hides a path still tracked at HEAD. Pinned main a0e19da1119b545a74317d8ebb11f0c220daa6c4 never reads or overwrites this store path. Use an identity-pinned Git probe with repository selectors scrubbed and refuse paths tracked in the real index or pinned store tree. Cover both alternate-index and staged-deletion cases.
+    3. Keep live mirror files out of canonical Git publication after a reservation is issued. The claimed AC1 slice stores host and compatibility-contained reservations in the store runtime. git_ops.rs:1274–1278 and 1379–1412 install the rule through a whole-file read/modify/rename without serialization with the independent info/exclude updater used by ensure_store_lock_excluded (git_ops.rs:1258–1260, db/store_lock.rs:119–137), and launch setup also runs outside the store lock. If those writers read the same old file and the lock-rule writer replaces it after a mirror has passed check-ignore, its snapshot drops the mirror rule and the next add -A can stage the mirror. A later store .gitignore negation has the same effect on existing runtime files. Pinned main has no mirror data subject to these staging paths. Serialize exclude updates and enforce the reserved path at the actual store staging boundaries. Cover staging after the rule changes, including the child commit path.
+    4. Test the claimed prepared-allocation handoff. work_candidate.rs:320–361 makes the detached provider and revalidation depend on two distinct snapshots when the mirror is ahead of the Git counter. The new bug_2849_store_mirror fixture resumes with ordinary host next, so it would still pass if both new prepared Mirror::merge calls were removed. Pinned main had no prepared mirror input. Exercise a real prepared allocating mutation with counter N and an unfiled same-node mirror reservation N+1, asserting the issued ID is N+2 and that admission and apply complete using the unchanged raw-counter snapshot. Keep prepared mirror publication deferred.
+    5. Exercise the new compatibility launch preparation path. The new aida-core mirror test explicitly calls bootstrap, which preinstalls the new exclude rule and counter lock before it simulates read-only Git. It cannot catch a missing or misdirected launcher setup on an upgraded clone whose binding predates this PR. Main had no launch-time mirror dependency. Add a test at the compatibility launch boundary starting with a valid existing binding and no mirror rule, then demonstrate that the launched context reserves a number with the actual Git and primary runtime write restrictions.
+    6. Keep existing-row prepared updates independent of allocation state they never use. Both paths in work_candidate.rs:320–361 now open and parse the mirror before the callback even for updates that never dispense. A malformed or newly tracked mirror therefore rejects an edit to an existing row despite a valid Git counter. The same edit reaches the callback on pinned main. Apply the mirror floor at the first attempted allocation and preserve fail-closed behavior there.
+    7. Restore the compatibility upgrade path when the permanent dispense lock is absent. allocation_authority.rs:1436–1442 requires an existing lock even when the binding and counter are intact, but launch preparation only installs an exclude rule. A store restored with its valid binding and counter but without the empty sidecar could mint under the store lock on pinned main and now refuses with ENOENT until a writable caller initializes the sidecar. Prepare and validate the lock on the host before compatibility launch and test a restored clone.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T20:04:10.315815058Z
+  modified_at: 2026-12-06T20:04:10.315815058Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
