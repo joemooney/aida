@@ -1,5 +1,6 @@
 // trace:TASK-3429 | ai:codex
-//! The into-Completed seam (STORY-1418).
+//! The into-Completed seam (STORY-1418). Cross-node pulls import status already
+//! judged by the writing node and do not pass through this seam.
 //!
 //! Every CLI path that moves a spec into `Completed` goes through this module:
 //!
@@ -26,6 +27,97 @@
 
 use aida_core::{Requirement, RequirementStatus};
 use anyhow::Result;
+use sha2::{Digest, Sha256};
+use std::path::Path;
+
+use crate::events::{self, EventKind};
+use crate::gate::seat_authority::{current_grant, require_direct_tty};
+
+// trace:TASK-HOME-2092 trace:TASK-3743 | ai:codex
+pub(crate) enum Authority {
+    Evidence,
+    Operator { reason: String },
+}
+
+pub(crate) fn caller_authority(root: Option<&Path>) -> Authority {
+    let env = aida_core::exec_context::Environment::capture();
+    if [
+        "AIDA_HEADLESS",
+        "AIDA_HEADLESS_LANE",
+        "AIDA_AGENT_NAME",
+        "AIDA_AGENT_TYPE",
+        "AIDA_SESSION_ID",
+        crate::deputy::JOB_ENV,
+        crate::deputy_shell::JOB_ENV,
+    ]
+    .into_iter()
+    .any(|key| env.get(key).is_some())
+        || require_direct_tty().is_err()
+    {
+        return Authority::Evidence;
+    }
+    root.and_then(current_grant)
+        .filter(|grant| grant.seat == "operator" && grant.parent_grant_id.is_none())
+        .map_or(Authority::Evidence, |grant| Authority::Operator {
+            reason: grant.principal,
+        })
+}
+
+#[derive(Debug)]
+pub(crate) struct Veto {
+    unchecked: Vec<String>,
+    criteria_hash: String,
+}
+
+pub(crate) fn completion_veto(req: &Requirement) -> Option<Veto> {
+    let items: Vec<_> = crate::criteria::acceptance_items(&req.description).collect();
+    let unchecked: Vec<_> = items
+        .iter()
+        .filter(|(text, open)| *open && !crate::criteria::is_advisory_acceptance_item(text))
+        .map(|(text, _)| text.clone())
+        .collect();
+    let bytes = serde_json::to_vec(&items).expect("criteria serialize");
+    (!unchecked.is_empty()).then(|| Veto {
+        unchecked,
+        criteria_hash: format!("{:x}", Sha256::digest(bytes)),
+    })
+}
+
+impl Veto {
+    fn marker(&self, dir: &Path, req: &Requirement) -> std::path::PathBuf {
+        dir.join(format!("{}-{}", req.id, self.criteria_hash))
+    }
+
+    fn record(&self, root: &Path, req: &Requirement) -> std::io::Result<()> {
+        let root = crate::worktree_gc::main_worktree_root_from(root);
+        let dir = root.join(".aida/completion-withheld");
+        std::fs::create_dir_all(&dir)?;
+        let marker = self.marker(&dir, req);
+        std::fs::File::create_new(&marker)?;
+        let id = req.display_id(); // canonical-id: event identity field
+        let event = EventKind::CompletionWithheld {
+            unchecked: self.unchecked.clone(),
+        };
+        if events::emit_recorded(&root, &events::Event::new(Some(id), "", event)).is_err() {
+            std::fs::remove_file(marker)?;
+        }
+        Ok(())
+    }
+}
+
+pub(crate) fn awaiting(root: &Path, store: &aida_core::RequirementsStore) -> Vec<String> {
+    let dir = crate::worktree_gc::main_worktree_root_from(root).join(".aida/completion-withheld");
+    store
+        .requirements
+        .iter()
+        .filter(|req| {
+            !req.archived
+                && !aida_core::conflict::is_terminal_status(&req.status)
+                && completion_veto(req).is_some_and(|veto| veto.marker(&dir, req).is_file())
+        })
+        .map(Requirement::display_id)
+        .collect()
+}
 
 /// Stamp `req` as Completed in memory and return its prior status. Does not
 /// persist and does not emit — the caller must do both (see module docs).
@@ -42,8 +134,34 @@ use anyhow::Result;
 /// never overwrites this stamp.
 // trace:TASK-1477 | ai:claude
 // trace:STORY-1418 | ai:claude
-pub(crate) fn mark_completed(req: &mut Requirement) -> RequirementStatus {
+pub(crate) fn mark_completed(
+    req: &mut Requirement,
+    root: Option<&Path>,
+    authority: Authority,
+) -> Result<RequirementStatus, Veto> {
     let prior = req.status.clone();
+    if let Some(veto) = completion_veto(req).filter(|_| prior != RequirementStatus::Completed) {
+        match authority {
+            Authority::Evidence => {
+                let id = req.friendly_id();
+                eprintln!(
+                    "  {id}: completion withheld (unchecked acceptance criteria). To override, run `aida edit {id} --status completed` with an operator grant at a direct TTY."
+                );
+                if let Some(root) = root {
+                    let _ = veto.record(root, req);
+                }
+                return Err(veto);
+            }
+            Authority::Operator { reason } => req.record_change(
+                reason,
+                vec![Requirement::field_change(
+                    "completion_override",
+                    String::new(),
+                    veto.unchecked.join("\n"),
+                )],
+            ),
+        }
+    }
     req.set_status_from_str("Completed");
     // A completed spec has left every track and every landing lane.
     // trace:STORY-2749 trace:STORY-2737 | ai:claude
@@ -55,7 +173,7 @@ pub(crate) fn mark_completed(req: &mut Requirement) -> RequirementStatus {
         .implementation_info
         .get_or_insert_with(aida_core::ImplementationInfo::default);
     info.completed_at.get_or_insert_with(chrono::Utc::now);
-    prior
+    Ok(prior)
 }
 
 /// Move `req` into Completed, persist it with `persist`, and emit the durable
@@ -73,9 +191,12 @@ pub(crate) fn transition_to_completed(
     spec_id: &str,
     sha: &str,
     closed_by: &str,
+    authority: Authority,
     persist: impl FnOnce(&mut Requirement, &RequirementStatus) -> Result<()>,
 ) -> Result<bool> {
-    let prior = mark_completed(req);
+    let Ok(prior) = mark_completed(req, project_root, authority) else {
+        return Ok(false);
+    };
     persist(req, &prior)?;
     let into = crate::is_into_completed_transition(&prior, "Completed");
     if into {
@@ -97,6 +218,7 @@ pub(crate) enum AtomicCompletion {
     Completed,
     /// It was already Completed; nothing was added, written or emitted.
     AlreadyCompleted,
+    Withheld,
     /// It is in another final status (Rejected or Superseded); nothing was
     /// written. Carries that status.
     Refused(RequirementStatus),
@@ -132,7 +254,10 @@ pub(crate) fn transition_to_completed_atomically<B: aida_core::db::DatabaseBacke
             outcome = AtomicCompletion::Refused(r.status.clone());
             return;
         }
-        let prior = mark_completed(r);
+        let Ok(prior) = mark_completed(r, project_root, Authority::Evidence) else {
+            outcome = AtomicCompletion::Withheld;
+            return;
+        };
         prepare(r, &prior);
         outcome = AtomicCompletion::Completed;
     })?;
@@ -244,4 +369,60 @@ pub(crate) fn emit_spec_completed(
     // SpecCompleted line itself is part of what gets published.
     // trace:STORY-1480 | ai:claude
     let _ = crate::timing_record::publish(project_root, spec_id, closed_by);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // trace:TASK-HOME-2092 | ai:codex
+    #[test]
+    fn completion_caller_authority_refuses_operator_bypasses() {
+        use crate::gate::seat_authority::{
+            test_support::{mint_grant_for, rewrite_grant},
+            GRANT_ENV,
+        };
+        use crate::gate::test_support::{AmbientGuard, HERMETIC_TEST_USER};
+
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut env = AmbientGuard::hermetic_with_seat(root, "operator", &[]);
+        let operator = current_grant(root).unwrap();
+        let authority = || caller_authority(Some(root));
+
+        // The require_direct_tty guard refuses even a valid root operator grant.
+        assert!(matches!(authority(), Authority::Evidence), "no TTY");
+        env.set_terminal(true);
+        assert!(matches!(authority(), Authority::Operator { .. }));
+
+        // Each environment-presence guard must independently refuse at a TTY.
+        for key in [
+            "AIDA_HEADLESS",
+            "AIDA_HEADLESS_LANE",
+            crate::deputy::JOB_ENV,
+            crate::deputy_shell::JOB_ENV,
+        ] {
+            env.set_key(key, "1");
+            assert!(matches!(authority(), Authority::Evidence), "{key}");
+            env.unset_key(key);
+        }
+
+        // The operator-seat guard refuses a valid root grant on another seat.
+        let advisor = mint_grant_for(root, HERMETIC_TEST_USER, "advisor", &["operator"]);
+        env.set_key(GRANT_ENV, &advisor);
+        assert_eq!(current_grant(root).unwrap().seat, "advisor");
+        assert!(
+            matches!(authority(), Authority::Evidence),
+            "non-operator seat"
+        );
+
+        // The parent_grant_id guard refuses a valid delegated operator grant.
+        rewrite_grant(&operator.id, |grant| grant.parent_grant_id = Some(advisor));
+        env.set_key(GRANT_ENV, &operator.id);
+        assert!(current_grant(root).unwrap().parent_grant_id.is_some());
+        assert!(matches!(authority(), Authority::Evidence), "child grant");
+    }
 }
