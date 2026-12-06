@@ -8,14 +8,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:35:49.760403867Z
-modified_at: 2026-12-06T10:12:13.623738130Z
+modified_at: 2026-12-06T11:47:39.813584952Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:161f8773
 - deferred-comment:finding-hash:33951b84
+- deferred-comment:finding-hash:4ea12a0c
+- deferred-comment:finding-hash:71df2f87
 - deferred-comment:finding-hash:8aab3752
 - deferred-comment:finding-hash:8b1380ea
 - deferred-comment:finding-hash:a286b30d
+- deferred-comment:finding-hash:e1660b6e
 - lanes
 - machinery
 - safety
@@ -205,6 +208,42 @@ comments:
   created_at: 2026-12-06T10:12:13.623732066Z
   modified_at: 2026-12-06T10:12:13.623732066Z
   session_id: 01a24aa3e37e
+- id: 01a24b2d-229a-7e23-90b6-9421623d9bd9
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4ea12a0c
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-909
+    Reviewed sha: c6fce417abaf494e537c6b960b36b116ec1db1b2
+
+    FAST CI regression at the attested head. host_halt.rs:449 deliberately classifies host mutations as identity writes, while the command-registry parity fixture at story_1728_command_registry_tests.rs:750–798 applies its historical main allowlist to every newly registered verb. Job 146037671816 reports host, halt and resume as mismatches. Job 146041912152 fails the aggregate on COMPILE=failure. Pinned main has no host registration and the parity fixture is unchanged from the merge base. Preserve mutation identity enforcement and update the fixture to express and check the new verb policy.
+  created_at: 2026-12-06T11:46:18.906313200Z
+  modified_at: 2026-12-06T11:46:18.906313200Z
+  session_id: 01a24b25844c
+- id: 01a24b2d-c5e3-7322-818a-913171535a95
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:71df2f87
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-909
+    Reviewed sha: c6fce417abaf494e537c6b960b36b116ec1db1b2
+
+    Status can disagree with admission. The bare listing at host_halt.rs:390–432 can enumerate an empty linked directory and print “No host is halted”, while --check refuses that directory through read_record. Validate the listing directory before enumerating it and surface the structural refusal even when it has no entries. Pinned main has no misleading host status output.
+  created_at: 2026-12-06T11:47:00.707353127Z
+  modified_at: 2026-12-06T11:47:00.707353127Z
+  session_id: 01a24b25844c
+- id: 01a24b2e-5ea5-7af2-9078-214f29f185d0
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e1660b6e
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-909
+    Reviewed sha: c6fce417abaf494e537c6b960b36b116ec1db1b2
+
+    The binding round-2 advisor ruling set a 300-changed-line limit. Against 0a0ec80dd42ab15446f9212aba9df89702e99edd, host_halt.rs alone has 536 insertions and 209 deletions. The implementer self-review also disclosed the overage. Carry the size exception to the advisor as a process follow-up.
+  created_at: 2026-12-06T11:47:39.813581284Z
+  modified_at: 2026-12-06T11:47:39.813581284Z
+  session_id: 01a24b25844c
 history:
 - id: 01a249eb-383b-78a0-bbc8-3a5ba85bfac6
   author: joe
