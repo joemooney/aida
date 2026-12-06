@@ -1425,7 +1425,9 @@ jobs:
       # aida-core and gate/ never import aida_review; it never reaches aida-cli-lib. trace:TASK-HOME-2112 | ai:claude
       - name: Review crate dependency direction
         if: matrix.shard == 'gates'
-        run: python3 -m unittest tests/test_review_crate_direction.py && python3 scripts/check-review-crate-direction.py
+        run: |
+          if [ "${GITHUB_ACTIONS:-}" = true ]; then cargo fetch --locked || exit $?; fi
+          python3 -m unittest tests/test_review_crate_direction.py && python3 scripts/check-review-crate-direction.py
 
       - name: Verify pure-move slice stack fixtures
         if: matrix.shard == 'gates'

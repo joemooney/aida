@@ -39,7 +39,7 @@ RUST_KEYWORDS = set("""
 """.split())
 
 
-def tokens(source):
+def tokens(source, *, positioned=False):
     """Keep literals whole, discard comments (including nested block comments)."""
     out, i = [], 0
     while i < len(source):
@@ -76,6 +76,8 @@ def tokens(source):
             i = quoted.end()
             while i < len(source) and source[i] != '"':
                 i += 2 if source[i] == "\\" else 1
+            if i >= len(source):
+                raise ValueError("unterminated quoted literal")
             i += 1
         elif char:
             i = char.end()
@@ -86,7 +88,8 @@ def tokens(source):
         else:
             i += 1
         token = source[start:i]
-        out.append(token.removeprefix("r#") if IDENT.fullmatch(token) else token)
+        token = token.removeprefix("r#") if IDENT.fullmatch(token) else token
+        out.append((token, start, i) if positioned else token)
     return out
 
 

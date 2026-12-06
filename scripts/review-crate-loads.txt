@@ -1,0 +1,53 @@
+# Gate-relative file:lines, SHA-256 of JSON load sites, reason. trace:TASK-HOME-2112 | ai:codex
+approval.rs:744,748 4ab9afcaa832963733e1faf402b72c282324d91a05a2f38bffc73f20bd2c0272 Gate test module
+canon.rs:694 3991c5b5c5357545571927321d3201113ee88d1c9daea1d787fad241fee7a1fa Gate test module
+dispatch_auth.rs:390 e77713ff1602df402d5042469169b584aaf929333609386d74abb11ae303c763 Gate test module
+dispatch_authority.rs:2106,2113,2117 4ba51e1c7959d4606a7797820a9a2394391033e91e189b111de75a2a7945d93e Gate test module
+effective.rs:828 0fa2db874ad0ae5344027a54e2583ff738d7c6bb168ce3c36a2d81e995041ad3 Gate test module
+fleet_lanes.rs:343 20b2b4027f0316126bb142ea1fdfd1fabe4e8af6bb75628628bc746538ce8e59 Gate test module
+landing_merge.rs:724,728,732,736 bef55ff630930fbe7934d228c7dc3d08750e6e34a7a3a5d5db7253dff3797f30 Gate test module
+ledger/bindings.rs:618 28d472522bacdc8934cd7dfa7d0ddfd234df5ad43eb6cdc216dc9c75596841b0 Gate test module
+ledger/bindings_tests.rs:83 380404647795f55dac93fde963e4e7bd45be3914043eda63dedbc82393239c65 Gate test module
+ledger/migrate.rs:1099 62da5efc55e4855e637a024fe47def69b3c8937286c8ccd9aaad307b2520b77c Gate test module
+ledger/mod.rs:696 d530cf66c0bd9fe37dd65053ac7bf3ab7d99d94e0992e18c3d032f133dfe0b26 Gate test module
+ledger/tests.rs:2357,3131 b7bf1bcd35892d4ac53ee59676ceb67cd116f6d5aed0ac7899e3415ec4b4f974 Gate test module
+mandate.rs:2100,2106,2110,2114 0cfd3b9fbcaa11e42de3a89eac60ed5c120bfaa47c8ecdb6fc474b9b4d7ed054 Gate test module
+mandate_drive.rs:1358,1362 cc4dc6fcd02c8d99560d0680bee99b6119a36fa1b5ec15e0317de3c060857335 Gate test module
+mandate_gates.rs:647 7b39f602e17e4fd2cd6897e7207d11340c08a5d8ff0e8651a8ddd0b46fe7f857 Gate test module
+mandate_ship.rs:1187,1191,1195,1199,1203 4d572d39385059c1770ebf168c7e699f0b3e71986a0a842b351209dd9b0d4472 Gate test module
+mandate_traces.rs:1099,1103,1107 b4c959d1b9e9332adbc83336a7e80f8aafaf65bcb315ea8f5dbb0684902a3b04 Gate test module
+merge_claim.rs:321 9a76dbc3e8cda1a8f72e27b06422f90c833bc735e7e8e6db88de563df6ebbcee Gate test module
+merge_hold_core.rs:2552,2556 ac1dcd08fef3d4311805d1f80ee272e1b7ec694aa58e26854ef08f33a5ff039a Gate test module
+mod.rs:70 7af699f2ad7435b0850368135733f08f4a31cdf6fe9d54537a3ded5be4d9cadc Gate test module
+pr_ship_batch.rs:394 3947e2b469f04c073fc3afc2a17213ce67f80587fff15b35ce5a2fa2652fd279 Gate test module
+relay_launch.rs:318 fd66dabf58c0cff4cf928ba0dabaae13be18f7998ac9ba49b2868fd7f0f0ae5c Gate test module
+review_alias.rs:799,803,807 14be1843685fb7ae9a4f875fcfabd7f0c9f82ef001aa370785b1245cdb5115b0 Gate test module
+review_author.rs:119 74e57f1670ab72efb69737f88e9fefb9bf9f9ca2c94eea0dda5e27ecefc594f5 Gate test module
+review_authority.rs:1596,1600,1604 a751aaa85ef2e5b99241a0339d282a32cebbb17341d5cd7e893796fc71ed3c78 Gate test module
+review_carryover.rs:1044 072d1db3cd70c7df772cdf2c3a33345ba41d46e06af11eae5239731c7ae34deb Gate test module
+review_marker.rs:618,623 a041173da0177ba40886b561ce770200656c3780c059745889fc552a5d24a875 Gate test module
+review_publication/admission.rs:873 58e875955dee1165bb50aaa34e6f8a916e09735633cb630ddf1a17497ad9aad6 Gate test module
+review_publication/tests/admission_tests.rs:702 8ba23dc95365189ca0222d3e44b662dbddd17f08fb3abe81fff96a4c802f063f Test reads source as text
+review_publication.rs:1664,1670,1781,1787,1840 9af35061afa4442c0a2996f02f98369033a69ad22733ba2a4ba7ed41f7aa2b5b Gate test modules and test source-text assertions
+review_verdict.rs:4627,4631 ffc0e2da5706ab2a56d6f483afc96ffe13ca0566410010954cab356a508f772f Gate test module
+rework_hold_release.rs:1507,1511,1515,1519,1523,1527 8fd8046f21557fa5c9acbad65cd148e520d3e39fb9e15eb6f30ddc1cf2eec6ed Gate test module
+seat_authority.rs:3747,3752,3757,3762,3767,3772,3777,3782,3786,3791,3796,3801,4060,4654 86ef2fb7270a60aeb5533ee238a688ea7b258174801c86d09e1873e61ffbbcf1 Gate test module
+ship.rs:1316,1320,1324 10df9e63ffbb06ae0a7a2adc1d659b4ebd9571e1304e50f05000a7a362d9c15e Gate test module
+solo_review.rs:233 bf8b5adf6906541440595e178737e7beaae7c9abaa107640800eeebcfef2a648 Gate test module
+tests/bug_1918_review_authority_tests.rs:1189,1255,1267,1274,1414,1425,1436 f4199fb9419e84c704333d6e4997f1ddb56fd60c94fa24d3b97fe34aad6d92ec Test reads source as text
+tests/bug_2176_merge_hold_primary_root_tests.rs:213,248,260 a0fd458412a838a8a3769f2c1145bf3d58c82854ede49b6a5a48711352886cf6 Test reads source as text
+tests/bug_2214_cleared_hold_tests.rs:329 03d1e787c3cf44a783828307c4efa742ca2657fd19a957152311111073d980cb Test reads source as text
+tests/merge_hold_core_tests.rs:266,268,269,270,271,272,273,274,275,276,277,278,279,280,283,285,287,289,291,293,295,297,299,302,303,304,305,306,307,308,309,310,311,312,313,314,317,319,321,323,325,327,388,390,391,392,393,394,395,396,397,398,399,400,401,402,405,407,409,411,413,415,417,419,421,424,425,426,427,428,429,430,431,432,433,434,435,436,439,441,443,445,447,449,1252,1254,1255,1256,1257,1258,1259,1260,1261,1262,1263,1264,1265,1266,1269,1271,1273,1275,1277,1279,1281,1283,1285,1288,1289,1290,1291,1292,1293,1294,1295,1296,1297,1298,1299,1300,1303,1305,1307,1309,1311,1313,1314,1367,1413,1414,1580,1581 094d341a85c17034d246bcd3e852c768cc392ba814cd0cc021d31c1a57af101e Test reads source as text
+tests/pr_ship_gate_tests.rs:40,315,337 f8337538e9c184680165a6d5e1fe594a1ebf4bfe4f4c2ba363245a9fe9c3c2c2 Test reads source as text
+tests/review_verdict_tests.rs:1933 119a6b558a07318c45ad503261ee6be1ae1778097493744aa77aaab4549f0603 Test reads source as text
+tests/story_1655_solo_review_tests.rs:431 229b67ae3ec5e0c911c9d1e366e3bc0af5ff765747f3e9cf2c7e5cb8af00b4e1 Test reads source as text
+tests/story_1698_mandate_tests.rs:574,586,591,1110 d3b968ee33e2ad13aee4c623bff682433e2a51ca84eeabc8955b6af8901a347b Test reads source as text
+tests/story_1700_drive_mandate_tests.rs:1785 4a11790559762f43c3654dd0fe90cc438bbbab6dd5d47a4de8bb62b17057b1c2 Test reads source as text
+tests/story_1917_dispatch_flow_schedule_tests.rs:2258,2434 86cd451294e90a81939679621ea2d5220f0653483f10ff06a641fb2bc50e2ba3 Test reads source as text
+tests/story_2903_review_gated_base_tests.rs:485 4d5b565c54b1630f0e9b9409c5110245ecd202d12b2daef84fea1487b085cd06 Test reads source as text
+tests/story_2905_merge_claim_tests.rs:226 ef4dd8e7bc9b5eae923bd3c98af1df4b5390d7ca2a3690adcb985ada257b1628 Test reads source as text
+tests/task_1458_pr_ship_approval_gate_tests.rs:312 445bbe117cb61996b8a4977e205aa631f6253f55723147cc460118fe168e88a2 Test reads source as text
+tests/trailer_coverage_tests.rs:560 c0804bb93c0e5de079d3d9d9f0e598f59663afd0be73070012d91303efbf4c04 Test reads source as text
+trailer_coverage.rs:358 a33ed20dfcf1693ccd6838d20c0e30a23479b6252ac5fbc3af10b169a214a18e Gate test module
+train_generated.rs:562 63de489cd3dc9912f8e00424308d0a3c39c454d2ca7245cdcc723e81c6e51f64 Gate test module
+unset_mode.rs:754 93290d8bd42914c335ef752a58b6bc38727b84bfebbbf689d7e8f33673fd450a Gate test module

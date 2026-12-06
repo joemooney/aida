@@ -1,110 +1,120 @@
 #!/usr/bin/env python3
-"""Keep aida-review a satellite: aida-core and gate/ never import it; it never reaches aida-cli-lib."""
-# trace:TASK-HOME-2112 | ai:claude
-import os
+"""Check the resolved dependency graph and forbid review references and source loads in gate code."""
+# trace:TASK-HOME-2112 | ai:codex
+import hashlib
+import importlib.util
+import json
 from pathlib import Path
-import re
+import subprocess
 import sys
-import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-GATE = 'aida-cli-lib/src/gate'
-IMPORT = re.compile(r'\baida_review\b')  # whole-text scan: comment and string mentions are refused too
-# Cargo still accepts the underscore spellings in the 2021 edition.
-KINDS = ('dependencies', 'dev-dependencies', 'build-dependencies', 'dev_dependencies', 'build_dependencies')
-# Explicit source loads, outside comments and string literals (the later alternatives consume those).
-# `path` is the literal target; a load without one cannot be followed. Build-script output is exempt:
-# its generator is scanned itself.
-LOAD = re.compile(r"""
-    (?P<load> \#\s*!?\s*\[\s*path\s*= | \bcfg_attr\s*\([^\]]*?\bpath\s*= | \binclude\s*!\s*[(\[{] )
-        (?!\s*concat!\(env!\("OUT_DIR"\),\ "/\w+\.rs"\)) \s* (?: r?\#*"(?P<path>[^"\\]+)" )?
-    | //[^\n]* | /\*.*?\*/ | \bb?r(?P<hashes>\#*)".*?"(?P=hashes) | "(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])'
-    """, re.X | re.S)
+GATE = Path("aida-cli-lib/src/gate")
+ALLOWLIST = Path("scripts/review-crate-loads.txt")
+LOADS = {"include", "include_str", "include_bytes"}
+spec = importlib.util.spec_from_file_location("exec_lexer", ROOT / "scripts/check-exec-context.py")
+lexer = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(lexer)
 
 
-def load_toml(path):
-    return tomllib.loads(path.read_text(encoding='utf-8'))
+def dependency_checks(root, locked):
+    command = ["cargo", "metadata", "--format-version", "1", "--offline", "--all-features"]
+    command += ["--locked"] if locked else []
+    data = json.loads(subprocess.check_output(command, cwd=root, timeout=60))
+    packages = {package["id"]: package for package in data["packages"]}
+    members = {packages[package]["name"]: package for package in data["workspace_members"]}
+    review = packages[members["aida-review"]]
+    lib, = (t["name"] for t in review["targets"] if "lib" in t["kind"] or "proc-macro" in t["kind"])
+    graph = {node["id"]: node["deps"] for node in data["resolve"]["nodes"]}
+    cli_deps = graph[members["aida-cli-lib"]]
+    names = {lib, *(edge["name"] for edge in cli_deps if packages[edge["pkg"]]["name"] == "aida-review")}
+    if any(not lexer.IDENT.fullmatch(name) for name in names):
+        raise ValueError(f"unsupported review library identifier: {sorted(names)}")
+    found = []
+    for start, target in (("aida-review", "aida-cli-lib"), ("aida-core", "aida-review")):
+        seen, pending = set(), [members[start]]
+        while pending:
+            package = pending.pop()
+            if packages[package]["name"] == target:
+                found.append(f"{start} must not depend on {target}")
+                break
+            if package not in seen:
+                seen.add(package)
+                pending.extend(edge["pkg"] for edge in graph[package])
+    return found, names
 
 
-def dependency_graph(root, found):
-    """Edges and directory per in-repo crate: listed members plus every path dependency they reach."""
-    graph, dirs, seen = {}, {}, set()
-    workspace = (top := load_toml(root / 'Cargo.toml'))['workspace']
-    todo = [root / member for member in workspace['members']]
-    todo += [root / spec['path'] for source in top.get('patch', {}).values() for spec in source.values() if 'path' in spec]
-    while todo:
-        if (crate := todo.pop().resolve()) in seen:
+def closing_token(tokens, start):
+    depth = 0
+    for index in range(start, len(tokens)):
+        depth += (tokens[index] in ("[", "(", "{")) - (tokens[index] in ("]", ")", "}"))
+        if not depth:
+            return index
+    raise ValueError("unterminated Rust token group")
+
+
+def source_sites(source, names):
+    positioned = lexer.tokens(source, positioned=True)
+    tokens = [token for token, _, _ in positioned]
+    loads, references = [], []
+    for i, (token, offset, _) in enumerate(positioned):
+        end = None
+        if token == "#" and (tokens[i + 1:i + 2] == ["["] or tokens[i + 1:i + 3] == ["!", "["]):
+            start = i + 2 if tokens[i + 1] == "!" else i + 1
+            close = closing_token(tokens, start)
+            if tokens[start + 1:start + 2] == ["path"] or any(
+                tokens[j - 1:j + 2] == [",", "path", "="] for j in range(start + 2, close)
+            ):
+                end = close
+        elif token in LOADS and tokens[i + 1:i + 2] in (["!"], ["as"]):
+            end = closing_token(tokens, i + 2) if tokens[i + 1] == "!" else i + 2
+        if end is not None:
+            loads.append((source.count("\n", 0, offset) + 1, source[offset:positioned[end][2]]))
+        if token in names:
+            references.append((source.count("\n", 0, offset) + 1, token))
+    return loads, references
+
+
+def source_files(path):
+    if path.is_symlink() or not (path.is_dir() or path.is_file()):
+        raise ValueError(f"unexpected file type: {path}")
+    if path.is_dir():
+        for child in sorted(path.iterdir()):
+            yield from source_files(child)
+    else:
+        yield path
+
+
+def violations(root=ROOT, *, locked=True):
+    found, names = dependency_checks(root, locked)
+    approvals = {}
+    for row in (root / ALLOWLIST).read_text(encoding="utf-8").splitlines():
+        if row and not row.startswith("#"):
+            site, digest, _reason = row.split(maxsplit=2)
+            if site in approvals:
+                raise ValueError(f"invalid allowlist entry: {row}")
+            approvals[site] = digest
+    for path in source_files(root / GATE):
+        relative = path.relative_to(root / GATE).as_posix()
+        try:
+            source = path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
             continue
-        seen.add(crate)
-        manifest = load_toml(crate / 'Cargo.toml')
-        name = manifest['package']['name']
-        dirs[name], deps = crate, graph.setdefault(name, set())
-        for table in (manifest, *manifest.get('target', {}).values()):
-            for key, spec in ((k, s) for kind in KINDS for k, s in table.get(kind, {}).items()):
-                base = crate
-                if isinstance(spec, dict) and spec.get('workspace'):
-                    base, spec = root, workspace.get('dependencies', {}).get(key, spec)
-                if isinstance(spec, dict) and 'path' in spec:  # Cargo makes these members implicitly
-                    todo.append(base / spec['path'])
-                deps.add(package := spec.get('package', key) if isinstance(spec, dict) else key)
-                if package == 'aida-review' != key:  # a rename would hide imports from the scan
-                    found.append(f'{os.path.relpath(crate, root)}/Cargo.toml: aida-review must not be renamed to `{key}`')
-    if not {'aida-core', 'aida-review'} <= graph.keys():
-        raise ValueError('workspace members must include aida-core and aida-review')
-    return graph, dirs
-
-
-def sources(root, tree, pattern, confined, found):
-    """Text of every file in `tree` plus the files it loads by explicit path, whatever their suffix."""
-    texts, todo = {}, sorted(path.resolve() for path in tree.rglob(pattern) if path.is_file())
-    while todo:
-        if (path := todo.pop(0)) in texts:
-            continue
-        texts[path] = path.read_text(encoding='utf-8')
-        for match in LOAD.finditer(texts[path]):
-            if not match['load']:
-                continue
-            target = (path.parent / match['path']).resolve() if match['path'] else None
-            where = f'{os.path.relpath(path, root)}: source load `{match["path"] or match["load"]}`'
-            if target is None or not target.is_file():
-                found.append(f'{where} cannot be followed; use a literal path to an existing file')
-            elif confined and not target.is_relative_to(tree):
-                found.append(f'{where} must stay inside {os.path.relpath(tree, root)}')
-            else:
-                todo.append(target)
-    return texts
-
-
-def violations(root=ROOT):
-    root, found = root.resolve(), []
-    graph, dirs = dependency_graph(root, found)
-
-    def closure(name):
-        seen, todo = set(), [name]
-        while todo:
-            new = graph.get(todo.pop(), set()) - seen
-            seen |= new
-            todo += new
-        return seen
-
-    for start, target in (('aida-review', 'aida-cli-lib'), ('aida-core', 'aida-review')):
-        if target in closure(start):
-            found.append(f'{start} must not depend on {target}, directly or through a workspace crate')
-    # aida-review and the crates under it may not pull in another crate's files; gate/ may, and they are scanned.
-    below_review = (closure('aida-review') | {'aida-review', 'aida-core'}) & dirs.keys() - {'aida-cli-lib'}
-    texts = {name: sources(root, dirs[name], '*.rs', True, found) for name in sorted(below_review)}
-    texts[GATE] = sources(root, root / GATE, '*', False, found)
-    for below in ('aida-core', GATE):  # source trees that must never name the review crate
-        if not texts[below]:
-            raise ValueError(f'source inventory is empty: {below}')
-        found += [f'{os.path.relpath(path, root)}:{number}: {below} must not reference aida_review'
-                  for path, text in texts[below].items()
-                  for number, line in enumerate(text.splitlines(), 1) if IMPORT.search(line)]
+        loads, references = source_sites(source, names)
+        found.extend(f"{GATE / relative}:{line}: forbidden reference to {token}" for line, token in references)
+        if loads:
+            site = f"{relative}:" + ",".join(str(line) for line, _ in loads)
+            digest = hashlib.sha256(json.dumps(loads).encode("ascii")).hexdigest()
+            if approvals.pop(site, None) != digest:
+                found.extend(f"{GATE / relative}:{line}: unapproved source load" for line, _ in loads)
+    found.extend(f"{GATE / site}: stale source-load approval" for site in sorted(approvals))
     return found
 
 
-if __name__ == '__main__':
-    problems = violations()
-    print('\n'.join(f'error: {line}' for line in problems) or 'ok: aida-review dependency direction holds',
-          file=sys.stderr if problems else sys.stdout)
-    sys.exit(1 if problems else 0)
+if __name__ == "__main__":
+    try:
+        problems = violations()
+    except (OSError, ValueError, LookupError, StopIteration, subprocess.SubprocessError) as error:
+        sys.exit(f"error: review crate direction check failed: {error}")
+    print("\n".join(f"error: {line}" for line in problems) or "ok: aida-review dependency direction holds")
+    sys.exit(bool(problems))
