@@ -1246,3 +1246,41 @@ exec /usr/bin/git "$@"
         std::fs::read_to_string(s.join("unbounded")).unwrap_or_default()
     );
 }
+
+/// TASK-3923 AC2/AC4: a fix-first ruling on an approved head stops it at the
+/// `fix-first` gate until explicit clearance, even after a push.
+// trace:TASK-3923 | ai:claude
+#[test]
+fn task3923_fix_first_ruling_on_an_approved_head_is_reported_with_its_cause() {
+    let mut c = FakeChecks::new();
+    assert!(checked(&mut c).eligible, "approved at its head");
+    let head = "a".repeat(40);
+    crate::pr_train::culprit::record_fix_first(
+        c.root.path(),
+        41,
+        &head,
+        "advisor-122 (advisor seat)",
+        "restart_step echoes the raw argv",
+    )
+    .unwrap();
+    let row = checked(&mut c);
+    assert!(!row.eligible);
+    assert_eq!(row.gate, Some("fix-first"), "{row:?}");
+    let text = render_text(Some("main"), std::slice::from_ref(&row));
+    assert!(
+        text.contains("fix-first: held: FIX-FIRST ruling at aaaaaaa")
+            && text.contains("by advisor-122 (advisor seat): restart_step echoes the raw argv")
+            && text.contains("push the rework as a new head and clear the Rework marker"),
+        "{text}"
+    );
+    c.meta.head_sha = "b".repeat(40);
+    c.pin = Some(c.meta.head_sha.clone());
+    c.mandate_active = true;
+    use crate::gate::merge_hold_core as hold;
+    let refusal = hold::refusal_hold(41, "PR-41", "changes-requested", c.pin.clone(), None);
+    hold::place_hold(c.root.path(), &refusal).unwrap();
+    assert_eq!(checked(&mut c).gate, Some("fix-first"));
+    let record = hold::read_hold_record(c.root.path(), 41).unwrap();
+    hold::release_hold_by(c.root.path(), &record, "operator:test", None).unwrap();
+    assert!(checked(&mut c).eligible);
+}

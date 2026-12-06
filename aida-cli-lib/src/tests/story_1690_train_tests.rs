@@ -853,6 +853,60 @@ fn bug2767_a_culprit_is_not_readmitted_at_the_same_head() {
     );
 }
 
+/// TASK-3923 AC1/AC3: the train refuses a fix-first head whether swept in or
+/// named, including after a push.
+// trace:TASK-3923 | ai:claude
+#[test]
+fn task3923_a_fix_first_head_is_refused_even_when_named() {
+    let mut checks = FakeChecks::new();
+    culprit::record_fix_first(
+        checks.root.path(),
+        4702,
+        &checks.meta.head_sha,
+        "advisor-122",
+        "argv leak",
+    )
+    .unwrap();
+    for (prs, all_ready) in [(&[4702u64][..], false), (&[][..], true)] {
+        let opts = TrainOptions {
+            prs,
+            all_ready,
+            dry_run: false,
+            local_ci: None,
+            max: 10,
+            no_pull: true,
+        };
+        let why = gate_member_with(&mut checks, "main", 4702)
+            .and_then(|m| {
+                culprit_admission(checks.root.path(), &opts, &m).map_err(|e| e.to_string())
+            })
+            .unwrap_err();
+        assert!(why.ends_with("by advisor-122: argv leak"), "{why}");
+        checks.meta.head_sha = "b".repeat(40);
+        checks.pin = Some(checks.meta.head_sha.clone());
+    }
+}
+
+#[test]
+fn task3923_fix_first_after_train_admission_refuses_both_live_gates() {
+    let mut checks = FakeChecks::new();
+    let admitted = gate_member_with(&mut checks, "main", 4702).unwrap();
+    checks.mandate_active = true;
+    let train = train_of("main", std::slice::from_ref(&admitted));
+    let mut entry = journal::Entry::new(train, "train/testing".into());
+    entry.change_id = Some(901);
+    journal::activate(checks.root.path(), entry).unwrap();
+    journal::clear();
+    culprit::record_fix_first(checks.root.path(), 4702, &admitted.head, "advisor", "fix").unwrap();
+    assert!(matches!(
+        typed_gate_member_with(&mut checks, "main", admitted.pr),
+        Err(MemberGateError::Refused(why)) if why.starts_with(culprit::FIX_FIRST)
+    ));
+    assert!(gate_member_with(&mut checks, "main", admitted.pr)
+        .unwrap_err()
+        .starts_with(culprit::FIX_FIRST));
+}
+
 fn prs_of(ejected: &[Ejected]) -> Vec<u64> {
     let mut prs: Vec<u64> = ejected.iter().map(|e| e.pr).collect();
     prs.sort_unstable();
@@ -1568,9 +1622,11 @@ impl MemberChecks for FakeChecks {
     fn covered_ids(&mut self, _pr: u64, _head_ref: &str, ids: Vec<String>) -> Vec<String> {
         ids
     }
-    fn hold_marker(&mut self, _pr: u64) -> Option<String> {
+    fn hold_marker(&mut self, pr: u64) -> Option<String> {
         self.calls.push("hold");
-        self.hold.clone()
+        self.hold
+            .clone()
+            .or_else(|| crate::gate::merge_hold_core::read_hold(self.root.path(), pr))
     }
     fn labels(
         &mut self,

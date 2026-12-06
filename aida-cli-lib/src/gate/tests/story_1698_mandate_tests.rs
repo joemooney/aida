@@ -2692,6 +2692,40 @@ fn bug_2214_a_human_cleared_hold_lets_the_mandate_cover_the_ship() {
     assert_eq!(c.decide(), Ok(active(false).id));
 }
 
+#[test]
+fn task3923_mandate_requires_explicit_fix_first_clearance() {
+    use crate::gate::merge_hold_core as hold;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let mut c = Case::ok();
+    c.state = MandateState::Active(active(true));
+    let refusal = hold::refusal_hold(41, "TASK-1", "changes-requested", Some(OLD.into()), None);
+    c.hold = HoldFacts::of(Some(&refusal), None);
+    assert_eq!(c.decide(), Ok(active(true).id));
+    let detail = "FIX-FIRST ruling at aaaaaaa by advisor: fix";
+    let ruling = hold::typed_hold(41, refusal.reason_kind, detail, Some(HEAD.into()));
+    let unarmed = hold::typed_hold(41, refusal.reason_kind, "ordinary rework", None);
+    for incoming in [&ruling, &refusal, &unarmed, &refusal] {
+        hold::place_hold(root, incoming).unwrap();
+        let record = hold::read_hold_record(root, 41).unwrap();
+        assert_eq!(record.fix_first_detail(), Some(detail));
+        c.hold = HoldFacts::of(Some(&record), None);
+        assert!(matches!(
+            c.decide(),
+            Err(MandateRefusal::HoldNotReleasable { kind }) if kind.starts_with("FIX-FIRST")
+        ));
+        assert!(hold::release_hold_under_mandate(root, &record, "advisor", "M-1", None).is_err());
+        assert_eq!(hold::read_hold_record(root, 41), Some(record));
+    }
+    let record = hold::read_hold_record(root, 41).unwrap();
+    assert_eq!(record.verdict_ref, refusal.verdict_ref);
+    hold::release_hold_by(root, &record, "operator:test", None).unwrap();
+    assert!(hold::read_hold_record(root, 41).is_none());
+    assert!(hold::human_recorded_clearance(root, 41).is_some());
+    c.hold = HoldFacts::ClearedByHuman;
+    assert_eq!(c.decide(), Ok(active(true).id));
+}
+
 // trace:BUG-2214 | ai:claude
 #[test]
 fn bug_2214_a_cleared_hold_loosens_no_other_refusal() {

@@ -315,6 +315,14 @@ impl VerdictRef {
 }
 
 impl MergeHoldRecord {
+    // trace:TASK-3923 | ai:codex
+    pub(crate) fn fix_first_detail(&self) -> Option<&str> {
+        std::iter::once((self.reason_kind, &self.detail))
+            .chain(self.absorbed.iter().map(|a| (a.reason_kind, &a.detail)))
+            .find(|(kind, detail)| is_fix_first(*kind, detail))
+            .map(|(_, detail)| detail.as_str())
+    }
+
     /// BUG-1532 criterion 5: the hold kinds `aida pr ship` reads as a
     /// REVIEWER REFUSAL — typed rework, or an untyped legacy marker (unknown
     /// is not permission). A refusal is released only by a fresh verdict at
@@ -535,6 +543,13 @@ pub(crate) fn compose_with_existing(project_root: &Path, incoming: &MergeHoldRec
     compose_holds(&existing, incoming)
 }
 
+// trace:TASK-3923 | ai:codex
+pub(crate) const FIX_FIRST_PREFIX: &str = "FIX-FIRST ruling at ";
+
+fn is_fix_first(kind: HoldReasonKind, detail: &str) -> bool {
+    kind == HoldReasonKind::Rework && detail.starts_with(FIX_FIRST_PREFIX)
+}
+
 /// Pure precedence policy for two hold records.
 // trace:BUG-1691 | ai:codex
 pub(crate) fn compose_holds(existing: &MergeHoldRecord, incoming: &MergeHoldRecord) -> Composed {
@@ -545,9 +560,15 @@ pub(crate) fn compose_holds(existing: &MergeHoldRecord, incoming: &MergeHoldReco
         // that refusal as a shadow; replacing it would let an approval of
         // the newer one release a refusal nobody answered.
         // trace:TASK-1951 trace:BUG-2123 | ai:claude
-        if shadow_key(existing.reason_kind, existing.verdict_ref.as_ref())
-            != shadow_key(incoming.reason_kind, incoming.verdict_ref.as_ref())
-        {
+        if shadow_key(
+            existing.reason_kind,
+            &existing.detail,
+            existing.verdict_ref.as_ref(),
+        ) != shadow_key(
+            incoming.reason_kind,
+            &incoming.detail,
+            incoming.verdict_ref.as_ref(),
+        ) {
             carried.push(AbsorbedHold::from_record(existing));
         }
         merge_absorbed(&mut out.absorbed, &carried);
@@ -572,28 +593,36 @@ pub(crate) fn compose_holds(existing: &MergeHoldRecord, incoming: &MergeHoldReco
 }
 
 /// What makes two holds the same hold for composition: the kind, and for a
-/// Rework hold also the verdict it stands on (BUG-2123). Other kinds have
-/// one shadow per kind.
+/// Rework hold also the verdict it stands on (BUG-2123). A FIX-FIRST ruling
+/// has its own key so ordinary unarmed Rework cannot replace it.
 // trace:TASK-1951 trace:BUG-2123 | ai:claude
-fn shadow_key(
+// trace:TASK-3923 | ai:codex
+fn shadow_key<'a>(
     kind: HoldReasonKind,
-    verdict: Option<&VerdictRef>,
-) -> (HoldReasonKind, Option<&str>) {
+    detail: &str,
+    verdict: Option<&'a VerdictRef>,
+) -> (HoldReasonKind, bool, Option<&'a str>) {
     match kind {
-        HoldReasonKind::Rework => (kind, verdict.map(|v| v.key.as_str())),
-        _ => (kind, None),
+        HoldReasonKind::Rework => (
+            kind,
+            is_fix_first(kind, detail),
+            verdict.map(|v| v.key.as_str()),
+        ),
+        _ => (kind, false, None),
     }
 }
 
 /// Drop shadows that are the primary hold itself.
 // trace:TASK-1951 trace:BUG-2123 | ai:claude
 fn retain_distinct_shadows(primary: &mut MergeHoldRecord) {
-    let own = shadow_key(primary.reason_kind, primary.verdict_ref.as_ref());
-    let own = (own.0, own.1.map(str::to_string));
-    primary.absorbed.retain(|a| {
-        let key = shadow_key(a.reason_kind, a.verdict_ref.as_ref());
-        (key.0, key.1.map(str::to_string)) != own
-    });
+    let own = shadow_key(
+        primary.reason_kind,
+        &primary.detail,
+        primary.verdict_ref.as_ref(),
+    );
+    primary
+        .absorbed
+        .retain(|a| shadow_key(a.reason_kind, &a.detail, a.verdict_ref.as_ref()) != own);
 }
 
 /// Union absorbed shadows by [`shadow_key`], with the newest entry taking
@@ -601,10 +630,10 @@ fn retain_distinct_shadows(primary: &mut MergeHoldRecord) {
 // trace:BUG-1691 | ai:codex
 fn merge_absorbed(into: &mut Vec<AbsorbedHold>, extra: &[AbsorbedHold]) {
     for e in extra {
-        let key = shadow_key(e.reason_kind, e.verdict_ref.as_ref());
+        let key = shadow_key(e.reason_kind, &e.detail, e.verdict_ref.as_ref());
         if let Some(slot) = into
             .iter_mut()
-            .find(|a| shadow_key(a.reason_kind, a.verdict_ref.as_ref()) == key)
+            .find(|a| shadow_key(a.reason_kind, &a.detail, a.verdict_ref.as_ref()) == key)
         {
             *slot = e.clone();
         } else {
@@ -827,7 +856,7 @@ pub(crate) fn unrecorded_marker_removals(project_root: &Path) -> Vec<u64> {
 /// the exact fail-open class this whole marker exists to prevent.
 pub(crate) fn read_hold(project_root: &Path, pr: u64) -> Option<String> {
     read_hold_record(project_root, pr)
-        .map(|record| record.detail)
+        .map(|r| r.fix_first_detail().unwrap_or(&r.detail).to_owned())
         .or_else(|| {
             unrecorded_marker_removals(project_root)
                 .contains(&pr)
@@ -1819,6 +1848,12 @@ fn place_hold_context(
 fn place_hold_replacing(project_root: &Path, record: &MergeHoldRecord) -> std::io::Result<()> {
     // trace:TASK-1951 trace:TASK-1757 | ai:claude
     with_hold_lock(project_root, record.pr, || {
+        if read_hold_record(project_root, record.pr).is_some_and(|r| r.fix_first_detail().is_some())
+        {
+            return Err(std::io::Error::other(
+                "clear the FIX-FIRST hold before replacing it",
+            ));
+        }
         append_hold(project_root, record, true, false)
     })?
 }
@@ -2251,6 +2286,11 @@ fn release_hold_under_mandate_inner(
     released_by_verdict: Option<VerdictRef>,
     train: Option<(&crate::gate::mandate_ship::MandateCover, &str)>,
 ) -> std::io::Result<()> {
+    if record.fix_first_detail().is_some() {
+        return Err(std::io::Error::other(
+            "FIX-FIRST requires explicit Rework-marker clearance",
+        ));
+    }
     let clearance = clearance_for(
         record,
         &format!("advisor:{}", advisor_principal.trim()),

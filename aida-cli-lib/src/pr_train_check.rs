@@ -77,6 +77,7 @@ pub(crate) fn gate_token(gate: Gate) -> &'static str {
         Gate::Riding => "riding-train",
         Gate::Drive => "live-drive",
         Gate::Hold => "merge-hold",
+        Gate::FixFirst => "fix-first",
         Gate::HoldLabels => "hold-labels",
         Gate::ReviewClaim => "review-in-progress",
         Gate::Head => "head",
@@ -101,6 +102,9 @@ pub(crate) fn remedy(gate: Gate, pr: u64) -> String {
         Gate::Drive => "let the drive finish; its reviewer gates the merge".into(),
         Gate::Hold => format!(
             "resolve the hold's reason, then a human clears it with `aida merge-hold clear {pr}`"
+        ),
+        Gate::FixFirst => format!(
+            "push the rework as a new head and clear the Rework marker with `aida merge-hold clear {pr}`"
         ),
         Gate::HoldLabels => format!(
             "`aida merge-hold list` shows the label state; `aida merge-hold clear {pr}` \
@@ -158,6 +162,16 @@ pub(crate) fn check_one(
     match typed_gate_member_with(checks, base, pr).inspect(|_| at_gate(Gate::CulpritHold)) {
         // A red train's culprit at an unchanged head. trace:BUG-2767 | ai:claude
         Ok(member) => match culprit::hold(checks.marker_root(), pr, &member.head) {
+            // trace:TASK-3923 | ai:claude
+            Some(why) if why.starts_with(culprit::FIX_FIRST) => Row {
+                pr,
+                eligible: false,
+                head: None,
+                gate: Some("fix-first"),
+                reason: Some(why),
+                remedy: Some("push the rework as a new head; review then applies to it".into()),
+                evidence: Evidence::Read,
+            },
             Some(why) => Row {
                 pr,
                 eligible: false,

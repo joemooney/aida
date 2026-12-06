@@ -324,6 +324,37 @@ fn missing_covered_specs_and_one_sensitive_member_stay_held() {
     .is_err());
 }
 #[test]
+fn task3923_auto_release_refuses_a_ruling_placed_after_approval() {
+    let f = Fixture::new();
+    let root = tempfile::tempdir().unwrap();
+    let root = root.path();
+    mh::place_hold(root, &f.hold).unwrap();
+    let approval = f.check().unwrap();
+    let detail = "FIX-FIRST ruling at aaaaaaa by advisor: fix";
+    let ruling = mh::typed_hold(37, HoldReasonKind::Rework, detail, Some(HEAD.into()));
+    mh::place_hold(root, &ruling).unwrap();
+    mh::place_hold(root, &f.hold).unwrap();
+
+    let error = release_with(
+        root,
+        &f.hold,
+        &approval,
+        &[],
+        || Ok(HEAD.into()),
+        |_| panic!("must not post clearance"),
+        || panic!("must not drop labels"),
+    )
+    .unwrap_err();
+    assert!(error
+        .to_string()
+        .contains("explicit Rework-marker clearance"));
+    assert!(!authorized(root) && !released(root));
+    let current = mh::read_hold_record(root, 37).unwrap();
+    assert_eq!(current.verdict_ref, f.hold.verdict_ref);
+    assert_eq!(current.fix_first_detail(), Some(detail));
+}
+
+#[test]
 fn moved_head_before_release_preserves_marker_and_labels() {
     let f = Fixture::new();
     let root = tempfile::tempdir().unwrap();

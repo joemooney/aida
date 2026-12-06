@@ -1660,6 +1660,11 @@ pub(crate) fn pr_ship_with_method_and_dispatch_ctx(
         // since, and then this refuses rather than release on a stale answer.
         // trace:BUG-1532 | ai:claude
         let hold_record = crate::gate::merge_hold_core::read_hold_record(&hold_root, pr_number);
+        if let Some(detail) = hold_record.as_ref().and_then(|r| r.fix_first_detail()) {
+            return Err(crate::gate::ship::ShipRefusal::MergeHold.error(format!(
+                "PR-{pr_number}: {detail}. Run `aida merge-hold clear {pr_number}`."
+            )));
+        }
         let released_by_verdict = match hold_record.as_ref().filter(|r| r.is_refusal()) {
             None => None,
             Some(record) => match ship_refusal_release(

@@ -471,9 +471,15 @@ fn release_with(
     // trace:TASK-1951 trace:TASK-2285 trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
     let locked = mh::with_hold_lock(root, hold.pr, || -> Result<()> {
         let state = crate::gate::ledger::hold::state(root, hold.pr);
-        if state.open.is_none() {
-            bail!("a concurrent release already removed the hold; its clearance stands");
-        }
+        let current = state
+            .open
+            .as_ref()
+            .context("a concurrent release already removed the hold; its clearance stands")?;
+        // trace:TASK-3923 | ai:codex
+        ensure!(
+            current.fix_first_detail().is_none(),
+            "FIX-FIRST requires explicit Rework-marker clearance"
+        );
         let also_json = serde_json::to_value(also)?;
         let existing = state.authorized.clone().map(Value::Object);
         let same = existing.as_ref().is_some_and(|v| {

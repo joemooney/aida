@@ -381,6 +381,11 @@ pub(crate) fn ship_hold_gate(
 ) -> Option<String> {
     use crate::gate::merge_hold_core::{HoldReasonKind, RefusalRelease};
     let hold = hold?;
+    if hold.fix_first_detail().is_some() {
+        return Some(format!(
+            "PR-{pr}: FIX-FIRST requires `aida merge-hold clear {pr}`"
+        ));
+    }
     if !integrity_floor_authority {
         return ship_hold_release_refusal(true, false, pr);
     }
