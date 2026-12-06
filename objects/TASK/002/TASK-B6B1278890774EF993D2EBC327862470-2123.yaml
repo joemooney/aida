@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:06:35.557038096Z
-modified_at: 2026-12-06T21:28:59.076024601Z
+modified_at: 2026-12-06T21:43:07.606907115Z
 req_type: Task
 tags:
 - decomposed
@@ -187,6 +187,12 @@ comments:
   modified_at: 2026-12-06T21:28:59.076024601Z
   session_id: 01a24d2d2014
   harness_version: codex-cli 0.167.0
+- id: 01a24d4f-8856-7c13-a2c8-71dc3e2f5713
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-home-2123-disk-growth-telemetry` at head `95f93525b134ffe1b553ffeea087befbcc39a614`.'
+  created_at: 2026-12-06T21:43:07.606904086Z
+  modified_at: 2026-12-06T21:43:07.606904086Z
+  session_id: 01a24d2d2014
 history:
 - id: 01a24c1f-32ff-7e02-9e58-3b4da5a8deb8
   author: joe
