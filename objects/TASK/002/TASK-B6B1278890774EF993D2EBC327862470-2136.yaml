@@ -13,12 +13,12 @@ description: |-
   - Non-root, contained and no-terminal callers refuse; a live lease refuses; two racing transfers yield one winner; neither host sweep commits a planted record.
 
   Size estimate: ~290 lines. Depends on: none (independent of S1/S2). Vendor: codex. Use "Refs BUG-2849 S3" in commits; NO parenthesized trailer (S4 completes BUG-2849).
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:24:05.383597905Z
-modified_at: 2026-12-06T17:24:05.383597905Z
+modified_at: 2026-12-06T17:48:10.091158121Z
 req_type: Task
 tags:
 - allocation
@@ -28,6 +28,15 @@ history:
   author: joe
   timestamp: 2026-12-06T17:33:40.317671168Z
   changes: []
+- id: 01a24c78-6beb-7ae0-8e5b-199d14263736
+  author: joe
+  timestamp: 2026-12-06T17:48:10.091147877Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
