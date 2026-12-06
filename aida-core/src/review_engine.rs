@@ -260,6 +260,10 @@ pub struct ProjectReviewRulesConfig {
     /// Optional default A/B arm label from `.aida/review-rules.toml`.
     #[serde(default)]
     pub ab_arm: Option<String>,
+    // Interpret this table only at the author handoff.
+    // trace:TASK-HOME-2100 | ai:codex
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pre_pr_review: Option<toml::Value>,
 }
 
 /// A single path-scoped rule entry in `.aida/review-rules.toml`.
@@ -725,7 +729,7 @@ impl CompiledGlob {
         Ok(Self(Regex::new(&alternatives.join("|"))?))
     }
 
-    fn matches(&self, candidate: &str) -> bool {
+    pub fn matches(&self, candidate: &str) -> bool {
         self.0
             .is_match(&candidate.replace('\\', "/").to_ascii_lowercase())
     }
@@ -2641,6 +2645,9 @@ pub fn estimate_review_cost_usd(
 }
 
 /// Resolve the A/B experiment arm label and whether `--adversarial` Pass 2 should run.
+/// When running a review, labels `adversarial` and `ab-adversarial` and prefixes
+/// `adversarial-` and `ab-adversarial-` enable Pass 2 by name after trimming
+/// whitespace and ignoring ASCII case.
 // trace:STORY-3120 | ai:antigravity
 pub fn resolve_ab_arm_assignment(
     requested_arm: Option<&str>,
@@ -2676,12 +2683,13 @@ pub fn resolve_ab_arm_assignment(
                 ("ab-single-pass".to_string(), false)
             };
         }
-        // Only the exact adversarial arm names turn on Pass 2; a label that merely
-        // contains the word (e.g. `non-adversarial`) does not.
         // trace:TASK-3616 | ai:claude
-        let named_adversarial = ["adversarial", "ab-adversarial"]
-            .iter()
-            .any(|name| arm.eq_ignore_ascii_case(name));
+        // trace:TASK-3672 | ai:codex
+        // trace:BUG-2832 | ai:codex
+        let normalized_arm = arm.to_ascii_lowercase();
+        let named_adversarial = matches!(normalized_arm.as_str(), "adversarial" | "ab-adversarial")
+            || normalized_arm.starts_with("adversarial-")
+            || normalized_arm.starts_with("ab-adversarial-");
         let adv = explicit_adversarial || named_adversarial;
         return (arm.to_string(), adv);
     }
@@ -3278,15 +3286,20 @@ mod tests {
     use super::*;
 
     // trace:TASK-3616 | ai:claude
+    // trace:TASK-3672 | ai:codex
     #[test]
-    fn ab_arm_adversarial_requires_exact_arm_name() {
+    fn ab_arm_adversarial_matches_exact_names_and_hyphen_prefixes() {
         let resolve = |arm: &str, explicit: bool| {
             resolve_ab_arm_assignment(Some(arm), Some(7), None, "sha", true, explicit)
         };
         for arm in [
             "non-adversarial",
             "not-adversarial",
-            "adversarial-off",
+            "my-adversarial",
+            "adversarialx",
+            "ab-adversarialx",
+            "adversarial–variant",
+            "control",
             "single-pass",
         ] {
             assert_eq!(resolve(arm, false), (arm.to_string(), false), "{arm}");
@@ -3298,6 +3311,9 @@ mod tests {
             "Adversarial",
             "ab-adversarial",
             "AB-ADVERSARIAL",
+            "adversarial-codegraph-v3",
+            "adversarial-off",
+            "AB-Adversarial-Variant",
         ] {
             assert_eq!(resolve(arm, false), (arm.to_string(), true), "{arm}");
         }

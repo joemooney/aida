@@ -3443,6 +3443,9 @@ pub(crate) static PR: crate::cmdkit::CommandReg = crate::cmdkit::CommandReg {
 /// Stop earlier with `--no-merge` (open the PR, don't merge) or `--no-pr`
 /// (just rebase + push). `--keep-worktree` leaves the worktree in place
 /// after a successful merge.
+///
+/// Before opening a PR, trusted base-branch `[pre_pr_review]` policy can run
+/// an advisory review (default off) and save SARIF under `.aida/reviews/`.
 #[derive(clap::Parser, Debug)]
 #[clap(name = "ship")]
 pub(crate) struct ShipArgs {
