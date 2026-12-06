@@ -1526,9 +1526,11 @@ and adversarial pass, before grading acceptance rows or deciding the verdict.
   fits better. If it also misses a claimed criterion, keep that tier and add
   `unmet-claimed-ac` as the `class`. Cite the default-branch SHA and the changed
   code. <!-- trace:TASK-HOME-2138 | ai:claude -->
-- **Partial completion.** When you approve a PR that leaves a claimed criterion
-  unmet, say in the verdict summary that its title and commits must reference
-  the spec as `(Refs SPEC)` and not complete it, so the spec stays open.
+- **Partial completion.** Do not approve a PR that leaves a claimed criterion
+  unmet while its title or a commit subject still completes the spec. Record the
+  completing trailer as its own finding with `blocking_tier` `p1` and ask for
+  `(Refs SPEC)` instead, so the spec stays open. Approve only after you have
+  checked the title and the commit subjects at the resulting head.
 - **Previous head.** From round 3 onward, for every blocking finding state
   whether the same scenario already failed at the previous reviewed head.
   Use the round and previous reviewed head from the launch prompt, which
