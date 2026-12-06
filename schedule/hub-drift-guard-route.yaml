@@ -1,14 +1,8 @@
 job: hub-drift-guard-route
-last_run: 2026-12-06T04:49:37.761703480Z
+last_run: 2026-12-06T05:39:17.117818821Z
 last_by:
   seat: advisor
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: Recurring; causes unchanged. p94 landed 21:4x (4f650133a47); dell1 incident closed 20:41; reworks queued; GitLab release object pending Joe.
-due_since: 2026-12-06T05:27:56.847287028Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-06T05:09:04.021429110Z
-  job: hub-drift-guard
-  error: 'exit 1: '
+note: 'Recurring; causes unchanged. #5192 training (#5229), p95 in CI, dell1 incident closed 20:41.'
