@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T03:22:54.655510182Z
+modified_at: 2026-12-06T03:24:02.870221563Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3c71f47c
@@ -83,6 +83,22 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Request changes for PR #5217 at f363aec6eff9926db285366031c418552c8ef776. The PR body says Fixes BUG-2838, so the two criteria in the full spec description apply. The generated worksheet found no structured acceptance section; the description supplies AC1 and AC2.. It was punted on: blocked-dependency: The required broad agent_launch test gate exited 101 in the native lane. Its launch fixtures could not read the private clone profile or process cwd. Publication needs a green run in an environment that supports those fixtures. The patch covers the reported agy command within the 250-line limit. Complete cross-vendor flag unification remains open.. No triage reason was given.'
   created_at: 2026-12-06T03:22:54.655506448Z
   modified_at: 2026-12-06T03:22:54.655506448Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24961-2bf9-7342-9e04-2eec641c6f26
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2838):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f363aec6eff9
+    Recorded: 2026-12-06T03:00:27.219009912+00:00
+    Findings:
+    1. BUG-2838 AC2 requires “ONE shared flag set for every vendor” that is “defined once and flattened into each vendor” and says unsupported flags must “never” yield clap’s unexpected-argument error. The PR claims completion and adds AgentNewOptions at line 1171 with only permission_mode and rotate. Role, resume, no-resume, description and model remain separately declared in the vendor variants. As a concrete parity check, aida agent new agy --bg --role advisor should parse and give an Antigravity-specific refusal explaining that background launch is unsupported. The Antigravity variant at line 1568 has no bg argument, so clap rejects --bg before dispatch. Likewise, aida agent new codex --sandbox hits clap’s unexpected-argument path instead of a Codex-specific explanation. Both absences existed on pinned main 4f34af082874f156e57f26630887466dfc04c819. They block here because the PR explicitly claims the full common interface. Consolidate the common declarations and route unsupported options to vendor-specific diagnostics while preserving launch policy.
+    2. Shortening the Claude and Codex --rotate help at line 1179 leaks a manual-validation failure into FULL CI. On pinned main 4f34af082874f156e57f26630887466dfc04c819 both --rotate help entries contain the full aida session handoff --write --final example. verify-manual.py collects flag-shaped tokens from help across the agent subtree, so that text previously satisfied the stand-alone --final citation at docs/cli/06-roles-sessions.md:496. This PR removes both occurrences and leaves the citation under aida agent. Exact-head CI (contracts), job 145914386307, fails the CLI-manual drift guard on that citation. Qualify the citation with the owning aida session handoff command, and document the agy alias and unsupported-option behavior in the same manual section.
+    3. The new parser test at line 43 invokes ignored_flags directly. It still passes if dispatch_agent_new stops emitting the resulting warnings, even though BUG-2838 requires the CLI to give the named diagnostic. Add a CLI-level regression that checks stderr for the vendor and flag on an unsupported option through the ordinary command path, using a preview or fixture to avoid spawning a real agent.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T03:23:54.745262829Z
+  modified_at: 2026-12-06T03:23:54.745262829Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
