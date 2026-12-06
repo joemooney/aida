@@ -192,6 +192,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "aida-review"
+version = "0.17.0"
+dependencies = [
+ "aida-core",
+ "aida-term",
+]
+
+[[package]]
 name = "aida-server"
 version = "0.17.0"
 dependencies = [
