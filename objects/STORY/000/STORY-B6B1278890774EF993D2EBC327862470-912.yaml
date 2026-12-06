@@ -1,0 +1,36 @@
+id: 01a24c37-a38f-7893-a636-dbf3c120acf1
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-912
+title: 'Review Workbench: Interactive acceptance-criteria verification and manual work-item pinning'
+description: |
+  ## Problem
+  `STORY-3547` (`STORY-HOME-910`) surfaces read-only linked work items and acceptance criteria in the Review Workbench, but reviewers cannot track which ACs have been verified, cannot pin a ticket when a branch/PR omitted the key, and cannot ask for an AC-to-diff coverage check.
+
+  ## Goal
+  Turn the Linked Work Items drawer into an interactive verification checklist shared across teammates via `refs/aida/reviews`, with manual ticket pinning and an optional confined AC-coverage check.
+
+  ## Acceptance Criteria
+  - AC1: Each acceptance criterion row in the Workbench drawer supports interactive reviewer state (`unchecked | verified | gap`) plus an optional short note, persisted as append-only conflict-free metadata in `refs/aida/reviews` alongside existing team feedback.
+  - AC2: Adding a **Pin Work Item** input in the Review header lets a reviewer enter any validated key (`PROJ-123`, `#42`, `STORY-3120`, etc.), resolve it via the read-only `WorkItemProvider`, and pin its ACs onto the active review session.
+  - AC3: An explicit, user-triggered **Check ACs against Diff** button runs a confined, zero-tool pass over the pinned diff and untrusted-framed AC text, mapping each AC to supporting changed files/lines or flagging potential gaps (read-only; never mutates repo or external trackers).
+  - AC4: All persisted AC verification states and external text remain strictly HTML-escaped and validated against `http(s)://` URLs.
+
+  ## Subsystem & Sequencing
+  - Subsystem tag: `area:review-workbench`.
+  - Depends on `STORY-3547` (`STORY-HOME-910`); recommended inside `aida-review` after `STORY-3530` S13.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T16:37:24.495041340Z
+modified_at: 2026-12-06T16:37:24.495041340Z
+req_type: Story
+tags:
+- area:review-workbench
+- review-adoption
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: antigravity
