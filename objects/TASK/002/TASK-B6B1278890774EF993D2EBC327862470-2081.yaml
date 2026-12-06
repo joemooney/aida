@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f2c9a584b143892e70b9f1fc8def73099ce90142
 
   The shared read-only proof causes applied cleanup to skip a previously reapable, fully published seat when origin advanced to a descendant the seat and host have not fetched (seat_clone.rs:2563-2564, :2604-2609 and :2947-2949, session_reap.rs:1364-1369 and :2697-2721). An advertised descendant OID is ignored when its commit object is missing locally, so the scan says origin does not have the seat's commits and the applied path never reaches its existing refresh. This occurs after an update-branch merge that only exists on origin, even with a finished spec and qualifying historical merge. Keep preview/count read-only, report an unknown publication proof as such, and provide a way for applied reap to corroborate the ancestry without mutating tracking refs during preview. Cover the missing-descendant case as well as the exact-tip fixture.
-status: NeedsAttention
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:33:35.230282686Z
-modified_at: 2026-12-06T12:13:34.220028938Z
+modified_at: 2026-12-06T12:15:19.843196685Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -108,6 +108,13 @@ comments:
   modified_at: 2026-12-06T12:13:33.979686371Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b47-b323-76a3-b05f-4db629d95be2
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for completing TASK-4195 (TASK-b6b1278890774ef993d2ebc327862470-2081). Request changes. Reviewed the entire 16,026-byte landed diff, pinned main b86ccafa2463c08423c69e8ce94a8ee131d628d8, landed tree cbf1237200f920c407c9263ec2085d34d6663d9e, and attributed edits with the merge-base diff at 1c1801055ba163513e805907c340b57ba2bbda60. The original PR head is one commit behind. The intervening base commit did not change the reviewed reap paths, their fixtures, or the CI workflow. No finding depends on an intervening base change.. No triage reason was given.'
+  created_at: 2026-12-06T12:15:19.843191342Z
+  modified_at: 2026-12-06T12:15:19.843191342Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-7173-71d1-9a83-3e47ca28986e
   author: joe
@@ -147,6 +154,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24b47-b323-76a3-b05f-4da8bd720622
+  author: joe
+  timestamp: 2026-12-06T12:15:19.843178112Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: f2c9a584b143892e70b9f1fc8def73099ce90142
   branch: pr-5094
@@ -159,19 +175,3 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T09:31:43.165029332Z
   implemented_by: dirtlab
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep for completing TASK-4195 (TASK-b6b1278890774ef993d2ebc327862470-2081). Request changes. Reviewed the entire 16,026-byte landed diff, pinned main b86ccafa2463c08423c69e8ce94a8ee131d628d8, landed tree cbf1237200f920c407c9263ec2085d34d6663d9e, and attributed edits with the merge-base diff at 1c1801055ba163513e805907c340b57ba2bbda60. The original PR head is one commit behind. The intervening base commit did not change the reviewed reap paths, their fixtures, or the CI workflow. No finding depends on an intervening base change.
-
-    Generated worksheet acceptance (the requirement has no formal Acceptance heading)
-    - Missing-descendant fixture, read-only unknown preview, no tracking or temporary ref residue, fail-closed fetch failure, and successful applied removal: unverified. Ordinary preview assertions and the failed-fetch keep branch are present. The acceptance as a whole fails at source level because the proof is lost before teardown or is skipped on retry, and there are additional preview and ref-side-effect cases in the findings.
-    - Existing exact-tip fixture stays unchanged and still works: verified by the unchanged bug_2473_bwrap_clean_pushed_clone_is_not_salvageable_and_passes_reap_gates fixture, the exact-tip proof path in probe_origin, and the implementer's reported focused run. The initial probe still exits on zero unpushed commits, and an advertisement equal to HEAD bypasses the new missing-descendant path.
-    - Existing reap guards remain, corroboration runs only after liveness, completion, and branch gates, and only verified ancestry excuses HEAD: unverified. Liveness, completion, merged-PR and destructive checks remain in source and the new exemption is conditional on Git's ancestry result. The checkout-branch guard runs after the new proof and the negative ancestry outcome lacks a fixture.
-
-    Exact-head FAST CI passed (GitHub Actions run 47633573385, including fast gates, fast compile, and Build). FAST skips the test shards. The implementer reported three passing focused tests, but the tests can return early without live bubblewrap and the reported aggregate does not establish that the missing-descendant assertions ran. Review used source and existing CI under the operator's no-local-test policy. The two main failures are proof loss at removal and suppressed corroboration after an object is downloaded. The scope and evidence findings are listed in full. The budget finding is a p2 follow-up for canonical filing.
-  recovery_hint: address the review findings, move TASK-4195 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T11:12:02.732675280Z
