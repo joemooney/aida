@@ -332,8 +332,9 @@ fn publisher(root: &Path) -> Result<Option<Publisher>> {
 }
 
 /// Preserve concurrent publications. A rejected exact push of immutable
-/// evidence rebases it on the winner, inside the store writer lock (the
-/// lock is reentrant, and the pull takes the sync lock beneath it), so no
+/// evidence fetches the winner outside the store writer lock, then rebases
+/// onto that pinned tip inside it (the lock is reentrant, and the rebase
+/// takes the sync lock beneath it), so no network call holds the lock and no
 /// other local store writer interleaves between the rebase and the check.
 /// No snapshot rollback/reset is ever performed.
 fn persist(store: &Path, files: &[(String, Vec<u8>)], immutable: bool) -> Result<()> {
@@ -405,9 +406,18 @@ fn persist_checked(
         );
         // Distinct immutable paths rebase cleanly. Never structurally auto-merge
         // a conflicting pending operator roster edit: that could undo revocation.
+        // The fetch is the network half: it runs with a deadline BEFORE the
+        // writer lock, so a stalled hub never excludes other store writers.
+        // Under the lock the pinned tip is applied and the result re-validated.
+        // trace:BUG-2824 | ai:claude
+        let fetched = git_ops::fetch_store_tip(store, "origin", &branch)?;
         tip = with_store_write_lock(store, || -> Result<String> {
             git_ops::ensure_store_write_safe(store)?;
-            git_ops::pull_rebase(store, "origin", &branch)?;
+            ensure!(
+                git_ops::current_branch(store)? == branch,
+                "store branch changed during review publication; retry on {branch}"
+            );
+            git_ops::pull_rebase_fetched(store, &fetched)?;
             let tip = head(store)?;
             for (rel, bytes) in files {
                 ensure!(
@@ -1823,3 +1833,9 @@ mod story_2696_tests {
         assert!(verify(&receipt, &signed, &roster).is_err());
     }
 }
+
+// Mounted from the protected test floor so its env guard stays test-only.
+// trace:BUG-2824 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2824_publication_tests.rs"]
+mod bug_2824_tests;
