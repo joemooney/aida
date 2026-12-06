@@ -603,8 +603,8 @@ mod tests {
         let store = dir.path().join("store");
         std::fs::create_dir_all(&store).unwrap();
         let git = |args: &[&str]| {
-            let mut cmd = aida_core::git_ops::host_git_command(&store);
-            let out = cmd.args(args).output().unwrap();
+            let mut cmd = crate::test_git::git_command();
+            let out = cmd.current_dir(&store).args(args).output().unwrap();
             assert!(out.status.success(), "git {args:?}: {out:?}");
             String::from_utf8_lossy(&out.stdout).into_owned()
         };
