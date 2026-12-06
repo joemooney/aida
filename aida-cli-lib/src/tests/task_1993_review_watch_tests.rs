@@ -6628,12 +6628,18 @@ fn bug2765_long_admission_hold_warns_with_its_phase() {
 // trace:BUG-2765 | ai:claude
 #[test]
 fn bug2765_admit_change_reads_unclaimed_then_writes_under_the_claim() {
-    admit_change_fixture(false);
+    admit_change_fixture(false, false);
+}
+
+// trace:STORY-3134 | ai:codex
+#[test]
+fn story_3134_review_watch_refuses_before_claim_and_dispatches_after_reset() {
+    admit_change_fixture(false, true);
 }
 
 include!("task_3691_review_watch_admission_tests.rs");
 
-fn admit_change_fixture(reprobe_rework: bool) {
+fn admit_change_fixture(reprobe_rework: bool, outage: bool) {
     if aida_testkit::test_env::run_path_isolated_test_in_scratch() {
         return;
     }
@@ -6730,7 +6736,7 @@ fn admit_change_fixture(reprobe_rework: bool) {
     env.set_key(crate::gate::seat_authority::GRANT_ENV, &parent);
     let repo = forge::Repository::load(&root).unwrap();
     let store = Store::open(&root, &repo.identity).unwrap();
-    let args = ReviewWatchArgs {
+    let mut args = ReviewWatchArgs {
         control: None,
         once: true,
         interval: 1,
@@ -6782,6 +6788,7 @@ fn admit_change_fixture(reprobe_rework: bool) {
             fresh,
             None,
             None,
+            chrono::Utc::now(),
         );
         let events = ledger::checked::read_change_events(
             &ledger::store_root(&root).unwrap(),
@@ -6823,24 +6830,83 @@ fn admit_change_fixture(reprobe_rework: bool) {
     let mut claim = PassClaim::new(&root, &mut admission);
     let authors = update::AuthorLiveness::default();
     let mut children = Vec::new();
-    let mut admit = |c: &forge::Change, claim: &mut PassClaim<'_>| {
+    let now = chrono::Utc::now();
+    let second = chrono::Duration::seconds(1);
+    let reset = now + second;
+    let vendor = crate::session::HeadlessVendor::Codex.as_str();
+    if outage {
+        env.set_key("AIDA_HEADLESS_VENDOR", vendor);
+        crate::vendor_outage::record(
+            &root,
+            &crate::vendor_outage::Outage::new(vendor, Some(reset), "fixture usage limit".into()),
+        )
+        .unwrap();
+        for vendor_override in [None, Some(vendor.to_string())] {
+            args.vendor = vendor_override;
+            assert_eq!(
+                admit_change(
+                    &root,
+                    &repo,
+                    &store,
+                    &args,
+                    &mut children,
+                    &authors,
+                    fresh.clone(),
+                    Some(&launcher),
+                    Some(&mut claim),
+                    now,
+                )
+                .unwrap(),
+                Admission::Skipped("vendor outage")
+            );
+        }
+        let entry = &store.load().unwrap().entries[&fresh.key()];
+        let until = reset.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M");
+        assert!(entry
+            .skipped
+            .as_ref()
+            .unwrap()
+            .line
+            .contains(&format!("`{vendor}` is unavailable until {until}")));
+        assert!(entry.attempts.is_empty());
+        assert!(children.is_empty());
+        assert!(claim.claim.is_none());
+        assert!(!log.exists(), "refused before probing or launching");
+        args.vendor = Some(crate::session::HeadlessVendor::Claude.as_str().to_string());
+    }
+    let mut admit = |c: &forge::Change, claim: &mut PassClaim<'_>, args: &ReviewWatchArgs, now| {
         admit_change(
             &root,
             &repo,
             &store,
-            &args,
+            args,
             &mut children,
             &authors,
             c.clone(),
             Some(&launcher),
             Some(claim),
+            now,
         )
         .unwrap()
     };
-    assert!(matches!(admit(&stale, &mut claim), Admission::Settled));
+    assert!(matches!(
+        admit(&stale, &mut claim, &args, now),
+        Admission::Settled
+    ));
     assert!(claim.claim.is_none(), "given up before the report");
-    assert!(matches!(admit(&fresh, &mut claim), Admission::Admitted));
+    args.vendor = None;
+    assert!(matches!(
+        admit(&fresh, &mut claim, &args, reset + second),
+        Admission::Admitted
+    ));
     assert!(claim.claim.is_some(), "the launch runs under the claim");
+    if outage {
+        let state = store.load().unwrap();
+        assert_eq!(
+            state.entries[&fresh.key()].attempts[0].vendor.as_deref(),
+            Some(vendor)
+        );
+    }
     for dispatcher in &mut children {
         dispatcher.child.wait().unwrap();
     }
