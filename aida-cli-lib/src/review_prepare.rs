@@ -2228,7 +2228,7 @@ fn resolve_comparison_endpoints(
 /// reads `--pr` metadata and posts `--post-comment`, so no raw forge CLI or
 /// HTTP call with ambient tokens is made here.
 // trace:TASK-3862 STORY-3120 | ai:claude
-fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
+pub(crate) fn pr_forge(project_root: &Path) -> Result<Box<dyn crate::forge::Forge>> {
     let forge = detect_forge_from_origin(project_root).context("cannot resolve PR forge")?;
     Ok(match forge.forge_kind() {
         crate::forge::ForgeKind::GitHub => {
@@ -7265,7 +7265,7 @@ fn report_pieces(bundle: &ReviewPreparationBundle) -> Vec<ReportPiece> {
 /// GitHub rejects a comment over 65,536 characters; this many bytes (so at
 /// most this many characters) leaves room for the truncation note.
 // trace:STORY-3120 | ai:claude
-const COMMENT_CAP: usize = 60_000;
+pub(crate) const COMMENT_CAP: usize = 60_000;
 
 /// The report as a comment of at most [`COMMENT_CAP`] bytes. Pieces are kept
 /// whole in priority order; the first that does not fit is cut on a line
@@ -7302,7 +7302,7 @@ fn comment_markdown(bundle: &ReviewPreparationBundle, full_report: &str) -> Stri
 /// The longest whole-line prefix of `text` that, with any fence it leaves
 /// open closed, fits in `room` bytes. Line cuts keep code spans whole.
 // trace:STORY-3120 | ai:claude
-fn cut_balanced(text: &str, room: usize) -> String {
+pub(crate) fn cut_balanced(text: &str, room: usize) -> String {
     let (mut out, mut open) = (String::new(), None::<String>);
     for line in text.split_inclusive('\n') {
         let after = match &open {
@@ -7378,7 +7378,7 @@ fn longest_run(text: &str, tick: char) -> usize {
 /// render literally: the delimiter outruns any backtick run inside and line
 /// breaks become spaces, so the text cannot end the span.
 // trace:STORY-3120 | ai:claude
-fn code_span(text: &str) -> String {
+pub(crate) fn code_span(text: &str) -> String {
     let flat: String = (text.chars())
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
@@ -7406,7 +7406,7 @@ fn acceptance_block(acceptance: &str) -> String {
 /// `text` as an indented fenced code block whose fence outruns any backtick
 /// run inside, so the text cannot close it and renders inert.
 // trace:STORY-3120 | ai:claude
-fn fenced(text: &str) -> String {
+pub(crate) fn fenced(text: &str) -> String {
     let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
     let body = text.replace('\r', "").replace('\n', "\n  ");
     format!("  {fence}text\n  {body}\n  {fence}\n")
@@ -7415,7 +7415,7 @@ fn fenced(text: &str) -> String {
 /// `text` as an indented fenced `suggestion` block whose fence outruns any
 /// backtick run inside, so hostile agent output cannot close the fence.
 // trace:STORY-3120 | ai:antigravity
-fn fenced_suggestion(text: &str) -> String {
+pub(crate) fn fenced_suggestion(text: &str) -> String {
     let fence = "`".repeat(longest_run(text, '`').max(2) + 1);
     let body = text.replace('\r', "").replace('\n', "\n  ");
     format!("  {fence}suggestion\n  {body}\n  {fence}\n")
