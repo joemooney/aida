@@ -9,6 +9,6 @@ note: 'Advisor 01:28: recurring. The landing drought ended: #5196 landed (main 1
 due_since: 2026-12-06T08:34:48.818193932Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-06T08:15:34.736717447Z
+  trip_id: stalled-reviews@2026-12-06T08:40:35.278822722Z
   job: stalled-reviews
   error: 'exit 1: '

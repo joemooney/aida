@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 01:28: recurring. The landing drought ended: #5196 landed (main 1c1801055ba); reviews live on #5218/#5230/#5055; #5201 awaiting a main merge.'
+due_since: 2026-12-06T08:59:14.324194512Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-06T08:40:35.278822722Z
+  job: watchdog
+  error: 'exit 1: '
