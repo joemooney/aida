@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-06T22:05:40.083941454Z
+modified_at: 2026-12-06T22:23:32.249606411Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -159,6 +159,13 @@ comments:
   created_at: 2026-12-06T22:05:55.383804737Z
   modified_at: 2026-12-06T22:05:55.383804737Z
   session_id: 01a24d5aaf10
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d74-86f1-7ef3-aad8-b81847419c5f
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 15:20 MST): one CODEX round on #5265 from head ca8bdac9e39. Drop the background refresh; that removes most of the findings. The story is changed: an expired cache is refreshed in the foreground by main''s bounded live query, and if that fails the views say that the answer is old and show its age. Remove spawn_display_refresh, the checkout-local cache path and the new lock, and keep main''s cache location. KEEP the actual feature: both views show protection and the train that reserves a PR. Build that from current ownership records together with the local journals, so a rider without a journal still shows its train, owner and protected state; unreadable evidence shows as unknown, never as unprotected. Tests run both commands through an expiry with changed forge rows, and a rider without a journal. GitLab pagination stays out. At most 200 changed lines in total against main. This smaller PR completes the story. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T22:23:32.081340780Z
+  modified_at: 2026-12-06T22:23:32.081340780Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
