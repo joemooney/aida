@@ -115,6 +115,7 @@ pub(crate) fn lifecycle_publishable(kind: &EventKind) -> bool {
         | CronJobFailed { .. }
         | MailReceived { .. }
         | ShiftTick { .. }
+        | CompletionWithheld { .. }
         | Unknown => false,
     }
 }
