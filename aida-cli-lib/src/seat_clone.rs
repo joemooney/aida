@@ -2151,6 +2151,23 @@ pub(crate) fn binding_probe(main: &Path, clone: &Path) -> std::result::Result<Pr
     })
 }
 
+/// Whether commits `a` and `b` in the seat clone record one tree: the
+/// content a gate verdict on `a` covers. Unreadable or unknown is `false`.
+// trace:BUG-2803 | ai:claude
+pub(crate) fn same_tree(main: &Path, clone: &Path, a: &str, b: &str) -> bool {
+    let hex = |id: &str| !id.is_empty() && id.bytes().all(|b| b.is_ascii_hexdigit());
+    if !hex(a) || !hex(b) {
+        return false;
+    }
+    let (a, b) = (format!("{a}^{{tree}}"), format!("{b}^{{tree}}"));
+    let args: [&std::ffi::OsStr; 3] = ["rev-parse".as_ref(), a.as_ref(), b.as_ref()];
+    run_sandboxed_until(clone, main, "git", &args, PROBE_OUTPUT_CAP, None).is_ok_and(|out| {
+        let out = String::from_utf8_lossy(&out);
+        let trees: Vec<&str> = out.split_whitespace().collect();
+        trees.len() == 2 && trees[0] == trees[1]
+    })
+}
+
 /// The working-tree half of [`probe_until`]: the submodule refusal, then
 /// HEAD, branch and uncommitted paths from one `git status`. `Err` carries
 /// the refusal ([`Probe::Unknown`] or [`Probe::HasSubmodules`]).

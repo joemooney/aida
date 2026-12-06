@@ -469,7 +469,10 @@ pub(crate) fn publication_result<T>(main: &Path, branch: &str, result: Result<T>
         if let Err(error) = release(main, branch) {
             eprintln!("fast gate publication cleanup: {error:#}");
         }
-        eprintln!("{}", result_line(main, branch, "publication failed:"));
+        // trace:BUG-2803 | ai:claude — retained, recoverable work is not a failure.
+        let pending = result.as_ref().is_err_and(|e| e.is::<PublishPending>());
+        let label = ["publication failed:", "publish pending:"][usize::from(pending)];
+        eprintln!("{}", result_line(main, branch, label));
     }
     result
 }
@@ -576,14 +579,37 @@ fn bound_head(
     facts: std::result::Result<crate::seat_clone::ProbeFacts, String>,
 ) -> Result<String> {
     let facts = facts.map_err(|why| {
-        anyhow::anyhow!(
-            "publish pending: cannot bind fast gate to the seat head ({why}). The seat's work \
-             is intact; publish it from the host checkout with `aida ship --from-seat {}`",
-            tree.display()
+        publish_pending(
+            tree,
+            format!("cannot bind fast gate to the seat head ({why})"),
         )
     })?;
     anyhow::ensure!(facts.dirty.is_empty(), "{}", dirty_seat(&facts.dirty));
-    facts.head.context("fast gate seat has no head")
+    facts
+        .head
+        .ok_or_else(|| publish_pending(tree, "fast gate seat has no head"))
+}
+
+/// Committed seat work the host could not publish automatically. The seat is
+/// retained; the lane end reports this as `publish-pending`, not a failure.
+// trace:BUG-2803 | ai:claude
+#[derive(Debug)]
+pub(crate) struct PublishPending(String);
+impl std::fmt::Display for PublishPending {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "publish pending: {}", self.0)
+    }
+}
+impl std::error::Error for PublishPending {}
+
+// trace:BUG-2803 | ai:claude
+fn publish_pending(tree: &Path, why: impl std::fmt::Display) -> anyhow::Error {
+    let seat = aida_core::work_binding::shell_quote(&tree.to_string_lossy());
+    PublishPending(format!(
+        "{why}. The seat's work is intact; publish it from the host checkout with \
+         `aida ship --from-seat {seat}`"
+    ))
+    .into()
 }
 
 /// The refusal for a seat clone that still holds uncommitted work: name the
@@ -1145,12 +1171,25 @@ pub(crate) fn set_marker_for_test(main: &Path, branch: &str, marker: &str) {
 // trace:STORY-2640 | ai:codex
 pub(crate) fn publication_ready(main: &Path, tree: &Path, branch: &str) -> Result<()> {
     refuse_failed_gate(main, branch)?;
-    let r = read(main, branch)?.context("host publication has no fast-gate receipt")?;
+    let mut r = read(main, branch)?.context("host publication has no fast-gate receipt")?;
+    let head = snapshot(main, tree, branch)?;
+    if r.native_ready && r.head.as_deref() == Some(head.as_str()) {
+        return Ok(());
+    }
+    // A host commit made after the gate keeps the verdict only when its tree
+    // is the gated tree; the receipt then names it. Anything else refuses.
+    // trace:BUG-2803 | ai:claude
+    let stale = "host publication fast-gate evidence is pending or stale";
     anyhow::ensure!(
-        r.native_ready && r.head.as_deref() == Some(snapshot(main, tree, branch)?.as_str()),
-        "host publication fast-gate evidence is pending or stale"
+        crate::seat_clone::host_recorded_clone(main, tree).is_some(),
+        stale
     );
-    Ok(())
+    let gated = r.head.take().filter(|_| r.native_ready);
+    if !gated.is_some_and(|gated| crate::seat_clone::same_tree(main, tree, &gated, &head)) {
+        return Err(publish_pending(tree, stale));
+    }
+    r.head = Some(head);
+    write(main, &r)
 }
 
 /// Annotation is informational: a forge flake cannot invalidate a checked
@@ -2468,5 +2507,36 @@ mod bug_2512_tests {
             error.contains("`aida ship --from-seat /seats/aida-seat-one`"),
             "{error}"
         );
+    }
+
+    /// A persistent seat read failure ends the lane `publish-pending`, with a
+    /// pasteable host command, not as a generic failure; so does no HEAD.
+    // trace:BUG-2803 | ai:claude
+    #[test]
+    fn bug_2803_persistent_read_failure_ends_the_lane_publish_pending() {
+        let tmp = tempfile::tempdir().unwrap();
+        let seat = tmp.path().join("seat one");
+        begin(tmp.path(), "lane").unwrap();
+        let gate = anyhow::anyhow!("gate could not start");
+        let timeout = || bound_head(&seat, Err("working tree status: timed out".into()));
+        let result = native_error(tmp.path(), "lane", "lease", &gate, timeout).map(|_| ());
+        let error = result.as_ref().unwrap_err();
+        assert!(error.is::<PublishPending>(), "{error:#}");
+        let quoted = format!("`aida ship --from-seat '{}'`", seat.display());
+        assert!(format!("{error:#}").contains(&quoted), "{error:#}");
+        let unborn = bound_head(&seat, Ok(Default::default())).unwrap_err();
+        assert!(format!("{unborn:#}").contains(&quoted), "{unborn:#}");
+
+        let attempt = crate::lane_result::Attempt::begin(tmp.path(), "BUG-2803", Some("lane"));
+        let attempt = attempt.unwrap();
+        attempt.started(1);
+        attempt.finish_result(&result).unwrap();
+        assert_eq!(
+            attempt.kind(),
+            Some(crate::lane_result::Kind::PublishPending)
+        );
+        let line = attempt.line().unwrap();
+        assert!(line.starts_with("implementer: publish-pending "), "{line}");
+        assert!(line.contains("reason=publish-pending"), "{line}");
     }
 }

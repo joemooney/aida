@@ -17,6 +17,8 @@ pub(crate) enum Kind {
     Punted,
     Held,
     FailedAfterStart,
+    /// Committed work retained for a host publish. trace:BUG-2803 | ai:claude
+    PublishPending,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -440,13 +442,22 @@ impl Attempt {
             .err()
             .map(|e| format!("{e:#}"))
             .unwrap_or_else(|| "no terminal lane outcome recorded".into());
+        // trace:BUG-2803 | ai:claude
+        let pending = started
+            && result
+                .as_ref()
+                .is_err_and(|e| e.is::<crate::lane_fast_gate::PublishPending>());
         self.finish(
-            if started {
+            if pending {
+                Kind::PublishPending
+            } else if started {
                 Kind::FailedAfterStart
             } else {
                 Kind::RefusedBeforeStart
             },
-            if started {
+            if pending {
+                "publish-pending"
+            } else if started {
                 "lane-failed"
             } else if result
                 .as_ref()
