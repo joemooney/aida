@@ -106,7 +106,8 @@ pub(crate) fn parse(body: Option<&str>) -> Result<LanesConfig, LanesConfigError>
     let mut machinery = Vec::with_capacity(items.len());
     for item in items {
         let glob = item.as_str().ok_or(LanesConfigError::MachineryNotStrings)?;
-        let pattern = (!abnormal(glob))
+        // Machinery globs do not support backslash escapes or brace sets.
+        let pattern = (!abnormal(glob) && !glob.contains(['\\', '{', '}']))
             .then(|| glob::Pattern::new(glob).ok())
             .flatten()
             .ok_or_else(|| LanesConfigError::BadGlob(glob.to_string()))?;
@@ -115,12 +116,9 @@ pub(crate) fn parse(body: Option<&str>) -> Result<LanesConfig, LanesConfigError>
     Ok(LanesConfig { mode, machinery })
 }
 
-/// Not a normal repository-relative path: such a glob or path would never
-/// match the other side, so it must not silently loosen the list.
+/// Reject NUL and empty, `.` or `..` components on either side of matching.
 fn abnormal(path: &str) -> bool {
-    path.contains('\0')
-        || path.contains(['\\', '{', '}']) // `glob` has no brace sets: never matches
-        || path.split('/').any(|part| matches!(part, "" | "." | ".."))
+    path.contains('\0') || path.split('/').any(|part| matches!(part, "" | "." | ".."))
 }
 
 /// The first of `globs` that `path` matches (`*` never crosses a `/`).
@@ -206,14 +204,19 @@ mod tests {
         let config = parse(Some(BY_PATH));
         let diff = paths(&["aida-review/src/lib.rs", "docs/review.md", "README.md"]);
         assert_eq!(classify(&diff, &config), Lane::Fast);
+        for path in ["docs/{locale}.md", "a\\b.md"] {
+            assert_eq!(classify(&paths(&[path]), &config), Lane::Fast, "{path}");
+        }
     }
 
     #[test]
     fn one_machinery_hit_makes_the_whole_change_slow() {
         let config = parse(Some(BY_PATH));
-        let diff = paths(&["aida-review/src/lib.rs", "aida-cli-lib/src/gate/ship.rs"]);
-        let why = slow(classify(&diff, &config));
-        assert!(why.contains("aida-cli-lib/src/gate/ship.rs"), "{why}");
+        for path in ["aida-cli-lib/src/gate/ship.rs", "aida-core/{a}\\b.md"] {
+            let diff = paths(&["aida-review/src/lib.rs", path]);
+            let why = slow(classify(&diff, &config));
+            assert!(why.contains("is machinery") && why.contains(path), "{why}");
+        }
     }
 
     #[test]
@@ -224,7 +227,8 @@ mod tests {
     #[test]
     fn a_floor_hit_is_slow_with_an_empty_machinery_list() {
         let floor_hits = ".aida/config.toml .github/workflows/ci.yml .gitlab-ci.yml \
-            .gitlab/ci/merge.yml Cargo.toml aida-review/Cargo.toml build.rs a/b/build.rs";
+            .gitlab/ci/merge.yml Cargo.toml aida-review/Cargo.toml build.rs a/b/build.rs \
+            .github/{a}\\b.yml";
         for path in floor_hits.split_whitespace() {
             let why = slow(classify(&paths(&["docs/a.md", path]), &lanes(&[])));
             assert!(why.contains("built-in"), "{path}: {why}");
@@ -262,6 +266,7 @@ mod tests {
             format!("{lanes}[\"./a/**\"] => `./a/**` is invalid"),
             format!("{lanes}[\"/a/**\"] => `/a/**` is invalid"),
             format!("{lanes}[\"{{a,b}}/**\"] => `{{a,b}}/**` is invalid"),
+            format!(r"{lanes}['a\b'] => `a\b` is invalid"),
         ] {
             let (body, want) = case.split_once(" => ").unwrap();
             let config = parse(Some(body));
@@ -274,14 +279,7 @@ mod tests {
     #[test]
     fn a_non_normal_changed_path_is_slow() {
         let config = parse(Some(BY_PATH));
-        for path in [
-            "../a.rs",
-            "docs//a.md",
-            "/etc/x",
-            "./a.md",
-            "a\\b.md",
-            "a\0b",
-        ] {
+        for path in ["", "../a.rs", "docs//a.md", "/etc/x", "./a.md", "a\0b"] {
             let why = slow(classify(&paths(&["docs/b.md", path]), &config));
             assert!(why.contains("not a normal"), "{path:?}: {why}");
         }
