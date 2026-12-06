@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-06T15:02:24.818042902Z
+modified_at: 2026-12-06T15:47:31.121542560Z
 req_type: Story
 relationships:
 - rel_type:
@@ -68,6 +68,26 @@ comments:
   created_at: 2026-12-06T15:02:24.818038597Z
   modified_at: 2026-12-06T15:02:24.818038597Z
   session_id: 01a24bb317c7
+- id: 01a24c09-f747-7160-aec7-1099ed1bc5f4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: a8f1d906f79fd5826f190979dc174527707f7478. Reviewed the merge-base diff against origin/main, the native worktree diff, and the untracked-file inventory. No untracked additions.
+
+    AC1: [evidence: behavioral-test] Queue pickup checks the anchor and each resolved member before setup in aida-cli-lib/src/queue_cmd/work.rs:5165. The end-to-end test at aida-cli/tests/queue_work_dry_run.rs:1828 refused pending sketch sign-off, printed the advisor command, and found no lease. The typed dispatch test at aida-cli-lib/src/gate/tests/story_1917_dispatch_request_tests.rs:1687 refused pending triage. Request submission and worker revalidation both use the check in aida-cli-lib/src/gate/dispatch_authority.rs:896. The inventory identifies fill-slots shell wrappers as host artifacts. This checkout exercised the supported typed dispatch path.
+
+    AC2: [evidence: behavioral-test] The approval prerequisite and clearance are typed in aida-core/src/models.rs:4484. The end-to-end test set and persisted the condition through approval, then confirmed that --force cannot clear it without an advisor grant. The YAML test at aida-cli-lib/src/gate/precode.rs:88 refused null, an unknown spelling, a missing clearance timestamp and a blank signer.
+
+    AC3: [evidence: behavioral-test] The same pickup command succeeded after authorized clearance. Legacy approvals and explicit none also succeeded in aida-cli/tests/queue_work_dry_run.rs:1828.
+
+    AC4: [evidence: behavioral-test] The approved list filter at aida-cli-lib/src/requirements_cli.rs:5282 reads the canonical objects and applies the same gate before limiting output. The end-to-end test covered an empty ready result, a mixed queue of pending and ready approvals under --limit 1, and inclusion after clearance. Its first run exposed the existing default-format cache footer on --short stdout. The script example and test now pin --format human, and the rerun passed.
+
+    Deep pass checked CLI and YAML values, canonical and display IDs, anchor and member multiplicity, malformed evidence and force behavior. The live advisor grant authorizes edits to the gate. Pickup, direct agent and session startup, fresh drain and typed implementation dispatch enforce it before they claim or launch. Self-review moved the fresh-drain check after the terminal no-op so an already terminal spec can return without implementation preflight. Typed dispatch and malformed-evidence tests, the end-to-end test, help snapshot, formatting, diff checks, and all 48 fast gates passed. The additional existing orchestrator terminal regressions were queued after the fast gate.
+  created_at: 2026-12-06T15:47:31.121542560Z
+  modified_at: 2026-12-06T15:47:31.121542560Z
+  session_id: 01a24bf0eea6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1e737-f330-7aa1-84c7-8997ed024731
   author: joe
