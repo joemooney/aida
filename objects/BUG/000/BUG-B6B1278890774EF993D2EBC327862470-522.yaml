@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T11:34:10.491673284Z
+modified_at: 2026-12-06T22:11:37.588392655Z
 req_type: Bug
 tags:
 - lanes
@@ -872,6 +872,93 @@ comments:
   created_at: 2026-12-06T11:34:10.491669538Z
   modified_at: 2026-12-06T11:34:10.491669538Z
   session_id: 01a24ae2440f
+- id: 01a24d69-9ff4-77d0-8027-e2debf42dd82
+  author: dirtlab
+  content: |
+    DESIGN SKETCH: owning a run's processes (for advisor signoff)
+
+    Covers BUG-2761, BUG-2721, TASK-4042 and TASK-3895. Read at ccd40f136b6. [C] = confirmed (code, hosts or a small trial); [I] = inferred.
+
+    ## Recommendation
+    Most of this is not a process-tree problem. Let the launcher record its own end, and let the next dispatch read it. Use a tree mechanism, one systemd user scope (cgroup) per run, only where a new agent would enter the old agent's folder.
+
+    ## What the specs, signoff and brief get wrong
+    - **#5180 did not lack death evidence. [C]** The lane exited 0 at 12:15, then the host's regeneration timed out and publication was refused. At 12:38 `--force-claim` refused the staged merge as uncommitted work. At 14:19 the lease was gone, yet `reserve` still refused: it accepts only `ProvenDead`, which only operator commands write, and never checks the lane.
+    - **Seats no longer start a shared sccache. [C]** Their `RUSTC_WRAPPER` is empty (STORY-2641; seen on four live lanes), and lane jobs use private servers. S1d isn't needed.
+    - **TASK-3895 as narrowed excludes OPEN PRs, the only ones that matter.** Of 14 reservations on both hosts, only #5180's still matches its PR's head. [C]
+
+    ## 1. The questions
+
+    | Caller | Real question | Needs the tree? |
+    |---|---|---|
+    | BUG-2761, new folder | Can the old run still publish? | No: launcher and worker |
+    | BUG-2761, same folder | Can the old run still write here? | Yes |
+    | TASK-3895 | May a dead lane's reservation go without a terminal? | No: same as row 1 |
+    | BUG-2721 | Can this attempt still start a worker? | No, for the case seen |
+    | TASK-4042 | May I stop waiting? | No: already bounded |
+
+    - **A new folder is safe** because publication checks the journal and refuses a released merge [C], and two rounds can't both push from the same head. A survivor can write only in the old folder, which is kept.
+    - **BUG-2721:** the only stuck receipt on either host (#4380) is `Prepared`, in the primary checkout. In that phase only the dispatcher can hand over ownership; without it the supervisor stops the gated worker. So a dead dispatcher plus the existing compare-and-update is proof, with no scan. [C] Later phases keep today's scan.
+    - **TASK-4042:** a scope for each short git call costs too much. Keep the leader unreaped until the pipes settle, so its group number can't be reused before the kill. A helper in its own session may survive, as today. Amend the spec to say so.
+
+    ## 2. Shared daemons
+    Anything started inside a run counts as the run. A shared server there keeps the scope alive, so that folder isn't reused; a new folder still works. This design kills no scope, so no shared server either. `cgroup.kill` can stop exactly the members if a caller ever needs that.
+
+    ## 3. Records
+    - **Journal entry:** the launcher's identity (node, boot, PID namespace, PID, start time), written at `reserve`; and `ended`, written by the launcher once publication has succeeded, been refused or been skipped, if the entry still names this lane.
+    - **Lease (slice 5):** scope name (a new UUID), cgroup path and inode, node, boot; written before the worker starts, once `/proc/self/cgroup` confirms membership.
+
+    Both live in the primary's `.aida`, which contained lanes can't write [I]. An uncontained same-user process can forge them, like a lease, or deliberately leave its cgroup. Identities survive a crash; a new boot means dead; start time and UUID cover reuse.
+
+    ## 4. Answers
+
+    | | Alive | Dead | Unknown |
+    |---|---|---|---|
+    | Run finished? | refuse, name the PID | release, new folder | refuse; operator `--attest` |
+    | Folder quiet? (run finished) | new folder | resume in place | new folder |
+    | `Prepared` attempt | refuse | release | refuse |
+
+    - **Finished:** `ended` is set, or launcher and worker are both gone. A zombie is unknown: its other threads may be running.
+    - **Quiet:** `populated 0`, or the recorded cgroup is gone on the same boot while its parent is readable (the kernel won't remove a populated one). An empty cgroup can't refill by forking.
+
+    ## 5. Resuming without the operator
+    Yes, a lane can record its own end. That would have cleared #5180's 14:19 refusal and, with slice 2, probably the four punts of 2026-11-24 [I]. The identities cover a killed launcher. If the lease is still there, dispatch salvages the folder, releases the lease and claim, keeps the folder and starts a new round.
+
+    In-place resume saves redoing the merge, but only works until main moves: the staged base must equal the fetched one. [C] It must take BUG-2868's per-seat lock.
+
+    ## 6. Older runs
+    Without the new fields the answer is unknown, so `--attest` as today. #5180 needs it once more.
+
+    ## 7. Mechanisms compared
+    - **(a) Scope: chosen.** Both hosts have cgroup v2, systemd 255, delegation and lingering. dell1's ssh lanes sit in root-owned session scopes, so AIDA must ask systemd to move them. Codex's sandboxed children stay in the launcher's cgroup. [C] Inside a sandbox, without a user bus or on macOS there is no scope, so the answer is unknown. Not tried (the brief forbids unit changes): creating a scope from an ssh/nohup lane. Risk: systemd-oomd may kill under `user@1000.service` on both hosts [C]; ssh lanes are outside it today.
+    - **(b) Subreaper: loses.** It catches a double-forked `setsid` daemon, but if the holder is killed the daemon goes to init and the proof is lost. [C]
+    - **(c) Groups and /proc: loses.** Each review found new holes, and live codex workers have children outside any sandbox [C].
+
+    ## 8. Slices (at most 250 lines each, from main)
+
+    | # | Change | Test (pipes, no sleeps) and today's failure |
+    |---|---|---|
+    | 1 | Journal identity and `ended`; `reserve` releases a finished entry, with the audit that blocks its late publication | Dispatch after a refused publication: "already reserved". Live launcher: still refused |
+    | 2 | Lease present: salvage, release, new folder | Punted merge: "held by a contained seat's private clone" |
+    | 3 | BUG-2721: no scan for `Prepared` | Dead dispatcher, shell in the primary: "is running in" |
+    | 4 | TASK-4042: unreaped leader | Hook at the kill finds the leader reaped |
+    | 5 | Scope per headless launch, and its reader | `setsid` daemon reads alive, then dead on the `cgroup.events` change: no reader today |
+    | 6 | In-place resume (BUG-2761 AC1, AC2) | Next dispatch finishes the staged merge: refused today |
+
+    1 and 2 end the routine attestations. 3 and 4 are independent. 6 needs 5. None should touch `gate/`; all but 4 need strict review.
+
+    - **#5249: close.** Reuse its real-process fixtures in slice 1. This replaces S1a-S1e.
+    - **#5242: shrink to slice 4.** Drop the pipe scan and descendant tracking.
+    - **#5160: shrink to slice 3.** Keep the PID/command/reason messages and the primary-checkout test.
+    - **TASK-3895:** #5182 stays closed; close the spec as superseded once 1 and 2 land. Keep its branch and salvage.
+
+    ## Questions for the advisor
+    1. Is "run finished" enough for a new round in a new folder, even if a stray process survives in the old one? I recommend yes; 1 and 2 depend on it.
+    2. May TASK-4042 accept a surviving `setsid` helper? I recommend yes.
+    3. Build 5 and 6 now, or only if redone merges prove costly? I recommend waiting.
+    4. Before 5: may someone try one throwaway scope on dell1, and how should lanes be protected from oomd?
+  created_at: 2026-12-06T22:11:37.588392655Z
+  modified_at: 2026-12-06T22:11:37.588392655Z
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
