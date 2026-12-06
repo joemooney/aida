@@ -31,7 +31,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T04:23:56.206173407Z
-modified_at: 2026-12-05T19:31:10.303364581Z
+modified_at: 2026-12-06T03:25:35.801511428Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:a6a13d4b
@@ -506,6 +506,22 @@ comments:
   created_at: 2026-12-05T19:30:23.538584777Z
   modified_at: 2026-12-05T19:30:23.538584777Z
   session_id: 01a247a96bc8
+- id: 01a24962-b706-72b0-acbc-5d39130d3c6c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed PR #5182 head 706f62927016abc8500f4f33b7a2fc46b5b61296, lane HEAD c2ccb438d0a35fc1b5b24591eebd001b6a27dcc9 and the native working diff. The advisor accepted the round-two size. The only working-tree change is the foreign-GIT_DIR test's child runner in repair_journal.rs:1596. There are no untracked additions.
+
+    Doctor output [evidence: behavioral-test]. FULL CI run 47552827900 recorded all four bug_1749_doctor_toon_tests cases and bug_2722_real_cli_terminal_attestation passing at the reviewed PR head. The merge-base diff leaves doctor performance routing, mode selection and both renderers intact. The read-only repair check still uses the same lease classifications and messages.
+
+    CI fix [evidence: behavioral-test]. FAST and FULL failed the executable-lookup guard on the fixture's direct current_exe call. The fixture now uses aida-testkit's current_test_runner, keeping the exact child selection and the foreign Git environment local to that child. The original guard ran and passed against the working tree. Rust formatting and diff whitespace checks passed. Launcher jobs j20261206T032053445-2-0 and j20261206T032127750-2-0 were submitted for the focused mandate tests and fast gate.
+
+    Authority and failure probes [evidence: manual-inspection]. Direct human repair healing still checks operator authority. The fallback requires the protected project opt-in, a matching advisor grant and an active dispatch-scoped mandate. The fixture checks missing grant, lost authority mid-sweep, unknown forge evidence, missing lease, live cwd and scan errors. The published process scan counts permission-denied process entries as unobservable, so it cannot establish quiescence for those entries. This is a test-only Refs slice. Exact-head FAST and FULL for the replacement are pending publication.
+  created_at: 2026-12-06T03:25:35.801511428Z
+  modified_at: 2026-12-06T03:25:35.801511428Z
+  session_id: 01a2495da7ed
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a210f3-0494-7051-bffa-7f144d13fb39
   author: joe
