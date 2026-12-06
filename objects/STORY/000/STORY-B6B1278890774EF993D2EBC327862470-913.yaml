@@ -24,11 +24,64 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T16:59:23.539710933Z
-modified_at: 2026-12-06T16:59:23.539710933Z
+modified_at: 2026-12-06T21:05:21.030642630Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:c2afa6e9
+- deferred-comment:finding-hash:ce85f5d0
+- deferred-comment:finding-hash:e983f157
+- deferred-comment:finding-hash:f228b207
 - review-adoption
+comments:
+- id: 01a24d2b-6ec4-74d1-8df6-2c4bbd8bae08
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c2afa6e9
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-913
+    Reviewed sha: 8ac9ddb4b30cb67458326364281acb201bd301b3
+
+    aida-cli-lib/src/review_workbench.html:3003–3044,3188–3192,4227–4248 and review_ui.rs:1210. Startup launches an all-tree summary even in Findings or Home Base, each file fetch recomputes that summary under the shared server state lock, and entering or refreshing Files can launch duplicate summary/file requests because a render-triggered fetch is immediately followed by an explicit fetch. An expensive range can delay ordinary Workbench actions during startup and navigation. Load on demand, share a validated inventory per review, and deduplicate in-flight work.
+  created_at: 2026-12-06T21:03:41.764358559Z
+  modified_at: 2026-12-06T21:03:41.764358559Z
+  session_id: 01a24d25d142
+- id: 01a24d2b-ee58-7f90-acb5-703b13ac55ee
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e983f157
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-913
+    Reviewed sha: 8ac9ddb4b30cb67458326364281acb201bd301b3
+
+    aida-cli-lib/src/review_workbench.html:4174–4215. On the new Files page the global Apply and other finding shortcuts continue targeting the hidden Findings selection. A reviewer can press the Apply shortcut while looking at a different file and modify the hidden selection's working-tree file. Scope finding shortcuts to the visible view and direct slash to the visible file search.
+  created_at: 2026-12-06T21:04:14.424384319Z
+  modified_at: 2026-12-06T21:04:14.424384319Z
+  session_id: 01a24d25d142
+- id: 01a24d2c-69db-7320-b6e7-e66a677b7d01
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f228b207
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-913
+    Reviewed sha: 8ac9ddb4b30cb67458326364281acb201bd301b3
+
+    aida-cli-lib/src/review_workbench.html:3282–3300. The new editor link HTML-escapes the attribute but never encodes the filesystem path as a URI. Valid names with # or ? can open the wrong target or fail because the editor receives a fragment or query. Encode literal path components and reuse the existing editor-link helper where possible.
+  created_at: 2026-12-06T21:04:46.043860194Z
+  modified_at: 2026-12-06T21:04:46.043860194Z
+  session_id: 01a24d25d142
+- id: 01a24d2c-f286-7ee0-87bc-cefa0edbdf43
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ce85f5d0
+
+    from-review:STORY-B6B1278890774EF993D2EBC327862470-913
+    Reviewed sha: 8ac9ddb4b30cb67458326364281acb201bd301b3
+
+    aida-cli-lib/src/review_ui.rs:56,987–991. The fallback hardcodes the SHA-1 empty tree and uses it for any unresolved parent. In a SHA-256 repository on its first commit it cannot compare against the correct empty tree, while a shallow non-root checkout can be mistaken for a root. Reuse review_prepare's object-format-aware empty-tree and missing-parent handling.
+  created_at: 2026-12-06T21:05:21.030638781Z
+  modified_at: 2026-12-06T21:05:21.030638781Z
+  session_id: 01a24d25d142
 history:
 - id: 01a24c6b-239e-75b2-a8f2-b19104b695d2
   author: joe
