@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T01:19:31.777480442Z
+modified_at: 2026-12-06T11:58:55.989651398Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5a772fdf
@@ -181,6 +181,13 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-06T01:19:31.588735823Z
   modified_at: 2026-12-06T01:19:31.588735823Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b38-af29-7362-9d19-88788ed13528
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 04:58 MST): rework round on the existing PR: fix ONLY the blocking findings of the latest request-changes on its gate ledger; ≤200 changed lines; same branch; Claude/Fable lane via integration. Independent codex re-review.'
+  created_at: 2026-12-06T11:58:55.785033513Z
+  modified_at: 2026-12-06T11:58:55.785033513Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
