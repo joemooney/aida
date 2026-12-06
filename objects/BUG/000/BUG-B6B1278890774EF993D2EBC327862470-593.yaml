@@ -8,11 +8,14 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:32:23.618902427Z
-modified_at: 2026-12-06T07:39:24.098690118Z
+modified_at: 2026-12-06T10:42:57.548279468Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:03a604c8
+- deferred-comment:finding-hash:476d2bf3
 - deferred-comment:finding-hash:480a4a19
 - deferred-comment:finding-hash:4d656ff1
+- deferred-comment:finding-hash:72430630
 - deferred-comment:finding-hash:7b616456
 - deferred-comment:finding-hash:83725d8a
 - memory-to-substrate
@@ -209,6 +212,45 @@ comments:
   created_at: 2026-12-06T07:39:24.098677029Z
   modified_at: 2026-12-06T07:39:24.098677029Z
   session_id: 01a249f01366
+- id: 01a24af1-e010-7483-97ee-951438c80381
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:72430630
+
+    from-review:BUG-2836
+    Reviewed sha: 0bea05764486430db9e336e401c841925317deae
+
+    AC2 follow-up (maintenance_schedule.rs landing_health_failure ~L4309): the operator escalation fires once per timeout streak (count >= threshold && !alerted). A guard that stays blind for hundreds of runs pages the operator once, and later timeouts emit no CronJobFailed at all. Consider periodic re-escalation (e.g. every N further timeouts or after a time window). Beyond AC2's text, which asks for escalation after K consecutive timeouts; previously recorded as deferred finding-hash 7b616456.
+  created_at: 2026-12-06T10:41:35.248302809Z
+  modified_at: 2026-12-06T10:41:35.248302809Z
+  session_id: 01a24ae3ed0b
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24af2-7ef3-7533-95a5-ad978b468ef6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:03a604c8
+
+    from-review:BUG-2836
+    Reviewed sha: 0bea05764486430db9e336e401c841925317deae
+
+    Routing follow-up (maintenance_schedule.rs:1382-1392): the CronJobFailed filter is keyed on the hard-coded job names landing-health-guard-operator and landing-health-guard-route. A project that configures landing-health-guard-route without a landing-health-guard-operator job loses the unhealthy escalation, because the route skips it and nothing else consumes it. Only this repo's .aida/config.toml defines these jobs and it has both, so there is no current impact. Consider letting the route consume the escalation when no operator job exists, or validating the pair at registry load. Previously recorded as deferred finding-hash 7b616456.
+  created_at: 2026-12-06T10:42:15.923036442Z
+  modified_at: 2026-12-06T10:42:15.923036442Z
+  session_id: 01a24ae3ed0b
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24af3-218c-70b2-b49c-be7db1750fd5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:476d2bf3
+
+    from-review:BUG-2836
+    Reviewed sha: 0bea05764486430db9e336e401c841925317deae
+
+    Config follow-up (maintenance_schedule.rs landing_health_failure): an invalid [landing_health].consecutive_timeouts value (0, negative, a string or a float) silently falls back to 3 with no warning. Consider surfacing a config warning, for example through doctor.
+  created_at: 2026-12-06T10:42:57.548276141Z
+  modified_at: 2026-12-06T10:42:57.548276141Z
+  session_id: 01a24ae3ed0b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2486d-3f29-74b0-8050-99738f23d101
   author: joe
