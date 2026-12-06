@@ -1,0 +1,31 @@
+id: 01a24b70-7b55-7e72-8cf1-a78012548345
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-010
+title: 'Review PR-5254: [AI:claude] feat(review): aida-review crate skeleton and dependency-direction guard (TASK-HOME-2112)'
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a24b58`) for branch `task-home-2112-aida-review-skeleton`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5254>
+  - Branch: `task-home-2112-aida-review-skeleton` → `main`
+
+  ## Covers
+
+  - TASK-B6B1278890774EF993D2EBC327862470-2112
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5254` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T12:59:52.533250015Z
+modified_at: 2026-12-06T12:59:52.533250015Z
+req_type: Story
+filed_at:
+  code_sha: b483ff650ef00cfc7d1669abb448f8493f447188
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: b483ff650e
