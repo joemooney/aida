@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: 'Advisor 03:30: recurring; p96 on full CI; Fable reviews in flight.'
+due_since: 2026-12-06T11:34:14.700514769Z
+due_reason: every 1h
