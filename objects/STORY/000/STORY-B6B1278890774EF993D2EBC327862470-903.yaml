@@ -3,12 +3,12 @@ spec_id: STORY-b6b1278890774ef993d2ebc327862470-903
 agreed_id: STORY-3530
 title: Fast/slow landing lanes by machinery path set, plus review (and satellites) in their own crates (sketch first)
 description: 'Joe 2026-12-05: ''aida review'' is the first big use case for adoption, and it must be able to improve and evolve without impacting core AIDA too much. Advisor: architecture change, so a sketch on this spec and advisor signoff come BEFORE code. Goal: review work (today ~21.5k lines in the #5192/#5196/#5201 stack) lands in small, frequent, safely reviewed increments without touching core or running the full core CI each time. The volume win comes from the path filter, NOT from relaxing review. Sketch must cover: (1) the boundary: an `aida-review` crate or a module with a narrow core interface (diff source, trusted rules read at the base, SARIF/report out, vendor runner), and what moves vs stays in aida-core review_engine; (2) the dependency direction (core never depends on review), plus a ratchet that enforces it; (3) a CI path filter: review-only PRs run a review tier (review crate tests, contracts touching the interface, fmt, guards), and any change to the interface or core runs the full tier; (4) its own promotion lane / train track so review PRs don''t queue behind core promotions; (5) a migration plan in small slices; (6) trust boundaries preserved (trusted-base reads, confinement, reviewer independence). AC1: a sketch is posted on this spec and signed off by the advisor. AC2: slices filed from the sketch, each ≤250 lines.'
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T22:33:37.892444591Z
-modified_at: 2026-12-06T10:58:56.106339533Z
+modified_at: 2026-12-06T11:25:05.416677672Z
 req_type: Story
 tags:
 - review-adoption
@@ -26,6 +26,183 @@ comments:
   created_at: 2026-12-06T10:43:06.241964083Z
   modified_at: 2026-12-06T10:43:06.241964083Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b19-8104-7070-9d1c-43b56d759177
+  author: dirtlab
+  content: |
+    ## SKETCH (for advisor signoff): aida-review crate extraction and machinery path set
+
+    Sketch only: no code changed, no PR, nothing pushed. Measured at `b86ccafa24` (main). Paths are relative to `aida-cli-lib/src/` unless prefixed. Codegraph was not supplied to this lane; every claim below is from `rg`.
+
+    ### Headline
+
+    - REVIEW-CORE is 28,625 Rust lines + a 3,670-line HTML asset in aida-cli-lib, plus 7,614 lines of `review_engine` already sitting in aida-core. It is far more separable than expected: **`gate/` has zero references to it, and it has zero references to `gate/` outside tests.** No gate facade or ledger seam is needed, and no `gate/` file is touched by any slice.
+    - The build win is in the **test loop, not the binary build**. aida-cli-lib is 1,236,828 lines in 1,605 files; review core is ~2.3% of it. After extraction, cli-lib still depends on the new crate, so `aida dev build` after a review edit still rebuilds cli-lib incrementally (~45s today, about the same after). What changes is `cargo test`: 115–430s today, projected ~5–10s with `cargo test -p aida-review`.
+    - One decision the slice cap forces (see Slice plan): `review_prepare.rs` is 14,488 lines and is mutually dependent with `review_report.rs`. It can only fit "≤300 changed lines" if a byte-identical `git mv` counts as a rename, not as 14k changed lines.
+
+    ### 1. Inventory and classification
+
+    **REVIEW-CORE (moves), 28,625 lines:**
+
+    | Module | Lines | Role |
+    |---|---|---|
+    | `vendors/review_runner.rs` | 600 | vendor table, auth probes |
+    | `launch/review_tuning.rs` | 576 | model/effort tuning, trusted base |
+    | `launch/review_runner.rs` | 2,843 | confined runner (bwrap), caps, deadlines |
+    | `launch/review_propose_fixes.rs` | 375 | proposed fixes |
+    | `launch/review_challenger.rs` | 832 | adversarial challenger |
+    | `review_prepare.rs` (+ `review_pre_pr.rs`, included at `:56`) | 14,488 + 163 | engine driver, waivers, inventory; 5,724 lines are `mod tests` (`:8765`) |
+    | `review_report.rs` | 2,392 | human/JSON/SARIF rendering |
+    | `review_hub.rs` | 2,117 | Home Base sync |
+    | `review_ui.rs` + `review_workbench.html` | 4,239 + 3,670 | workbench server (`include_str!` at `:48`) |
+    | `aida-core/src/review_engine.rs`, `review_config.rs` | 7,614 + 230 | engine; last slice, optional |
+
+    **REVIEW-ORCHESTRATION (machinery, stays in aida-cli-lib):** all of `gate/review_*`, `gate/solo_review.rs` and `gate/dispatch_reviewer_hold.rs` (12,625 lines + 7,936 of gate tests); `review_watch*.rs` (10,711 across 9 files); `review_commands.rs` 4,917 (190 `gate::` refs); `review_draft.rs` 2,276; `review_gates.rs` 1,669; `review_blocking.rs` 1,421; `review_launch.rs` 1,226; `review_git_evidence.rs` 917; `reviewer_preflight.rs` 731; `integration_review.rs` 662; `reviewer_completion.rs` 447; `stalled_reviews.rs` 312; `review_implementer_gate.rs` 282; `review_waiting.rs` 206; `review_advisor_launch.rs` 193.
+
+    **SHARED (stays; CLI wiring and display):** `review_cmd.rs` 350, `review_cmd_args.rs` 411 (its clap enum embeds the core `*Args` types at `:102-127`), `review_prompt.rs` 562, `reviewer_summary.rs` 1,018, `graded_review.rs` 1,021, `review_risk.rs` 693 (advisory only, `:1`), `review_classes.rs` 308, `review_verdict_display.rs` 280, `review_envelope.rs` 278, `review_surface.rs` 268, `implementer_self_review.rs` 138, `review_helpers.rs` 116. `aida-core/src/docs_review.rs` (637) stays in core: it writes telemetry (`:449`).
+
+    ### 2. Dependencies of REVIEW-CORE
+
+    Already below the new crate (no seam, just a re-export in its `lib.rs`):
+    - aida-core: `review_engine` (51 refs in `review_prepare.rs`), `Storage` (`review_prepare.rs:391`, `review_hub.rs:1709`), `git_ops::host_git_command` (`review_prepare.rs:6094`, `review_hub.rs:261`, `launch/review_tuning.rs:279`), `node_alias::display_spec_id` (`review_prepare.rs:3028`, `review_report.rs:1309`), `agents_config` (`launch/review_tuning.rs:8`), `home` (`launch/review_runner.rs:282`), `exec_context::Environment` (`review_prepare.rs:25`), `vendors::LaunchVendor` (`vendors/review_runner.rs:6`).
+    - aida-term, which cli-lib only re-exports: `git_arg_guard` (`lib.rs:292`; used `review_prepare.rs:2169-2205`), `network_retry` (`lib.rs:660`; used `:2218`), `glyphs` (`glyphs.rs:2`; used `review_report.rs:249,1011`), output format (`aida-term/src/output_format.rs:374,382`; used `review_prepare.rs:1191,1581`).
+
+    Cheap to pass in as data or one trait method:
+    - config/paths: `find_project_root` (`kernel.rs:174`; used `review_prepare.rs:392,1462,1753`, `review_ui.rs:710`, `review_hub.rs:1833`), `main_worktree_root_from` (`worktree_gc.rs:1074`; used `review_prepare.rs:8047`, `review_pre_pr.rs:66`), `trusted_config::trusted_default_branch_sha` (`trusted_config.rs:47`; used `review_prepare.rs:7967`), `authority_stdout_is_terminal` (`kernel.rs:203`; used `:1201`).
+    - small pure functions: `extract_acceptance_section` (`zen_drive_root.rs:24`; used `review_prepare.rs:6889`), `spec_arg::spec_id_csv` (`spec_arg.rs:17`, a 23-line file; used `:220`), `markdown_render::terminal_width` (`markdown_render.rs:90`; used `review_report.rs:1020`), `forge::is_full_commit_sha` (`forge.rs:6022`; used `review_prepare.rs:2265`), `review_gates::review_coverage_from_commits` (`review_gates.rs:1004`; used `:6858`).
+
+    These drag in half of cli-lib and need a real seam:
+    - **forge**: the `Forge` trait (`forge.rs:894`, an 8,028-line file), `GitHubForge::for_review`, `forge_for_kind`, `ChangeRef` (`review_prepare.rs:2231-2258`); `detect_forge_from_origin` (`session_start.rs:395`; used `:2232`); in the hub, `forge_lookup_output`, `with_forge_lookup_timeout`, `observe_open_github_prs_json`, `resolve_glab_binary` (`review_hub.rs:15-21,1065,1171,1179`).
+    - **exec/process**: `bounded_process::command_output_with_timeout_capped` (`review_prepare.rs:6343`), which pulls `exit_signal`, `forwarded_signals`, `forge_lookup`, `forge_calls` (`bounded_process.rs:189-260`); `launch::codex_auth::resolve_native_program` (`launch/review_runner.rs:262`).
+    - **tests only**: `crate::exit_code_for_error` (`orchestrator_leases.rs:997`; 13 sites from `review_prepare.rs:9293`), `forge::fake::RecordingForge` and `GitHubForge` (`:11858,11976,12034`), and `crate::test_env`, which is `gate::test_support::test_env` (`lib.rs:835`; 42 refs in `review_prepare.rs`).
+
+    Session, lease, ledger, mailbox: none.
+
+    ### 3. Boundary
+
+    New workspace member **`aida-review`**: depends on aida-core and aida-term (plus clap, serde, anyhow, sha2, rustix, colored); dev-depends on aida-testkit. aida-cli-lib depends on it. aida-core and `gate/` never do.
+
+    It mirrors today's module paths (`aida_review::review_prepare`, `::launch::review_runner`, `::vendors::review_runner`, …) so moved files keep their `crate::` paths and stay byte-identical; cli-lib keeps `pub(crate) use aida_review::…` at the old locations (`lib.rs:335-341`, `launch/mod.rs:32-35`, `vendors/mod.rs:4`).
+
+    Public API, which is exactly what cli-lib calls today:
+    - handlers and clap types: `handle_review_prepare`, `handle_review_propose_fixes`, `handle_review_waivers`, `handle_review_ui`, `handle_review_sync` (`review_cmd.rs:112-133,281-291`); `ReviewPrepareArgs`, `ReviewProposeFixesArgs`, `ReviewWaiversArgs`, `ReviewUiArgs`, `ReviewSyncArgs` and the `*_LONG_HELP` consts (`review_cmd_args.rs:102-127`).
+    - `pre_pr_review` (`ship_from_seat.rs:2896`, `pr_cmd/shipping.rs:98`).
+    - typed exits `PartialReviewExit`, `NothingToReviewExit`, `UnreviewedFilesExit` and their codes (`orchestrator_leases.rs:900-1043`).
+    - `RunnerCall`, `DeadlineExceeded`, `STDERR_CAP`, `AuthRequired`, `AGY_AUTH_PROBE` (`vendors/host_diagnostics.rs:117-118`).
+
+    Seams, all implemented in aida-cli-lib and handed in by `review_cmd.rs`:
+    - `ReviewContext` (plain data): project root, primary-checkout root, trusted default-branch SHA, output-format pin, stdout-is-TTY.
+    - `trait ReviewForge`: `kind()`, `change_metadata(pr) -> {base_ref, head_sha}`, `comment(pr, body)`, `open_changes()`. The adapter wraps `forge::Forge`; credentials, pinning to origin and retry stay in cli-lib.
+    - `trait ReviewHost`: `run_capped(cmd, timeout, max_bytes)`, `resolve_vendor_program(path)`, `review_coverage(commit_messages)`.
+    - **No store trait and no gate/ledger facade.** `aida_core::Storage` is already below the crate, and review core never reads or writes the gate ledger. I recommend against adding traits the code does not need.
+
+    Trust boundaries are unchanged: trusted-base rule reads (`launch/review_tuning.rs`), runner confinement (`launch/review_runner.rs`) and the "unconfined review is never posted" refusal move together with their tests; reviewer independence and verdict authority stay in `gate/`.
+
+    ### 4. Build win, measured
+
+    Lane job runner, `--profile agent`, seat target seeded from the overlay (so not a from-scratch build: 59 units compiled). Single runs on a shared host.
+
+    | Run | Wall | aida-cli-lib unit |
+    |---|---|---|
+    | `cargo build -p aida-cli-lib --timings`, first build | 420.1s | 325.7s (78%); aida-core 97.4s |
+    | …after `touch review_report.rs` (REVIEW-CORE) | 45.4s | 44.9s (99%) |
+    | …after `touch markdown_render.rs` (control) | 34.0s | 33.6s (99%) |
+    | `cargo test -p aida-cli-lib --lib -- review_report::tests::`, first build | 476.0s | 430.2s (90%) |
+    | …same, after `touch review_report.rs` | 131.2s | 115.0s (88%) |
+    | Analog for "after": `cargo test -p aida-tui --lib` (29,028-line crate, 569 tests) | 52.1s | n/a; aida-tui test unit 5.2s |
+
+    - The cli-lib test run executed 8 tests in 0.01s with 15,503 filtered out: the cost is compiling and linking one 1.2M-line test binary to run a handful of review tests.
+    - Projection, not measurement: `aida-review` is the size of aida-tui, so its test unit should compile in roughly 5–10s. That takes the review edit-test loop from ~115s warm / ~430s cold to ~10s warm.
+    - No win for the `aida` binary: cli-lib depends on the new crate, so a review edit still rebuilds cli-lib incrementally (~45s). The review-vs-control gap (45s vs 34s) is within single-run noise; I would not claim it.
+    - Why a crate helps: its own incremental cache and codegen units; its own small test binary; `cargo test -p aida-review` never compiles cli-lib; a CI review tier can skip cli-lib's 15.5k-test binary. Moving `review_engine` out of aida-core also stops engine edits from rebuilding aida-core (97s) and everything above it.
+    - Caveats: `touch` changes mtime only, so a real edit can cost more. The after-touch test run also recompiled 9 other units (aida-core 15.7s); I did not establish why. In the aida-tui run, 37.8s of the 52.1s was an aida-core rebuild.
+
+    ### 5. Machinery path set (project knob)
+
+    Where: `.aida/config.toml`, new `[landing.lanes]`, read only from the trusted default branch like the rest of `[landing]` (`landing_policy.rs:5-8`). Default `mode = "review-all"` is today's behaviour for every project.
+
+    ```toml
+    [landing.lanes]
+    mode = "by-path"            # default "review-all"
+    satellite = ["aida-review/**", "aida-tui/**", "aida-web-react/**", "docs/**", "**/*.md"]
+    machinery = [
+      ".github/**", ".aida/**", "scripts/**", "ci/**", "Makefile", "Cargo.toml", "Cargo.lock", "**/Cargo.toml",
+      "aida-core/**", "aida-ci-guards/**", "aida-testkit/**", "aida-cmdkit/**", "aida-mcp/**", "aida-server/**",
+      "aida-cli-lib/src/gate/**", "aida-cli-lib/src/lib.rs", "aida-cli-lib/src/kernel.rs",
+      "aida-cli-lib/src/pr_*", "aida-cli-lib/src/pr_cmd/**", "aida-cli-lib/src/land*", "aida-cli-lib/src/merge_*",
+      "aida-cli-lib/src/full_tier.rs", "aida-cli-lib/src/trusted_config.rs", "aida-cli-lib/src/forge*",
+      "aida-cli-lib/src/lease*", "aida-cli-lib/src/admission_*", "aida-cli-lib/src/lane_*",
+      "aida-cli-lib/src/queue_*", "aida-cli-lib/src/queue_cmd/**", "aida-cli-lib/src/drain_*",
+      "aida-cli-lib/src/store_*", "aida-cli-lib/src/store_mutation/**", "aida-cli-lib/src/ship*",
+      "aida-cli-lib/src/session*", "aida-cli-lib/src/session/**", "aida-cli-lib/src/seat*",
+      "aida-cli-lib/src/integration_*", "aida-cli-lib/src/orchestrator*",
+      "aida-cli-lib/src/review_watch*", "aida-cli-lib/src/review_commands.rs", "aida-cli-lib/src/review_gates.rs",
+      "aida-cli-lib/src/review_blocking.rs", "aida-cli-lib/src/review_draft.rs", "aida-cli-lib/src/review_launch.rs",
+      "aida-cli-lib/src/reviewer_*", "aida-cli-lib/src/containment/**", "aida-cli-lib/src/launch/**",
+      "aida-cli-lib/src/vendors/**", "aida-cli-lib/src/deputy*", "aida-cli-lib/src/grant_*", "aida-cli-lib/src/proc_broker/**",
+    ]
+    ```
+
+    How a PR's lane is computed (never claimed by the author):
+    - Input is `git diff --name-status -z --no-renames <merge-base>..<head>` at the exact head SHA, so both sides of a rename and every deletion are classified.
+    - SLOW if any path matches `machinery`. FAST only if every path matches `satellite`. A path matching neither is SLOW, so a new directory is slow until someone lists it. I recommend this fail-closed shape over a machinery-only list: with a bare denylist, one forgotten glob silently skips review.
+    - Also SLOW: missing or malformed config, a non-UTF-8 path, a symlink, submodule or mode-only change, or a failed diff.
+    - Recomputed on every head move and again at train admission, and recorded against the head SHA; a head that gains a machinery path is re-routed to slow automatically.
+    - FAST still means mergeable plus green full-tier CI on the exact head, then the train (`train/` branches already force the full tier, `.github/workflows/ci.yml:62`). Only the independent-review gate is dropped; findings become optional and post-merge.
+    - CI review tier: one more `dorny/paths-filter` rule beside the existing one (`ci.yml:286`), running `cargo test -p aida-review`, fmt and the guards for satellite-only PRs.
+
+    Not designed here: where the fast lane is honoured. Today the merge gate is `gate::review_marker::merge_gate`, called from `phase_driver_trait.rs:2941`. Honouring "fast" means either a `gate/` change or a caller that skips the gate. Both are authority changes that need their own sketch, and they are outside this slice plan.
+
+    ### 6. Slice plan
+
+    Every slice branches from main and lands on its own; the next one starts only after it merges (serial, never stacked). None touches `gate/`. Counted lines exclude byte-identical renames (decision 1). Every slice here is SLOW, because each edits aida-cli-lib or the workspace; the fast lane starts paying after S13, when review work lives in `aida-review/**`.
+
+    | # | Slice | Counted lines |
+    |---|---|---|
+    | S1 | `aida-review` skeleton: `Cargo.toml`, `lib.rs` re-exporting the aida-term/aida-core names from §2, workspace member, and a dependency-direction guard (aida-core and `gate/` never import `aida_review`) | ~150 |
+    | S2 | Move `vendors/review_runner.rs` (600; its only dep is `aida_core::vendors`); widen the items cli-lib uses to `pub` | ~40 |
+    | S3 | Move `launch/review_tuning.rs` (576) | ~40 |
+    | S4 | In place: `ReviewHost::resolve_vendor_program` at `launch/review_runner.rs:262` | ~120 |
+    | S5 | Move `launch/review_runner.rs` (2,843); update `ratchet-set.json` | ~60 |
+    | S6 | Move `launch/review_propose_fixes.rs` + `review_challenger.rs` (1,207); ratchet update | ~50 |
+    | S7 | In place: `ReviewContext` replaces the root, trusted-SHA, TTY and format lookups in `review_prepare.rs`, `review_report.rs`, `review_pre_pr.rs` | ~250 |
+    | S8 | In place: `ReviewForge` + cli-lib adapter for `review_prepare.rs:2216-2260` | ~250 |
+    | S9 | In place: `ReviewHost::run_capped` and `review_coverage`; move the five pure helpers down | ~200 |
+    | S10a–c | In place: relocate the tests that need cli-lib (`exit_code_for_error`, `RecordingForge`, `GitHubForge`, `forge_lookup`) into a cli-lib adapter test file; switch the rest to aida-testkit helpers | 3 × ≤300 |
+    | S11 | Move `review_prepare.rs` + `review_report.rs` + `review_pre_pr.rs` together (17,043; mutually dependent at `review_report.rs:17` and `review_prepare.rs:16`); ratchet update | ~120 |
+    | S12a–b | In place: hub forge listing behind `ReviewForge::open_changes`; then move `review_hub.rs` (2,117) | ~200, ~50 |
+    | S13 | Move `review_ui.rs` + `review_workbench.html` (7,909) | ~60 |
+    | S14 | Move `aida-core/src/review_engine.rs` + `review_config.rs` (7,844) into `aida-review`; ratchet update. Optional and needs explicit signoff: it edits aida-core | ~80 |
+    | S15 | CI review tier (`ci.yml` path filter, `make` target) | ~150 |
+    | L1 | `[landing.lanes]` parse + pure classifier + read-only `aida pr lane <N>` report; no enforcement | ~300 |
+
+    The counted-line figures are estimates from the reference counts in §2, not measured diffs.
+
+    ### 7. Risks
+
+    - `scripts/ratchet-set.json` names five groups by filter and source path that move: `review_prepare::tests::` (81 tests), `launch::review_runner::tests::` (14), `launch::review_challenger::tests::` (9), `review_report::tests::` (8), `launch::review_tuning::tests::` (2), plus `review_engine::tests::` (56) for S14. Each move slice must update package and source in the same PR.
+    - Test helpers: `crate::test_env` is `gate::test_support::test_env` (`lib.rs:835`), not plain aida-testkit. I have not verified the two are API-compatible. S10 is where that is settled, and it is the least certain estimate in the plan.
+    - `story_1888` gate inventory and `scripts/check-gate-dependencies.py`: unaffected as long as no `gate/` file changes. `gate/tests/story_1917_dispatch_exec_tests.rs:366-485` only mentions the runner in test names.
+    - `command_registry` ratchet: unaffected; `review_cmd.rs` and `review_cmd_args.rs` stay and no command is added.
+    - Help goldens (`scripts/check-help-golden-cochange.sh`): the `*_LONG_HELP` consts move byte-identical, so the commits carry `Help-Golden: unchanged`.
+    - `check-crate-globs.py` and `check-exec-context.py` scan every `*.rs` by path; any legacy-ledger entry keyed on a moved path needs a same-PR update. I did not check the ledgers for such entries.
+    - Features: aida-cli-lib enables aida-core `postgres, gitlab, github, jira` (`aida-cli-lib/Cargo.toml:17`). `aida-review` should enable none, and a standalone `-p aida-review` build will then compile a differently-featured aida-core than the workspace build (a separate cache entry, not a correctness problem).
+    - `review_workbench.html` is `include_str!`-relative (`review_ui.rs:48`) and must move in the same commit as `review_ui.rs`.
+    - No ts-rs exports or generated artifacts in the moved files (checked: zero `ts(export)`).
+
+    ### Decisions needed
+
+    1. **Does a byte-identical `git mv` count as changed lines?** If it does, S11 alone is 17,043 lines, and the ≤300 cap can only be met by first splitting `review_prepare.rs` into dozens of in-place pieces. I recommend counting renames as zero and capping only the edited lines, which is what the table assumes.
+    2. S14 (engine out of aida-core): yes or no. It gives the largest rebuild saving for engine work, but it edits core.
+    3. Fail-closed `satellite` + `machinery` lists versus a machinery-only list.
+    4. A separate sketch for where the fast lane is honoured (gate change versus caller skip).
+
+    The extraction itself needs the advisor's signoff and then Joe's before any slice is filed or started.
+
+    ADVISOR SIGNOFF NEEDED
+  created_at: 2026-12-06T11:24:52.356594409Z
+  modified_at: 2026-12-06T11:24:52.356594409Z
+  session_id: 01a24b00e53e
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2487c-a84e-7101-8441-6127069bc003
@@ -61,6 +238,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24b19-b408-72f0-89d7-82bb9385e329
+  author: dirtlab
+  timestamp: 2026-12-06T11:25:05.416735603Z
+  session_id: 01a24b00e53e
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 2ce8f42c1b9103bb9162779588355fde89789514
   branch: main
@@ -70,3 +256,9 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: design-fork
+  detail: 'sketch posted for advisor signoff: aida-review crate extraction and machinery path set (sketch-only lane; no code, no PR, nothing pushed). ADVISOR SIGNOFF NEEDED, then Joe''s, before any slice is filed.'
+  lean: Count byte-identical renames as zero changed lines; fail-closed satellite+machinery lists; include the optional review_engine move out of aida-core; separate sketch for where the fast lane is honoured.
+  raised_by: implementer
+  raised_at: 2026-12-06T11:25:05.416677672Z
