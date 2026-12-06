@@ -22,6 +22,7 @@ if [ "${AIDA_LANE_ALLOW_STALE:-0}" != 1 ]; then
 fi
 # trace:BUG-2832 | ai:codex
 # A job-control shell may already have given this lane its own group and TTY.
+# Starting a new session drops the controlling TTY and its Ctrl-C delivery.
 pgid=$(ps -o pgid= -p "$$")
 if [[ ${pgid//[[:space:]]/} == "$$" ]]; then
   exec aida queue work "$@"

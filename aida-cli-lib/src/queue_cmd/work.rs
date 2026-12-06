@@ -10412,16 +10412,6 @@ pub(super) fn handle_queue_command(
                 if let Some(mode) = no_human_mode {
                     no_human_kickoff_gate(mode)?;
                 }
-                // Fully headless drains dispatch here, before standalone pickup.
-                // trace:BUG-2832 | ai:codex
-                if no_human_mode == Some(auto_complete::NoHumanMode::Both)
-                    && !*resume_dry_run
-                    && !*dry_run
-                    && !*no_launch
-                    && !*list_sessions
-                {
-                    isolate_headless_lane_process_group()?;
-                }
                 // STORY-306: resolve how an advisor escalation is handled.
                 // `--escalate-blocks` (the default — pause, don't guess) and
                 // `--escalate-defaults` are `--no-human=both`-only: the
@@ -10494,6 +10484,16 @@ pub(super) fn handle_queue_command(
                 // phase). trace:STORY-265 | ai:claude
                 if *with_plan {
                     std::env::set_var("AIDA_WITH_PLAN", "1");
+                }
+                // Fully headless drains dispatch here, before standalone pickup.
+                // trace:BUG-2832 | ai:codex
+                if crate::lane_host::needs_preflight(
+                    no_human_mode == Some(auto_complete::NoHumanMode::Both),
+                    *dry_run || *resume_dry_run,
+                    *no_launch,
+                    *list_sessions,
+                ) {
+                    isolate_headless_lane_process_group()?;
                 }
                 // BUG-538: take the global drain lock before dispatching to ANY
                 // of the auto-complete routes (single / batch / batches / nextN /
@@ -11032,8 +11032,10 @@ pub(super) fn handle_queue_command(
 }
 
 // trace:BUG-2832 | ai:codex
-// Put the launcher and its children in one lane-specific group while retaining
-// the caller's session. A wrapper or a job-control shell may already isolate it.
+/// Put a headless launcher and its children in a private process group within
+/// the caller's session. A wrapper or job-control shell may already isolate it.
+/// Leaving the terminal's foreground group means Ctrl-C targets the old group,
+/// and a controlling-terminal read can stop the lane with SIGTTIN.
 fn isolate_headless_lane_process_group() -> Result<()> {
     // SAFETY: these calls only inspect or change this process's own group.
     unsafe {
@@ -11061,6 +11063,44 @@ mod bug_2832_tests {
             let _ = self.0.kill();
             let _ = self.0.wait();
         }
+    }
+
+    // trace:BUG-2832 | ai:codex
+    #[test]
+    fn queue_work_wires_isolation_to_headless_launches() {
+        // Check dispatch without starting a real drain or vendor. The shared
+        // predicate's flag matrix is exercised by lane_host's preview test.
+        let (_, dispatch) = include_str!("work.rs")
+            .split_once("pub(super) fn handle_queue_command(")
+            .unwrap();
+        let (dispatch, _) = dispatch
+            .split_once("fn isolate_headless_lane_process_group(")
+            .unwrap();
+        let dispatch: String = dispatch.split_whitespace().collect();
+        let (before_kickoff, after_kickoff) = dispatch
+            .split_once("no_human_kickoff_gate(mode)?;")
+            .unwrap();
+        let (before_drain_lock, after_drain_lock) =
+            after_kickoff.split_once("let_drain_guard=").unwrap();
+        assert!(before_kickoff.contains(concat!(
+            "letlaunches_headless=crate::lane_host::needs_preflight(",
+            "no_human.is_some(),*dry_run,*no_launch,*list_sessions,);",
+        )));
+        assert!(before_drain_lock.contains(concat!(
+            "ifcrate::lane_host::needs_preflight(",
+            "no_human_mode==Some(auto_complete::NoHumanMode::Both),",
+            "*dry_run||*resume_dry_run,*no_launch,*list_sessions,",
+            "){isolate_headless_lane_process_group()?;}",
+        )));
+        assert!(after_drain_lock.contains(
+            "iflaunches_headless{isolate_headless_lane_process_group()?;}handle_queue_work("
+        ));
+        assert_eq!(
+            dispatch
+                .matches("isolate_headless_lane_process_group()?;")
+                .count(),
+            2
+        );
     }
 
     // trace:BUG-2832 | ai:codex
