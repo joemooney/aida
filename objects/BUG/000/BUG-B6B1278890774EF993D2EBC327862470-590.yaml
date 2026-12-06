@@ -8,15 +8,20 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T09:05:40.375690293Z
+modified_at: 2026-12-06T10:01:27.642875111Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
 - deferred-comment:finding-hash:17cdf277
 - deferred-comment:finding-hash:2e99b43a
+- deferred-comment:finding-hash:2f8b3b3f
+- deferred-comment:finding-hash:6aec1b71
 - deferred-comment:finding-hash:6b53cccb
+- deferred-comment:finding-hash:6fd99b09
+- deferred-comment:finding-hash:826dd728
 - deferred-comment:finding-hash:8ccde2e1
 - deferred-comment:finding-hash:8ce8d51d
+- deferred-comment:finding-hash:9bcf9f49
 - memory-to-substrate
 relationships:
 - rel_type:
@@ -357,6 +362,71 @@ comments:
   created_at: 2026-12-06T09:05:40.375682629Z
   modified_at: 2026-12-06T09:05:40.375682629Z
   session_id: 01a24a687667
+- id: 01a24acb-6e8c-7751-bad8-ea0c1ebf41ed
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2f8b3b3f
+
+    from-review:BUG-2833
+    Reviewed sha: ee20a64c364192ca7709a2e39bea7360dc8eaed2
+
+    ADR-76 production admission coverage. The new ordering in pr_train.rs:6040–6045 and :6103–6121 chooses between revocable stacking I/O and an irrevocable abandoned-train mutation; neither is exercised by a test that enters the real handler. The simulated worker closure cannot catch moving the stacking read back under board(), taking a review lock before a revocable read, or dropping the retirement guard before forge close, terminal confirmation and ownership retirement. Exercise the production path with a manual waiter during a stalled stacking read and during an abandoned-train retirement. Check actual admission and review-lock availability in the first case and that the manual invocation cannot enter the same cleanup before retirement settles in the second. Pinned main b86ccafa2463c08423c69e8ce94a8ee131d628d8 held one uninterrupted admission claim across both operations, with no revocation/boarding boundary to place incorrectly. Previous head 68c3bc54825d79950570badf06f8257ad915df9a: yes, its worker fixture also bypassed the handler; its stacking read was after assembly_close and its abandoned cleanup could run while revocable.
+  created_at: 2026-12-06T09:59:35.820445091Z
+  modified_at: 2026-12-06T09:59:35.820445091Z
+  session_id: 01a24ac69af2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24acb-de3f-7342-8fdd-eff002b0f7e7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6aec1b71
+
+    from-review:BUG-2833
+    Reviewed sha: ee20a64c364192ca7709a2e39bea7360dc8eaed2
+
+    A revoked pass can still initiate a CI label change. At pr_train.rs:6053–6076 still_claimed() runs before the entire mutable member gate. If the waiter takes admission during an approved candidate's slow full-tier read, the old pass can subsequently enter full_tier_gate at :2233 and request_full_tier at :2987–2994 beside the admitted manual train. Those calls can remove and re-add ci:full based on a stale label/run observation. The check stops the next candidate but cannot uphold the PR's no-new-CI-after-yield assertion for the current one. Keep evaluation read-only after revocation and guard the actual CI write, including any multi-step reapply. Pinned main b86ccafa2463c08423c69e8ce94a8ee131d628d8 serialized these invocations using admission. Previous head 68c3bc54825d79950570badf06f8257ad915df9a: yes, its checkpoint likewise preceded the whole member gate.
+  created_at: 2026-12-06T10:00:04.415817262Z
+  modified_at: 2026-12-06T10:00:04.415817262Z
+  session_id: 01a24ac69af2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24acc-4cf2-7b92-9cb8-59d165ce88e1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9bcf9f49
+
+    from-review:BUG-2833
+    Reviewed sha: ee20a64c364192ca7709a2e39bea7360dc8eaed2
+
+    The reported head can still belong to a different observation. pr_train.rs:2372–2389 stores the first metadata head H1 in JUDGED_HEAD, then advisor_train_eligible reloads the PR and can return Refused for H2 after a push. The error propagates before the observed-head comparison. With discovery also on H1, advisor_loop_train.rs:182–186 accepts that refusal and publishes H2's reason for H1. Return the head with refused as well as admitted eligibility evidence and reject mismatches. Pinned main b86ccafa2463c08423c69e8ce94a8ee131d628d8 had no head-qualified status report. Previous head 68c3bc54825d79950570badf06f8257ad915df9a: yes, it used the same two observations and mismatch check after the fallible call.
+  created_at: 2026-12-06T10:00:32.754191507Z
+  modified_at: 2026-12-06T10:00:32.754191507Z
+  session_id: 01a24ac69af2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24acc-b923-7742-b615-1aca41ace6e7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6fd99b09
+
+    from-review:BUG-2833
+    Reviewed sha: ee20a64c364192ca7709a2e39bea7360dc8eaed2
+
+    The long-hold watchdog logs a false holder after revocation. In advisor_loop_train.rs:302–318 and :386–392 it runs until the pass returns, even if watch_claim already dropped admission and a manual train acquired it. A pre-boarding read that stalls past the reporting interval yields a new 'held admission' log line for a claim this worker no longer owns. Stop or suppress those reports when the pass loses its claim. Pinned main b86ccafa2463c08423c69e8ce94a8ee131d628d8 kept its worker claim during the same slow read. Previous head 68c3bc54825d79950570badf06f8257ad915df9a: yes, watch_hold likewise stopped when the pass returned.
+  created_at: 2026-12-06T10:01:00.451382888Z
+  modified_at: 2026-12-06T10:01:00.451382888Z
+  session_id: 01a24ac69af2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24acd-235a-7fa2-aedf-6cd90188733a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:826dd728
+
+    from-review:BUG-2833
+    Reviewed sha: ee20a64c364192ca7709a2e39bea7360dc8eaed2
+
+    The new gh --limit 1000 in forge.rs:3764–3796 still silently truncates at the ceiling. The full pass then marks status complete at pr_train.rs:6096–6098 without inventory completeness evidence. This can surface when the earlier pre-scan saw fewer PRs or was bypassed for journal recovery. Carry a truncation signal into the report or enumerate pages. Pinned main b86ccafa2463c08423c69e8ce94a8ee131d628d8 had the smaller 30-result limit, so this is follow-up hardening despite the misleading completeness marker. Previous head 68c3bc54825d79950570badf06f8257ad915df9a: yes, it also capped the full pass at 1000 and wrote a complete report.
+  created_at: 2026-12-06T10:01:27.642871863Z
+  modified_at: 2026-12-06T10:01:27.642871863Z
+  session_id: 01a24ac69af2
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
