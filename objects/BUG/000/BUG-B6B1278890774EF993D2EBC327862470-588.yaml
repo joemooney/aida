@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:13.566456225Z
-modified_at: 2026-12-06T00:20:59.852035824Z
+modified_at: 2026-12-06T00:38:27.250445912Z
 req_type: Bug
 tags:
 - memory-to-substrate
@@ -137,6 +137,12 @@ comments:
   modified_at: 2026-12-06T00:20:59.852035824Z
   session_id: 01a2488c715b
   harness_version: codex-cli 0.167.0
+- id: 01a248c9-b0b2-7a32-97e4-569101a4a7ab
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2831-reap-redundant-seats` at head `unavailable`.'
+  created_at: 2026-12-06T00:38:27.250441340Z
+  modified_at: 2026-12-06T00:38:27.250441340Z
+  session_id: 01a2488c715b
 history:
 - id: 01a24780-106f-7181-aac0-8c608e2f6f32
   author: joe
