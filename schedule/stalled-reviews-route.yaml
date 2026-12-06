@@ -9,6 +9,6 @@ note: 'Recurring; causes unchanged. p95 training (#5232); review stack #5196/#52
 due_since: 2026-12-06T07:42:30.824638332Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-06T07:24:07.976582551Z
+  trip_id: stalled-reviews@2026-12-06T07:50:07.881906523Z
   job: stalled-reviews
   error: 'exit 1: '
