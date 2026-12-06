@@ -101,11 +101,19 @@ pub(crate) struct CredentialPosture {
     pub(crate) env_override: Vec<(&'static str, &'static str)>,
     /// Paths relative to the host home that must be unreadable to the child.
     pub(crate) mask_paths: Vec<PathBuf>,
+    /// Git config keys to force through `GIT_CONFIG_COUNT` env. Kept apart
+    /// from `env_override` because a second `GIT_CONFIG_COUNT` replaces the
+    /// first: wiring must append these to the seat's forced keys
+    /// (`seat_clone::sandbox_git_config_env`), never set the count itself.
+    pub(crate) git_config: Vec<(&'static str, &'static str)>,
 }
 
 impl CredentialPosture {
     pub(crate) fn is_empty(&self) -> bool {
-        self.env_remove.is_empty() && self.env_override.is_empty() && self.mask_paths.is_empty()
+        self.env_remove.is_empty()
+            && self.env_override.is_empty()
+            && self.mask_paths.is_empty()
+            && self.git_config.is_empty()
     }
 }
 
@@ -127,17 +135,14 @@ const CREDENTIAL_ENV: &[&str] = &[
     "GIT_CONFIG_PARAMETERS",
 ];
 
-/// Never prompt, and reset git's credential-helper list through env config
-/// (an empty `credential.helper` clears every inherited helper). Setting
-/// `GIT_CONFIG_COUNT` also discards inherited `GIT_CONFIG_KEY_n` entries.
+/// Never prompt for a credential.
 // trace:BUG-2633 | ai:claude
-const CREDENTIAL_OVERRIDES: &[(&str, &str)] = &[
-    ("GIT_TERMINAL_PROMPT", "0"),
-    ("GCM_INTERACTIVE", "never"),
-    ("GIT_CONFIG_COUNT", "1"),
-    ("GIT_CONFIG_KEY_0", "credential.helper"),
-    ("GIT_CONFIG_VALUE_0", ""),
-];
+const CREDENTIAL_OVERRIDES: &[(&str, &str)] =
+    &[("GIT_TERMINAL_PROMPT", "0"), ("GCM_INTERACTIVE", "never")];
+
+/// An empty `credential.helper` clears every inherited helper.
+// trace:BUG-2633 | ai:claude
+const CREDENTIAL_GIT_CONFIG: &[(&str, &str)] = &[("credential.helper", "")];
 
 /// Host-home credential stores: gh's login, SSH keys, git's plaintext store
 /// and netrc.
@@ -172,6 +177,7 @@ pub(crate) fn lane_credential_posture(
         env_remove: CREDENTIAL_ENV.to_vec(),
         env_override: CREDENTIAL_OVERRIDES.to_vec(),
         mask_paths: CREDENTIAL_MASKS.iter().map(PathBuf::from).collect(),
+        git_config: CREDENTIAL_GIT_CONFIG.to_vec(),
     }
 }
 
@@ -260,10 +266,11 @@ mod tests {
         }
         let o = &reference.env_override;
         assert!(o.contains(&("GIT_TERMINAL_PROMPT", "0")));
-        assert!(o.contains(&("GIT_CONFIG_KEY_0", "credential.helper")));
-        assert!(o.contains(&("GIT_CONFIG_VALUE_0", "")));
-        // An override must not be undone by a removal of the same key.
+        // An override must not be undone by a removal of the same key, and
+        // must never replace the seat's forced GIT_CONFIG_COUNT slots.
         assert!(o.iter().all(|(k, _)| !reference.env_remove.contains(k)));
+        assert!(o.iter().all(|(k, _)| !k.starts_with("GIT_CONFIG_")));
+        assert_eq!(reference.git_config, [("credential.helper", "")]);
         let masks = [".config/gh", ".ssh", ".git-credentials", ".netrc"];
         let masks: Vec<PathBuf> = masks.iter().map(PathBuf::from).collect();
         assert_eq!(reference.mask_paths, masks);
