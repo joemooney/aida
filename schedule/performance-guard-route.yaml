@@ -9,13 +9,13 @@ note: 'Recurring; causes unchanged. p95 training (#5232); review stack #5196/#52
 due_since: 2026-12-06T07:42:30.824638332Z
 due_reason: on CronJobFailed:performance-guard
 due_failure:
-  trip_id: performance-guard@2026-12-06T07:24:07.976582551Z
+  trip_id: performance-guard@2026-12-06T07:50:07.881906523Z
   performance:
   - command: show
     budget_ms: 2000
-    over_budget: 56
-    denominator: 1001
-    proportion_millipercent: 5594
+    over_budget: 60
+    denominator: 1023
+    proportion_millipercent: 5865
     tolerated_millipercent: 10000
     window_hours: 24
     worst_ms: 6737
