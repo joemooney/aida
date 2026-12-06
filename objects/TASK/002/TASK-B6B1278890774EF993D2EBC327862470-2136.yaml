@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:24:05.383597905Z
-modified_at: 2026-12-06T19:13:19.282277878Z
+modified_at: 2026-12-06T20:27:20.243743848Z
 req_type: Task
 tags:
 - allocation
@@ -62,6 +62,13 @@ comments:
   created_at: 2026-12-06T19:13:19.282271694Z
   modified_at: 2026-12-06T19:13:19.282271694Z
   session_id: 01a24c8b2cd4
+- id: 01a24d0a-2470-7c93-a39d-a386e7df1802
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 13:06 MST): one CODEX round on #5281 from head 5044ab894f9. Fix the one blocking finding: add a behavioural test of the transfer-authority guard inside add_all, starting from a clean index, where a tracked registry/ directory is replaced by a file. The test must fail if the add_all check is removed. If it exposes a defect, fix it: a refusal leaves the shared index as it was. The two deferred findings stay out. Title keeps its Refs form. Cap 100 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T20:27:20.048007119Z
+  modified_at: 2026-12-06T20:27:20.048007119Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c6b-265d-74c3-a704-41d03994293d
   author: joe
