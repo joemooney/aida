@@ -1,0 +1,19 @@
+{
+  "id": "6bf8b79c-8cd6-4500-a22e-f4c73b8052cd",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796588649149,
+  "body": "Implemented and opened all 3 independent Review Workbench UI specs off main (1 spec per PR, all local fast gates + aida-ci-guards + review_ui::tests passing):\n- PR #5284 (STORY-HOME-913): Whole-PR file diff explorer with inline finding annotations\n- PR #5285 (STORY-HOME-916): Keyboard-first triage navigation and ? shortcut cheat-sheet\n- PR #5287 (STORY-3557 / STORY-HOME-914): Explicit Publish Summary to PR preview modal (enforces BUG-2783 confinement & range-anchoring refusal + code-fenced Markdown sanitizer)\n\nWaiting to land before opening the remaining 2 Workbench specs + S2:\n- STORY-HOME-912 (Interactive AC verification & manual work-item pinning) and STORY-HOME-915 (Home Base filtering, provider status diagnostics, multi-PR rollup) depend on PR #5255 (STORY-3547, currently CI-green / CLEAN).\n- STORY-3530 S2 waits strictly on S1 (PR #5254) landing.\n- PR #5250 (BUG-2856) is CI-green and awaiting re-review to clear rework hold.",
+  "subject": "Review Workbench UI PRs opened (#5284, #5285, #5287)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
