@@ -5162,6 +5162,13 @@ pub(crate) fn handle_queue_work(
             ) {
                 return Err(refusal);
             }
+            crate::gate::precode::check(req)?;
+        }
+        for entry in &plan.entries {
+            let req = current_store
+                .get_requirement_by_id(&entry.queue.requirement_id)
+                .with_context(|| format!("{} disappeared before pickup", entry.spec_id))?;
+            crate::gate::precode::check(req)?;
         }
         // Unattended admission covers the anchor AND every resolved member:
         // a free cluster parent must not carry a `track:operator` child into

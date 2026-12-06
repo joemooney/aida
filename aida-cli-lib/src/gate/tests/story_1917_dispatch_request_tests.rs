@@ -1681,3 +1681,16 @@ fn schedule_predicates_and_result_first_submit_rollbacks() {
         "orphan Pending result after hard crash must never be auto-deleted on restart"
     );
 }
+
+// trace:STORY-2862 | ai:codex
+#[test]
+fn story_2862_precode_dispatch_admission_refuses_pending_triage() {
+    let fixture = Fixture::new(&[]);
+    let mut req = plain_req("TASK-2862");
+    req.precode = serde_yaml::from_str("{condition: triage}").unwrap();
+    write_spec(&fixture.store, "TASK-2862", &req);
+    let err = validate_spec_in_store(&fixture.root, &fixture.mandate_dir, "TASK-2862", true)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("triage") && err.contains("aida edit TASK-2862 --precode cleared"));
+}

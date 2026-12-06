@@ -40,6 +40,7 @@ pub(crate) mod merge_hold_core;
 pub(crate) mod operator_hold;
 pub(crate) mod orchestrator_leaves;
 pub(crate) mod pr_ship_batch;
+pub(crate) mod precode;
 pub(crate) mod relay_launch;
 // trace:BUG-2403 | ai:claude — one verdict selection across a requirement's labels.
 pub(crate) mod review_alias;

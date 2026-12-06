@@ -8295,6 +8295,10 @@ pub(crate) struct EditArgs {
     // trace:STORY-333 | ai:claude
     #[clap(long, conflicts_with = "human_only")]
     pub no_human_only: bool,
+
+    /// Set a pre-code condition (sketch-signoff, triage, none) or record sign-off (cleared).
+    #[clap(long, value_parser = ["sketch-signoff", "triage", "none", "cleared"], hide_possible_values = true)]
+    pub precode: Option<String>,
 }
 
 /// The refusal for a status edit on a deferred spec, or `None`. Every status
@@ -8347,6 +8351,7 @@ fn run_edit(
                     description_stdin,
                     verify,
                     clear_verify,
+                    precode,
                     status,
                     priority,
                     r#type,
@@ -8563,6 +8568,7 @@ fn run_edit(
                     && description.is_none()
                     && verify.is_none()
                     && !*clear_verify
+                    && precode.is_none()
                     && status.is_none()
                     && priority.is_none()
                     && r#type.is_none()
@@ -9046,6 +9052,9 @@ fn run_edit(
                         changed = true;
                         new_status_for_manifest = Some(canonical.to_string());
                     }
+                    if let Some(value) = precode {
+                        changed |= crate::gate::precode::apply_edit(&mut req, value)?;
+                    }
                     if let Some(p) = priority {
                         let canonical =
                             validate_priority_input(p).map_err(|e| anyhow::anyhow!(e))?;
@@ -9249,7 +9258,7 @@ fn run_edit(
                                 tags_replaced: tags.is_some(),
                                 // `--status` refuses on a concurrent move to any
                                 // other status, even a same-value request.
-                                status_set: status.is_some(),
+                                status_set: status.is_some() || precode.is_some(),
                                 ..Default::default()
                             },
                             // STORY-647 re-run on the copy read under the lock: a
@@ -9636,6 +9645,7 @@ fn run_edit(
                     description_stdin,
                     verify,
                     clear_verify,
+                    precode,
                     status,
                     priority,
                     r#type,
@@ -9683,6 +9693,11 @@ fn run_edit(
                     anyhow::ensure!(
                         verify.is_none() && !*clear_verify,
                         "--verify and --clear-verify require a git-canonical store"
+                    );
+
+                    anyhow::ensure!(
+                        precode.is_none(),
+                        "--precode requires a git-canonical store"
                     );
 
                     // trace:BUG-1234 | ai:codex — keep legacy and git-canonical edit

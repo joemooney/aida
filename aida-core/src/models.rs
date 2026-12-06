@@ -4473,6 +4473,16 @@ pub struct Requirement {
     )]
     pub verify: Option<serde_json::Value>,
 
+    /// Approval-time launch condition and any recorded sign-off.
+    // trace:STORY-2862 | ai:codex
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "PrecodeGate::deserialize_present"
+    )]
+    #[ts(skip)]
+    pub precode: Option<PrecodeGate>,
+
     /// Sticky pre-registration lock; tag, relationship and status edits never clear it.
     // trace:STORY-1675 | ai:codex
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -4696,6 +4706,47 @@ impl From<&Requirement> for RequirementSummaryDto {
     }
 }
 
+// trace:STORY-2862 | ai:codex
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum PrecodeCondition {
+    SketchSignoff,
+    Triage,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrecodeClearance {
+    pub by: String,
+    pub at: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrecodeApproval {
+    pub condition: PrecodeCondition,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clearance: Option<PrecodeClearance>,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+pub enum PrecodeGate {
+    Approval(PrecodeApproval),
+    Invalid(serde_yaml::Value),
+}
+
+impl PrecodeGate {
+    // Keep malformed values visible to admission checks, including explicit null.
+    pub(crate) fn deserialize_present<'de, D>(deserializer: D) -> Result<Option<Self>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        serde::Deserialize::deserialize(deserializer).map(Some)
+    }
+}
+
 impl Requirement {
     /// Creates a new requirement with the specified title and description
     pub fn new(title: String, description: String) -> Self {
@@ -4748,6 +4799,7 @@ impl Requirement {
             // trace:CR-8 | ai:claude
             filed_at: None,
             verify: None,
+            precode: None,
             hypothesis_lock: None,
             custom_status: None,
             custom_priority: None,
