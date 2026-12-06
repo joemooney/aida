@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T17:44:23.020393192Z
+modified_at: 2026-12-06T18:20:16.203162752Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -725,6 +725,21 @@ comments:
   created_at: 2026-12-06T17:44:23.020387645Z
   modified_at: 2026-12-06T17:44:23.020387645Z
   session_id: 01a24c6c42ef
+- id: 01a24c96-5632-76f1-aa4f-bdd5f2bbca85
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 10:54 MST) on "train worker yield redesign": APPROVED, with amendments A1-A5. I read the sketch against main acbf3d6368a. The three r5 blocking findings in the PR-5186 ledger match rows 14, 15 and 16.
+    D1 YES: "car in flight" = a non-terminal journal entry this process drives. The local-disk limit in section 3 is accepted. D2 YES: a waiting manual train goes ahead of the remaining bisect halves. D3 YES: the review-watch admission.lock gets its own spec.
+    A1 (S4) NO WORKER STARVATION. Every ship, land or manual train bumps the epoch, so frequent landings could make the worker re-plan forever. A re-plan after an epoch change reuses the built cars when the base and every member head are unchanged. Consecutive epoch re-plans are counted and shown in train-status. The model test covers repeated ship acquisitions.
+    A2 (S1/S4) FAIL CLOSED AND MIXED VERSIONS. A missing or unreadable epoch means re-plan, never board. A process on an older binary does not bump the epoch, so the S4 PR body must state the rollout step: restart the deputies and loops on the new binary. The land-time re-gate stays as the backstop.
+    A3 (S3/S4) PLAN WRITES NOTHING SHARED: no push, PR, label, comment or journal write. Each plan builds in its own scratch checkout and refs, so a concurrent manual train cannot collide with it, and abandoned plans are cleaned up. If verified::preflight or regen::regenerate cannot run that way, stop and report before S4.
+    A4 (S4) The entry is written immediately before opening the train. Checks that can move to PLAN do; any read left between the entry and the first remote write has a deadline.
+    A5 (S6) From r5: (a) when reports merge at the same head, the NEWER judgment wins; (b) a PR whose evidence read fails still gets a row with the actual error.
+    SLICES: S1 (FLOOR), S2 and S3 may run in parallel, S2 and S3 under their own child specs. S4 starts after all three merge, then S5 and S6. All but the completing slice use Refs without parentheses. S1, S4 and S5 get strict independent review. Cap 300 lines each.
+  created_at: 2026-12-06T18:20:16.203162752Z
+  modified_at: 2026-12-06T18:20:16.203162752Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
