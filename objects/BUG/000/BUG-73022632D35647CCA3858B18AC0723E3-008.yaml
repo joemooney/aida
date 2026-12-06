@@ -11,8 +11,10 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T09:09:05.535822174Z
-modified_at: 2026-12-06T01:35:32.714112574Z
+modified_at: 2026-12-06T01:45:48.664398265Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:3c1ec02e
 relationships:
 - rel_type:
     custom: implemented-by
@@ -70,6 +72,18 @@ comments:
   created_at: 2026-12-06T01:32:10.386020851Z
   modified_at: 2026-12-06T01:32:10.386020851Z
   session_id: 01a248c27ac2
+- id: 01a24907-5b78-7953-850c-f32a5d8b6c30
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3c1ec02e
+
+    from-review:BUG-2822
+    Reviewed sha: bceb4e664b5c25706e03a7057dbc5db838fbe4a1
+
+    The new FIFO test at aida-cli-lib/src/gate/tests/review_marker_tests.rs:756 can hang its test process if the checked open regresses to a blocking open. The five-second assertion runs only after read_snapshot returns, and the FIFO has no writer. Pinned main has no such unbounded test at this site. Run the FIFO case under an enforced deadline, for example in a child that the parent can terminate and reap.
+  created_at: 2026-12-06T01:45:48.664393919Z
+  modified_at: 2026-12-06T01:45:48.664393919Z
+  session_id: 01a249033953
 history:
 - id: 01a24630-414b-7a70-8ae4-b1de740b0ea9
   author: joe
