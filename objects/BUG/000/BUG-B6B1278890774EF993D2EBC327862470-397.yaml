@@ -17,7 +17,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T12:50:24.065596928Z
-modified_at: 2026-12-06T13:07:43.401225471Z
+modified_at: 2026-12-06T12:51:31.519006283Z
 req_type: Bug
 tags:
 - authority
@@ -33,6 +33,9 @@ relationships:
   target_id: 01a1e5e8-de26-7df3-8bff-fdcee8e8ba7d
   created_at: 2026-11-16T19:50:22.126456697Z
   created_by: dirtlab
+- rel_type: Parent
+  target_id: 01a24b78-1892-71a3-9b3d-7c98b4e8ec5f
+  created_at: 2026-12-06T13:09:35.166478918Z
 comments:
 - id: 01a1e53f-b9e6-77b0-9215-d6b93565b57e
   author: dirtlab
@@ -343,18 +346,6 @@ comments:
   modified_at: 2026-12-06T12:51:31.519006283Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-- id: 01a24b78-4150-77b3-affc-46c06508cd17
-  author: joe
-  content: |-
-    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 06:10 MST) on the S2 credential-scoping sketch: APPROVED. Rulings:
-    1. AC1 READING CONFIRMED: with option (a) a raw push fails on auth; the refusal naming the owning seat comes from the honest-path pre-push guard and the host publisher refusal (ship_from_seat.rs:79-88). That satisfies AC1.
-    2. RESIDUAL RISK 1 (native codex lanes as the operator uid): ACCEPTABLE for closing BUG-2633 against the accidental and brief-driven class (the 02:21 incident). Deliberate token hunting by a same-uid native lane is a separate threat: record it as a deferral comment here, and a spec for native-lane containment or a separate uid only if Joe wants that threat closed.
-    3. COMPLETING TRAILER: S2f (the brief change plus the knob flip) carries Completes BUG-2633 only if S3 (#5244) has landed; otherwise whichever of S3/S2f lands last completes it.
-    Also: the knob is a project knob, read from committed origin/main, default ambient (unchanged behaviour). Flipping this project to host-only in S2f needs (i) 48h of clean warn events and (ii) Joe's go, since it changes how every lane publishes. Slices are serial, never stacked; S2c and S2d touch containment and launch env, so they get Claude reviewers (codex cyber filter). (b)'s read-only token is optional and not in scope unless S2e's events show lanes need forge reads.
-  created_at: 2026-12-06T13:07:43.401225471Z
-  modified_at: 2026-12-06T13:07:43.401225471Z
-  session_id: 01a24459-c099-7012-aec1-290732dc800f
-  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e53e-1797-7df3-aa66-99404ac6e2aa
   author: aida-session-start
@@ -447,6 +438,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24b7a-63dc-7d12-b3bb-18a13ad8218d
+  author: joe
+  timestamp: 2026-12-06T13:10:41.884238607Z
+  session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: f5dab5c14ca31db11a468398c26eb5234c4c3b29
   branch: main
