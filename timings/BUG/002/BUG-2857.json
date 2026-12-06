@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2857",
+  "publishes": [
+    {
+      "at": "2026-12-06T15:02:55.237467940Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T12:14:41.048818997Z",
+      "spec": "BUG-2857",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "57 changes are open and the limit is 10; BUG-2857 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-06T15:02:55.066995590Z",
+      "spec": "BUG-2857",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "eacf5def68fc13cd3795457cd72b1e01a5d20838",
+        "pr": 5256,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
