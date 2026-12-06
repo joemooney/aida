@@ -364,6 +364,12 @@ pub(crate) fn strip_appended_suggested_fix(msg: &str, has_suggestion_code: bool)
     msg
 }
 
+/// Render one line of source code as HTML with syntax-highlighting spans for `path`.
+// trace:STORY-3120 | ai:antigravity
+pub(crate) fn highlight_code_line_for_path_html(line: &str, path: &str) -> String {
+    highlight_html_code_line(line, CodeLang::from_path(path))
+}
+
 /// Lightweight language classification from repo-relative file path for syntax highlighting.
 // trace:STORY-3120 | ai:antigravity
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
