@@ -192,6 +192,8 @@ pub mod origin_prompt;
 pub mod pickability;
 #[cfg(feature = "native")]
 pub mod pid_observer;
+/// The primary-checkout delete guard. trace:BUG-2844 | ai:claude
+pub mod primary_checkout;
 #[cfg(feature = "native")]
 pub mod proc_identity;
 #[cfg(feature = "native")]

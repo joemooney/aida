@@ -5364,6 +5364,8 @@ pub fn remove_worktree_unguarded(
     if !target.try_exists()? {
         return retire_missing_registration(repo_root, worktree_path);
     }
+    // trace:BUG-2844 | ai:claude
+    crate::primary_checkout::refuse_primary_checkout(&target, repo_root)?;
     let path_str = worktree_path.to_string_lossy();
     let mut args: Vec<&str> = vec!["worktree", "remove"];
     // `--` below keeps a dash-led path a path. trace:BUG-1622 | ai:claude

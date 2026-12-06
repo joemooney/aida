@@ -393,6 +393,8 @@ pub fn teardown_worktree_path(
     // downcast it to report the pids. No override here: reap and doctor heals
     // are automatic sweeps, and an in-use tree is simply kept.
     // trace:BUG-1947 | ai:claude
+    // Before any hook (cargo clean) can run in it. trace:BUG-2844 | ai:claude
+    crate::primary_checkout::refuse_primary_checkout(worktree_path, project_root)?;
     crate::worktree_holders::check_worktree_removal(worktree_path)?;
     // BUG-2169: a contained seat's private clone is not a linked worktree;
     // only `seat_clone::destroy` removes it, after its sandboxed probe and

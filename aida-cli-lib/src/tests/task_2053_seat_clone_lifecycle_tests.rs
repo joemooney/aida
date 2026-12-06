@@ -296,10 +296,14 @@ fn destroy_refuses_a_path_that_is_not_a_seat_clone_location() {
     }
     for dir in [&elsewhere, &unnamed, &fx.main] {
         let err = destroy(&fx.main, dir, DestroyMode::SalvageUnshipped, None).unwrap_err();
-        assert!(
-            format!("{err:#}").contains("is not a seat clone"),
-            "{err:#}"
-        );
+        // The main checkout meets the primary-checkout guard first.
+        // trace:BUG-2844 | ai:claude
+        let expected = if dir == &fx.main {
+            "this is a primary checkout"
+        } else {
+            "is not a seat clone"
+        };
+        assert!(format!("{err:#}").contains(expected), "{err:#}");
     }
     assert!(elsewhere.join("keep.txt").exists());
     assert!(unnamed.join("keep.txt").exists());

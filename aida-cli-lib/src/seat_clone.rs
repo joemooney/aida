@@ -542,6 +542,10 @@ fn cleanup_failed_clone(
     pin: &str,
     error: anyhow::Error,
 ) -> anyhow::Error {
+    // trace:BUG-2844 | ai:claude
+    if let Err(primary) = aida_core::primary_checkout::refuse_primary_checkout(dest, main) {
+        return refusal(dest, anyhow::anyhow!("{error:#}; {primary:#}"));
+    }
     if dest.exists() {
         // Fenced under main's anchor through the creator's own binding (see
         // `retire_unfinished_clone`). trace:STORY-1843 | ai:claude
@@ -757,6 +761,13 @@ impl CloneCleanupGuard {
 impl Drop for CloneCleanupGuard {
     fn drop(&mut self) {
         if !self.armed {
+            return;
+        }
+        // trace:BUG-2844 | ai:claude
+        if let Err(primary) =
+            aida_core::primary_checkout::refuse_primary_checkout(&self.clone, &self.main)
+        {
+            eprintln!("kept the unfinished seat clone: {primary:#}");
             return;
         }
         // trace:STORY-1843 | ai:claude
@@ -6621,6 +6632,8 @@ fn destroy_inner(
     retired: &mut Option<aida_core::mailbox_lifecycle::guard::Retirement>,
     remove_target: bool,
 ) -> Result<Destroyed> {
+    // trace:BUG-2844 | ai:claude
+    aida_core::primary_checkout::refuse_primary_checkout(clone, main)?;
     if !is_seat_clone_location(main, clone) {
         anyhow::bail!(
             "{} is not a seat clone of {} (it must be an `{CLONE_DIR_PREFIX}*` directory in the \
@@ -6894,6 +6907,11 @@ pub(crate) use tests::fixture as publication_fixture;
 #[cfg(test)]
 #[path = "tests/task_2053_seat_clone_lifecycle_tests.rs"]
 mod lifecycle_tests;
+
+// trace:BUG-2844 | ai:claude
+#[cfg(test)]
+#[path = "tests/bug_2844_primary_checkout_tests.rs"]
+mod is_primary_checkout_tests;
 
 #[cfg(test)]
 #[path = "tests/task_3922_admission_followup_tests.rs"]
