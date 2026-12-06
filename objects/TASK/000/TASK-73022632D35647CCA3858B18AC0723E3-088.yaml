@@ -14,7 +14,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T12:52:54.809973965Z
-modified_at: 2026-12-06T01:18:54.081046586Z
+modified_at: 2026-12-06T01:19:31.777480442Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5a772fdf
@@ -164,6 +164,23 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 18:20 MST): Round 3 NARROW (≤60): count committed symlink retargets as REVIEWED files and include them in HTML and SARIF output (AC1). AC2 and AC3 pass; don''t touch them.'
   created_at: 2026-12-06T01:18:53.956902417Z
   modified_at: 2026-12-06T01:18:53.956902417Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a248ef-4b04-7db1-a96d-8b705b3b9821
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3668):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 59e9270f3e6e
+    Recorded: 2026-12-06T01:15:38.751368922+00:00
+    Findings:
+    1. TASK-3668 AC1 says “SYMLINK changes count as REVIEWED.” For a committed range that only changes link.rs from old.rs to new.rs, an ordinary --run-review should report one reviewed file out of one. At review_prepare.rs:421–456, the verified pair is stored as an exclusion and only the empty-scope guard changes. The coverage verifier in review_engine.rs:1355–1407 reports reviewed_count=0, total_reviewable=0, and coverage_rate_pct=100 with exit 0. In a mixed range the retarget is likewise absent from both counts. Count the inspected link and tie its reviewed status to the recorded endpoints. Pinned main and the merge base count the link as uncovered, so neither issues the affirmative zero-file pass. Same failure at previous reviewed head 24d55f463b2f00486b9bea0ccb3f9f0990c7b31c.
+    2. TASK-3668 AC1 says “Still surface the old→new target in the report.” For a committed link.rs retarget from old.rs to new.rs reviewed with --html or --sarif, both target strings and the path should be visible. The changed code at review_prepare.rs:428–450 stores the only endpoint evidence in excluded_files. The HTML renderer at review_report.rs:1113–1126 renders unreviewed rows but omits this exclusion, and SARIF at review_prepare.rs:901–951 has no endpoint entry and drops the previous NOT REVIEWED notification. JSON, Markdown, and terminal cards surface the pair. Include the inspected path and both targets in HTML and SARIF. Pinned main and the merge base mark the same file uncovered. The PR introduces an apparent clean result in those formats without the evidence on which it relies. Same failure at previous reviewed head 24d55f463b2f00486b9bea0ccb3f9f0990c7b31c.
+    3. Deferred follow-up. Workspace --verify-coverage can pass with a changed link whose targets were never inspected. Retarget a tracked link, or add an untracked symlink, alongside one regular-file change. Supply a coverage ledger marking only the regular file reviewed. The new predicate at review_engine.rs:218–225 exempts every symlink kind except Scanned. Workspace resolution at review_prepare.rs:1330–1331 provides neither endpoint, so the new inspection block at lines 423–452 never runs. At the reviewed head the link is silently excluded and verification exits 0. Pinned main and the merge base keep it uncovered and return exit 6 on that ledger. Keep workspace symlinks uncovered until the report can show inspected targets. This also fails at the previous reviewed head 24d55f463b2f00486b9bea0ccb3f9f0990c7b31c.
+    4. The changed coverage decision still has an untested workspace verification path. The expanded bug2793_unreviewed_files_are_never_a_pass_in_any_output fixture at review_prepare.rs:5387–5434 now checks real committed link-only and gitlink-only runs, but never verifies a workspace ledger where a changed symlink has no endpoint evidence and a regular change is marked reviewed. The new exemption from the coverage check changes this path beyond pinned main and could escape the fixture. Extend cargo test -p aida-cli-lib bug2793_unreviewed_files_are_never_a_pass_in_any_output (or give the workspace case its own focused test) to assert an uncovered row, failed coverage, and exit 6. Also assert the committed retarget’s actual reviewed and total counts and endpoint rendering in HTML and SARIF. Round 1 lacked the committed fixture too. That part is now covered.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T01:19:31.588735823Z
+  modified_at: 2026-12-06T01:19:31.588735823Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
