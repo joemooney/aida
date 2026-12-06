@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:34:01.265274140Z
-modified_at: 2026-12-06T00:26:56.757494611Z
+modified_at: 2026-12-06T00:59:04.943613756Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -22,6 +22,20 @@ relationships:
 - rel_type: References
   target_id: 01a2119f-e6ab-7673-9bf0-51628576799f
   created_at: 2026-12-02T09:34:28.293786053Z
+comments:
+- id: 01a248dc-93c5-7181-834e-b3eb23824b3a
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4e6016279f46b38aa87236f7c513655dd60ea560; reviewed the merge-base diff from origin/main and both native worktree edits. No untracked additions. Verified the original uncapped path on origin/integration at fcaa51915fb76795e62d7dbb2f8bbe218aec08b6.
+
+    AC1: [evidence: behavioral-test] aida-cli-lib/src/seat_clone.rs:2698 caps stdout and stderr at 8 MiB each and discards overflow before parsing. The live regression at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:2484 sees Reap with a small advertisement, then Skip for unpushed work when duplicate-tip refs push the advertisement over the byte cap. The corrected cargo lane job exited 0 with 1 passed. Formatting exited 0, the ratchet manifest matched 343 tests, and make check-ci-fast passed all 48 gates.
+
+    Deep pass: Matching, encoding and OID parsing use the existing rules after the bound check. Zero proof retains the initial unpushed count. Repeated OIDs exercise the byte ceiling independently of the unique-tip limit. Both proof consumers preserve their conservative result on missing evidence. Timeout, spawn failure, unsuccessful exit, or either stream above the cap yields no OIDs. Existing tests were preserved. Fixed an initial test assertion that called a private method. The live regression exercises stdout overflow; stderr overflow is covered by inspection of the shared check. PR-head CI evidence is pending host publication.
+  created_at: 2026-12-06T00:59:04.943613756Z
+  modified_at: 2026-12-06T00:59:04.943613756Z
+  session_id: 01a248be0aee
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-716e-7311-abde-b4bf56a1ebf7
   author: joe
