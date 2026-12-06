@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T12:51:50.887027151Z
+modified_at: 2026-12-06T13:09:34.807618115Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -190,6 +190,13 @@ comments:
     Residual risks: publish_change_authorship also calls branch_tip; a fatal exit there now prints the pending-publication warning with Git's diagnostic instead of 'cannot resolve the pushed tip' (same non-fatal outcome). A success exit with a non-40-char id (sha256 repo) is still treated as absent, unchanged. Finding 2 (round-2 line-cap variance) is deferred by the advisor and not addressed in code.
   created_at: 2026-12-06T12:51:50.887027151Z
   modified_at: 2026-12-06T12:51:50.887027151Z
+  session_id: 01a24b5f06b2
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24b79-5dd7-7411-8611-4930b1846a2e
+  author: dirtlab
+  content: 'Round 3 final head 0118106999 (supersedes dd591f4cbd in the self-review above): the fatal-exit test case now fails through git --git-dir on a missing repository instead of sh (portability ratchet). Targeted tests 50 passed / 0 failed; cargo fmt --check rc=0; make check-ci-fast rc=0.'
+  created_at: 2026-12-06T13:09:34.807618115Z
+  modified_at: 2026-12-06T13:09:34.807618115Z
   session_id: 01a24b5f06b2
   harness_version: 2.1.337 (Claude Code)
 history:
