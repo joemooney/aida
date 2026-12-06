@@ -3595,6 +3595,7 @@ fn task_4195_bwrap_unfetched_origin_descendant_is_unknown_in_preview_and_reaped_
     if crate::test_env::run_path_isolated_test() || !bwrap_live() {
         return;
     }
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
     let fx = fixture();
     let clone = seat(&fx, "descendant", "c0ffee004195");
     seat_commit(&clone, "published.txt");
@@ -3616,12 +3617,9 @@ fn task_4195_bwrap_unfetched_origin_descendant_is_unknown_in_preview_and_reaped_
     req.spec_id = Some(lease.scope.clone());
     req.status = aida_core::RequirementStatus::Completed;
     let backend = crate::test_env::home_fixture_backend(&store).unwrap();
-    backend.add_requirement(req).unwrap();
-    std::fs::write(
-        fx.main.join(".aida/config.toml"),
-        "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n",
-    )
-    .unwrap();
+    aida_core::DatabaseBackend::add_requirement(&backend, req).unwrap();
+    let config = "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n";
+    std::fs::write(fx.main.join(".aida/config.toml"), config).unwrap();
     let _ambient = fixture_pr_history(&fx);
     let refs = || git_ok(&fx.main, &["for-each-ref"]);
     let before = refs();
@@ -3639,8 +3637,8 @@ fn task_4195_bwrap_unfetched_origin_descendant_is_unknown_in_preview_and_reaped_
     };
     assert!(!has(&merge).success(), "preview fetched origin's commit");
     assert_eq!(refs(), before, "preview changed host refs");
-    // A fetch that cannot land keeps the seat: `refs/aida` is a file here.
-    let blocker = fx.main.join(".git/refs/aida");
+    // A fetch that cannot land keeps the seat: the temporary namespace is a file.
+    let blocker = fx.main.join(".git/refs/aida/reap-proof");
     std::fs::write(&blocker, "").unwrap();
     let (kept, scan) = crate::session_reap::reap_quiet_with_report(&fx.main);
     assert!(kept.leases.is_empty(), "{scan:?}");
@@ -3667,5 +3665,5 @@ fn task_4195_bwrap_unfetched_origin_descendant_is_unknown_in_preview_and_reaped_
     let (applied, _) = crate::session_reap::reap_quiet_with_report(&fx.main);
     assert!(applied.leases[0].1.starts_with("reaped"), "{applied:?}");
     assert!(!clone.exists() && !lease_file.exists());
-    assert!(!refs().contains("refs/aida/"), "temporary ref left behind");
+    assert!(!refs().contains("reap-proof"), "temporary ref left behind");
 }
