@@ -8,6 +8,6 @@ result: done
 due_since: 2026-12-06T21:29:06.650058857Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2026-12-06T21:16:07.864897210Z
+  trip_id: stalled-reviews@2026-12-06T21:36:08.066363825Z
   job: stalled-reviews
   error: 'exit 1: '
