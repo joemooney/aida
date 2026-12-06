@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-06T02:59:52.393572006Z
+modified_at: 2026-12-06T05:06:34.363711899Z
 req_type: Bug
 tags:
 - fast-lane
@@ -75,6 +75,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T02:27:01.809955326Z
   session_id: 01a2492b96e2
+  harness_version: codex-cli 0.167.0
+  changes: []
+- id: 01a249bf-3346-7030-bec3-2d963e38b8b4
+  author: dirtlab
+  timestamp: 2026-12-06T05:06:36.998792124Z
+  session_id: 01a249be7d17
   harness_version: codex-cli 0.167.0
   changes: []
 filed_at:
