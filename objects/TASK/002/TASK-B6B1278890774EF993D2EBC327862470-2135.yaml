@@ -1,0 +1,22 @@
+id: 01a24c58-20bc-7002-bc38-f3fa7f9c6e52
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2135
+title: 'STORY-2748 S5: aida ps --watch refreshes the table in place'
+description: ''
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:12:53.692254883Z
+modified_at: 2026-12-06T17:12:53.692254883Z
+req_type: Task
+tags:
+- decomposed
+filed_at:
+  code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68f
+  vendor: claude
+  session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
