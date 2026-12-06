@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-06T23:49:17.134409866Z
+modified_at: 2026-12-06T23:51:13.434728034Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -310,6 +310,18 @@ comments:
   modified_at: 2026-12-06T23:38:39.463671939Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24dc4-cf1a-7e40-9ca7-226d41afa0a4
+  author: dirtlab
+  content: |-
+    LATER SLICE, PAUSED until there are fewer than 30 open PRs. Not for the lane running now: its scope doesn't change. Agreed with the advisor on 2026-12-06 at 16:50 MST.
+
+    CASE: `session end` is stopped by the 45 s limit while it is deleting the seat folder. The folder, its .git and the lease remain, but tracked files are missing. AIDA then reports "dirty or unpublished work" and keeps the seat. The current slice doesn't help, because it requires the folder to be completely absent.
+
+    SEEN ON dell1, 2026-12-06: seat aida-seat-aida-bug-dba5aefa4a8f4b11ae8f4609ac7dd19a-008, lease 01a24d81a417, after BUG-2870's lane published #5297. 144 tracked files missing, no other changes, no stashes, HEAD b5b1021720b = the PR's head on origin.
+
+    RULE: a seat has nothing to lose, and the end may finish, when its only changes are missing tracked files, its commit is on origin, and nothing is untracked, modified, staged or stashed. In every other case, keep it as today.
+  created_at: 2026-12-06T23:51:13.434728034Z
+  modified_at: 2026-12-06T23:51:13.434728034Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
