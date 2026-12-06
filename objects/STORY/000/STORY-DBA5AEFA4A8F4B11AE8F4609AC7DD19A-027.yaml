@@ -1,5 +1,6 @@
 id: 01a24cc5-0bcd-7e63-9378-722aef0d266d
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-027
+agreed_id: STORY-3570
 title: 'Review PR-5281: [AI:codex] fix(store): guard the WORK transfer registry, Refs BUG-2849 S3 (Refs TASK-4311)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24c8b`) for branch `task-home-2136-node-transfer`.
@@ -36,6 +37,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T19:12:11.223864037Z
   session_id: 01a24c8b2cd4
+  changes: []
+- id: 01a24d0e-6ddc-75b0-865d-c6886787d9f6
+  author: joe
+  timestamp: 2026-12-06T20:32:00.988814107Z
   changes: []
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4

@@ -1,5 +1,6 @@
 id: 01a24cf9-6f5c-7113-85c1-d33cde080003
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-029
+agreed_id: STORY-3573
 title: 'Review PR-5217: [AI:codex] fix(agent): one common agent-new flag set and an agy alias (BUG-2838)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a24cc5`) for branch `bug-2838-agent-new-common-cli`.
@@ -33,6 +34,10 @@ history:
 - id: 01a24cf9-cc58-7e83-bb8e-cb7d8847cbb3
   author: dirtlab
   timestamp: 2026-12-06T20:09:28.920962044Z
+  changes: []
+- id: 01a24d0e-6f1b-7c33-8f44-1b86e0b61a9a
+  author: joe
+  timestamp: 2026-12-06T20:32:01.307303517Z
   changes: []
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4

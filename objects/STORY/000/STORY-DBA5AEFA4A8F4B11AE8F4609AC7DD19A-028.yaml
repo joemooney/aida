@@ -1,5 +1,6 @@
 id: 01a24cf6-78f7-7153-bf07-eb1a01ef52aa
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-028
+agreed_id: STORY-3574
 title: 'Review PR-5165: [AI:codex] fix(findings): pin deferred delivery policy (Refs TASK-4201)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24cba`) for branch `task-4201-findings-pinned-policy`.
@@ -34,6 +35,10 @@ history:
   author: dirtlab
   timestamp: 2026-12-06T20:06:10.182958093Z
   session_id: 01a24cba6e37
+  changes: []
+- id: 01a24d0e-6f53-7c13-bd53-e703830ca24e
+  author: joe
+  timestamp: 2026-12-06T20:32:01.363261334Z
   changes: []
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4

@@ -1,5 +1,6 @@
 id: 01a24cfc-ae98-7b21-8e7a-2b59f34232dd
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008
+agreed_id: BUG-2870
 title: Store pulls run git gc inside the shared pull slot, so every waiting pull waits for the clean-up
 description: |-
   Observed 2026-12-06 on the iMac primary. `aida db sync --pull` runs `opportunistic_store_gc` (aida-core/src/git_ops.rs) in the foreground, after it releases the store write lock but while it still owns the checkout's shared "pull running" slot. Every other pull waits for that slot.
@@ -21,6 +22,11 @@ feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
 modified_at: 2026-12-06T20:12:37.912936414Z
 req_type: Bug
+history:
+- id: 01a24d0e-73c4-78f2-a56a-509b071e7bd9
+  author: joe
+  timestamp: 2026-12-06T20:32:02.500248154Z
+  changes: []
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main

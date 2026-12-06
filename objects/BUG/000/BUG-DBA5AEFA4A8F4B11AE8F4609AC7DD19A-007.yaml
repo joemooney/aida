@@ -1,5 +1,6 @@
 id: 01a24cb6-2a3c-7de0-bb85-ab4dadd4c735
 spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-007
+agreed_id: BUG-2869
 title: A generator timeout in the host post-exit commit strands a fully resolved merge, and relaunches are refused
 description: |-
   Observed 2026-12-06 on the iMac: two conflict-repair lanes resolved their merges (no unmerged paths, everything staged), then the host's post-exit commit failed and left the work uncommitted in the seat.
@@ -48,6 +49,10 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24d0e-7313-7001-a691-37f9851940d7
+  author: joe
+  timestamp: 2026-12-06T20:32:02.323249216Z
+  changes: []
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
