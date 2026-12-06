@@ -2167,6 +2167,8 @@ mod config_lock;
 mod evidence;
 // trace:BUG-2824 | ai:claude
 mod locked_remote;
+#[cfg(feature = "mailbox-test-support")]
+pub use locked_remote::set_test_deadline_for_this_thread as set_locked_remote_test_deadline;
 // trace:BUG-2181 | ai:claude
 mod remote_credentials;
 pub use crate::allocation_conflicts::{is_sync_refusal, AllocationRefusal};

@@ -14,14 +14,21 @@ use std::time::{Duration, Instant};
 /// wait up to 120s for the lock, so the holder gives up well before them.
 const DEADLINE: Duration = Duration::from_secs(60);
 
-#[cfg(test)]
+#[cfg(any(test, feature = "mailbox-test-support"))]
 thread_local! {
     static TEST_DEADLINE: std::cell::Cell<Option<Duration>> = const { std::cell::Cell::new(None) };
 }
 
+/// Test builds only: shorten this thread's deadline so a downstream stall
+/// test need not wait out the production minute. trace:BUG-2824 | ai:claude
+#[cfg(feature = "mailbox-test-support")]
+pub fn set_test_deadline_for_this_thread(limit: Option<Duration>) {
+    TEST_DEADLINE.with(|d| d.set(limit));
+}
+
 // trace:BUG-2824 | ai:claude
 pub(super) fn deadline() -> Duration {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "mailbox-test-support"))]
     if let Some(limit) = TEST_DEADLINE.with(|d| d.get()) {
         return limit;
     }

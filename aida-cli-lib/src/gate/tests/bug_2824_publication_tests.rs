@@ -41,6 +41,9 @@ fn bug_2824_stalled_publication_retry_leaves_the_store_write_lock_free() {
     .unwrap();
     let store = b.clone();
     let publication = std::thread::spawn(move || {
+        // Production waits a minute. Six seconds stalls for four before git is
+        // stopped, which is long enough for the contender below.
+        aida_core::git_ops::set_locked_remote_test_deadline(Some(Duration::from_secs(6)));
         persist(&store, &[("note-b.txt".to_string(), b"b".to_vec())], true)
     });
     let wait = |budget: Duration, what: &str, done: &dyn Fn() -> bool| {
@@ -73,7 +76,7 @@ fn bug_2824_stalled_publication_retry_leaves_the_store_write_lock_free() {
     );
     assert!(!publication.is_finished(), "the fetch was not stalled");
     wait(
-        Duration::from_secs(65),
+        Duration::from_secs(20),
         "the publication never returned after the retry fetch stalled",
         &|| publication.is_finished(),
     );
