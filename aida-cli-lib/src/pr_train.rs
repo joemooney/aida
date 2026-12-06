@@ -395,7 +395,10 @@ pub(crate) fn build_with(
                 tip = car.commit.clone();
                 cars.push(car);
             }
-            Err(reason) => dropped.push(Ejected { pr: m.pr, reason }),
+            Err(reason) => dropped.push(Ejected {
+                pr: m.pr,
+                reason: format!("{reason:#}"),
+            }),
         }
     }
     Ok(Built {
@@ -487,21 +490,31 @@ fn add_car(repo: &Path, base: &str, tip: &str, m: &Member) -> std::result::Resul
 }
 
 // trace:TASK-3653 | ai:codex
+// trace:TASK-3724 | ai:codex
 fn add_car_with_ledger(
     repo: &Path,
     base: &str,
     tip: &str,
     m: &Member,
     ledger: Option<&'static crate::gate::train_generated::TrainEntry>,
-) -> std::result::Result<Car, String> {
+) -> Result<Car> {
     match (add_car(repo, base, tip, m), ledger) {
-        (Err(why), Some(entry)) => add_ledger_car(repo, base, tip, m, entry).map_err(|e2| {
-            e2.map_or(why.clone(), |e2| {
-                format!("{why} (store-writers row merge: {e2})")
-            })
-        }),
-        (car, _) => car,
+        (Err(why), Some(entry)) => match add_ledger_car(repo, base, tip, m, entry) {
+            Ok(car) => Ok(car),
+            Err(None) => Err(anyhow::Error::msg(why)),
+            Err(Some(error)) if git_timed_out(&error) => Err(error),
+            Err(Some(error)) => Err(anyhow::anyhow!(
+                "{why} (store-writers row merge: {error:#})"
+            )),
+        },
+        (car, _) => car.map_err(anyhow::Error::msg),
     }
+}
+
+fn git_timed_out(error: &anyhow::Error) -> bool {
+    error
+        .downcast_ref::<std::io::Error>()
+        .is_some_and(|error| error.kind() == std::io::ErrorKind::TimedOut)
 }
 
 /// E2: the car of a member that stacking ejected, when its only overlap is
@@ -513,23 +526,31 @@ fn add_ledger_car(
     tip: &str,
     m: &Member,
     entry: &crate::gate::train_generated::TrainEntry,
-) -> std::result::Result<Car, Option<String>> {
-    use crate::gate::review_carryover::{patch_id_excluding, single_merge_base};
-    let head = rev_parse(repo, &m.head).map_err(|_| None)?;
-    let fork = single_merge_base(repo, base, &head).map_err(|_| None)?;
-    let paths = regen::touched(repo, &fork, &head).map_err(|_| None)?;
+) -> std::result::Result<Car, Option<anyhow::Error>> {
+    use crate::gate::review_carryover::{patch_id_excluding, single_merge_base, CarryOverRefusal};
+    use std::io::ErrorKind::TimedOut;
+    let refusal = |e: CarryOverRefusal| match e {
+        CarryOverRefusal::GitTimedOut => std::io::Error::from(TimedOut).into(),
+        _ => anyhow::Error::msg(e.reason()),
+    };
+    let eligibility = |e| git_timed_out(&e).then_some(e);
+    let head = rev_parse(repo, &m.head).map_err(eligibility)?;
+    let fork = single_merge_base(repo, base, &head)
+        .map_err(refusal)
+        .map_err(eligibility)?;
+    let paths = regen::touched_paths(repo, &fork, &head).map_err(eligibility)?;
     if !crate::gate::train_generated::ledger_member(entry, &paths) {
         return Err(None);
     }
     let tree = regen::ledger_car_tree(repo, &fork, tip, &head)?;
-    let commit = commit_tree(repo, &tree, tip, &car_message(m)).map_err(|e| format!("{e:#}"))?;
+    let commit = commit_tree(repo, &tree, tip, &car_message(m))?;
     let exclude = [crate::gate::train_generated::LEDGER];
-    let want = patch_id_excluding(repo, &fork, &head, &exclude).map_err(|e| e.reason())?;
-    let got = patch_id_excluding(repo, tip, &commit, &exclude).map_err(|e| e.reason())?;
+    let want = patch_id_excluding(repo, &fork, &head, &exclude).map_err(refusal)?;
+    let got = patch_id_excluding(repo, tip, &commit, &exclude).map_err(refusal)?;
     if got != want {
-        return Err(Some(
-            "its diff outside the store-writers rows changes too".to_string(),
-        ));
+        return Err(Some(anyhow::anyhow!(
+            "its diff outside the store-writers rows changes too"
+        )));
     }
     Ok(Car {
         member: m.clone(),
