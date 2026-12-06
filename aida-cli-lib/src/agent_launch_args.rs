@@ -1,7 +1,7 @@
 //! `aida agent_launch` clap types, owned by `agent_launch.rs` and re-exported from
 //! `cli.rs`. trace:STORY-1728 | ai:claude
 
-use clap::{ArgGroup, Parser, Subcommand, ValueEnum};
+use clap::{ArgGroup, Args, Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
 // `aida session seat` subcommands.
@@ -1166,390 +1166,233 @@ pub enum AgentWakeCommand {
     },
 }
 
-/// Agent-specific launchers. Each variant maps AIDA's supervision layer onto
-/// the corresponding CLI's launch flags.
+// trace:BUG-2838 | ai:codex
+#[derive(Args, Debug, Default)]
+pub struct AgentNewOptions {
+    // trace:STORY-495 | ai:claude
+    /// Claude permission mode. Other vendors warn and ignore it.
+    #[arg(long)]
+    pub(crate) permission_mode: Option<String>,
+
+    // trace:STORY-B6B1278890774EF993D2EBC327862470-101 STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
+    /// Relaunch Claude or Codex after a fresh seat handoff.
+    #[arg(long)]
+    pub(crate) rotate: bool,
+
+    /// Role propagated to the spawned agent as AIDA_SESSION_ROLE.
+    #[clap(long)]
+    pub(crate) role: Option<String>,
+
+    /// Narrow the seats an advisor/integrator child may delegate (repeatable).
+    /// Defaults to the parent's delegable seats; never widens its authority.
+    // trace:BUG-2467 | ai:codex
+    #[clap(long = "delegate-seat")]
+    pub(crate) delegate_seats: Vec<String>,
+
+    /// SPEC-ID to work. Creates a scoped worktree + lease before launch.
+    #[clap(long)]
+    #[clap(value_parser = crate::spec_arg::spec_id)]
+    pub(crate) spec: Option<String>,
+
+    /// Override the focus-scope drift guard: launch on a spec
+    /// outside the active `aida focus` subtree even when `[focus]
+    /// out_of_scope = "block"` would refuse, and silence the `warn` nudge.
+    // trace:STORY-717 | ai:claude
+    #[clap(long)]
+    pub(crate) force: bool,
+
+    /// AIDA project root or descendant used as the launch base.
+    #[clap(long, value_name = "PATH")]
+    pub(crate) cwd: Option<PathBuf>,
+
+    /// Opaque model name overriding the vendor's configured default.
+    /// Antigravity warns and ignores this option.
+    // trace:STORY-1003 | ai:codex
+    #[clap(long, value_name = "MODEL")]
+    pub(crate) model: Option<String>,
+
+    /// Launch Claude in contained mode. Other vendors refuse this option.
+    #[clap(long)]
+    pub(crate) sandbox: bool,
+
+    /// Do not write/inject the AIDA launch-context snapshot.
+    #[clap(long)]
+    pub(crate) no_context: bool,
+
+    /// Do not set the terminal/tab title for this launch.
+    #[clap(long)]
+    pub(crate) no_title: bool,
+
+    /// Print the generated launch-context snapshot before spawning.
+    #[clap(long)]
+    pub(crate) show_context: bool,
+
+    /// Print the complete resolved launch contract — argv, active role,
+    /// prompt source, launch-context snapshot path, AIDA environment
+    /// inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the
+    /// child would consume — then exit without spawning a process,
+    /// creating a worktree/lease, flipping spec status, or any network
+    /// sync. See also `--show-prompt` (just the initial prompt) and
+    /// `--show-context` (the full launch-context markdown body).
+    // trace:TASK-1232 | ai:codex
+    // trace:TASK-1467 | ai:claude
+    #[clap(
+        long = "no-exec",
+        visible_alias = "noexec",
+        visible_alias = "print-command"
+    )]
+    pub(crate) noexec: bool,
+
+    /// Print the exact initial prompt (explicit `--prompt` or the
+    /// auto-generated one) that would be sent, then exit without
+    /// spawning or any other side effect.
+    // trace:TASK-1467 | ai:claude
+    #[clap(long)]
+    pub(crate) show_prompt: bool,
+
+    /// For a launch that actually executes: print launch-time diagnostics
+    /// (resolved vendor/client, role, spec/session/name, working
+    /// directory, prompt source and whether context was injected,
+    /// guidance files discovered, generated child argv with sensitive
+    /// values redacted, process registration, and child exit/result
+    /// information) before/around spawn. Distinct from `--no-exec`,
+    /// which previews and exits without launching; `--verbose` launches.
+    /// Never prints secrets, tokens, full prompt contents, or sensitive
+    /// environment values. Normal (non-verbose) output is unchanged.
+    // trace:TASK-1498 | ai:claude
+    #[clap(long)]
+    pub(crate) verbose: bool,
+
+    /// Initial message to pass to the spawned session.
+    // trace:BUG-1294 | ai:claude
+    #[clap(long, allow_hyphen_values = true, conflicts_with = "prompt_file")]
+    pub(crate) prompt: Option<String>,
+
+    /// Read the initial message from a file instead of the command line. Prefer this from
+    /// orchestrators: a brief passed as `--prompt "$(cat file)"` through a nested shell can
+    /// lose its quoting and silently launch an agent that sits idle at an empty prompt.
+    // trace:BUG-1696 | ai:claude
+    #[clap(long, value_name = "PATH", conflicts_with_all = ["prompt", "no_prompt"])]
+    pub(crate) prompt_file: Option<PathBuf>,
+
+    /// Do not send the automatic role-aware initial message.
+    #[clap(long)]
+    pub(crate) no_prompt: bool,
+
+    /// Skip the ended-session resume offer.
+    #[clap(long)]
+    pub(crate) no_resume: bool,
+
+    /// Resume the latest ended matching session, or a named ended session, without prompting.
+    #[clap(long, value_name = "latest|NAME")]
+    pub(crate) resume: Option<String>,
+
+    /// Skip the live-duplicate confirmation prompt while still checking for duplicates.
+    #[clap(long)]
+    pub(crate) allow_duplicate: bool,
+
+    /// Skip the live same-vendor/same-role duplicate check entirely.
+    #[clap(long)]
+    pub(crate) no_duplicate_check: bool,
+
+    /// Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml.
+    #[clap(long)]
+    pub(crate) no_default_flags: bool,
+
+    /// Append one additional raw flag to the spawned vendor argv.
+    #[clap(long = "extra-flag", value_name = "FLAG", allow_hyphen_values = true)]
+    pub(crate) extra_flags: Vec<String>,
+
+    /// Optional human-readable instance name.
+    #[clap(long)]
+    pub(crate) name: Option<String>,
+
+    /// Optional human-readable description of this agent session.
+    // trace:BUG-1294 | ai:claude
+    #[clap(long, allow_hyphen_values = true)]
+    pub(crate) description: Option<String>,
+
+    /// At a human terminal with no seat grant, `auto` offers to launch the
+    /// seat under a one-time grant from you (your keystroke is the proof;
+    /// nothing is exported to your shell). `no` refuses instead, as scripts
+    /// expect.
+    // trace:STORY-2215 | ai:claude
+    #[clap(long = "grant-inline", value_name = "MODE", value_enum, default_value_t = GrantInline::Auto)]
+    pub(crate) grant_inline: GrantInline,
+
+    /// Launch in the background with Claude or Codex. Antigravity refuses.
+    /// Claude uses its background supervisor or an AIDA-supervised contained
+    /// worker, depending on trusted policy. Codex requires a spec, a delegated
+    /// implementer or reviewer grant, and trusted native sandbox policy.
+    // trace:BUG-2002 SPIKE-34 STORY-2254 | ai:claude
+    #[clap(long)]
+    pub(crate) bg: bool,
+
+    /// Name the seat this session holds, e.g. `integration` for a session
+    /// whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it
+    /// keys rotation handoffs and lets mail reach the session as
+    /// `seat:<name>` in Claude and Codex. Default: the role.
+    // trace:STORY-2745 | ai:claude
+    #[clap(long, value_name = "NAME")]
+    pub(crate) seat: Option<String>,
+
+    /// Opt into Codex or Antigravity's unsafe autonomous-mode flag.
+    /// Claude refuses this option.
+    #[clap(long)]
+    pub(crate) bypass_sandbox: bool,
+
+    /// Do not wake this session's thread when its inbox has mail (default:
+    /// `[agents.codex] mail_wake` in agents.toml, else on).
+    // trace:STORY-HOME-096 | ai:claude
+    #[clap(long)]
+    pub(crate) no_mail_wake: bool,
+
+    /// Put the detached Codex lane's worktree on BRANCH (only with `--bg`). An
+    /// existing branch, local or on origin, is checked out; a new one
+    /// forks from `--base`.
+    // trace:BUG-2390 | ai:claude
+    #[clap(long, value_name = "BRANCH")]
+    pub(crate) branch: Option<String>,
+
+    /// Ref a new `--branch` forks from (only with `--bg`; default: the
+    /// project's default branch). Ignored when BRANCH already exists.
+    // trace:BUG-2390 | ai:claude
+    #[clap(long, value_name = "REF")]
+    pub(crate) base: Option<String>,
+}
+
+/// Vendor launchers with the same named options and vendor-specific constraints.
 // trace:STORY-432 | ai:codex
 #[derive(Subcommand, Debug)]
 pub enum AgentNewCommand {
     /// Spawn Claude Code with project-correct cwd/env and registry tracking.
+    #[command(
+        mut_arg("rotate", |arg| arg.conflicts_with_all(["bg", "noexec", "show_context", "show_prompt"])),
+        mut_arg("bg", |arg| arg.long_help(
+            "Launch Claude in the background using its background supervisor or an AIDA-supervised \
+             contained worker, depending on trusted policy. For non-interactive dispatch, first set \
+             `[agents] confirm_bypass = false` in `~/.aida/config.toml` (trusted project config can \
+             still require consent). Then run `aida agent new claude --bg --role implementer \
+             --spec <ID> --cwd <WORKTREE> --prompt-file <FILE> --no-resume \
+             --permission-mode bypassPermissions`. An explicit owning cwd reuses its inactive same-role lease."
+        )),
+    )]
     Claude {
-        /// Role propagated to the spawned Claude process as AIDA_SESSION_ROLE.
-        #[clap(long)]
-        role: Option<String>,
-
-        /// Narrow the seats an advisor/integrator child may delegate (repeatable).
-        /// Defaults to the parent's delegable seats; never widens its authority.
-        // trace:BUG-2467 | ai:codex
-        #[clap(long = "delegate-seat")]
-        delegate_seats: Vec<String>,
-
-        /// SPEC-ID to work. Creates a scoped worktree + lease before launch.
-        #[clap(long)]
-        #[clap(value_parser = crate::spec_arg::spec_id)]
-        spec: Option<String>,
-
-        /// Override the focus-scope drift guard: launch on a spec
-        /// outside the active `aida focus` subtree even when `[focus]
-        /// out_of_scope = "block"` would refuse, and silence the `warn` nudge.
-        // trace:STORY-717 | ai:claude
-        #[clap(long)]
-        force: bool,
-
-        /// AIDA project root or descendant used as the launch base.
-        #[clap(long, value_name = "PATH")]
-        cwd: Option<PathBuf>,
-
-        /// Claude Code permission mode passed through to `claude`. When
-        /// omitted, no `--permission-mode` is injected — Claude uses its
-        /// native posture (the faithful default; turn on bypass fleet-wide
-        /// with `[agents] bypass = true` in agents.toml).
-        // trace:STORY-495 | ai:claude
-        #[clap(long)]
-        permission_mode: Option<String>,
-
-        /// Opaque Claude model name passed through as `claude --model`.
-        /// Overrides `[agents.claude] model`; AIDA does not validate it.
-        // trace:STORY-1003 | ai:codex
-        #[clap(long, value_name = "MODEL")]
-        model: Option<String>,
-
-        /// Launch Claude in contained mode: strict Bash sandboxing, no
-        /// unsandboxed fallback, destructive-command deny rules, and
-        /// project-relative edit auto-allow only.
-        #[clap(long)]
-        sandbox: bool,
-
-        /// Do not write/inject the AIDA launch-context snapshot.
-        #[clap(long)]
-        no_context: bool,
-
-        /// Do not set the terminal/tab title for this launch.
-        #[clap(long)]
-        no_title: bool,
-
-        /// Print the generated launch-context snapshot before spawning.
-        #[clap(long)]
-        show_context: bool,
-
-        /// Print the complete resolved launch contract — argv, active role,
-        /// prompt source, launch-context snapshot path, AIDA environment
-        /// inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the
-        /// child would consume — then exit without spawning a process,
-        /// creating a worktree/lease, flipping spec status, or any network
-        /// sync. See also `--show-prompt` (just the initial prompt) and
-        /// `--show-context` (the full launch-context markdown body).
-        // trace:TASK-1232 | ai:codex
-        // trace:TASK-1467 | ai:claude
-        #[clap(
-            long = "no-exec",
-            visible_alias = "noexec",
-            visible_alias = "print-command"
-        )]
-        noexec: bool,
-
-        /// Print the exact initial prompt (explicit `--prompt` or the
-        /// auto-generated one) that would be sent, then exit without
-        /// spawning or any other side effect.
-        // trace:TASK-1467 | ai:claude
-        #[clap(long)]
-        show_prompt: bool,
-
-        /// For a launch that actually executes: print launch-time diagnostics
-        /// (resolved vendor/client, role, spec/session/name, working
-        /// directory, prompt source and whether context was injected,
-        /// guidance files discovered, generated child argv with sensitive
-        /// values redacted, process registration, and child exit/result
-        /// information) before/around spawn. Distinct from `--no-exec`,
-        /// which previews and exits without launching; `--verbose` launches.
-        /// Never prints secrets, tokens, full prompt contents, or sensitive
-        /// environment values. Normal (non-verbose) output is unchanged.
-        // trace:TASK-1498 | ai:claude
-        #[clap(long)]
-        verbose: bool,
-
-        /// Initial message to pass to the spawned Claude session.
-        // trace:BUG-1294 | ai:claude
-        #[clap(long, allow_hyphen_values = true, conflicts_with = "prompt_file")]
-        prompt: Option<String>,
-
-        /// Read the initial message from a file instead of the command line. Prefer this from
-        /// orchestrators: a brief passed as `--prompt "$(cat file)"` through a nested shell can
-        /// lose its quoting and silently launch an agent that sits idle at an empty prompt.
-        // trace:BUG-1696 | ai:claude
-        #[clap(long, value_name = "PATH", conflicts_with_all = ["prompt", "no_prompt"])]
-        prompt_file: Option<PathBuf>,
-
-        /// Do not send the automatic role-aware initial message.
-        #[clap(long)]
-        no_prompt: bool,
-
-        /// Skip the ended-session resume offer.
-        #[clap(long)]
-        no_resume: bool,
-
-        /// Resume the latest ended matching session, or a named ended session, without prompting.
-        #[clap(long, value_name = "latest|NAME")]
-        resume: Option<String>,
-
-        /// Skip the live-duplicate confirmation prompt while still checking for duplicates.
-        #[clap(long)]
-        allow_duplicate: bool,
-
-        /// Skip the live same-vendor/same-role duplicate check entirely.
-        #[clap(long)]
-        no_duplicate_check: bool,
-
-        /// Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml.
-        #[clap(long)]
-        no_default_flags: bool,
-
-        /// Append one additional raw flag to the spawned Claude argv.
-        #[clap(long = "extra-flag", value_name = "FLAG", allow_hyphen_values = true)]
-        extra_flags: Vec<String>,
-
-        /// Optional human-readable instance name.
-        #[clap(long)]
-        name: Option<String>,
-
-        /// Optional human-readable description of this agent session.
-        // trace:BUG-1294 | ai:claude
-        #[clap(long, allow_hyphen_values = true)]
-        description: Option<String>,
-
-        /// At a human terminal with no seat grant, `auto` offers to launch the
-        /// seat under a one-time grant from you (your keystroke is the proof;
-        /// nothing is exported to your shell). `no` refuses instead, as scripts
-        /// expect.
-        // trace:STORY-2215 | ai:claude
-        #[clap(long = "grant-inline", value_name = "MODE", value_enum, default_value_t = GrantInline::Auto)]
-        grant_inline: GrantInline,
-
-        /// Dispatch to Claude Code's background supervisor via `claude
-        /// --bg`. The session detaches from this terminal and shows up
-        /// in `claude agents` (and `aida status`). When `--spec` is
-        /// also passed, AIDA records the captured sessionId on the
-        /// lease so the cross-substrate view links them automatically.
-        /// With trusted `[contained.vendors] claude = "aida"`, AIDA instead
-        /// supervises a foreground contained worker; use `aida agent logs`
-        /// or read-only `aida agent attach` with its returned attempt UUID.
-        /// Resume and rotation remain unavailable for that background path.
-        /// Without `--bg`, the foreground launch path is unchanged.
-        /// For non-interactive dispatch, first set `[agents] confirm_bypass = false`
-        /// in `~/.aida/config.toml`; trusted project config can still require consent.
-        /// Then use: `aida agent new claude --bg --role implementer
-        /// --spec <ID> --cwd <WORKTREE> --prompt-file <FILE> --no-resume
-        /// --permission-mode bypassPermissions`. An explicit owning cwd reuses
-        /// its inactive same-role lease; it never takes over a live agent.
-        // trace:BUG-2002 | ai:codex
-        // trace:SPIKE-34 | ai:claude
-        #[clap(long = "bg")]
-        bg: bool,
-
-        /// Supervise the session across context rotations: when it exits
-        /// after writing a fresh seat handoff, relaunch it in the same
-        /// worktree under the same handle and lease with the handoff loaded
-        /// (a 5s countdown; Ctrl-C stops it). `aida session handoff --write
-        /// --final`, or an exit without a fresh handoff, ends it for real.
-        /// Default: `[agents.claude] rotate` in agents.toml, else off.
-        // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
-        #[clap(long, conflicts_with_all = ["bg", "noexec", "show_context", "show_prompt"])]
-        rotate: bool,
-
-        /// Name the seat this session holds, e.g. `integration` for a session
-        /// whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it
-        /// keys rotation handoffs and lets mail reach the session as
-        /// `seat:<name>` whatever its vendor. Default: the role.
-        // trace:STORY-2745 | ai:claude
-        #[clap(long, value_name = "NAME")]
-        seat: Option<String>,
+        #[command(flatten)]
+        common: AgentNewOptions,
     },
 
     /// Spawn Codex CLI with project-correct cwd/env and registry tracking.
     // trace:STORY-433 | ai:codex
+    #[command(
+        mut_arg("rotate", |arg| arg.conflicts_with_all(["noexec", "show_context", "show_prompt"])),
+        mut_arg("bg", |arg| arg.conflicts_with_all(["rotate", "resume", "no_prompt", "bypass_sandbox"])),
+        mut_arg("branch", |arg| arg.requires("bg")),
+        mut_arg("base", |arg| arg.requires("bg")),
+    )]
     Codex {
-        /// Role propagated to the spawned Codex process as AIDA_SESSION_ROLE.
-        #[clap(long)]
-        role: Option<String>,
-
-        /// Narrow the seats an advisor/integrator child may delegate (repeatable).
-        /// Defaults to the parent's delegable seats; never widens its authority.
-        // trace:BUG-2467 | ai:codex
-        #[clap(long = "delegate-seat")]
-        delegate_seats: Vec<String>,
-
-        /// SPEC-ID to work. Creates a scoped worktree + lease before launch.
-        #[clap(long)]
-        #[clap(value_parser = crate::spec_arg::spec_id)]
-        spec: Option<String>,
-
-        /// Override the focus-scope drift guard: launch on a spec
-        /// outside the active `aida focus` subtree even when `[focus]
-        /// out_of_scope = "block"` would refuse, and silence the `warn` nudge.
-        // trace:STORY-717 | ai:claude
-        #[clap(long)]
-        force: bool,
-
-        /// AIDA project root or descendant used as the launch base.
-        #[clap(long, value_name = "PATH")]
-        cwd: Option<PathBuf>,
-
-        /// Pass Codex's unsafe autonomous-mode flag.
-        ///
-        /// This is opt-in by design. Interactive launches keep Codex's normal
-        /// approval/sandbox behavior unless the operator explicitly asks for
-        /// the empirical autonomous-drain posture used in prior dogfood runs.
-        #[clap(long)]
-        bypass_sandbox: bool,
-
-        /// Opaque Codex model name passed through as `codex --model`.
-        /// Overrides `[agents.codex] model`; AIDA does not validate it.
-        // trace:STORY-1003 | ai:codex
-        #[clap(long, value_name = "MODEL")]
-        model: Option<String>,
-
-        /// Do not write/inject the AIDA launch-context snapshot.
-        #[clap(long)]
-        no_context: bool,
-
-        /// Do not set the terminal/tab title for this launch.
-        #[clap(long)]
-        no_title: bool,
-
-        /// Print the generated launch-context snapshot before spawning.
-        #[clap(long)]
-        show_context: bool,
-
-        /// Print the complete resolved launch contract — argv, active role,
-        /// prompt source, launch-context snapshot path, AIDA environment
-        /// inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the
-        /// child would consume — then exit without spawning a process,
-        /// creating a worktree/lease, flipping spec status, or any network
-        /// sync. See also `--show-prompt` (just the initial prompt) and
-        /// `--show-context` (the full launch-context markdown body).
-        // trace:TASK-1232 | ai:codex
-        // trace:TASK-1467 | ai:claude
-        #[clap(
-            long = "no-exec",
-            visible_alias = "noexec",
-            visible_alias = "print-command"
-        )]
-        noexec: bool,
-
-        /// Print the exact initial prompt (explicit `--prompt` or the
-        /// auto-generated one) that would be sent, then exit without
-        /// spawning or any other side effect.
-        // trace:TASK-1467 | ai:claude
-        #[clap(long)]
-        show_prompt: bool,
-
-        /// For a launch that actually executes: print launch-time diagnostics
-        /// (resolved vendor/client, role, spec/session/name, working
-        /// directory, prompt source and whether context was injected,
-        /// guidance files discovered, generated child argv with sensitive
-        /// values redacted, process registration, and child exit/result
-        /// information) before/around spawn. Distinct from `--no-exec`,
-        /// which previews and exits without launching; `--verbose` launches.
-        /// Never prints secrets, tokens, full prompt contents, or sensitive
-        /// environment values. Normal (non-verbose) output is unchanged.
-        // trace:TASK-1498 | ai:claude
-        #[clap(long)]
-        verbose: bool,
-
-        /// Initial message to pass to the spawned Codex session.
-        // trace:BUG-1294 | ai:claude
-        #[clap(long, allow_hyphen_values = true, conflicts_with = "prompt_file")]
-        prompt: Option<String>,
-
-        /// Read the initial message from a file instead of the command line. Prefer this from
-        /// orchestrators: a brief passed as `--prompt "$(cat file)"` through a nested shell can
-        /// lose its quoting and silently launch an agent that sits idle at an empty prompt.
-        // trace:BUG-1696 | ai:claude
-        #[clap(long, value_name = "PATH", conflicts_with_all = ["prompt", "no_prompt"])]
-        prompt_file: Option<PathBuf>,
-
-        /// Do not send the automatic role-aware initial message.
-        #[clap(long)]
-        no_prompt: bool,
-
-        /// Skip the ended-session resume offer.
-        #[clap(long)]
-        no_resume: bool,
-
-        /// Resume the latest ended matching session, or a named ended session, without prompting.
-        #[clap(long, value_name = "latest|NAME")]
-        resume: Option<String>,
-
-        /// Skip the live-duplicate confirmation prompt while still checking for duplicates.
-        #[clap(long)]
-        allow_duplicate: bool,
-
-        /// Skip the live same-vendor/same-role duplicate check entirely.
-        #[clap(long)]
-        no_duplicate_check: bool,
-
-        /// Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml.
-        #[clap(long)]
-        no_default_flags: bool,
-
-        /// Append one additional raw flag to the spawned Codex argv.
-        #[clap(long = "extra-flag", value_name = "FLAG", allow_hyphen_values = true)]
-        extra_flags: Vec<String>,
-
-        /// Optional human-readable instance name.
-        #[clap(long)]
-        name: Option<String>,
-
-        /// Optional human-readable description of this agent session.
-        // trace:BUG-1294 | ai:claude
-        #[clap(long, allow_hyphen_values = true)]
-        description: Option<String>,
-
-        /// At a human terminal with no seat grant, `auto` offers to launch the
-        /// seat under a one-time grant from you (your keystroke is the proof;
-        /// nothing is exported to your shell). `no` refuses instead, as scripts
-        /// expect.
-        // trace:STORY-2215 | ai:claude
-        #[clap(long = "grant-inline", value_name = "MODE", value_enum, default_value_t = GrantInline::Auto)]
-        grant_inline: GrantInline,
-
-        /// Do not wake this session's thread when its inbox has mail (default:
-        /// `[agents.codex] mail_wake` in agents.toml, else on).
-        // trace:STORY-HOME-096 | ai:claude
-        #[clap(long)]
-        no_mail_wake: bool,
-
-        /// Supervise the session across context rotations: when it exits
-        /// after writing a fresh seat handoff, relaunch it in the same
-        /// worktree under the same handle and lease with the handoff loaded
-        /// (a 5s countdown; Ctrl-C stops it). A handoff counts once it
-        /// carries this session's thread id, or, before the thread is
-        /// known, was written after the launch under this handle. `aida
-        /// session handoff --write --final`, or an exit without a fresh
-        /// handoff, ends it for real. Default: `[agents.codex] rotate` in
-        /// agents.toml, else off.
-        // trace:STORY-B6B1278890774EF993D2EBC327862470-150 | ai:claude
-        #[clap(long, conflicts_with_all = ["noexec", "show_context", "show_prompt"])]
-        rotate: bool,
-
-        /// Name the seat this session holds, e.g. `integration` for a session
-        /// whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it
-        /// keys rotation handoffs and lets mail reach the session as
-        /// `seat:<name>` whatever its vendor. Default: the role.
-        // trace:STORY-2745 | ai:claude
-        #[clap(long, value_name = "NAME")]
-        seat: Option<String>,
-
-        /// Launch a detached Codex implementer or reviewer for SPEC: a
-        /// fresh `codex exec` worker under its own lease and child grant,
-        /// in the trusted native sandbox (`[agents] contained` plus
-        /// `[contained.vendors] codex = "native"`), supervised by AIDA
-        /// after this command returns. Prints the attempt id; it reports
-        /// "accepted" when the worker started, not when the work completed.
-        /// Inspect with `aida agent launch-status <ATTEMPT>`. Needs a seat
-        /// grant that delegates the role; never offers an inline grant.
-        // trace:STORY-2254 | ai:claude
-        #[clap(long = "bg", conflicts_with_all = ["rotate", "resume", "no_prompt", "bypass_sandbox"])]
-        bg: bool,
+        #[command(flatten)]
+        common: AgentNewOptions,
 
         /// SPEC-ID to work, as a positional (only with `--bg`). Must match
         /// `--spec` when both are given.
@@ -1557,162 +1400,14 @@ pub enum AgentNewCommand {
         #[clap(value_name = "SPEC", requires = "bg")]
         #[clap(value_parser = crate::spec_arg::spec_id)]
         spec_positional: Option<String>,
-
-        /// Put the detached lane's worktree on BRANCH (only with `--bg`). An
-        /// existing branch, local or on origin, is checked out; a new one
-        /// forks from `--base`.
-        // trace:BUG-2390 | ai:claude
-        #[clap(long, value_name = "BRANCH", requires = "bg")]
-        branch: Option<String>,
-
-        /// Ref a new `--branch` forks from (only with `--bg`; default: the
-        /// project's default branch). Ignored when BRANCH already exists.
-        // trace:BUG-2390 | ai:claude
-        #[clap(long, value_name = "REF", requires = "bg")]
-        base: Option<String>,
     },
 
     /// Spawn Antigravity CLI with project-correct cwd/env and registry tracking.
     // trace:STORY-434 | ai:codex
+    #[command(visible_alias = aida_core::vendors::AGY_EXECUTABLE)]
     Antigravity {
-        /// Role propagated to the spawned Antigravity process as AIDA_SESSION_ROLE.
-        #[clap(long)]
-        role: Option<String>,
-
-        /// Narrow the seats an advisor/integrator child may delegate (repeatable).
-        /// Defaults to the parent's delegable seats; never widens its authority.
-        // trace:BUG-2467 | ai:codex
-        #[clap(long = "delegate-seat")]
-        delegate_seats: Vec<String>,
-
-        /// SPEC-ID to work. Creates a scoped worktree + lease before launch.
-        #[clap(long)]
-        #[clap(value_parser = crate::spec_arg::spec_id)]
-        spec: Option<String>,
-
-        /// Override the focus-scope drift guard: launch on a spec
-        /// outside the active `aida focus` subtree even when `[focus]
-        /// out_of_scope = "block"` would refuse, and silence the `warn` nudge.
-        // trace:STORY-717 | ai:claude
-        #[clap(long)]
-        force: bool,
-
-        /// AIDA project root or descendant used as the launch base.
-        #[clap(long, value_name = "PATH")]
-        cwd: Option<PathBuf>,
-
-        /// Pass Antigravity CLI's unsafe permission-skipping flag.
-        ///
-        /// This is opt-in by design. Interactive launches keep Antigravity's
-        /// normal approval/sandbox behavior unless the operator explicitly
-        /// asks for autonomous-drain posture.
-        #[clap(long)]
-        bypass_sandbox: bool,
-
-        /// Do not write/inject the AIDA launch-context snapshot.
-        #[clap(long)]
-        no_context: bool,
-
-        /// Do not set the terminal/tab title for this launch.
-        #[clap(long)]
-        no_title: bool,
-
-        /// Print the generated launch-context snapshot before spawning.
-        #[clap(long)]
-        show_context: bool,
-
-        /// Print the complete resolved launch contract — argv, active role,
-        /// prompt source, launch-context snapshot path, AIDA environment
-        /// inputs, and repository guidance files (AGENTS.md/CLAUDE.md) the
-        /// child would consume — then exit without spawning a process,
-        /// creating a worktree/lease, flipping spec status, or any network
-        /// sync. See also `--show-prompt` (just the initial prompt) and
-        /// `--show-context` (the full launch-context markdown body).
-        // trace:TASK-1232 | ai:codex
-        // trace:TASK-1467 | ai:claude
-        #[clap(
-            long = "no-exec",
-            visible_alias = "noexec",
-            visible_alias = "print-command"
-        )]
-        noexec: bool,
-
-        /// Print the exact initial prompt (explicit `--prompt` or the
-        /// auto-generated one) that would be sent, then exit without
-        /// spawning or any other side effect.
-        // trace:TASK-1467 | ai:claude
-        #[clap(long)]
-        show_prompt: bool,
-
-        /// For a launch that actually executes: print launch-time diagnostics
-        /// (resolved vendor/client, role, spec/session/name, working
-        /// directory, prompt source and whether context was injected,
-        /// guidance files discovered, generated child argv with sensitive
-        /// values redacted, process registration, and child exit/result
-        /// information) before/around spawn. Distinct from `--no-exec`,
-        /// which previews and exits without launching; `--verbose` launches.
-        /// Never prints secrets, tokens, full prompt contents, or sensitive
-        /// environment values. Normal (non-verbose) output is unchanged.
-        // trace:TASK-1498 | ai:claude
-        #[clap(long)]
-        verbose: bool,
-
-        /// Initial message to pass to the spawned Antigravity session.
-        // trace:BUG-1294 | ai:claude
-        #[clap(long, allow_hyphen_values = true, conflicts_with = "prompt_file")]
-        prompt: Option<String>,
-
-        /// Read the initial message from a file instead of the command line. Prefer this from
-        /// orchestrators: a brief passed as `--prompt "$(cat file)"` through a nested shell can
-        /// lose its quoting and silently launch an agent that sits idle at an empty prompt.
-        // trace:BUG-1696 | ai:claude
-        #[clap(long, value_name = "PATH", conflicts_with_all = ["prompt", "no_prompt"])]
-        prompt_file: Option<PathBuf>,
-
-        /// Do not send the automatic role-aware initial message.
-        #[clap(long)]
-        no_prompt: bool,
-
-        /// Skip the ended-session resume offer.
-        #[clap(long)]
-        no_resume: bool,
-
-        /// Resume the latest ended matching session, or a named ended session, without prompting.
-        #[clap(long, value_name = "latest|NAME")]
-        resume: Option<String>,
-
-        /// Skip the live-duplicate confirmation prompt while still checking for duplicates.
-        #[clap(long)]
-        allow_duplicate: bool,
-
-        /// Skip the live same-vendor/same-role duplicate check entirely.
-        #[clap(long)]
-        no_duplicate_check: bool,
-
-        /// Do not read per-agent default flags from ~/.aida/agents.toml or .aida/agents.toml.
-        #[clap(long)]
-        no_default_flags: bool,
-
-        /// Append one additional raw flag to the spawned Antigravity argv.
-        #[clap(long = "extra-flag", value_name = "FLAG", allow_hyphen_values = true)]
-        extra_flags: Vec<String>,
-
-        /// Optional human-readable instance name.
-        #[clap(long)]
-        name: Option<String>,
-
-        /// Optional human-readable description of this agent session.
-        // trace:BUG-1294 | ai:claude
-        #[clap(long, allow_hyphen_values = true)]
-        description: Option<String>,
-
-        /// At a human terminal with no seat grant, `auto` offers to launch the
-        /// seat under a one-time grant from you (your keystroke is the proof;
-        /// nothing is exported to your shell). `no` refuses instead, as scripts
-        /// expect.
-        // trace:STORY-2215 | ai:claude
-        #[clap(long = "grant-inline", value_name = "MODE", value_enum, default_value_t = GrantInline::Auto)]
-        grant_inline: GrantInline,
+        #[command(flatten)]
+        common: AgentNewOptions,
     },
 }
 

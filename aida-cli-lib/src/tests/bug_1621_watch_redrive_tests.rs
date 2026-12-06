@@ -832,6 +832,7 @@ fn watch_redrive_real_floors_merge_hold_breaker_drain_lock_and_shift_lock() {
         scope: "drain".to_string(),
         node_id: "2".to_string(),
         clone_path: "/elsewhere/other-clone".to_string(),
+        checkout_is_primary: None,
         host: crate::coordination::hostname(),
         pid: me,
         pid_start_time: crate::process_probe::process_start_identity(me),
