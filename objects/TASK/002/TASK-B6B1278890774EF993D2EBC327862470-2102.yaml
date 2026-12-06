@@ -8,9 +8,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T20:00:25.651828802Z
-modified_at: 2026-12-06T04:03:36.397674025Z
+modified_at: 2026-12-06T04:33:29.184834120Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:6fd9aa25
+- deferred-comment:finding-hash:87648a6a
+- deferred-comment:finding-hash:addb7750
 - review-adoption
 relationships:
 - rel_type: Child
@@ -88,6 +91,42 @@ comments:
   created_at: 2026-12-06T04:03:36.397669930Z
   modified_at: 2026-12-06T04:03:36.397669930Z
   session_id: 01a249649bfb
+- id: 01a2499f-c0fc-76e1-8536-4a9c4d79e786
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:addb7750
+
+    from-review:TASK-4277
+    Reviewed sha: 233090259fa1ad3dbd0ec0c19bc3e4be79267a41
+
+    Bound the new advisory forge discovery at review_pre_pr.rs:32–38. Even with no pre-PR policy, a stalled `gh pr view` or `glab api` on this extra lookup can hang host publication before push. Neither the call site at ship_from_seat.rs:2331 nor this helper sets a forge deadline, and forge_lookup.rs:100 and :139 use ordinary subprocess output when unscoped. The warning is reached only if the call returns. At pinned main 4f34af082874f156e57f26630887466dfc04c819, this advisory lookup was absent and the later forge lookup occurred after the push.
+  created_at: 2026-12-06T04:32:16.124706528Z
+  modified_at: 2026-12-06T04:32:16.124706528Z
+  session_id: 01a2499a30da
+- id: 01a249a0-6e7b-72c1-bd80-cea09bbe03b8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:87648a6a
+
+    from-review:TASK-4277
+    Reviewed sha: 233090259fa1ad3dbd0ec0c19bc3e4be79267a41
+
+    Preserve the independent path trigger when spec discovery fails. With an enabled path trigger, a matching path above the line threshold, and an unreadable or invalid requirements store, review_pre_pr.rs:82–90 and :156 abort the entire advisory scan when spec tags or a rework threshold are also configured. At pinned main 4f34af082874f156e57f26630887466dfc04c819, the matching-path scan continued with empty linked criteria when the store load failed. Keep the diagnostic, then continue the already-selected path scan.
+  created_at: 2026-12-06T04:33:00.539556045Z
+  modified_at: 2026-12-06T04:33:00.539556045Z
+  session_id: 01a2499a30da
+- id: 01a249a0-de60-78d0-9287-7b7cae78d363
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6fd9aa25
+
+    from-review:TASK-4277
+    Reviewed sha: 233090259fa1ad3dbd0ec0c19bc3e4be79267a41
+
+    Document or close the advisory trigger gap for `--no-pr` on an already-open change. The new checks at ship_from_seat.rs:2330 and pr_cmd/finish.rs:363 skip the scan under this flag, but the push still changes the existing PR or MR head and sends it back to review. Pinned main 4f34af082874f156e57f26630887466dfc04c819 had no existing-change advisory scan. Treat this explicit push-only mode as a follow-up to the ordinary handoff triggers and coordinate its semantics with the audited skip option in the sibling slice.
+  created_at: 2026-12-06T04:33:29.184830308Z
+  modified_at: 2026-12-06T04:33:29.184830308Z
+  session_id: 01a2499a30da
 history:
 - id: 01a247d0-0672-72e3-b302-28a4d4cb475f
   author: joe
