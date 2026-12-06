@@ -1,0 +1,31 @@
+id: 01a24d65-dece-7761-9b41-2a6049009eb7
+spec_id: TASK-dba5aefa4a8f4b11ae8f4609ac7dd19a-018
+title: Reviewer dispatch reports every worktree-removal failure (BUG-2760 slice 1)
+description: |
+  Slice 1 of BUG-2760's revised sketch (2026-12-06), filed separately because AIDA allows one lane per spec and slice 2 runs beside it.
+
+  `remove_reviewer_worktree_preserving_hold` (aida-cli-lib/src/gate/dispatch_reviewer_hold.rs) returns Ok when removing the reviewer worktree fails, unless the failure is a mail-retention refusal. Reviewer dispatch then carries on as if the old worktree were gone.
+
+  Acceptance:
+  1. Every failure to remove the reviewer worktree is returned to the caller with its cause, and that reviewer launch stops with a plain message. Nothing is deleted or forced as a fallback.
+  2. A worktree that was already fully gone (no folder and no registration) still counts as removed.
+  3. The merge-hold marker is still preserved before any removal.
+  4. Tests: a removal that fails for a reason other than mail stops the launch (on main it continues); an already-gone worktree doesn't.
+
+  Limits: at most 120 changed lines; gate/ code, so FLOOR review. Discarding uncommitted changes in reviewer worktrees stays as it is (advisor's answer on the sketch).
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T22:07:31.534330947Z
+modified_at: 2026-12-06T22:07:31.534330947Z
+req_type: Task
+tags:
+- machinery
+- safety
+filed_at:
+  code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: ccd40f136b
