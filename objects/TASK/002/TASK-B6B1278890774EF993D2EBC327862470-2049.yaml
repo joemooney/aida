@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T21:36:56.462916140Z
-modified_at: 2026-12-06T05:13:12.036513599Z
+modified_at: 2026-12-06T05:30:35.277544975Z
 req_type: Task
 tags:
 - carried-from:TASK-4014
@@ -22,6 +22,27 @@ relationships:
 - rel_type: References
   target_id: 01a23196-905b-7f00-b7be-c17b22e08ae2
   created_at: 2026-12-01T21:36:56.462971760Z
+comments:
+- id: 01a249d5-2607-7653-95fe-8c690af0bcb5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4f650133a474c1fa96ab202a70bc3923d1d760fa. The origin/main merge-base diff was empty. I reviewed the native working diff and checked for untracked additions. The reviewed review_launch.rs blob is 66d1c914ca2de8512f73bbb387af21fe503595c4. The original file matched origin/integration at a9545853c078dd2547ffcc0b4ad518f2b7eb8195.
+
+    AC1: [evidence: behavioral-test] PASS. Dispatched rounds 1 and 2 format the previous head as unknown without invoking the history closure passed by aida-cli-lib/src/review_launch.rs:94. The closure panics if invoked in task_4230_calibration_skips_history_before_round_three at line 736.
+
+    AC2: [evidence: behavioral-test] PASS. The scanner at aida-cli-lib/src/review_launch.rs:204 enforces 1,000 entries and 8 MiB aggregate archive bytes. task_4230_calibration_archive_refuses_aggregate_overflow at line 746 checks both limits and the first input over each. The refusal propagates through review_history to the unknown previous head. An explicit dispatcher round survives that refusal.
+
+    Deep-pass covered case-sensitive JSON suffix matching and deterministic filename order, typed JSON records and inline rounds, zero and multiple entries, non-JSON entries, and changes to file length during reads. Enumeration and file reads use pinned handles. Symlinks, special files, hard links, malformed records and read failures yield unavailable history. The prior attempt's budget checks are covered with direct boundary assertions, and no existing test was weakened. The prompt history carries informational context only.
+
+    The Linux archive iterator depends on /proc/self/fd. A launch without a dispatcher round still uses bounded history to infer its round and only displays a previous head when the inferred round is at least 3.
+
+    Validation on the final source snapshot: targeted lane job j20261206T051533707-2-0 exited 0 with 2 passed and 0 failed. cargo fmt --all -- --check exited 0. The ratchet manifest matched 344 tests. make check-ci-fast exited 0 with 48 gates passed.
+  created_at: 2026-12-06T05:30:35.277544975Z
+  modified_at: 2026-12-06T05:30:35.277544975Z
+  session_id: 01a249c48f7f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a23f30-71c2-79e0-be66-d1affa3851ec
   author: joe
