@@ -7,8 +7,8 @@ status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-05T18:34:54.547052559Z
-modified_at: 2026-12-06T01:00:00.212343490Z
+created_at: 2026-12-05 18:34:54.547052+00:00
+modified_at: 2026-12-06 01:00:00.212343+00:00
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -22,197 +22,248 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a247a2-51ab-72b0-98bf-0b6d69db8f5d
-  created_at: 2026-12-05T19:16:07.887887435Z
+  created_at: 2026-12-05 19:16:07.887887+00:00
   created_by: dirtlab
 comments:
 - id: 01a24797-68d7-7750-aca5-df67434b2e93
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: c3953da754 (diff vs origin/main ed8020d27f; 5 files, ~226 lines in aida-cli-lib/src plus 3 rows in scripts/store-writers.toml from --regenerate).
 
-    Root cause: the train-worker took its claim for a pass and held it through the whole assembly (pr_train.rs: gating every open PR against the forge). yield_reason was consulted only between passes (hold_admission/idle), so an assembly over many open PRs outlasted the manual train's 180s bound with no car in flight. BUG-2771's yield-after-give-up still applies between passes and is unchanged.
+
+    Root cause: the train-worker took its claim for a pass and held it through the whole assembly (pr_train.rs: gating every open PR against the forge). yield_reason was consulted only between passes (hold_admission/idle), so an assembly over many open PRs outlasted the manual train''s 180s bound with no car in flight. BUG-2771''s yield-after-give-up still applies between passes and is unchanged.
+
 
     Fix:
-    - AC1: admission_owner::assembly_checkpoint (the same yield_reason the between-pass yield uses) runs before each candidate's member gate and once more before the journal lock / boarding, only under ADVISOR_LOOP and never on a dry run (pr_train.rs). It returns a typed AssemblyYield; run_passes logs it as a yield (not 'existing train owns the journal') and drops the claim. Recovery of a retained train (a car may be in flight there) is not checkpointed.
-    - AC2: this build's automatic train refuses supervised PRs by design (STORY-3181 auto_train_supervised_refusal: the landing path under mandate is a later slice), so the skip-reason branch applies. The pre-scan's refusal reasons (Refusals now keeps the reason) are written to .aida/admission-owner/auto-train.skips and listed by 'aida advisor loops train-status' as 'auto-train skips #N at <head>: <reason>'. The mandate/supervised gate is not bypassed or changed; no gate/ edits.
+
+    - AC1: admission_owner::assembly_checkpoint (the same yield_reason the between-pass yield uses) runs before each candidate''s member gate and once more before the journal lock / boarding, only under ADVISOR_LOOP and never on a dry run (pr_train.rs). It returns a typed AssemblyYield; run_passes logs it as a yield (not ''existing train owns the journal'') and drops the claim. Recovery of a retained train (a car may be in flight there) is not checkpointed.
+
+    - AC2: this build''s automatic train refuses supervised PRs by design (STORY-3181 auto_train_supervised_refusal: the landing path under mandate is a later slice), so the skip-reason branch applies. The pre-scan''s refusal reasons (Refusals now keeps the reason) are written to .aida/admission-owner/auto-train.skips and listed by ''aida advisor loops train-status'' as ''auto-train skips #N at <head>: <reason>''. The mandate/supervised gate is not bypassed or changed; no gate/ edits.
+
 
     Evidence [behavioral-test]:
+
     - AC1: review_watch::train::bug2769_idle_admission_tests::bug2833_assembling_auto_train_yields_to_a_waiting_manual_train_within_its_bound (real run_passes loop; a 60s assembly; manual train with wait_secs=10 admitted inside the bound; no waiter left; no second pass beside it).
-    - AC2 (both branches): bug2833_prescan_records_why_each_refused_pr_is_skipped_and_not_a_boarded_one (refused supervised PR recorded with the real STORY-3181 reason, the admitted PR not; when the refused PR's new head is admitted its skip goes) and review_watch::{service,train_service}::task3924_waiter_status_tests::bug2833_train_status_lists_each_auto_train_skip_with_its_reason (train-status line present, gone when empty).
+
+    - AC2 (both branches): bug2833_prescan_records_why_each_refused_pr_is_skipped_and_not_a_boarded_one (refused supervised PR recorded with the real STORY-3181 reason, the admitted PR not; when the refused PR''s new head is admitted its skip goes) and review_watch::{service,train_service}::task3924_waiter_status_tests::bug2833_train_status_lists_each_auto_train_skip_with_its_reason (train-status line present, gone when empty).
+
     - Targeted run (lane job j20261205T185651178-5-0): 52 passed, 0 failed, incl. bug2771/bug2769/task3917/task3924 regressions. cargo fmt --check rc=0.
 
-    Probes: P1 the purpose literal 'legacy auto-train' matches ADMISSION_PURPOSE and yield_reason's own literal. P2 the skips record is JSON tuples written atomically; an unreadable record shows nothing (report only). P3 the checkpoint runs per candidate, so 0 candidates still hits the pre-boarding check; N refused PRs give N lines. P4 head shortening uses get(..8), so it can't panic on a char boundary. P5 the checkpoint can only make the worker give up its claim, never grant one; it fails safe (unreadable admission evidence yields, as between passes); no test was weakened.
 
-    Residual risks: (1) the skip record comes from the pre-scan only, so a PR the pre-scan admits but the full pass gate refuses is not recorded (the pass still prints it in the service log). (2) A stopped worker leaves its last skip record in place until the next poll overwrites it. (3) Under serializer contention over 1s a pass now aborts mid-assembly (same fail-safe as between passes). (4) Every open refused PR gets a train-status line, which may be long on a busy repo.
-  created_at: 2026-12-05T19:03:54.839468298Z
-  modified_at: 2026-12-05T19:03:54.839468298Z
+    Probes: P1 the purpose literal ''legacy auto-train'' matches ADMISSION_PURPOSE and yield_reason''s own literal. P2 the skips record is JSON tuples written atomically; an unreadable record shows nothing (report only). P3 the checkpoint runs per candidate, so 0 candidates still hits the pre-boarding check; N refused PRs give N lines. P4 head shortening uses get(..8), so it can''t panic on a char boundary. P5 the checkpoint can only make the worker give up its claim, never grant one; it fails safe (unreadable admission evidence yields, as between passes); no test was weakened.
+
+
+    Residual risks: (1) the skip record comes from the pre-scan only, so a PR the pre-scan admits but the full pass gate refuses is not recorded (the pass still prints it in the service log). (2) A stopped worker leaves its last skip record in place until the next poll overwrites it. (3) Under serializer contention over 1s a pass now aborts mid-assembly (same fail-safe as between passes). (4) Every open refused PR gets a train-status line, which may be long on a busy repo.'
+  created_at: 2026-12-05 19:03:54.839468+00:00
+  modified_at: 2026-12-05 19:03:54.839468+00:00
   session_id: 01a2478bb4a5
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2479f-90b6-7920-ae84-5fdc4e5832f7
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2833-worker-yield` at head `c3953da75433b1b3559cae2bac30857c3ba6172b`.'
-  created_at: 2026-12-05T19:12:49.334967750Z
-  modified_at: 2026-12-05T19:12:49.334967750Z
+  created_at: 2026-12-05 19:12:49.334967+00:00
+  modified_at: 2026-12-05 19:12:49.334967+00:00
   session_id: 01a2478bb4a5
 - id: 01a2484e-5ad2-75a0-b220-b78d2cf721a5
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:1217ca2b
+  content: '## Deferred review finding — finding-hash:1217ca2b
+
 
     from-review:BUG-2833
+
     Reviewed sha: c3953da75433b1b3559cae2bac30857c3ba6172b
 
-    A successful retained-train recovery can lose its spec completion at merge when a waiter arrives. resume_for can finish the landing, mark the journal Done and return recovered.landed at pr_train.rs:5911. The new checkpoint can then return before lines 6136-6155 fold that outcome into the report and call complete_landed_specs. With auto-bump enabled and a recovered rider in the candidate set, pinned main 2a866b9906d5 reaches completion when fresh assembly succeeds; this head drops the outcome on yield, and the Done journal does not replay it. Preserve recovered reporting and spec completion when abandoning fresh assembly.
-  created_at: 2026-12-05T22:23:44.338847541Z
-  modified_at: 2026-12-05T22:23:44.338847541Z
+
+    A successful retained-train recovery can lose its spec completion at merge when a waiter arrives. resume_for can finish the landing, mark the journal Done and return recovered.landed at pr_train.rs:5911. The new checkpoint can then return before lines 6136-6155 fold that outcome into the report and call complete_landed_specs. With auto-bump enabled and a recovered rider in the candidate set, pinned main 2a866b9906d5 reaches completion when fresh assembly succeeds; this head drops the outcome on yield, and the Done journal does not replay it. Preserve recovered reporting and spec completion when abandoning fresh assembly.'
+  created_at: 2026-12-05 22:23:44.338847+00:00
+  modified_at: 2026-12-05 22:23:44.338847+00:00
   session_id: 01a248494caa
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2484e-e025-7a20-bc39-c7f9fd262cf1
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:17cdf277
+  content: '## Deferred review finding — finding-hash:17cdf277
+
 
     from-review:BUG-2833
+
     Reviewed sha: c3953da75433b1b3559cae2bac30857c3ba6172b
 
-    The new train-status read at admission_owner.rs:1207 uses unbounded read_to_string on auto-train.skips. A FIFO at the report path can hang status, and an oversized file can exhaust memory before malformed input is ignored. Pinned main 2a866b9906d5 never opens this path. Use a size-capped nonblocking regular-file reader and exercise invalid input through status.
-  created_at: 2026-12-05T22:24:18.469377777Z
-  modified_at: 2026-12-05T22:24:18.469377777Z
+
+    The new train-status read at admission_owner.rs:1207 uses unbounded read_to_string on auto-train.skips. A FIFO at the report path can hang status, and an oversized file can exhaust memory before malformed input is ignored. Pinned main 2a866b9906d5 never opens this path. Use a size-capped nonblocking regular-file reader and exercise invalid input through status.'
+  created_at: 2026-12-05 22:24:18.469377+00:00
+  modified_at: 2026-12-05 22:24:18.469377+00:00
   session_id: 01a248494caa
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2484f-641b-7d72-9ecf-1c8f6c0a3ce5
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:6b53cccb
+  content: '## Deferred review finding — finding-hash:6b53cccb
+
 
     from-review:BUG-2833
+
     Reviewed sha: c3953da75433b1b3559cae2bac30857c3ba6172b
 
-    The skip report can attribute a refusal to the wrong head. The discovery listing captures H1, a push makes H2 current before AutomaticPrescan::admits rereads the PR by number, and H2 yields a settled refusal. wanted_among records that reason against the discovery head H1 at advisor_loop_train.rs:233-234. Pinned main 2a866b9906d5 cached the refusal but never published a head-qualified report. Carry the actually observed head with the reason or reject a judgment when the discovery head moved.
-  created_at: 2026-12-05T22:24:52.251992866Z
-  modified_at: 2026-12-05T22:24:52.251992866Z
+
+    The skip report can attribute a refusal to the wrong head. The discovery listing captures H1, a push makes H2 current before AutomaticPrescan::admits rereads the PR by number, and H2 yields a settled refusal. wanted_among records that reason against the discovery head H1 at advisor_loop_train.rs:233-234. Pinned main 2a866b9906d5 cached the refusal but never published a head-qualified report. Carry the actually observed head with the reason or reject a judgment when the discovery head moved.'
+  created_at: 2026-12-05 22:24:52.251992+00:00
+  modified_at: 2026-12-05 22:24:52.251992+00:00
   session_id: 01a248494caa
   harness_version: 2.1.337 (Claude Code)
 - id: 01a2484f-e071-7db0-a9be-e13541238dc5
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:8ce8d51d
+  content: '## Deferred review finding — finding-hash:8ce8d51d
+
 
     from-review:BUG-2833
+
     Reviewed sha: c3953da75433b1b3559cae2bac30857c3ba6172b
 
-    train-status presents old skip rows as current without a timestamp. After a worker stops or stands down, close a previously skipped PR and run train-status: status_value at advisor_loop_service.rs:518-531 still prints the PR as skipped even though no poll has checked it. Recovery and discovery failures can likewise leave the report stale. Pinned main 2a866b9906d5 displayed no such stale skip rows. Mark the snapshot with its observation time and distinguish it from current worker state.
-  created_at: 2026-12-05T22:25:24.081625641Z
-  modified_at: 2026-12-05T22:25:24.081625641Z
+
+    train-status presents old skip rows as current without a timestamp. After a worker stops or stands down, close a previously skipped PR and run train-status: status_value at advisor_loop_service.rs:518-531 still prints the PR as skipped even though no poll has checked it. Recovery and discovery failures can likewise leave the report stale. Pinned main 2a866b9906d5 displayed no such stale skip rows. Mark the snapshot with its observation time and distinguish it from current worker state.'
+  created_at: 2026-12-05 22:25:24.081625+00:00
+  modified_at: 2026-12-05 22:25:24.081625+00:00
   session_id: 01a248494caa
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24850-4af3-7f33-b126-efdeecb11b47
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-05T22:25:51.347066430Z
-  modified_at: 2026-12-05T22:25:51.347066430Z
+  created_at: 2026-12-05 22:25:51.347066+00:00
+  modified_at: 2026-12-05 22:25:51.347066+00:00
   session_id: 01a248494caa
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24863-519a-7ef3-b5d8-e061f4c46581
   author: joe
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full-sweep review of PR #5186. Attested head c3953da75433b1b3559cae2bac30857c3ba6172b. Reviewed the complete pinned landing diff from protected main 2a866b9906d5207d2c3cc9a455565c6d79e8c2bb to tree 584d05fc7eeb0cd41ddcd481824c033d401752bb and used merge base ed8020d27fa7fe5f72f96073b4f95e77ee5029e8 to attribute changes. The generated worksheet links completing BUG-2833 under its origin ID BUG-b6b1278890774ef993d2ebc327862470-590. Its two criteria are inline in the spec description.. No triage reason was given.'
-  created_at: 2026-12-05T22:46:38.234718057Z
-  modified_at: 2026-12-05T22:46:38.234718057Z
+  created_at: 2026-12-05 22:46:38.234718+00:00
+  modified_at: 2026-12-05 22:46:38.234718+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24863-c92f-7e53-b1fc-64ec23884928
   author: joe
-  content: |-
-    REVIEW FINDINGS TO ADDRESS (BUG-2833):
+  content: 'REVIEW FINDINGS TO ADDRESS (BUG-2833):
+
     Verdict: CHANGES REQUESTED
+
     Reviewed commit: c3953da75433
+
     Recorded: 2026-12-05T22:22:58.244110738+00:00
+
     Findings:
+
     1. BUG-2833 AC1: “an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound.” With wait_secs=10, start a manual train just after the automatic pass enters a member metadata read that takes 12 seconds (GitHub permits 15 seconds per attempt). The waiter should get admission within 10 seconds, but pr_train.rs:5955-5993 cannot check the intent until the whole gate returns. The same gap spans setup/discovery, abandoned-train cleanup and the post-gate review selection, fetch_base and sort_for_stacking before the checkpoint at line 6031. fetch_base has no scoped deadline in this path. Pinned main 2a866b9906d5 never yielded during assembly; the added checkpoints only fix waits that fit between those operations. Bound or interrupt held pre-boarding work in response to a waiter and test the actual handler with a slow operation.
-    2. BUG-2833 AC1: “an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound.” When the new checkpoint observes a waiter, run_passes at advisor_loop_train.rs:386-410 still holds the Claim through record_failure(root, None). That call acquires failures.lock and can deliver carried notices before returning. If bookkeeping takes longer than the waiter's remaining bound, the waiter times out even though the checkpoint already elected to yield and no car is in flight. Pinned main 2a866b9906d5 had no assembly-yield branch. Release admission immediately on AssemblyYield before bookkeeping, and exercise this with a delayed bookkeeping path.
-    3. BUG-2833 AC2: the worker “boards approved, green, supervised PRs itself, or reports why each one is skipped.” Given discovery order [eligible ordinary PR, approved green supervised PR] under the covered mandate, wanted_among returns at the first admissible PR (advisor_loop_train.rs:228-237), and train_wanted then persists only the partial cache as the train-status report. The full pass still rejects supervised PRs in this build, but its rejection only goes to the service log. A standing stream of eligible PRs ahead of the supervised one can keep it out of train-status indefinitely. The shipped test puts the refused PR first and misses the case. Pinned main 2a866b9906d5 had the same decision short-circuit and no status report. Preserve the cheap decision scan while collecting the actual pass's skip reasons or otherwise finish the relevant reporting scan.
-    4. BUG-2833 AC2: the worker “boards approved, green, supervised PRs itself, or reports why each one is skipped.” If an approved green supervised PR enters the candidate set between pre-scan discovery and actual pass discovery, the full pass refuses it at pr_train.rs:5987-5991 but never updates auto-train.skips. The existing service-log line remains, while the PR's claimed train-status output omits that PR. Journal recovery also bypasses the only status writer in train_wanted. Pinned main 2a866b9906d5 printed full-pass refusals to the same log and had no status report. Persist full-pass refusals with the head actually judged, including passes entered through recovery, and test a difference between scan and pass inventory.
+
+    2. BUG-2833 AC1: “an auto-train worker with no car in flight yields admission to a waiting manual train within the wait bound.” When the new checkpoint observes a waiter, run_passes at advisor_loop_train.rs:386-410 still holds the Claim through record_failure(root, None). That call acquires failures.lock and can deliver carried notices before returning. If bookkeeping takes longer than the waiter''s remaining bound, the waiter times out even though the checkpoint already elected to yield and no car is in flight. Pinned main 2a866b9906d5 had no assembly-yield branch. Release admission immediately on AssemblyYield before bookkeeping, and exercise this with a delayed bookkeeping path.
+
+    3. BUG-2833 AC2: the worker “boards approved, green, supervised PRs itself, or reports why each one is skipped.” Given discovery order [eligible ordinary PR, approved green supervised PR] under the covered mandate, wanted_among returns at the first admissible PR (advisor_loop_train.rs:228-237), and train_wanted then persists only the partial cache as the train-status report. The full pass still rejects supervised PRs in this build, but its rejection only goes to the service log. A standing stream of eligible PRs ahead of the supervised one can keep it out of train-status indefinitely. The shipped test puts the refused PR first and misses the case. Pinned main 2a866b9906d5 had the same decision short-circuit and no status report. Preserve the cheap decision scan while collecting the actual pass''s skip reasons or otherwise finish the relevant reporting scan.
+
+    4. BUG-2833 AC2: the worker “boards approved, green, supervised PRs itself, or reports why each one is skipped.” If an approved green supervised PR enters the candidate set between pre-scan discovery and actual pass discovery, the full pass refuses it at pr_train.rs:5987-5991 but never updates auto-train.skips. The existing service-log line remains, while the PR''s claimed train-status output omits that PR. Journal recovery also bypasses the only status writer in train_wanted. Pinned main 2a866b9906d5 printed full-pass refusals to the same log and had no status report. Persist full-pass refusals with the head actually judged, including passes entered through recovery, and test a difference between scan and pass inventory.
+
     5. A successful retained-train recovery can lose its spec completion at merge when a waiter arrives. resume_for can finish the landing, mark the journal Done and return recovered.landed at pr_train.rs:5911. The new checkpoint can then return before lines 6136-6155 fold that outcome into the report and call complete_landed_specs. With auto-bump enabled and a recovered rider in the candidate set, pinned main 2a866b9906d5 reaches completion when fresh assembly succeeds; this head drops the outcome on yield, and the Done journal does not replay it. Preserve recovered reporting and spec completion when abandoning fresh assembly.
+
     6. The new train-status read at admission_owner.rs:1207 uses unbounded read_to_string on auto-train.skips. A FIFO at the report path can hang status, and an oversized file can exhaust memory before malformed input is ignored. Pinned main 2a866b9906d5 never opens this path. Use a size-capped nonblocking regular-file reader and exercise invalid input through status.
+
     7. The skip report can attribute a refusal to the wrong head. The discovery listing captures H1, a push makes H2 current before AutomaticPrescan::admits rereads the PR by number, and H2 yields a settled refusal. wanted_among records that reason against the discovery head H1 at advisor_loop_train.rs:233-234. Pinned main 2a866b9906d5 cached the refusal but never published a head-qualified report. Carry the actually observed head with the reason or reject a judgment when the discovery head moved.
+
     8. train-status presents old skip rows as current without a timestamp. After a worker stops or stands down, close a previously skipped PR and run train-status: status_value at advisor_loop_service.rs:518-531 still prints the PR as skipped even though no poll has checked it. Recovery and discovery failures can likewise leave the report stale. Pinned main 2a866b9906d5 displayed no such stale skip rows. Mark the snapshot with its observation time and distinguish it from current worker state.
-    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
-  created_at: 2026-12-05T22:47:08.847852555Z
-  modified_at: 2026-12-05T22:47:08.847852555Z
+
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.'
+  created_at: 2026-12-05 22:47:08.847852+00:00
+  modified_at: 2026-12-05 22:47:08.847852+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a24884-97b4-74b2-bb3a-17cbebf8976c
   author: lane-recovery
   content: 'Lane exit evidence: retained branch `bug-2833-worker-yield` at head `54ebc9242021831bf0147432a8200217f9dfa647`.'
-  created_at: 2026-12-05T23:22:58.868555779Z
-  modified_at: 2026-12-05T23:22:58.868555779Z
+  created_at: 2026-12-05 23:22:58.868555+00:00
+  modified_at: 2026-12-05 23:22:58.868555+00:00
   session_id: 01a248781c4e
 - id: 01a24893-e373-78d1-a7f6-bdcd6ecf6603
   author: joe
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-05 23:40Z): the round-2 cap is raised to ≤300 changed lines for ONE Claude round, covering all round-2 binding findings. Machinery (admission yield): slow lane, codex review, operator train. If it still can''t fit, split by finding with the AC1 worker-yield first.'
-  created_at: 2026-12-05T23:39:10.980754251Z
-  modified_at: 2026-12-05T23:39:10.980754251Z
+  created_at: 2026-12-05 23:39:10.980754+00:00
+  modified_at: 2026-12-05 23:39:10.980754+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 - id: 01a248c3-6871-7143-8c1b-ca75a9de1124
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: d23374eef6 (round 2: c708bf859b source + d23374eef6 generated store-writer rows; 300 changed source lines incl. tests, +3 generated toml rows).
 
+
     Round-2 findings:
-    1/2 (AC1) [evidence: behavioral-test] admission_owner::AssemblyGate: run_passes scopes each pass with an atomic gate (busy/assembling/yielded/done) and, while a claim is held, a watcher thread (watch_assembly, 250ms) that, whenever the pass is assembling and yield_reason names a waiter, wins assembling->yielded and drops the Claim at once, inside whatever slow forge read or setup the pass is in and before any bookkeeping. The handler opens assembly at its start, closes it (assembling->busy, or AssemblyYield) before recovery's journal lock and before boarding; once yielded it can neither recover nor board. Checkpoints before each member gate / abandoned-train close stop further work early. fetch_base now runs before review locks are taken. Test: bug2833_assembling_auto_train_yields_to_a_waiting_manual_train_within_its_bound (real run_passes; pass blocked 15s in one uncheckpointed op; wait_secs=10 manual train admitted inside bound while the op still runs; assembly_close then returns AssemblyYield and no auto-train claim is held).
-    3/4 (AC2) [evidence: behavioral-test partial] The full pass records its own refusals (pr, head judged via the gate's JUDGED_HEAD, reason) after judging every candidate, recovery-entered passes included; the pre-scan records only when it judged every PR (nothing wanted). No handler-level test (needs a live forge); covered by inspection.
+
+    1/2 (AC1) [evidence: behavioral-test] admission_owner::AssemblyGate: run_passes scopes each pass with an atomic gate (busy/assembling/yielded/done) and, while a claim is held, a watcher thread (watch_assembly, 250ms) that, whenever the pass is assembling and yield_reason names a waiter, wins assembling->yielded and drops the Claim at once, inside whatever slow forge read or setup the pass is in and before any bookkeeping. The handler opens assembly at its start, closes it (assembling->busy, or AssemblyYield) before recovery''s journal lock and before boarding; once yielded it can neither recover nor board. Checkpoints before each member gate / abandoned-train close stop further work early. fetch_base now runs before review locks are taken. Test: bug2833_assembling_auto_train_yields_to_a_waiting_manual_train_within_its_bound (real run_passes; pass blocked 15s in one uncheckpointed op; wait_secs=10 manual train admitted inside bound while the op still runs; assembly_close then returns
+    AssemblyYield and no auto-train claim is held).
+
+    3/4 (AC2) [evidence: behavioral-test partial] The full pass records its own refusals (pr, head judged via the gate''s JUDGED_HEAD, reason) after judging every candidate, recovery-entered passes included; the pre-scan records only when it judged every PR (nothing wanted). No handler-level test (needs a live forge); covered by inspection.
+
     5 On a yield after recovery, the checkpoint wrapper records recovered culprits, prints recovered landed/ejected and calls complete_landed_specs. Inspection only.
+
     6 skip_lines uses read_regular_file_result_with_limit (64 KiB, O_NONBLOCK/O_NOFOLLOW). Test: train-status shows nothing for malformed, oversized and FIFO records without hanging.
+
     7 A pre-scan refusal whose judged head differs from the discovered head becomes Unavailable (not cached; the pass judges). Inspection only.
-    8 The record carries observed_at; each line reads 'auto-train skipped #N at <head> as of its poll at <time>: <reason>'.
+
+    8 The record carries observed_at; each line reads ''auto-train skipped #N at <head> as of its poll at <time>: <reason>''.
+
 
     Gates: targeted 19/19 (bug2833/2771/2769/task3917/3924/story2905) and pr_train:: + review_watch::train 411/411 passed; cargo fmt --check rc=0; check-ci-fast: first run failed only on store-writer inventory (regenerated in d23374eef6), rerun pending at time of writing.
 
-    Probes: P1 purpose literal unchanged; skip line wording matches tests. P3 0 candidates writes an empty record (correct); N refusals N lines; a rider refusal (no head read) omits 'at <head>'. P4 malformed/oversized/FIFO tested. P5 the watcher only releases a claim; the CAS makes boarding/recovery fail closed after a release; refusal path asserted in the AC1 test; no test weakened.
 
-    Residual risks: after a yield the one in-flight assembly operation finishes without the claim (a member read, an abandoned-train close, or select_train_members' review locks until the next checkpoint a few local steps later); none boards a car. Findings 3/4/5/7 lack handler-level tests within the 300-line cap.
-  created_at: 2026-12-06T00:31:35.537632684Z
-  modified_at: 2026-12-06T00:31:35.537632684Z
+    Probes: P1 purpose literal unchanged; skip line wording matches tests. P3 0 candidates writes an empty record (correct); N refusals N lines; a rider refusal (no head read) omits ''at <head>''. P4 malformed/oversized/FIFO tested. P5 the watcher only releases a claim; the CAS makes boarding/recovery fail closed after a release; refusal path asserted in the AC1 test; no test weakened.
+
+
+    Residual risks: after a yield the one in-flight assembly operation finishes without the claim (a member read, an abandoned-train close, or select_train_members'' review locks until the next checkpoint a few local steps later); none boards a car. Findings 3/4/5/7 lack handler-level tests within the 300-line cap.'
+  created_at: 2026-12-06 00:31:35.537632+00:00
+  modified_at: 2026-12-06 00:31:35.537632+00:00
   session_id: 01a248a490dc
   harness_version: 2.1.337 (Claude Code)
 - id: 01a248cc-caa4-75d3-bd34-11df95fbdd73
   author: dirtlab
   content: 'Round 2 gate result at d23374eef6: make check-ci-fast rc=0 (48 fast-tier gates passed, lane job j20261206T003107417-70-0). Pushed to bug-2833-worker-yield (PR #5186).'
-  created_at: 2026-12-06T00:41:50.500810469Z
-  modified_at: 2026-12-06T00:41:50.500810469Z
+  created_at: 2026-12-06 00:41:50.500810+00:00
+  modified_at: 2026-12-06 00:41:50.500810+00:00
   session_id: 01a248a490dc
   harness_version: 2.1.337 (Claude Code)
 - id: 01a248dc-ed15-7ba1-a2be-b91f304fc564
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:2e99b43a
+  content: '## Deferred review finding — finding-hash:2e99b43a
+
 
     from-review:BUG-2833
+
     Reviewed sha: d23374eef682d3845cc4f78ec7254508670ebb2b
 
-    The new report refreshes the displayed observation time without rechecking cached reasons. For example, an unchanged PR head can go green after an initial CI refusal. An idle poll inside REJUDGE reuses that cached refusal in advisor_loop_train.rs:232-245, then admission_owner.rs:1262 labels it with the current time. Pinned main reused the eligibility decision but never presented it as newly observed status. Carry the original judgment timestamp per row or explicitly label cached evidence.
-  created_at: 2026-12-06T00:59:27.893236136Z
-  modified_at: 2026-12-06T00:59:27.893236136Z
+
+    The new report refreshes the displayed observation time without rechecking cached reasons. For example, an unchanged PR head can go green after an initial CI refusal. An idle poll inside REJUDGE reuses that cached refusal in advisor_loop_train.rs:232-245, then admission_owner.rs:1262 labels it with the current time. Pinned main reused the eligibility decision but never presented it as newly observed status. Carry the original judgment timestamp per row or explicitly label cached evidence.'
+  created_at: 2026-12-06 00:59:27.893236+00:00
+  modified_at: 2026-12-06 00:59:27.893236+00:00
   session_id: 01a248d6c15d
 - id: 01a248dd-6b54-74a1-b496-efaca6a4a2f3
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:8ccde2e1
+  content: '## Deferred review finding — finding-hash:8ccde2e1
+
 
     from-review:BUG-2833
+
     Reviewed sha: d23374eef682d3845cc4f78ec7254508670ebb2b
 
-    The prior head-attribution fix misses metadata refusals. If discovery observes H1 and the PR moves to H2 and changes base before metadata is read, member_metadata_refusal returns before JUDGED_HEAD is set (pr_train.rs:2366-2371). The pre-scan then caches the H2 refusal under H1 and can publish it, because advisor_loop_train.rs:182-186 only rejects a mismatch when judged_head is Some. Pinned main did not publish a head-qualified reason. Capture the observed head before metadata-based refusals or leave the row explicitly unbound.
-  created_at: 2026-12-06T01:00:00.212339334Z
-  modified_at: 2026-12-06T01:00:00.212339334Z
+
+    The prior head-attribution fix misses metadata refusals. If discovery observes H1 and the PR moves to H2 and changes base before metadata is read, member_metadata_refusal returns before JUDGED_HEAD is set (pr_train.rs:2366-2371). The pre-scan then caches the H2 refusal under H1 and can publish it, because advisor_loop_train.rs:182-186 only rejects a mismatch when judged_head is Some. Pinned main did not publish a head-qualified reason. Capture the observed head before metadata-based refusals or leave the row explicitly unbound.'
+  created_at: 2026-12-06 01:00:00.212339+00:00
+  modified_at: 2026-12-06 01:00:00.212339+00:00
   session_id: 01a248d6c15d
+- id: 01a248de-96d0-71e0-81d9-a3e4511939cf
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2833-worker-yield` at head `d23374eef682d3845cc4f78ec7254508670ebb2b`.'
+  created_at: 2026-12-06 01:01:16.880188+00:00
+  modified_at: 2026-12-06 01:01:16.880188+00:00
+  session_id: 01a248a490dc
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
-  timestamp: 2026-12-05T18:37:54.247291410Z
+  timestamp: 2026-12-05 18:37:54.247291+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -221,14 +272,14 @@ history:
     new_value: Approved
 - id: 01a2478b-fb4f-7a20-b492-b9ea732427a5
   author: aida-session-start
-  timestamp: 2026-12-05T18:51:25.903239817Z
+  timestamp: 2026-12-05 18:51:25.903239+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2479d-e50f-7632-a572-034f7e0fcfc7
   author: dirtlab
-  timestamp: 2026-12-05T19:10:59.855682001Z
+  timestamp: 2026-12-05 19:10:59.855682+00:00
   session_id: 01a2478bb4a5
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -237,11 +288,11 @@ history:
     new_value: Done
 - id: 01a247a2-dfc9-73f2-b98e-7cbe198a954b
   author: dirtlab
-  timestamp: 2026-12-05T19:16:26.185175067Z
+  timestamp: 2026-12-05 19:16:26.185175+00:00
   changes: []
 - id: 01a24850-4af3-7f33-b126-efc1c2881594
   author: aida-orchestrator
-  timestamp: 2026-12-05T22:25:51.347064431Z
+  timestamp: 2026-12-05 22:25:51.347064+00:00
   session_id: 01a248494caa
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -250,7 +301,7 @@ history:
     new_value: NeedsAttention
 - id: 01a24863-519a-7ef3-b5d8-e0501962fb08
   author: joe
-  timestamp: 2026-12-05T22:46:38.234706963Z
+  timestamp: 2026-12-05 22:46:38.234706+00:00
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -259,14 +310,14 @@ history:
     new_value: Approved
 - id: 01a24878-66b9-7b82-b453-8bb6c00edee1
   author: aida-session-start
-  timestamp: 2026-12-05T23:09:39.897168439Z
+  timestamp: 2026-12-05 23:09:39.897168+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2487b-6ee9-76c1-8d07-931667408285
   author: dirtlab
-  timestamp: 2026-12-05T23:12:58.601422450Z
+  timestamp: 2026-12-05 23:12:58.601422+00:00
   session_id: 01a248781c4e
   harness_version: 2.1.337 (Claude Code)
   changes:
@@ -284,11 +335,12 @@ filed_at:
   harness_version: 2.1.337 (Claude Code)
 implementation_info:
   implemented: true
-  implemented_at: 2026-12-05T19:10:59.803775297Z
+  implemented_at: 2026-12-05 19:10:59.803775+00:00
   implemented_by: dirtlab
 attention_reason:
   category: design-fork
-  detail: 'Round-2 findings for PR #5186 (reviewed c3953da754) cannot be met within the 150-line rework cap. No code changed this round. Estimated size of new non-merge lines including tests: F1 (interrupt held pre-boarding work: a watcher releases the claim during assembly, with an atomic Assembling/Boarding/Yielded handoff so the pass cannot board after yielding, plus a slow-gate test through the real handler) ~110. This changes admission semantics, so it needs a sketch and advisor signoff per CLAUDE.md. F2 (drop the Claim before record_failure on AssemblyYield, with a delayed-bookkeeping test) ~25. F3+F4 (persist the full pass''s refusals at the judged head from pr_train, including recovery-entered passes; the prescan writes only when it refused everything; scan/pass inventory-difference test) ~80. F5 (fold recovered.landed into the report and complete_landed_specs before yielding, with test) ~50. F6 (read_regular_file_result_with_limit for auto-train.skips; FIFO/oversize/malformed through status) ~30. F7 (judge returns the observed head; record against it) ~30. F8 (timestamped snapshot {observed_at, rows}, shown as ''last observed <t>'' and separate from live worker state) ~35. Total ~360 lines. F1 also expands scope: assembly operations bounded by the forge''s 15s per-attempt timeout are compared against an artificial 10s wait_secs, while the default bound is 180s, and pinned main never yielded mid-assembly. Proposed split: (a) this PR takes F2, F5, F6, F7, F8 (~170 lines, a raised cap); (b) a follow-up spec covers F1 preemption (design) and F3/F4 full-pass skip reporting (~190).'
+  detail: 'Round-2 findings for PR #5186 (reviewed c3953da754) cannot be met within the 150-line rework cap. No code changed this round. Estimated size of new non-merge lines including tests: F1 (interrupt held pre-boarding work: a watcher releases the claim during assembly, with an atomic Assembling/Boarding/Yielded handoff so the pass cannot board after yielding, plus a slow-gate test through the real handler) ~110. This changes admission semantics, so it needs a sketch and advisor signoff per CLAUDE.md. F2 (drop the Claim before record_failure on AssemblyYield, with a delayed-bookkeeping test) ~25. F3+F4 (persist the full pass''s refusals at the judged head from pr_train, including recovery-entered passes; the prescan writes only when it refused everything; scan/pass inventory-difference test) ~80. F5 (fold recovered.landed into the report and complete_landed_specs before yielding, with test) ~50. F6 (read_regular_file_result_with_limit for auto-train.skips; FIFO/oversize/malformed through
+    status) ~30. F7 (judge returns the observed head; record against it) ~30. F8 (timestamped snapshot {observed_at, rows}, shown as ''last observed <t>'' and separate from live worker state) ~35. Total ~360 lines. F1 also expands scope: assembly operations bounded by the forge''s 15s per-attempt timeout are compared against an artificial 10s wait_secs, while the default bound is 180s, and pinned main never yielded mid-assembly. Proposed split: (a) this PR takes F2, F5, F6, F7, F8 (~170 lines, a raised cap); (b) a follow-up spec covers F1 preemption (design) and F3/F4 full-pass skip reporting (~190).'
   lean: Raise this PR's cap to ~180 lines for F2/F5/F6/F7/F8, which this PR introduced (F5 is a regression that drops spec completion). File F1 (preemptive yield during an in-flight gate) and F3/F4 (complete skip inventory from the full pass) as a follow-up story with an advisor-signed sketch, and narrow BUG-2833 AC1 to 'between member gates' for this slice.
   raised_by: implementer
-  raised_at: 2026-12-05T23:12:58.601316661Z
+  raised_at: 2026-12-05 23:12:58.601316+00:00
