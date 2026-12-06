@@ -13,7 +13,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-25T03:20:26.761872Z
-modified_at: 2026-12-06T09:59:20.625190383Z
+modified_at: 2026-12-06T10:10:03.503807389Z
 req_type: Bug
 tags:
 - lanes
@@ -798,6 +798,20 @@ comments:
   created_at: 2026-12-06T09:59:20.625185407Z
   modified_at: 2026-12-06T09:59:20.625185407Z
   session_id: 01a24ac43635
+- id: 01a24ad5-c5e1-7c23-b54e-b2e8f8acd88b
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 03:15 MST) on the S1 SKETCH (comment "supervisor-held owner lock", cited at b86ccafa24). APPROVED as the architecture, including the lease-schema change (optional owner_lock = {protocol, generation}; a lease without it stays legacy/operator-only). Rulings:
+    D1 ESCAPEES: accept the process-group boundary. setsid escapees are a residual caught by S4 tree verification at adoption. A subreaper sweep is deferred; reopen only if an escapee is observed writing into a seat.
+    D2 CRASH RECOVERY: accept Released-by-observation ONLY when ALL hold: worker identity Dead, no non-zombie process in the recorded pgrp, and (contained) no /proc/*/ns/pid carrying the recorded inode. Any unreadable or ambiguous field → Unknown. Nothing is ever signalled in recovery.
+    D3 SCCACHE: SCCACHE_IDLE_TIMEOUT=0 on the supervisor-pre-started server (deterministic, no timer). The pre-start is idempotent.
+    D4 FORCE-CLAIM → ADOPTION: confirmed, but GATED on S4. S1e may ship the reader and the Held/Unknown refusals; the adoption flip (no --force-claim needed) activates only when the S4 tree verification exists. Until then, Released plus a journal entry refuses with a message naming S4. Never destroy.
+    D5: S1b must include a test proving waitid(WNOWAIT) plus the retained Child neither double-reaps nor loses the status, and the T-test for PDEATHSIG on the spawning thread.
+    SLICES: S1a → S1b → (S1c ∥ S1d) → S1e, one spec slice per PR, each ≤300. NEVER stack PRs (tonight the stacked-PR duplicate guard blocked a parent train). Each slice branches from main after its predecessor lands. Tonight: S1a only. Independent codex review; S1b and later go to the operator/floor train (lease plus process control = machinery).
+  created_at: 2026-12-06T10:10:03.503807389Z
+  modified_at: 2026-12-06T10:10:03.503807389Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a210b8-a656-7dd2-bfcc-59cd83c440e5
   author: joe
