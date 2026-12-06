@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T11:05:49.163461583Z
+modified_at: 2026-12-06T11:43:35.635481920Z
 req_type: Bug
 tags:
 - allocation
@@ -228,6 +228,29 @@ comments:
   created_at: 2026-12-06T11:05:49.163461583Z
   modified_at: 2026-12-06T11:05:49.163461583Z
   session_id: 01a24af9b6aa
+  harness_version: codex-cli 0.167.0
+- id: 01a24b2a-a516-7541-a034-b4b54e25d57c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f5d39c57a0e69c1ca00adc29af3af25c520d30ad and the native-seat patch for PR 5238. Reviewed `git diff origin/main...HEAD`, `git diff HEAD`, and the untracked-file list. The patch is 304 changed lines. The two inherited round-two commits already exceed the round budget when counted together from the round-one head.
+
+    - AC1: [evidence: behavioral-test] `bug_2849_recovers_the_same_node_above_every_issued_id` compares the bound counter and mirror after allocation. `bug_2849_f1_a_failed_mirror_fails_the_dispense` retains the prior snapshot through stage-path and write refusals. `bug_2849_f2_separate_git_dir_mirrors_into_its_work_tree` covers both external Git directory spellings. `bug_2849_f3_contained_ids_survive_counter_loss` exercises reservation before filing under the store and dispense locks, with read-only Git metadata.
+    - AC2: [evidence: behavioral-test] `bug_2849_store_max_wins_over_a_stale_mirror` and `bug_2849_f4_metadata_ids_raise_the_recovered_floor` verify object and user/team floors. Missing tracked objects, linked inventory, Git policy refusal, and foreign mirrors exercise refusal and ownership boundaries in the F5–F7 tests.
+    - AC3: [evidence: behavioral-test] `bug_2849_recovers_the_same_node_above_every_issued_id` and the separate-directory test delete the Git counter, recover the same node, and verify the next sequence. The prepared retry test exercises a stale counter and a newer mirror during a partial publish.
+
+    Probe findings and fixes
+
+    - Cross-reference and format. Recovery now uses `IdKey` for name, case, and sequence normalization. It reads user and team `spec_id` fields without treating arbitrary YAML text as issued IDs. Prepared artifacts retain their exact admitted TOML bytes.
+    - Multiplicity. Recovery walks the full strict object inventory and checks it against tracked YAML paths, including when the store tree is partly materialized. Mirrors fold in every prefix and refuse decreasing state. The prepared retry folds in the mirror before selecting a sequence.
+    - Authority and failure. The same Git discovery resolves standard and separate Git directories. The root and runtime directories are pinned and checked. Tracking requires a successful Git probe followed by a positive ignore result. The refusal tests exercise Git policy, links, non-UTF-8 excludes, tracked and stageable paths, and cold-intake preservation. The contained path uses the existing locks and sandbox permissions. Recovery of an unbound node requires the operator to retire the previous namespace owner and explicitly name the node.
+    - Residual limits. Preserve the sibling mirror when deleting the entire clone. A contained dispense requires an ignored, writable runtime destination. Independent review and forge CI require the host-published head.
+
+    Validation passed via lane jobs. The allocation, dispenser, prepared transport, and binding test slice ran 107 tests with zero failures. The fast gate passed all 48 checks. Formatting, the store-writer inventory, and Git diff whitespace checks passed. Pending diff SHA-256 is 762e8cb668cd60b94e8143a4f6f61b080d52509a9d65700b97445bf5c1513394.
+  created_at: 2026-12-06T11:43:35.635481920Z
+  modified_at: 2026-12-06T11:43:35.635481920Z
+  session_id: 01a24b1f7b2e
   harness_version: codex-cli 0.167.0
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
