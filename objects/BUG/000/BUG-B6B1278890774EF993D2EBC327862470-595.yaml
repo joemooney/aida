@@ -16,9 +16,11 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:23:43.006996972Z
-modified_at: 2026-12-06T00:26:13.086476452Z
+modified_at: 2026-12-06T03:02:06.759748201Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:3c71f47c
+- deferred-comment:finding-hash:d568a8c3
 - fast-lane
 - usability
 - user-facing
@@ -52,6 +54,30 @@ comments:
   created_at: 2026-12-06T00:26:13.086473513Z
   modified_at: 2026-12-06T00:26:13.086473513Z
   session_id: 01a24898a812
+- id: 01a2494c-a395-73a3-9133-87e6360230e6
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d568a8c3
+
+    from-review:BUG-2838
+    Reviewed sha: f363aec6eff9926db285366031c418552c8ef776
+
+    Shortening the Claude and Codex --rotate help at line 1179 leaks a manual-validation failure into FULL CI. On pinned main 4f34af082874f156e57f26630887466dfc04c819 both --rotate help entries contain the full aida session handoff --write --final example. verify-manual.py collects flag-shaped tokens from help across the agent subtree, so that text previously satisfied the stand-alone --final citation at docs/cli/06-roles-sessions.md:496. This PR removes both occurrences and leaves the citation under aida agent. Exact-head CI (contracts), job 145914386307, fails the CLI-manual drift guard on that citation. Qualify the citation with the owning aida session handoff command, and document the agy alias and unsupported-option behavior in the same manual section.
+  created_at: 2026-12-06T03:01:29.109093851Z
+  modified_at: 2026-12-06T03:01:29.109093851Z
+  session_id: 01a249442c65
+- id: 01a2494d-36a7-7f60-9bfe-27dfdfd3b567
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3c71f47c
+
+    from-review:BUG-2838
+    Reviewed sha: f363aec6eff9926db285366031c418552c8ef776
+
+    The new parser test at line 43 invokes ignored_flags directly. It still passes if dispatch_agent_new stops emitting the resulting warnings, even though BUG-2838 requires the CLI to give the named diagnostic. Add a CLI-level regression that checks stderr for the vendor and flag on an unsupported option through the ordinary command path, using a preview or fixture to avoid spawning a real agent.
+  created_at: 2026-12-06T03:02:06.759739312Z
+  modified_at: 2026-12-06T03:02:06.759739312Z
+  session_id: 01a249442c65
 history:
 - id: 01a24890-e0af-7bc3-8f87-a0d85927125f
   author: joe
