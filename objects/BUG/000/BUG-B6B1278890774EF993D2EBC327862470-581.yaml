@@ -324,6 +324,22 @@ comments:
   modified_at: 2026-12-06T11:23:46.422648177Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b19-33e2-7fe2-bd88-575fc465de7e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2824):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: e95879908eb7
+    Recorded: 2026-12-06T11:03:08.239846663+00:00
+    Findings:
+    1. [blocking_tier: p1] BUG-2824: the PR breaks CI's story_1888 gate-facade ratchet. Evidence: CI (fast compile) job 146042551647 failed its 'Ratchet set' step with exit 101 at e95879908eb7, and Build (ubuntu-latest) also failed. aida-cli-lib/src/gate/orchestrator_leaves.rs:312-326 freezes the outside paths review_publication.rs may name. The PR adds three paths without listing them: aida_core::git_ops::fetch_store_tip (review_publication.rs:413), aida_core::git_ops::pull_rebase_fetched (:420), and crate::test_env::EnvVarsGuard::apply (:1853, :1940). It also leaves aida_core::git_ops::pull_rebase listed although review_publication.rs no longer calls it, and the ratchet fails on a stale entry. Expected: green ratchet. Observed: red. Fix per the advisor's CI-only ruling: add the two git_ops leaves (the file needs a human or advisor merge) and drop the stale pull_rebase entry. Move the EnvVarsGuard use into gate/tests/ or route it through gate/dispatch_deps.rs, with no new FACADE_EXTERNAL_LEAVES entry. Then run both story_1888 tests, targeted. Previous head 5f9d04c4ae: did not fail; gate/ was untouched there.
+    2. [blocking_tier: p2, deferred follow-up, already filed as finding-hash 3bcd7e6e] Deferred: aida-core/src/git_ops/locked_remote.rs:498-504 returns the child's success status with empty output for any stream whose reader has not reached EOF by the deadline. Scenario: a lock-held ls-remote prints a ref row and exits 0, but a descendant holds stdout past the deadline. The call can then look like it confirmed the branch is absent. Preserve the bytes already read, or return a collection-timeout error.
+    3. [blocking_tier: p2, deferred follow-up] Deferred: remote_git (git_ops.rs:88-95) bounds remote calls made under the store write lock at 60s, but those calls still hold the lock. Examples: pull_rebase_store_retry from team.rs, alias.rs, allocation_lineage.rs and node_alias.rs, and maybe_sync_pull from requirements_cli.rs and queue_cmd. Main left them unbounded, so this is a net improvement, and the advisor ruling scoped this PR to the publication retry. Follow-up: fetch before the lock and apply under it on those paths too, with the same split as fetch_store_tip/pull_rebase_fetched.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-06T11:24:32.610875555Z
+  modified_at: 2026-12-06T11:24:32.610875555Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 - id: 01a24b1f-cd22-7131-9175-fa593552f543
   author: dirtlab
   content: |-
