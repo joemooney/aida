@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-06T15:09:13.523325392Z
+modified_at: 2026-12-06T15:37:29.955666339Z
 req_type: Story
 tags:
 - linked:BUG-2618
@@ -50,6 +50,24 @@ comments:
   modified_at: 2026-12-05T07:56:00.988891839Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24c00-caf0-7140-9c77-8b39e4b2edc6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: eacf5def68fc13cd3795457cd72b1e01a5d20838. The origin/main merge-base diff is empty in this native seat. Reviewed the complete uncommitted patch (SHA-256 56145f6954ac84e18a689352307aae852ff3eb0fc67fd6708e5302279a9c089b), 295 changed lines, with no untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. pr_state.rs:448 shares the checkout-local cache across both views. pr_state_tests.rs:405 tests a cache hit, expiration, the background refresh handoff, a real timed-out subprocess on a cold read, and the labelled results. The trusted TTL remains configurable with a 10 s default.
+    - AC2: [evidence: behavioral-test] PASS. pr_state.rs:266 and :337 feed the shared source and protection output through state and list. pr_state_tests.rs:454 reads a train journal and ownership receipt, verifies the train owner and active hold, and verifies the owner read creates no ownership lock. docs/cli/04-git-lifecycle.md:287 describes the envelope and TTL.
+    - AC3: [evidence: behavioral-test] PASS. pr_state_tests.rs:63 pairs independent protection evidence with Held, BehindBase, and InFlight and verifies the human and JSON protection flags.
+    - AC4: [evidence: behavioral-test] PASS. AIDA_CARGO_TIMEOUT=2400 cargo test --profile agent -p aida-cli-lib --lib -- pr_list pr_state exited 0 with 40 passed, 0 failed, and 0 ignored (j20261206T151711508-2-0). cargo fmt --all -- --check and git diff --check exited 0. make check-ci-fast exited 0 with 48 gates passed (j20261206T151510537-2-0). The repeat gate for the final documentation placement is j20261206T152744701-2-0.
+
+    Deep pass checked SHA validation and case-insensitive equality, GitHub/GitLab row keys, missing and malformed cache files, the TTL boundary, concurrent refreshes, and empty or multiple train reservations. Fixed the renderer to preserve its JSON pin field type and deduplicated repeated members within a train. Cache writes are limited to the advisory snapshot and its refresh lock. Ownership reads are bounded, check the record key, and never create a lock or replay a pending batch. Unavailable forge evidence exits nonzero and produces no protection claim. No action-authority paths or refusal tests were weakened.
+
+    Residual limits: cached open-set rows keep their display evidence while live decision checks may remain unverified. Journals without a readable matching owner report an unknown owner. Tests use local fixtures, and hosted CI at the publication head is pending.
+  created_at: 2026-12-06T15:37:29.955666339Z
+  modified_at: 2026-12-06T15:37:29.955666339Z
+  session_id: 01a24be63121
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
