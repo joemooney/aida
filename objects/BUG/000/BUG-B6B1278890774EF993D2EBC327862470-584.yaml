@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T18:18:29.604433967Z
+modified_at: 2026-12-06T18:32:53.359950920Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -251,6 +251,21 @@ comments:
   modified_at: 2026-12-06T18:07:42.722917901Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ca1-5e69-70f3-8c5e-10f50411177f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1d5db3c8d20b2e35042910834516a6cf4de0f946. Reviewed the origin/main merge-base diff and native working diff (stable patch ID ec0c66660873a1f2f621341e4691032254b4d37e). No untracked additions.
+
+    - AC1: [evidence: behavioral-test] The regression at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1581 runs the native command with the positional TASK-HOME-2094 and an installed conflicting ambient alias. The saved declaration is then consumed by the host wrapper. The same fixture exercises a local bare-origin push of the branch with the short trailer.
+    - AC2: [evidence: behavioral-test] The regression at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1690 covers upfront UUID refusal and an invalid configured graph with a usable legacy fallback and a full-ID hold. The injected bundler would restore the configured graph if reached. The assertions require the refusal before bundling and hold the remote tip fixed.
+    - The cross-reference probes followed literal-first host resolution, origin and agreed ID keys, and raw native dispatch. Format probes covered short aliases, mixed case, padded numeric IDs, and UUID parsing. The multiplicity probe followed missing, singular, and ambiguous requirement lookups. The authority pass traced the existing recorded-seat and lease checks, the configured-path provenance refusal, the unchanged veto checks, and the one graph used for target lookup and staged admission. No gate, grant, lease, mandate, or transport changes are in this round.
+    - Formatting, diff hygiene, and the 362-test ratchet manifest check exited 0. The launcher owns the targeted test run, CI guards, and FAST gate. Executed results are pending at this review entry. The push regression uses a local origin. PR publication belongs to the host and independent review follows publication.
+  created_at: 2026-12-06T18:32:53.359950920Z
+  modified_at: 2026-12-06T18:32:53.359950920Z
+  session_id: 01a24c93d291
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
