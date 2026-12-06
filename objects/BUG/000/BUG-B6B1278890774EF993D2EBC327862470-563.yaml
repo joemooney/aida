@@ -20,12 +20,12 @@ description: |-
   - AC1: when the host commits a lane's pending work, publication binds the fast gate to the resulting seat head: re-run the fast gate on it, or bind the existing pass when the committed tree equals the gated tree (tree-hash equality). It must not fail closed on a tree-identical commit.
   - AC2: if binding is genuinely impossible, the lane exits with an actionable message naming , and the watch/lane-end reports it as 'publish pending' (not a generic failure).
   - AC3: tests: pending work committed by the host after a passing gate on the same tree publishes successfully; a tree that differs from the gated one still refuses.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T16:28:45.560447889Z
-modified_at: 2026-12-06T11:25:09.101566646Z
+modified_at: 2026-12-06T11:25:38.602195051Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:14e080fd
@@ -186,6 +186,13 @@ comments:
   modified_at: 2026-12-06T11:25:09.101562498Z
   session_id: 01a24b147e0f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24b1a-f367-7d22-bc91-347fb36a1e53
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T11:26:27.175499693Z
+  modified_at: 2026-12-06T11:26:27.175499693Z
+  session_id: 01a24b147e0f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24a59-4ec4-73b0-a2b0-b638ac858ac2
   author: aida-session-start
@@ -236,6 +243,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24b1a-f367-7d22-bc91-346cf6ab0a12
+  author: aida-orchestrator
+  timestamp: 2026-12-06T11:26:27.175497023Z
+  session_id: 01a24b147e0f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: c4dc7d0134843fdda7f1a754ce5b0831ac091276
@@ -248,3 +264,20 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T08:17:36.528918557Z
   implemented_by: dirtlab
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2 request changes for PR-5239 at fd1fd81d5c0080a5885a69a9108254c159359810. Reviewed the complete landed-tree diff a92476ba71c4e5ab7e8ffb14b8153770a655aa52 against protected main a4e4fed53b369e500f91b5478c09f72623b66423, with the merge-base diff used for attribution. The head is two commits behind. The intervening base changes do not affect the publication paths cited in these findings.
+
+    BUG-2803 protocol, PR touches at least one test file — met. The diff changes aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs.
+
+    BUG-b6b1278890774ef993d2ebc327862470-563.AC1 — verified by the sandboxed binding and real import assertions in cargo test -p aida-cli-lib bug_2803_host_committed_seat_binds_the_gate_and_a_later_change_refuses. They cover same-tree rebinding and publication on an uncontended receipt.
+    BUG-b6b1278890774ef993d2ebc327862470-563.AC2 — unverified. The diff tests the typed error, recovery command and receipt formatting directly. The production ref-accounting fallback drops the actionable error, and the production lane-end/watch path does not consistently report the terminal outcome.
+    BUG-b6b1278890774ef993d2ebc327862470-563.AC3 — verified by the test source for cargo test -p aida-cli-lib bug_2803_host_committed_seat_binds_the_gate_and_a_later_change_refuses. It pushes the host-amended same-tree SHA to the fixture origin and confirms a later different tree is refused and origin stays unchanged. The bwrap fixture can skip. The PR reports a targeted run at this head. Exact-head FAST source guards and test compilation passed, FULL tests were skipped, and merge-hold-gate was pending. No local tests were run under reviewer policy.
+
+    Blocking findings cover the receipt authority race, both AC2 reporting paths and the replace-ref regression gap. The false no-change report is a p2 follow-up. All five findings are included in the draft. The preliminary review claim hit a read-only filesystem. The standalone draft is the handoff.
+  recovery_hint: address the review findings, move BUG-2803 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T11:25:38.602195051Z
