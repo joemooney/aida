@@ -18,6 +18,7 @@ pub(crate) struct HumanFinishOptions {
     pub(crate) dry_run: bool,
     /// `--no-trailer-check` — forwarded to the finish tail's trailer guard.
     pub(crate) no_trailer_check: bool,
+    pub(crate) pre_pr_skip: Option<String>,
 }
 
 /// Resume this session's handed-off branch at its recorded PR head or a
@@ -394,6 +395,7 @@ pub(crate) fn run_human_finish_ceremony(opts: HumanFinishOptions) -> Result<()> 
         );
     }
 
+    let _pre_pr_skip = crate::review_prepare::PrePrSkip::scoped(&spec, opts.pre_pr_skip.as_deref());
     // ---- Finish: branch on the resolved mode. ----
     match mode {
         FinishMode::RebasePushOnly => {

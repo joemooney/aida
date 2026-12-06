@@ -51,6 +51,7 @@ pub(crate) struct FromSeatOptions {
     /// host-side in AIDA's own sandbox ([`crate::seat_clone::commit_pending`]),
     /// for a native Codex seat that cannot commit in its own sandbox.
     pub(crate) commit_pending: Option<String>,
+    pub(crate) pre_pr_skip: Option<String>,
 }
 
 /// `clone` as a seat clone `main` recorded, or the refusal.
@@ -769,6 +770,7 @@ pub(crate) fn publish_queue_exit_recorded(
                     no_pr: false,
                     dry_run: false,
                     commit_pending: None,
+                    pre_pr_skip: None,
                 },
                 true,
             );
@@ -2401,6 +2403,7 @@ pub(crate) fn run_from_with_reconciliation(
     let summary = pending_note.as_deref().unwrap_or(&note);
     eprintln!("  {branch} pushed untested={untested} {summary}");
     git_text(&main, &["update-ref", "-d", quarantine, tip])?;
+    let _pre_pr_skip = crate::review_prepare::PrePrSkip::scoped(&spec, opts.pre_pr_skip.as_deref());
     finish_published(
         &main,
         &seat,
@@ -2882,7 +2885,7 @@ fn open_seat_pr(
         .unwrap_or_default();
     let specs = crate::extract_spec_ids_from_commit(&message);
     let body = seat_pr_body(&message, &seat_name);
-    let req = crate::forge::OpenChange {
+    let mut req = crate::forge::OpenChange {
         branch: branch.to_string(),
         // trace:BUG-2604 | ai:codex — integration lanes must never open against main.
         base: match crate::queue_cmd::launcher_track().as_str() {
@@ -2893,7 +2896,15 @@ fn open_seat_pr(
         body,
         draft: false,
     };
-    crate::review_prepare::pre_pr_review(main, &req.base, tip);
+    // trace:TASK-4278 | ai:codex
+    crate::review_prepare::pre_pr_review(
+        main,
+        &req.base,
+        tip,
+        branch,
+        &mut req.body,
+        Some(&seat.root),
+    )?;
     let change = crate::gate::ledger::open_change_bound(forge, main, req, &specs)
         .map_err(crate::forge::open_change_error)?;
     if change.id == 0 {

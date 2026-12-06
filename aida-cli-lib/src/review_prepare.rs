@@ -55,7 +55,7 @@ use std::process::Command;
 
 #[path = "review_pre_pr.rs"]
 mod pre_pr;
-pub(crate) use pre_pr::pre_pr_review;
+pub(crate) use pre_pr::{pre_pr_review, pre_pr_skip_reason, PrePrSkip};
 
 /// Long help for `aida review prepare`: what it does in one line, then the
 /// three invocations a new user needs. trace:TASK-3959 | ai:claude
@@ -418,7 +418,7 @@ fn review_prepare(
     args: &ReviewPrepareArgs,
     storage: &Storage,
     project_root: PathBuf,
-    advisory: Option<(u8, &mut dyn std::io::Write)>,
+    advisory: Option<(u8, bool, &mut dyn std::io::Write)>,
 ) -> Result<()> {
     // clap's `requires` alone lets `--from` through. trace:STORY-3120 | ai:claude
     anyhow::ensure!(
@@ -668,6 +668,7 @@ fn review_prepare(
     // refuse `--post-comment`. trace:BUG-2783 | ai:claude
     let mut unconfined: Vec<&'static str> = Vec::new();
     let mut runner_threshold_count = None;
+    let mut batch_error = None;
     let anchored_findings = if let Some(findings_path) = &args.anchor_findings {
         // An imported file names no producer this run can verify, so its
         // findings may come from a runner that read local files.
@@ -837,7 +838,9 @@ fn review_prepare(
                 pass0_enabled,
                 max_pass0_batches,
             });
-        let (mut found, ledger, mut refuted, mut unchallenged, mut metrics) = review_batches(
+        // trace:TASK-4278 | ai:codex
+        let mut outcome = BatchesOutcome::default();
+        let review = review_batches(
             &call,
             second_pass,
             challenge_pass.clone(),
@@ -845,9 +848,27 @@ fn review_prepare(
             &batches,
             prompt,
             &inventory,
-        )?;
+            &mut outcome,
+        );
+        let (mut found, ledger, mut refuted, mut unchallenged, mut metrics) = outcome;
+        if let Err(err) = review {
+            let Some((rank, true, _)) = advisory.as_ref() else {
+                return Err(err);
+            };
+            let known = found
+                .iter()
+                .chain(&unchallenged.rows)
+                .map(effective_severity_rank)
+                .max();
+            anyhow::ensure!(known.is_some_and(|severity| severity >= *rank), err);
+            batch_error = Some(err);
+        }
         let effective_follow_up = args.follow_up || rules_cfg.follow_up_pass.unwrap_or(false);
-        if effective_follow_up && !found.is_empty() && unchallenged.cause.is_none() {
+        if effective_follow_up
+            && batch_error.is_none()
+            && !found.is_empty()
+            && unchallenged.cause.is_none()
+        {
             run_sibling_followup_pass(
                 &call,
                 challenge_pass,
@@ -1156,12 +1177,16 @@ fn review_prepare(
                 dismissal_reason: why.clone(),
             })
             .collect();
-        persist_review_telemetry_and_sarif(
+        let telemetry = persist_review_telemetry_and_sarif(
             &project_root,
             &reported,
             &dismissed_rows,
             &mut telemetry_rec,
-        )?;
+        );
+        if let Err(err) = telemetry {
+            anyhow::ensure!(advisory.is_some(), err);
+            eprintln!("  warning: pre-PR review telemetry could not be saved ({err:#})");
+        }
         bundle.telemetry = Some(telemetry_rec.clone());
     } else if args.record_telemetry || args.ab_arm.is_some() {
         bundle.telemetry = Some(telemetry_rec.clone());
@@ -1209,7 +1234,11 @@ fn review_prepare(
         println!("{rendered}");
     }
 
-    if args.sarif.is_some() || auto_save_sarif_target.is_some() {
+    // Preserve a typed pre-PR refusal even if its SARIF cannot be saved.
+    let archive = (|| -> Result<()> {
+        if args.sarif.is_none() && auto_save_sarif_target.is_none() {
+            return Ok(());
+        }
         let mut report = aida_core::review_engine::findings_to_sarif_json_with_suppressed(
             &reported,
             &suppressed,
@@ -1238,9 +1267,9 @@ fn review_prepare(
         // Zero results for a file nobody reviewed would read as clean. The
         // uri and text are encoded as the findings' locations are.
         // trace:BUG-2793 | ai:claude
-        if !unreviewed.is_empty() {
+        if !unreviewed.is_empty() || batch_error.is_some() {
             use aida_core::review_engine::{sarif_artifact_uri, sarif_message_text};
-            let notes: Vec<_> = (unreviewed.iter())
+            let mut notes: Vec<_> = (unreviewed.iter())
                 .map(|f| {
                     let text =
                         format!("NOT REVIEWED: {}: {}", f.path, unreviewed_reason(&f.reason));
@@ -1256,6 +1285,12 @@ fn review_prepare(
                     })
                 })
                 .collect();
+            if let Some(err) = &batch_error {
+                notes.push(serde_json::json!({
+                    "level": "error",
+                    "message": { "text": sarif_message_text(&format!("Review incomplete: {err:#}")) },
+                }));
+            }
             report["runs"][0]["invocations"] = serde_json::json!([{
                 "executionSuccessful": false,
                 "toolExecutionNotifications": notes,
@@ -1281,19 +1316,38 @@ fn review_prepare(
                 "SARIF saved: {rel_file} (propose fixes: aida review propose-fixes --sarif {rel_file})"
             );
         }
-    }
-    if let Some((rank, output)) = advisory {
+        Ok(())
+    })();
+    if let Some((rank, block, output)) = advisory {
+        let mut matched = false;
+        use std::fmt::Write;
+        let mut summary = String::new();
         for finding in &reported {
             if effective_severity_rank(finding) >= rank {
                 let (path, message) = (&finding.path, &finding.message);
                 let severity = finding.severity.escape_debug();
-                writeln!(output, "  pre-PR review [{severity}] {path:?}: {message:?}")?;
+                matched = true;
+                writeln!(summary, "  [{severity}] {path:?}: {message:?}")?;
             }
         }
         if let Some(path) = &args.sarif {
-            writeln!(output, "  pre-PR review SARIF: {}", path.display())?;
+            writeln!(summary, "  pre-PR review SARIF: {}", path.display())?;
+        }
+        if block && matched {
+            if let Some(err) = &batch_error {
+                writeln!(summary, "  pre-PR review incomplete: {err:#}")?;
+            }
+            let refusal = pre_pr::Blocked::new(summary);
+            return Err(match archive {
+                Ok(()) => anyhow::Error::msg(refusal),
+                Err(err) => err.context(refusal),
+            });
+        }
+        if archive.is_ok() {
+            output.write_all(summary.as_bytes())?;
         }
     }
+    archive?;
     if let Some(html_path) = &args.html {
         let html_report = render_bundle_html(&bundle, args.sarif.is_some());
         write_output(&project_root, html_path, &html_report)
@@ -4804,6 +4858,7 @@ fn merge_dual_finder_findings(
     primary
 }
 
+#[allow(clippy::too_many_arguments)]
 fn review_batches(
     call: &RunnerCall<'_>,
     second_finder: Option<&RunnerCall<'_>>,
@@ -4812,15 +4867,12 @@ fn review_batches(
     batches: &[ReviewBatch],
     mut prompt: impl FnMut(&ReviewBatch) -> Result<String>,
     inventory: &ClassifiedInventory,
-) -> Result<BatchesOutcome> {
+    outcome: &mut BatchesOutcome,
+) -> Result<()> {
     const MAX_CONCURRENT_BATCHES: usize = 4;
-    let (mut found, mut ledger, mut refuted) = (Vec::new(), CoverageLedger::default(), Vec::new());
+    let (found, ledger, refuted, unchallenged, metrics) = outcome;
     let (challenge, cause) = challenge.map_or((None, None), |(p, c)| (Some(p), c));
-    let mut unchallenged = Unchallenged {
-        cause,
-        ..Default::default()
-    };
-    let mut metrics = RunnerExecutionMetrics::default();
+    unchallenged.cause = cause;
     let mut challenger_verified = false;
 
     let mut remaining = BTreeMap::new();
@@ -5262,7 +5314,7 @@ fn review_batches(
             }
         }
     }
-    Ok((found, ledger, refuted, unchallenged, metrics))
+    Ok(())
 }
 
 /// A bounded sibling-defect propagation prompt targeting modified sibling files in the
@@ -9389,6 +9441,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 estimated_tokens: 1,
             };
             let batches = [batch.clone(), batch];
+            let mut outcome = BatchesOutcome::default();
             review_batches(
                 &call,
                 None,
@@ -9397,7 +9450,9 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 &batches,
                 |_| Ok("p".to_owned()),
                 &inventory,
+                &mut outcome,
             )
+            .map(|()| outcome)
         };
         assert_eq!(run(finding("a.rs")).unwrap().0.len(), 2);
         // Coverage rows: only `reviewed` counts, and only for the batch's own files.
@@ -9479,6 +9534,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 tuning: Default::default(),
             };
             let batches = [batch.clone()];
+            let mut out = BatchesOutcome::default();
             let res = review_batches(
                 &call,
                 None,
@@ -9487,6 +9543,7 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
                 &batches,
                 |_| Ok("p".into()),
                 &inventory,
+                &mut out,
             );
             let err = format!("{:?}", res.unwrap_err());
             err.lines().next().unwrap().to_owned()

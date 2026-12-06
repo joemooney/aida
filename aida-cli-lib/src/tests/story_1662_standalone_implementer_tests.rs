@@ -580,6 +580,7 @@ fn top_level_ship_refuses_to_merge_under_the_marker() {
         keep_worktree: false,
         dry_run: false,
         no_trailer_check: false,
+        pre_pr_skip: None,
     })
     .unwrap_err();
     assert!(
