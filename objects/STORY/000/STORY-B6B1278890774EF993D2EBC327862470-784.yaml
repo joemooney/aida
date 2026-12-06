@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-17T01:55:32.367999529Z
-modified_at: 2026-12-06T16:28:41.271972335Z
+modified_at: 2026-12-06T16:43:57.705239254Z
 req_type: Story
 relationships:
 - rel_type:
@@ -117,6 +117,13 @@ comments:
     Validation so far: queue integration passed after the dispatch ordering and display fixes. The repeat make check-ci-fast passed all 48 gates after the stored-ID change. The focused library build caught a fixture error (tag insertion into a HashSet), now fixed. The launcher has the exact CI display-ID ratchet, the final queue integration rerun and the focused library retry queued. Formatting and diff checks passed.
   created_at: 2026-12-06T16:28:41.271972335Z
   modified_at: 2026-12-06T16:28:41.271972335Z
+  session_id: 01a24c19a643
+  harness_version: codex-cli 0.167.0
+- id: 01a24c3d-a404-7472-b5b4-e247d98e1f25
+  author: dirtlab
+  content: 'Final validation for the implementer self-review at 1edee936b1b00fcdbf7c10780962c224de58c5cd: the corrected library fixture compiled and all four STORY-2862 focused library cases passed. The final queue integration test and the exact GitHub display-ID ratchet each passed. All 48 local FAST gates passed. Formatting and diff checks passed. Legacy host fill-slots scripts were unavailable; the typed implementation dispatch path was tested.'
+  created_at: 2026-12-06T16:43:57.705239254Z
+  modified_at: 2026-12-06T16:43:57.705239254Z
   session_id: 01a24c19a643
   harness_version: codex-cli 0.167.0
 history:
