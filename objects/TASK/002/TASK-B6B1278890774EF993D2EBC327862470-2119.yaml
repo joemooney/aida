@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T15:25:19.949565320Z
-modified_at: 2026-12-06T20:35:48.657234695Z
+modified_at: 2026-12-06T20:55:10.137717046Z
 req_type: Task
 tags:
 - decomposed
@@ -119,6 +119,13 @@ comments:
     Deep pass covered command-name and flag agreement, generator table parsing and duplicate paths, empty and multiple report rows, and lifecycle authority. The umbrella dispatch uses a read policy and exposes no apply flag. Unknown lifecycle evidence retains work, and no authority or refusal tests were weakened. Formatting passed. The two guard runs and fast gate are pending.
   created_at: 2026-12-06T20:35:48.657234695Z
   modified_at: 2026-12-06T20:35:48.657234695Z
+  session_id: 01a24d07fbe5
+  harness_version: codex-cli 0.167.0
+- id: 01a24d23-a0d0-7c80-951c-2fac9e125605
+  author: dirtlab
+  content: 'Implementer self-review validation update for HEAD 91950dc77a50bc929cc7e39eda50983de2af4f4f plus the pending audit row. All requested gates exited 0: 14 BUG-1502 tests, cargo fmt --all -- --check, 53 aida-ci-guards tests, 75 gate-path and command-registry tests, and all 48 make check-ci-fast gates. The mixed worktree fixture reported two eligible and two retained paths, with matching human and JSON details. The legacy worktree report was stable before and after the umbrella preview. With namespace trust unset, the fixture also retained both otherwise eligible worktrees because process visibility could not be established.'
+  created_at: 2026-12-06T20:55:10.137717046Z
+  modified_at: 2026-12-06T20:55:10.137717046Z
   session_id: 01a24d07fbe5
   harness_version: codex-cli 0.167.0
 history:
