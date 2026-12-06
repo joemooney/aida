@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:48:16.380737682Z
-modified_at: 2026-12-06T08:14:48.779286487Z
+modified_at: 2026-12-06T08:15:01.227627042Z
 req_type: Bug
 tags:
 - allocation
@@ -74,6 +74,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2849-dispenser-mirror` at head `b775d05544a57df7eb95890ab5baa7e88c8ba33c`.'
   created_at: 2026-12-06T08:14:48.779283Z
   modified_at: 2026-12-06T08:14:48.779283Z
+  session_id: 01a24a4eebb1
+- id: 01a24a6b-b06b-7601-80de-f31c444d792c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2849-dispenser-mirror` at head `unavailable`.'
+  created_at: 2026-12-06T08:15:01.227622889Z
+  modified_at: 2026-12-06T08:15:01.227622889Z
   session_id: 01a24a4eebb1
 history:
 - id: 01a24a33-a25a-73a0-a034-d773359ff4b6
