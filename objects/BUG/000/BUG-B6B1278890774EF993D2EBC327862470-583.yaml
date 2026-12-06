@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T21:34:18.721558185Z
+modified_at: 2026-12-06T21:51:02.044183758Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -339,6 +339,13 @@ comments:
   created_at: 2026-12-06T21:34:25.599724421Z
   modified_at: 2026-12-06T21:34:25.599724421Z
   session_id: 01a24d40b412
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d56-c505-7231-9cac-83bf55a6ad38
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 14:45 MST): one CODEX round on #5209 from head eafda9e99a5. Fix the three blocking findings, nothing else. (1) The author check covers the same RESOLVED spec identity that title coverage admits: compare every known ID of that spec (native, agreed, short), so an author can''t approve their own spec under another spelling. (2) The refusal names both specs by native ID, with the friendly ID beside it, so two specs that share a display ID stay distinguishable. (3) One test drives the production title transport (pr_service through review_commands) without the injected tuple, and fails if the transport returns None. If the title can''t be read, the gate refuses or keeps main''s behaviour; it never silently gives credit to a different spec. Both deferred findings stay deferred. Cap 130 changed lines. GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publish.'
+  created_at: 2026-12-06T21:51:01.893263210Z
+  modified_at: 2026-12-06T21:51:01.893263210Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
