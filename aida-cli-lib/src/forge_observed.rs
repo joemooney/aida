@@ -312,7 +312,8 @@ pub(crate) fn observe_open_github_prs_json(
     observe_gh_stdout(out)
 }
 
-/// Observe one GitHub issue's JSON via `gh issue view` for read-only work-item lookup.
+/// Observe one GitHub issue's JSON via `gh issue view` for read-only work-item lookup,
+/// pinning `-R <owner/repo>` from read-only origin remote discovery when available.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
 pub(crate) fn observe_github_issue_json(
     root: &std::path::Path,
@@ -323,13 +324,12 @@ pub(crate) fn observe_github_issue_json(
         return Observed::Transient("`gh` CLI not found on PATH".to_string());
     };
     let mut cmd = std::process::Command::new(gh);
-    cmd.current_dir(root).args([
-        "issue",
-        "view",
-        &number.to_string(),
-        "--json",
-        "number,title,url,state,body,labels",
-    ]);
+    cmd.current_dir(root)
+        .args(["issue", "view", &number.to_string()]);
+    if let Some(slug) = crate::forge::origin_github_repo_slug(root) {
+        cmd.args(["-R", &slug]);
+    }
+    cmd.args(["--json", "number,title,url,state,body,labels"]);
     let out = match crate::forge_lookup::with_forge_lookup_timeout(timeout, || {
         crate::forge_lookup::forge_lookup_output(cmd)
     }) {

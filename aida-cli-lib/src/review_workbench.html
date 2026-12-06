@@ -2979,6 +2979,32 @@ function providerBadgeHtml(provider) {
   return `<span class="wi-badge ${cls}">${escapeHtml(label)}</span>`;
 }
 
+function renderAcItemHtml(ac) {
+  const s = String(ac || "");
+  if (s.startsWith("[x] ") || s.startsWith("[X] ")) {
+    return `<li style="list-style:none;margin-left:-14px;"><span style="color:var(--ok);font-weight:700;margin-right:5px;">☑</span><span style="text-decoration:line-through;opacity:0.82;">${escapeHtml(s.slice(4))}</span></li>`;
+  }
+  if (s.startsWith("[ ] ")) {
+    return `<li style="list-style:none;margin-left:-14px;"><span style="color:var(--text-muted);margin-right:5px;">☐</span><span>${escapeHtml(s.slice(4))}</span></li>`;
+  }
+  return `<li>${escapeHtml(s)}</li>`;
+}
+
+function renderAidaDeliveryTags(delivery) {
+  if (!delivery) return "";
+  const bits = [`<span class="meta-tag">${escapeHtml(delivery.spec_type)} · ${escapeHtml(delivery.priority)}</span>`];
+  if (delivery.rework_rounds > 0) {
+    bits.push(`<span class="meta-tag" style="color:var(--med);">Rework ×${delivery.rework_rounds}</span>`);
+  }
+  if (delivery.has_merge_hold) {
+    bits.push(`<span class="meta-tag" style="color:var(--high);">Merge Hold</span>`);
+  }
+  if (delivery.traced_files && delivery.traced_files.length) {
+    bits.push(`<span class="meta-tag" title="${escapeHtml(delivery.traced_files.join(", "))}">${delivery.traced_files.length} traced file${delivery.traced_files.length === 1 ? "" : "s"}</span>`);
+  }
+  return bits.join("");
+}
+
 function renderWorkItemDrawer() {
   const mount = document.getElementById("workItemDrawerMount");
   if (!mount) return;
@@ -3013,14 +3039,14 @@ function renderWorkItemDrawer() {
                     <strong class="mono" style="font-size:12.5px;">${escapeHtml(it.id)}</strong>
                     <span style="font-size:13px;font-weight:600;">${escapeHtml(it.title || "")}</span>
                     ${it.status ? `<span class="meta-tag">${escapeHtml(it.status)}</span>` : ""}
-                    ${delivery ? `<span class="meta-tag">${escapeHtml(delivery.spec_type)} · ${escapeHtml(delivery.priority)}</span>` : ""}
+                    ${renderAidaDeliveryTags(delivery)}
                   </div>
                   ${url ? `<a class="btn" href="${escapeHtml(url)}" target="_blank" rel="noopener" style="padding:3px 9px;font-size:11.5px;text-decoration:none;">Open in ${escapeHtml(it.provider === "jira" ? "Jira" : it.provider === "github" ? "GitHub" : it.provider === "gitlab" ? "GitLab" : "Tracker")} ↗</a>` : ""}
                 </div>
                 ${acs.length ? `
                   <div class="wi-ac-box">
                     <div class="wi-ac-title">Acceptance Criteria (${acs.length})</div>
-                    <ul class="wi-ac-list">${acs.map(ac => `<li>${escapeHtml(ac)}</li>`).join("")}</ul>
+                    <ul class="wi-ac-list">${acs.map(renderAcItemHtml).join("")}</ul>
                   </div>` : (it.summary ? `<pre class="wi-summary-pre">${escapeHtml(it.summary.slice(0, 500))}</pre>` : "")}
               </div>`;
           }).join("")}
@@ -3267,13 +3293,14 @@ function renderHubView() {
               ${workItems.map(item => {
                 const isSel = g && item.key === g.key;
                 const info = item.work_item;
+                const isUnlinked = !!item.is_unlinked;
                 return `
                   <button class="wi-item ${isSel ? "selected" : ""}" data-wi-select="${escapeHtml(item.key)}">
                     <div class="wi-item-top">
                       <span class="wi-key mono">${escapeHtml(info ? info.id : item.key)}</span>
-                      ${info ? providerBadgeHtml(info.provider) : `<span class="wi-badge">Detected</span>`}
+                      ${info ? providerBadgeHtml(info.provider) : (isUnlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
                     </div>
-                    <div class="wi-title ${info ? "" : "wi-title-muted"}">${escapeHtml(info ? info.title : "External ticket key (details not fetched)")}</div>
+                    <div class="wi-title ${info ? "" : "wi-title-muted"}">${escapeHtml(info ? info.title : (isUnlinked ? "PRs & branches without a detected ticket key" : "External ticket key (details not fetched)"))}</div>
                     <div class="wi-meta-row">
                       ${info && info.status ? `<span>${escapeHtml(info.status)}</span>` : ""}
                       <span>${item.prs.length} PR${item.prs.length === 1 ? "" : "s"}</span>
@@ -3288,25 +3315,25 @@ function renderHubView() {
                 <div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span class="mono" style="font-weight:700;font-size:13px;">${escapeHtml(wi ? wi.id : g.key)}</span>
-                    ${wi ? providerBadgeHtml(wi.provider) : `<span class="wi-badge">Detected</span>`}
+                    ${wi ? providerBadgeHtml(wi.provider) : (g.is_unlinked ? `<span class="wi-badge">Unlinked</span>` : `<span class="wi-badge">Detected</span>`)}
                     ${wi && wi.status ? `<span class="meta-tag">${escapeHtml(wi.status)}</span>` : ""}
-                    ${delivery ? `<span class="meta-tag">${escapeHtml(delivery.spec_type)} · ${escapeHtml(delivery.priority)}</span>` : ""}
+                    ${renderAidaDeliveryTags(delivery)}
                     ${wi && wi.labels && wi.labels.length ? wi.labels.slice(0, 5).map(l => `<span class="meta-tag">${escapeHtml(l)}</span>`).join("") : ""}
                   </div>
-                  <h2 class="wi-detail-title">${escapeHtml(wi ? wi.title : `Work item ${g.key}`)}</h2>
+                  <h2 class="wi-detail-title">${escapeHtml(wi ? wi.title : (g.is_unlinked ? "Unlinked PRs & Local Branches" : `Work item ${g.key}`))}</h2>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   ${wiUrl ? `<a class="btn" href="${escapeHtml(wiUrl)}" target="_blank" rel="noopener" style="text-decoration:none;">Open in ${escapeHtml(wi.provider === "jira" ? "Jira" : wi.provider === "github" ? "GitHub" : wi.provider === "gitlab" ? "GitLab" : "Tracker")} ↗</a>` : ""}
-                  <button class="btn" id="btnFetchWorkItem" data-wi-fetch="${escapeHtml(g.key)}" ${fetching ? "disabled" : ""}>
+                  ${g.is_unlinked ? "" : `<button class="btn" id="btnFetchWorkItem" data-wi-fetch="${escapeHtml(g.key)}" ${fetching ? "disabled" : ""}>
                     ${fetching ? `<span class="spinner"></span> Fetching…` : (wi ? "↻ Refresh Details" : "↻ Fetch Details")}
-                  </button>
+                  </button>`}
                 </div>
               </div>
               ${!wi && g.resolution_note ? `<div style="font-size:12.3px;color:var(--text-muted);">${escapeHtml(g.resolution_note)}</div>` : ""}
               ${acs.length ? `
                 <div class="wi-ac-box">
                   <div class="wi-ac-title">Acceptance Criteria (${acs.length})</div>
-                  <ul class="wi-ac-list">${acs.map(ac => `<li>${escapeHtml(ac)}</li>`).join("")}</ul>
+                  <ul class="wi-ac-list">${acs.map(renderAcItemHtml).join("")}</ul>
                 </div>` : ""}
               ${wi && wi.summary ? `
                 <details ${acs.length ? "" : "open"}>

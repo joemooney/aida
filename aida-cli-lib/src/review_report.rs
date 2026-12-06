@@ -2087,6 +2087,7 @@ mod tests {
                 title: "Auth hardening".into(),
                 status: "Approved".into(),
                 acceptance_markdown: "- Validate header tokens".into(),
+                external_provider: None,
             }],
             codegraph_context: None,
             coverage_verification: Some(CoverageVerificationReport {
