@@ -146,6 +146,9 @@ pub(crate) fn findings_promote_auto_complete_write(
     match outcome {
         completion::AtomicCompletion::Completed => Ok(PromoteAutoComplete::Completed),
         completion::AtomicCompletion::AlreadyCompleted => Ok(PromoteAutoComplete::AlreadyCompleted),
+        completion::AtomicCompletion::Withheld => {
+            anyhow::bail!("{display_id}: completion withheld (unchecked acceptance criteria)")
+        }
         completion::AtomicCompletion::Gone => anyhow::bail!(
             "{display_id} no longer exists: it was deleted while promoting, so nothing was \
              changed."
