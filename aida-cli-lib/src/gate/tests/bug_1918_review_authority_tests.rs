@@ -57,6 +57,7 @@ pub(super) fn lease(id: &str, scope: &str, worktree: PathBuf) -> SessionLease {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        owner_lock: None,
         interrupted_reason: None,
         ending_retained_at: None,
         ending_retained_reason: None,

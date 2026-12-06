@@ -117,6 +117,7 @@ fn file_zen_review_brief_short_circuits() {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        owner_lock: None,
     };
 
     // Handoff disabled → None, no side effects.

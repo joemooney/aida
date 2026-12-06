@@ -1216,6 +1216,7 @@ fn reviewer_worktree_cleanup_preserves_merge_hold_and_refuses_live_occupant() {
         child_grant_id: None,
         vendor_session_id: None,
         lane_jobs: None,
+        owner_lock: None,
     };
     let lease_dir = crate::leases::leases_dir(&f.root);
     std::fs::create_dir_all(&lease_dir).unwrap();
