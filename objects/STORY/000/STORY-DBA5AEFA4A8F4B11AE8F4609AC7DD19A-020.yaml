@@ -1,0 +1,32 @@
+id: 01a24c64-5869-7703-9b6a-afdf7343e1fa
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-020
+title: 'Review PR-5273: [AI:codex] feat(cli): add dry-run GC report (TASK-b6b1278890774ef993d2ebc327862470-2119)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24c34`) for branch `task-home-2119-gc-dry-run-report`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5273>
+  - Branch: `task-home-2119-gc-dry-run-report` → `main`
+
+  ## Covers
+
+  - TASK-b6b1278890774ef993d2ebc327862470-2119
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5273` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-06T17:26:14.377349533Z
+modified_at: 2026-12-06T17:26:14.377349533Z
+req_type: Story
+filed_at:
+  code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: eacf5def68
+  session: 01a24c345bcb
