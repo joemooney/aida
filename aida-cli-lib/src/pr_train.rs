@@ -5854,8 +5854,7 @@ fn stack(files: &StackingFiles, members: &mut [Member]) {
 /// Whether a retained train is there to resume. A worker pass judges it under
 /// its revocable claim, forge reads included (recovery reads all again under its
 /// locks); a receipt is collected under claim and lock. trace:BUG-2833 | ai:claude
-type Asked<'a> = Option<&'a [u64]>;
-fn retained_train(dir: &Path, forge: &dyn crate::forge::Forge, prs: Asked) -> Result<bool> {
+fn retained(dir: &Path, forge: &dyn crate::forge::Forge, prs: Option<&[u64]>) -> Result<bool> {
     let needed = journal::recovery_needed(dir)?;
     let (Some(prs), true, true) = (prs, needed, crate::admission_owner::pass_scoped()) else {
         return Ok(needed);
@@ -5982,7 +5981,7 @@ pub(crate) fn pr_train_handler_with_dispatch_ctx(
     // A low-budget back-off never widens recovery: it skips it, so no stale
     // journal resumes and no forge call is spent. trace:BUG-2735 | ai:claude
     let requested = recovery_request(backoff.is_some(), &candidates);
-    let recovered = if opts.dry_run || !retained_train(&journal_dir, forge.as_ref(), requested)? {
+    let recovered = if opts.dry_run || !retained(&journal_dir, forge.as_ref(), requested)? {
         Outcome::default()
     } else if let Some(requested) = requested {
         // A retained train is in flight. trace:BUG-2833 | ai:claude

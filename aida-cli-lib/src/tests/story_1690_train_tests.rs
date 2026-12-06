@@ -7644,7 +7644,6 @@ fn bug2833_production_pass_classifying_a_foreign_journal_yields_to_a_manual_trai
     write(&root, "release", "");
     crate::review_watch::stop_test_loops(&root);
     assert!(worker.join().unwrap().is_err(), "stopped by the fixture");
-    // Nothing was resumed: the journal was never locked, and is still there.
     assert!(!journal_dir.join("run.lock").exists());
     assert_eq!(journal::entries(&journal_dir).unwrap().len(), 1);
 }

@@ -223,11 +223,8 @@ const REJUDGE: std::time::Duration = std::time::Duration::from_secs(600);
 /// discovery listing on the shared forge budget, not a member gate per change.
 /// Unreadable evidence is never kept. trace:TASK-3917 | ai:claude
 #[derive(Default)]
-pub(super) struct Refusals(
-    std::collections::HashMap<u64, (String, Judged, String)>,
-    Open,
-);
-type Open = Vec<(u64, String)>; // the open heads at the last scan. trace:BUG-2833 | ai:claude
+pub(super) struct Refusals(Seen, Vec<(u64, String)>); // and the open heads last scanned
+type Seen = std::collections::HashMap<u64, (String, Judged, String)>; // trace:BUG-2833 | ai:claude
 type Judged = chrono::DateTime<chrono::Utc>; // the row's own time. trace:BUG-2833 | ai:claude
 
 /// Whether `judge` admits any change (or cannot read its evidence), asking
