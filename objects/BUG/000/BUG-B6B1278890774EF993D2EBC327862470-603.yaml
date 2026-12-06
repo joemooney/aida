@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T04:11:20.213448034Z
-modified_at: 2026-12-06T14:42:26.312758429Z
+modified_at: 2026-12-06T15:07:23.146117572Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5a2ec8ea
@@ -229,6 +229,27 @@ comments:
     Commit 43665f1f3b9618e50ce1623cf866e92f898e8162 changed 253 lines against parent 924c29c20a3 (199 additions and 54 deletions). The preceding base sync is excluded. The round-2 ruling capped total changed lines at 200, so the fix exceeded the cap by 53 lines.
   created_at: 2026-12-06T14:42:26.312758429Z
   modified_at: 2026-12-06T14:42:26.312758429Z
+  session_id: 01a24bc9eafd
+- id: 01a24be5-c2d5-7721-a0b3-fbb55ee6abed
+  author: joe
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 0118106999e3cbeab2e41d00f33e1eabf83e8c09 (PR #5237, with the pending native merge and working-tree changes also reviewed). Host merge parent: 73d10d701c3741fdeca4fdc530fe90317d7439b2.
+
+    - AC1: [evidence: behavioral-test] `gate/review_publication.rs:1007` distinguishes a quiet Git exit 1 from fatal status, broken-ref diagnostics, and deadlines. `gate/tests/story_2492_publication_tests.rs:1465` exercises two signed, unsuperseded heads through the effective verdict reader with a cached RequestChanges. A clean miss permits the cached answer. A deadline, fatal Git exit and broken ref each yield Unknown.
+    - AC2: [evidence: behavioral-test] `tests/story_2906_throughput_guard_tests.rs:1796` verifies Unknown/Wait and the retry diagnostic in stalls, with no CR classification. The test at line 1835 goes through the live approval reader before the routing assertion. Review-watch's signed history reader propagates read errors and its rework selector requires a recorded changes-requested verdict (`review_watch.rs:1056`, `review_watch.rs:1495`). No watch launch was performed for the unpublished head.
+    - AC3: [evidence: behavioral-test] `gate/review_publication.rs:1910` exercises merge approval refusal and train reconciliation. `tests/story_2906_throughput_guard_tests.rs:1835` also uses the train's verdict reader.
+    - AC4: [evidence: behavioral-test] The test at `tests/story_2906_throughput_guard_tests.rs:1835` holds a started reader past its deadline, then checks Unknown, train refusal, and no rework over older change-request evidence.
+
+    Probes: production and stalls agree on the unreadable verdict and retry prefix. The Git probes take full refs as direct argv and normalize the returned SHA. Real Git gives a quiet exit 1 for a missing ref, fatal exit 128 for an unreadable checkout, and exit 1 with a warning for a broken loose ref. Checked the one-head and multi-head selection paths. Only a real verified applicable receipt supplies credit. Read errors carry no approval, and the legacy optional reader cannot substitute its cached refusal. The conflict was limited to sibling test registrations. Both suites are present and the original refusal assertions remain.
+
+    The round-2 variance was recorded separately. Round 3 remains within the 200-line cap even counting the automatic base changes in the two touched files. The prior published head passed GitHub Build (ubuntu-latest), fast gates and fast compile at https://github.com/joemooney/aida/actions/runs/47652510098/job/146096402786 . The host must publish the new merge head before independent Codex re-review.
+
+    A further request-changes goes to the advisor for a split or override ruling under the round-3 direction.
+
+    Local validation: make check-ci-fast passed 48 gates on the resolved working tree. The first targeted Cargo run timed out in compilation at 900 seconds. Final-tree retry j20261206T144530208-2136509-0 started after the fast gate.
+  created_at: 2026-12-06T15:07:23.146117572Z
+  modified_at: 2026-12-06T15:07:23.146117572Z
   session_id: 01a24bc9eafd
 history:
 - id: 01a2498d-9696-7180-a7ac-20a98af32962
