@@ -15,7 +15,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-01T16:53:54.454744048Z
-modified_at: 2026-12-06T09:10:47.572414916Z
+modified_at: 2026-12-06T09:25:54.512298416Z
 req_type: Task
 relationships:
 - rel_type:
@@ -479,6 +479,13 @@ comments:
   modified_at: 2026-12-06T09:10:47.572414916Z
   session_id: 01a24a8fad9e
   harness_version: codex-cli 0.167.0
+- id: 01a24aac-9618-7f31-9c83-b05747d4c33e
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 02:26 MST): the codex round 5 on #5055 shipped NO fix (only a merge of main, 2b946ea2c75), so this does not count as the final round. ONE Fable (Claude) lane on top of 2b946ea2c75, AC1 ONLY: a failed delivery of one trip must not suppress or break the route scan; every undelivered entry is retried from the persisted ledger, each trip independently. Include a regression test with two trips where A fails and B succeeds on retry. ≤150 changed lines. Other round-4 findings: address them only if trivially co-located, else list them in the PR body. Independent codex review. If that review requests changes, the spec goes to Joe for a split or close.'
+  created_at: 2026-12-06T09:25:54.328116548Z
+  modified_at: 2026-12-06T09:25:54.328116548Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23297-da2e-7c83-89a5-be78c99047d1
   author: joe
