@@ -12,11 +12,14 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T21:37:41.293886102Z
-modified_at: 2026-12-05T17:12:20.908708292Z
+modified_at: 2026-12-06T23:22:36.751121770Z
 req_type: Task
 tags:
 - carried-from:BUG-2796
+- deferred-comment:finding-hash:0d7e7040
+- deferred-comment:finding-hash:6a47cdd1
 - deferred-comment:finding-hash:8cb95a35
+- deferred-comment:finding-hash:91e6db94
 - deferred-comment:finding-hash:b6184145
 - finding-hash:89a9a83e
 - from-review:BUG-2796
@@ -498,6 +501,45 @@ comments:
   created_at: 2026-12-05T17:12:20.908703409Z
   modified_at: 2026-12-05T17:12:20.908703409Z
   session_id: 01a246ee9345
+- id: 01a24da8-e660-7de0-a92d-8389f6e9d682
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:91e6db94
+
+    from-review:TASK-3717
+    Reviewed sha: 10f5c5d8839d630f36d1bb6fb2fd4f81fc73991e
+
+    Deferred follow-up (already documented on TASK-3717 as finding-hash:b6184145): aida-cli-lib/src/pr_train_journal.rs:323–328 calls stop(), which unconditionally sends SIGKILL, after a successful uninterrupted pull. A host Git post-merge hook started through aida-cli-lib/src/store_push_pull.rs:2881–2884 can return while same-group asynchronous work remains. Pinned main clears the slot and returns the pull status, allowing that work to continue. Make the normal-return behavior explicit and cover intentionally asynchronous hook work. The previous reviewed head also killed such work.
+  created_at: 2026-12-06T23:20:44.384869656Z
+  modified_at: 2026-12-06T23:20:44.384869656Z
+  session_id: 01a24da14b3b
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24da9-9dd9-7312-8429-6f8e273ab36e
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0d7e7040
+
+    from-review:TASK-3717
+    Reviewed sha: 10f5c5d8839d630f36d1bb6fb2fd4f81fc73991e
+
+    Deferred follow-up: aida-cli-lib/src/tests/story_1690_train_tests.rs:7480–7483 reduces the many-member regression from 300 forked children to eight. That avoids the previously deferred PID-pressure case, but it also allows the previously killed mutation that sleeps 10 ms after each successful reap to pass easily under the two-second deadline. Preserve mutation coverage with deterministic reap and timing inputs instead of requiring hundreds of available process slots.
+  created_at: 2026-12-06T23:21:31.353485693Z
+  modified_at: 2026-12-06T23:21:31.353485693Z
+  session_id: 01a24da14b3b
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24daa-9d4f-76c3-aacc-f308c3e749c7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6a47cdd1
+
+    from-review:TASK-3717
+    Reviewed sha: 10f5c5d8839d630f36d1bb6fb2fd4f81fc73991e
+
+    Deferred follow-up: scripts/store-writers.toml:1665 lists the main-worktree run.lock as held for Pull::signal persistence. The landed caller drops journal_lock at aida-cli-lib/src/pr_train.rs:6193 before it calls post_landing_pull at :6222. Separate train processes may both atomically replace the same pull-cleanup.log, so the file retains only the last refusal. Correct the inventory and either give the record an explicit last-event contract or use per-attempt diagnostics.
+  created_at: 2026-12-06T23:22:36.751118194Z
+  modified_at: 2026-12-06T23:22:36.751118194Z
+  session_id: 01a24da14b3b
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23026-e034-7e81-9bff-36eebb8f3e1b
   author: joe
