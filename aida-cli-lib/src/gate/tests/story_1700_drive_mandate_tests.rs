@@ -1960,7 +1960,8 @@ fn only_a_store_spec_awaiting_signoff_makes_a_blocked_relay_a_sketch_signoff() {
 #[test]
 fn the_gate_description_is_cached_on_the_origin_main_commit() {
     let repo = repo_with_committed_gates("[\"dispatch\"]");
-    let oid = crate::mandate_gates::origin_main_oid(repo.path()).unwrap();
+    let (gate_ref, oid) = crate::mandate_gates::committed_oid(repo.path()).unwrap();
+    assert_eq!(gate_ref, "origin/main");
     let out = crate::test_git::git_command()
         .args(["rev-parse", "refs/remotes/origin/main"])
         .current_dir(repo.path())
@@ -1969,7 +1970,7 @@ fn the_gate_description_is_cached_on_the_origin_main_commit() {
     assert_eq!(oid, String::from_utf8_lossy(&out.stdout).trim());
     assert_eq!(
         crate::mandate_gates::describe(Some(repo.path())),
-        "dispatch"
+        "dispatch (from origin/main)"
     );
     let cache = repo.path().join(".aida/mandate-gates-cache.json");
     assert!(cache.exists());
@@ -1989,7 +1990,87 @@ fn the_gate_description_is_cached_on_the_origin_main_commit() {
         repo.path(),
         &["update-ref", "refs/remotes/origin/main", "HEAD"],
     );
-    assert_eq!(crate::mandate_gates::describe(Some(repo.path())), "ship");
+    assert_eq!(
+        crate::mandate_gates::describe(Some(repo.path())),
+        "ship (from origin/main)"
+    );
+}
+
+// A project whose default branch is not `main` reads its gates from the
+// branch origin/HEAD names, and says so.
+// trace:BUG-2841 | ai:claude
+#[test]
+fn bug2841_gates_are_read_from_the_origin_head_default_branch() {
+    let repo = repo_with_committed_gates("[\"dispatch\"]");
+    git(
+        repo.path(),
+        &["update-ref", "refs/remotes/origin/aida-main", "HEAD"],
+    );
+    git(
+        repo.path(),
+        &["update-ref", "-d", "refs/remotes/origin/main"],
+    );
+    git(
+        repo.path(),
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/aida-main",
+        ],
+    );
+    assert_eq!(
+        crate::gate::mandate_gates::committed_ref(repo.path()),
+        "origin/aida-main"
+    );
+    let committed = crate::gate::mandate_gates::committed_layer(repo.path()).unwrap();
+    assert!(committed.ops.contains(&GateOp::Dispatch));
+    let (gate_ref, _) = crate::mandate_gates::committed_oid(repo.path()).unwrap();
+    assert_eq!(gate_ref, "origin/aida-main");
+    assert_eq!(
+        crate::mandate_gates::describe(Some(repo.path())),
+        "dispatch (from origin/aida-main)"
+    );
+    // The cache key carries the branch: re-pointing origin/HEAD at a ref
+    // that is missing is not served the cached description.
+    git(
+        repo.path(),
+        &[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/gone",
+        ],
+    );
+    let text = crate::mandate_gates::describe(Some(repo.path()));
+    assert!(
+        text.starts_with("unreadable (every action gated)") && text.contains("origin/gone"),
+        "{text}"
+    );
+}
+
+// Neither origin/HEAD nor origin/main: still fail closed, naming the ref.
+// trace:BUG-2841 | ai:claude
+#[test]
+fn bug2841_no_default_branch_ref_stays_fail_closed_and_names_it() {
+    let repo = repo_with_committed_gates("[]");
+    git(
+        repo.path(),
+        &["update-ref", "-d", "refs/remotes/origin/main"],
+    );
+    let err = crate::gate::mandate_gates::committed_layer(repo.path()).unwrap_err();
+    assert!(err.to_string().contains("no origin/main ref"), "{err:#}");
+    let text = crate::mandate_gates::describe(Some(repo.path()));
+    assert!(
+        text.starts_with("unreadable (every action gated)") && text.contains("origin/main"),
+        "{text}"
+    );
+    let gates =
+        crate::gate::mandate_gates::load_human_gates(repo.path()).map_err(|e| e.to_string());
+    assert!(crate::gate::mandate_gates::gate_reason(&gates, GateOp::Ship).is_some());
+    assert!(!crate::gate::mandate_gates::is_branch_name("a..b"));
+    assert!(!crate::gate::mandate_gates::is_branch_name("x@{1}"));
+    assert!(crate::gate::mandate_gates::is_branch_name(
+        "release/aida-main"
+    ));
 }
 
 // trace:STORY-1700 | ai:claude
