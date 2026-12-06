@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f2c9a584b143892e70b9f1fc8def73099ce90142
 
   The shared read-only proof causes applied cleanup to skip a previously reapable, fully published seat when origin advanced to a descendant the seat and host have not fetched (seat_clone.rs:2563-2564, :2604-2609 and :2947-2949, session_reap.rs:1364-1369 and :2697-2721). An advertised descendant OID is ignored when its commit object is missing locally, so the scan says origin does not have the seat's commits and the applied path never reaches its existing refresh. This occurs after an update-branch merge that only exists on origin, even with a finished spec and qualifying historical merge. Keep preview/count read-only, report an unknown publication proof as such, and provide a way for applied reap to corroborate the ancestry without mutating tracking refs during preview. Cover the missing-descendant case as well as the exact-tip fixture.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:33:35.230282686Z
-modified_at: 2026-12-06T09:25:31.489210579Z
+modified_at: 2026-12-06T09:31:43.165029332Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -95,6 +95,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24ab1-fb9b-7f82-a2a3-03177aca2588
+  author: dirtlab
+  timestamp: 2026-12-06T09:31:47.995156887Z
+  session_id: 01a24a91049a
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: f2c9a584b143892e70b9f1fc8def73099ce90142
   branch: pr-5094
@@ -103,3 +112,7 @@ filed_at:
   aida_build_sha: 10f31e50ee3
   vendor: claude
   session: 01a236165726
+implementation_info:
+  implemented: true
+  implemented_at: 2026-12-06T09:31:43.165029332Z
+  implemented_by: dirtlab
