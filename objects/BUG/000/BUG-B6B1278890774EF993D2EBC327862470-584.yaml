@@ -13,12 +13,12 @@ description: |
 
   AC1: a lane whose spec is TASK-HOME-N publishes successfully with the short `(TASK-HOME-N)` trailer; OR the refusal prints the exact trailer form that publication, review record and merge-time completion will all accept.
   AC2: a regression test covers a TASK-HOME-N spec publishing with the short trailer.
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-05T23:57:14.609595937Z
+modified_at: 2026-12-06T00:58:43.464654097Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -127,6 +127,12 @@ comments:
   created_at: 2026-12-05T23:57:14.609589564Z
   modified_at: 2026-12-05T23:57:14.609589564Z
   session_id: 01a2487f747c
+- id: 01a248de-08c1-76c0-878d-78c8a9022bd2
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T01:00:40.513201089Z
+  modified_at: 2026-12-06T01:00:40.513201089Z
+  session_id: 01a248d6a8f3
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
@@ -178,6 +184,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a248de-08c1-76c0-878d-78bdb3bb7816
+  author: aida-orchestrator
+  timestamp: 2026-12-06T01:00:40.513194786Z
+  session_id: 01a248d6a8f3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 execution_mode: drain
 filed_at:
   code_sha: 6b9edbada73ad2a29492dfaa470188e402f02179
@@ -188,3 +202,11 @@ filed_at:
   vendor: claude
   session: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: Round 2 requests changes on PR 5195 at 7052c00746b627b7d2e24034752d753c5be40264. BUG-2827 AC1 fails on the automatic native wrapper path, which still refuses the short HOME trailer after the host-scoped check succeeds. AC2 passes for direct from-seat publication. bug_2827_from_seat_publishes_short_home_trailers exercises the host store under conflicting ambient state and asserts the local origin ref changes, with refusals for ambiguous trailers. The round-one host-store mismatch and ambiguity diagnostics are addressed in direct pending and staged checks. The new UUID matching also allows the explicit-target hold check to be skipped. The launch reported four commits behind integration; a later read of the live base at de7a7d762f34c0cec8ea0ed59ee327492520acd7 showed six. None of those base changes touch the paths on which these findings depend. Exact-head FAST CI passed, and the merge-hold status was pending at inspection. Findings are based on source inspection and existing evidence. No local builds or tests were run.
+  recovery_hint: address the review findings, move BUG-2827 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T00:58:43.464654097Z
