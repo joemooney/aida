@@ -16,12 +16,12 @@ description: |
   3. A protected PR (approved at its head, or train-pinned) is visibly marked as protected even when its classification is Held, BehindBase or InFlight. The protection flag is never hidden by the classification.
   4. Tests: cache hit within the TTL, refresh after it, the cold-cache bound, a protected+held PR shows both, and a train-pinned PR shows the train owner.
   Out of scope: refusing head moves (S1) and the shared coordination boundary / raw-head invalidation (S3).
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-06T22:23:32.249606411Z
+modified_at: 2026-12-06T22:24:46.432493174Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -167,6 +167,13 @@ comments:
   modified_at: 2026-12-06T22:23:32.081340780Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24d75-a960-7900-a49e-49ea66a372a6
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 — REQUEST CHANGES. STORY-2901 (origin STORY-b6b1278890774ef993d2ebc327862470-799) claims completion. Reviewed original head ca8bdac9e397ffcc29f87ee1b7d86ecb18664a78 as landed in tree 28330b91c5c57f23310d68b2a622286e358d2aca on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The PR is four commits behind. None of the four intervening commits touches the reviewed paths or changes the code on which the findings depend. The merge-base diff attributes the changes to the PR. Exact-head GitHub FAST checks passed, including Build (ubuntu-latest) and merge-hold-gate. Review evidence is source inspection and existing CI. No local tests were run.. No triage reason was given.'
+  created_at: 2026-12-06T22:24:46.432490707Z
+  modified_at: 2026-12-06T22:24:46.432490707Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ee23-af5f-7ad0-b9c0-105c6a388565
   author: joe
@@ -234,6 +241,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24d75-a960-7900-a49e-49d7d66608dd
+  author: joe
+  timestamp: 2026-12-06T22:24:46.432472886Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 485219c300c2896e6822365148df2abf665f85f7
@@ -244,19 +260,3 @@ filed_at:
   vendor: claude
   session: 01a1ebd2-751f-78d1-a49d-ace9c085cdb9
   harness_version: 2.1.326 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 — REQUEST CHANGES. STORY-2901 (origin STORY-b6b1278890774ef993d2ebc327862470-799) claims completion. Reviewed original head ca8bdac9e397ffcc29f87ee1b7d86ecb18664a78 as landed in tree 28330b91c5c57f23310d68b2a622286e358d2aca on protected main ccd40f136b6e8f74f034f6866ad857a96a625d19. The PR is four commits behind. None of the four intervening commits touches the reviewed paths or changes the code on which the findings depend. The merge-base diff attributes the changes to the PR. Exact-head GitHub FAST checks passed, including Build (ubuntu-latest) and merge-hold-gate. Review evidence is source inspection and existing CI. No local tests were run.
-
-    - STORY-b6b1278890774ef993d2ebc327862470-799.acaaed58 — unverified. Source and the cache fixture support fresh hits, the configurable TTL, and a labelled cold failure. A successful expired response can exceed the configured max age, and the background worker can refresh a different forge from the caller.
-    - STORY-b6b1278890774ef993d2ebc327862470-799.ac8c7386 — unverified. Both renderers have the required fields, but a live reservation with canonical rider/owner evidence and no local journal omits the train ID and owner.
-    - STORY-b6b1278890774ef993d2ebc327862470-799.ac521f38 — unverified. The Held, BehindBase and InFlight fixture verifies that classification does not suppress a supplied positive flag. A rider with live canonical ownership but no journal enters that logic without a pin and is shown as unprotected if it has no current approval.
-    - STORY-b6b1278890774ef993d2ebc327862470-799.Tests — unverified. The diff covers a fresh hit, a bounded timeout through the subprocess helper, protected plus held, and a journal-backed owner. Its refresh case stubs the worker and manually invokes the synchronous helper in the next case. It never proves that an expired production entry is refreshed by the scheduled child. The supplied acceptance trace list names all four criteria and the new test bodies do not add links to them.
-
-    Head-move refusal and shared coordination/raw-head invalidation are outside the worksheet scope. Deferred findings cover the steady-state decision regression, GitLab open-set completeness, and incorrect writer inventory metadata.
-  recovery_hint: address the review findings, move STORY-2901 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-06T22:05:40.083941454Z
