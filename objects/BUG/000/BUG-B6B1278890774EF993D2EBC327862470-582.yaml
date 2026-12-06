@@ -10,12 +10,12 @@ description: |
   ## Acceptance
   - AC1: with an injected forge reader that times out once and then succeeds, admission proceeds, and the log notes one retry. With one that times out twice, admission refuses with "forge lookup timed out (retried once)".
   - AC2: a non-transient forge error (auth failure / not found) is not retried. Tests use the existing forge test seam, with no network.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:38:37.714343511Z
-modified_at: 2026-12-06T18:54:03.372939816Z
+modified_at: 2026-12-06T18:55:57.368835854Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -73,6 +73,13 @@ comments:
   modified_at: 2026-12-06T18:53:48.274929550Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24cb6-7bb8-7323-b630-afd0217a68b0
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: REQUEST CHANGES for BUG-2825. Reviewed the complete pinned landed diff (651f54f98f23047691da8dac70ec635e5aa3c206 to c7545de2bd1608db9392470261bbee37551c4774) and attributed the changes against merge base 2f3b2f06058843e23af9cbf900b901434e91b1af. The PR head is one commit behind. The protected-base forge.rs change touches the unrelated PR batch reader; both findings reproduce by source inspection on the landed tree and are independent of that base change.. No triage reason was given.'
+  created_at: 2026-12-06T18:55:57.368831959Z
+  modified_at: 2026-12-06T18:55:57.368831959Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2452a-1a3b-7d30-8d9e-6e89787bfca1
   author: joe
@@ -111,6 +118,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24cb6-7bb8-7323-b630-afc73a216353
+  author: joe
+  timestamp: 2026-12-06T18:55:57.368812266Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 execution_mode: drain
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -121,17 +137,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    REQUEST CHANGES for BUG-2825. Reviewed the complete pinned landed diff (651f54f98f23047691da8dac70ec635e5aa3c206 to c7545de2bd1608db9392470261bbee37551c4774) and attributed the changes against merge base 2f3b2f06058843e23af9cbf900b901434e91b1af. The PR head is one commit behind. The protected-base forge.rs change touches the unrelated PR batch reader; both findings reproduce by source inspection on the landed tree and are independent of that base change.
-
-    BUG-b6b1278890774ef993d2ebc327862470-582.AC1: unverified — fails on Done-item rework. The injected bug_2825_pickup_retry test covers timeout then NoChange, one retry notice, and the two-timeout refusal suffix. It skips the production caller's shared deadline and the follow-up metadata check.
-    BUG-b6b1278890774ef993d2ebc327862470-582.AC2: unverified — fails on GitLab when a definitive HTTP error contains a transient-looking token outside the HTTP status. The injected bug_2825_pickup_retry test verifies the already-classified CliFailed cases for 401 and 404 without network. It skips provider classification.
-
-    Exact-head GitHub FAST gates, compilation, aggregate Build (ubuntu-latest), and merge-hold-gate were green. FAST skipped the test shards. The implementer reported a passing focused cargo test -p aida-cli-lib bug_2825_pickup_retry on the working tree. No local tests were run during review. The review claim command was refused because the claim location is read-only in this worktree.
-  recovery_hint: address the review findings, move BUG-2825 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-05T09:40:19.425556899Z
