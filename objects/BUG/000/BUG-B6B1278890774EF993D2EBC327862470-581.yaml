@@ -13,9 +13,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T04:35:58.562807633Z
+modified_at: 2026-12-06T05:24:15.885167858Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:3bcd7e6e
 - deferred-comment:finding-hash:df98291a
 relationships:
 - rel_type:
@@ -166,6 +167,18 @@ comments:
   created_at: 2026-12-06T04:35:58.562804002Z
   modified_at: 2026-12-06T04:35:58.562804002Z
   session_id: 01a2498eda0b
+- id: 01a249cf-5b8d-7df0-ad1a-46514add202b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3bcd7e6e
+
+    from-review:BUG-2824
+    Reviewed sha: 5f9d04c4aef5857e3e0a2529030af4655bc02cbd
+
+    Deferred follow-up: locked_remote.rs:53–60 and :82–91 return the child's exit status with empty output for any stream whose reader has not reached EOF. If a child prints a valid ref row, exits zero, and a descendant retains stdout just past the deadline, a lock-held ls-remote can appear to confirm branch absence (git_ops.rs:5454–5477), and maybe_sync_pull skips the pull (store_sync.rs:1736–1749). Pinned main waited for EOF and returned the ref row when the descendant closed the pipe. Preserve output already read or return a collection timeout so incomplete evidence cannot be interpreted as an empty successful response. Extend the held-pipe fixture to include output written before the child exits.
+  created_at: 2026-12-06T05:24:15.885163950Z
+  modified_at: 2026-12-06T05:24:15.885163950Z
+  session_id: 01a249cb8ede
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
   author: joe
