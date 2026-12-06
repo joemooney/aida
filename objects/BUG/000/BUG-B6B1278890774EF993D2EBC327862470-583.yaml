@@ -12,10 +12,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T20:09:47.100755713Z
+modified_at: 2026-12-06T21:33:59.285531329Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
+- deferred-comment:finding-hash:0a9a90c4
+- deferred-comment:finding-hash:285268cd
 - deferred-comment:finding-hash:3deaeab8
 - deferred-comment:finding-hash:cedce517
 relationships:
@@ -305,6 +307,32 @@ comments:
   created_at: 2026-12-06T20:09:47.100750005Z
   modified_at: 2026-12-06T20:09:47.100750005Z
   session_id: 01a24ccb1943
+- id: 01a24d46-b32e-7ac2-b73f-653b0667257b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0a9a90c4
+
+    from-review:BUG-2826
+    Reviewed sha: eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0
+
+    Deferred follow-up. aida-cli-lib/src/trailer_coverage.rs:29–30 compares Refs by ID spelling via the squash parser. In the incident fixture, '(Refs TASK-139) (TASK-1-114)' names the same legacy spec through its agreed and stored IDs. The qualified trailing ID can take precedence and receive approval credit despite the reference marker. Main ccd40f136b6e8f74f034f6866ad857a96a625d19 retains branch coverage. The same parser and behavior were present at 843a4cc88cafa05487fa993c6f87f08b404268cc. Compare resolved identities for the Refs exclusion and cover the mixed spelling.
+  created_at: 2026-12-06T21:33:28.750405661Z
+  modified_at: 2026-12-06T21:33:28.750405661Z
+  session_id: 01a24d40b412
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24d47-2a75-73c0-83b7-f463992fe75f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:285268cd
+
+    from-review:BUG-2826
+    Reviewed sha: eafda9e99a5455c88a2d0aeb31a1c131aa38a8c0
+
+    Deferred follow-up. aida-cli-lib/src/gate/trailer_coverage.rs:307–331 removes lease-only coverage on a confirming title. With branch A, a lease scope C on that branch, and title '(A)', main ccd40f136b6e8f74f034f6866ad857a96a625d19 accepts an independent approval for C through the lease. The landed tree rebuilds coverage from A, drops C if C has no separate Covers or supersede relationship, and refuses C even though the title and branch claims agree. The previous head 843a4cc88cafa05487fa993c6f87f08b404268cc has the same behavior. Preserve the existing coverage when resolved title and branch claims agree, or document the narrowing if intentional.
+  created_at: 2026-12-06T21:33:59.285527493Z
+  modified_at: 2026-12-06T21:33:59.285527493Z
+  session_id: 01a24d40b412
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
