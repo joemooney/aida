@@ -1792,6 +1792,11 @@ pub(crate) fn render_bundle_html(
     } else {
         String::new()
     };
+    // An inspected link shows its path and both targets. trace:BUG-2832 | ai:codex
+    let links = crate::review_prepare::inspected_link_lines(&bundle.inventory.excluded_files);
+    let links = links.iter().map(|(_, line)| escape_html_text(line));
+    let links: String = links.map(|line| format!("<pre>{line}</pre>")).collect();
+    let nothing_banner_html = nothing_banner_html + &links;
 
     format!(
         r#"<!DOCTYPE html>
@@ -2087,6 +2092,7 @@ mod tests {
                 title: "Auth hardening".into(),
                 status: "Approved".into(),
                 acceptance_markdown: "- Validate header tokens".into(),
+                external_provider: None,
             }],
             codegraph_context: None,
             coverage_verification: Some(CoverageVerificationReport {
