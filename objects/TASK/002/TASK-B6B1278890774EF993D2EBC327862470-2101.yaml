@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T19:51:39.578767196Z
-modified_at: 2026-12-06T05:00:36.342443737Z
+modified_at: 2026-12-06T06:14:31.165136698Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:b88695be
@@ -159,6 +159,32 @@ comments:
   created_at: 2026-12-06T05:00:36.342440062Z
   modified_at: 2026-12-06T05:00:36.342440062Z
   session_id: 01a2498fcf76
+- id: 01a249fd-5e8e-73d3-ad0c-68f8a4591c55
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 1ab5fee81ed6119d648034a712f0e21ce8d7e72f. Inspected the committed merge-base diff, the native working-tree diff against HEAD and against incoming main fc1104580d65f631faa40344458e488e11e5c415, and the untracked file list. Reviewed working-tree patch ID against incoming main: 34356376ab046c7eb1ef4cb2304e8309d4a3c202. Publication is Refs-only for the host-staged merge.
+
+    AC1: [evidence: behavioral-test] PASS. The threshold and base-policy tests in aida-cli-lib/src/review_pre_pr.rs:275 exercise block/high and the below-threshold pass. The host fixture at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:523 exercises a valid first batch and malformed second batch, checks the block names the retained finding, archive and failure, reads the finding and incomplete invocation from SARIF, and checks zero forge opens. The merge resolution at aida-cli-lib/src/review_prepare.rs:747 preserves main's lookup and finder/challenger setup while retaining qualifying findings on partial review. Optional sibling follow-up runs after successful base batches.
+
+    AC2: [evidence: behavioral-test] PASS. The host fixture checks zero opens on failed audit, a successful audit in .team-store, and one open that names the confirmed pushed SHA in its first paragraph, ahead of an unclosed HTML comment. The helper at aida-cli-lib/src/review_pre_pr.rs:295 covers a missing spec, mismatched origin head and successful author/reason/head persistence, and the parser test covers missing and blank reasons. The comment constructor supplies the timestamp. Ordinary ship pins the source commit for push, message and audit at aida-cli-lib/src/pr_cmd/shipping.rs:35. Both paths propagate refusal at the open boundary. The seat refusal test verifies the host retry command.
+
+    Deep pass, cross-reference consistency. Compared severity rank in partial-result selection and report filtering, and compared the full SHA passed to the origin observation, audit and notice. Configuration uses the existing project-scoped resolver.
+
+    Deep pass, format edges. Inspected the committed TOML policy parser and shared severity normalization, the fully qualified branch ref and immutable commit used in ordinary publication, shell quoting for the seat path, and Markdown paragraph placement before arbitrary commit prose.
+
+    Deep pass, multiplicity. Checked zero known matches against the advisory path, one qualifying match against the refusal, multiple batches against retained findings, and one forge open after audit. Store resolution and spec identity must be unambiguous.
+
+    Deep pass, adversarial inputs. Exercised malformed runner JSON after a high finding, a mismatched remote SHA, a missing store, blank reason and an unclosed commit-body comment. Archive errors retain the typed refusal. A branch-based forge API leaves the origin SHA confirmation point-in-time.
+
+    Deep pass, authority. Ordinary ship and recorded host seat publication reach the hook under their existing admission and branch guards. The explicit reason can bypass only pre-PR review, and only after the configured-store comment write succeeds. Native lanes must request a host-side override. The recorded-forge test exercises the known-threshold block and the failed-audit refusal. Existing test assertions remain active.
+
+    Validation. The lane's pre_pr run j20261206T060038846-2-0 passed 8 executed tests. The FAST gate j20261206T060059163-2-0 passed all 48 checks, including formatting and the store-writer inventory. Whitespace and conflict marker checks passed. The additional review_prepare::tests:: run j20261206T060207822-2-0 is compiling at this checkpoint. This lane has no host-published merge SHA or hosted CI result yet.
+  created_at: 2026-12-06T06:14:31.165136698Z
+  modified_at: 2026-12-06T06:14:31.165136698Z
+  session_id: 01a249ee7759
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a247c8-2adb-7332-8330-706e9110486f
   author: joe
