@@ -8,12 +8,12 @@ description: |
   ## Acceptance
   - AC1: after a review launcher prints its completion banner, it releases the store write lock and exits within a bounded time (≤60 s). Any post-verdict step that can block (forge calls, store push or pull) runs with a deadline and never holds the store write lock across a network call. Covered by a test that injects a hanging post-verdict forge call and asserts the lock is released and the process exits.
   - AC2: a store-write-lock timeout names the holder's operation, not "operation unknown". The holder records its operation label in the lock's sidecar on acquisition.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T06:52:24.273253632Z
-modified_at: 2026-12-06T00:31:03.014388181Z
+modified_at: 2026-12-06T00:31:22.268807557Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:df98291a
@@ -109,6 +109,12 @@ comments:
   created_at: 2026-12-06T00:31:03.014384070Z
   modified_at: 2026-12-06T00:31:03.014384070Z
   session_id: 01a248bd3384
+- id: 01a248c3-35e9-7ac2-882f-a5be6f6d18a4
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-06T00:31:22.601939597Z
+  modified_at: 2026-12-06T00:31:22.601939597Z
+  session_id: 01a248bd3384
 history:
 - id: 01a244fb-2931-7ad3-8a7b-f5953c4f4d32
   author: joe
@@ -162,6 +168,14 @@ history:
   session_id: 01a2485e8f6b
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a248c3-35e9-7ac2-882f-a5ab3359a107
+  author: aida-orchestrator
+  timestamp: 2026-12-06T00:31:22.601933779Z
+  session_id: 01a248bd3384
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
@@ -176,3 +190,19 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-05T23:31:40.683307153Z
   implemented_by: dirtlab
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep. Request changes on a50e761c42148ae72612c78318c48f3836d74644. BUG-2824 (BUG-b6b1278890774ef993d2ebc327862470-581) fails completion on AC1.
+
+    - BUG-b6b1278890774ef993d2ebc327862470-581.AC1 — unverified
+    - BUG-b6b1278890774ef993d2ebc327862470-581.AC2 — verified by source inspection of the added bug_2740_reused_pid_and_holder_change assertion and the CLI operation-label path through record_holder at acquisition and describe_observed_holder at an ordinary lock timeout.
+
+    AC1 remains unmet. The publication retry performs a fetch while the lock is held, the first publication push has no deadline, and the new deadline does not cover pipe collection or teardown. The core Git fixture verifies a narrower timeout and lock reacquisition scenario. The specified launcher-level test for a stalled post-verdict forge call and process exit is absent. For AC2, the supplied untraced list is accounted for by the new behavioral assertion for a matching holder and the existing acquisition-side label wiring. Pinned main fell back to “operation unknown” for that same confirmed holder.
+
+    Inspected the full three-file landed diff against protected main 4e6016279f46b38aa87236f7c513655dd60ea560 using landed tree 4d3ec6c95be2b6f013c5ff33c1312d8c647c9c61 and merge base 002b885e5bde9c4328743a89f3406a0cd12be255 for attribution. The PR was one commit behind. None of the findings depends on files changed by the intervening base commit. Existing exact-head GitHub FAST gates, compilation and Build aggregate succeeded. The full test shard was skipped and this review ran no local tests.
+  recovery_hint: address the review findings, move BUG-2824 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-06T00:31:22.268807557Z
