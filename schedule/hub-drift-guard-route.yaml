@@ -1,14 +1,7 @@
 job: hub-drift-guard-route
-last_run: 2026-12-06T18:02:00.128137027Z
+last_run: 2026-12-06T20:32:07.949781298Z
 last_by:
   seat: advisor
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: '10:59: aida remote status shows main, aida-store and release v0.17.0 in sync on both hubs.'
-due_since: 2026-12-06T18:10:18.234312612Z
-due_reason: on CronJobFailed:hub-drift-guard
-due_failure:
-  trip_id: hub-drift-guard@2026-12-06T20:00:18.786542425Z
-  job: hub-drift-guard
-  error: 'exit 1: '
