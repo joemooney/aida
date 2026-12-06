@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4193",
+  "publishes": [
+    {
+      "at": "2026-12-06T23:15:07.343089148Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T01:46:45.289252337Z",
+      "spec": "TASK-4193",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5215,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "6d73d0fee0d22e914a053092bac1ee2b00a6620c"
+      }
+    },
+    {
+      "ts": "2026-12-06T01:47:02.386887724Z",
+      "spec": "TASK-4193",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 full sweep — TASK-4193 (TASK-b6b1278890774ef993d2ebc327862470-2082). The generated worksheet has no formal Acceptance or Verify section, so these rows enumerate the requirements in the description.\n\n- Use the existing capped subprocess reader — verified by source inspection of `seat_clone.rs:2699–2700` and `bounded_process.rs:270–310`. Capture is bounded to 8 MiB plus one sentinel byte per stream.\n- Discard truncated output — verified by source inspection of `seat_clone.rs:2699–2710`. Both recorded stream lengths are checked before OID parsing, and timeout, spawn failure, or an unsuccessful exit also yield no OIDs.\n- Retain the seat when the advertisement exceeds the limit — unverified. The source preserves the initial nonzero unpushed count when no advertisement OIDs are returned. The named regression returned Reap on the exact-head CI runner, and it only checks the size of the packed-refs file. The log gives no measured advertisement size or initial unpushed count.\n\nI reviewed both complete diffs against merge base 4e6016279f46b38aa87236f7c513655dd60ea560. The PR is 754 commits behind origin/integration at de7a7d762f34c0cec8ea0ed59ee327492520acd7. Both reviewed files have identical blobs at the merge base, current integration, and trusted origin/main d623cf29a333548743c2b00d56a967d590ecca16, despite intervening history touching them. The findings below are introduced by this patch and do not require a base-side change to explain them.\n\nExact-head CI (lib-1) failed the new regression at line 2524 with Reap. The required Build aggregate also failed. Neither job shows a separate defect. The test can be selected with `cargo test -p aida-cli-lib bug_2832_oversized_origin_advertisement_retains_seat`. Evidence came from GitHub Actions and source inspection. The review claim command was refused because its destination is read-only in this seat.\n\nRequest changes for the failing stdout-overflow retention regression and the untested stderr-overflow rejection. The worksheet also records a trace correction as a deferred follow-up.",
+        "recovery_hint": "address the review findings, move TASK-4193 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T01:51:09.531798795Z",
+      "spec": "TASK-4193",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T13:56:09.644431781Z",
+      "spec": "TASK-4193",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5215,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "f0b6c409b3ed085243c4752b335d2b51efb2f7bb"
+      }
+    },
+    {
+      "ts": "2026-12-06T13:56:21.997834443Z",
+      "spec": "TASK-4193",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 review of PR-5215 at f0b6c409b3ed085243c4752b335d2b51efb2f7bb. TASK-4193 passes the production acceptance walk. The host origin advertisement uses an 8 MiB cap per stream, rejects overflow before parsing, and preserves the initial conservative count when proof is unavailable. The revised reap fixture verifies the actual advertisement and ordinary count, the parser test independently checks both streams at cap and cap plus one with a successful status, and the changed traces identify TASK-4193. Request changes for one ADR-76 test gap. The tests would still pass if the subprocess capture limit were replaced with u64::MAX, leaving the host-memory bound unverified. This is a source-level counterfactual, with no local mutation run. Trusted main at 377410625f00673b0e6fb4da2f3ce006cd947fc0 had uncapped capture and no corresponding test. The PR introduces the capture bound and the coverage obligation. The merge base with integration is 11c93b4fbe38677a16dcd836bf8fee5a7261891a. The head is 16 commits behind pinned origin/integration at 0e80061850f7953f35c1330745659b16fa230525. The relevant advertisement, reader, reap, and test files did not change in those base commits. Exact-head FAST gates and compilation passed, FULL test shards were skipped, and merge-hold-gate was pending at review time. The verdict depends on the test assertions, independent of CI status.",
+        "recovery_hint": "address the review findings, move TASK-4193 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:01:32.228475697Z",
+      "spec": "TASK-4193",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5215,
+        "verdict": "APPROVED",
+        "reviewed_sha": "c32b6759052b83bcfc20538307117981ffdcce75"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:14:31.013443937Z",
+      "spec": "TASK-4193",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5289,
+        "verdict": "APPROVED",
+        "reviewed_sha": "32c1901ed9ffacb85a3a4b3ec8571fce4f6ba123"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:14:55.016803960Z",
+      "spec": "TASK-4193",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "5b0ae3a3c64e4a66480b46eca156be0e12e039ea",
+        "pr": 5289,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
