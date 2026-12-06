@@ -2160,7 +2160,9 @@ pub(crate) fn same_tree(main: &Path, clone: &Path, a: &str, b: &str) -> bool {
         return false;
     }
     let (a, b) = (format!("{a}^{{tree}}"), format!("{b}^{{tree}}"));
-    let args: [&std::ffi::OsStr; 3] = ["rev-parse".as_ref(), a.as_ref(), b.as_ref()];
+    // A seat-written replace ref must not stand in for either commit.
+    let no_replace: &std::ffi::OsStr = "--no-replace-objects".as_ref();
+    let args = [no_replace, "rev-parse".as_ref(), a.as_ref(), b.as_ref()];
     run_sandboxed_until(clone, main, "git", &args, PROBE_OUTPUT_CAP, None).is_ok_and(|out| {
         let out = String::from_utf8_lossy(&out);
         let trees: Vec<&str> = out.split_whitespace().collect();
