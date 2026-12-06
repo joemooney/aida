@@ -603,7 +603,6 @@ fi
 # GitLab exports the annotation as CI_COMMIT_TAG_MESSAGE. Keep it well below
 # Linux's per-string exec limit. The same temp file is previewed and passed
 # to git tag -a -F, and remains available if the user cancels.
-# trace:BUG-2832 | ai:codex
 # trace:BUG-2857 | ai:codex
 prev_tag=$(git describe --tags --abbrev=0 "$bump_base" 2>/dev/null || true)
 notes_file=$(mktemp -t aida-release-notes-XXXXXX)
