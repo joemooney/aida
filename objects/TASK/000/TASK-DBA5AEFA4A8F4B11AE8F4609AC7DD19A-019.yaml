@@ -14,12 +14,12 @@ description: |
   5. Tests cover all three refusals.
 
   Limits: at most 150 changed lines; strict review. Start only after #5233 has landed.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-07T04:42:47.767375851Z
+modified_at: 2026-12-07T12:01:41.782338924Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:4ea152a8
@@ -201,6 +201,13 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a25061-9396-74f2-a81d-bd2d12ebebdc
+  author: aida-session-start
+  timestamp: 2026-12-07T12:01:41.782332841Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: ccd40f136b6e8f74f034f6866ad857a96a625d19
   branch: main
