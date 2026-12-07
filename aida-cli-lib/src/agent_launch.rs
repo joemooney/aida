@@ -458,7 +458,10 @@ pub(crate) fn handle_agent_command(cmd: &AgentCommand) -> Result<()> {
             name.as_deref(),
             description.as_deref(),
         ),
-        AgentCommand::List { all, stale, ended } => agent_ls(*all, *stale, *ended),
+        AgentCommand::List { mail: true, .. } => crate::agent_registry_root::agent_ls_mail(),
+        AgentCommand::List {
+            all, stale, ended, ..
+        } => agent_ls(*all, *stale, *ended),
         AgentCommand::Status { all, stale, ended } => agent_ls(*all, *stale, *ended),
         AgentCommand::Gc {
             dry_run,
