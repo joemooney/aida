@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-07T16:18:51.807209864Z
+modified_at: 2026-12-07T16:21:32.483067087Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -88,6 +88,41 @@ comments:
   modified_at: 2026-12-07T16:18:51.807209864Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2514f-78c3-7f91-b2ae-da317a789b53
+  author: joe
+  content: |-
+    Design sketch for Advisor signoff (STORY-HOME-923 — URL-scoped multi-project Workbench `/p/<idx>/`)
+
+    1. Routes (zero changes without `--repo`)
+    - Launch checkout (project `0`) continues to live at `/` and `/api/*`, with zero route, header, or behavioral changes when `--repo` is not passed (100% identical to `main`).
+    - Additional `--repo <DIR>` projects (`idx >= 1`) live at `/p/<idx>/` and `/p/<idx>/api/*` (`/p/0/` also aliases project `0`).
+    - Any `/p/<bad>/...` (non-numeric or `>= projects.len()`) fails closed with `404 Not Found`; browser-supplied filesystem paths are never accepted.
+    - `GET /api/projects` (and `/p/<idx>/api/projects`) returns the registered project list (`index`, `name`, `forge`, `branch`, `path_display`, `url`) with live branch names, where `url` is `/` for `0` and `/p/<idx>/` for `idx >= 1`.
+    - `POST /api/select-project`, `X-Aida-Generation`, `state_generation`, and stale-tab locking are removed completely.
+
+    2. Where state lives (independent per-project state, lazy init)
+    - Startup constructs an immutable `WorkbenchRegistry`:
+      - `projects: Vec<RegisteredProject>` (project `0` is always the launch checkout, followed by verified `--repo <DIR>` checkouts).
+      - `sessions: Vec<Arc<Mutex<Option<WorkbenchState>>>>` — one independent mutex per project. Project `0` initializes eagerly at startup (same as `main`); project `k >= 1` initializes lazily on first request to `/p/<k>/...` and stays resident in memory for the session (so drafts, undo snapshots, reopened findings, and SARIF selections in project A are never evicted or mutated when opening project B in another tab).
+    - Request dispatch strips optional `/p/<idx>` prefix before invoking the existing `handle_parsed_request` against `sessions[idx]`, so every endpoint (including `/api/export/*`, `/api/hub`, `/api/pr-diff`, and `POST /api/*`) is naturally scoped to that tab's project with zero cross-project races.
+    - Pinned root folder handle: each registered project opens its verified checkout directory ONCE at registration (`O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW` plus verified `git_dir` / `git_common_dir`), holding the pinned root fd; reads/writes and Git commands operate against that opened folder descriptor (via `*at` / `PinnedDir` and `fchdir` on child spawn) rather than re-resolving the path string, so swapping the path later cannot redirect I/O to another repo.
+
+    3. UI (searchable link menu + standard browser beforeunload)
+    - `review_workbench.html` computes `const API_BASE = (() => { const m = location.pathname.match(/^\/p\/(\d+)(?:\/|$)/); return m ? `/p/${m[1]}` : ""; })();` and prefixes `API_BASE` in `apiJson`, `apiText` (exports), and `explorerApi`.
+    - Topbar project dropdown renders ordinary searchable `<a class="dropdown-item" href="${p.url}">` links.
+    - Standard `window.addEventListener("beforeunload", e => { if (app.editingId !== null) { e.preventDefault(); e.returnValue = ""; } })` prompts before leaving a tab with an unsaved fix draft.
+
+    4. Reused from `story-home-923-project-switcher-v2` vs removed
+    - Reused: `--repo <DIR>` CLI flags (`review_cmd_args.rs`, `review_cmd.rs`, golden help snapshot), `build_project_registry` / `detect_project_forge_badge` / `git_current_branch_short` / launch-at-0 pinning (`review_hub.rs`), and the searchable topbar dropdown markup/CSS.
+    - Removed: `SavedProjectSession`, `select_project` / `restore_project_session`, `state_generation`, `X-Aida-Generation`, `markTabProjectStale`, `staleProjectBanner`.
+
+    5. Estimated PR 1 size & tests
+    - Target: ~400–480 changed lines across `review_cmd_args.rs`, `review_cmd.rs`, `review_hub.rs`, `review_ui.rs`, `review_workbench.html`, and focused unit/JS tests.
+    - Tests: two projects served simultaneously at `/` and `/p/1/` (independent findings, exclusions, drafts, and exports never cross projects); `/p/99/` returns 404; single-repo without `--repo` keeps `/` and `/api/*` identical to `main` (including headerless `POST /api/select-sarif` + `POST /api/edit`); replacing the checkout path after registration cannot redirect reads/writes/Git to another repo; JS test verifying `API_BASE` prefixing on `apiJson`/`apiText` and `beforeunload` prompt with unsaved draft.
+
+    Waiting for Advisor signoff before writing code.
+  created_at: 2026-12-07T16:21:32.483067087Z
+  modified_at: 2026-12-07T16:21:32.483067087Z
 history:
 - id: 01a2500f-a92c-7532-9793-4807c7de9dee
   author: joe
