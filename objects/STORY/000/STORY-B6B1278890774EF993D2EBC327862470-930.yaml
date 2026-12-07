@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T15:45:53.254606701Z
+modified_at: 2026-12-07T16:19:21.722170775Z
 req_type: Story
 tags:
 - vendor:codex
@@ -215,6 +215,43 @@ comments:
   modified_at: 2026-12-07T15:03:09.362676073Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2514d-7a43-7b60-a5ea-f82f3d2a3102
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 6e880600f22a6c24d7d0e059ead21c8ca8c57daf plus the pending 130-line fix. Pending diff SHA-256: 45847ccec827eb700154c9228c03e77782a3b555e0702175e5bd9d8f14fdef8f.
+
+    - AC3 [evidence: behavioral-test] Pass for this slice. TASK-2712's linked-worktree message assertion exercises the full PR-only command while preserving the other assertions. The clone fixture and main checkout tests cover word-only guidance for a running clone, an unleased clone, and the main checkout. The unleased clone test verifies that the sentinel is absent.
+    - AC3 [evidence: behavioral-test] Pass for preview parity. The launch context test compares the dry background preview with the prepared background context under the same name. The foreground matrix still covers the vendor, role, scope, and native-posture selection.
+    - AC3 [evidence: documentation-inspection] Pass for the revised onboarding guidance. It distinguishes the human terminal linked-worktree workflow from post-exit clone publication and lease recovery.
+    - Deep pass checked disposable and default-branch worktrees, shell quoting of the linked worktree path, ambiguous clone evidence, launch-mode routing, and the stored-role fallback. Missing clone evidence still redirects lease discovery to the refusing sentinel internally. The declaration renders only the recovery action for this case. The linked recovery command stops at the PR. Legacy clone flag names remain in its refusal as option names. Legacy command quoting was deferred by the ruling.
+    - Follow-up publication service and build wake-up remain outside this slice. The prior lane-job refusal wording deferral still applies.
+
+    ## Validation
+
+    - Patch in this seat, job `j20261207T155902217-2-0`, exit 101 — 164 passed, 10 failed, 0 ignored.
+    - Unmodified `origin/main` at `aaeba1af37472671ff856013e6543dc9dc7736e0` in the same seat with the same filters, job `j20261207T161342995-23-0`, exit 101 — 161 passed, 10 failed, 0 ignored.
+    - All ten failing names match. The agreed baseline exception applies. The failures are in the existing background admission/supervisor and mandate fixtures.
+    - The required `task_2712_native_codex_linked_worktree_gets_no_git_and_refuses_publication` regression, background preview comparison, three publication guidance cases, and 75 gate-path and registry tests passed on the patch.
+    - All 56 CI-guard tests passed in `j20261207T155206519-2-0`. All 48 fast gates passed in `j20261207T155131385-2-0`. Formatting and whitespace checks passed.
+
+    Matching failures on both runs
+
+    - `story_2254_bg_conflicting_spec_forms_refuse`
+    - `story_2254_bg_occupancy_scan_unreadable_is_unknown`
+    - `story_2254_bg_parent_exit_after_transfer_lost_ack_supervisor_continues`
+    - `story_2254_bg_recover_launch_fresh_scan_fails_closed`
+    - `story_2254_bg_supervisor_end_to_end_accepts_registers_and_cleans_up`
+    - `story_2254_bg_until_exit_holds_scope_while_worktree_occupied`
+    - `story_2254_bg_until_exit_signals_group_before_reaping_leader`
+    - `task_2712_bg_lane_commits_pending_work_after_clean_exit`
+    - `task_2712_bg_lane_failed_exit_commits_salvage_with_refs`
+    - `launch_context_shows_the_mandate_only_while_one_is_active`
+  created_at: 2026-12-07T16:19:21.722170775Z
+  modified_at: 2026-12-07T16:19:21.722170775Z
+  session_id: 01a2512e9556
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
