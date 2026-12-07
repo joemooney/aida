@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T06:08:58.464793913Z
+modified_at: 2026-12-07T06:30:44.572592092Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -555,6 +555,20 @@ comments:
   created_at: 2026-12-07T06:08:58.464790768Z
   modified_at: 2026-12-07T06:08:58.464790768Z
   session_id: 01a24edf9af8
+- id: 01a24f33-cff7-7dd3-8aad-3fbf4013dc46
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 23:36 MST): PR #5326 (slice 1) gets its ONE fix round from head ca05ad5e850. Codex lane on the existing branch, at most 140 changed lines, tests included. Merge origin/main if needed; no rebase, no force. All findings of the review are accepted. They concern only the new path: a plain launch that replaces a claim whose lease is absent.
+    1. UNCONFIRMED PUSH. On this path the launch goes on only if origin confirmed the new claim. A push that fails or times out, or a refresh from origin that fails before the decision, refuses the launch, takes back the local claim commit as today, and says that origin could not confirm it and that trying again is safe. Never go on locally. Every other path behaves as on main.
+    2. GONE MEANS PROVEN. The seat counts as gone only if its parent folder can be opened as a real folder, with its path resolved, and has no entry of that name. The lease counts as absent only if the sessions folder of the claim's clone can be opened the same way and has no such file. A broken link, a missing or unreadable parent, or any other error refuses.
+    3. MESSAGE. Keep for each replaced claim which proof was used, and print only that one.
+    4. TESTS: origin gets a successor after the refresh and the push then times out: refused, and the successor is still there; seat behind a broken parent link: refused; sessions folder behind a broken link: refused; a truly absent seat and lease: replaced. Release: the ending lease is in the local copy and another lease of the same clone and spec is on origin: the other claim stays, no release commit is made, and the command says so. Each test must fail without its change.
+    Title stays (Refs BUG-2868). Strict review after publish; it must be clean. Slice 3 waits for this one.
+    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
+  created_at: 2026-12-07T06:30:44.572592092Z
+  modified_at: 2026-12-07T06:30:44.572592092Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
