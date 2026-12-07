@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T20:13:41.423899656Z
+modified_at: 2026-12-07T20:17:34.086107680Z
 req_type: Bug
 tags:
 - queue
@@ -473,6 +473,13 @@ comments:
   content: Reference merge `a9ff278361bdc7121b5827014273fb9d950a5b5c` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-07T20:14:17.829077754Z
   modified_at: 2026-12-07T20:14:17.829077754Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25227-90ef-7bf1-aa98-d9c38f89738f
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 13:17 MST): AC4 (a refusal takes a Done spec of a Refs-only PR out of Done) and the slice 2 point of 12-06 23:23 are dropped. A refused PR gets a merge hold, and the advisor rules on every refusal and queues the rework, which sets the status. No slice 2. AC1 counts in the form "(Refs SPEC)", as signed off on 12-06. The spec can be set to done with the tests that product named at 13:17.'
+  created_at: 2026-12-07T20:17:34.086107680Z
+  modified_at: 2026-12-07T20:17:34.086107680Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
