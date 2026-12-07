@@ -50,6 +50,7 @@ pub(crate) fn spawn_agent(ctx: &LaunchContext) -> Result<Command> {
             ctx.kind(),
             ctx.exec_context().environment(),
             resources.as_ref(),
+            ctx.attended_display,
         )?;
         cmd.env_clear().envs(env.pairs());
     }
