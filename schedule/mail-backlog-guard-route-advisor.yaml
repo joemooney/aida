@@ -5,3 +5,10 @@ last_by:
   session: 01a24f7c-724f-7ce0-80e9-0face7c03513
   vendor: claude
 result: done
+note: 'advisor: unread [request] from aida-relay, 59m old: Relay seat grant renewal due'
+due_since: 2026-12-07T08:47:12.255523234Z
+due_reason: on CronJobFired:mail-backlog-guard-route-advisor
+due_failure:
+  trip_id: mail-backlog-guard-route-advisor@2026-12-07T08:47:12Z
+  job: mail-backlog
+  error: 'advisor: unread [request] from aida-relay, 59m old: Relay seat grant renewal due'
