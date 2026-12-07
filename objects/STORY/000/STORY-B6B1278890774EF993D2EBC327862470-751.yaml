@@ -27,7 +27,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-14T20:30:53.775714194Z
-modified_at: 2026-12-07T12:33:28.754522236Z
+modified_at: 2026-12-07T12:33:32.162367908Z
 req_type: Story
 tags:
 - landing-emergency
@@ -290,6 +290,21 @@ comments:
     The independent review happens after publishing. If it is not clean, the PR is closed and the branch kept.
   created_at: 2026-12-07T12:33:11.992468696Z
   modified_at: 2026-12-07T12:33:11.992468696Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2507e-b933-73b0-87ee-43db0804e969
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5344):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 88cd0cb6317d
+    Recorded: 2026-12-07T12:29:25.302968239+00:00
+    Findings:
+    1. aida-cli-lib/src/gate/seat_authority.rs:4048 — Test retirement evidence above the immediate parent. The filter promises to act on any readable record in a complete chain, but the new fixture at aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:17–36 uses at most one readable ancestor per row. A mutation from chain.iter().any(retired) to chain.first().is_some_and(retired) passes those assertions. For a complete chain with a revoked grandparent, a current intermediate parent, and a current leaf, that mutation incorrectly leaves the leaf in text. Add a multi-hop fixture asserting leaf omission, the omitted count, and JSON retention. The full-walk retirement decision is new in this PR relative to main b9c670cfb744ba55503f94f0ccb9e67d21625a51, which prints every inventory row.
+    2. aida-cli-lib/src/gate/seat_authority.rs:3853–3854 — Assert the JSON row schema still excludes the text-only flag. The acceptance ruling says JSON keeps every field. Removing #[serde(skip)] adds omit_from_text to every row while the new fixture's ID/count checks and the existing parity fixture's individual-field checks at aida-cli-lib/src/gate/tests/task_3816_grant_inventory_tests.rs:57–62 and :146–155 still pass. Assert that serialized rows have the established field set, or at least that omit_from_text is absent. Main b9c670cfb744ba55503f94f0ccb9e67d21625a51 has no such field; this PR introduces the serialization boundary that requires coverage.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T12:33:31.955348374Z
+  modified_at: 2026-12-07T12:33:31.955348374Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
 history:
