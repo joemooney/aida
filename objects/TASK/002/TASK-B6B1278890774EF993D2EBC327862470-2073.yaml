@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
 
   findings_gate.rs:2140-2151 reads the trusted branch twice for one routing decision. If the second read becomes unavailable after the first confirmed active tiers, the Boolean silently selects spec mode even though the trusted config selected comment, creating lasting follow-up drafts. Resolve tiers and delivery mode from the same pinned config body and use that decision for delivery.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-07T06:29:23.487853258Z
+modified_at: 2026-12-07T06:31:12.065231974Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -325,6 +325,11 @@ comments:
   modified_at: 2026-12-07T06:29:23.487848638Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f32-ffc1-7931-9f38-ae0a626518f5
+  author: lane-recovery
+  content: Reference merge `78ec136268f0ea4168354a877e36899951b78224` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-07T06:31:12.065101706Z
+  modified_at: 2026-12-07T06:31:12.065101706Z
 history:
 - id: 01a23f30-7181-7d23-bc8d-f7c55958c0ae
   author: joe
@@ -425,6 +430,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: InProgress
+- id: 01a24f32-ffc1-7931-9f38-ae12a9998161
+  author: lane-recovery
+  timestamp: 2026-12-07T06:31:12.065231519Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 execution_mode: drive
 filed_at:
   code_sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
