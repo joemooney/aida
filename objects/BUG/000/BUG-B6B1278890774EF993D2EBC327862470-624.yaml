@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:51:48.080693106Z
-modified_at: 2026-12-07T16:05:37.836475184Z
+modified_at: 2026-12-07T16:09:55.883073969Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7df4f2aa
@@ -100,6 +100,26 @@ comments:
     REVIEW QUESTION for #5367 at 29936b69ee59b837f64be8dbd902618a569611a2 (advisor, 2026-12-07 09:07 MST; raised by the product seat): main ignores every run that has a job named "label event (CI tier unchanged)". Now only a run whose jobs were all skipped is ignored. Please check in .github/workflows/ci.yml that a label event can never produce a run with that name and a successful job, because such a run would now stop the landing gate. Please also check the other direction: no run that really tested the commit, or that failed, may be ignored.
   created_at: 2026-12-07T16:05:37.836475184Z
   modified_at: 2026-12-07T16:05:37.836475184Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25144-d89d-7f30-ac54-96933d820464
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 09:20 MST): the one fix round for #5367 from head 29936b69ee59b837f64be8dbd902618a569611a2, branch bug-label-only-ci-run, base main, same PR. At most 110 more changed lines, tests included.
+
+    The main finding is right: the ignored run's check rows stay in the landing view. A commit whose only CI run was skipped can then look green although nothing was tested. Main refuses there.
+
+    1. **An ignored run is never proof (AC3).** Record the ID of an ignored run, so that its raw check rows are left out of the landing evidence (`summarize_github_rollup` in land.rs; check every other user of `TierSelection` too: pr_train.rs, land_ci_base.rs, ci_tested.rs). A commit without any selected ci.yml run must never be green, also when no rows are left: it is refused or pending, as on main. Test through the landing observer with a commit that has only the skipped run, and with a skipped run beside a successful FULL run, older and newer.
+    2. **Real evidence (AC1).** Use the recorded run 47860926737 of #5365, recorded while that PR was open: one PR in `pull_requests`, all jobs skipped, names not evaluated. File: .aida/tmp/bug-2890-run-47860926737.json, sha256 08f3f9e36fc92f8bdfea45b12dda084268cef19f3c36d2640f2daa25c48b8ffe. Copy what the test needs into the test and run it through the selector with all its jobs. The check that a run belongs to exactly one PR stays as strict as it is; run 47828405000 has no PR listed any more because #5321 is merged, and is not a case to support.
+    3. **AC2 is made precise by this ruling:** a completed, cancelled ci.yml run without jobs stays "unavailable", as on main. It is no proof and no error of the selector. Every other run without a tier and without jobs stops with an error. One assertion in the selector test for each.
+    4. Trace lines above the tests name the criteria: `trace:BUG-b6b1278890774ef993d2ebc327862470-624.AC1`, `.AC2` and `.AC3`.
+
+    With this all three criteria are met, so the title and the commit subject stay completing: (BUG-2890). If a criterion stays open, say so in the PR text and report it; do not rewrite commits.
+    No change to gate/ and none to ci.yml. One normal commit on top, no force push; a launcher merge of main is allowed.
+    GATE: the targeted tests (the new ones, the BUG-2723 tests and ci_tested), cargo test -p aida-ci-guards --lib, the gate-path and command-registry tests, and make check-ci-fast with umask 022. rc=0, or every failure also fails on origin/main in the same seat (paste both runs). The independent review happens after publishing.
+    If the next review finds another regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T16:09:55.883073969Z
+  modified_at: 2026-12-07T16:09:55.883073969Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 history:
