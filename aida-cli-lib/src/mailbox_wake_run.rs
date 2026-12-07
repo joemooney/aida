@@ -721,12 +721,7 @@ fn watch_row(
              --recover {thread} --accepted` (or `--retry`)"
         );
     }
-    let snapshot = crate::mailbox_wake::snapshot(
-        &opts.project,
-        &opts.store,
-        &audience,
-        &crate::mailbox_view::explicit_limits(),
-    )?;
+    let snapshot = crate::mailbox_wake::snapshot(&opts.project, &opts.store, &audience)?;
     let mut persist = |l: &Ledger| state.write(l, now);
     let validate_generation = || -> Result<()> {
         let _guard =
