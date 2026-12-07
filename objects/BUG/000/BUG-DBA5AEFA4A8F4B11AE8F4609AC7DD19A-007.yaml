@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-07T02:00:28.609540845Z
+modified_at: 2026-12-07T02:17:10.177006948Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -100,6 +100,20 @@ comments:
   created_at: 2026-12-07T02:00:28.609537180Z
   modified_at: 2026-12-07T02:00:28.609537180Z
   session_id: 01a24e104e1e
+- id: 01a24e4b-7b1c-72a1-93fc-250d67a08b3e
+  author: joe
+  content: |-
+    PR #5290: Advisor: closed under the operator's decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept at c23ba9b82fe and BUG-2869 stays open.
+
+    The second review found two regressions against main. The retry uses up the time that main keeps for cleaning up, so the host can kill the repair before it has restored the files. And the refusal's top-level error no longer contains its reason, which by the reviewer's reading breaks the existing test story_2710_actual_orphan_adoption_transfers_pending_repair.
+
+    If it comes back, as two separate slices:
+    1. At most 80 lines: add the seat path, branch and merge parent to the error and the spec comment. Keep the original reason in the top-level message, and don't say "uncommitted" when the commit may have succeeded.
+    2. At most 120 lines: the retry. It must end early enough to leave main's cleanup time (about 20 s) untouched, with a test in which a changed file is restored after two timeouts.
+  created_at: 2026-12-07T02:17:10.177006948Z
+  modified_at: 2026-12-07T02:17:10.177006948Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
