@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:41:27.565197466Z
-modified_at: 2026-12-07T21:07:04.395244049Z
+modified_at: 2026-12-07T21:07:38.820918463Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5dfc05e6
@@ -159,6 +159,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25255-6c23-7d42-8948-cd36882d4b10
+  author: joe
+  timestamp: 2026-12-07T21:07:39.683352774Z
+  session_id: 01a2524cc199
+  changes: []
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
@@ -173,13 +178,21 @@ failure_reason:
   phase_index: 3
   kind: verdict:request-changes
   detail: |-
-    Round 1 — PARTIAL. Reviewed head 46973ae4a6766ab3960c4f1633e42f354d38db2f against its actual PR base, integration at 132c117531b5310bd14a89e225058e6b4d20771f. The four-file diff has 54 insertions and six deletions, meets the 60-line budget, and leaves repository configuration alone. The trusted default branch is origin/main at 8988f985125df8a5ed33e44e463ab7402ca36387. Its invalid-string warning named clean-main, which was its actual fallback. This patch changes the review-gated fallback and the message construction, so the new warning needs a regression assertion for its own parser arm.
+    Round 1 full sweep of PR #5386 at 47cfc85977631cdf33602bf03f2981b2b0a4319f against protected main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16, landed tree 5bec0ef91c5642c870d8df8efb6c76a2d830e472. Read all 13 files in the generated landed diff and inspected the changed callers and pinned-base behavior. The landed tree matches the original head's tree, and git diff --check passed. Full CI was pending at review time. The behavioral tests cited below were inspected in source, with no local test execution.
 
-    TASK-b6b1278890774ef993d2ebc327862470-2143.AC1 — unverified
-    TASK-b6b1278890774ef993d2ebc327862470-2143.AC2 — verified by `cargo test -p aida-cli-lib story2897_landing_policy_tests` source and implementer-reported targeted suite. The assertions cover explicit clean-main and no-new-failures in review-gated mode, explicit green-main with no warnings, and the existing CI-gated clean-main fallback.
-    TASK-b6b1278890774ef993d2ebc327862470-2143.AC3 — verified by `cargo test -p aida-cli-lib story2897_task_home_2143_review_gated_refuses_red_main` source and implementer-reported targeted suite. The fixture commits review-gated mode with the promotion key absent, runs the production build steps with a mock red HEAD and green parent, and checks the error and both live binaries.
+    TASK-b6b1278890774ef993d2ebc327862470-2143 — PASS on behavior, with a criterion-trace finding.
+    - AC1: verified by source inspection of cargo test -p aida-cli-lib provenance_tells_explicit_defaults_from_absent_and_invalid (numeric 42 and unknown string typo both select GreenMain and warn using green-main) and the AC3 fixture for the missing key.
+    - AC2: verified by source inspection of cargo test -p aida-cli-lib provenance_tells_explicit_defaults_from_absent_and_invalid, cargo test -p aida-cli-lib every_knob_parses_its_values, cargo test -p aida-cli-lib a_bad_value_falls_back_to_the_stricter_default, and cargo test -p aida-cli-lib no_section_is_the_ci_gated_default (all three review-gated explicit choices and the CI-gated fallback).
+    - AC3: verified by source inspection of cargo test -p aida-cli-lib story2897_task_home_2143_review_gated_refuses_red_main, which uses the committed review-gated mode alone and checks red HEAD, the green parent and unchanged live files. dev_build.rs:229 names the effective policy accurately.
+    The supplied inventory names all three criteria as untraced. All three have behavioral assertions in the diff, but the new markers use TASK-HOME-2143 while the generated inventory scans TASK-b6b1278890774ef993d2ebc327862470-2143. The task's completing title and commit subject match the behavior delivered.
 
-    AC1's omitted-key and non-string cases have evidence in the red-main fixture and the parser test with integer 42. Neither asserts the warning for an unrecognized string in review-gated mode. The supplied untraced list also still applies to AC1–AC3 at criterion level. The PR title and its sole commit both claim task completion. The behavioral code paths support that scope on source inspection, with the test hole above blocking under ADR-76. The body references the parent story. FAST compile, FAST gates, and hold-status publication were pending at the exact reviewed head. No local builds or tests were run by the reviewer.
+    BUG-2885 / BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-021 — PARTIAL. The worksheet recognizes a Refs-only slice with undeclared scope. The shared-publication behavior is reviewed here.
+    - Criterion 1: verified by source inspection of cargo test -p aida-cli-lib bug_2885_refs_only_range_respects_session_end_publications for signed same-head approval and request-changes, plus the direct REJECTED formatter assertion. The signed rejection end-to-end case is unverified.
+    - Criterion 2: verified by source inspection of the same test's separate-node committed receipts with an empty local verdict history.
+    - Criterion 3: verified by source inspection of the test's newer-head fixture, which reaches queue insertion.
+    - Criterion 4: unverified. The test exercises absent and malformed store receipts. A timeout in the new second metadata query can prevent the fallback entirely, as described in the findings.
+    - Criterion 5: verified by source inspection of the exact approval/refusal guidance in the publication test, cargo test -p aida-cli-lib bug_2885_retained_branch_line_never_suggests_a_merge, and session_end.rs:2411–2424, where AlreadyReviewed bypasses the queued-review/merge hint.
+    - Local-ledger-only verdicts and BUG-2885 criterion links remain open per the promotion description and advisor's scope. They are informational for this slice. The Refs commit subject keeps BUG-2885 open. The promotion title has the completing task trailer and omits the bug's required Refs marker while the claimed fallback is incomplete.
   recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2143 back to In Progress, and clear the PR hold only after approval
   shelved_by: advisor
-  shelved_at: 2026-12-07T18:25:34.981927974Z
+  shelved_at: 2026-12-07T21:07:38.820918463Z
