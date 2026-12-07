@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
 
   findings_gate.rs:2140-2151 reads the trusted branch twice for one routing decision. If the second read becomes unavailable after the first confirmed active tiers, the Boolean silently selects spec mode even though the trusted config selected comment, creating lasting follow-up drafts. Resolve tiers and delivery mode from the same pinned config body and use that decision for delivery.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-07T06:15:48.090396155Z
+modified_at: 2026-12-07T06:29:23.487853258Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -318,6 +318,13 @@ comments:
   modified_at: 2026-12-07T06:15:48.090396155Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f31-579f-7022-a5c5-0eb408ec91fe
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was punted on: blocked-dependency: PR #5165 generated-audit round. The advisor-directed generator added the findings replay row, but its unmodified output also moves and reorders land/now and post-ship rows and rewrites three unrelated dispositions. The exact diff is +16/-15, over the 10-line cap. The checked-out host-staged HEAD 2f68e44b81 has published head 1771bdb4b19 and origin/main ccd40f136b6 as parents. The audit and generator match the published head. The generated output was rejected before editing the tracked audit. Publication needs an advisor decision on the unrelated generator drift.. No triage reason was given.'
+  created_at: 2026-12-07T06:29:23.487848638Z
+  modified_at: 2026-12-07T06:29:23.487848638Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-7181-7d23-bc8d-f7c55958c0ae
   author: joe
@@ -409,6 +416,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24f31-579f-7022-a5c5-0eabe7c48e05
+  author: joe
+  timestamp: 2026-12-07T06:29:23.487822877Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 execution_mode: drive
 filed_at:
   code_sha: 874ad64ca5b5adb215d94f1f6497d216000ad808
@@ -418,8 +434,3 @@ filed_at:
   aida_build_sha: a1c7bf67586
   vendor: claude
   session: 01a23550eccd
-attention_reason:
-  category: blocked-dependency
-  detail: 'PR #5165 generated-audit round. The advisor-directed generator added the findings replay row, but its unmodified output also moves and reorders land/now and post-ship rows and rewrites three unrelated dispositions. The exact diff is +16/-15, over the 10-line cap. The checked-out host-staged HEAD 2f68e44b81 has published head 1771bdb4b19 and origin/main ccd40f136b6 as parents. The audit and generator match the published head. The generated output was rejected before editing the tracked audit. Publication needs an advisor decision on the unrelated generator drift.'
-  raised_by: implementer
-  raised_at: 2026-12-06T22:38:03.378433425Z
