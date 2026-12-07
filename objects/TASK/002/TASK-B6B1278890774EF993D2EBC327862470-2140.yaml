@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T17:54:42.557130095Z
+modified_at: 2026-12-07T17:54:54.341818257Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
@@ -197,6 +197,20 @@ comments:
     Limit: at most 340 changed lines for the whole PR, generated files not counted. One normal commit. If the next review finds that the decision can skip CI wrongly, the PR is closed and the branch kept.
   created_at: 2026-12-07T17:54:42.557130095Z
   modified_at: 2026-12-07T17:54:42.557130095Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251a4-f275-7363-b691-7d4016c9f4ae
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 11:00 MST) for PR #5371 at a5e10a7cc75: one fix round, same branch, same PR. Nothing uses the decision yet, but it will decide whether a train may skip CI, so it has to be complete before it lands.
+    1. .config/nextest.toml is a protected path, on the PR's side and on main's side.
+    2. The test table has a row for every protected path class, on both sides, each with evidence that would otherwise allow a skip. Removing any one class from changes_proof must make a row fail.
+    3. A guard test fails if production code outside the decision's own module calls decide() before the separately reviewed wiring slice.
+    4. The two small points: a test that config show displays the effective train_ci value from the trusted branch, and always with a warning for an invalid value; and the guide says which fallback belongs to which key. Regenerate what the guide change needs.
+    The completing title and commit subject may stay only if all acceptance criteria are met after this round. Otherwise stop before publishing and say which one is not met. The PR text also names Refs STORY-HOME-919.
+    Limit: at most 340 changed lines for the whole PR, generated files not counted. One normal commit. If the next review finds that the decision can skip CI wrongly, the PR is closed and the branch kept.
+  created_at: 2026-12-07T17:54:54.197793332Z
+  modified_at: 2026-12-07T17:54:54.197793332Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 history:
