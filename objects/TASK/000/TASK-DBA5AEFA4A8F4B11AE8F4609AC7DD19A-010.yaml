@@ -18,11 +18,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-07T08:06:27.669958724Z
+modified_at: 2026-12-07T08:11:45.778342363Z
 req_type: Task
 tags:
 - agents
 - cli
+- deferred-comment:finding-hash:45be6383
+- deferred-comment:finding-hash:53b842cd
+- deferred-comment:finding-hash:557addde
+- deferred-comment:finding-hash:7b476f7f
+- deferred-comment:finding-hash:89b67b34
 - docs:impacted
 - mail
 comments:
@@ -54,6 +59,66 @@ comments:
   created_at: 2026-12-07T08:06:27.669947302Z
   modified_at: 2026-12-07T08:06:27.669947302Z
   session_id: 01a24f5daa0c
+- id: 01a24f8f-0eb1-7022-b5f0-7721e5f36985
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:45be6383
+
+    from-review:PR-5336
+    Reviewed sha: e1910c0a8b90fc356c2141c03dcfded68dadc59c
+
+    AC1 promises a 'stable address' that 'aida mailbox send --to accepts'. For a live legacy seat holder with a valid handle but no reservation recipient UUID, agent_mail_rows publishes seat:<name> because resolve_send succeeds. MailboxCommand::Send then calls delivery_sidecar, which refuses when the seat cohort has no UUIDs. When a second holder has a UUID, send succeeds but skips the UUID-less row that advertised the same address. Match delivery eligibility to the specific listed holder and fall back to its usable handle or show that the row has no deliverable address. Cover zero-UUID and mixed cohorts.
+  created_at: 2026-12-07T08:11:45.201764859Z
+  modified_at: 2026-12-07T08:11:45.201764859Z
+  session_id: 01a24f8c237b
+- id: 01a24f8f-0f43-76d1-9132-a69eea2dba94
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:53b842cd
+
+    from-review:PR-5336
+    Reviewed sha: e1910c0a8b90fc356c2141c03dcfded68dadc59c
+
+    AC1 promises 'one row per live agent' in the local slice. From a sandbox on the same host, a running agent in the host PID namespace with a fresh heartbeat is shown by ordinary agent list and can be resolved by mailbox send as an unverified reader. The new is_process filter drops its row entirely. Keep the existing display fallback for same-host rows and expose the evidence as unverified, with a foreign-PID-namespace fixture.
+  created_at: 2026-12-07T08:11:45.347138535Z
+  modified_at: 2026-12-07T08:11:45.347138535Z
+  session_id: 01a24f8c237b
+- id: 01a24f8f-0fca-7f81-839d-e8fb03ce9faa
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7b476f7f
+
+    from-review:PR-5336
+    Reviewed sha: e1910c0a8b90fc356c2141c03dcfded68dadc59c
+
+    AC1 promises an ADDRESS accepted by 'aida mailbox send --to'. The listing uses the main checkout registry and a hard-coded .aida-store, whereas send uses the selected store and its mailbox home. With a supported same-project alternate store selected via AIDA_STORE or deployment.store_path, a live handle colliding with a person only in that store can be advertised as the agent even though send resolves the spelling to the person. Use the same store and registry root as send and cover a nondefault store with a catalog collision.
+  created_at: 2026-12-07T08:11:45.482467864Z
+  modified_at: 2026-12-07T08:11:45.482467864Z
+  session_id: 01a24f8c237b
+- id: 01a24f8f-106b-7841-a4a2-a54596930c51
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:89b67b34
+
+    from-review:PR-5336
+    Reviewed sha: e1910c0a8b90fc356c2141c03dcfded68dadc59c
+
+    AC1 promises the handle for a live unseated agent. For a live agent with a unique handle and a registry ID that coincides with a person catalog key, sending to the handle resolves to that agent, while resolving the ID selects the person. The new requirement that both spellings resolve to the handle hides the usable address. Verify ownership using the advertised handle and the intended row identity, without requiring the row ID to be an independently usable address.
+  created_at: 2026-12-07T08:11:45.643521244Z
+  modified_at: 2026-12-07T08:11:45.643521244Z
+  session_id: 01a24f8c237b
+- id: 01a24f8f-10f2-7da2-8dcc-4c1e55b324ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:557addde
+
+    from-review:PR-5336
+    Reviewed sha: e1910c0a8b90fc356c2141c03dcfded68dadc59c
+
+    The new --mail flag accepts --all, whose help promises to include stale entries, but the dispatch ignores --all and the view silently excludes stale rows. Make --all conflict with the live-only mode alongside --stale and --ended, or define and implement its behavior explicitly. Extend the parser test for the chosen contract.
+  created_at: 2026-12-07T08:11:45.778338938Z
+  modified_at: 2026-12-07T08:11:45.778338938Z
+  session_id: 01a24f8c237b
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
