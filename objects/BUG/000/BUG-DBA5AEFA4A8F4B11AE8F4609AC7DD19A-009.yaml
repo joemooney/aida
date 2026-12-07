@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T00:15:49.031592029Z
+modified_at: 2026-12-07T01:30:03.972320935Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -361,6 +361,27 @@ comments:
   modified_at: 2026-12-07T00:10:45.712729045Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e1f-4d98-7621-9c58-1eb41fc08dbb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: d55e3748fc45d54dd205ea5917bfd8b2fddf87e8. The merge-base diff is empty in this native lane. The review covered the 240-line working-tree diff and found zero untracked additions.
+
+    - AC1: [evidence: behavioral-test] PASS. The fixture injects a parent-open denial and preserves the target, pin and lease. The production check requires `symlink_metadata` to return `NotFound` and repeats that check directly before removal. See aida-cli-lib/src/seat_clone.rs:6823 and aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3747.
+    - AC2: [evidence: behavioral-test] PASS. The fixture uses a dead recorded owner and separately runs a child with the deleted directory as its cwd. Cleanup refuses the live holder. Unverified owner and process evidence propagate refusal. See aida-core/src/worktree_holders.rs:357 and aida-cli-lib/src/seat_clone.rs:6866.
+    - AC3: [evidence: behavioral-test] PASS. The fixture makes the recorded HEAD public and gives the pin a private commit while a stale local origin ref names it. Fresh origin coverage refuses pin deletion and preserves all remaining resources. A scratch Git probe also observed compare-and-delete refuse a mismatched pin. See aida-cli-lib/src/seat_clone.rs:6866 and aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:3747.
+    - AC4: [evidence: behavioral-test] PASS. The reported case removes the target, pin and lease and recreates the seat at the same path. The command executes the target removal at aida-cli-lib/src/session_end.rs:1931 and unlinks the lease at aida-cli-lib/src/session_end.rs:2170.
+
+    The record parser checks the writer's clone and HEAD header with a complete newline-terminated object ID. It selects the latest patch and requires a timestamp at or after lease start. Missing and malformed evidence refuses. Both HEAD and the pin require a fresh advertised origin tip or verified ancestry. A peer lease or a changed lease identity refuses. A dangling seat symlink has metadata and fails the absence gate. Target symlinks fail verification, and pin compare-and-delete checks the proven OID. The new path uses the existing session-end authority and keeps process termination out of missing-seat recovery. There is no per-seat lock in this slice, so the final path check and the pin comparison bound separate race windows.
+
+    Final validation on the candidate passed `cargo fmt --all -- --check`, the 113-test focused CLI run, the 16 core holder tests, the 55 CI guards, the separate 75 gate-path and registry tests, and all 48 fast source gates. The first exploratory build timed out before tests. Subsequent validation caught a missing error conversion, an unguarded fixture commit, and an unrelated process with unreadable procfs entries in the test environment. The final fixture uses a private view of the real child, and the cargo-target removal runs inside the existing inventoried session-end operation. The writer inventory passed with 4,017 sites.
+
+    Same-seat comparison for the existing `task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view` fixture at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:820. The earlier broad candidate run exited 101 with `ReadOnlyFilesystem (os error 30)` creating scratch in the checkout. Replaying the fixture on unmodified origin/main at the reviewed SHA in the same lane also exited 101 with `ReadOnlyFilesystem (os error 30)` at the same source line. The validated candidate was restored byte-for-byte before the host declaration.
+  created_at: 2026-12-07T01:30:03.972320935Z
+  modified_at: 2026-12-07T01:30:03.972320935Z
+  session_id: 01a24ddafb32
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
