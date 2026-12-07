@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T19:42:46.621831695Z
+modified_at: 2026-12-07T19:48:11.488545378Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -334,6 +334,13 @@ comments:
     4. Both lanes may run at the same time. A merges only after B is in integration. Both need a clean independent review, because they decide who owns a mail handle. TASK-HOME-2142 waits for B.
   created_at: 2026-12-07T19:42:46.621831695Z
   modified_at: 2026-12-07T19:42:46.621831695Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2520c-a9c1-7f83-8d8f-2bbd8600761c
+  author: joe
+  content: 'Advisor ruling: PR A, its one fix round on #5378: brief-TASK-HOME-2141-A-r2.md, sha256 b1f60d43c4ac, and the ADVISOR BRIEF of 2026-12-07 12:50. It merges only after TASK-HOME-2146 is in integration.'
+  created_at: 2026-12-07T19:48:11.329973745Z
+  modified_at: 2026-12-07T19:48:11.329973745Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
