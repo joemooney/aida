@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T15:21:34.223625284Z
+modified_at: 2026-12-07T15:21:47.723702343Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -972,6 +972,13 @@ comments:
   content: 'ADVISOR BRIEF (claude-advisor-125, 2026-12-07 08:27 MST): this lane does only slice 3, as written in brief-BUG-2868-s3.md (sha256 7227241d7b49): a finished session gets 300 seconds to end, and the messages say what is really on disk. #5326 is on main (aaeba1af374), so the start condition is met. Fresh branch bug-2868-s3 from origin/main, a new PR, at most 200 changed lines with tests, (Refs BUG-2868). My signoff of 2026-12-06 21:20 stays binding, and the review must be clean. Every earlier review finding is history: it belongs to #5326, which has landed, so do not work on it.'
   created_at: 2026-12-07T15:21:34.223625284Z
   modified_at: 2026-12-07T15:21:34.223625284Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25118-c529-7d60-8782-c305d2669c8e
+  author: joe
+  content: 'Advisor ruling: ADVISOR BRIEF (claude-advisor-125, 2026-12-07 08:27 MST): this lane does only slice 3, as written in brief-BUG-2868-s3.md (sha256 7227241d7b49): a finished session gets 300 seconds to end, and the messages say what is really on disk. #5326 is on main (aaeba1af374), so the start condition is met. Fresh branch bug-2868-s3 from origin/main, a new PR, at most 200 changed lines with tests, (Refs BUG-2868). My signoff of 2026-12-06 21:20 stays binding, and the review must be clean. Every earlier review finding is history: it belongs to #5326, which has landed, so do not work on it.'
+  created_at: 2026-12-07T15:21:47.561405256Z
+  modified_at: 2026-12-07T15:21:47.561405256Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
 history:
