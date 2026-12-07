@@ -19,12 +19,12 @@ description: |
   - AC1: [evidence: behavioral-test] With one or more sources over the read limit, reading the inbox acknowledges the messages that were shown; a second `--unread` no longer lists them.
   - AC2: [evidence: behavioral-test] The partial notice names each source and the limit it exceeds, and never recommends the command that has just failed to acknowledge.
   - AC3: [evidence: behavioral-test] If nothing could be acknowledged, the command says so and does not exit with 0.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T17:35:07.947313243Z
+modified_at: 2026-12-07T17:35:12.451738586Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -140,6 +140,13 @@ comments:
   modified_at: 2026-12-07T17:35:07.947313243Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25192-ea43-7402-af80-c23277f001e0
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: design-fork: Slice 1 draft measures 335 changed lines including tests, above the binding 200-line limit. The installed CLI and current output-policy gate reject mailbox inbox --format json before dispatch, so meeting the JSON criterion requires a new output contract. Draft saved at /tmp/BUG-2892-slice-1.patch. No publication requested.. No triage reason was given.'
+  created_at: 2026-12-07T17:35:12.451734553Z
+  modified_at: 2026-12-07T17:35:12.451734553Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
@@ -166,6 +173,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a25192-ea43-7402-af80-c220c7bba055
+  author: joe
+  timestamp: 2026-12-07T17:35:12.451727510Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main
@@ -175,9 +191,3 @@ filed_at:
   vendor: claude
   session: 01a2511a-a59d-7da2-8116-f012e58325c1
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Slice 1 draft measures 335 changed lines including tests, above the binding 200-line limit. The installed CLI and current output-policy gate reject mailbox inbox --format json before dispatch, so meeting the JSON criterion requires a new output contract. Draft saved at /tmp/BUG-2892-slice-1.patch. No publication requested.
-  lean: Confirm whether to preserve the existing human/TOON surface or add an explicit JSON projection, and approve a revised cap or a smaller slice.
-  raised_by: implementer
-  raised_at: 2026-12-07T17:15:12.232574866Z
