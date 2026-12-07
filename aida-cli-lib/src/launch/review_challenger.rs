@@ -15,7 +15,7 @@ use anyhow::{bail, ensure, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
-// trace:STORY-3120 | ai:antigravity
+// trace:STORY-3120 TASK-4313 | ai:codex
 const CHALLENGE_HEAD: &str = "You are the challenger in a two-pass code review. \
 For each numbered finding below, try to reproduce the defect from the change shown. \
 Confirm (`reproduced`) ONLY if ALL THREE conditions hold: (1) Technically True in the actual code, \
@@ -39,9 +39,14 @@ or `critical` finding merely because a referenced caller, callee, or layer lives
 file/batch not shown here, based on unverified external runtime/spec assumptions, or by citing \
 CodeGraph `0 external callers` for build tasks, XML/YAML/config targets, DI/HTTP handlers, or \
 reflection-invoked symbols (CodeGraph indexes source-code AST edges only). \
-Refute (`refuted`) it when any condition fails. Reply with JSON only, one verdict per \
-finding: {\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted\",\
-\"reason\":\"...\"}]}\n\n";
+Use `basis` on every refuted verdict: `caller` for a caller or guard, `type` for a type or runtime \
+contract, `pre_existing` for unchanged reachability, or `other` only for a different objection. \
+For the first three, cite the repository-relative `path` and quote one complete source `line` from \
+the supplied code, omitting diff and line-number prefixes. For `pre_existing`, cite the entry-point \
+line present on both base and head, and explain why reachability is unchanged. A guard in one caller \
+does not establish a public contract. Explain the entry-point coverage or return `unresolved`. \
+Reply with JSON only, one verdict per finding: {\"verdicts\":[{\"index\":<n>,\"verdict\":\"reproduced|refuted|unresolved\",\
+\"reason\":\"...\",\"basis\":\"...\",\"path\":\"...\",\"line\":\"...\"}]}\n\n";
 
 /// A finder finding the challenger refuted, with its reason.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -223,7 +228,34 @@ struct Verdict {
     verdict: String,
     #[serde(default)]
     reason: String,
+    basis: Option<String>,
+    path: Option<String>,
+    line: Option<String>,
 }
+
+impl Verdict {
+    // trace:TASK-4313 | ai:codex
+    fn supported(&self, evidence: &impl Fn(&str, &str, bool) -> bool) -> bool {
+        match (
+            self.basis.as_deref(),
+            self.path.as_deref(),
+            self.line.as_deref(),
+        ) {
+            (Some("other"), _, _) => true,
+            (Some("caller" | "type" | "pre_existing"), Some(path), Some(line)) => {
+                !self.reason.trim().is_empty()
+                    && evidence(path, line, self.basis.as_deref() == Some("pre_existing"))
+            }
+            _ => false,
+        }
+    }
+}
+
+pub(crate) type Decisions = (
+    Vec<RawReviewFinding>,
+    Vec<RefutedFinding>,
+    Vec<RawReviewFinding>,
+);
 
 #[derive(Deserialize)]
 struct Verdicts {
@@ -268,7 +300,8 @@ fn find_verdicts(raw: &str) -> Result<Verdicts> {
 pub(crate) fn apply_verdicts(
     findings: Vec<RawReviewFinding>,
     raw: &str,
-) -> Result<(Vec<RawReviewFinding>, Vec<RefutedFinding>)> {
+    evidence: impl Fn(&str, &str, bool) -> bool,
+) -> Result<Decisions> {
     let parsed = find_verdicts(raw)?;
     let mut slots: Vec<Option<Verdict>> = findings.iter().map(|_| None).collect();
     for verdict in parsed.verdicts {
@@ -278,21 +311,22 @@ pub(crate) fn apply_verdicts(
         ensure!(slot.is_none(), "challenger gave finding {i} two verdicts");
         *slot = Some(verdict);
     }
-    let (mut kept, mut refuted) = (Vec::new(), Vec::new());
+    let (mut kept, mut refuted, mut unresolved) = (Vec::new(), Vec::new(), Vec::new());
     for (i, (finding, slot)) in findings.into_iter().zip(slots).enumerate() {
         let verdict = slot.with_context(|| format!("challenger gave finding {i} no verdict"))?;
         match verdict.verdict.trim().to_ascii_lowercase().as_str() {
             "reproduced" => kept.push(finding),
-            "refuted" => refuted.push(RefutedFinding {
+            "refuted" if verdict.supported(&evidence) => refuted.push(RefutedFinding {
                 finding,
                 reason: verdict.reason,
             }),
+            "refuted" | "unresolved" => unresolved.push(finding),
             other => {
-                bail!("challenger verdict {other:?} for finding {i} is not reproduced|refuted")
+                bail!("challenger verdict {other:?} for finding {i} is not reproduced|refuted|unresolved")
             }
         }
     }
-    Ok((kept, refuted))
+    Ok((kept, refuted, unresolved))
 }
 
 #[cfg(test)]
@@ -326,13 +360,21 @@ mod tests {
         }
     }
 
+    fn fixture_verdicts(
+        findings: Vec<RawReviewFinding>,
+        raw: &str,
+    ) -> Result<(Vec<RawReviewFinding>, Vec<RefutedFinding>)> {
+        let (kept, refuted, _) = apply_verdicts(findings, raw, |_, _, _| false)?;
+        Ok((kept, refuted))
+    }
+
     #[test]
     fn s4_challenger_refutation_drops_and_reproduction_keeps() {
         let two = || vec![finding("real"), finding("bogus")];
         let out =
-            "```json\n{\"verdicts\":[{\"index\":1,\"verdict\":\"Refuted\",\"reason\":\"guarded\"},\
+            "```json\n{\"verdicts\":[{\"index\":1,\"verdict\":\"Refuted\",\"reason\":\"formatting only\",\"basis\":\"other\"},\
             {\"index\":0,\"verdict\":\"reproduced\"}]}\n```";
-        let (kept, refuted) = apply_verdicts(two(), out).unwrap();
+        let (kept, refuted) = fixture_verdicts(two(), out).unwrap();
         assert_eq!(
             kept.iter().map(|f| f.message.as_str()).collect::<Vec<_>>(),
             ["real"]
@@ -342,12 +384,12 @@ mod tests {
                 refuted[0].finding.message.as_str(),
                 refuted[0].reason.as_str()
             ),
-            ("bogus", "guarded")
+            ("bogus", "formatting only")
         );
         let v = |i: usize, verdict: &str| format!("{{\"index\":{i},\"verdict\":\"{verdict}\"}}");
         let refuse = |rows: &[String], want: &str| {
             let raw = format!("{{\"verdicts\":[{}]}}", rows.join(","));
-            let err = format!("{:#}", apply_verdicts(two(), &raw).unwrap_err());
+            let err = format!("{:#}", fixture_verdicts(two(), &raw).unwrap_err());
             assert!(err.contains(want), "{raw}: {err}");
         };
         refuse(&[v(0, "reproduced")], "finding 1 no verdict");
@@ -360,8 +402,8 @@ mod tests {
             &[v(0, "refuted"), v(1, "dismissed")],
             "not reproduced|refuted",
         );
-        assert!(apply_verdicts(two(), "no json").is_err());
-        assert!(apply_verdicts(Vec::new(), "{\"verdicts\":[]}")
+        assert!(fixture_verdicts(two(), "no json").is_err());
+        assert!(fixture_verdicts(Vec::new(), "{\"verdicts\":[]}")
             .unwrap()
             .0
             .is_empty());
@@ -384,22 +426,22 @@ mod tests {
             "{\"verdicts\": [",
             "}{\"x\":1}",
         ] {
-            let err = format!("{:#}", apply_verdicts(one(), raw).unwrap_err());
+            let err = format!("{:#}", fixture_verdicts(one(), raw).unwrap_err());
             assert!(err.contains("not verdict JSON"), "{raw:?}: {err}");
         }
-        let body = r#"{"verdicts":[{"index":0,"verdict":"refuted","reason":"see {x} and }{"}]}"#;
+        let body = r#"{"verdicts":[{"index":0,"verdict":"refuted","reason":"see {x} and }{","basis":"other"}]}"#;
         let shapes = [
             format!("```json\n{body}\n```\nThat is all. }} bye {{"),
             format!("done}} {{ preamble {body} trailing }}"),
             body.to_owned(),
         ];
         for raw in &shapes {
-            let (kept, refuted) = apply_verdicts(one(), raw).unwrap();
+            let (kept, refuted) = fixture_verdicts(one(), raw).unwrap();
             assert!(kept.is_empty(), "{raw}");
             assert_eq!(refuted[0].reason, "see {x} and }{", "{raw}");
         }
         let twice = format!("{body}\n{}", body.replace("refuted", "reproduced"));
-        let err = format!("{:#}", apply_verdicts(one(), &twice).unwrap_err());
+        let err = format!("{:#}", fixture_verdicts(one(), &twice).unwrap_err());
         assert!(err.contains("two verdict objects"), "{err}");
     }
 

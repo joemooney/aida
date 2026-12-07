@@ -894,6 +894,7 @@ fn review_prepare(
             .map(|rev| Pass0LookupEnv {
                 root: &project_root,
                 target_rev: rev,
+                base_rev: merge_base.as_deref(),
                 excludes: &excludes,
                 content_cache: &content_cache,
                 pass0_enabled,
@@ -1070,6 +1071,7 @@ fn review_prepare(
             Some((_, summary)) => Some(AdversarialSummary {
                 challenger_program: executed_challenger_program,
                 refuted,
+                note: unchallenged.with_note(summary.note),
                 challenger_unavailable: unchallenged.cause,
                 unchallenged: anchor_review_findings(&unchallenged.rows),
                 ..summary
@@ -3682,10 +3684,66 @@ fn run_with_transient_retry(call: &RunnerCall<'_>, prompt: &str) -> Result<(Stri
 struct Pass0LookupEnv<'a> {
     root: &'a Path,
     target_rev: &'a str,
+    base_rev: Option<&'a str>,
     excludes: &'a [(&'a str, CompiledGlob)],
     content_cache: &'a BTreeMap<String, String>,
     pass0_enabled: bool,
     max_pass0_batches: usize,
+}
+
+// trace:TASK-4313 | ai:codex
+fn challenger_evidence<'a>(
+    lookup: Option<Pass0LookupEnv<'a>>,
+    prompt: &'a str,
+) -> impl Fn(&str, &str, bool) -> bool + 'a {
+    move |path, quote, both| {
+        let quote = quote.trim();
+        let Some(env) = lookup.filter(|_| {
+            is_safe_lookup_path(path).as_deref() == Some(path)
+                && quote.chars().any(char::is_alphanumeric)
+                && quote.len() <= 512
+                && !quote.contains(['\n', '\r'])
+        }) else {
+            return false;
+        };
+        let marker = code_span(path);
+        let shown = prompt.split("\n### ").skip(1).any(|section| {
+            section.split_once('\n').is_some_and(|(heading, body)| {
+                heading.contains(&marker)
+                    && body.lines().any(|line| {
+                        let text = line.trim();
+                        let code = text.strip_prefix('+').or_else(|| {
+                            text.split_once(": ").and_then(|(n, code)| {
+                                n.trim_start_matches('L')
+                                    .parse::<usize>()
+                                    .ok()
+                                    .map(|_| code)
+                            })
+                        });
+                        text == quote || code.is_some_and(|line| line.trim() == quote)
+                    })
+            })
+        });
+        let raw = decode_path(path);
+        let present = |rev| {
+            read_file_at_revision_bounded_status(
+                env.root,
+                Some(rev),
+                &raw,
+                env.excludes,
+                LOOKUP_BLOB_BYTES_CAP,
+            )
+            .ok()
+            .flatten()
+            .is_some_and(|(text, truncated)| {
+                let mut matching = text.lines().filter(|line| line.trim() == quote);
+                (!truncated || text.ends_with('\n'))
+                    && matching.next().is_some()
+                    && (!both || matching.next().is_none())
+            })
+        };
+        shown && present(env.target_rev) && (!both || env.base_rev.is_some_and(present))
+    }
 }
 
 /// Bounded JSON request emitted by the confined Pass-0 lookup call.
@@ -5447,8 +5505,12 @@ fn review_batches(
                         let res = run_with_transient_retry(pass, chall_prompt)
                             .and_then(|(out, prog)| {
                                 let resp_bytes = out.len();
-                                let applied = challenger::apply_verdicts(rows.clone(), &out)
-                                    .context("runner output rejected")?;
+                                let applied = challenger::apply_verdicts(
+                                    rows.clone(),
+                                    &out,
+                                    challenger_evidence(lookup, chall_prompt),
+                                )
+                                .context("runner output rejected")?;
                                 Ok((applied, prog, resp_bytes))
                             })
                             .map_err(fail);
@@ -5463,7 +5525,7 @@ fn review_batches(
                         let (orig_rows, res) = run_one_challenge(i, rows, &chall_prompt);
                         metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
                         match res {
-                            Ok(((kept, dropped), prog, resp_bytes)) => {
+                            Ok(((kept, dropped, unresolved), prog, resp_bytes)) => {
                                 challenger_verified = true;
                                 metrics
                                     .challenger_program
@@ -5471,6 +5533,7 @@ fn review_batches(
                                 metrics.challenger_response_bytes += resp_bytes;
                                 refuted.extend(dropped);
                                 found.extend(kept);
+                                unchallenged.extend_unresolved(unresolved);
                             }
                             Err(err) => {
                                 let cause = format!("{err:#}").chars().take(2000).collect();
@@ -5494,7 +5557,7 @@ fn review_batches(
                     let chall_start = std::time::Instant::now();
                     let chall_results: Vec<(
                         Vec<RawReviewFinding>,
-                        Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), PathBuf, usize)>,
+                        Result<(challenger::Decisions, PathBuf, usize)>,
                     )> = std::thread::scope(|s| {
                         let handles: Vec<_> = rest_chunk
                             .iter()
@@ -5520,13 +5583,14 @@ fn review_batches(
                     metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
                     for (orig_rows, res) in chall_results {
                         match res {
-                            Ok(((kept, dropped), prog, resp_bytes)) => {
+                            Ok(((kept, dropped, unresolved), prog, resp_bytes)) => {
                                 metrics
                                     .challenger_program
                                     .get_or_insert_with(|| prog.display().to_string());
                                 metrics.challenger_response_bytes += resp_bytes;
                                 refuted.extend(dropped);
                                 found.extend(kept);
+                                unchallenged.extend_unresolved(unresolved);
                             }
                             Err(err) => {
                                 let cause = format!("{err:#}").chars().take(2000).collect();
@@ -5920,7 +5984,7 @@ fn run_sibling_followup_pass(
         let chall_start = std::time::Instant::now();
         let results: Vec<(
             Vec<RawReviewFinding>,
-            Result<((Vec<RawReviewFinding>, Vec<RefutedFinding>), PathBuf, usize)>,
+            Result<(challenger::Decisions, PathBuf, usize)>,
         )> = std::thread::scope(|s| {
             let handles: Vec<_> = pending_challenges
                 .into_iter()
@@ -5929,8 +5993,12 @@ fn run_sibling_followup_pass(
                         let res = run_with_transient_retry(pass, &chall_prompt).and_then(
                             |(out, prog)| {
                                 let resp_bytes = out.len();
-                                let applied = challenger::apply_verdicts(rows.clone(), &out)
-                                    .context("runner output rejected")?;
+                                let applied = challenger::apply_verdicts(
+                                    rows.clone(),
+                                    &out,
+                                    challenger_evidence(lookup, &chall_prompt),
+                                )
+                                .context("runner output rejected")?;
                                 Ok((applied, prog, resp_bytes))
                             },
                         );
@@ -5953,13 +6021,14 @@ fn run_sibling_followup_pass(
         metrics.challenger_elapsed_ms += chall_start.elapsed().as_millis() as u64;
         for (orig_rows, res) in results {
             match res {
-                Ok(((kept, dropped), prog, resp_bytes)) => {
+                Ok(((kept, dropped, unresolved), prog, resp_bytes)) => {
                     metrics
                         .challenger_program
                         .get_or_insert_with(|| prog.display().to_string());
                     metrics.challenger_response_bytes += resp_bytes;
                     refuted.extend(dropped);
                     found.extend(kept);
+                    unchallenged.extend_unresolved(unresolved);
                 }
                 Err(err) => {
                     // Fail closed: never drop candidate sibling findings on a challenger error.
@@ -5989,6 +6058,24 @@ type BatchesOutcome = (
 struct Unchallenged {
     rows: Vec<RawReviewFinding>,
     cause: Option<String>,
+    unresolved: usize,
+}
+
+impl Unchallenged {
+    fn with_note(&self, note: Option<String>) -> Option<String> {
+        if self.unresolved == 0 {
+            return note;
+        }
+        let prefix = note.map_or_else(String::new, |note| format!("{note} "));
+        Some(format!(
+            "{prefix}{} Challenger decisions lacked supported evidence; those findings remain unchallenged.",
+            self.unresolved
+        ))
+    }
+    fn extend_unresolved(&mut self, rows: Vec<RawReviewFinding>) {
+        self.unresolved += rows.len();
+        self.rows.extend(rows);
+    }
 }
 
 /// `aida review prepare` exits 4 when the challenger was unavailable: the
@@ -10798,11 +10885,8 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         assert_eq!(pick_finder(Some("agy"), &none, &[]), Some("agy"));
     }
 
-    /// `--adversarial` end to end: the finder reports two findings, the
-    /// challenger refutes the high one and reproduces the low one. The refuted
-    /// one still fails `--fail-on high` and is a suppressed SARIF result; a
-    /// renamed file's diff carries its old path.
-    // trace:STORY-3120 | ai:claude
+    /// Exercise confirmed, refuted and unsupported decisions through the CLI.
+    // trace:STORY-3120 TASK-4313 | ai:codex
     #[test]
     fn s4_adversarial_run_suppresses_but_gates_refuted_findings() {
         if crate::test_env::run_path_isolated_test() {
@@ -10817,11 +10901,30 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &extra);
         let store = Storage::new(root.join("requirements.yaml"));
         git_text(&root, &["init", "-q"]).unwrap();
-        std::fs::write(root.join("old.rs"), "fn a() {}\nfn b() {}\nfn c() {}\n").unwrap();
+        let guard = "fn b(x: &str) { if x.is_empty() { return; } }";
+        std::fs::write(
+            root.join("old.rs"),
+            format!("fn a() {{}}\n{guard}\nfn c() {{}}\n"),
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("entry.rs"),
+            "fn stable() { checked(); }\nfn internal() { raw(); }\n",
+        )
+        .unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         let base = crate::test_git::commit_fixture(&root);
         git_text(&root, &["mv", "old.rs", "a.rs"]).unwrap();
-        std::fs::write(root.join("a.rs"), "fn a() {}\nfn b() {}\nfn c() { x }\n").unwrap();
+        std::fs::write(
+            root.join("a.rs"),
+            format!("fn a() {{}}\n{guard}\nfn c() {{ x }}\n"),
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("entry.rs"),
+            "fn stable() { checked(); }\npub fn public() { raw(); }\n",
+        )
+        .unwrap();
         git_text(&root, &["add", "-A"]).unwrap();
         crate::test_git::commit_fixture(&root);
         let prompt = temp.path().join("finder-prompt");
@@ -10829,11 +10932,14 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             format!(r#"{{"path":"a.rs","severity":"{sev}","category":"bug","message":"{m}"}}"#)
         };
         let finder = format!(
-            r#"{{"findings":[{},{}],"files":[{{"path":"a.rs","status":"reviewed"}}]}}"#,
+            r#"{{"findings":[{},{},{},{},{}],"files":[{{"path":"a.rs","status":"reviewed"}},{{"path":"entry.rs","status":"reviewed"}}]}}"#,
             row("real", "low"),
-            row("bogus", "high")
+            row("bogus", "high"),
+            row("changed entry point", "high"),
+            row("unchecked type contract", "high"),
+            row("unchanged entry point", "low")
         );
-        let verdicts = r#"{"verdicts":[{"index":0,"verdict":"reproduced"},{"index":1,"verdict":"refuted","reason":"no"}]}"#;
+        let verdicts = r#"{"verdicts":[{"index":0,"verdict":"reproduced"},{"index":1,"verdict":"refuted","reason":"The guard returns for an empty input","basis":"caller","path":"a.rs","line":"fn b(x: &str) { if x.is_empty() { return; } }"},{"index":2,"verdict":"refuted","reason":"Entry already existed","basis":"pre_existing","path":"entry.rs","line":"pub fn public() { raw(); }"},{"index":3,"verdict":"refuted","reason":"The type always validates","basis":"type","path":"a.rs","line":"fn validated() {}"},{"index":4,"verdict":"refuted","reason":"The same stable entry called checked on both revisions","basis":"pre_existing","path":"entry.rs","line":"fn stable() { checked(); }"}]}"#;
         let body = format!(
             "#!/bin/sh\nif [ \"$AIDA_REVIEW_PASS\" = challenger ]; then cat >/dev/null; echo '{verdicts}'; \
              else cat >{}; echo '{finder}'; fi\n",
@@ -10856,24 +10962,27 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             fail_on: Some("high".into()),
             ..Default::default()
         };
-        // Fail closed: the only high finding was refuted, and still fails the gate.
         let err = handle_review_prepare(&args, &store)
             .unwrap_err()
             .to_string();
         assert!(
-            err.contains("1 findings meet or exceed --fail-on high"),
+            err.contains("3 findings meet or exceed --fail-on high"),
             "{err}"
         );
         let sarif: serde_json::Value =
             serde_json::from_slice(&std::fs::read(root.join("out.sarif")).unwrap()).unwrap();
         let results = sarif["runs"][0]["results"].as_array().unwrap();
-        assert_eq!(results.len(), 2);
+        assert_eq!(results.len(), 5);
         assert!(results[0].get("suppressions").is_none());
+        for result in &results[1..3] {
+            assert_eq!(result["properties"]["unchallenged"], true);
+            assert!(result.get("suppressions").is_none());
+        }
         assert_eq!(
-            (&results[1]["message"]["text"], &results[1]["suppressions"]),
+            (&results[3]["message"]["text"], &results[3]["suppressions"]),
             (
                 &"bogus".into(),
-                &serde_json::json!([{"kind":"external","justification":"refuted by challenger: no"}])
+                &serde_json::json!([{"kind":"external","justification":"refuted by challenger: The guard returns for an empty input"}])
             )
         );
         let out: serde_json::Value =
@@ -10884,6 +10993,17 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             out["adversarial"]["refuted"][0]["finding"]["message"],
             "bogus"
         );
+        assert_eq!(
+            out["adversarial"]["refuted"][1]["finding"]["message"],
+            "unchanged entry point"
+        );
+        let unresolved = out["adversarial"]["unchallenged"].as_array().unwrap();
+        assert_eq!(unresolved[0]["message"], "changed entry point");
+        assert_eq!(unresolved[1]["message"], "unchecked type contract");
+        assert!(out["adversarial"]["note"]
+            .as_str()
+            .unwrap()
+            .contains("2 Challenger decisions lacked supported evidence"));
         assert!(out["adversarial"]["note"]
             .as_str()
             .unwrap()
@@ -14626,7 +14746,7 @@ pub fn label() -> &'static str {
         let verdicts_json = serde_json::json!({
             "verdicts": [
                 {"index": 0, "verdict": "reproduced"},
-                {"index": 1, "verdict": "refuted", "reason": "false alarm"},
+                {"index": 1, "verdict": "refuted", "reason": "false alarm", "basis": "other"},
                 {"index": 2, "verdict": "reproduced"}
             ]
         });
