@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T21:41:07.020192194Z
+modified_at: 2026-12-07T22:02:43.248968788Z
 req_type: Task
 tags:
 - containment
@@ -782,6 +782,12 @@ comments:
   modified_at: 2026-12-07T21:41:07.020192194Z
   session_id: 01a25250c4e4
   harness_version: codex-cli 0.167.0
+- id: 01a25287-d4b0-77e0-9b85-0b908c03c37a
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4292-parent-exe` at head `694af158b15fdfb1d915f6ddd7552c263a63be5d`.'
+  created_at: 2026-12-07T22:02:43.248965389Z
+  modified_at: 2026-12-07T22:02:43.248965389Z
+  session_id: 01a25250c4e4
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
