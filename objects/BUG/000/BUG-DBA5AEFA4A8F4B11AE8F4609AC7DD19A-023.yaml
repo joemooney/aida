@@ -20,11 +20,19 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:52:44.704043642Z
-modified_at: 2026-12-07T06:52:44.704043642Z
+modified_at: 2026-12-07T08:10:18.892023874Z
 req_type: Bug
 tags:
 - area:hooks
 - area:ux
+comments:
+- id: 01a24f8d-be50-74e2-9ebb-e0a423a0cba8
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 01:15 MST): approved as written, at most 60 changed lines. Only the message changes; the list of blocked commands and the exit code stay the same. Edit the template master and run make sync-templates. A one-time approval is not part of this.'
+  created_at: 2026-12-07T08:10:18.892023874Z
+  modified_at: 2026-12-07T08:10:18.892023874Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
