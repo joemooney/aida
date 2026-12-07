@@ -750,7 +750,7 @@ aida intent list --all --json
 aida intent publish
 ```
 
-Create and comment require a fresh clone enrolled with `--role processor --inbox`.
+New create and comment writes require a fresh clone enrolled with `--role processor --inbox` and a canonical store in the same Git repository. An unmarked clone can still recover a receipt for a journaled write when local evidence confirms it.
 Every project and store remote, mirror and push hub must resolve to the enrolled URL.
 The second check only gates the receipt. The writer can push before it runs and miss
 a route change. Plain `aida push`, `aida db sync` and other writes remain unchecked.

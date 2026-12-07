@@ -227,6 +227,10 @@ fn main_worktree_store(current: &Path, rel_store: &str) -> Option<PathBuf> {
     main_worktree_candidate(current, rel_store).filter(|store| store.exists() && store.is_dir())
 }
 
+/// Git selectors that must not redirect filesystem-rooted store discovery.
+pub const GIT_DIRECTORY_SELECTORS: [&str; 4] =
+    ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_CONFIG"];
+
 /// Where [`main_worktree_store`] looks for `rel_store`, whether or not it
 /// exists there: `rel_store` under the main worktree of the repo holding
 /// `current`, or `None` outside a git repo.
@@ -239,6 +243,9 @@ fn main_worktree_candidate(current: &Path, rel_store: &str) -> Option<PathBuf> {
     cmd.arg("-C")
         .arg(current)
         .args(["rev-parse", "--git-common-dir"]);
+    for key in GIT_DIRECTORY_SELECTORS {
+        cmd.env_remove(key);
+    }
     let out = crate::store_hooks::probe_output(cmd).ok()?;
     if !out.status.success() {
         return None;

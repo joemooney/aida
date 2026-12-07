@@ -1210,21 +1210,35 @@ fn canonical_store_path() -> Result<PathBuf> {
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-926 | ai:codex
-const INBOX_GIT_ENV_REMOVE: [&str; 4] =
-    ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_CONFIG"];
+use aida_core::store_locate::GIT_DIRECTORY_SELECTORS;
+
+fn inbox_common_dir(repo: &Path) -> Result<PathBuf> {
+    let common = String::from_utf8(git(
+        repo,
+        &["rev-parse", "--path-format=absolute", "--git-common-dir"],
+        &[],
+    )?)?;
+    Ok(Path::new(common.strip_suffix('\n').context("Missing Git directory")?).canonicalize()?)
+}
 
 fn check_inbox_urls(enrolled: &str, store: &Path) -> Result<()> {
     use aida_core::git_ops::split_http_url_userinfo;
 
+    let project = crate::find_project_root()?;
+    let checkout_common = inbox_common_dir(&project)?;
+    let store_common = inbox_common_dir(store)?;
+    anyhow::ensure!(
+        checkout_common == store_common,
+        "Inbox refused: the canonical store must belong to the inbox repository"
+    );
     let check = || -> Result<()> {
-        let project = crate::find_project_root()?;
         let mirrors = crate::store_sync::read_store_sync_config_strict(&project)?.mirror_remotes;
         let deadline = Instant::now() + Duration::from_secs(15);
-        for repo in [project.as_path(), store] {
+        for (repo, common) in [(project.as_path(), checkout_common), (store, store_common)] {
             let query = |args: &[&str]| -> Result<String> {
                 // Keep local, global, system and environment-based config for both commands.
                 let mut cmd = aida_core::git_ops::host_fetch_git_command(repo);
-                for key in INBOX_GIT_ENV_REMOVE {
+                for key in GIT_DIRECTORY_SELECTORS {
                     cmd.env_remove(key);
                 }
                 cmd.args(args);
@@ -1250,8 +1264,6 @@ fn check_inbox_urls(enrolled: &str, store: &Path) -> Result<()> {
             }));
             let names = query(&["remote"])?;
             let mut legacy = Vec::new();
-            let common = query(&["rev-parse", "--path-format=absolute", "--git-common-dir"])?;
-            let common = Path::new(common.strip_suffix('\n').context("Missing Git directory")?);
             for dir in ["remotes", "branches"] {
                 match fs::read_dir(common.join(dir)) {
                     Ok(entries) => {
@@ -1357,9 +1369,13 @@ fn process(
     if (action == Action::Comment) != target.is_some() {
         bail!("Only --action comment requires --target");
     }
-    if matches!(action, Action::Create | Action::Comment) && !intake.profile.inbox {
-        bail!("Create/comment requires a marked inbox; enroll a fresh private clone with --role processor --inbox");
-    }
+    let journal_name = format!("operation-{checksum}.json");
+    let unmarked = matches!(action, Action::Create | Action::Comment) && !intake.profile.inbox;
+    const REQUIRES_INBOX: &str = "Create/comment requires a marked inbox; enroll a fresh private clone with --role processor --inbox";
+    anyhow::ensure!(
+        !unmarked || intake.private.read(&journal_name)?.is_some(),
+        "{REQUIRES_INBOX}"
+    );
     if action != Action::Pending || reconcile {
         // A receipt is published as part of processing, so see every receipt
         // another site already published before deciding anything.
@@ -1404,7 +1420,6 @@ fn process(
         (value.title, value.body, None)
     };
     let receipt_path = format!("receipts/{checksum}.json");
-    let journal_name = format!("operation-{checksum}.json");
     if let Some(bytes) = files.get(&receipt_path) {
         let receipt: Receipt = serde_json::from_slice(bytes)?;
         // A receipt may have won a concurrent publication, or cleanup may
@@ -1459,7 +1474,7 @@ fn process(
         print_receipt(&receipt, json)?;
         return Ok(());
     }
-    if reconcile {
+    if reconcile && !unmarked {
         if let Some(bytes) = intake.private.read(&journal_name)? {
             let journal: Journal = serde_json::from_slice(&bytes)?;
             if !matches!(journal.version, 1 | 2)
@@ -1495,8 +1510,12 @@ fn process(
     let mut destination = None;
     let mut operation = uuid::Uuid::new_v4().to_string();
     if matches!(action, Action::Create | Action::Comment) {
-        let (store_path, store) = canonical_store()?;
-        check_inbox_urls(&intake.profile.remote, &store_path)?;
+        let store_path = canonical_store_path()?;
+        if intake.profile.inbox {
+            check_inbox_urls(&intake.profile.remote, &store_path)?;
+        }
+        let backend = aida_core::GitBackend::new(&store_path)?;
+        let store = aida_core::DatabaseBackend::load(&backend)?;
         let target = target
             .as_ref()
             .map(|id| {
@@ -1520,6 +1539,7 @@ fn process(
             }
             journal
         } else {
+            anyhow::ensure!(!unmarked, "{REQUIRES_INBOX}");
             anyhow::ensure!(
                 action != Action::Create || !title.contains('\0'),
                 "Spec writer cannot accept a NUL in the title; retry is available"
@@ -1542,6 +1562,7 @@ fn process(
             destination = evidence(&journal)?;
         }
         if destination.is_none() {
+            anyhow::ensure!(!unmarked, "{REQUIRES_INBOX}");
             if existing.is_some() {
                 bail!("Ambiguous prior spec write: durable journal retained; inspect intake-op evidence and reconcile manually. Refusing automatic replay");
             }
@@ -1553,7 +1574,7 @@ fn process(
             // Reuse normal CLI authorization and canonical writers, never bypass
             // role, transport, hypothesis or store mutation policy here.
             let mut cmd = Command::new(crate::resolve_aida_exe());
-            for key in INBOX_GIT_ENV_REMOVE {
+            for key in GIT_DIRECTORY_SELECTORS {
                 cmd.env_remove(key);
             }
             aida_core::launch_policy::inherit_intake_lock(
@@ -1625,7 +1646,9 @@ fn process(
                 eprint!("{}", String::from_utf8_lossy(&stderr));
             }
         }
-        check_inbox_urls(&intake.profile.remote, &journal.store)?;
+        if intake.profile.inbox {
+            check_inbox_urls(&intake.profile.remote, &journal.store)?;
+        }
     } else if intake.private.read(&journal_name)?.is_some() {
         bail!("Unresolved spec write; cannot dismiss before reconciliation");
     }

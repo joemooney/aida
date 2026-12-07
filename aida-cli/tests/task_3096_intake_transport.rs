@@ -667,6 +667,28 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
             &serde_json::to_vec(&journal).unwrap(),
         )
         .unwrap();
+    let current_profile = private.read("profile.json").unwrap().unwrap();
+    let mut legacy: Value = serde_json::from_slice(&current_profile).unwrap();
+    legacy.as_object_mut().unwrap().remove("inbox").unwrap();
+    private
+        .write("profile.json", &serde_json::to_vec(&legacy).unwrap())
+        .unwrap();
+    let retry = [
+        "intent",
+        "process",
+        &recover,
+        "--action",
+        "comment",
+        "--target",
+        destination,
+    ];
+    let before_unconfirmed = f.snapshot();
+    bad(&f.run(&retry), "requires a marked inbox");
+    assert_eq!(before_unconfirmed, f.snapshot());
+    assert!(private
+        .read(&format!("operation-{recover}.json"))
+        .unwrap()
+        .is_some());
     let backend = aida_core::GitBackend::new(&store_path).unwrap();
     aida_core::DatabaseBackend::update_atomically(&backend, |store| {
         store
@@ -685,15 +707,7 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
         .unwrap()
         .comments
         .len();
-    good(&f.run(&[
-        "intent",
-        "process",
-        &recover,
-        "--action",
-        "comment",
-        "--target",
-        destination,
-    ]));
+    good(&f.run(&retry));
     assert_eq!(
         load()
             .get_requirement_unambiguous(destination)
@@ -718,15 +732,7 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
             &serde_json::to_vec(&recovered_journal).unwrap(),
         )
         .unwrap();
-    good(&f.run(&[
-        "intent",
-        "process",
-        &recover,
-        "--action",
-        "comment",
-        "--target",
-        destination,
-    ]));
+    good(&f.run(&retry));
     assert!(private
         .read(&format!("operation-{recover}.json"))
         .unwrap()
@@ -740,6 +746,8 @@ fn explicit_create_comment_and_recovery_do_not_repeat_spec_writes() {
             .len(),
         before
     );
+
+    private.write("profile.json", &current_profile).unwrap();
 
     // Another clone won receipt publication after our separate create write.
     // Retrying must identify the orphan instead of silently returning its receipt.
@@ -1868,8 +1876,28 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
     let with_mirror = manual.replace("auto_push =", "mirror_remotes = 'missing'\nauto_push =");
     fs::write(&config, with_mirror).unwrap();
     refused(home.run(&args));
+    let foreign = Fixture::new();
+    init_fixture_store(&foreign);
+    let foreign_store = foreign.root.join(".aida-store");
+    assert!(foreign.git(&["remote"]).is_empty());
+    let redirected = manual.replace(
+        "store_path = \".aida-store\"",
+        &format!("store_path = {:?}", foreign_store),
+    );
+    assert_ne!(redirected, manual);
+    fs::write(&config, redirected).unwrap();
+    bad(
+        &home.run(&args),
+        "store must belong to the inbox repository",
+    );
+    assert!(!home.root.join(&journal).exists());
     let per_write = manual.replace("auto_push = \"manual\"", "auto_push = \"per-write\"");
-    fs::write(config, per_write).unwrap();
+    fs::write(&config, &per_write).unwrap();
+    let linked = temp.path().join("linked");
+    home.git(&["worktree", "add", "--detach", linked.to_str().unwrap()]);
+    fs::create_dir_all(linked.join(".aida")).unwrap();
+    fs::copy(config, linked.join(".aida/config.toml")).unwrap();
+    assert!(!linked.join(".aida-store").exists());
     use std::os::unix::fs::PermissionsExt;
     let writer = temp.path().join("writer");
     fs::write(
@@ -1884,6 +1912,7 @@ fn inbox_checks_normal_git_push_routes_before_the_writer() {
         .env("REAL_AIDA", env!("CARGO_BIN_EXE_aida"))
         .env("WRONG_URL", wrong_url)
         .env("GIT_DIR", &wrong)
+        .current_dir(&linked)
         .output()
         .unwrap();
     bad(&first, "Inbox refused");

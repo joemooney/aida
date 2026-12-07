@@ -147,11 +147,13 @@ class Clone:
         self.lab.note(self, args)
         return self.raw(self.lab.aida, "intent", *args, umask=umask)
 
-    def enroll(self, role, writer, producer, receipt=None, umask=0o077):
+    def enroll(self, role, writer, producer, receipt=None, umask=0o077, *, inbox=False):
         args = ["enroll", "--remote", self.lab.hub, "--reviewed", "--role", role,
                 "--writer-id", writer, "--producer-id", producer, "--json"]
         if receipt:
             args += ["--receipt-writer", receipt]
+        if inbox:
+            args += ["--inbox"]
         return self.intent(*args, umask=umask)
 
     def message(self, title, body=f"Made-up text: $(touch {NEVER})\n"):
@@ -266,7 +268,7 @@ class Lab:
         self.home = Clone(self, "home", f"home-{name}", store=True)
         self.assert_no_real_remote()
         enrolled(self.work.enroll("producer", self.w, self.w, self.h),
-                 self.home.enroll("processor", self.h, self.w))
+                 self.home.enroll("processor", self.h, self.w, inbox=True))
         self.assert_no_real_remote()
 
     def note(self, clone, args):
@@ -912,14 +914,14 @@ def processors(lab):
              seen, n == 1 and good and all(BUSY.search(x.text()) for x in failed), **flags)
 
     twin = Clone(lab, "home2", "home-twin", store=True)
-    enrolled(twin.enroll("processor", lab.h, lab.w))
+    enrolled(twin.enroll("processor", lab.h, lab.w, inbox=True))
     n, named, _, good, seen, flags = race("Two clones one ID", home, twin)
     lab.case("two processors at once, two clones with the same ID and separate stores",
              "one spec in total, or the second one is reported as a duplicate",
              seen, good and (n == 1 or (n == 2 and named)), **flags)
 
     other = Clone(lab, "home3", "home-second-id", store=True)
-    enrolled(other.enroll("processor", HOME_2, lab.w))
+    enrolled(other.enroll("processor", HOME_2, lab.w, inbox=True))
     n, named, _, good, seen, flags = race("Two processor IDs", home, other)
     lab.case("two processors at once, different IDs", "one spec in total, or somebody is told",
              seen, good and (n == 1 or (n == 2 and named)), **flags)
