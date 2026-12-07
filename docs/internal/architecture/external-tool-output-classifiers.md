@@ -38,6 +38,7 @@ numbers are emitted by the generator only as non-authoritative navigation aids.
 | `network_retry::classify_transient` |
 | `overlay::ci_style` |
 | `pr_cmd::pr_fetch_failure_message` |
+| `pr_list::list_output` |
 | `pr_ship::classify_gh_pr_checks_registration` |
 | `project_capabilities::gh_auth_status` |
 | `promotion_failures::doctests` |

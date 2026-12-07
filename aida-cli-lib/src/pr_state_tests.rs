@@ -415,8 +415,8 @@ fn pr_state_display_cache_refreshes_and_labels_failed_reads() {
         (30, true, "stale_cache", Some(20)),
     ] {
         let clock = || now + secs * 1000;
-        let (rows, source) = cached_batch_with(&path, Duration::from_secs(10), clock, |budget| {
-            assert_eq!(budget, Duration::from_secs(2));
+        let repo = Some(("github.com".into(), "o/r".into()));
+        let (rows, source) = cached_batch_with(&path, repo, Duration::from_secs(10), clock, || {
             assert_ne!(secs, 4, "cache hit must skip the forge");
             anyhow::ensure!(!fail, "timeout");
             Ok(vec![row(secs as u64)])
@@ -427,4 +427,44 @@ fn pr_state_display_cache_refreshes_and_labels_failed_reads() {
         assert_eq!(rows.len(), usize::from(age.is_some()));
     }
     assert!(start.elapsed() < Duration::from_secs(2));
+}
+
+// trace:BUG-2873 | ai:claude
+#[cfg(unix)]
+#[test]
+fn bug_2873_untrusted_cache_files_are_ignored() {
+    let dir = tempfile::tempdir().unwrap();
+    let (path, target) = (dir.path().join("batch.json"), dir.path().join("target"));
+    let repo = Some(("github.com".to_string(), "o/r".to_string()));
+    let snapshot = |repository: serde_json::Value| {
+        serde_json::json!({"repository": repository, "fetched_at": 0, "rows": [row(1)]}).to_string()
+    };
+    let shown = |repo: &Option<(String, String)>| {
+        let fail = || anyhow::bail!("offline");
+        cached_batch_with(&path, repo.clone(), Duration::ZERO, || 1, fail)
+            .0
+            .len()
+    };
+    let own = snapshot(serde_json::json!(["github.com", "o/r"]));
+    std::fs::write(&path, &own).unwrap();
+    assert_eq!(
+        (shown(&repo), shown(&None)),
+        (1, 0),
+        "control, then unknown origin"
+    );
+    for body in [
+        snapshot(serde_json::json!(["github.com", "o/other"])),
+        snapshot(serde_json::Value::Null),
+        r#"{"fetched_at":0,"rows":[]}"#.into(),
+    ] {
+        std::fs::write(&path, &body).unwrap();
+        assert_eq!(shown(&repo), 0, "{body}");
+    }
+    std::fs::remove_file(&path).unwrap();
+    std::fs::write(&target, &own).unwrap();
+    std::os::unix::fs::symlink(&target, &path).unwrap();
+    assert_eq!(shown(&repo), 0, "symlink");
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    assert_eq!(shown(&repo), 0, "unreadable");
 }
