@@ -11,7 +11,7 @@
 use crate::gate::fleet_lanes::{Lane, LaneClass};
 use crate::gate::mandate::{Mandate, MandateState};
 use crate::gate::mandate_drive::{
-    active_drive_mandate, active_drive_records, collect_held_prs, crashed_head, dispatch_head,
+    active_drive_mandate, active_drive_records, collect_evidence, crashed_head, dispatch_head,
     dispatch_key, is_store_dependent_decision, missing_scope_reason, plan_held_pr, plan_relay_lane,
     plan_unowned_spec, planned_gate, preview_json, preview_lines, recheck_drive_mandate,
     record_fresh_restart, restart_verdict, spec_always_human_from, spec_signoff_from,
@@ -1974,10 +1974,10 @@ pub(crate) fn handle_fleet(action: &crate::cli::FleetAction) -> Result<()> {
                 .ok()
                 .and_then(|dir| crate::gate::mandate::read_exclusions(&dir).ok());
             let always_human = spec_always_human_from(&reqs, ledger.as_ref());
+            let (gates, held_prs) = collect_evidence(&root);
             let ctx = PreviewGates {
                 store_readable,
-                gates: crate::gate::mandate_gates::load_human_gates(&root)
-                    .map_err(|e| format!("{e:#}")),
+                gates,
                 spec_always_human: &always_human,
             };
             // Keep restart eligibility alongside the preview's current gate inputs.
@@ -1987,11 +1987,7 @@ pub(crate) fn handle_fleet(action: &crate::cli::FleetAction) -> Result<()> {
             let mut decisions: Vec<LaneDecision> =
                 lanes.iter().map(|l| plan_relay_lane(l, &signoff)).collect();
             let protected = crate::gate::mandate_gates::ProtectedPaths::of(&ctx.gates);
-            decisions.extend(
-                collect_held_prs(&root)
-                    .iter()
-                    .map(|pr| plan_held_pr(pr, &protected)),
-            );
+            decisions.extend(held_prs.iter().map(|pr| plan_held_pr(pr, &protected)));
             // trace:BUG-2396 | ai:claude
             let vendor = crate::vendor_hints::hint_vendor(&root);
             decisions.extend(

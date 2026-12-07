@@ -5327,7 +5327,7 @@ fn story_2749_track_reaches_the_vendor_child() {
         aida_core::vendors::LaunchVendor::Codex,
     ] {
         let child = crate::vendors::profile::VendorProfile::for_vendor(vendor)
-            .env_policy(aida_core::launch_policy::LaunchKind::Fresh)
+            .env_policy(aida_core::launch_policy::LaunchKind::Fresh, None)
             .unwrap()
             .project(&parent, std::iter::empty())
             .unwrap();
@@ -5552,7 +5552,7 @@ fn story_2765_real_child_inherits_projected_track() {
         aida_core::vendors::LaunchVendor::Codex,
     ] {
         let child = crate::vendors::profile::VendorProfile::for_vendor(vendor)
-            .env_policy(aida_core::launch_policy::LaunchKind::Fresh)
+            .env_policy(aida_core::launch_policy::LaunchKind::Fresh, None)
             .unwrap()
             .project(&parent, std::iter::empty())
             .unwrap();
