@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T14:18:30.234092879Z
+modified_at: 2026-12-07T14:32:22.806309106Z
 req_type: Story
 tags:
 - vendor:codex
@@ -144,16 +144,20 @@ comments:
     - Worktree patch with RUST_TEST_THREADS=4: 86 passed, 6 failed, 2 ignored (exit 101, j20261207T134154556-2-0).
     - Matching failures: repair_runner_requires_completed_command, repair_runner_compiles_the_snapshot_and_names_failing_crate, repair_runner_pins_source_seat_and_namespaces, bwrap_host_cargo_is_read_only, bwrap_targeted_test_mounts_frozen_tree, and codex_core_tool_shell_reaches_the_runner_through_its_lease. Five hit a read-only filesystem; one requires the matching CLI binary. The new launch-context test and modified publication-refusal test both passed.
 
-    The worktree diff SHA-256 is 1b55481d0a75b95fc4de529ae5e64886484791c7ed3b6ea704259f163723e398. Formatting and whitespace checks passed. All 56 CI guard tests, all 75 gate-path and command-registry tests, and the existing seat-clone host recovery test passed.
+    The worktree diff SHA-256 is 190c0afba740c8eb88aece6037ec7bfb193365b750c2b31756f6736a29ea7a0b. Formatting and whitespace checks passed. All 56 CI guard tests, all 75 gate-path and command-registry tests, and the existing seat-clone host recovery test passed.
 
     Evidence locations:
-    - Launch context matrix: aida-cli-lib/src/agent_launch.rs:8433
+    - Launch context matrix: aida-cli-lib/src/agent_launch.rs:8434
     - Publication refusals and shell quoting: aida-cli-lib/src/tests/task_2712_codex_native_sandbox_tests.rs:218
-    - Existing seat-clone recovery test: aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:646
+    - Existing seat-clone recovery test: aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:647
     - Linked-worktree commit and PR-only finish: aida-cli-lib/src/pr_cmd/finish.rs:193
     - Onboarding: docs/agents/cross-agent-onboarding.md:192
+
+    The first fast-gate run rejected two existing environment reads under the split renderer. Updated only their exact function location in the ledger, with the same fingerprints and ceiling. The fast-gate rerun passed all 48 gates. Removed the trailing generic ship instruction from the interactive native checklist so it agrees with the section.
+
+    Final targeted rerun including the seat-clone refusal test: 87 passed, the same 6 failed, 2 ignored (exit 101, j20261207T141736130-2-0). The launch matrix, linked-worktree refusal assertions, and existing seat-clone host recovery test passed on this diff.
   created_at: 2026-12-07T14:15:18.891293555Z
-  modified_at: 2026-12-07T14:15:18.891293555Z
+  modified_at: 2026-12-07T14:32:22.806309013Z
   session_id: 01a250b6b000
   harness_version: codex-cli 0.167.0
 - id: 01a250de-d4af-7e80-bbcf-e64355452ef4
@@ -193,6 +197,12 @@ history:
   timestamp: 2026-12-07T13:42:31.209480632Z
   session_id: 01a250b3-9acf-74b0-ac73-7dc90777b62f
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a250eb-8d9f-7d22-8451-a5a17f9b4436
+  author: dirtlab
+  timestamp: 2026-12-07T14:32:24.223471456Z
+  session_id: 01a250b6b000
+  harness_version: codex-cli 0.167.0
   changes: []
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
