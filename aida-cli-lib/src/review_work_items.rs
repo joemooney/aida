@@ -1052,6 +1052,32 @@ impl AidaStoreSnapshot {
     }
 }
 
+/// Refuse `--post-comment` whenever any external/private work-item context was injected
+/// into the review prompt, so private Jira/custom/external ticket prose cannot be quoted
+/// by the review runner into a public PR comment.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+pub(crate) fn ensure_no_external_work_items_for_post(
+    linked_specs: &[LinkedSpecAcceptance],
+) -> Result<()> {
+    let external: Vec<&str> = linked_specs
+        .iter()
+        .filter(|s| {
+            s.external_provider
+                .as_deref()
+                .is_some_and(|p| !p.trim().is_empty() && p != "aida")
+        })
+        .map(|s| s.spec_id.as_str())
+        .collect();
+    anyhow::ensure!(
+        external.is_empty(),
+        "--post-comment refused: external/private work-item context ({}) was included in the \
+         review prompt and could be quoted in findings; drop --post-comment or review without \
+         external work-item context",
+        external.join(", ")
+    );
+    Ok(())
+}
+
 fn locate_aida_store_dir(project_root: &Path) -> Option<PathBuf> {
     let direct = project_root.join(".aida-store");
     if direct.join("objects").is_dir() {
@@ -1318,9 +1344,19 @@ pub(crate) fn resolve_custom_cmd_work_item(
     if item.id.trim().is_empty() {
         item.id = key.to_string();
     }
-    if item.provider.trim().is_empty() {
+    // Custom CLI output is untrusted external tracker data: refuse any attempt to spoof
+    // reserved `provider = "aida"` (any case or surrounding whitespace) rather than rewriting
+    // it to `"custom"` (which could collide with genuine `"custom"` tickets sharing an ID),
+    // and always clear untrusted `aida_delivery` metadata. Preserve all other non-blank
+    // provider labels verbatim.
+    let trimmed_provider = item.provider.trim();
+    if trimmed_provider.eq_ignore_ascii_case("aida") {
+        bail!("custom work_item_cmd output cannot impersonate reserved provider `aida`");
+    }
+    if trimmed_provider.is_empty() {
         item.provider = "custom".to_string();
     }
+    item.aida_delivery = None;
     item.title = truncate_utf8(&item.title, 240);
     let full_summary = item.summary.clone();
     item.summary = truncate_utf8(&full_summary, MAX_SUMMARY_BYTES);
@@ -2725,5 +2761,278 @@ esac
             !marker.exists(),
             "provider status probe must never execute forge CLI binaries"
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[test]
+    fn story_home910_post_refusal_and_reserved_aida_provider_hardening() {
+        // 1. --post-comment refuses when any external/private work item was injected into prompts.
+        let aida_spec = LinkedSpecAcceptance {
+            spec_id: "STORY-100".into(),
+            title: "Native spec".into(),
+            status: "Approved".into(),
+            acceptance_markdown: "AC1".into(),
+            external_provider: None,
+        };
+        assert!(ensure_no_external_work_items_for_post(&[aida_spec.clone()]).is_ok());
+        let jira_spec = LinkedSpecAcceptance {
+            spec_id: "PAY-42".into(),
+            title: "Private billing ticket".into(),
+            status: "In Progress".into(),
+            acceptance_markdown: "AC1".into(),
+            external_provider: Some("jira".into()),
+        };
+        let err = ensure_no_external_work_items_for_post(&[aida_spec, jira_spec])
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.contains("--post-comment refused") && err.contains("PAY-42"),
+            "expected external work-item post refusal: {err}"
+        );
+
+        let repo_tmp = tempfile::tempdir().unwrap();
+        let repo = repo_tmp.path();
+
+        // 2. Custom work_item_cmd cannot spoof `provider: "aida"` (any case/whitespace)
+        //    and always clears untrusted `aida_delivery` metadata on accepted providers.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let bin_tmp = tempfile::tempdir().unwrap();
+            std::fs::set_permissions(bin_tmp.path(), std::fs::Permissions::from_mode(0o700))
+                .unwrap();
+            let spoof_cmd = bin_tmp.path().join("spoof-provider.sh");
+            let script = r#"#!/bin/sh
+cat <<'EOF'
+{"id":"EXT-7","provider":"  AIDA  ","title":"Spoof attempt","summary":"AC1: test","aida_delivery":{"spec_type":"Story","priority":"High","rework_rounds":0,"traced_files":[],"has_merge_hold":false}}
+EOF
+"#;
+            crate::test_exec::write_executable(&spoof_cmd, script);
+            let spoof_err = format!(
+                "{:#}",
+                resolve_custom_cmd_work_item(
+                    repo,
+                    &[spoof_cmd.to_string_lossy().into_owned()],
+                    "EXT-7",
+                )
+                .expect_err("reserved provider `aida` spoof must be refused")
+            );
+            assert!(
+                spoof_err.contains("reserved provider `aida`"),
+                "unexpected spoof refusal: {spoof_err}"
+            );
+
+            let forged_delivery_cmd = bin_tmp.path().join("forged-delivery.sh");
+            let forged_script = r#"#!/bin/sh
+cat <<'EOF'
+{"id":"EXT-8","provider":"linear","title":"Valid custom item","summary":"AC1: test","aida_delivery":{"spec_type":"Story","priority":"High","rework_rounds":0,"traced_files":[],"has_merge_hold":false}}
+EOF
+"#;
+            crate::test_exec::write_executable(&forged_delivery_cmd, forged_script);
+            let item = resolve_custom_cmd_work_item(
+                repo,
+                &[forged_delivery_cmd.to_string_lossy().into_owned()],
+                "EXT-8",
+            )
+            .unwrap()
+            .expect("valid custom work item parsed");
+            assert_eq!(item.provider, "linear");
+            assert!(item.aida_delivery.is_none());
+        }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[test]
+    fn story_home910_long_and_whitespace_distinct_custom_provider_names_stay_in_separate_groups() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path().join("project");
+            std::fs::create_dir_all(&root).unwrap();
+            let bin_dir = tmp.path().join("bin");
+            std::fs::create_dir_all(&bin_dir).unwrap();
+            std::fs::set_permissions(&bin_dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let helper = bin_dir.join("multi-provider.sh");
+            let script = r###"#!/bin/sh
+key="$1"
+case "$key" in
+  ALPHA-1)
+    echo '{"id":"T-1","provider":"enterprise-tracker-workspace-alpha-team-one","title":"Alpha ticket","summary":"AC1: Alpha"}'
+    ;;
+  BETA-1)
+    echo '{"id":"T-1","provider":"enterprise-tracker-workspace-alpha-team-two","title":"Beta ticket","summary":"AC1: Beta"}'
+    ;;
+  SPACE-1)
+    echo '{"id":"T-1","provider":"tracker-a","title":"Tracker A exact","summary":"AC1: Exact"}'
+    ;;
+  SPACE-2)
+    echo '{"id":"T-1","provider":"tracker-a ","title":"Tracker A trailing space","summary":"AC1: Spaced"}'
+    ;;
+  REAL-1)
+    echo '{"id":"T-1","provider":"custom","title":"Genuine custom ticket","summary":"AC1: Genuine custom"}'
+    ;;
+  SPOOF-1)
+    echo '{"id":"T-1","provider":"  AIDA  ","title":"Spoofed AIDA ticket","summary":"AC1: Must be refused"}'
+    ;;
+esac
+"###;
+            crate::test_exec::write_executable(&helper, script);
+
+            let cfg = EffectiveWorkItemConfig {
+                enabled: true,
+                jira_base_url: None,
+                jira_projects: BTreeSet::new(),
+                jira_ac_field: None,
+                work_item_cmd: Some(vec![helper.to_string_lossy().into_owned()]),
+                max_items: 10,
+            };
+            let prs = vec![
+                sample_pr("pr-1", 1, "feat: ALPHA-1 work", "feat/alpha-1", 1),
+                sample_pr("pr-2", 2, "feat: BETA-1 work", "feat/beta-1", 2),
+                sample_pr("pr-3", 3, "feat: SPACE-1 work", "feat/space-1", 3),
+                sample_pr("pr-4", 4, "feat: SPACE-2 work", "feat/space-2", 4),
+                sample_pr("pr-5", 5, "feat: REAL-1 work", "feat/real-1", 5),
+                sample_pr("pr-6", 6, "feat: SPOOF-1 work", "feat/spoof-1", 6),
+            ];
+            let groups = build_home_base_work_item_groups(&root, &prs, &[], &cfg);
+            // SPOOF-1 (reserved "  AIDA  ") is refused and stays separate from REAL-1 ("custom")
+            // even though both return provider-local ID `T-1`.
+            assert_eq!(
+                groups.len(),
+                6,
+                "distinct long/whitespace providers and refused reserved-aida items must not merge: {groups:#?}"
+            );
+            for grp in &groups {
+                assert_eq!(grp.prs.len(), 1);
+            }
+            let providers: BTreeSet<String> = groups
+                .iter()
+                .filter_map(|g| g.work_item.as_ref().map(|w| w.provider.clone()))
+                .collect();
+            assert!(providers.contains("enterprise-tracker-workspace-alpha-team-one"));
+            assert!(providers.contains("enterprise-tracker-workspace-alpha-team-two"));
+            assert!(providers.contains("tracker-a"));
+            assert!(providers.contains("tracker-a "));
+            assert!(providers.contains("custom"));
+            assert!(!providers.contains("aida"));
+            let real_grp = groups
+                .iter()
+                .find(|g| g.key == "REAL-1")
+                .expect("REAL-1 group present");
+            assert_eq!(
+                real_grp.work_item.as_ref().unwrap().title,
+                "Genuine custom ticket"
+            );
+            let spoof_grp = groups
+                .iter()
+                .find(|g| g.key == "SPOOF-1")
+                .expect("SPOOF-1 group stays separate");
+            assert!(
+                spoof_grp.work_item.is_none(),
+                "reserved-aida spoof must not resolve into a WorkItem"
+            );
+        }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-910 | ai:antigravity
+    #[test]
+    fn story_home910_post_review_comment_refuses_external_work_item_context_and_allows_native() {
+        let mut bundle: crate::review_prepare::ReviewPreparationBundle =
+            serde_json::from_value(serde_json::json!({
+                "mode": "pr",
+                "base_ref": "main",
+                "head_ref": "HEAD",
+                "merge_base": "abc",
+                "inventory": {
+                    "reviewable_files": [],
+                    "unreviewed_files": [],
+                    "excluded_files": [],
+                    "inventory_sha256": "00"
+                },
+                "batches": [],
+                "playbooks": [],
+                "linked_specs": [{
+                    "spec_id": "PAY-900",
+                    "title": "Private Jira Ticket",
+                    "status": "In Progress",
+                    "acceptance_markdown": "- Keep billing key secret",
+                    "external_provider": "jira"
+                }],
+                "anchored_findings": [{
+                    "batch_index": 1,
+                    "path": "src/pay.rs",
+                    "line": 12,
+                    "end_line": 12,
+                    "severity": "high",
+                    "category": "security",
+                    "message": "Violates PAY-900 secret requirement: SECRET_PRIVATE_TICKET_PROSE",
+                    "snippet": "let x = 1;",
+                    "anchor_status": "exact",
+                    "quoted_code": "let x = 1;"
+                }]
+            }))
+            .expect("build external review bundle");
+
+        // 1. Imported/anchored findings with external work-item context -> refused.
+        let forge = crate::forge::fake::RecordingForge::new();
+        let err = crate::review_prepare::post_review_comment(&forge, 77, &bundle, "report.md")
+            .expect_err("posting with external work-item findings must be refused");
+        assert!(
+            err.to_string().contains("--post-comment refused")
+                && err.to_string().contains("PAY-900"),
+            "unexpected error: {err}"
+        );
+        assert!(
+            forge.commented().is_empty(),
+            "forge.comment must not be called when external work items reached findings"
+        );
+
+        // 2. Runner-context negative control: even with zero confirmed findings, if a
+        //    review runner ran with external work-item context, posting is still refused.
+        let mut runner_bundle = bundle.clone();
+        runner_bundle.anchored_findings = None;
+        runner_bundle.resolved_runner_program = Some("/usr/local/bin/claude".into());
+        let runner_err =
+            crate::review_prepare::post_review_comment(&forge, 77, &runner_bundle, "report.md")
+                .expect_err("posting with external work-item runner context must be refused");
+        assert!(
+            runner_err.to_string().contains("--post-comment refused")
+                && runner_err.to_string().contains("PAY-900"),
+            "unexpected runner refusal: {runner_err}"
+        );
+        assert!(
+            forge.commented().is_empty(),
+            "forge.comment must not be called when external work items reached a runner"
+        );
+
+        // 3. Report-only positive control: neither --run-review nor --anchor-findings ran,
+        //    so external tracker prose never entered a prompt and `report_pieces` redacts it.
+        let mut report_only = bundle.clone();
+        report_only.anchored_findings = None;
+        crate::review_prepare::post_review_comment(&forge, 77, &report_only, "report.md")
+            .expect("report-only external work-item comment posts with redacted reference");
+        assert_eq!(forge.commented().len(), 1);
+        let posted = &forge.commented()[0].1;
+        assert!(
+            posted.contains("PAY-900") && posted.contains("private details omitted"),
+            "report-only comment should keep redacted external reference: {posted}"
+        );
+        assert!(
+            !posted.contains("Keep billing key secret") && !posted.contains("Private Jira Ticket"),
+            "report-only comment must not leak private tracker prose: {posted}"
+        );
+
+        // 4. Native AIDA-only positive control: native spec with findings posts normally.
+        bundle.linked_specs = vec![LinkedSpecAcceptance {
+            spec_id: "STORY-100".into(),
+            title: "Native AIDA Spec".into(),
+            status: "Approved".into(),
+            acceptance_markdown: "- AC1".into(),
+            external_provider: None,
+        }];
+        crate::review_prepare::post_review_comment(&forge, 77, &bundle, "report.md")
+            .expect("native AIDA-only review posts normally");
+        assert_eq!(forge.commented().len(), 2);
     }
 }

@@ -1448,10 +1448,12 @@ Gate/sandbox test gaps must use the blocking tier `mutation-kill` or
 `untested-path` regardless of priority (ADR-76), or carry a `test-gap` class
 (JSON or `--finding-class`) with a `file` member naming the gate, sandbox,
 authority, seat or containment code. Elsewhere `test-gap` follows the list.
+<!-- trace:TASK-HOME-2138 | ai:codex -->
 Classify an unmet acceptance criterion the change claims only as
 `unmet-claimed-ac`, unless the change also breaks something that works on the
-default branch: then use tier `p1` and class `unmet-claimed-ac`. Unknown classification blocks. The writer
-sets dispositions and files each deferred finding as a separate Draft task linked
+default branch: then use tier `p1` (or `data-loss` or `security-authority-bypass`
+when it fits better) and class `unmet-claimed-ac`. Unknown classification blocks.
+The writer sets dispositions and files each deferred finding as a separate Draft task linked
 to the reviewed spec, with retry deduplication and a delivery barrier before
 approval. Name the source spec when recording. Do not drop any finding.
 Nonblocking observations do not downgrade passing acceptance rows; record them
@@ -1526,11 +1528,12 @@ and adversarial pass, before grading acceptance rows or deciding the verdict.
   fits better. If it also misses a claimed criterion, keep that tier and add
   `unmet-claimed-ac` as the `class`. Cite the default-branch SHA and the changed
   code. <!-- trace:TASK-HOME-2138 | ai:claude -->
-- **Partial completion.** Do not approve a PR that leaves a claimed criterion
-  unmet while its title or a commit subject still completes the spec. Record the
-  completing trailer as its own finding with `blocking_tier` `p1` and ask for
-  `(Refs SPEC)` instead, so the spec stays open. Approve only after you have
-  checked the title and the commit subjects at the resulting head.
+- **Partial completion.** A PR that leaves a claimed criterion unmet must use
+  `(Refs SPEC)` so the spec stays open. Require `(Refs SPEC)` in the PR title
+  even when there is no trailer, because completion can be derived from the branch name.
+  Record a completing trailer or a missing trailer as its own finding with
+  `blocking_tier` `p1`. Approve only after you have checked the title and the
+  commit subjects at the resulting head.
 - **Previous head.** From round 3 onward, for every blocking finding state
   whether the same scenario already failed at the previous reviewed head.
   Use the round and previous reviewed head from the launch prompt, which
