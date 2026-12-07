@@ -18,12 +18,20 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-06T17:51:02.436992145Z
+modified_at: 2026-12-07T04:23:52.995774276Z
 req_type: Task
 tags:
 - agents
 - cli
 - mail
+comments:
+- id: 01a24ebf-3795-7482-84e6-71f310137716
+  author: joe
+  content: 'SCOPE NOTE (integration seat, 2026-12-06): slice 1 is acceptance point 1 for agents on this host (brief-TASK-4334-s1.md, branch task-4334-s1). Point 2 cannot be built from today''s records. What the store shares about agents on other hosts are the claims in coordination/leases. Each has a host, a role, a scope and one heartbeat from the start, with a 30-minute limit, but no handle and no seat. So there is no address to show, and a lane that runs longer than 30 minutes would look stale. The agent registry itself stays on each host. Point 2 first needs a decision on what each host publishes (handle, seat, a refreshed heartbeat); STORY-2748 (live fleet view) covers the same ground.'
+  created_at: 2026-12-07T04:23:52.995774276Z
+  modified_at: 2026-12-07T04:23:52.995774276Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
