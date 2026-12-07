@@ -3,12 +3,12 @@ spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-004
 agreed_id: BUG-2865
 title: 'seat_publish tests fail in a private seat clone: host git refused in a seat-clone cwd'
 description: 'Filed by the advisor seat (claude-advisor-125). Observed 2026-12-06 in two separate lanes (BUG-2858, BUG-2811 S1): 9 seat_publish_tests fail on UNMODIFIED origin/main when cargo test runs inside a private seat clone, with ''host git refused in a seat-clone cwd''. CI and the primary checkout pass. Effect: lanes see environmental failures and hold publication under an rc=0 brief rule. AC1: seat_publish tests set up their own fixture cwd (or mark the host-git guard as test-scoped) so they pass when run from a seat clone. AC2: a test runs the seat_publish fixture from a simulated seat-clone cwd and passes. Do NOT weaken the production host-git-in-seat refusal.'
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:56:44.349034558Z
-modified_at: 2026-12-07T12:22:52.341473435Z
+modified_at: 2026-12-07T12:27:27.909405198Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0b6a41fc
@@ -164,6 +164,13 @@ comments:
   created_at: 2026-12-07T12:22:52.613767854Z
   modified_at: 2026-12-07T12:22:52.613767854Z
   session_id: 01a2507142ed
+- id: 01a25079-2b25-7402-974b-c84e25458c64
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of PR 5348 at 482608b44f2585f8349b1f8424c0383ef068a44a as landed on protected main b9c670cfb744ba55503f94f0ccb9e67d21625a51 (tree 36c4a4fa48c219c1e9c06c7f5c18941931506a71). Reviewed all four changed files and compared the merge-base diff. The one intervening base commit changes store conflict handling and does not affect these findings.. No triage reason was given.'
+  created_at: 2026-12-07T12:27:27.909400632Z
+  modified_at: 2026-12-07T12:27:27.909400632Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ca5-1fd4-7640-b8b6-0eff0224632a
   author: joe
@@ -243,31 +250,18 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a25079-2b25-7402-974b-c837ebef777f
+  author: joe
+  timestamp: 2026-12-07T12:27:27.909393543Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: acbf3d6368
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 full sweep of PR 5348 at 482608b44f2585f8349b1f8424c0383ef068a44a as landed on protected main b9c670cfb744ba55503f94f0ccb9e67d21625a51 (tree 36c4a4fa48c219c1e9c06c7f5c18941931506a71). Reviewed all four changed files and compared the merge-base diff. The one intervening base commit changes store conflict handling and does not affect these findings.
-
-    TASK-HOME-2138 (completing)
-    - AC1, regressions against trusted main use p1 with the two named exceptions — verified by the reviewer-calibration source at aida-core/templates/skills/aida-review.md:1525 and the trusted config enabling that section. The general installed-skill wording now agrees with the renderer for regressions that miss acceptance.
-    - AC2, an approvable partial PR uses Refs and leaves its spec open — unverified. The prompt handles the trailerless branch fallback, but its resulting title and commit checks miss a spec already marked Done. The pinned base's auto-bump can complete that spec on a Refs landing.
-    - AC3, removal of either rule fails a prompt test — verified by both whole-rule assertions in cargo test -p aida-cli-lib task_4014_trusted_opt_in_changes_rendered_review_prompt and the implementer's reported mutation of the new sentence. Inspected the assertions without running the test locally.
-    - The advisor superseded the original combined publication requirement. The pinned base already contains the stamped tier list and regression wording from #5306 and #5295. This review checks the approved residual wording in the calibrated prompt.
-
-    BUG-2865 (completing)
-    - AC1, the nine original seat_publish failures pass from a private clone — verified by the reported private-seat run j20261207T102829785-2-0 and source inspection of the metadata and fetch callers, which pass the trusted main checkout into the validator. The same run passed cargo test -p aida-cli-lib host_git_builders_refuse_a_seat_clone. The production host-Git refusal is unchanged.
-    - AC2, a seat_publish fixture passes from a simulated seat-clone cwd — verified by cargo test -p aida-cli-lib bug_2865_rework_base_is_checked_from_a_seat_clone_cwd in the same private-seat run and its reported failure with the old validator in j20261207T102712973-2-0. The reviewed test checks both fetched tips and rejects invalid, empty and option-like base names.
-    - The reported private-lane bwrap failure also occurred on clean integration. No local build or tests were run.
-
-    Request changes for TASK-HOME-2138. The PR title and commit 482608b44f25 still complete it. CI was pending at review time with no observed failures.
-  recovery_hint: address the review findings, move BUG-2865 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T12:22:52.341473435Z
