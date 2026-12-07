@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T09:47:07.476729620Z
+modified_at: 2026-12-07T10:05:30.035130197Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -252,6 +252,17 @@ comments:
   created_at: 2026-12-07T09:25:33.690895069Z
   modified_at: 2026-12-07T09:25:33.690895069Z
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ff7-32ea-7590-97fe-cdc5be06e7af
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 03:12 MST) on the red CI of PR #5329: the product seat's follow-up is approved. It does not count as a further fix round.
+    CAUSE: the `spawn_agent` call moved from `run_agent_generation_with_io` into `build_generation_command`. I read both. The safety settings for Codex are still applied in `run_agent_generation_with_io`, which is the only production caller, so the launch is as safe as before and only the list in the test is out of date.
+    CHANGE, one commit after the running round has published, only in aida-cli-lib/src/tests/task_2708_codex_fail_closed_tests.rs: in SPAWN_AGENT_BUILDERS replace the entry ("agent_launch.rs", "run_agent_generation_with_io", Itself) by ("agent_launch.rs", "build_generation_command", FinalizedBy("agent_launch.rs", "run_agent_generation_with_io")). CODEX_SPAWN_PATHS and every assertion stay as they are. If another assertion fails, stop and report; do not change it.
+    GATE: cargo test -p aida-cli-lib --lib task_2708 and make check-ci-fast. The independent review is of the final head, after this commit.
+  created_at: 2026-12-07T10:05:30.035130197Z
+  modified_at: 2026-12-07T10:05:30.035130197Z
+  session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
