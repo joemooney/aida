@@ -29,11 +29,19 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:10:00.764198129Z
-modified_at: 2026-12-07T05:10:00.764198129Z
+modified_at: 2026-12-07T05:14:37.172748815Z
 req_type: Bug
 tags:
 - performance
 - store
+comments:
+- id: 01a24eed-aa2a-77f2-9ef8-e25aa8b9ce51
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 22:35 MST): approved, ahead of all other queued bugs, because it slows down every store write on the main host. Codex lane, fresh branch from origin/main, at most 90 changed lines, tests included. Read the session files of each clone once per author lookup, on first need, and drop the result with the lookup. No cache beyond that, no change to claims, to the liveness rules or to other callers. Which names the lookup returns stays exactly as on main. After it is live, measure ten comments and edits again and write the numbers here; only then decide on fetching before the lock.'
+  created_at: 2026-12-07T05:14:37.172748815Z
+  modified_at: 2026-12-07T05:14:37.172748815Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
