@@ -29,11 +29,17 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:10:00.764198129Z
-modified_at: 2026-12-07T06:36:22.947090071Z
+modified_at: 2026-12-07T06:37:13.431182843Z
 req_type: Bug
 tags:
 - performance
 - store
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a24f38-3434-72e1-8ce6-aebc48149f3c
+  created_at: 2026-12-07T06:37:13.431158907Z
+  created_by: dirtlab
 comments:
 - id: 01a24eed-aa2a-77f2-9ef8-e25aa8b9ce51
   author: joe
@@ -90,6 +96,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24f38-9729-7b61-8698-1099f8111c54
+  author: dirtlab
+  timestamp: 2026-12-07T06:37:18.505740031Z
+  session_id: 01a24f1a6601
+  changes: []
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
