@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T22:02:43.248968788Z
+modified_at: 2026-12-07T22:44:54.774298847Z
 req_type: Task
 tags:
 - containment
@@ -788,6 +788,16 @@ comments:
   created_at: 2026-12-07T22:02:43.248965389Z
   modified_at: 2026-12-07T22:02:43.248965389Z
   session_id: 01a25250c4e4
+- id: 01a252ae-7629-7d72-b104-be58013a6ebb
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 15:50 MST) for PR #5381 at 694af158b15: full CI is red in lib-0 (run 47933328547) because of the PR's own new test, task_4292_gate_reads_live_executable_path. The test copies /bin/cat to a file named 2.1.310. On the CI image (ubuntu-26.04) cat refuses to run under another name: "Security violation: Requested utility `2.1` does not match executable name". It is not a timing failure, so a rerun does not help. The production code is not affected.
+    Fix: in that test, copy /bin/sh instead of /bin/cat. Without arguments it reads its empty script from the pipe and ends with 0 when the pipe is closed. Checked on the iMac with the same name and arg0 "worker": it stays alive while the pipe is open, /proc/PID/exe shows the copy, exit code 0.
+    The product seat makes this one-line change as a normal commit on the same branch, (Refs TASK-4292). Nothing else changes. The approval was for 694af158b15, and this is gate code: the new head needs its own delta review and a green full CI run before it lands.
+  created_at: 2026-12-07T22:44:54.774298847Z
+  modified_at: 2026-12-07T22:44:54.774298847Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
