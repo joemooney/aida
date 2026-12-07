@@ -23,11 +23,27 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-07T05:30:51.887459107Z
+modified_at: 2026-12-07T09:15:48.967433150Z
 req_type: Story
 tags:
 - area:review-workbench
 - review-adoption
+comments:
+- id: 01a24fc9-b61a-7cf0-baae-ba4fd37bf43a
+  author: joe
+  content: |
+    Advisor ruling for head f94114748ef. The review is in. Most of the earlier findings are fixed, thank you. Two small corrections remain:
+
+    1. **Exclusions when returning to a project.** `restore_project_session` brings back the old exclusions and findings. On return, load the rules and exclusions of the trusted default branch again and apply them to the saved findings before anything is shown. Keep drafts and undo data for the findings that are still allowed. Test: a file becomes excluded while another project is open; after the return its finding and its source are not served.
+    2. **"Fetch details" stays disabled.** When a different SARIF report is opened during a work item request, both early returns in `doFetchWorkItem` leave `hubFetchingWorkItemKey` set. Clear it there, but only if it still belongs to that request.
+
+    The three deferred findings are notes and may wait: late answers of the patch export, a folder name that ends in a space, and 400 instead of 403/404 for an unregistered path.
+
+    Please change nothing else, and push once as a normal commit on top of f94114748ef, without rebase or force push. Then I check the change and start full CI.
+  created_at: 2026-12-07T09:15:48.967433150Z
+  modified_at: 2026-12-07T09:15:48.967433150Z
+  session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
   branch: main
