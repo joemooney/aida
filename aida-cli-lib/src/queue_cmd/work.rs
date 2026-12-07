@@ -8647,6 +8647,10 @@ pub(crate) fn run_standalone_reviewer(
                 crate::glyph(crate::glyphs::Glyph::InfoAlt).cyan(),
             ),
             Ok(_) => {}
+            Err(err) if crate::gate::ledger::hold::confirmed_open(project_root, pr) => eprintln!(
+                "  warning: could not arm PR-{pr}'s merge hold for the reviewer's refusal ({}); an active hold already protects it",
+                err.root_cause(),
+            ),
             Err(err) => hold_result = Err(err),
         }
     }

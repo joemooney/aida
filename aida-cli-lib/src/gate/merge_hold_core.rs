@@ -1794,6 +1794,21 @@ pub(crate) fn place_hold(project_root: &Path, record: &MergeHoldRecord) -> std::
     place_hold_context(project_root, record, false)
 }
 
+// trace:BUG-2864 | ai:codex
+pub(crate) fn place_collected_hold(root: &Path, record: &MergeHoldRecord) -> std::io::Result<()> {
+    with_hold_lock(root, record.pr, || {
+        let key = shadow_key(record.reason_kind, record.verdict_ref.as_ref());
+        let same = |kind, v: &Option<VerdictRef>| shadow_key(kind, v.as_ref()) == key;
+        if read_hold_record(root, record.pr).is_some_and(|open| {
+            let shadow = |h: &AbsorbedHold| same(h.reason_kind, &h.verdict_ref);
+            same(open.reason_kind, &open.verdict_ref) || open.absorbed.iter().any(shadow)
+        }) {
+            return Ok(());
+        }
+        place_hold(root, record)
+    })?
+}
+
 /// The same composition and placement, with explicit re-arm audit context.
 // trace:TASK-1790 | ai:codex
 pub(crate) fn rearm_hold(project_root: &Path, record: &MergeHoldRecord) -> std::io::Result<()> {
@@ -2406,6 +2421,11 @@ pub(crate) fn hold_lock_path(project_root: &Path, pr: u64) -> PathBuf {
         .join(format!("PR-{pr}.hold.lock"))
 }
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static REMOVE_FAILED_HOLD_LOCK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// TASK-1757: run `f` holding PR `pr`'s hold lock, so a placement (or
 /// re-arm) cannot interleave with a release's second validation pass and its
 /// marker removal. Every hold write and every release takes it here. After
@@ -2430,7 +2450,12 @@ pub(crate) fn with_hold_lock<T>(
             .open(path)
     };
     let path = hold_lock_path(project_root, pr);
-    let file = open(&path)?;
+    let file = open(&path);
+    #[cfg(test)]
+    if file.is_err() && REMOVE_FAILED_HOLD_LOCK.replace(false) {
+        std::fs::remove_dir(&path).unwrap();
+    }
+    let file = file?;
     // Re-entrant per thread: a hold write nested inside a release on the
     // same thread is not a race, and a second flock on a fresh descriptor
     // would wait on itself.

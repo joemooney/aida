@@ -752,7 +752,7 @@ pub(crate) fn retry_hold(pr: u64, mut arm: impl FnMut() -> io::Result<bool>) -> 
         }
         std::thread::sleep(handoff_backoff(attempt));
     }
-    arm().with_context(|| format!("PR-{pr}: refusal is recorded but the merge hold is missing; run `aida merge-hold add {pr}`"))
+    arm().with_context(|| format!("PR-{pr}: refusal is recorded but the merge hold is missing; run `aida merge-hold add {pr}`. A person must clear that hold."))
 }
 
 #[cfg(test)]

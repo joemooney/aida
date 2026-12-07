@@ -1349,16 +1349,16 @@ fn task1805_pickup_refuses_an_unknown_or_ambiguous_backing_id() {
 /// transport, the reviewer's own draft submission through the command its
 /// prompt names, parent validation, recording and collection.
 // trace:BUG-2564 | ai:codex
-#[test]
-fn standalone_review_verdict_structured_child_reaches_parent_canonical_record() {
-    if crate::test_env::run_path_isolated_test() {
-        return;
-    }
-    let tmp = tempfile::tempdir().unwrap();
-    let (result, project) = crate::with_review_pr_subject(
+fn launch_draft(
+    tmp: &tempfile::TempDir,
+    title: &str,
+    verdict: &str,
+    setup: impl Fn(&std::path::Path),
+) -> (Result<()>, std::path::PathBuf) {
+    crate::with_review_pr_subject(
         crate::ReviewPrSubject {
             head_ref: "feature".into(),
-            commit_subjects: vec!["change (STORY-77)".into()],
+            commit_subjects: vec![title.into()],
         },
         || {
             run_mock_reviewer_in(
@@ -1390,15 +1390,16 @@ fn standalone_review_verdict_structured_child_reaches_parent_canonical_record() 
                     env.unset_key("AIDA_REVIEW_VERDICT_FILE");
                     env.set_key("AIDA_PROJECT_ROOT", l.project.to_str().unwrap());
                     env.set_key("AIDA_DRIVE_ROOT", l.project.to_str().unwrap());
-                    let metadata = serde_json::json!({"url":"https://github.com/aida-test/reviewer-fixture/pull/59","number":59,"title":"change (STORY-77)","body":"",
+                    let metadata = serde_json::json!({"url":"https://github.com/aida-test/reviewer-fixture/pull/59","number":59,"title":title,"body":"",
                 "headRefOid":head,"headRefName":"feature","baseRefName":"main","state":"OPEN",
                 "isDraft":false,"labels":[]});
                     crate::test_exec::write_executable(
                         &tmp.path().join("bin/gh"),
                         format!("#!/bin/sh\nprintf '%s' '{metadata}'\n"),
                     );
+                    setup(l.project);
                     let data = serde_json::json!({"version":1,"pr":59,"reviewed_sha":head,
-                "verdict":"approved","summary":"data-only child complete rationale","findings":[]});
+                "verdict":verdict,"summary":"data-only child complete rationale","findings":[]});
                     // The reviewer's `aida` is the CLI built beside this
                     // test, so the prompt's command runs the real submission.
                     // trace:BUG-2707 | ai:claude
@@ -1424,6 +1425,9 @@ def submit(draft):
 draft = json.loads(r'''{data}''')
 # An approval that carries an unresolved finding is refused while this
 # reviewer still runs, and nothing is accepted from it.
+if draft["verdict"] == "request-changes":
+    (launch / "draft.json").write_text(json.dumps(draft))
+    sys.exit(0)
 refused = submit(dict(draft, findings=["P3: rename the helper"]))
 assert refused.returncode != 0, refused
 assert "request-changes" in refused.stdout + refused.stderr, refused
@@ -1437,7 +1441,16 @@ PY
                 },
             )
         },
-    );
+    )
+}
+
+#[test]
+fn standalone_review_verdict_structured_child_reaches_parent_canonical_record() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let (result, project) = launch_draft(&tmp, "change (STORY-77)", "approved", |_| {});
     result.expect("the actual headless parent records its child's structured draft");
     let v = crate::gate::review_verdict::read_recorded_verdict(&project, "PR-59").unwrap();
     assert_eq!(
@@ -1447,4 +1460,49 @@ PY
     let att = v.attestation.unwrap();
     assert_eq!(att.seat.as_deref(), Some("reviewer"));
     assert!(att.grant_id.is_some());
+}
+
+// trace:BUG-2864 | ai:codex
+#[test]
+fn bug_2864_standalone_reviewer_retries_refs_refusal_hold() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        assert!(String::from_utf8_lossy(&output.stderr).contains("already protects it"));
+        return;
+    }
+    use crate::gate::ledger::{project, store::FAIL_HOLD_SYNC, ChangeKey, EventBody};
+    use crate::gate::merge_hold_core as mh;
+    for (blocked, held, sync_error) in [
+        (1, false, false),
+        (3, false, false),
+        (3, true, false),
+        (0, false, true),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let setup = |root: &std::path::Path| {
+            if held {
+                let hold = mh::refusal_hold(59, "STORY-77", "existing", None, None);
+                mh::place_hold(root, &hold).unwrap();
+                std::fs::remove_file(mh::hold_lock_path(root, 59)).unwrap();
+            }
+            if blocked > 0 {
+                std::fs::create_dir_all(mh::hold_lock_path(root, 59)).unwrap();
+            }
+            mh::REMOVE_FAILED_HOLD_LOCK.set(blocked == 1);
+            FAIL_HOLD_SYNC.set(sync_error);
+        };
+        let (result, root) = launch_draft(&tmp, "fix (Refs STORY-77)", "request-changes", setup);
+        let missing = blocked == 3 && !held;
+        let exit = result.as_ref().err().map_or(0, crate::exit_code_for_error);
+        assert_eq!(exit, i32::from(missing), "{result:?}");
+        if let Err(err) = result {
+            assert!(err.to_string().contains("the merge hold is missing"));
+        }
+        assert_eq!(project::verdict_records(&root, "PR-59").len(), 1);
+        let holds = project::events(&root, ChangeKey::pr(59))
+            .into_iter()
+            .filter(|e| matches!(e.body, EventBody::Hold { .. }))
+            .count();
+        assert_eq!(holds, usize::from(!missing));
+        assert!(!FAIL_HOLD_SYNC.get());
+    }
 }

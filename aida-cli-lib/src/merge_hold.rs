@@ -42,8 +42,10 @@ pub(crate) fn arm_collected_refusal(
     if !place_collected_refusal(project_root, pr, collected)? {
         return Ok(false);
     }
-    if let Err(err) = sync_label(project_root, pr, true) {
-        eprintln!("  warning: merge-hold label not applied on PR-{pr}: {err} — the local merge chokepoint remains armed; run `aida merge-hold list --fix`");
+    if !matches!(read_label_state(project_root, pr), LabelState::Synced) {
+        if let Err(err) = sync_label(project_root, pr, true) {
+            eprintln!("  warning: merge-hold label not applied on PR-{pr}: {err} — the local merge chokepoint remains armed; run `aida merge-hold list --fix`");
+        }
     }
     Ok(true)
 }
@@ -72,7 +74,7 @@ pub(crate) fn place_collected_refusal(
         collected.verdict.reviewed_sha.clone(),
         collected.verdict.recorded_by.clone(),
     );
-    place_hold(project_root, &hold)?;
+    place_collected_hold(project_root, &hold)?;
     Ok(true)
 }
 
