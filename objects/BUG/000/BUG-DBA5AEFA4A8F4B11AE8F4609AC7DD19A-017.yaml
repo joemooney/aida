@@ -17,13 +17,16 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-07T23:02:21.566173337Z
+modified_at: 2026-12-07T23:11:51.712560282Z
 req_type: Bug
 tags:
 - bridge
 - deferred-comment:finding-hash:345aefe7
+- deferred-comment:finding-hash:42237912
+- deferred-comment:finding-hash:671d83c7
 - deferred-comment:finding-hash:85261d8e
 - deferred-comment:finding-hash:c8e8d4bb
+- deferred-comment:finding-hash:f305aa59
 - deferred-comment:finding-hash:fffd44c5
 - store-sync
 relationships:
@@ -206,6 +209,42 @@ comments:
   created_at: 2026-12-07T23:02:21.566170453Z
   modified_at: 2026-12-07T23:02:21.566170453Z
   session_id: 01a252923e88
+- id: 01a252c7-2025-7e10-ac40-9803685a81be
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:42237912
+
+    from-review:PR-5396
+    Reviewed sha: 35dfd122e598423d0769f6c18dd836ceb61ab432
+
+    aida-core/src/node_alias.rs:911–915,952–954. AC1 requires “one next step that publishes the label later.” After a non-fast-forward, a peer can have committed a descendant while the push was unlocked. If dropping the rejected alias commit conflicts with that descendant, rollback aborts and leaves the alias in the local branch. If the retry fetch then fails, the new diagnostic asks the operator to check local state and rerun the same alias command. With the alias still present, set returns Unchanged and rename can refuse because the old alias is already retired. Neither reaches publication. The same rollback API also returns Ok(false) when the descendant replay succeeds and removes the label, so the bool cannot distinguish the two outcomes. Use verified local label state or an explicit rollback outcome to choose recovery, and cover both descendant cases. Pinned main 4ad3c77883104d58fff67694618f7918d124f340 had the same rollback behavior and surfaced only the fetch error.
+  created_at: 2026-12-07T23:11:51.333452143Z
+  modified_at: 2026-12-07T23:11:51.333452143Z
+  session_id: 01a252c36e86
+- id: 01a252c7-20e6-7d92-bc86-204ad06200df
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f305aa59
+
+    from-review:PR-5396
+    Reviewed sha: 35dfd122e598423d0769f6c18dd836ceb61ab432
+
+    aida-core/src/node_alias.rs:938–945. The new timeout wording wraps every error from push_exact_outcome, including a refusal before any Git push runs. For example, a detached store HEAD is rejected locally by aida-core/src/git_ops.rs:2066–2069, yet the message says origin may already have the label and recommends aida db sync --push. That command reads the same HEAD and cannot publish it through the same push guard. Pinned main 4ad3c77883104d58fff67694618f7918d124f340 surfaced the local refusal directly. Restrict the ambiguous-delivery advice to errors where delivery could have occurred and retain local preflight recovery guidance.
+  created_at: 2026-12-07T23:11:51.526250867Z
+  modified_at: 2026-12-07T23:11:51.526250867Z
+  session_id: 01a252c36e86
+- id: 01a252c7-21a0-7f10-8d95-93de512d8139
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:671d83c7
+
+    from-review:PR-5396
+    Reviewed sha: 35dfd122e598423d0769f6c18dd836ceb61ab432
+
+    aida-core/src/node_alias.rs:911–915. The retry wrapper also catches the local DirtyStoreRefusal from aida-core/src/git_ops.rs:2307–2320. If a peer stages a change after alias rollback and before the retry lock is reacquired, no fetch runs. Pinned main 4ad3c77883104d58fff67694618f7918d124f340 explains that the operator must review and commit the pending changes before retrying. This PR appends an unconditional instruction to rerun the original alias command, whose first attempt stages the alias and commits all staged paths at lines 928–929, potentially including the peer’s pending changes. Keep the local refusal’s recovery instruction as the only next step when refresh was refused before fetching.
+  created_at: 2026-12-07T23:11:51.712555954Z
+  modified_at: 2026-12-07T23:11:51.712555954Z
+  session_id: 01a252c36e86
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
