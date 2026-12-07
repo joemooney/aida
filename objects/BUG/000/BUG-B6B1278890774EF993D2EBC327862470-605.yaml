@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T09:25:30.887303292Z
+modified_at: 2026-12-07T09:25:33.913023199Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -236,6 +236,21 @@ comments:
     GATE: the targeted tests for story_2326_launch_tests and make check-ci-fast.
   created_at: 2026-12-07T09:25:23.364018455Z
   modified_at: 2026-12-07T09:25:23.364018455Z
+  session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24fd2-a17a-7213-a3ce-41372e88b7f6
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5329):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: cff116d3ce25
+    Recorded: 2026-12-07T09:23:54.457178254+00:00
+    Findings:
+    1. BUG-2848's advisor ruling limits display forwarding to a Claude seat that is interactive and has a terminal attached. In a fresh, uncontained foreground launch with the three variables set, use the supported vendor passthrough `--extra-flag=--cloud --prompt 'Inspect the test results'`. Claude dispatches a cloud task without starting a local interactive seat. The check in aida-cli-lib/src/launch/context.rs:246 accepts --cloud and its deprecated --remote alias, and aida-cli-lib/src/vendors/profile.rs:126 consequently projects the three desktop variables into the local Claude dispatcher. Protected main 503bc8cdaabf98d540708a89ae8a196736087044 strips them for the same argv. Classify cloud dispatch as ineligible and cover it in the command-builder test. The finding concerns the local dispatcher's environment. https://code.claude.com/docs/en/claude-code-on-the-web#start-a-cloud-session-from-your-terminal
+    2. The round-two ruling requires the title and all PR commit subjects to use (Refs BUG-2848), with Joe closing the spec after the live paste check. The title and head subject comply, but PR commit b2488ab65a46af07625d5feca2a669db915353f5 still ends in (BUG-2848). If the original commit reaches main through a history-preserving landing, the pull-side scanner at aida-cli-lib/src/db_reconcile.rs:2596 reads that subject as completion evidence even while the live criterion remains open. The pinned protected base 503bc8cdaabf98d540708a89ae8a196736087044 lacks that commit. Publish a head whose BUG-2848 commit subjects all use (Refs BUG-2848) through the authorized publication workflow.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T09:25:33.690895069Z
+  modified_at: 2026-12-07T09:25:33.690895069Z
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
 history:
