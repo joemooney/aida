@@ -1,0 +1,31 @@
+id: 01a250b6-d7f6-7961-975b-edac48cbae7a
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2141
+title: 'STORY-HOME-930 slice A: a launched Codex session is always armed for wake-ups'
+description: |
+  Part of STORY-HOME-930 (slice A of the sketch for criteria 1 and 2). The SKETCH, the ADVISOR SIGNOFF and the FINDING of 2026-12-07 on that story are binding. It has its own ID so that it can run while the pull request for slice 1 (texts and docs) is open.
+
+  Problem: `aida awaiting --notice` ends itself after 750 ms. When registering the session takes longer, the thread ID is never recorded, and the mail wake of a launched Codex session stays `pending` without a message. codex-implementer-777 stayed that way for 21 hours.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] When the hook's process already has a live row without a session ID, the hook writes the session ID to it before handle allocation, the people catalog or gc. A row of another process, a recycled PID, an ended row or a row with a session ID is not changed by this step.
+  - AC2: [evidence: behavioral-test] The launcher arms a pending row of its interactive child as soon as the row has the thread, with and without `--rotate`, and stops watching when the row is no longer pending or the child has ended.
+  - AC3: [evidence: behavioral-test] If the row is still pending after 2 minutes, the launcher writes one log line and sends one mail to the session's role with the manual arm commands, once per launch. A thread that arrives later still arms the row.
+  - AC4: [evidence: behavioral-test] The 750 ms limit, `--no-mail-wake`, `unsupported` and background launches behave as before.
+
+  At most 200 changed lines, tests included. Base: integration.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T13:34:49.846141501Z
+modified_at: 2026-12-07T13:34:49.846141501Z
+req_type: Task
+filed_at:
+  code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5e77dee0b61
+  vendor: claude
+  session: 01a250b3-9acf-74b0-ac73-7dc90777b62f
+  harness_version: 2.1.337 (Claude Code)
