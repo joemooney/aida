@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T06:26:02.064648829Z
+modified_at: 2026-12-07T06:30:50.073267997Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -862,6 +862,19 @@ comments:
     Nothing is enrolled and no message was sent. Real messages still need Joe's explicit yes. Its address is left out here on purpose, because this store is public.
   created_at: 2026-12-07T06:26:02.064648829Z
   modified_at: 2026-12-07T06:26:02.064648829Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a24f32-a9d9-7e83-bc03-bbf36dc78934
+  author: joe
+  content: |
+    CONNECTION TEST THROUGH THE REAL INBOX (2026-12-06, 23:32). Joe allowed test messages; all text was made up. Two throwaway clones on the home machine played home and work, over SSH, with the installed binary.
+
+    - Two observations and one review finding: published, pulled, two accepted, one dismissed. Work saw all three as processed. Nothing lost or written twice.
+    - Time per command: publish about 3 s, pull 3 s, process 7 to 8 s.
+    - The messages are only on GitLab. GitHub has no message branches. The default branch is still `main`.
+    - Setup must push a first commit to `main` before the first message. Otherwise GitLab may make a message branch the default (compare BUG-559). This belongs in slice 3.
+    - Not tested: a sender with only the Developer role, and the real work machine. Both sides used Joe's own access.
+  created_at: 2026-12-07T06:30:50.073267997Z
+  modified_at: 2026-12-07T06:30:50.073267997Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
