@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-06T23:59:09.277822374Z
+modified_at: 2026-12-07T00:00:24.747036828Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -438,6 +438,22 @@ comments:
     Nothing else. The independent review happens after publish and must be clean, because this decides what may be published.
   created_at: 2026-12-06T23:59:01.531176973Z
   modified_at: 2026-12-06T23:59:01.531176973Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dcd-37e4-7a73-accd-ccc6beb7a89e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5298):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c1fa7ab317b3
+    Recorded: 2026-12-06T23:50:47.750374529+00:00
+    Findings:
+    1. aida-cli-lib/src/ship_from_seat.rs:1983–1997, 2363 and 2741–2755. A staged reload can discard a graph that was available at admission and accept trailers without resolving them. Consider a recorded seat with a committed (BUG-1) trailer and explicit BUG-1, and a readable legacy requirements.yaml in which BUG-1 is Rejected. Without --commit-pending, the early check does not validate trailer status. If the store is unavailable at the bundled check, the loader returns None, resolve_seat_trailer treats BUG-1 as Live, and the explicit match falls back to textual equality. With the other push gates green, the rejected trailer can reach origin. Trusted main 41a677af62d and live integration 99a77f2da24 pass the loaded graph into the staged check and refuse the same trailer. Preserve the fact that admission had a graph and refuse if fresh validation loses it, including when a previously configured store disappears from discovery. Retain the existing warning for a project that had no graph at admission. Assert a refusal and an unchanged remote ref when the initially readable graph disappears during bundling.
+    2. aida-cli-lib/src/ship_from_seat.rs:2288–2304 and 2741–2755. The hold veto checks the early target, while staged explicit matching can authorize a different requirement after a host graph update. For example, take explicit TASK-77, an unheld requirement A initially owning that agreed ID, and a committed trailer naming the distinct live requirement B by its node-local ID. B has a hold under that node-local ID. If a concurrent store update moves the agreed ID TASK-77 from A to B during bundling, the early veto sees A's keys and the refreshed explicit check sees B on both sides and succeeds. Neither staged check rechecks B's hold. Trusted main 41a677af62d and live integration 99a77f2da24 compare early A to B and refuse the explicit mismatch. Bind fresh admission to the UUID whose persisted keys passed the veto, or resolve and veto the target again with the same graph and aliases used for staged validation. Add evidence that an identity change toward a held target leaves origin unchanged.
+    3. aida-cli-lib/src/ship_from_seat.rs:2398–2401 and aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:2015–2043, 2372–2525. The claimed fresh lookup after reconciliation has no behavioral regression. The new rejection fixture invokes run_from without reconciliation, while the existing moved-origin fixture keeps the graph stable and runs its bad-trailer and wrong-spec refusals before reconciliation. Both would still pass if only the second check reverted to the admission snapshot. Use the moved-origin path with an initially live trailer, change its status during the second bundle, and assert refusal, preservation of the reconciled seat commit, quarantine cleanup and an unchanged origin tip. Trusted main 41a677af62d and live integration 99a77f2da24 have no second refresh to test. The untested behavior is introduced by this diff.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T00:00:24.548873417Z
+  modified_at: 2026-12-07T00:00:24.548873417Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
