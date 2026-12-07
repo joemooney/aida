@@ -24,8 +24,9 @@ description: |
   - `push_store_confirmed` in store_push_pull.rs (automatic push after a write)
   - `publish_remotes` in init_bootstrap.rs (first push by init)
   - `push` in transport_executor.rs (transport profile; pushes to a fixed address)
+  - `mirror_sync_hubs` in remote_create.rs (copies branches, the store branch included, to mirrors)
 
-  The gate sees only the remote's name today, so resolving the address is new. Before coding, check `mirror_sync_hubs` in remote_create.rs, which pushes branches directly, and search again for new sites. Review data on its own refs (review_hub.rs, gate/review_publication) is not the store branch; the slice says whether an inbox refuses it too.
+  The gate sees only the remote's name today, so resolving the address is new. Before coding, search again for new sites. Review data on its own refs (review_hub.rs, gate/review_publication) is not the store branch; the slice says whether an inbox refuses it too.
 
   Out of scope: a raw `git push` typed by a person.
 
@@ -49,7 +50,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-07T08:18:28.512847422Z
+modified_at: 2026-12-07T08:18:50.791017227Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -126,6 +127,99 @@ history:
       - `push` in transport_executor.rs (transport profile; pushes to a fixed address)
 
       The gate sees only the remote's name today, so resolving the address is new. Before coding, check `mirror_sync_hubs` in remote_create.rs, which pushes branches directly, and search again for new sites. Review data on its own refs (review_hub.rs, gate/review_publication) is not the store branch; the slice says whether an inbox refuses it too.
+
+      Out of scope: a raw `git push` typed by a person.
+
+      ## Acceptance criteria
+      - [ ] This story grants no real use: only made-up text is sent until Joe says yes to the first real message from work.
+      - [ ] Slice 1 lands only with a clean review, and after the double-write fix if both touch the same functions.
+      - [ ] The inbox mark is local to the clone and never read from a file that came through the remote. Process checks the effective push URLs of every remote and mirror, rewrite rules included, right before it writes and again before it pushes. Unreadable means refuse. The push goes to the checked URL, not to a remote name.
+      - [ ] Slice 1b: one check where store pushes happen, not one per command, and the direct push sites listed above use it too.
+      - [ ] Slice 1b: in a clone with the inbox mark, every push target is resolved the way Git resolves it (pushurl, insteadOf, pushInsteadOf, mirrors). Anything other than the enrolled URL is refused before the push, and the message names the remote.
+      - [ ] Slice 1b: if the mark or the URL cannot be read, the push is refused. A clone without the mark behaves exactly as today.
+      - [ ] Slice 1b tests: a second remote, a mirror, a pushInsteadOf rewrite, and an unmarked clone that is unchanged.
+      - [ ] `setup home` changes nothing in the AIDA project (remotes, crontab, bridge, config) and installs no hourly jobs. It refuses inside an existing AIDA project and refuses a URL that is a remote of one on this machine.
+      - [ ] A sender shows home's ID before it enrolls. If the file later names another ID, the sender stops and says so; it never switches by itself.
+      - [ ] Sender names stay in a local file at home, never in a commit. Test data has no work machine names or addresses.
+      - [ ] Message text is shown with control characters escaped, has a size limit, and is never passed to an agent or a shell by this feature.
+      - [ ] With signed checks, a person at home confirms a changed key of a known sender. Switching checks on refuses unsigned messages that are still waiting, also later.
+      - [ ] A forged receipt on the remote neither hides a message at home nor blocks processing it.
+      - [ ] No message approves, merges, starts a lane or runs anything. Accepting one writes only a draft in the inbox.
+- id: 01a24f95-8d27-7a60-ad43-dda40082ff83
+  author: joe
+  timestamp: 2026-12-07T08:18:50.791016267Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+  changes:
+  - field_name: description
+    old_value: |
+      ## Goal
+      Connecting a work machine or a colleague to home takes one command on each side. Messages, receipts and accepted requests stay in a dedicated private repository and never reach GitHub or the public store.
+
+      Design: docs/plans/2026-12-06-spike-717-intent-setup.md (SPIKE-717, PR 5319). Signed off on 2026-12-06 with conditions, which are the criteria below.
+
+      ## Slices, in order
+      At most 200 changed lines each, tests included; the tests are listed in the design.
+      1. Inbox mark, URL checks and refusals. May be built now. Lands after the double-write fix (BUG-DELL1-014) if both touch the same functions. Needs a clean review.
+      1b. Guard for every store push in an inbox clone. After slice 1, before slice 3. Own PR, at most 200 lines with tests, independent review after publish. Added on 2026-12-07 with the advisor's approval; not yet in the design document.
+      2. Receipts from the remote no longer decide anything at home.
+      3. `aida intent setup home` and `aida intent setup sender`.
+      4. Home reads several senders; naming a new sender.
+      5. `aida intent send` and `aida intent inbox`, with age and "unverified".
+      6. Optional signed sender checks, off by default.
+
+      ## Push sites for slice 1b
+      Read on main on 2026-12-07, not tested. There is almost a single place: `store_push_route` in aida-core/src/git_ops.rs. `push` and `push_exact_outcome` ask it before every push of the store branch, and most store writers go through them. The guard belongs there.
+
+      These push the store branch directly and have to use the same check:
+      - `push_store_confirmed` in store_push_pull.rs (automatic push after a write)
+      - `publish_remotes` in init_bootstrap.rs (first push by init)
+      - `push` in transport_executor.rs (transport profile; pushes to a fixed address)
+
+      The gate sees only the remote's name today, so resolving the address is new. Before coding, check `mirror_sync_hubs` in remote_create.rs, which pushes branches directly, and search again for new sites. Review data on its own refs (review_hub.rs, gate/review_publication) is not the store branch; the slice says whether an inbox refuses it too.
+
+      Out of scope: a raw `git push` typed by a person.
+
+      ## Acceptance criteria
+      - [ ] This story grants no real use: only made-up text is sent until Joe says yes to the first real message from work.
+      - [ ] Slice 1 lands only with a clean review, and after the double-write fix if both touch the same functions.
+      - [ ] The inbox mark is local to the clone and never read from a file that came through the remote. Process checks the effective push URLs of every remote and mirror, rewrite rules included, right before it writes and again before it pushes. Unreadable means refuse. The push goes to the checked URL, not to a remote name.
+      - [ ] Slice 1b: one check where store pushes happen, not one per command, and the direct push sites listed above use it too.
+      - [ ] Slice 1b: in a clone with the inbox mark, every push target is resolved the way Git resolves it (pushurl, insteadOf, pushInsteadOf, mirrors). Anything other than the enrolled URL is refused before the push, and the message names the remote.
+      - [ ] Slice 1b: if the mark or the URL cannot be read, the push is refused. A clone without the mark behaves exactly as today.
+      - [ ] Slice 1b tests: a second remote, a mirror, a pushInsteadOf rewrite, and an unmarked clone that is unchanged.
+      - [ ] `setup home` changes nothing in the AIDA project (remotes, crontab, bridge, config) and installs no hourly jobs. It refuses inside an existing AIDA project and refuses a URL that is a remote of one on this machine.
+      - [ ] A sender shows home's ID before it enrolls. If the file later names another ID, the sender stops and says so; it never switches by itself.
+      - [ ] Sender names stay in a local file at home, never in a commit. Test data has no work machine names or addresses.
+      - [ ] Message text is shown with control characters escaped, has a size limit, and is never passed to an agent or a shell by this feature.
+      - [ ] With signed checks, a person at home confirms a changed key of a known sender. Switching checks on refuses unsigned messages that are still waiting, also later.
+      - [ ] A forged receipt on the remote neither hides a message at home nor blocks processing it.
+      - [ ] No message approves, merges, starts a lane or runs anything. Accepting one writes only a draft in the inbox.
+    new_value: |
+      ## Goal
+      Connecting a work machine or a colleague to home takes one command on each side. Messages, receipts and accepted requests stay in a dedicated private repository and never reach GitHub or the public store.
+
+      Design: docs/plans/2026-12-06-spike-717-intent-setup.md (SPIKE-717, PR 5319). Signed off on 2026-12-06 with conditions, which are the criteria below.
+
+      ## Slices, in order
+      At most 200 changed lines each, tests included; the tests are listed in the design.
+      1. Inbox mark, URL checks and refusals. May be built now. Lands after the double-write fix (BUG-DELL1-014) if both touch the same functions. Needs a clean review.
+      1b. Guard for every store push in an inbox clone. After slice 1, before slice 3. Own PR, at most 200 lines with tests, independent review after publish. Added on 2026-12-07 with the advisor's approval; not yet in the design document.
+      2. Receipts from the remote no longer decide anything at home.
+      3. `aida intent setup home` and `aida intent setup sender`.
+      4. Home reads several senders; naming a new sender.
+      5. `aida intent send` and `aida intent inbox`, with age and "unverified".
+      6. Optional signed sender checks, off by default.
+
+      ## Push sites for slice 1b
+      Read on main on 2026-12-07, not tested. There is almost a single place: `store_push_route` in aida-core/src/git_ops.rs. `push` and `push_exact_outcome` ask it before every push of the store branch, and most store writers go through them. The guard belongs there.
+
+      These push the store branch directly and have to use the same check:
+      - `push_store_confirmed` in store_push_pull.rs (automatic push after a write)
+      - `publish_remotes` in init_bootstrap.rs (first push by init)
+      - `push` in transport_executor.rs (transport profile; pushes to a fixed address)
+      - `mirror_sync_hubs` in remote_create.rs (copies branches, the store branch included, to mirrors)
+
+      The gate sees only the remote's name today, so resolving the address is new. Before coding, search again for new sites. Review data on its own refs (review_hub.rs, gate/review_publication) is not the store branch; the slice says whether an inbox refuses it too.
 
       Out of scope: a raw `git push` typed by a person.
 
