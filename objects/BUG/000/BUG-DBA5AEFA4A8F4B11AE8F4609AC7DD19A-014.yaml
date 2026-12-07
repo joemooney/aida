@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-07T14:59:20.086058017Z
+modified_at: 2026-12-07T15:28:04.878728922Z
 req_type: Bug
 tags:
 - intent
@@ -111,6 +111,25 @@ comments:
   created_at: 2026-12-07T14:59:20.086051096Z
   modified_at: 2026-12-07T14:59:20.086051096Z
   session_id: 01a250c1c873
+- id: 01a2511e-88a0-7180-871c-b7a99df2ac69
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 08:40 MST): the one fix round for #5364, slice 1. Continue branch `bug-intent-one-write-2` from head 5a6e9f39fa924252811b803070defd335dd88dad and the same PR. All three blocking findings of the review at that head are right: each one is recovery that works on main and now needs a person. At most 130 more changed lines, tests included. Codex lane on dell1.
+
+    1. THE WRITER NEVER STARTED. `Group::spawn` in aida-core/src/transport_process.rs returns before any process exists. Give that error its own type that the caller can recognise (keep the message text). In `process`, for exactly that error: remove the new journal and say that a retry is available. Every other runner error stays uncertain. Test: a writer path that cannot be executed, then a normal retry creates exactly one spec.
+    2. STOPPED AFTER THE WRITE WAS DONE. On a signal, a timeout or an output error, call `evidence` before giving up. Exactly one marker: continue and publish the receipt. No marker, or the store cannot be checked: keep the journal and the UNCERTAIN message, as now. Never write again in this path. Test: the parent lives, the writer finishes its write and is then killed by a signal; the same run publishes the receipt and there is one spec.
+    3. RECEIPT RECOVERY WHILE ANOTHER OPERATION HOLDS THE STORE LOCK. In `evidence`, first do the same strict scan without the store lock. If it reads every object and finds exactly one marker, that is the answer. More than one: ambiguous, as now. No marker, or any read error: do the locked strict scan that is there now; only that one may say "no write happened". Test: a finished write with a kept journal, the store lock held by another process, and recovery publishes the receipt without a second spec.
+
+    KEEP: the message lock and its inheritance, the refusal while it is held, and the test in which main creates two specs.
+    NOT in this round (notes for slice 2): lock files left by refused requests; a test through the real background launch; cleanup of the FIFO writer when a test fails.
+
+    Commit subject and PR title end in (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014), the full ID. If AIDA's publisher would shorten it, do not stop for that: finish, pass the gate and report the patch; the product seat publishes it by hand.
+    GATE: the targeted intake transport tests, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, or every failure also fails on origin/main in the same seat (paste both runs). The independent review happens after publishing.
+    If the next review finds another regression against main, the PR is closed and the branch kept.
+  created_at: 2026-12-07T15:28:04.878728922Z
+  modified_at: 2026-12-07T15:28:04.878728922Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
