@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T08:00:45.928406456Z
+modified_at: 2026-12-07T08:00:51.118815598Z
 req_type: Bug
 tags:
 - night-shift
@@ -477,6 +477,22 @@ comments:
     No change to which leases are reaped or when. The production diff must get smaller, at most 60 added lines of tests. Same branch bug-2860-s2, codex lane, title stays (Refs BUG-2860). One targeted cargo run plus make check-ci-fast, then publish. The independent review happens after publish, by the advisor's reviewer.
   created_at: 2026-12-07T08:00:35.387006768Z
   modified_at: 2026-12-07T08:00:35.387006768Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f85-123a-77f1-877e-8a5eff9f036d
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5317):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 6f298d5a4e3d
+    Recorded: 2026-12-07T07:47:17.324432801+00:00
+    Findings:
+    1. A reap checkpoint can undo a successful operator resume. Start an enabled tick with a persisted no-progress breaker and at least one eligible lease. After the tick has loaded the breaker, run and confirm aida shift resume before the next classification checkpoint. resume_command writes breaker=None and resets the counter, then reports success without taking shift.lock (aida-cli-lib/src/shift.rs:3955–3973). The new checkpoint serializes the entire tick-start copy (shift.rs:3380–3381, 1803–1808 and session_reap.rs:2650–2653), reinstating both old fields. If the queued classification then hangs and the watchdog kills the tick, the next tick reads the restored breaker and still blocks launches. Under pinned main 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb, the equivalent reaper writes no shift state (shift.rs:1795–1805), so a kill inside classification leaves the operator's confirmed clear in place. Serialize resume with the tick using the same state lock and a fresh read, or isolate cursor writes from breaker state. Cover the interleaving and reload the state before any end-of-tick save.
+    2. Deferred follow-up. The restart fixtures inject their own persistence callback at aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:699–701 and 742–760. Replacing RealExec's production callback at shift.rs:1808 with one that always returns true would still pass both, while the next scheduled tick would reload the old cursor after a kill. Add a check that exercises production checkpoint wiring and reloads state before the ordinary end-of-tick save.
+    3. Deferred follow-up. Both failed/late cases in aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:732–748 stop at the classification checkpoint. They never reach either new teardown checkpoint with a failed or late save. Exercise a classified reapable lease whose teardown save fails or expires, plus an initially missing worktree lease at its release checkpoint, and assert that neither teardown runs and that the saved restart position is recoverable.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T08:00:50.746960238Z
+  modified_at: 2026-12-07T08:00:50.746960238Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
 history:
