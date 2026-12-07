@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T09:46:23.312615792Z
+modified_at: 2026-12-07T09:46:31.077740574Z
 req_type: Task
 tags:
 - containment
@@ -467,6 +467,22 @@ comments:
     GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publishing, by the advisor; it must be clean.
   created_at: 2026-12-07T09:46:12.883273167Z
   modified_at: 2026-12-07T09:46:12.883273167Z
+  session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24fe5-be5e-7180-84e0-df0a5f6e4601
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5322):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 557cbf7aa2a1
+    Recorded: 2026-12-07T09:43:57.501338675+00:00
+    Findings:
+    1. TASK-4292 AC1 and the advisor's WHO ruling require AIDA runner ancestry to refuse even when a job marker is absent. In landed gate/review_authority.rs:721-784, interpreter_script treats an unrecognized interpreter option as no script. A Python parent with its ordinary unbuffered option before a script named aida_runner.py therefore looks like a plain Python ancestor. With the remaining terminal predicates satisfied, the gate accepts the confirmation and agent_launch.rs:2952 and :3026 let the runner use the one-launch override. Pinned main 439476c7cdad refuses the ordinary Antigravity launch with the contained knob enabled. Distinguish a positively identified plain ancestor from ambiguous interpreter arguments and cover a runner script invoked with interpreter options.
+    2. TASK-4292 AC1 has an untested production authorization path. Every parsed-command fixture sets TASK_4292_TERMINAL and returns through gate/seat_authority.rs:1878 before opening /dev/tty or exercising the real input checks. The redirected-stdin fixture at agent_launcher_tests.rs:5942 still gets its answer from the injected closure, so a change that reads stdin in production or skips the terminal flush or timeout can leave the tests green. Pinned main 439476c7cdad has no equivalent bypass or production consent path. Add a production-path PTY regression that distinguishes the controlling terminal from stdin and checks acceptance and refusal at that boundary.
+    3. TASK-4292 AC4 requires an audit event on every opted-out launch, and the advisor ruling requires refusal if the event cannot be read back after a torn tail. Given a regular events.jsonl ending midway through a multibyte UTF-8 character, events.rs:1304-1335 appends a newline and verifies only the new bytes. It returns success and agent_launch.rs:3473 permits the launch, while events::read_all at :933 returns no rows and watch.rs:218 errors on the damaged line before reaching the audit record. The current torn-tail fixture uses ASCII only. Make the audit row observable to the normal readers or refuse this launch and cover the multibyte tail. Pinned main 439476c7cdad already has the same UTF-8 reader behavior and does not admit this opt-out.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T09:46:26.270132730Z
+  modified_at: 2026-12-07T09:46:26.270132730Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
 history:
