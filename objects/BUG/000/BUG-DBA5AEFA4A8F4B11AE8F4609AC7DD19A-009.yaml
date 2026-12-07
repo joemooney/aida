@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T18:14:07.405663470Z
+modified_at: 2026-12-07T18:52:56.536774729Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -1059,6 +1059,86 @@ comments:
   modified_at: 2026-12-07T17:54:38.557778244Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251da-15fa-7673-875e-6e96eb60e3e5
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 2ba314033e68411f43c67483f715bed7ed5bb8da, with pending native
+    patch SHA-256 6cd5014a7106e173172ac05048a758e25fd71d0736b60ba32ff7864b63c9c63c.
+    Reviewed the merge-base PR diff and the pending changes. The PR totals
+    298 changed lines including tests. The pending changes are confined to
+    two tracked Rust files.
+
+    - AC2: [evidence: behavioral-test] The usage-limit fixture at
+      `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:1607`
+      checks for the retained-work line when cleanup refuses a clean seat with
+      an unpushed HEAD. It also checks a clean, pushed refusal, a removed folder,
+      and successful lease release with stale tracking refs.
+    - AC2: [evidence: behavioral-test] The missing-lease fixture at
+      `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:2189`
+      checks that the launch-time path is retained only while the directory
+      remains and that a main-checkout fallback supplies no seat path.
+    - AC2: [evidence: behavioral-test] The timeout disk matrix at
+      `aida-cli-lib/src/tests/bug_044_headless_background_tests.rs:2147`
+      still checks the present, gone, and unreadable states and the retry advice.
+    - [evidence: behavioral-test] The existing timing fixture at
+      `aida-cli-lib/src/tests/bug_2436_finished_lane_lease_tests.rs:190`
+      verifies the 300-second budget and elapsed-time logging. The timeout
+      diagnostic continues to use bounded stderr from `run_session_end`.
+    - Refs-only scope. The interrupted teardown recovery and salvage-proof
+      criteria are outside this slice.
+
+    The adversarial pass checked exact lease-ID reuse, the existing result-field
+    format, and zero or one selected cleanup path. The post-attempt disk check
+    rejects relative paths and the main checkout, including an alias that
+    resolves to it. A missing lease only affects reporting and supplies no
+    teardown authority. The existing session-end command still performs
+    eligibility checks and deletion. The native outage fixture now asserts the cleanup
+    warning with the observed lease and folder state where its stub leaves
+    both behind. The refusal tests exercise the reporting boundary without
+    waiting on a real timeout.
+
+    Both new regressions failed against the reviewed implementation in job
+    `j20261207T181512797-2-0` (rc 101, 0 passed, 2 failed). The usage-limit
+    test lacked the retained-work line, and the missing-lease test got
+    `seat folder path unknown` for an existing folder. Both pass with the fix.
+    The prior hosted FAST workflow succeeded at `df61858d91e`. Independent
+    review and hosted checks for this round follow host publication.
+
+    ## Final validation
+
+    Formatting and diff whitespace passed. CI guards passed 56 tests
+    (`j20261207T183013080-4-0`). The FAST gate passed all 48 checks (`j20261207T182455079-2-0`).
+
+    The same CLI command ran in this seat on the candidate and on verified
+    unmodified `origin/main` at `3b38874196d2`. Both runs returned 101 and
+    reported the same four disk-floor failures. The two cleanup regressions
+    and the native usage-limit fixture passed on the candidate.
+
+    Candidate `j20261207T183012027-3-0`
+    ```text
+    test result: FAILED. 192 passed; 4 failed; 0 ignored; 0 measured; 15472 filtered out; finished in 13.83s
+    ```
+
+    Origin/main `j20261207T184413214-18-0`
+    ```text
+    test result: FAILED. 189 passed; 4 failed; 0 ignored; 0 measured; 15472 filtered out; finished in 18.35s
+    ```
+
+    The four failing fixtures were the same.
+
+    - `a_run_parked_on_its_own_build_is_waited_for_and_resumed`
+    - `a_run_that_did_not_park_is_not_resumed`
+    - `a_run_that_keeps_parking_is_resumed_a_bounded_number_of_times`
+    - `story_2475_all_codex_lane_exits_publish_after_child_exit`
+
+    The fixture sandbox had less than the 60 GiB free-space floor.
+    The full PR is 298 changed lines against the checked-out `origin/main`.
+  created_at: 2026-12-07T18:52:56.536774729Z
+  modified_at: 2026-12-07T18:52:56.536774729Z
+  session_id: 01a251b65720
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
