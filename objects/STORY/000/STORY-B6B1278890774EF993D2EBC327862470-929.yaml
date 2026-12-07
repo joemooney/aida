@@ -1,0 +1,36 @@
+id: 01a250a6-cdd4-71d1-84de-4aab5fdc336e
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-929
+title: 'Review PR-5355: [AI:codex] fix(review): verify the cited evidence of scoped refutations (Refs TASK-4313)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24f06`) for branch `task-4313-work`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5355>
+  - Branch: `task-4313-work` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4313
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5355` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T13:17:18.676200886Z
+modified_at: 2026-12-07T13:17:18.676200886Z
+req_type: Story
+filed_at:
+  code_sha: c3f9329072c79f1119578a94526abcabfefc77c0
+  branch: task-4313-work
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5e77dee0b61
+  vendor: claude
+  session: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
