@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T05:57:47.089031800Z
-modified_at: 2026-12-07T02:04:19.235405529Z
+modified_at: 2026-12-07T02:06:16.705463409Z
 req_type: Task
 tags:
 - carried-from:TASK-4029
@@ -304,6 +304,13 @@ comments:
     A reference merge (commit 78ec136268f0, `(Refs TASK-4201)`) landed while this spec was Needs Attention, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T02:04:19.235397404Z
   modified_at: 2026-12-07T02:04:19.235397404Z
+- id: 01a24e41-5851-75f1-ac18-4c4a04af8010
+  author: joe
+  content: 'Open follow-ups after PR #5165 landed are listed in the advisor''s note: https://github.com/joemooney/aida/pull/5165#issuecomment-7468066432'
+  created_at: 2026-12-07T02:06:16.705463409Z
+  modified_at: 2026-12-07T02:06:16.705463409Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-7181-7d23-bc8d-f7c55958c0ae
   author: joe
