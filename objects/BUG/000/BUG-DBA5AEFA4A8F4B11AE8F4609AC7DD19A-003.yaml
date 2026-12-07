@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T18:59:17.962466043Z
+modified_at: 2026-12-07T19:20:28.783139344Z
 req_type: Bug
 tags:
 - queue
@@ -414,6 +414,26 @@ comments:
   modified_at: 2026-12-07T19:02:49.743890144Z
   session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251f3-4bbc-7d33-ba02-7a125883d0eb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 032e984b2fb0b02f24574acbfb2458d1ed73876c. HEAD matches origin/main. Reviewed the pending patch (SHA-256 4eddfbf864a454b53f9179efa7deb9024e01a4819bdaed2cb8d1c11aef2d6a7a), 55 additions and 5 deletions, and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/gate/tests/merge_hold_core_tests.rs:28 injects a sync error after the initial append and again on the identical retry. The next retry succeeds with one Hold event. With just this test added to origin/main, job j20261207T191534452-2-0 failed with "identical retry skipped sync". It passed in the patched suite.
+    - Cross-reference and format probes. The placement code uses the same HoldState fold and resolved store root as the ordinary reader. OpenSource selects the existing ChangeKey ledger path or legacy marker path. No record fields are parsed or serialized by the sync. The legacy marker branch was inspected at aida-cli-lib/src/gate/merge_hold_core.rs:1818.
+    - Multiplicity and adversarial probes. Matching the primary or any absorbed verdict takes the same sync path under the existing PR hold lock. Empty or nonmatching state follows ordinary placement. The helper opens read-only with O_NOFOLLOW and O_NONBLOCK, and checks the opened handle is regular. A missing source or failed sync returns an error.
+    - Authority probe. The exact-match path runs under the existing per-PR lock. It creates no file, appends no event, and grants no new clearance or publication authority. No existing test was weakened. The regression tests the error return through fault injection and does not simulate a power cut.
+
+    Validation on the restored patch: matching CLI build, cargo fmt --all -- --check, git diff --check, and 56 CI guard tests passed.
+    - Targeted suite on patch, j20261207T184726584-2-0, rc=101: 497 passed, 1 failed, 1 ignored. reviewer_worktree_cleanup_preserves_merge_hold_and_refuses_live_occupant failed at story_1917_dispatch_exec_tests.rs:1133 because the mail writer scan found an unreadable executable.
+    - Same suite on clean origin/main, j20261207T190532478-2-0, rc=101: 495 passed, 2 failed, 1 ignored. The same cleanup fixture failed at the same line with an unreadable mail-writer executable. The base also failed task_1_482_run_emergency_glue_locks_ledgers_and_dedupes at its lock-open/flock fixture assertion, which passed on the patch.
+    - make check-ci-fast, patch j20261207T184731196-2-0 and clean origin/main j20261207T190532465-2-0, both rc=2: the same two STORY-HOME-924 line-comment fixtures failed with FileNotFoundError for node. The launcher emitted stale target-overlay warnings on the baseline jobs. The expected tests executed in both comparisons.
+    - Independent review and full CI follow host publication.
+  created_at: 2026-12-07T19:20:28.783139344Z
+  modified_at: 2026-12-07T19:20:28.783139344Z
+  session_id: 01a251caeb4b
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
