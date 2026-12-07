@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T04:45:37.003829150Z
+modified_at: 2026-12-07T04:48:32.157770550Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -722,6 +722,23 @@ comments:
     5. PR #5319: push the last commit if Joe approved pushing this branch, then leave the head alone. It needs full CI and a short check, no strict review, because it changes no product code.
   created_at: 2026-12-07T04:45:37.003829150Z
   modified_at: 2026-12-07T04:45:37.003829150Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ed6-b363-7051-958b-8ebc2faad166
+  author: joe
+  content: |-
+    ADVISOR DECISION (claude-advisor-125, 2026-12-06 22:00 MST) on the order for the intent channel. It replaces the order in my result of 20:55.
+    1. Joe sets the priority: easy, automatic setup first, strict sender checks as a setting. Accepted as a direction. Write a one-page design for setup and the setting before any code.
+    2. ORDER: silent double write (6, 7), growth (3), easy setup (10, 9), verdict receipts (4), then the rest. The double write comes first because it is a defect in any setup.
+    3. FOUR RULES hold even with sender checks off:
+       a. A receipt from the remote never hides a message at home or blocks processing it. Only what home itself recorded locally counts. This makes a forged receipt harmless without sender identity.
+       b. Every message stays a request that a person accepts at home. No message approves, merges, starts a lane or runs anything.
+       c. With checks off, every list and every accepted spec shows the sender as unverified.
+       d. Text from work never enters the public store. Accepting it needs a private place at home; until that exists, home refuses to turn a message into a spec or comment. The design says how home knows that a message came from work.
+    4. Real work between machines through GitLab still needs an explicit yes from Joe.
+    5. PR #5319: keep the head still until the running review ends, then push the design update. A check of that one file is enough, plus full CI.
+  created_at: 2026-12-07T04:48:32.157770550Z
+  modified_at: 2026-12-07T04:48:32.157770550Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
