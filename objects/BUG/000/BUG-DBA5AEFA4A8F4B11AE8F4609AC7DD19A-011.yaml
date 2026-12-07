@@ -16,8 +16,26 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T23:09:36.898041704Z
-modified_at: 2026-12-07T01:54:00.773888531Z
+modified_at: 2026-12-07T02:34:23.607787610Z
 req_type: Bug
+comments:
+- id: 01a24e5a-3269-70b0-8813-aaecf6f7da8d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: d59399faf948dd8e95a47774b80d59eeccf56f05. The merge-base diff was empty. Reviewed the native working diff, whose only changed file is aida-cli-lib/src/review_prepare.rs (blob 619c1862a754cd3e051b21bbc43824b27f9b307d). There are no untracked additions.
+
+    AC1: [evidence: behavioral-test] The regression enters the existing exact single-test child at review_prepare.rs:13684 before any fixture is written. The helper requires the child to execute and pass exactly one test (aida-testkit/src/test_env.rs:277 and :311). The original regression passed in all three review_prepare runs.
+    AC2: [evidence: behavioral-test] Applied the same helper to the other test bodies that launch fresh scripts, including the Git hook control, forge shims, and custom review runners (review_prepare.rs:9355, :9558, :12385, and :14315). Verified the pre-existing isolation on the runner patch and canary fixtures. All 85 review_prepare tests passed on each run.
+    AC3: [evidence: behavioral-test] The fixture writes one log entry per invocation and the assertion requires exactly two entries alongside the successful retry output and canonical executable (review_prepare.rs:13727 and :13745). A separate shell probe observed exit 1 with a 503 on invocation one, success on invocation two, and a count mismatch after invocation three.
+
+    Deep pass checked the shared marker path and line format, one versus two versus three invocations, isolation before environment guards and fixture writes, and the child helper failure and zero-test checks. The patch changes only test code. Existing refusal assertions and deadlines remain in place. No actionable findings.
+
+    Validation exited 0 for all runs. Workspace formatting passed. The fast gate passed 48 checks with umask 022. The aida-ci-guards suite passed 55 tests, and the combined gate-path and command-registry suite passed 75. Remaining evidence is the host-published PR head and its advisor review and CI.
+  created_at: 2026-12-07T02:34:23.607787610Z
+  modified_at: 2026-12-07T02:34:23.607787610Z
+  session_id: 01a24e340333
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24da1-47c8-7d82-b50b-d524db4dd7ee
   author: joe
