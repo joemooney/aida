@@ -8,8 +8,11 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:56:44.349034558Z
-modified_at: 2026-12-07T12:13:42.733212154Z
+modified_at: 2026-12-07T12:22:37.423238992Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:0b6a41fc
+- deferred-comment:finding-hash:33ee313b
 relationships:
 - rel_type:
     custom: implemented-by
@@ -131,6 +134,30 @@ comments:
   created_at: 2026-12-07T11:29:41.561701602Z
   modified_at: 2026-12-07T11:29:41.561701602Z
   session_id: 01a250099803
+- id: 01a25074-bbf9-7532-bf15-34ae7b7d94c3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:33ee313b
+
+    from-review:BUG-2865
+    Reviewed sha: 482608b44f2585f8349b1f8424c0383ef068a44a
+
+    TASK-HOME-2138 AC2 says, “The prompt says that a PR approved with a claimed criterion unmet must reference its spec (Refs SPEC) and not complete it.” In the changed calibration paragraph (aida-core/templates/skills/aida-review.md:1531), take a partial PR whose title and commit subjects already say (Refs SPEC) while the spec is still Done from an earlier completing publication. The paragraph says the spec stays open and asks reviewers to check only the title and commit subjects. Expected: the prompt requires the reviewer to verify that the partial spec remains open and to have the stale Done declaration corrected before approval. Observed: on protected main b9c670cfb744ba55503f94f0ccb9e67d21625a51, aida-cli-lib/src/db_reconcile.rs:2770 admits a Done spec for completion when its Refs commit lands, and bug_2203_refs_subject_ship_appends_no_trailer_and_completes_nothing asserts that outcome for BUG-2170. The promotion leaves that existing reconciliation behavior unchanged. Amend the calibrated prompt and its assertion to require checking and correcting Done status as well as the trailers.
+  created_at: 2026-12-07T12:22:37.305769859Z
+  modified_at: 2026-12-07T12:22:37.305769859Z
+  session_id: 01a2507142ed
+- id: 01a25074-bc6f-74d2-ad30-66972a74afa5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:0b6a41fc
+
+    from-review:BUG-2865
+    Reviewed sha: 482608b44f2585f8349b1f8424c0383ef068a44a
+
+    Deferred follow-up for TASK-HOME-2138: aida-core/templates/skills/aida-review.md:1456 still says every deferred finding is filed as a separate Draft task. The trusted base sets review.deferred_findings = "comment", and aida-cli-lib/src/review_blocking.rs renders delivery as a comment on the source spec for this setting. Describe both configured delivery modes in the installed skill. The inaccurate Draft-only wording is also present on b9c670cfb744ba55503f94f0ccb9e67d21625a51.
+  created_at: 2026-12-07T12:22:37.423235485Z
+  modified_at: 2026-12-07T12:22:37.423235485Z
+  session_id: 01a2507142ed
 history:
 - id: 01a24ca5-1fd4-7640-b8b6-0eff0224632a
   author: joe
