@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T07:12:44.656637366Z
+modified_at: 2026-12-07T07:24:56.653029728Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -120,6 +120,21 @@ comments:
   created_at: 2026-12-07T07:13:16.832784411Z
   modified_at: 2026-12-07T07:13:16.832784411Z
   session_id: 01a24f4d9e25
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f65-0e85-75e1-bc72-4bbbc86cd6a5
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 00:14 MST): PR #5329 gets its ONE fix round from head b2488ab65a4. Codex lane on the existing branch, at most 90 changed lines, tests included; up to 60 more if they are only tests. Merge origin/main if needed; no rebase, no force.
+    1. Claude's --background (the long form of --bg) and --init-only get no display variables, also in the form --option=value. Keep --print, -p and --bg as they are. Put the options into one list with a comment that says where they come from.
+    2. Move the three names into the existing per-vendor EnvPolicy projection, used only after the attended decision. COMMON stays unchanged, and there is no second list in spawn.rs.
+    3. Test the real call site in agent_launch.rs: make the terminal and process-group observation injectable and check through the production path that an attended launch gets exactly the three variables, and that no terminal, a background process group, --background and --init-only each get none. Inverting the check must fail a test.
+    4. ACCEPTED LIMIT, not to be solved here: a script that operates a terminal of its own looks attended. Comments and PR text say "started in the foreground of a terminal", never that a person is there.
+    5. An option value such as "--name -preview" may keep the variables away. That is the safe side; leave it.
+    Title and commits say (Refs BUG-2848). The spec is closed by hand after Joe has pasted an image in a new seat. Strict review after publish.
+    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
+  created_at: 2026-12-07T07:24:56.653029728Z
+  modified_at: 2026-12-07T07:24:56.653029728Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
