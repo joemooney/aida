@@ -9,12 +9,12 @@ description: |-
   - Interactive (operator-attached) seats forward DISPLAY, WAYLAND_DISPLAY and XAUTHORITY when present in the launcher env; clipboard image paste works in a Claude seat under X11 and Wayland
   - Headless/contained lanes keep the current stripped env (no display access) unless explicitly granted
   - A launch-policy test covers both postures
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T06:16:30.375001541Z
+modified_at: 2026-12-07T06:27:34.437284149Z
 req_type: Bug
 comments:
 - id: 01a24ec6-de4e-79c0-b8d2-a08e116ed7a9
@@ -67,6 +67,12 @@ comments:
   modified_at: 2026-12-07T06:16:30.375001541Z
   session_id: 01a24ef05ae3
   harness_version: codex-cli 0.167.0
+- id: 01a24f2f-ada5-7e31-bef3-99057a2cfb0e
+  author: aida-publication-done
+  content: Implementer push b2488ab65a46 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T06:27:34.437283522Z
+  modified_at: 2026-12-07T06:27:34.437283522Z
+  session_id: 01a24ef05ae3
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
@@ -84,6 +90,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24f2f-ada5-7e31-bef3-98fc00f662ef
+  author: aida-publication-done
+  timestamp: 2026-12-07T06:27:34.437281558Z
+  session_id: 01a24ef05ae3
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
