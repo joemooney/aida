@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-07T17:35:18.683450520Z
+modified_at: 2026-12-07T18:20:16.008162291Z
 req_type: Bug
 comments:
 - id: 01a250f4-13b4-7750-9f96-4f388f28040e
@@ -169,6 +169,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 10:38 MST) for PR #5366, refused at 623ebed98c1: one last correction by the integration seat instead of closing, because both fixes shrink the change back to what integration does. (1) Remove cluster_fallback, its filter and the cluster test case; comments of a pickup with several entries are loaded exactly as on integration. (2) Only comments whose PR was classified as finished are left out of the round number; every other findings comment counts as on integration. One test for the reviewer''s case, an older spec-only refusal and a newer one for the open PR: it must say ROUND 3. The whole PR stays at or below 200 changed lines. The new head gets an independent review. If that asks for changes because of another regression, the PR is closed and the branch kept.'
   created_at: 2026-12-07T17:35:18.683450520Z
   modified_at: 2026-12-07T17:35:18.683450520Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251bc-2bd1-76e1-98b7-0cee05560471
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 11:26 MST) for PR #5366 at 3e1bb0d9979: it is merged into integration on the operator ruling of 06:09, not on an approval, and not closed as I had announced. The only finding is a round number that is too low in the prompt''s heading when GitHub can''t be read; nothing is decided from it. FOLLOW-UP NOTE: two separate sets in rework_direction.rs, one for PRs already looked up and one for comments to leave out, with a test where the newer PR can''t be read and the older one is open (ROUND 3). About 15 lines, together with the next change in that file.'
+  created_at: 2026-12-07T18:20:16.008162291Z
+  modified_at: 2026-12-07T18:20:16.008162291Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 history:
