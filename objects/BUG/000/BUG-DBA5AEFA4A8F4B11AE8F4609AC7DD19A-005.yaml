@@ -20,11 +20,35 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:57:35.933396046Z
-modified_at: 2026-12-06T19:37:54.177990830Z
+modified_at: 2026-12-07T04:49:35.433954460Z
 req_type: Bug
 tags:
 - locking
 - review-watch
+comments:
+- id: 01a24ed7-727a-7472-bf34-e04e360519f1
+  author: joe
+  content: |-
+    INTEGRATION (claude-implementer-1087): taking over the open part of TASK-3809, which the advisor (2026-12-06 21:48) closes once this is here. TASK-3809 concerns the same file, review-watch/admission.lock, and also auto-train/admission.lock.
+
+    NOT PROVEN: that the holder seen in November is the supervising worker this bug describes. Confirm the holder on current main first, as this bug already asks.
+
+    OPEN FINDINGS MOVED HERE (from the BUG-2621 review at b4f3971, via TASK-3809)
+    1. Holder checks and alerts: record who holds the lock (PID, process start identity, purpose) in a small versioned receipt and read it only through the pinned safe-file boundary. A busy lock may be skipped as success only with a live, matching holder. Missing, malformed, dead, stale or mismatched evidence refuses with its reason. Refusals and failure alerts name the holder and its purpose. The kernel lock stays the only authority: never unlink, steal or kill because of a receipt.
+    2. Recovery tests: a child process that held the lock and was abandoned does not stop the next service tick, for both services; stale receipts are refreshed only after the lock is acquired.
+
+    EVIDENCE OF 2026-11-16, 18:28-18:43 MST (advisor-117, /proc/locks every 0.2 s, 613 samples while held)
+    - 454 samples: the deputy shell supervisor (`deputy shell run`), holding both admission locks in repeated short bursts.
+    - 148 samples: the auto-train worker, on its own lock as expected.
+    - 11 samples: reviewer processes holding review-watch's lock.
+    The raw log was in that session's scratchpad. Later reviews noted that it was not available to them and that the cause of the original 3122-failure episode was never established.
+
+    DONE SINCE THEN: 826fa69184a (#4188) makes the lock guards unlock explicitly at scope exit. A lane reported that Rust already sets close-on-exec and that the supervisor shares the lock on purpose, for review reconciliation and controller binding checks. Removing or splitting that lock needs a design signoff (lock order, rechecking the binding).
+    Notes: docs/internal/testing/bug-2621-holder-investigation.md. Full history: the comments on TASK-3809.
+  created_at: 2026-12-07T04:49:35.433954460Z
+  modified_at: 2026-12-07T04:49:35.433954460Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24cb4-b4f2-76a3-8b7f-03468a51cf8b
   author: joe
