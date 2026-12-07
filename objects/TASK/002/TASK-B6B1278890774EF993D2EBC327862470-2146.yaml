@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T20:06:22.818232957Z
+modified_at: 2026-12-07T20:21:41.426052255Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -34,6 +34,13 @@ comments:
   modified_at: 2026-12-07T19:47:52.652026399Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2522b-55fa-7771-ac5b-161038a07be1
+  author: dirtlab
+  content: Publication size gate. The current uncommitted diff on task-2146-launcher-watch is 999 changed lines (987 additions, 12 deletions), including tests and inventory. The binding cap is 320 lines. Preserve the native worktree and withhold host publication. The lane is completing validation.
+  created_at: 2026-12-07T20:21:41.426052255Z
+  modified_at: 2026-12-07T20:21:41.426052255Z
+  session_id: 01a2521c68a6
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
