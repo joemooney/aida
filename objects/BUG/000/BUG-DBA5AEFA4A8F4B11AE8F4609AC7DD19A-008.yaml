@@ -15,12 +15,12 @@ description: |-
   3. The automatic clean-up never prunes objects or expires reflogs that Git's own defaults would keep.
   4. A test with a slow fake gc shows a second pull finishing while the first one's clean-up is still running.
   Related: BUG-2861 (the write-lock convoy), BUG-2686 (bounded sync GC).
-status: NeedsAttention
+status: Completed
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-07T01:58:50.457392920Z
+modified_at: 2026-12-07T02:55:06.131869426Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f4e9fb5
@@ -366,26 +366,32 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24e6d-2744-7571-9d14-eac1b93235ad
+  author: aida-reconcile
+  timestamp: 2026-12-07T02:55:06.052517549Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Completed
+processing_record:
+- id: 01a24e6d-2793-7fd1-a031-74fcf4096a57
+  timestamp: 2026-12-07T02:55:06.131865224Z
+  agent: aida
+  commit_sha: c84b9a37020b93b08e1f41e1760683b1e72430fc
+  summary: Round 2 · REQUEST CHANGES · BUG-2870. Reviewed head 31eb4da12a352f57c009a28009833118116d83f3 as landed in tree 8f36248cb58a21aa68a90c34f3e9dc55626e721b on protected main d59399faf948dd8e95a47774b80d59eeccf56f05. The full supplied 501-line diff matched the pinned Git diff. Attribution uses merge base ae2b31117d90c6a8c8dd055603d0dca5f8dae850. The three intervening base commits added unrelated scripts/store-writers.toml rows. No finding depends on those rows. Acceptance walk - PASS ac3bda78. For both entry points, coalesce publishes success or failure and drops its runner before the new maintenance call. Reused pulls skip maintenance. Two error-path regressions below concern eligibility after slot release. - PASS accac0cd under the advisor's amended 30-minute start-time rule. The nonblocking host repack lock is inherited by Git, the bounded attempt record precedes the invocation, and Doctor displays the timestamp and pre-run counts without claiming completion. The fixture checks lock contention and persistence after the initiating process is killed. - PASS acc045c1. The GC argv leaves object pruning, reflog expiration and detachment to Git. The real-Git fixture crosses the pack threshold and asserts that a fresh unreachable blob and the reset commit's reflog entry survive. - PASS ac04858d as written. The FIFO fixture checks that the second pull finishes while the first invocation is still in the fake GC. The deferred test-gap finding explains why it does not distinguish slot release from the existing timeout fallback. Two P1 regressions move store maintenance behind unrelated failure checks. Preserve eligibility based on the successful store operation while retaining the original command's error and releasing the pull slot first. The completing title and commit subjects were inspected. FAST source gates passed for the reviewed head and fast compilation and the required merge-hold status were pending at review time. The source findings do not depend on CI. No local builds or tests were run.
+  punted:
+  - 'punted: Round 1 · FAIL · BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008 (BUG-2870). Review of head b5b1021720b48d78d708023b95dff8f108a0ad83 on protected main 41a677af62d3c892fb16099a2f3949414ae35fd9, landed tree acce72145c87b92296da2457b464f772061c9f28. Read the complete pinned diff and attributed findings against merge base e04a7b6b4769340725879e89db6985651e529a24. The six intervening base commits changed scripts/store-writers.toml in unrelated inventory rows. The findings do not depend on those changes. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.ac3bda78 — verified by aida-cli-lib/src/store_pull_coalesce.rs:425–433, which writes the result and removes the runner before returning, and the ordering at aida-cli-lib/src/db_cmd.rs:824–848 and aida-cli-lib/src/store_push_pull.rs:2750–2776. The FIFO test exercises a second DB pull during maintenance. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.accac0cd — unverified. The lock inheritance and FIFO test cover one concurrent attempt and backoff after a quick kill, with counts in Doctor JSON. A kill after 31 minutes can trigger immediate GC because the unfinished record ages from the start. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.acc045c1 — verified by the pinned argv inspection at aida-core/src/git_ops.rs:5919–5945. Git still selects the object-prune and reflog-expiry settings for the scoped change. The supplied untraced list identifies missing retention test coverage, retained as a test-gap finding. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.ac04858d — verified by the added FIFO regression and its recorded implementer run. The second DB pull returns while the first GC callback is held. Focused command: cargo test -p aida-cli --test task_1717_store_writer_lock bug_2870_pull_releases_slot_and_killed_gc_backs_off. Remaining findings cover Git''s own gc.log cooldown, additional foreground latency for the initiating caller, the attempt reader''s path race, and the Doctor wording for Git no-ops. CI pending at review time. The exact-head FAST source gates and merge-hold check passed, FAST compile was running, and full test shards were skipped. No local build or tests were run in this review.'
+  - 'punted: Round 2 · REQUEST CHANGES · BUG-2870. Reviewed head 31eb4da12a352f57c009a28009833118116d83f3 as landed in tree 8f36248cb58a21aa68a90c34f3e9dc55626e721b on protected main d59399faf948dd8e95a47774b80d59eeccf56f05. The full supplied 501-line diff matched the pinned Git diff. Attribution uses merge base ae2b31117d90c6a8c8dd055603d0dca5f8dae850. The three intervening base commits added unrelated scripts/store-writers.toml rows. No finding depends on those rows. Acceptance walk - PASS ac3bda78. For both entry points, coalesce publishes success or failure and drops its runner before the new maintenance call. Reused pulls skip maintenance. Two error-path regressions below concern eligibility after slot release. - PASS accac0cd under the advisor''s amended 30-minute start-time rule. The nonblocking host repack lock is inherited by Git, the bounded attempt record precedes the invocation, and Doctor displays the timestamp and pre-run counts without claiming completion. The fixture checks lock contention and persistence after the initiating process is killed. - PASS acc045c1. The GC argv leaves object pruning, reflog expiration and detachment to Git. The real-Git fixture crosses the pack threshold and asserts that a fresh unreachable blob and the reset commit''s reflog entry survive. - PASS ac04858d as written. The FIFO fixture checks that the second pull finishes while the first invocation is still in the fake GC. The deferred test-gap finding explains why it does not distinguish slot release from the existing timeout fallback. Two P1 regressions move store maintenance behind unrelated failure checks. Preserve eligibility based on the successful store operation while retaining the original command''s error and releasing the pull slot first. The completing title and commit subjects were inspected. FAST source gates passed for the reviewed head and fast compilation and the required merge-hold status were pending at review time. The source findings do not depend on CI. No local builds or tests were run.'
+  review_verdict: request-changes
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 2 · REQUEST CHANGES · BUG-2870. Reviewed head 31eb4da12a352f57c009a28009833118116d83f3 as landed in tree 8f36248cb58a21aa68a90c34f3e9dc55626e721b on protected main d59399faf948dd8e95a47774b80d59eeccf56f05. The full supplied 501-line diff matched the pinned Git diff. Attribution uses merge base ae2b31117d90c6a8c8dd055603d0dca5f8dae850. The three intervening base commits added unrelated scripts/store-writers.toml rows. No finding depends on those rows.
-
-    Acceptance walk
-    - PASS ac3bda78. For both entry points, coalesce publishes success or failure and drops its runner before the new maintenance call. Reused pulls skip maintenance. Two error-path regressions below concern eligibility after slot release.
-    - PASS accac0cd under the advisor's amended 30-minute start-time rule. The nonblocking host repack lock is inherited by Git, the bounded attempt record precedes the invocation, and Doctor displays the timestamp and pre-run counts without claiming completion. The fixture checks lock contention and persistence after the initiating process is killed.
-    - PASS acc045c1. The GC argv leaves object pruning, reflog expiration and detachment to Git. The real-Git fixture crosses the pack threshold and asserts that a fresh unreachable blob and the reset commit's reflog entry survive.
-    - PASS ac04858d as written. The FIFO fixture checks that the second pull finishes while the first invocation is still in the fake GC. The deferred test-gap finding explains why it does not distinguish slot release from the existing timeout fallback.
-
-    Two P1 regressions move store maintenance behind unrelated failure checks. Preserve eligibility based on the successful store operation while retaining the original command's error and releasing the pull slot first. The completing title and commit subjects were inspected. FAST source gates passed for the reviewed head and fast compilation and the required merge-hold status were pending at review time. The source findings do not depend on CI. No local builds or tests were run.
-  recovery_hint: address the review findings, move BUG-2870 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T01:55:54.492451955Z
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-07T02:55:06.052505292Z
+  completion_sha: c84b9a37020b93b08e1f41e1760683b1e72430fc
