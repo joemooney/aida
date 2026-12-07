@@ -8,7 +8,7 @@ fn story_2828_text_omits_only_old_or_revoked_grants() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     let _env = AmbientGuard::hermetic_and(root, None, &[("AIDA_HOME", root.to_str())]);
-    let ids: [String; 10] = std::array::from_fn(|_| {
+    let ids: [String; 11] = std::array::from_fn(|_| {
         test_support::mint_grant_for(root, HERMETIC_TEST_USER, "advisor", &["advisor"])
     });
     let now = DateTime::parse_from_rfc3339("2026-01-02T12:00:00Z")
@@ -30,6 +30,7 @@ fn story_2828_text_omits_only_old_or_revoked_grants() {
             7 => grant.parent_grant_id = Some(ids[6].clone()),
             8 => grant.expires_at = now - Duration::hours(24),
             9 => grant.parent_grant_id = Some(ids[8].clone()),
+            10 => grant.parent_grant_id = Some(ids[4].clone()),
             _ => (),
         }
         grant.issued_at = grant.expires_at - Duration::hours(2);
@@ -57,6 +58,7 @@ fn story_2828_text_omits_only_old_or_revoked_grants() {
         let json = serde_json::to_value(&report).unwrap();
         let rows = json["grants"].as_array().unwrap();
         assert_eq!(rows.len(), ids.len());
+        assert!(rows.iter().all(|row| row.get("omit_from_text").is_none()));
         assert!(ids
             .iter()
             .all(|id| rows.iter().any(|row| row["id"] == id.as_str())));
