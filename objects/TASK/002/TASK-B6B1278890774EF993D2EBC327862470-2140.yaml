@@ -16,8 +16,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T17:48:34.117600040Z
+modified_at: 2026-12-07T17:53:10.721957932Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:37d24631
+- deferred-comment:finding-hash:9c8d6304
+- deferred-comment:finding-hash:aacad87d
 relationships:
 - rel_type:
     custom: implemented-by
@@ -139,6 +143,42 @@ comments:
   created_at: 2026-12-07T17:48:34.117592402Z
   modified_at: 2026-12-07T17:48:34.117592402Z
   session_id: 01a2517e0f60
+- id: 01a251a3-5d3c-7533-a48b-cb8fbced82fb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9c8d6304
+
+    from-review:TASK-4336
+    Reviewed sha: a5e10a7cc75aa7b6515a772bbf798b46cd03ec86
+
+    TASK-b6b1278890774ef993d2ebc327862470-2140.AC2 says the decision “covers signoff points 3, 4, 6 and 8.” Point 4 excludes changes to config the gates run, on either side. The pinned main workflow uses the ci profile in .config/nextest.toml (.github/workflows/ci.yml:534–562). With SkipIdentical, one PR, Ok(()) proof, identical_tree=true, only merge-hold-gate required, a green main and .config/nextest.toml as the only PR change, decide returns Skip("identical") instead of Run("CI proof path changed"). A main-only change to the same path can likewise yield Skip("disjoint") with disjoint PR paths and a five-or-fewer commit gap. Protect the nextest config and add rows covering both sides. The pinned base has no skip kernel and still runs train CI. This is a claimed decision defect in the new, inactive kernel.
+  created_at: 2026-12-07T17:53:10.460284303Z
+  modified_at: 2026-12-07T17:53:10.460284303Z
+  session_id: 01a251a00680
+- id: 01a251a3-5dc3-70c1-a1b1-7050631cf8d7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:aacad87d
+
+    from-review:TASK-4336
+    Reviewed sha: a5e10a7cc75aa7b6515a772bbf798b46cd03ec86
+
+    TASK-b6b1278890774ef993d2ebc327862470-2140.AC1 is on the supplied untraced list. The new test covers parsing and warnings, but removing the new config display row or sourcing that row from the checkout would evade the added tests. Add coverage asserting that config show displays the effective train_ci value from a trusted branch fixture with a conflicting worktree value. Exercise the invalid-value warning and displayed always fallback at that entry point.
+  created_at: 2026-12-07T17:53:10.595883699Z
+  modified_at: 2026-12-07T17:53:10.595883699Z
+  session_id: 01a251a00680
+- id: 01a251a3-5e41-7412-b92e-0cb1fb4720c2
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:37d24631
+
+    from-review:TASK-4336
+    Reviewed sha: a5e10a7cc75aa7b6515a772bbf798b46cd03ec86
+
+    The new train_ci paragraph is now in the scope of the shared landing paragraph’s statement that an unrecognised value falls back to ci-gated. That fallback belongs to landing.mode. State that an invalid train_ci value warns and falls back to always, qualify the ci-gated fallback with its key, and regenerate the showcase outputs.
+  created_at: 2026-12-07T17:53:10.721954207Z
+  modified_at: 2026-12-07T17:53:10.721954207Z
+  session_id: 01a251a00680
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
