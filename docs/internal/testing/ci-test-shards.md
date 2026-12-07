@@ -27,6 +27,7 @@ a `ci-tier: fast` or `ci-tier: full` check name.
 Hosted FULL pull request runs record the merge SHA in the `ci-tested: <SHA>`
 step of `ci-tier: full`. The step is skipped for dell1 routing, which tests
 the PR head.
+FAST runs and main pushes can also display the step with a skipped conclusion.
 
 <!-- trace:STORY-2809 | ai:claude -->
 <!-- trace:TASK-3282 | ai:codex -->

@@ -54,6 +54,7 @@ TIER_EVENTS = [('opened', None), ('synchronize', None), ('reopened', None),
 
 class CiTiers(unittest.TestCase):
     # trace:TASK-HOME-2139 | ai:codex
+    # trace:TASK-b6b1278890774ef993d2ebc327862470-2139.AC1 | ai:codex
     def test_tested_merge_marker_only_runs_for_hosted_full_pull_requests(self):
         tier_steps = JOBS['tier']['steps']
         markers = [(job, step) for job, config in JOBS.items() for step in config.get('steps', ())
