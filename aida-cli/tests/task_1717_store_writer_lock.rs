@@ -3013,6 +3013,32 @@ fn bug_2870_pull_releases_slot_and_killed_gc_backs_off() {
     assert!(status.contains("started at") && status.contains("packs"));
 }
 
+// trace:BUG-2870 | ai:claude
+#[test]
+fn bug_2870_maintenance_runs_when_a_later_step_fails() {
+    let fx = fixture();
+    let fails = |args: &[&str], why: &str| {
+        let mut cmd = fx.cmd(&fx.repo, args, false);
+        cmd.env("AIDA_STORE_GC_MIN_AVAILABLE_MIB", "1");
+        let out = cmd.env("AIDA_CACHE_RETRY_COUNT", "0").output().unwrap();
+        assert!(!out.status.success() && text(&out).contains(why), "{out:?}");
+        let record = fx.repo.join(".git/aida-store-gc-attempt.json");
+        std::fs::remove_file(record).expect("maintenance ran");
+    };
+    git(&fx.repo, &["commit", "-q", "--allow-empty", "-m", "a"]);
+    git(&fx.repo, &["push", "-q", "origin", "main"]);
+    git(
+        &fx.repo,
+        &["commit", "-q", "--amend", "--allow-empty", "-m", "b"],
+    );
+    fails(&["pull"], "code leg failed");
+    retitle_on_peer(&fx, "peer-title", "peer retitled");
+    let cache = aida_core::CachedGitBackend::default_cache_path(&fx.store);
+    let writer = rusqlite::Connection::open(cache).unwrap();
+    writer.execute_batch("BEGIN IMMEDIATE").unwrap();
+    fails(&["db", "sync", "--pull"], "locked");
+}
+
 // ── BUG-2009 / BUG-2003: hook mode and hooks-dir location ─────────────────
 
 /// BUG-2009: `aida init` writes its hooks 0755; a 0644 AIDA hook with

@@ -2760,11 +2760,12 @@ pub(crate) fn handle_pull_command_coalesced(
             )
         },
         || {
-            pulled = handle_pull_command(store_path, code_only, store_only, quiet, no_gate, auto)?;
-            Ok(())
+            let done = handle_pull_command(store_path, code_only, store_only, quiet, no_gate, auto);
+            pulled = matches!(done, Ok(true)) || matches!(&done, Err(e) if e.is::<CodeLegOnly>());
+            done.map(|_| ())
         },
-    )?;
-    if turn == crate::store_pull_coalesce::Turn::Reused {
+    );
+    if matches!(turn, Ok(crate::store_pull_coalesce::Turn::Reused)) {
         println!(
             "  {}",
             "pull already completed by a concurrent `aida pull` in this checkout — reused its result"
@@ -2775,7 +2776,17 @@ pub(crate) fn handle_pull_command_coalesced(
     if pulled {
         crate::store_cmd::maybe_run_store_maintenance(store_path);
     }
-    Ok(())
+    turn.map(|_| ())
+}
+
+/// The code leg failed after the store leg succeeded: maintenance is still due.
+// trace:BUG-2870 | ai:claude
+#[derive(Debug)]
+struct CodeLegOnly(String);
+impl std::fmt::Display for CodeLegOnly {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "aida pull: code leg failed ({})", self.0)
+    }
 }
 
 /// One `aida pull`, uncoalesced. On success, reports whether it pulled the store.
@@ -3260,6 +3271,7 @@ pub(crate) fn handle_pull_command(
     // trace:BUG-254 | ai:claude
     match (code_failed.as_deref(), store_failed.as_deref()) {
         (None, None) => Ok(!code_only),
+        (Some(c), None) if !code_only => Err(anyhow::Error::msg(CodeLegOnly(c.into()))),
         (Some(c), None) => anyhow::bail!("aida pull: code leg failed ({c})"),
         (None, Some(s)) => anyhow::bail!("aida pull: store leg failed ({s})"),
         (Some(c), Some(s)) => {

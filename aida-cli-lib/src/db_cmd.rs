@@ -842,11 +842,12 @@ fn run_db(
                     };
                     // trace:BUG-2609 | ai:codex — include push retries, auto-bumps and
                     // coalesced pulls before refreshing this caller's read cache.
-                    backend.ensure_cache_fresh_with_schema_retry()?;
+                    let refreshed = backend.ensure_cache_fresh_with_schema_retry();
                     // trace:BUG-2870 | ai:codex
                     if ran && (*pull || *push) {
                         crate::store_cmd::maybe_run_store_maintenance(store_path);
                     }
+                    refreshed?;
                 }
                 // Status
                 DbArgs {
