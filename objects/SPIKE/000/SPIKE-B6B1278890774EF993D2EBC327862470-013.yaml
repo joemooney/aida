@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T03:28:36.891575360Z
+modified_at: 2026-12-07T03:46:40.703659868Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -40,6 +40,41 @@ comments:
   modified_at: 2026-12-07T02:50:09.936902279Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e9c-5fbf-7650-b243-c4cbc9a4786a
+  author: joe
+  content: |
+    ## Part 1 results: loopback test of the intent channel
+
+    Binary c84b9a37020. One machine, a temporary bare repository as the hub, every clone with its own writer ID, each simulated machine with its own HOME and XDG folders, no credentials. Last full run: 39 cases, 25 held, 14 gaps. The next comment has every command, the expected and actual results, and `git remote -v` for every repository (all empty).
+
+    Held: round trip with receipts in both directions, findings to draft specs, rejected pushes, duplicates, edited messages, force pushes against a clone that already had the history, hub outage and slow hub, publish killed before or after the hub took it. Message text was never executed.
+
+    ### Defects (nothing filed, for the product seat to decide)
+    1. **Writer identity is only a label.** A clone that enrolls with the work machine's ID is accepted by home and by work, silently. (STORY-2652 R4 and the S2 probe are the open parts.)
+    2. **A forged receipt hides a real message.** A clone that enrolls with home's ID can publish a "dismiss" receipt. Home's pending list then omits the message and `process --action create` refuses. Lost, silently.
+    3. **History is fully rechecked by every command.** Per-writer enrollment never uses the saved checkpoint (`branch_history` accepts it only for `version == 1`). Pull took 15 to 38 s at 800 messages. At 1,600 it hit the 30 s validation deadline in three runs and passed once in 38 s on a quieter machine.
+    4. **Verdicts have no receipt.** Home lists a verdict as pending forever and cannot process it; work never learns that it arrived. This is the approved slice 1 scope of STORY-2493, but it blocks the review use case.
+    5. **`publish` without `--file` reports success when nothing was sent.** A refused publish keeps no local copy, so the later bare `publish` prints `published: true` and the message is gone unless the sender kept the file.
+    6. **`--reconcile` can write a spec twice.** If `process` is killed while its `aida add` child waits for the store lock, the child lives on. `--reconcile` does not check for it. Two specs in 3 of 4 runs with the final timing, exit 0 each time.
+    7. **Crash recovery sometimes needs a person.** In the last two full runs, 5 of 80 killed `process` runs needed `--reconcile`. In earlier runs with 30 kill points a leftover Git lock file had to be removed by hand once for `publish`, and `process` failed twice even with `--reconcile` (one error was a leftover lock file).
+    8. **`process` gives up after 30 s when the store lock is busy.** Nothing is lost and a retry works, but waits that long are normal on the home machine.
+    9. **Enroll fails with umask 0002**, the default on the home machine. The error does suggest the chmod.
+    10. **One clone has one role.** Sending and receiving needs two clones per machine.
+    11. **Two processors with different IDs both create a spec**, and nobody is told (STORY-2652 S5, deferred). With the same ID and separate stores there are also two specs, but the second command reports an error.
+    12. **After a force push on the hub, home cannot process messages it already holds.** A newly enrolled home clone accepts the replaced history without noticing.
+    13. **`list` does not say how old its view is.** Without a pull it shows nothing and exits 0.
+    14. On a heavily loaded machine (load about 30) some commands failed with "Transport graph output incomplete" without a fault; the runner waits only 100 ms for a finished child's output. Not seen in the last two full runs (load about 7 to 12 at the end of the first).
+
+    ### Limits of this test
+    A local path stands in for the hub, so SSH, forge permissions and branch protection were not tested. Forge branch protection could stop 1 and 2, but `enroll` reports protection as unverified. Kill points depend on timing, so counts vary between runs.
+
+    ### Recommendation
+    Do not use the channel for real work between machines yet. Order: 1 and 2 (identity), 3 (growth), 4 (verdict receipts), 5 and 6, then the rest.
+
+    The script is `scripts/intent-loopback-test.py` in the node-communication worktree, uncommitted and ready for your read (964 lines). It refuses a lab path that is a symlink or outside the temporary directory, and deletes only the folder it made in the same run. My runs before your approval comment checked `git remote` in each clone and store and stopped if it was not empty, but did not record the output.
+  created_at: 2026-12-07T03:46:40.703659868Z
+  modified_at: 2026-12-07T03:46:40.703659868Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
