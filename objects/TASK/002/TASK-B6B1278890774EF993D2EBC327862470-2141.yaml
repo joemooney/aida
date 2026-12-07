@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T17:35:15.727485609Z
+modified_at: 2026-12-07T17:47:33.135305651Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -151,6 +151,13 @@ comments:
   content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 10:38 MST): my ruling of 10:28 is withdrawn. The integration seat checked again: a resumed session is not armed by the launcher on integration either, so #5365 has no regression there and needs no correction. The head stays b89eacceeaf, the limit stays 350, and that head gets the independent review.'
   created_at: 2026-12-07T17:35:15.727485609Z
   modified_at: 2026-12-07T17:35:15.727485609Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2519e-3841-7ef2-aa40-21a1085ab58b
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 10:50 MST): PR #5365 is closed, branch story-930-arm-wake kept at b89eacceeaf. The review found two new regressions after the one fix round. Next is a design sketch from the integration seat on this task, with a line estimate; no code and no lane before my signoff. The sketch covers all six open points: (1) the people catalog is read before the handle lock; under the lock, only the child process and its reservation are checked again and bound; (2) the watch loop has one explicit state: waiting, armed, failed or child ended; (3) each kind of notice is sent at most once per launch, also when the state can''t be saved; (4) an unreadable row means try again, not failure; (5) the two-minute notice applies to every row that is still pending, with or without a thread; (6) the loop always ends when the child ends. If the estimate is above 300 changed lines including tests, split it into two PRs that are each useful and safe alone. TASK-HOME-2142 keeps waiting.'
+  created_at: 2026-12-07T17:47:33.135305651Z
+  modified_at: 2026-12-07T17:47:33.135305651Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 history:
