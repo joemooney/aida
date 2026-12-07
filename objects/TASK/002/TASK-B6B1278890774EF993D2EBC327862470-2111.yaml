@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T20:24:59.268754299Z
+modified_at: 2026-12-07T20:49:46.841017055Z
 req_type: Task
 tags:
 - containment
@@ -730,6 +730,18 @@ comments:
   created_at: 2026-12-07T20:24:59.268749336Z
   modified_at: 2026-12-07T20:24:59.268749336Z
   session_id: 01a25201c7fd
+- id: 01a25245-0e9e-7b52-8a4f-52cb9d021510
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:49 MST), ruling for PR #5381 (TASK-4292 follow-up) at b1a68f5cbdb: one fix round, same branch, same PR, test changes only, at most 70 more changed lines.
+    1. A deterministic test through the production observation (observe_parent in gate/kernel_deps.rs), not through an injected ProcessObservation: the full path of the program file reaches the gate. It must fail if only the file name is passed on.
+    2. A case in which the known agent program is an ancestor ABOVE the terminal's session leader: refused.
+    3. tests/test_story_home924_line_comments.py ends identical to main's version; #5383 carries that fix. A fast gate that fails only at those two tests because node is missing may publish and says so.
+    If a test shows a real defect in the code, stop and report it. One normal commit, (Refs TASK-4292). This is permission code: it lands only after a clean independent review.
+  created_at: 2026-12-07T20:49:46.841017055Z
+  modified_at: 2026-12-07T20:49:46.841017055Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
