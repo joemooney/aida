@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T18:16:34.122485291Z
+modified_at: 2026-12-07T18:16:45.213033027Z
 req_type: Bug
 tags:
 - area:sync
@@ -410,6 +410,20 @@ comments:
     Limits: fewer changed lines than now (360) for the whole PR. One normal commit, (Refs BUG-2875). If the next review finds another regression, the PR is closed and the branch kept.
   created_at: 2026-12-07T18:16:34.122485291Z
   modified_at: 2026-12-07T18:16:34.122485291Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251b8-f308-7751-835c-7768fdaa481e
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 11:20 MST) for PR #5372 (BUG-2875) at f6c0f82c21e: one fix round that SHRINKS the PR, same branch bug-2875-pull-fields-2. It replaces points 1 and 2 of my earlier brief about implementation_info.
+    1. A pull merge takes implementation_info from upstream in every case, whether the statuses are equal or not, exactly as on main. Remove all code that merges it or takes the local value, and the tests of that code.
+    2. Keep the pull note and the history entry that name a dropped local value with its complete content. They change no result.
+    3. Tests: equal statuses with different histories (the reviewer's case) and the discarded reopen both accept the landing as on main; a dropped local value is named in note and history.
+    4. All other fields and the five lists stay as they are in f6c0f82c21e.
+    The PR text says that local edits to implementation_info can still be dropped, as on main, and that BUG-2875 stays open for this. NOTE FOR LATER: that field needs its own design, tied to the status transition that survives. No lane for it now.
+    Limits: fewer changed lines than now (360) for the whole PR. One normal commit, (Refs BUG-2875). If the next review finds another regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T18:16:45.064491736Z
+  modified_at: 2026-12-07T18:16:45.064491736Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 history:
