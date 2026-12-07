@@ -21,11 +21,64 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:28:22.805244247Z
-modified_at: 2026-12-07T06:28:22.805244247Z
+modified_at: 2026-12-07T11:00:25.948345419Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:55081406
+- deferred-comment:finding-hash:72247b22
+- deferred-comment:finding-hash:814ce3b0
+- deferred-comment:finding-hash:c15d43e2
 - review-adoption
+comments:
+- id: 01a25029-7b63-7620-9e40-cd6722957315
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c15d43e2
+
+    from-review:PR-5340
+    Reviewed sha: 315f2b1bdf9d0e1e87dffdb74e5729fb4613e41d
+
+    AC1 says UiFinding “parses optional SARIF 2.1.0 result.relatedLocations[] entries … filtering out any excluded or non-repo-relative paths.” At review_ui.rs:735–743 the secondary extractor uses the URI spelling as a filesystem path. For a tracked src/callee#1.rs and a related artifact URI src/callee%231.rs, expect a location for src/callee#1.rs. The metadata lookup instead looks for a file literally named src/callee%231.rs, so the otherwise safe target disappears. The existing primary SARIF reader percent-decodes this spelling. Resolve the repo-relative URI first and apply the path and exclusion checks to the resolved spelling. The same lookup exists at the previous reviewed head.
+  created_at: 2026-12-07T11:00:25.571789912Z
+  modified_at: 2026-12-07T11:00:25.571789912Z
+  session_id: 01a25026ec17
+- id: 01a25029-7bdd-7051-b8f9-7f6cf83d4894
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:55081406
+
+    from-review:PR-5340
+    Reviewed sha: 315f2b1bdf9d0e1e87dffdb74e5729fb4613e41d
+
+    AC2 says the chips “jump directly to the referenced file/line in Files Changed or open in the configured editor.” For a first click on an uncached changed file with the cited line present in a hunk, expect the row to scroll into view and highlight as the PR claims. At review_workbench.html:3288–3318 and :3355–3369, loadPrDiff starts loadPrFileDiff without awaiting it. The chained second call sees the request in flight and resolves early. The row lookup therefore runs and clears pendingDiffLine while the spinner is still displayed. Consume the jump when the requested file and row render, and cover the cold-cache click. The previous reviewed head has the same promise chain.
+  created_at: 2026-12-07T11:00:25.693140280Z
+  modified_at: 2026-12-07T11:00:25.693140280Z
+  session_id: 01a25026ec17
+- id: 01a25029-7c56-7f50-9fe0-3673ac471f4a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:814ce3b0
+
+    from-review:PR-5340
+    Reviewed sha: 315f2b1bdf9d0e1e87dffdb74e5729fb4613e41d
+
+    AC2 says the chips “jump directly to the referenced file/line in Files Changed or open in the configured editor.” The PR's Rust fixture keeps src/callee.rs unchanged and confirms it is emitted as a related location. Its main chip is nevertheless wired unconditionally at review_workbench.html:3209–3214 and :3347. Clicking it always calls the diff endpoint, which returns 404 for unchanged files at review_ui.rs:1741–1745. The adjacent editor arrow works, but the chip itself leads to a dead end for this ordinary cross-file case. Route the chip to the configured editor when the target is absent from the diff or cannot be shown at its cited line, or label the available action accordingly. The previous reviewed head uses the same unconditional click and exact-membership check.
+  created_at: 2026-12-07T11:00:25.814297168Z
+  modified_at: 2026-12-07T11:00:25.814297168Z
+  session_id: 01a25026ec17
+- id: 01a25029-7cdc-7881-b872-8e568a226040
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:72247b22
+
+    from-review:PR-5340
+    Reviewed sha: 315f2b1bdf9d0e1e87dffdb74e5729fb4613e41d
+
+    The JavaScript test at tests/test_story_home925_related_locations.py:27–44 stops extracting the script at openFileInPrDiff and checks only rendered markup and an editor URI. It would pass if clicking the chip or scrolling to a row stopped working entirely. Add a behavioral test that clicks a chip with the diff response delayed and verifies the selected and highlighted line once it renders, plus the editor route for a file outside the diff.
+  created_at: 2026-12-07T11:00:25.948334522Z
+  modified_at: 2026-12-07T11:00:25.948334522Z
+  session_id: 01a25026ec17
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
