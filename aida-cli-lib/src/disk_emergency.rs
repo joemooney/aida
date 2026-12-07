@@ -44,6 +44,7 @@ use anyhow::{bail, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use crate::gate::dispatch_io::read_bounded_regular_file;
 use crate::worktree_reclaim::{human_bytes, WorktreeEntry};
 
 const GIB: u64 = 1024 * 1024 * 1024;
@@ -925,6 +926,102 @@ pub(crate) fn save_guard_state(main_root: &Path, state: &GuardState) -> Result<(
     Ok(())
 }
 
+// trace:TASK-HOME-2123 | ai:codex
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct GrowthSample {
+    pub at: DateTime<Utc>,
+    pub host: String,
+    pub free_bytes: u64,
+    pub reclaimed_bytes: u64,
+}
+
+const GROWTH_HISTORY_LIMIT: usize = 1024;
+const GROWTH_HISTORY_FILE: &str = ".aida/disk-guard-growth.json";
+
+pub(crate) fn read_growth_history(root: &Path) -> Result<Vec<GrowthSample>> {
+    let path = root.join(GROWTH_HISTORY_FILE);
+    if !path.try_exists()? {
+        return Ok(Vec::new());
+    }
+    Ok(serde_json::from_slice(&read_bounded_regular_file(
+        &path,
+        1 << 20,
+        true,
+    )?)?)
+}
+
+pub(crate) fn append_growth_sample(root: &Path, sample: GrowthSample) -> Result<Vec<GrowthSample>> {
+    use fs2::FileExt;
+    use std::os::unix::fs::OpenOptionsExt;
+    let dir = root.join(".aida");
+    std::fs::create_dir_all(&dir)?;
+    let lock = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(dir.join("disk-guard-growth.lock"))?;
+    if !lock.metadata()?.is_file() {
+        bail!("disk guard growth lock is not a regular file");
+    }
+    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+    loop {
+        match lock.try_lock_exclusive() {
+            Ok(()) => break,
+            Err(error) if aida_core::file_lock::is_lock_contended(&error) => {
+                if std::time::Instant::now() >= deadline {
+                    bail!("disk guard growth history lock stayed busy");
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+    let mut history = read_growth_history(root)?;
+    let cutoff = sample.at - chrono::Duration::days(7);
+    history.retain(|row| row.at >= cutoff);
+    history.push(sample);
+    history.sort_by_key(|row| row.at);
+    history.drain(..history.len().saturating_sub(GROWTH_HISTORY_LIMIT));
+    let mut temp = tempfile::NamedTempFile::new_in(&dir)?;
+    serde_json::to_writer(temp.as_file_mut(), &history)?;
+    temp.persist(root.join(GROWTH_HISTORY_FILE))?;
+    Ok(history)
+}
+
+/// Use the nearest baseline at least 24h old, allowing one hour of guard
+/// jitter. Each sample measures free space after its own reclaim.
+pub(crate) fn growth_rate(history: &[GrowthSample], host: &str, now: DateTime<Utc>) -> Option<f64> {
+    let local = history
+        .iter()
+        .filter(|row| row.host == host && row.at <= now);
+    let hour = chrono::Duration::hours(1);
+    let latest = local
+        .clone()
+        .max_by_key(|row| row.at)
+        .filter(|row| now - row.at <= hour)?;
+    let cutoff = latest.at - chrono::Duration::days(1);
+    let baseline = local
+        .clone()
+        .filter(|row| row.at <= cutoff)
+        .max_by_key(|row| row.at)
+        .filter(|row| cutoff - row.at <= hour)?;
+    let reclaimed: i128 = local
+        .filter(|row| row.at > baseline.at && row.at <= latest.at)
+        .map(|row| i128::from(row.reclaimed_bytes))
+        .sum();
+    let consumed = i128::from(baseline.free_bytes) - i128::from(latest.free_bytes) + reclaimed;
+    let elapsed = (latest.at - baseline.at).num_milliseconds() as f64;
+    Some(consumed as f64 / GIB as f64 * 86_400_000.0 / elapsed)
+}
+
+pub(crate) fn render_growth(rate: Option<f64>) -> String {
+    match rate {
+        Some(v) => format!("{v:.1} GiB/day"),
+        None => "insufficient history".into(),
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Stuck escalation
 // ---------------------------------------------------------------------------
@@ -1070,7 +1167,7 @@ pub(crate) struct FsStatus {
 
 /// The guard at a glance.
 // trace:STORY-1916 | ai:claude
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct DiskStatus {
     pub filesystems: Vec<FsStatus>,
     pub floor_gib: u64,
@@ -1078,6 +1175,7 @@ pub(crate) struct DiskStatus {
     pub last_guard_run: Option<DateTime<Utc>>,
     pub last_guard_result: Option<String>,
     pub last_reclaim: Option<LastReclaim>,
+    pub growth_gib_per_day: Option<f64>,
 }
 
 /// The probe paths: the project root, plus `<main>/target` when it is a
@@ -1122,6 +1220,7 @@ pub(crate) fn status(main_root: &Path, floor_gib: u64, cfg: EmergencyConfig) -> 
         last_guard_run: guard.as_ref().and_then(|g| g.last_run),
         last_guard_result: guard.and_then(|g| g.result),
         last_reclaim: last_reclaim(main_root),
+        growth_gib_per_day: None,
     }
 }
 
@@ -1140,6 +1239,8 @@ pub(crate) fn render_status(s: &DiskStatus) -> String {
         ));
     }
     out.push_str(&format!("    floor        {} GiB free\n", s.floor_gib));
+    let growth = render_growth(s.growth_gib_per_day);
+    out.push_str(&format!("    24h growth   {growth}\n"));
     if s.emergency.enabled() {
         out.push_str(&format!(
             "    ceiling      {}% used: auto-reclaim of caches idle >= {}h, down to {}%\n",

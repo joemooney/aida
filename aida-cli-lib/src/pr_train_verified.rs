@@ -1110,7 +1110,7 @@ fn aliases(root: &Path, ids: &[String]) -> Result<Vec<String>> {
 }
 
 // trace:STORY-2492.ac540936 | ai:codex
-fn read_bodies(root: &Path, pr: u64, ids: &[String], head: &str) -> Result<Bodies> {
+pub(crate) fn read_bodies(root: &Path, pr: u64, ids: &[String], head: &str) -> Result<Bodies> {
     let main = crate::main_worktree_root_from(root);
     for root in [root, main.as_path()] {
         let store = ledger::store_root(root)?;

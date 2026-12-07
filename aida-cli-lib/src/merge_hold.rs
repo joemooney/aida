@@ -716,7 +716,7 @@ impl PinnedRepo {
     /// An ssh-config alias (`git@github-work:o/r.git`) has no dot and is not a
     /// forge hostname; `gh`/`glab` resolve it themselves, so the pin names the
     /// repo path only and lets the CLI's default host apply.
-    fn host_is_alias(&self) -> bool {
+    pub(crate) fn host_is_alias(&self) -> bool {
         !self.host.contains('.')
     }
 
