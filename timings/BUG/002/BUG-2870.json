@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-2870",
+  "publishes": [
+    {
+      "at": "2026-12-07T02:55:23.198312941Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T23:57:39.767236268Z",
+      "spec": "BUG-2870",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5297,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "b5b1021720b48d78d708023b95dff8f108a0ad83"
+      }
+    },
+    {
+      "ts": "2026-12-06T23:58:04.327609738Z",
+      "spec": "BUG-2870",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 · FAIL · BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008 (BUG-2870). Review of head b5b1021720b48d78d708023b95dff8f108a0ad83 on protected main 41a677af62d3c892fb16099a2f3949414ae35fd9, landed tree acce72145c87b92296da2457b464f772061c9f28. Read the complete pinned diff and attributed findings against merge base e04a7b6b4769340725879e89db6985651e529a24. The six intervening base commits changed scripts/store-writers.toml in unrelated inventory rows. The findings do not depend on those changes.\n\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.ac3bda78 — verified by aida-cli-lib/src/store_pull_coalesce.rs:425–433, which writes the result and removes the runner before returning, and the ordering at aida-cli-lib/src/db_cmd.rs:824–848 and aida-cli-lib/src/store_push_pull.rs:2750–2776. The FIFO test exercises a second DB pull during maintenance.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.accac0cd — unverified. The lock inheritance and FIFO test cover one concurrent attempt and backoff after a quick kill, with counts in Doctor JSON. A kill after 31 minutes can trigger immediate GC because the unfinished record ages from the start.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.acc045c1 — verified by the pinned argv inspection at aida-core/src/git_ops.rs:5919–5945. Git still selects the object-prune and reflog-expiry settings for the scoped change. The supplied untraced list identifies missing retention test coverage, retained as a test-gap finding.\nBUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.ac04858d — verified by the added FIFO regression and its recorded implementer run. The second DB pull returns while the first GC callback is held. Focused command: cargo test -p aida-cli --test task_1717_store_writer_lock bug_2870_pull_releases_slot_and_killed_gc_backs_off.\n\nRemaining findings cover Git's own gc.log cooldown, additional foreground latency for the initiating caller, the attempt reader's path race, and the Doctor wording for Git no-ops. CI pending at review time. The exact-head FAST source gates and merge-hold check passed, FAST compile was running, and full test shards were skipped. No local build or tests were run in this review.",
+        "recovery_hint": "address the review findings, move BUG-2870 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T00:04:23.523318862Z",
+      "spec": "BUG-2870",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T01:55:29.231427215Z",
+      "spec": "BUG-2870",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5297,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "31eb4da12a352f57c009a28009833118116d83f3"
+      }
+    },
+    {
+      "ts": "2026-12-07T01:56:00.679840934Z",
+      "spec": "BUG-2870",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 · REQUEST CHANGES · BUG-2870. Reviewed head 31eb4da12a352f57c009a28009833118116d83f3 as landed in tree 8f36248cb58a21aa68a90c34f3e9dc55626e721b on protected main d59399faf948dd8e95a47774b80d59eeccf56f05. The full supplied 501-line diff matched the pinned Git diff. Attribution uses merge base ae2b31117d90c6a8c8dd055603d0dca5f8dae850. The three intervening base commits added unrelated scripts/store-writers.toml rows. No finding depends on those rows.\n\nAcceptance walk\n- PASS ac3bda78. For both entry points, coalesce publishes success or failure and drops its runner before the new maintenance call. Reused pulls skip maintenance. Two error-path regressions below concern eligibility after slot release.\n- PASS accac0cd under the advisor's amended 30-minute start-time rule. The nonblocking host repack lock is inherited by Git, the bounded attempt record precedes the invocation, and Doctor displays the timestamp and pre-run counts without claiming completion. The fixture checks lock contention and persistence after the initiating process is killed.\n- PASS acc045c1. The GC argv leaves object pruning, reflog expiration and detachment to Git. The real-Git fixture crosses the pack threshold and asserts that a fresh unreachable blob and the reset commit's reflog entry survive.\n- PASS ac04858d as written. The FIFO fixture checks that the second pull finishes while the first invocation is still in the fake GC. The deferred test-gap finding explains why it does not distinguish slot release from the existing timeout fallback.\n\nTwo P1 regressions move store maintenance behind unrelated failure checks. Preserve eligibility based on the successful store operation while retaining the original command's error and releasing the pull slot first. The completing title and commit subjects were inspected. FAST source gates passed for the reviewed head and fast compilation and the required merge-hold status were pending at review time. The source findings do not depend on CI. No local builds or tests were run.",
+        "recovery_hint": "address the review findings, move BUG-2870 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-07T02:55:11.195525007Z",
+      "spec": "BUG-2870",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "c84b9a37020b93b08e1f41e1760683b1e72430fc",
+        "pr": 5297,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
