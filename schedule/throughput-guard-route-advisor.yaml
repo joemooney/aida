@@ -5,4 +5,10 @@ last_by:
   session: 01a22f3f-5553-7181-986c-0b79ae5516a3
   vendor: claude
 result: done
-note: 'advisor-123 04:58: the listed stalls (#4606 #4769 #4752 #4771 #4803 #4861/2/5 #4729 #4766 #4768) are superseded by tonight''s rework/review cycle; current in-flight set is tracked in docs/plans/2026-12-01-morning-list.md.'
+note: '[STUCK-REVIEW] #5294 at 3ab3ab85 has had no verdict and no reviewer for 44 min -> launch a reviewer for #5294 at 3ab3ab85; [STUCK-REVIEW] #5308 at aa0d6a66 has had no verdict and no reviewer for 50 min -> launch a reviewer for #5308 at aa0d6a66; [STUCK-CONFLICT] #5284 at 9f72d372 conflicts with its base and nobody owns it, for 109 min -> route a lane to resolve the conflict on #5284'
+due_since: 2026-12-07T03:11:03.384023120Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-07T03:11:03Z
+  job: throughput-guard
+  error: '[STUCK-REVIEW] #5294 at 3ab3ab85 has had no verdict and no reviewer for 44 min -> launch a reviewer for #5294 at 3ab3ab85; [STUCK-REVIEW] #5308 at aa0d6a66 has had no verdict and no reviewer for 50 min -> launch a reviewer for #5308 at aa0d6a66; [STUCK-CONFLICT] #5284 at 9f72d372 conflicts with its base and nobody owns it, for 109 min -> route a lane to resolve the conflict on #5284'
