@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T09:33:39.904346745Z
+modified_at: 2026-12-07T09:45:56.854636715Z
 req_type: Task
 tags:
 - containment
@@ -423,6 +423,29 @@ comments:
   created_at: 2026-12-07T09:33:39.904343423Z
   modified_at: 2026-12-07T09:33:39.904343423Z
   session_id: 01a24f8380e8
+- id: 01a24fe5-4c28-7962-ac8f-6ca31e1f0d5b
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 02:52 MST) on the review of PR #5322 at 557cbf7aa2a. The one fix round is used and this code decides permissions, so it does not land with a finding open. It gets one SHRINK round: less parsing, stricter default. At most 140 changed lines including tests. Publish to the same PR and branch.
+
+    1. BLOCKING, accepted. `interpreter_script` returns "no script" for an option it does not know, and "no script" counts as harmless: `python3 -u aida_runner.py` passes. Replace the function by a decision that accepts only what it recognises. If a parent process is a shell or a script interpreter, it is accepted ONLY in these forms:
+       a. a shell with no arguments, or only with the shell options already listed in the code plus `--posix` and `--login`;
+       b. a shell or interpreter whose FIRST argument is a script file (does not start with `-` or `+`) that is not named aida, aida-* or aida_*; for bun and deno, `run` as first argument is refused;
+       c. a shell with exactly `-c STRING`, where STRING is only a known shell (name or path) followed by nothing or by options from (a). No quotes, separators, variables or substitutions.
+       Everything else is refused: unknown options, options before a script, `-m`, `-e`, other `-c` strings, `--rcfile` and similar options with a value. Remove the code this makes unnecessary. Process name and argv[0] rules stay as they are. Recognise versioned names such as python3.12 as interpreters here.
+       These chains exist on the operator's machine and must stay accepted: bash under `herdr server`; bash under `/usr/bin/python3 /usr/bin/terminator`; `/bin/bash --posix` under `/bin/sh -c "/bin/bash --posix"` under ghostty.
+       Tests: the three chains accepted; refused: `python3 -u aida_runner.py`, `python3.12 -u aida_runner.py`, `bash -c "aida_runme.sh"`, `bash --unknown x`, `python3 -m aida_runner`.
+
+    2. BLOCKING, accepted, narrow. No test reaches the code that reads the confirmation. Move the part that opens /dev/tty, flushes, prompts and reads into one small function without other logic, and call it from production. Test that function in a child process with its own session, a pseudo-terminal as controlling terminal and a separate pipe as stdin (openpty is already used in repair_journal.rs): accepted when the word is typed at the terminal after the prompt; refused when the word is only in stdin; refused when it was typed before the prompt. The timeout may be a parameter so a test can use a short one; production keeps 60 s. No new environment variable, and no test hook that a release build contains. The test must not skip itself silently when no pseudo-terminal is available.
+
+    3. NOTE, not in this round: the event log ending in the middle of a multi-byte character. The readers on main already behave this way. It stays open on this spec; the PR says Refs.
+
+    Nothing else is added. If 140 lines are not enough, publish nothing and report.
+    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag. The independent review happens after publishing, by the advisor; it must be clean.
+  created_at: 2026-12-07T09:45:56.854636715Z
+  modified_at: 2026-12-07T09:45:56.854636715Z
+  session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
