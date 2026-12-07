@@ -8,7 +8,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:56:44.349034558Z
-modified_at: 2026-12-07T10:26:13.607191128Z
+modified_at: 2026-12-07T11:16:05.618235951Z
 req_type: Bug
 comments:
 - id: 01a24fa8-e740-7a53-956f-5437025d9035
@@ -77,6 +77,37 @@ comments:
   modified_at: 2026-12-07T08:55:06.665623030Z
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25037-d3ba-76b1-9f19-f8bc74329cfb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: a3379c02a942950e4e15af0a7badc5958d5e4403, plus the native working diff (SHA-256 of `git diff HEAD`: `16bc5512c10a5e602ec9e4d6b777cb8c474969baeceb5440a129c5d52676d7d5`). The merge-base diff from `origin/main` was empty at HEAD and there were no untracked additions. The candidate is 41 lines against `origin/integration` (36 additions and 5 deletions).
+
+    Probe findings (aida-cli-lib/src/seat_clone.rs:3372–3458 and aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:13–35).
+    1. Forge metadata and fetch use the same validator on the supplied main checkout, passing the base through verbatim.
+    2. The validator still checks `refs/heads/{base}` with Git, rejects an empty base and refuses dash-led input before Git can read it as an option. The regression exercises all three refusals.
+    3. The rework fetch still takes one base and one PR head. Forge metadata must still contain a matching head. The regression verifies both fetched tips against the fixture commit.
+    4. The regression changes cwd only in its isolated child and shows that the ambient clone cannot influence validation.
+    5. The queue caller already supplies the host project root. The fixture and metadata callers now forward the same explicit path. There are no new authority grants or bypasses, and no existing tests changed their assertions or skip conditions. `host_git_builders_refuse_a_seat_clone` remains the refusal test at aida-cli-lib/src/tests/bug_2169_seat_clone_tests.rs:605.
+
+    Formatting and the 369-test ratchet manifest check passed. Independent review remains for the published head.
+
+    AC1: [evidence: behavioral-test] The patched private-seat run `j20261207T102829785-2-0` passed all nine named tests in aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs. Its one failure, documented below, was outside the nine. `host_git_builders_refuse_a_seat_clone` passed.
+
+    AC2: [evidence: behavioral-test] `bug_2865_rework_base_is_checked_from_a_seat_clone_cwd` at aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:13 passed in the patched run. The same valid-base assertion failed with the original validator in job `j20261207T102712973-2-0`, exit 101.
+
+    ```text
+    refusing to run git in /tmp/.tmpCu9KAK/.tmp02G5JZ/aida-seat-aida-rework-base: it is a contained seat's private clone, and its git configuration and hooks are writable by the seat
+    valid base from seat clone cwd: invalid rework PR base
+    ```
+
+    The patched broad run exited 101 with 448 passed, 1 failed and 3 ignored. Its only failure was `task_2053_bwrap_probe_runs_no_seat_filter_and_reads_only_the_seat_view` at aida-cli-lib/src/tests/task_2053_seat_clone_lifecycle_tests.rs:820:78. The same test failed with `ReadOnlyFilesystem` at the same line on clean `origin/integration` in this seat (job `j20261207T111157857-24-0`, exit 101, 0 passed and 1 failed). Both runs hit the fixture's attempt to create a temporary directory in the read-only source snapshot. Restored the candidate byte for byte after the baseline snapshot.
+
+    Both CI guard commands passed (56 and 75 tests). The fast source gate passed all 48 checks. The launcher reported overlay-stale on some completed jobs, which still produced the stated executed-test and gate results.
+  created_at: 2026-12-07T11:16:05.618235951Z
+  modified_at: 2026-12-07T11:16:05.618235951Z
+  session_id: 01a250099803
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ca5-1fd4-7640-b8b6-0eff0224632a
   author: joe
