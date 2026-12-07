@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T10:21:48.091887533Z
+modified_at: 2026-12-07T10:21:51.906969430Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -769,6 +769,20 @@ comments:
     Codex lane on the existing branch, one normal commit, no rebase, no force. Title stays. GATE: the targeted coordination and session-end tests plus make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat; then publish and flag. One independent review after publish, by the advisor's reviewer, then full CI.
   created_at: 2026-12-07T10:21:39.861762677Z
   modified_at: 2026-12-07T10:21:39.861762677Z
+  session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25006-2ca9-7451-9b68-afb6064354cc
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5326):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 16ab8395d12a
+    Recorded: 2026-12-07T10:20:28.474230471+00:00
+    Findings:
+    1. BUG-2868 — session end no longer clears a corrupt shared claim and can strand implementer launches. In a clean store with a malformed coordination/leases/<scope>.toml already committed at both local and origin tips, end the existing lease normally. Pinned main 24f764019f5de33f711be4dbea718164cad7a8ab (coordination.rs:1673–1709) treats a parse failure on an existing file as eligible for release, refreshes, and removes and commits the record. The new None arm (coordination.rs:1703–1712) exits before refresh and leaves the corrupt file after the local lease has been deleted. The unchanged implementer claim scan (coordination.rs:676–680) rejects the malformed TOML before filtering by scope, so even unrelated implementer launches can be refused until the store is repaired. The added test at coordination.rs:2513–2520 writes an untracked malformed file and asserts retention, leaving the clean, committed recovery case uncovered. Resolve the compatibility change with the advisor and provide a supported recovery path that preserves successor protection. Previous head afd2baefbb23ecd3bacba17b67631210ffcfca83: yes, the same case failed there because coordination.rs:1768–1775 required read_claim to return Some before release. The protected base's two newer commits do not change this comparison.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T10:21:51.657891540Z
+  modified_at: 2026-12-07T10:21:51.657891540Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
 history:
