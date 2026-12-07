@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T08:30:15.713752517Z
+modified_at: 2026-12-07T09:15:23.699124687Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -668,6 +668,22 @@ comments:
   modified_at: 2026-12-07T08:30:15.713752517Z
   session_id: 01a24f72b4f5
   harness_version: codex-cli 0.167.0
+- id: 01a24fc9-536e-7352-a74a-a536143f3fc7
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 02:19 MST): PR #5326 has used its fix round and the review at afd2baefbb2 is not clean. It is now SHRUNK to point 3 of slice 1: a release deletes only the claim of the lease that is ending.
+    1. TAKE OUT the replacement of a claim whose lease is absent: `proven_absent`, the new proof in the holder check, the new branches in `acquire_claim_bound`, the matching change in session_start.rs, and their tests. `acquire_claim_bound` and the plain launch behave exactly as on main again; `git diff origin/main` shows no change in them beyond what a changed signature forces.
+    2. KEEP the release change with its tests: a successor's claim survives, whether it is already in the local copy or first seen on origin; the own claim and an unbound claim are released as on main; the command says when it left a claim alone.
+    3. No new behaviour. Codex lane on the existing branch, normal commits on top of afd2baefbb2, merge origin/main if needed, no rebase, no force. The title names only the release change and keeps (Refs BUG-2868). The PR text drops the claim about dead claims.
+    4. After publish: one independent review, which must be clean, then full CI.
+    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, OR every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
+
+    LATER, NOT APPROVED FOR CODING: replacing dead claims (points 1 and 2 of slice 1). It needs a short sketch first that answers both findings: (a) origin accepted the new claim but the answer was lost, so a retry must recognise its own attempt; (b) the push itself must guarantee that origin, not a redirected hub, accepted the claim. Until then `aida session leases --prune-stale` stays the way to clear such claims.
+    Slice 3 may start when the shrunk PR is on main.
+  created_at: 2026-12-07T09:15:23.699124687Z
+  modified_at: 2026-12-07T09:15:23.699124687Z
+  session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
