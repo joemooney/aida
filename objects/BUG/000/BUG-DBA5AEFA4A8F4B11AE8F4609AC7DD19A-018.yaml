@@ -24,10 +24,16 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T06:21:32.920841561Z
+modified_at: 2026-12-07T06:46:04.666929519Z
 req_type: Bug
 tags:
 - bridge
+- deferred-comment:finding-hash:20c1dd0b
+- deferred-comment:finding-hash:2880e273
+- deferred-comment:finding-hash:54908e7f
+- deferred-comment:finding-hash:b415c339
+- deferred-comment:finding-hash:c70e2a67
+- deferred-comment:finding-hash:e6c35fd4
 - store-sync
 relationships:
 - rel_type:
@@ -106,6 +112,84 @@ comments:
   created_at: 2026-12-07T06:19:24.180911124Z
   modified_at: 2026-12-07T06:19:24.180911124Z
   session_id: 01a24ee7433f
+- id: 01a24f39-e276-7470-9e8d-ada44d91e813
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b415c339
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-018
+    Reviewed sha: 4dadbc511ce7452c5c176b947ca5554678b2db67
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.aca933f3 requires refusal before changing any file, index entry or ref. In a store with an unfinished merge and no existing lock file, acquire_until creates .aida/store-write.lock at lines 488–496 before the new check at line 625. The command then says 'Nothing was written' and leaves the newly created file behind. The fixture precreates the lock via add_requirement and excludes ignored files from its snapshot. Check before creating coordination files when the marker is already present, retain the authoritative recheck under the lock, and cover first acquisition in the regression.
+  created_at: 2026-12-07T06:38:43.318849333Z
+  modified_at: 2026-12-07T06:38:43.318849333Z
+  session_id: 01a24f30a884
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f3a-cb55-77c0-b5a2-2f47706dfd85
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:20c1dd0b
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-018
+    Reviewed sha: 4dadbc511ce7452c5c176b947ca5554678b2db67
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.aca933f3 requires refusal before changing any file, index entry or ref. With an unfinished merge and a reachable hub, reconcile_pass runs git fetch in the store at lines 2684–2699 before entering the new guard at line 2855. This rewrites FETCH_HEAD and can update remote-tracking refs before the command refuses with 'Nothing was written'. The fetch predates this patch, and this patch adds the unconditional no-write claim after that fetch. Arrange for execution to check existing merge state before discovery mutates the store and retain the locked recheck. Exercise a reachable hub with a stale tracking ref and compare the Git metadata across refusal.
+  created_at: 2026-12-07T06:39:42.933580623Z
+  modified_at: 2026-12-07T06:39:42.933580623Z
+  session_id: 01a24f30a884
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f3b-f36a-70b1-8262-7dc6fa7c652f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:2880e273
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-018
+    Reviewed sha: 4dadbc511ce7452c5c176b947ca5554678b2db67
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.ac02863f asks for a conflict that 'aida remote reconcile' finishes itself. Lines 708–711 exercise re-entry with a no-op closure, and line 749 exercises the core merge helper under its own outer lock. The existing reconcile race test covers a merge of independent files. Add a command-level regression where reconcile owns the outer lock, resolves a supported structural conflict, and publishes the validated result.
+  created_at: 2026-12-07T06:40:58.730841205Z
+  modified_at: 2026-12-07T06:40:58.730841205Z
+  session_id: 01a24f30a884
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f3d-4e2d-75b2-beac-242887d55fae
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:e6c35fd4
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-018
+    Reviewed sha: 4dadbc511ce7452c5c176b947ca5554678b2db67
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.acee67a5 says a merge never gets the rebase advice. Start a Git merge while detached at the local store commit and leave MERGE_HEAD in place. The add path calls ensure_store_write_safe at line 723 before it can reach the new lock-only merge check. It reports 'store worktree detached' and advises rebase --continue or --abort even though the active operation is a merge. Give an observed merge precedence in early writer diagnostics and test both this case and the unchanged text on a genuinely interrupted rebase. The new test covers the ordinary attached merge message only.
+  created_at: 2026-12-07T06:42:27.501965371Z
+  modified_at: 2026-12-07T06:42:27.501965371Z
+  session_id: 01a24f30a884
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f3e-0eda-7dc2-a74e-31e1e6bfa17a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:c70e2a67
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-018
+    Reviewed sha: 4dadbc511ce7452c5c176b947ca5554678b2db67
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.ac8eb821 says 'aida doctor reports the state, as it does for an unfinished rebase.' On an attached aida-store branch with MERGE_HEAD, doctor_root.rs:974 still calls store_worktree_issue, whose checks do not inspect the merge marker. The new detector at aida-core/src/git_ops.rs:3020 is internal to the lock path, so the read-only doctor walk emits no unfinished-merge finding. Report the merge with its save-first recovery advice and add a doctor regression. The advisor allowed this feature to be omitted for a scoped slice, and the retained completion trailer still claims the worksheet criterion.
+  created_at: 2026-12-07T06:43:16.826153078Z
+  modified_at: 2026-12-07T06:43:16.826153078Z
+  session_id: 01a24f30a884
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f40-9e7a-7833-8ed4-0d4e8b5276f7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:54908e7f
+
+    from-review:BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-018
+    Reviewed sha: 4dadbc511ce7452c5c176b947ca5554678b2db67
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018.ac1666f3 asks for recovery with an uncommitted contained-lane spec and then reconcile. Lines 713–751 test ordinary tracked, staged and untracked files, remove the surviving local edits, then call the core merge helper. Add a test that saves a pending canonical spec, performs the documented abort and CLI reconcile sequence, restores the pending spec as appropriate, and verifies its contents plus the pre-merge specs.
+  created_at: 2026-12-07T06:46:04.666925615Z
+  modified_at: 2026-12-07T06:46:04.666925615Z
+  session_id: 01a24f30a884
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
