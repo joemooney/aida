@@ -25,7 +25,8 @@
         "bug_2698_strict_scan_keeps_each_lease_file_path_for_both_kinds",
         "bug_2698_refusal_names_every_blocking_lease_with_path_holder_and_next_command",
         "bug_2698_refusal_uses_singular_for_one_lease",
-        "task_3678_claim_refusal_suggests_only_mcp_release"
+        "task_3680_claim_refusal_inspects_exact_path_without_opening_leases",
+        "task_3680_only_safe_canonical_sessions_get_end_guidance"
       ]
     },
     {
