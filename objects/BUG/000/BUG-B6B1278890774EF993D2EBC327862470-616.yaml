@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T08:32:48.155426617Z
+modified_at: 2026-12-07T08:49:20.873026008Z
 req_type: Bug
 tags:
 - night-shift
@@ -502,6 +502,28 @@ comments:
   modified_at: 2026-12-07T08:32:48.155426617Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24fb1-7a97-74b3-8bbd-4f539ed0b482
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD `8a58d7b7ba9afc38dacb9a777821f18cf5488981` on `bug-2860-s2`, its merge-base diff against `origin/main`, and the native working-tree diff. The existing merge contains `origin/main` at `21548caa4bbd3b47cf5633e8edbad53ce812eefa`. The working tree has three modified files and no untracked additions.
+
+    AC1: [evidence: behavioral-test] Covered checkpoint admission at `aida-cli-lib/src/session_reap.rs:2649` retains the expiry checks on either side of persistence. The existing failed/late checkpoint fixture at `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:746` exercises classification refusal. Whole-tick deadline guarantees are deferred.
+    AC2: [evidence: behavioral-test] `aida-cli-lib/src/shift.rs:622` reloads state and updates the cursor before atomically saving. `shift_reap_checkpoint_preserves_operator_resume` at `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:707` writes the operator resume fields between classification and teardown checkpoints and reloads the new cursor with breaker None and counter zero before any final tick save. The stalled-lease policy beyond this slice is deferred.
+    AC3: N/A for this Refs slice. The linear sibling index and backlog throughput measurement are deferred.
+    AC4: [evidence: behavioral-test] `bug_2860_reloads_cursor_after_interruption` at `aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:664` reloads persisted interruption positions. The two follow-up review notes on RealExec integration and teardown refusal coverage are deferred by the ruling.
+    AC5: N/A for this Refs slice. The per-tick session cap is deferred.
+
+    Probe findings. Cursor assignment, sorting and lower-bound resume still use the same lease IDs, including a null cursor for wrap and an empty suffix. The fresh read uses the existing JSON parser and fresh-state behavior on first use. A parse or I/O error returned by the reader reaches the existing refusal before any classification or teardown is admitted by that checkpoint. Checkpoints are still reachable through the enabled live tick under its existing tick lock. The lease rereads, classifications and teardown authorization remain the same. Existing tests retain their assertions and their failure/late-save fixture. An operator write after a checkpoint's fresh read can still race its save, and the tick's final save can still race resume. The ruling defers resume locking and the final save.
+
+    Production PR diff shrinks from 61 changed lines (45 added, 16 removed) to 58 (44 added, 14 removed), measured against the merge base. This round adds 56 lines in the test file, including adaptations to the cursor callback, and removes 20.
+
+    Validation. `cargo fmt --all -- --check` and `git diff --check` exited 0. The regression probe against the checked production sources of `6f298d5a4e3d` executed and failed as expected with the old breaker restored (rc=101, job `j20261207T082400911-2-0`). Source guards passed 55 tests (rc=0, job `j20261207T082712223-2-0`). The first candidate attempt stopped at a fixture compilation error caused by a shadowed variable. I corrected that name, repeated formatting and whitespace checks, and submitted the corrected candidate. The remaining lane jobs are finishing before the native publication declaration.
+  created_at: 2026-12-07T08:49:20.873026008Z
+  modified_at: 2026-12-07T08:49:20.873026008Z
+  session_id: 01a24f98be08
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe

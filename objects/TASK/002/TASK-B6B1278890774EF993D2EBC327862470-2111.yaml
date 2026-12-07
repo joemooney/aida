@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T07:52:01.672153561Z
+modified_at: 2026-12-07T08:49:08.247070333Z
 req_type: Task
 tags:
 - containment
@@ -373,6 +373,28 @@ comments:
   modified_at: 2026-12-07T07:06:43.868573739Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24fb1-495c-7792-b5fa-bbcd67c86c3d
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 4511f2f9bf, with the pending native-seat diff against that HEAD and the full PR diff against origin/main 514787ea6c. The round changes 520 lines, including tests and excluding the existing merge commit.
+
+    - AC1: [evidence: behavioral-test] `task_4292_scoped_launch_and_refusals` drives the parsed command with an executable sentinel. The foreground session leader must be in the observed parent chain, and the opt-in word must be typed at the controlling terminal. The fixture covers a runner by name, program, or script, two deputy markers, a harness, a seat selector, headless and contained context, missing or contradictory process evidence, a non-foreground group, and wrong or absent input. See `gate/seat_authority.rs:1845` and `gate/review_authority.rs:721`.
+    - AC2: [evidence: behavioral-test] `task_4292_child_gate` runs inside the fake vendor with the real child grant and lease. It observes posture `none` and checks that native-lane preflight refuses the child.
+    - AC3: [evidence: behavioral-test] `task_4292_scoped_launch_and_refusals` checks unchanged configuration and refusal of resume, background, and CLI and configured vendor arguments. The contained-knob exception belongs to the parsed launch invocation.
+    - AC4: [evidence: behavioral-test] `task_4292_child_gate` reads the pre-spawn row and checks the resolved cwd and shell-supplied operator name. The audit tests cover a torn line, a concurrent append through a separate handle, redirected sinks, log replacement, failed read-back and a linked startup-failure record. The registry posture column remains a follow-up.
+    - AC5: [evidence: manual-inspection] `agent_launch.rs:3470` emits the launch warning after audit acceptance, and the row records the containment debt as directed by the advisor.
+    - AC6: [evidence: behavioral-test] The flagless refusal names the option when the checks before confirmation pass, including when the fixture supplies no answer. Automation and headless cases retain the ordinary guidance. See `launch_defaults.rs:94`.
+
+    The PR walk checked CLI routing against the help snapshot and checked event tags, field compatibility, and display across the reader and monitor contract. The edge and multiplicity probes covered shell arguments that look like runners, missing and cyclic ancestry, a torn final line, another append before read-back, and sink link or replacement. The authority pass traced every caller of the terminal decision. Only the parsed Antigravity opt-in can reach the one-launch exception, and the ordinary fresh-seat delegation and downstream containment checks still apply. No existing test was removed or marked ignored.
+
+    The latest ruling keeps the audit label shell-supplied and places binary lookup failures before audit admission. Implementer evidence uses injected terminal observations for the parsed-command tests. Independent review is pending publication.
+
+    Fixes found during validation: the live process adapter now uses the shared ProcIdentity observer. The audit cases run in separate exact-test processes because a launcher can mint only one inline grant. The regenerated store-writer inventory leaves new candidates blocked. Formatting, the 55 CI guard tests, and the direct inventory check passed. The final parsed-command rerun and fast gate were still pending when this comment was recorded. The broad CLI run also identified two roster tests that need same-seat origin/main comparison because they try to create a workspace target directory under the read-only snapshot.
+  created_at: 2026-12-07T08:49:08.247070333Z
+  modified_at: 2026-12-07T08:49:08.247070333Z
+  session_id: 01a24f8380e8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
