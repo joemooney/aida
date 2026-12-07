@@ -610,12 +610,7 @@ impl ReadLimits {
     /// The bounded foreground profile for an explicit read (2 s). Passive
     /// callers pass their own shorter deadline.
     pub fn explicit_read() -> Self {
-        // trace:BUG-2892 | ai:codex
-        Self {
-            max_entries: 65_536,
-            max_retained_entries: 32_768,
-            ..Self::with_deadline(Instant::now() + Duration::from_secs(2))
-        }
+        Self::with_deadline(Instant::now() + Duration::from_secs(2))
     }
 
     pub fn with_deadline(deadline: Instant) -> Self {
@@ -624,8 +619,9 @@ impl ReadLimits {
             expire_at_retained_checkpoint: None,
             deadline,
             max_roots: 2_048,
-            // A larger passive listing could exhaust its shorter deadline in
-            // the store and hide messages whose receipts could not be checked.
+            // A larger listing could exhaust a short deadline in the store and
+            // hide messages whose receipts could not be checked.
+            // trace:BUG-2892 | ai:codex
             max_entries: 16_384,
             max_retained_entries: 16_384,
             max_retained_probes: 16_384,
@@ -2698,8 +2694,7 @@ fn read_binding(
 // trace:TASK-3420 | ai:codex
 pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<(), String> {
     let check = || -> Result<(), SourceErrorCode> {
-        let deadline = Instant::now() + Duration::from_secs(2);
-        let mut budget = Budget::new(&ReadLimits::with_deadline(deadline));
+        let mut budget = Budget::new(&ReadLimits::explicit_read());
         let Some(local) = read_source(mailbox, &[], &mut budget)? else {
             return Ok(());
         };

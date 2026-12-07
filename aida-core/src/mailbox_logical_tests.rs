@@ -814,7 +814,7 @@ fn story1843_receipt_lookups_are_exact_per_id_at_scale() {
     let r = repo();
     // More receipt entries than the whole listing budget, spread over keys
     // and worktrees.
-    let per_key = 16_384 / 4 + 1;
+    let per_key = ReadLimits::explicit_read().max_entries / 4 + 1;
     for (n, root) in [&r.main, &r.sib_a, &r.sib_b, &r.pool0].iter().enumerate() {
         for k in 0..2 {
             let dir = root
@@ -829,8 +829,7 @@ fn story1843_receipt_lookups_are_exact_per_id_at_scale() {
     receipt(&r.pool0, "advisor", "wanted", 42);
     // trace:STORY-2697 | ai:codex — fixture writes do not consume the read budget.
     let started = Instant::now();
-    let mut limits = ReadLimits::explicit_read();
-    limits.max_entries = 16_384;
+    let limits = ReadLimits::explicit_read();
     let inspect = inspector(&r, &limits);
     assert_eq!(
         inspect.lookup("advisor", "wanted"),
@@ -1070,12 +1069,11 @@ fn bug2449_inventory_gap_preserves_independently_readable_mail() {
 
 #[test]
 fn bug2892_mailbox_read_profiles() {
-    for (limits, entries, retained) in [
-        (ReadLimits::explicit_read(), 65_536, 32_768),
-        (ReadLimits::with_deadline(Instant::now()), 16_384, 16_384),
-    ] {
-        assert_eq!(limits.max_entries, entries);
-        assert_eq!(limits.max_retained_entries, retained);
+    let explicit = ReadLimits::explicit_read();
+    assert!(explicit.deadline <= Instant::now() + Duration::from_secs(2));
+    for limits in [explicit, ReadLimits::with_deadline(Instant::now())] {
+        assert_eq!(limits.max_entries, 16_384);
+        assert_eq!(limits.max_retained_entries, 16_384);
         assert_eq!(limits.max_roots, 2_048);
     }
 }
