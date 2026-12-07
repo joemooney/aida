@@ -19,8 +19,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:34:00.270328397Z
-modified_at: 2026-12-07T22:57:11.391299943Z
+modified_at: 2026-12-07T23:05:53.565559796Z
 req_type: Task
+tags:
+- deferred-comment:finding-hash:1cf7973e
+- deferred-comment:finding-hash:495b9a01
+- deferred-comment:finding-hash:8e0447e6
+- deferred-comment:finding-hash:cddc7c6f
+- deferred-comment:finding-hash:d57f6c12
+- deferred-comment:finding-hash:f329ce09
 relationships:
 - rel_type: Child
   target_id: 01a24e4e-9ba7-7781-855d-ce02edf1e415
@@ -67,6 +74,78 @@ comments:
   created_at: 2026-12-07T22:57:11.391294913Z
   modified_at: 2026-12-07T22:57:11.391294913Z
   session_id: 01a2528933de
+- id: 01a252c1-a714-78b1-90f5-c2fe822bafef
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f329ce09
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2147
+    Reviewed sha: ee0185b6cdaefb5d40ea5b1749b6cbe6b96ec286
+
+    F1 aida-cli-lib/src/main_ci_state.rs:63. AC1 says “A run in which a shard took the docs-only short cut, or lacks that step, does not count.” A completed run with conclusion failure, a shard missing the marker and no failed job (for example a failed workflow with incomplete build evidence) returns red before reaching an older valid green. Line 63 lets the top-level failure decide independently of real-build evidence. Preserve the signed newer-failed-job veto and the explicit timeout/startup-failure handling while separating ordinary workflow conclusion from those exceptions.
+  created_at: 2026-12-07T23:05:52.660031668Z
+  modified_at: 2026-12-07T23:05:52.660031668Z
+  session_id: 01a252bedb80
+- id: 01a252c1-a7c4-7f41-af87-b376706d799c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:495b9a01
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2147
+    Reviewed sha: ee0185b6cdaefb5d40ea5b1749b6cbe6b96ec286
+
+    F2 aida-cli-lib/src/main_ci_state.rs:90. AC1 and its binding sketch say “The first such run decides green or red.” Given a completed FULL run with the summary and shard markers, a skipped summary and successful shards, then an older green, built is true but both green and red are false, so lines 93–95 accept the older green. The newest qualifying build failed the signoff success requirements and must stop the search. The same fallthrough applies to an action_required or stale conclusion with otherwise complete evidence.
+  created_at: 2026-12-07T23:05:52.836232268Z
+  modified_at: 2026-12-07T23:05:52.836232268Z
+  session_id: 01a252bedb80
+- id: 01a252c1-a878-71d0-9086-9b3f0729fe68
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:cddc7c6f
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2147
+    Reviewed sha: ee0185b6cdaefb5d40ea5b1749b6cbe6b96ec286
+
+    F3 aida-cli-lib/src/main_ci_state.rs:94. For AC2 (“A failed shard in a newer run counts as red”) and the task’s independent output fields, a running tip with a failed shard followed by a valid green build one first-parent commit back should report the newer red job, green as the newest completed real build, and distance 1. The early return reports (false, true, None), discards the baseline and makes the existing newer-red diagnostic unreachable when converting those fields to MainCi (gate/train_ci.rs:68–77). The fixture at lines 132–133 codifies the collapsed result. Track the veto while finding the finished-build baseline within the signed budget.
+  created_at: 2026-12-07T23:05:53.016665473Z
+  modified_at: 2026-12-07T23:05:53.016665473Z
+  session_id: 01a252bedb80
+- id: 01a252c1-a904-7c01-9cec-50154b25edf8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8e0447e6
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2147
+    Reviewed sha: ee0185b6cdaefb5d40ea5b1749b6cbe6b96ec286
+
+    F4 aida-cli-lib/src/main_ci_state.rs:23. AC3 says “Only commits on the first-parent line of the tip count, and the distance to the green commit is counted there.” A green run on the 200th first-parent ancestor can be on the first forge page and within the ten-run opening limit, for instance after pushes that skipped CI. The extra -n200 truncates it before selection and produces unknown even though the signed search can find it. Preserve exact first-parent distance for in-budget run candidates.
+  created_at: 2026-12-07T23:05:53.156222988Z
+  modified_at: 2026-12-07T23:05:53.156222988Z
+  session_id: 01a252bedb80
+- id: 01a252c1-a9d6-7012-85f5-033265a4dbcb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1cf7973e
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2147
+    Reviewed sha: ee0185b6cdaefb5d40ea5b1749b6cbe6b96ec286
+
+    F5 aida-cli-lib/src/main_ci_state.rs:64. AC4 says “Unreadable, malformed or not found within that is an error, never green.” A run row at attempt 2 with matching run ID and SHA but successful jobs explicitly reporting run_attempt 1 can return green. Duplicate job IDs also pass if their names are shard names. The existing forge_tier_runs.rs:181–196 validates both returned attempt and unique job IDs. Reject contradictory attempts and duplicate job identities before deciding. The rerun fixture currently verifies only the URL and omits attempt and job IDs in its response.
+  created_at: 2026-12-07T23:05:53.366169592Z
+  modified_at: 2026-12-07T23:05:53.366169592Z
+  session_id: 01a252bedb80
+- id: 01a252c1-aa9d-7620-932d-ef22c1bf118b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d57f6c12
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2147
+    Reviewed sha: ee0185b6cdaefb5d40ea5b1749b6cbe6b96ec286
+
+    F6 aida-cli-lib/src/main_ci_state.rs:82. AC4 requires malformed evidence to error. A docs marker with status in_progress and conclusion skipped in an otherwise successful build is accepted as proof at line 84. A non-array steps field or duplicate matching markers instead turns into an apparent non-build and can let an older run return green. Distinguish an absent or genuinely executed docs shortcut from malformed marker evidence. Check the status/conclusion pair and preserve the error through the search.
+  created_at: 2026-12-07T23:05:53.565555861Z
+  modified_at: 2026-12-07T23:05:53.565555861Z
+  session_id: 01a252bedb80
 history:
 - id: 01a25239-25db-7fd2-a0be-c695ffeef172
   author: joe
