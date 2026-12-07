@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "spec": "STORY-B6B1278890774EF993D2EBC327862470-922",
+  "publishes": [
+    {
+      "at": "2026-12-07T04:15:38.121484961Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-07T04:15:37.452674128Z",
+      "spec": "STORY-b6b1278890774ef993d2ebc327862470-922",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "29535c050608e6c9d7f25d43d81c06c32f976bfe",
+        "pr": 5314,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
