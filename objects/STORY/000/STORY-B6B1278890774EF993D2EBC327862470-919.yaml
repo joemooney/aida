@@ -1,0 +1,54 @@
+id: 01a24e4e-9ba7-7781-855d-ce02edf1e415
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-919
+title: Project setting to skip the train's second CI run when the PR's full CI already proves the result
+description: |
+  Today every PR pays for full CI twice: once at its own head and once on the landing train. On 2026-12-06 the operator decided to merge directly when the second run would prove nothing new. That is done by scripts in the advisor's session, so it ends with that session. This makes it a project setting (operator decision, 19:20 MST).
+
+  `[landing] ci_base_freshness = "clean-merge"` (BUG-2725) does not cover this: it only skips the branch update; the train still runs its own CI.
+
+  ## Setting
+  `[landing] train_ci = "always" | "skip-identical" | "skip-disjoint"`, default `always` (today's behaviour). Read only from the trusted default branch, like the rest of `[landing]`. Unknown or unreadable values mean `always`.
+  - `skip-identical`: merge without a train run when the tree that would land equals the tree the PR's full CI tested.
+  - `skip-disjoint`: also when main has moved on since, the merge is clean, and no file changed on both sides. This is looser: two changes in different files can still break each other. main's own push CI is then the first run of that combination.
+
+  AIDA itself uses `skip-disjoint`, which is what the scripts do today. The operator turns it on in a separate PR.
+
+  ## What stays the same
+  Approval, merge holds, mandates, protected paths, head pinning, train ownership and completion by trailer are all checked exactly as for a train. Only the second CI run is skipped. It never lands a PR without the approval that the project requires; an exception for one PR remains the operator's decision.
+
+  ## Acceptance
+  - AC1: With `always`, or without the setting, nothing changes.
+  - AC2: The proof is the newest full run at the exact head: complete, every required shard green, and bound to the merge commit and tree it checked out. A fast, cancelled, older or unreadable run is no proof. Without proof, the normal train runs.
+  - AC3: A PR that changes CI workflows, the gate scripts they run or `[landing]` always gets a train run, because it could change its own proof.
+  - AC4: The base is read again right before the merge. If main moved, the proof is checked again for the new base. The merge is pinned to the head, and one lock covers check and merge. If main moves between the last read and the merge, the result is compared afterwards; an overlap is reported at once and stops further skips until main is green.
+  - AC5: While main's newest finished run is red, no run is skipped.
+  - AC6: The landing record and `aida pr train --check N` say which proof was used, or why a train run is needed.
+  - AC7: Applies to trains with one PR. Several PRs together always get a run.
+
+  ## Slices, at most 200 changed lines each, in this order
+  1. CI records the merge commit and tree that a full run tested, where AIDA can read it and tell the run it belongs to.
+  2. The setting, and a pure decision function with a test table for AC1-AC3, AC5 and AC7. Nothing uses it yet.
+  3. `aida pr train --check` shows the decision (AC6). Read only. Compare it with a week of real landings.
+  4. The train uses it (AC4). Landing authority, so this needs a clean strict review.
+  Afterwards: STORY-3181, landing sensitive PRs under a mandate, on top of this.
+
+  ## To check before signoff
+  - Where in pr_train.rs a one-PR train can merge with an existing proof without bypassing its journal, ownership or recovery.
+  - How the proof is recorded so that a PR's own workflow run can't forge it (AC3 is the first barrier, not the only one).
+  - What GitLab offers instead. Until that is answered, GitLab projects always get the train run.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T02:21:44.231440657Z
+modified_at: 2026-12-07T02:21:44.231440657Z
+req_type: Story
+filed_at:
+  code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d59399faf94
+  vendor: claude
+  session: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
