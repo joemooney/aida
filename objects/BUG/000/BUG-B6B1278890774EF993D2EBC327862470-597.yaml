@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:39:22.550375970Z
-modified_at: 2026-12-06T03:46:21.215458185Z
+modified_at: 2026-12-07T02:14:52.274287129Z
 req_type: Bug
 tags:
 - machinery
@@ -64,6 +64,16 @@ comments:
   created_at: 2026-12-06T03:46:47.738414770Z
   modified_at: 2026-12-06T03:46:47.738414770Z
   session_id: 01a2496ce540
+- id: 01a24e48-fc66-7bd1-a308-c6b4fccdc9b7
+  author: joe
+  content: |-
+    PR #5223 at 30c0cd18cfc: Advisor: closed under the operator's decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept and the spec stays open.
+
+    The review found that a pull could abort a rebase that a person is in the middle of resolving and lose their uncommitted work. It could also abort one whose Git process is still running. If it comes back, after BUG-2861 and BUG-2870: start with a short sketch that says how AIDA proves a rebase is its own and has no live process, and that it saves the index and the working files before any abort.
+  created_at: 2026-12-07T02:14:52.274287129Z
+  modified_at: 2026-12-07T02:14:52.274287129Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a248bd-1825-7d32-9754-1ebe40f241e8
   author: joe
