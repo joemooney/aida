@@ -1,0 +1,32 @@
+id: 01a251ab-9f4b-7f92-b0fa-4475cadf5f99
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-088
+title: 'Review PR-5373: [AI:codex] fix(hooks): say that a confirmation does not unlock a blocked git command (BUG-2882)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2518a`) for branch `bug-2882-guardrail-text`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5373>
+  - Branch: `bug-2882-guardrail-text` → `integration`
+
+  ## Covers
+
+  - BUG-2882
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5373` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T18:02:11.659093376Z
+modified_at: 2026-12-07T18:02:11.659093376Z
+req_type: Story
+filed_at:
+  code_sha: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: f2ffc5deb9
+  session: 01a2518a8b73
