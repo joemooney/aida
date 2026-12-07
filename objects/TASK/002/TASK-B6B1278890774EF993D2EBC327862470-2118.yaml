@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T13:08:11.538018156Z
-modified_at: 2026-12-07T01:44:12.718485150Z
+modified_at: 2026-12-07T01:45:39.764004637Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:7475da16
@@ -191,6 +191,18 @@ comments:
   created_at: 2026-12-07T01:43:51.893905652Z
   modified_at: 2026-12-07T01:43:51.893905652Z
   session_id: 01a24e257eaa
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e2e-299c-7982-b370-07345d0bad17
+  author: joe
+  content: |-
+    PR #5259: Advisor: closed under the operator's decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept at 50ebedf2ea8 and TASK-4306 stays open.
+
+    This is credential policy, so it needs a clean review, and the last one isn't. The plan leaves CI_JOB_TOKEN available, which glab can use to sign in, and redirecting GLAB_CONFIG_DIR doesn't stop that. The change is also 322 lines against the spec's limit of 300. Nothing is exposed by this: the policy isn't connected to any launch yet.
+
+    If it comes back: add CI_JOB_TOKEN to the removals and to the independent expectation in the tests, and get below 300 lines. Consider an allow list for lane environments instead of a growing list of names to remove. Declare manual-inspection evidence on the two criteria about scope and size.
+  created_at: 2026-12-07T01:45:39.764004637Z
+  modified_at: 2026-12-07T01:45:39.764004637Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24b79-e742-7d22-9534-6d0d9a8a6915
