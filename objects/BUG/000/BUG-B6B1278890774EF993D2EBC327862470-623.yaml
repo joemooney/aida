@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T17:19:44.875733002Z
+modified_at: 2026-12-07T17:45:02.120559089Z
 req_type: Bug
 tags:
 - area:sync
@@ -370,6 +370,28 @@ comments:
   modified_at: 2026-12-07T16:47:58.483820750Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2519b-ea6c-7fe1-a63e-549e8c572cf6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7. Reviewed the origin/main merge-base diff, all 360 changed lines in the pending native checkout, and the untracked inventory. The inventory was empty.
+
+    AC1: [evidence: behavioral-test] Partial as directed. aida-core/src/conflict.rs:1805 checks one-sided edits in both directions with equal statuses. aida-core/src/conflict.rs:1714 checks kept completion and reopen records, plus discarded completion. aida-cli-lib/src/tests/auto_bump_done_tests.rs:4606 checks replay of a landing after a discarded reopen through the real reconcile write seam. A local implementation_info edit can still be dropped when the statuses differ.
+
+    AC2: [evidence: behavioral-test] aida-core/src/conflict.rs:1746 and :1765 check order, independent additions, removals and edits against removals. Legacy lists with the same ID and different contents are outside this slice.
+
+    AC3: [evidence: behavioral-test] aida-core/src/git_ops.rs:11505 verifies a real pull conflict with the local status kept, the upstream implementation_info retained, and the complete dropped local value in the note and history. aida-core/src/conflict.rs:1714 checks the complete old value and null result when a local completion is discarded. The saved patch's replay test failed with “discarded reopen fenced landing replay” and a nonempty reopened_at_sha (exit 101).
+
+    AC4: [evidence: behavioral-test] aida-core/src/conflict.rs:1694 exhaustively destructures Requirement, so a new field requires an explicit decision.
+
+    Deep pass: both merge and note compare typed status and custom status exactly. The note and history serialize the same optional metadata as JSON, including null or an explicit default record, and escape embedded quotes, control characters and line breaks. At most one implementation_info audit is added, and none is added when the local value matches base or the winner. The list tests cover empty, single and multiple entries with unchanged-side ordering. The change grants no new authority.
+
+    Verified in the lane: 124 targeted core tests, 130 reconciliation tests, formatting, and the 369-test ratchet inventory. The FAST gate and two guard test selections were still in progress when this review was recorded.
+  created_at: 2026-12-07T17:45:02.120559089Z
+  modified_at: 2026-12-07T17:45:02.120559089Z
+  session_id: 01a251846b1d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
