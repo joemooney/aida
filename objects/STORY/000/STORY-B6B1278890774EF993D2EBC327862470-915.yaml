@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:44:02.597389813Z
-modified_at: 2026-12-07T02:46:29.819368432Z
+modified_at: 2026-12-07T02:47:25.518078260Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -216,6 +216,11 @@ history:
   author: joe
   timestamp: 2026-12-06T18:53:59.527040193Z
   changes: []
+- id: 01a24e67-07a3-7e20-a778-91c51ce37ead
+  author: joe
+  timestamp: 2026-12-07T02:48:24.739102719Z
+  session_id: 01a24e55be13
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
@@ -223,3 +228,19 @@ filed_at:
   aida_version: 0.17.0
   aida_build_sha: eacf5def68f
   vendor: antigravity
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 1 full sweep of PR 5307 at 204a62e022f110b3e5cc70971e37cfef3267aef8 as landed on pinned main cb3b398b476c900cd02d1cad0c19f298cec77d84 (landed tree b40efc2765d0bcdc393a17b00d8d3094a20ea740). The generated worksheet claims completion for STORY-b6b1278890774ef993d2ebc327862470-915 (STORY-3567). Both the exact PR title and sole commit subject were checked. Request changes for the completing trailers while AC1–AC3 are unmet. The findings array retains all below-tier defects and test gaps for follow-up under the pinned policy.
+
+    STORY-b6b1278890774ef993d2ebc327862470-915.AC1 — unverified. Source review confirms the search fields and status predicates are wired, and identifies concrete provider-chip and IME failures.
+    STORY-b6b1278890774ef993d2ebc327862470-915.AC2 — unverified. Source review confirms a read-only snapshot field with static labels/details and the two setup snippets, and identifies readiness false positives and a shared-store false negative.
+    STORY-b6b1278890774ef993d2ebc327862470-915.AC3 — unverified. Source comparison shows a current review is omitted from the rollup, zero high findings are hidden, the Unlinked bucket gets a work-item rollup, and combined CI styling is lost.
+    STORY-b6b1278890774ef993d2ebc327862470-915.AC4 — verified by source inspection of the added canary test (cargo test -p aida-cli-lib story3567_provider_status_never_leaks_env_secret_values) and the production wrapper that supplies only credential-presence booleans. The canaries cover token, PAT, email, command arguments and Jira host. Test execution was not observed. The supplied untraced criteria list is accounted for above: the diff adds direct AC4 coverage, only partial AC2 coverage, and no AC1 or AC3 behavioral tests.
+
+    The intervening base commit changes .aida/config.toml and removes unmet-claimed-ac as a blocking class. That changes disposition of the criterion findings; no source finding depends on code changed by the intervening commit. CI at the reviewed head was FAST, with fast gates and merge-hold passing and fast compilation pending. No local build or tests were run.
+  recovery_hint: address the review findings, move STORY-3567 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T02:47:25.518078260Z
