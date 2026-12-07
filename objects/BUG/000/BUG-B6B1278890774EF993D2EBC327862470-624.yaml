@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:51:48.080693106Z
-modified_at: 2026-12-07T16:10:41.518205989Z
+modified_at: 2026-12-07T16:10:45.225813669Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7df4f2aa
@@ -134,6 +134,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 · REQUEST CHANGES. No triage reason was given.'
   created_at: 2026-12-07T16:10:41.518204385Z
   modified_at: 2026-12-07T16:10:41.518204385Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25145-9796-73a3-8920-bf1af411dd36
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2890):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 29936b69ee59
+    Recorded: 2026-12-07T16:02:57.251203192+00:00
+    Findings:
+    1. BUG-b6b1278890774ef993d2ebc327862470-624.AC1 requires the cited all-skipped PR run to be ignored. GitHub's current exact-head actions/runs response for run 47828405000 on PR #5321 (c70949dc59c64029e6a89d8d88dae1dfbcddfb0c) reports a completed, skipped pull_request run with six completed/skipped jobs and an empty pull_requests array. The expected replay reaches the new skip decision at aida-cli-lib/src/forge_tier_runs.rs:215. Instead, line 153 refuses the association first, as on pinned main aaeba1af37472671ff856013e6543dc9dc7736e0. The fixture supplies a synthetic singleton owner and only three of the six jobs. Capture or replay complete recorded evidence with the PR association as served during active review, and verify the case through the selector while preserving fail-closed ownership checks. The historical response alone cannot establish whether the same refusal occurred while #5321 was open. https://github.com/joemooney/aida/actions/runs/47828405000
+    2. BUG-b6b1278890774ef993d2ebc327862470-624.AC2 says “Every other run without a tier still stops with an error” and explicitly includes “no jobs.” With a uniquely associated pull_request ci.yml run that is completed/cancelled and has zero jobs, aida-cli-lib/src/forge_tier_runs.rs:208 records an unavailable candidate and returns Ok from latest_runs_at. This branch precedes the new predicate and behaves the same on pinned main aaeba1af37472671ff856013e6543dc9dc7736e0. A consumer may refuse later, and an older cancelled candidate can be superseded by FULL. Reconcile the binding AC2 wording with the intended cancellation contract and cover the agreed result with a selector-level assertion.
+    3. BUG-b6b1278890774ef993d2ebc327862470-624.AC3 says “An ignored run is never proof.” Give the landing observer a uniquely associated tierless all-skipped ci.yml run as the only workflow run, with only its SKIPPED check rows in the rollup and at least one unevaluated job name from the new fixture. With the raw names and no exact label marker, pinned main aaeba1af37472671ff856013e6543dc9dc7736e0 refuses tier selection. The PR continues at aida-cli-lib/src/forge_tier_runs.rs:222 without retaining the ignored ID for raw-check filtering. aida-cli-lib/src/land.rs:1630 retains the rows and :1567 reports Ci::Green, while land_ci_base.rs verify has no executed checkout run to verify. Exclude the ignored run’s raw rows from effective landing evidence and add a landing-observer regression for the skipped-only head.
+    4. The supplied untraced list for BUG-b6b1278890774ef993d2ebc327862470-624.AC1–AC3 remains unanchored at aida-cli-lib/src/forge_tier_runs.rs:469. The new inline test carries only trace:BUG-2890. Its synthetic selection assertions leave the changed skipped-only landing outcome and the real sample's association shape untested. Add behavioral coverage for those paths and criterion-qualified traces above the tests covering AC1, AC2 and AC3 so the evidence is machine-checkable.
+    5. Both the PR title and its only commit subject at 29936b69ee59b837f64be8dbd902618a569611a2 end in (BUG-2890), declaring completion despite unmet claimed acceptance. If retaining this as a partial slice, change both to (Refs BUG-2890) and identify the deferred criteria. Keep a completion trailer only with evidence for the full acceptance contract.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T16:10:45.014137383Z
+  modified_at: 2026-12-07T16:10:45.014137383Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 history:
