@@ -1102,6 +1102,172 @@ fn writer_refusal_is_diagnostic_and_successful_retry_does_not_duplicate() {
     );
 }
 
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
+#[test]
+fn intake_reconcile_refuses_orphaned_create_and_comment_writers() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let env = aida_core::exec_context::Environment::capture();
+    if env.get("INTAKE_SUBREAPER").is_none() {
+        let output = Command::new("timeout")
+            .arg("180")
+            .arg(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "intake_reconcile_refuses_orphaned_create_and_comment_writers",
+            ])
+            .env("INTAKE_SUBREAPER", "1")
+            .output()
+            .unwrap();
+        good(&output);
+        return;
+    }
+    assert_eq!(
+        unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) },
+        0
+    );
+    let temp = tempfile::tempdir().unwrap();
+    let f = Fixture::new();
+    f.enroll(&remote(&temp));
+    f.git(&["branch", "-D", "aida-store"]);
+    good(&f.run(&[
+        "init",
+        "--no-skills",
+        "--no-hooks",
+        "--no-agent-config",
+        "--no-roles",
+    ]));
+    let store_path = aida_core::store_locate::detect_distributed_store_from(&f.root).unwrap();
+    let backend = aida_core::GitBackend::new(&store_path).unwrap();
+    let load = || aida_core::DatabaseBackend::load(&backend).unwrap();
+    let fifo = |path: &Path| {
+        assert!(Command::new("mkfifo").arg(path).status().unwrap().success());
+    };
+    let ready = temp.path().join("ready");
+    let release = temp.path().join("release");
+    fifo(&ready);
+    fifo(&release);
+    let writer = temp.path().join("writer");
+    fs::write(
+        &writer,
+        r#"#!/bin/sh
+unset AIDA_BIN
+case "$1" in add|comment) ;; *) exec "$REAL_AIDA" "$@" ;; esac
+cat > "$INTAKE_BARRIER/body" || exit "$?"
+exec < "$INTAKE_BARRIER/body" > "$INTAKE_BARRIER/writer.log" 2>&1
+if [ "$INTAKE_CASE" = after ]; then "$REAL_AIDA" "$@" || exit "$?"; fi
+printf '%s\n' "$$" > "$INTAKE_BARRIER/ready"
+cat "$INTAKE_BARRIER/release" >/dev/null
+case "$INTAKE_CASE" in after) exit 0 ;; dead) kill -KILL "$$" ;; esac
+exec "$REAL_AIDA" "$@"
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&writer, fs::Permissions::from_mode(0o700)).unwrap();
+    let pending = f.note("different message");
+    good(&f.publish());
+    let mut target = String::new();
+    for case in ["create", "comment", "after", "dead", "concurrent"] {
+        let action = if case == "comment" {
+            "comment"
+        } else {
+            "create"
+        };
+        let checksum = f.note(case);
+        good(&f.publish());
+        let mut args = vec!["intent", "process", &checksum, "--action", action];
+        if action == "comment" {
+            args.extend(["--target", &target]);
+        }
+        let private = f.root.join(".git/aida-intake");
+        let journal = private.join(format!("operation-{checksum}.json"));
+        let receipt = f.intake().join(format!("receipts/{checksum}.json"));
+        let mut parent = f
+            .cmd(&args)
+            .env("AIDA_BIN", &writer)
+            .env("REAL_AIDA", env!("CARGO_BIN_EXE_aida"))
+            .env("INTAKE_BARRIER", temp.path())
+            .env("INTAKE_CASE", case)
+            .spawn()
+            .unwrap();
+        let pid: i32 = fs::read_to_string(&ready).unwrap().trim().parse().unwrap();
+        let before = fs::read(&journal).unwrap();
+        assert!(!receipt.exists());
+        if case != "concurrent" {
+            parent.kill().unwrap();
+            parent.wait().unwrap();
+            args.push("--reconcile");
+        }
+        let refused = f.run(&args);
+        let unchanged =
+            fs::read(&journal).ok().as_deref() == Some(before.as_slice()) && !receipt.exists();
+        if case == "create" {
+            good(&f.run(&["intent", "process", &pending, "--action", "pending"]));
+        }
+        fs::write(&release, b"").unwrap();
+        if case == "concurrent" {
+            assert!(parent.wait().unwrap().success());
+        } else {
+            let mut status = 0;
+            assert_eq!(unsafe { libc::waitpid(pid, &mut status, 0) }, pid);
+            let log = fs::read_to_string(temp.path().join("writer.log")).unwrap();
+            let expected = if case == "dead" { libc::SIGKILL } else { 0 };
+            assert_eq!(status, expected, "{case}: {log}");
+        }
+        if case == "dead" {
+            let lock = private.join(format!("operation-{checksum}.lock"));
+            assert!(!load().requirements.iter().any(|r| r.title == case));
+            fs::remove_file(&lock).unwrap();
+            for kind in ["symlink", "fifo", "directory", "unreadable"] {
+                match kind {
+                    "symlink" => symlink(&journal, &lock).unwrap(),
+                    "fifo" => fifo(&lock),
+                    "directory" => fs::create_dir(&lock).unwrap(),
+                    _ => {
+                        fs::write(&lock, b"").unwrap();
+                        fs::set_permissions(&lock, fs::Permissions::from_mode(0)).unwrap();
+                    }
+                }
+                bad(&f.run(&args), "Transport private file");
+                assert_eq!(fs::read(&journal).unwrap(), before);
+                assert!(!receipt.exists());
+                if kind == "directory" {
+                    fs::remove_dir(&lock).unwrap();
+                } else {
+                    fs::remove_file(&lock).unwrap();
+                }
+            }
+        }
+        good(&f.run(&args));
+        let store = load();
+        let title = if action == "comment" { "create" } else { case };
+        let created: Vec<_> = store
+            .requirements
+            .iter()
+            .filter(|r| r.title == title)
+            .collect();
+        assert_eq!(created.len(), 1, "{case}");
+        if case == "create" {
+            target = created[0].id.to_string();
+        }
+        if action == "comment" {
+            assert_eq!(
+                created[0]
+                    .comments
+                    .iter()
+                    .filter(|c| c.content.contains("[intake-op:"))
+                    .count(),
+                1
+            );
+        }
+        assert!(receipt.exists() && !journal.exists());
+        bad(
+            &refused,
+            "An earlier run for this message may still be writing",
+        );
+        assert!(unchanged, "{case}");
+    }
+}
+
 #[test]
 fn escaped_nul_spawn_failure_leaves_pending_and_dismiss_available() {
     let temp = tempfile::tempdir().unwrap();

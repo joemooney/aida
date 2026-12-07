@@ -368,6 +368,7 @@ pub(super) struct Intake {
     verified_ci: RefCell<BTreeSet<String>>,
     profile: Profile,
     _lock: fs::File,
+    message_lock: Option<fs::File>,
     blobs: RefCell<BTreeMap<String, Vec<u8>>>,
 }
 
@@ -386,6 +387,13 @@ impl Intake {
             Err(e) => return Err(e.into()),
         }
         let private = Private::open(&root)?;
+        let message_lock = match command {
+            IntakeCommand::Process { checksum, .. } => {
+                anyhow::ensure!(digest(checksum), "Supply the full lowercase SHA-256 digest");
+                Some(private.try_message_lock(&format!("operation-{checksum}.lock"))?)
+            }
+            _ => None,
+        };
         // This permanent sidecar is in its own directory, separate from the
         // existing store transport's identically named permanent lock.
         let lock = private.lock()?;
@@ -534,6 +542,7 @@ impl Intake {
             verified_ci: RefCell::new(BTreeSet::new()),
             profile,
             _lock: lock,
+            message_lock,
             blobs: RefCell::new(BTreeMap::new()),
         })
     }
@@ -1176,24 +1185,43 @@ impl Intake {
     }
 }
 
-fn canonical_store() -> Result<(PathBuf, aida_core::RequirementsStore)> {
+fn canonical_store_path() -> Result<PathBuf> {
     let root = crate::find_project_root()?;
-    let path = aida_core::store_locate::detect_distributed_store_from(&root)
+    aida_core::store_locate::detect_distributed_store_from(&root)
         .context("Processing create/comment requires an attached git-canonical home store")?
-        .canonicalize()?;
+        .canonicalize()
+        .context("Cannot resolve canonical store path")
+}
+
+fn canonical_store() -> Result<(PathBuf, aida_core::RequirementsStore)> {
+    let path = canonical_store_path()?;
     let backend = aida_core::GitBackend::new(&path)?;
     let store = aida_core::DatabaseBackend::load(&backend)?;
     Ok((path, store))
 }
 
 fn evidence(journal: &Journal) -> Result<Option<String>> {
-    let (path, store) = canonical_store()?;
+    let path = canonical_store_path()?;
     if path != journal.store {
         bail!("Processing journal belongs to a different store");
     }
     let marker = format!("intake-op:{}", journal.operation);
     let mut matches = Vec::new();
-    for req in &store.requirements {
+    use aida_core::object_store::{list_objects_strict, read_object_from_path};
+    let requirements = aida_core::db::with_store_write_lock_bounded(&path, || {
+        list_objects_strict(&path.join("objects"))?
+            .into_iter()
+            .map(|(_, path)| {
+                anyhow::ensure!(
+                    path.symlink_metadata()?.is_file(),
+                    "Invalid canonical object"
+                );
+                read_object_from_path(&path)
+            })
+            .collect::<Result<Vec<_>>>()
+    })
+    .context("Cannot verify the prior write; journal retained for manual reconciliation")?;
+    for req in &requirements {
         let count = match journal.action {
             Action::Create => usize::from(req.tags.contains(&marker)),
             Action::Comment if journal.target.as_deref() == Some(req.id.to_string().as_str()) => {
@@ -1213,6 +1241,7 @@ fn evidence(journal: &Journal) -> Result<Option<String>> {
     }
 }
 
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
 fn process(
     intake: &Intake,
     checksum: &str,
@@ -1223,9 +1252,6 @@ fn process(
 ) -> Result<()> {
     if intake.profile.role == Some(IntakeRole::Producer) {
         bail!("Only an enrolled processor may process observations");
-    }
-    if !digest(checksum) {
-        bail!("Supply the full lowercase SHA-256 digest");
     }
     if (action == Action::Comment) != target.is_some() {
         bail!("Only --action comment requires --target");
@@ -1282,7 +1308,7 @@ fn process(
         // trace:TASK-3096 | ai:codex
         if let Some(bytes) = intake.private.read(&journal_name)? {
             let journal: Journal = serde_json::from_slice(&bytes)?;
-            if journal.version != 1
+            if !matches!(journal.version, 1 | 2)
                 || journal.checksum != checksum
                 || !matches!(journal.action, Action::Create | Action::Comment)
                 || (journal.action == Action::Comment) != journal.target.is_some()
@@ -1290,8 +1316,9 @@ fn process(
             {
                 bail!("Invalid processing journal; inspect manually");
             }
+            legacy_reconcile_notice(&journal, reconcile);
             match evidence(&journal)? {
-                None if reconcile => {} // Explicit assertion that the old writer stopped.
+                None if reconcile => {}
                 None => bail!("Receipt exists but local operation evidence is missing; journal retained for manual reconciliation; rerun with --reconcile after confirming the old writer stopped"),
                 Some(destination) => {
                     if receipt.operation != journal.operation
@@ -1331,15 +1358,16 @@ fn process(
     if reconcile {
         if let Some(bytes) = intake.private.read(&journal_name)? {
             let journal: Journal = serde_json::from_slice(&bytes)?;
-            if journal.version != 1
+            if !matches!(journal.version, 1 | 2)
                 || journal.checksum != checksum
+                || !matches!(journal.action, Action::Create | Action::Comment)
+                || (journal.action == Action::Comment) != journal.target.is_some()
                 || uuid::Uuid::parse_str(&journal.operation).is_err()
             {
                 bail!("Invalid processing journal; inspect manually");
             }
+            legacy_reconcile_notice(&journal, true);
             if evidence(&journal)?.is_none() {
-                // Explicit operator assertion that the old writer is stopped,
-                // plus a fresh store scan, permits abandoning an unconfirmed op.
                 intake.private.remove(&journal_name)?;
             } else if matches!(action, Action::Pending | Action::Dismiss) {
                 bail!("Confirmed prior spec write; repeat its original action and target to recover the receipt");
@@ -1376,7 +1404,7 @@ fn process(
         let existing = intake.private.read(&journal_name)?;
         let journal = if let Some(bytes) = &existing {
             let journal: Journal = serde_json::from_slice(bytes)?;
-            if journal.version != 1
+            if !matches!(journal.version, 1 | 2)
                 || journal.checksum != checksum
                 || journal.action != action
                 || journal.target != target
@@ -1387,8 +1415,12 @@ fn process(
             }
             journal
         } else {
+            anyhow::ensure!(
+                action != Action::Create || !title.contains('\0'),
+                "Spec writer cannot accept a NUL in the title; retry is available"
+            );
             let journal = Journal {
-                version: 1,
+                version: 2,
                 checksum: checksum.into(),
                 action,
                 target,
@@ -1401,7 +1433,9 @@ fn process(
             journal
         };
         operation = journal.operation.clone();
-        destination = evidence(&journal)?;
+        if existing.is_some() {
+            destination = evidence(&journal)?;
+        }
         if destination.is_none() {
             if existing.is_some() {
                 bail!("Ambiguous prior spec write: durable journal retained; inspect intake-op evidence and reconcile manually. Refusing automatic replay");
@@ -1414,6 +1448,10 @@ fn process(
             // Reuse normal CLI authorization and canonical writers, never bypass
             // role, transport, hypothesis or store mutation policy here.
             let mut cmd = Command::new(crate::resolve_aida_exe());
+            aida_core::launch_policy::inherit_intake_lock(
+                &mut cmd,
+                intake.message_lock.as_ref().unwrap(),
+            );
             let (ceiling_key, ceiling_value) = crate::bg_wait_ceiling_env(None);
             cmd.env("AIDA_HEADLESS", "1")
                 .envs(crate::headless_wait_envs(ceiling_key, &ceiling_value));
@@ -1448,20 +1486,22 @@ fn process(
                 CAP,
                 Instant::now() + Duration::from_secs(30),
             );
-            // The bounded runner has stopped/reaped its group even on timeout,
-            // spawn failure or overflow. Fresh canonical evidence decides recovery.
+            use std::os::unix::process::ExitStatusExt;
+            const UNCERTAIN: &str =
+                "Spec writer may have written; journal retained for manual reconciliation";
+            let (status, _, stderr) = result.context(UNCERTAIN)?;
+            anyhow::ensure!(status.signal().is_none(), "{UNCERTAIN}");
             destination = evidence(&journal)?;
             if destination.is_none() {
+                anyhow::ensure!(!status.success(), "{UNCERTAIN}");
                 intake.private.remove(&journal_name)?;
-                match result {
-                    Ok((_, _, stderr)) => bail!("Spec writer made no confirmed write; retry is available: {}", String::from_utf8_lossy(&stderr)),
-                    Err(error) => bail!("Spec writer stopped without a confirmed write; retry is available: {error:#}"),
-                }
+                bail!(
+                    "Spec writer made no confirmed write; retry is available: {}",
+                    String::from_utf8_lossy(&stderr)
+                );
             }
-            if let Ok((_, _, stderr)) = result {
-                if !stderr.is_empty() {
-                    eprint!("{}", String::from_utf8_lossy(&stderr));
-                }
+            if !stderr.is_empty() {
+                eprint!("{}", String::from_utf8_lossy(&stderr));
             }
         }
     } else if intake.private.read(&journal_name)?.is_some() {
@@ -1492,6 +1532,12 @@ fn process(
     intake.private.remove(&journal_name)?;
     print_receipt(&receipt, json)?;
     Ok(())
+}
+
+fn legacy_reconcile_notice(journal: &Journal, reconcile: bool) {
+    if reconcile && journal.version == 1 {
+        eprintln!("Legacy journal: you confirm the earlier writer has stopped.");
+    }
 }
 
 fn receipt_view(

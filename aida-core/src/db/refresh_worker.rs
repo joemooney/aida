@@ -188,7 +188,8 @@ pub fn spawn_detached_worker(store_root: &Path, cache_path: &Path) -> std::io::R
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
-            // Safety: setsid is async-signal-safe; nothing else runs pre-exec.
+            crate::launch_policy::discard_intake_lock(&mut cmd);
+            // Safety: setsid is async-signal-safe.
             unsafe {
                 cmd.pre_exec(|| {
                     libc::setsid();
