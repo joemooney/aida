@@ -2034,6 +2034,94 @@ fn mcp_mailbox_send_then_read_inbox_roundtrip() {
     assert!(err.is_err(), "must require to/broadcast: {err:?}");
 }
 
+// trace:STORY-2767 | ai:codex
+#[test]
+fn story2767_mcp_sender_seat_routes_cli_reply_to_successor() {
+    use crate::agent_registry::{register_existing_agent, write_entry};
+    use crate::mailbox_cmd::{handle_mailbox_command, MailboxArgs};
+    use crate::mailbox_view::tests::{mail_repo, D1_SESSION};
+    use crate::test_env::AgentSessionIsolation;
+    use aida_core::mailbox::Recipient;
+
+    let repo = mail_repo();
+    let server = mk_server(&repo.main);
+    let register = |vendor: &str, name: &str| {
+        let mut entry = register_existing_agent(
+            &repo.main,
+            vendor,
+            std::process::id(),
+            "reviewer".into(),
+            None,
+            repo.main.clone(),
+            Some(name.into()),
+            None,
+        )
+        .unwrap();
+        entry.seat = Some("integration".into());
+        entry
+    };
+    let mut original = register("claude", "original-holder");
+    write_entry(&repo.main, &original).unwrap();
+    {
+        let _env = AgentSessionIsolation::apply(&[("AIDA_ROTATION_SEAT", Some("Integration"))]);
+        server
+            .tool_send_message(
+                &json!({ "broadcast": true, "from": "original-holder", "body": "ready" }),
+            )
+            .unwrap();
+    }
+    let parent = crate::mailbox_store::read_local_messages(&repo.main)
+        .unwrap()
+        .remove(0);
+    assert_eq!(parent.from, "original-holder");
+    original.ended_at = Some(chrono::Utc::now());
+    write_entry(&repo.main, &original).unwrap();
+    let mut successor = register("codex", "successor");
+    successor.native_session_id = Some(D1_SESSION.into());
+    write_entry(&repo.main, &successor).unwrap();
+    crate::mailbox_resolver::reserve_test_reader(&repo.main, &successor);
+    {
+        let _env = AgentSessionIsolation::apply(&[("AIDA_USER", Some("operator"))]);
+        let id = parent.id.as_str();
+        let command = crate::TEST_CLI
+            .try_parse_from(["aida", "mailbox", "send", "ack", "--in-reply-to", id])
+            .unwrap();
+        let MailboxArgs { inner } = command.command.registered::<MailboxArgs>();
+        handle_mailbox_command(&inner, &repo.store).unwrap();
+    }
+    let reply = crate::mailbox_store::read_local_messages(&repo.main)
+        .unwrap()
+        .into_iter()
+        .find(|m| m.in_reply_to.as_deref() == Some(parent.id.as_str()))
+        .unwrap();
+    assert_eq!(reply.to, Recipient::Agent("seat:integration".into()));
+
+    let _env = AgentSessionIsolation::apply(&[
+        ("AIDA_USER", Some("successor")),
+        ("CODEX_THREAD_ID", Some(D1_SESSION)),
+        ("AIDA_AGENT_TYPE", Some("codex")),
+    ]);
+    let inbox = server
+        .tool_read_inbox(&json!({ "agent": "seat:integration" }))
+        .unwrap();
+    let inbox: Value = serde_json::from_str(&inbox).unwrap();
+    assert!(inbox.get("inspection").is_none(), "{inbox}");
+    let messages = inbox["messages"].as_array().unwrap();
+    assert!(messages.iter().any(|m| m["id"] == reply.id), "{inbox}");
+}
+
+#[test]
+fn story2767_mcp_sender_seat_absent_for_unseated_session() {
+    let _env = crate::test_env::AgentSessionIsolation::apply(&[]);
+    let dir = tempdir().unwrap();
+    let server = mk_server(dir.path());
+    server
+        .tool_send_message(&json!({ "broadcast": true, "body": "ready" }))
+        .unwrap();
+    let messages = crate::mailbox_store::read_local_messages(dir.path()).unwrap();
+    assert_eq!(messages[0].from_seat, None);
+}
+
 /// TASK-1928 / TASK-1918: MCP `send_message` trims `to` and stores a
 /// known identity under its stored spelling, exactly as the CLI does.
 // trace:TASK-1955 | ai:claude (TASK-1928, TASK-1918)
