@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T20:52:21.851351170Z
+modified_at: 2026-12-07T20:52:53.268540614Z
 req_type: Bug
 tags:
 - area:sync
@@ -658,6 +658,12 @@ comments:
     lane sccache: server exited before sandbox teardown
   created_at: 2026-12-07T20:52:21.851348317Z
   modified_at: 2026-12-07T20:52:21.851348317Z
+  session_id: 01a2522eb525
+- id: 01a25247-e594-7832-83c9-390d1ed709fd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2875-pull-fields-2` at head `c4dc0f09a14a60402e2415d9aeae73c7bcb35cfc`.'
+  created_at: 2026-12-07T20:52:53.268535969Z
+  modified_at: 2026-12-07T20:52:53.268535969Z
   session_id: 01a2522eb525
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
