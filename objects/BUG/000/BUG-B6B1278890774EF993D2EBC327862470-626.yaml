@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T19:51:48.039743310Z
+modified_at: 2026-12-07T20:11:32.130915168Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -267,6 +267,16 @@ comments:
     Then a delta review of the new commit and full CI.
   created_at: 2026-12-07T19:51:48.039743310Z
   modified_at: 2026-12-07T19:51:48.039743310Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25222-0ab1-72b3-9cf1-5d25bc9ade85
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:11 MST), addition to the brief of 13:00 for PR #5377 (BUG-2892 slice 1a). The review of a70b28a424f repeats the point about max_roots, and there is a simple way to remove it:
+    - max_roots is 2,048 only in the higher profile for mailbox commands that someone runs on purpose. Passive reads and the 2-second profile keep 512, as on main. This replaces "max_roots is 2,048 for both" in my brief of 10:38. With more than 512 worktrees, passive reads are partial, as on main today.
+    - Findings 1 and 2 of that review are the points of the 13:00 brief.
+  created_at: 2026-12-07T20:11:32.130915168Z
+  modified_at: 2026-12-07T20:11:32.130915168Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
