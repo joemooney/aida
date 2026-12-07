@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T04:23:09.816524762Z
+modified_at: 2026-12-07T04:30:47.237711423Z
 req_type: Bug
 tags:
 - queue
@@ -46,6 +46,35 @@ comments:
     PROPOSED REMAINING SCOPE: AC4 only. Completion and calibration credit must keep using the completing list, so the fix needs a separate list of referenced specs for recording a refusal. An approval must still complete nothing. It touches how verdicts are recorded, so it needs a sketch and the strict review.
   created_at: 2026-12-07T04:23:09.816524762Z
   modified_at: 2026-12-07T04:23:09.816524762Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ec5-8163-7583-8b74-1e0c26a75bd7
+  author: joe
+  content: |-
+    SKETCH for BUG-2864 (integration seat, 2026-12-06, for advisor signoff; code read at main 29535c05060)
+
+    WHAT HAPPENS TODAY, seen in the logs of #5313 and #5294:
+    1. For a "(Refs SPEC)" title the reviewer's spec list is empty, so the refusal is recorded under "PR-N" (queue_cmd/work.rs:8152 and 8550).
+    2. The recorder then tries to park a spec called "PR-N", finds none and returns an error (review_commands.rs:3747-3771), after the verdict is already saved.
+    3. The launcher retries three times, reports "no verdict collected" and exits with an error. Because nothing counts as collected, it never calls arm_collected_refusal, so NO MERGE HOLD is recorded.
+    Ledger: the refusals on #5195 under BUG-2827 got a hold each time; its last one under PR-5195, and those on #5290, #5294, #5298, #5311, #5313, #5314 and #5315, have no hold event. The verdict itself is in the ledger, so a landing path that reads verdicts still sees it. I have not looked for a path that relies on the hold alone.
+
+    SLICE 1, small and first (about 80 lines, review_commands.rs and tests): a refusal recorded under its own change label has no spec to park, so skip the parking step and return success. The launcher then collects the verdict and arms the hold as usual. A real spec ID that cannot be parked still fails as today.
+    Test that reproduces it: the review_draft.rs fixture with a "(Refs STORY-77)" title and a refusing draft under PR-59. On main it fails with "could not park PR-59". Afterwards: recorded at the first attempt, verify_recorded_draft returns it, and the hold exists. Control: an unknown spec ID still errors.
+
+    SLICE 2 (AC4, about 150 lines): tell the referenced spec.
+    a. WHICH SPECS: a second list, separate from pr_spec_ids: the title's trailing "(Refs ...)" group, otherwise the commits' Refs subjects. deferred_refs_at_head (findings_gate.rs) already reads exactly that at the reviewed head. The verdict stays recorded under PR-N. pr_spec_ids, coverage, calibration and completion do not see the new list, so nothing can complete because of it. Approvals never use it.
+    b. PARKING: every refusal adds one comment to the spec (PR, head, verdict), once per reviewed head even after a retry. The spec is parked only if ALL hold: it is Done, it has no live lease or claim, and no other open PR names it. If any of these cannot be read: comment only. Approved and In Progress are never changed, so BUG-2827 today would only have got the comment.
+       This is narrower than "no other lane or approved slice": Done is the only status that hides needed rework, which is what AC4 reports.
+    c. SEVERAL SPECS in one title: a comment on each, no parking, because the refusal does not say which one it concerns. PROMOTIONS (promote/* branches): neither comment nor parking; the hold on the PR is enough.
+    d. OLD VERDICTS under PR-N: unchanged, no migration, no holds added afterwards.
+    Tests: Done and idle is parked; Done with another open PR, with a live lease, or with an unreadable lookup gets the comment only; Approved is unchanged; two specs; a promotion; a retry adds no second comment; an approval writes nothing.
+
+    DEPARTURE FROM AC4: it says the record names the spec. Here the spec's comment names the PR instead and the ledger entry stays under PR-N, so that no reader of spec verdicts changes its answer.
+    AC1 (Refs without parentheses) is left out: our titles use "(Refs SPEC)".
+    Both slices: no change under gate/, independent strict review, Refs for slice 1.
+  created_at: 2026-12-07T04:30:47.237711423Z
+  modified_at: 2026-12-07T04:30:47.237711423Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
