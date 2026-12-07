@@ -46,12 +46,12 @@ description: |
   - [ ] With signed checks, a person at home confirms a changed key of a known sender. Switching checks on refuses unsigned messages that are still waiting, also later.
   - [ ] A forged receipt on the remote neither hides a message at home nor blocks processing it.
   - [ ] No message approves, merges, starts a lane or runs anything. Accepting one writes only a draft in the inbox.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-07T08:31:35.111422263Z
+modified_at: 2026-12-07T18:10:18.730502577Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -252,6 +252,13 @@ history:
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a251b3-0dea-7f80-8fa0-63682b164c38
+  author: aida-session-start
+  timestamp: 2026-12-07T18:10:18.730500982Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 2d8a56eae5dac5791c82df761c9bc2b6dc91493b
   branch: node-communication
