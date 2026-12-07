@@ -29,6 +29,187 @@ fn request(posture: ContainmentPosture, kind: LaunchKind, tail: &[&str]) -> Laun
     }
 }
 
+// trace:BUG-2848 | ai:codex
+fn bug_2848_context(
+    posture: ContainmentPosture,
+    args: &[&str],
+    pairs: &[(&str, &str)],
+) -> LaunchContext {
+    let mut req = request(posture, LaunchKind::Fresh, &[]);
+    req.args = args.iter().map(|arg| (*arg).into()).collect();
+    bug_2848_resolve(req, pairs)
+}
+
+fn bug_2848_resolve(req: LaunchRequest, pairs: &[(&str, &str)]) -> LaunchContext {
+    use aida_core::exec_context::{Environment, ExecContext, SystemClock};
+    let env = Environment::from_pairs(pairs.iter().map(|&(k, v)| (k.into(), v.into())));
+    let clock = std::sync::Arc::<SystemClock>::default();
+    let exec = ExecContext::new(env, None, "/".into(), "/".into(), Default::default(), clock);
+    LaunchContext::resolve(&exec, req).unwrap()
+}
+
+const DISPLAY_INPUTS: &[(&str, &str)] = &[
+    ("DISPLAY", ":7"),
+    ("WAYLAND_DISPLAY", "wayland-2"),
+    ("XAUTHORITY", "fixture-auth 'quoted'\\雪\n"),
+    ("DBUS_SESSION_BUS_ADDRESS", "unix:abstract=fixture-bus"),
+    ("TERM", "xterm-256color"),
+];
+
+fn bug_2848_env(ctx: &LaunchContext) -> BTreeMap<std::ffi::OsString, std::ffi::OsString> {
+    spawn_agent(ctx)
+        .unwrap()
+        .get_envs()
+        .filter_map(|(key, value)| Some((key.to_owned(), value?.to_owned())))
+        .collect()
+}
+
+#[test]
+fn bug_2848_attended_display_preserves_the_rest_of_the_environment() {
+    let sparse = [("DISPLAY", ""), ("XAUTHORITY", " ")];
+    for (inputs, forwarded) in [
+        (DISPLAY_INPUTS, &DISPLAY_INPUTS[..3]),
+        (&sparse[..], &sparse[1..]),
+    ] {
+        let ctx = bug_2848_context(ContainmentPosture::None, &[], inputs);
+        let mut expected = bug_2848_env(&ctx);
+        assert!(!expected.contains_key(OsStr::new("DBUS_SESSION_BUS_ADDRESS")));
+        for &(key, value) in forwarded {
+            assert!(expected.insert(key.into(), value.into()).is_none());
+        }
+        let candidate = ctx.with_display_terminal(Some(true), false, Some("advisor"), Some("none"));
+        assert_eq!(bug_2848_env(&candidate), expected);
+    }
+}
+
+// trace:BUG-2848 | ai:codex
+#[test]
+fn bug_2848_generation_projects_display_only_in_terminal_foreground() {
+    use crate::agent_launch::build_generation_command;
+    use std::path::Path;
+
+    let foreground = (true, true, 42, 42);
+    for (observation, args, forwards) in [
+        (foreground, &[][..], true),
+        ((false, true, 42, 42), &[][..], false),
+        ((true, false, 42, 42), &[][..], false),
+        ((true, true, 41, 42), &[][..], false),
+        ((true, true, -1, 42), &[][..], false),
+        (foreground, &["--bg"][..], false),
+        (foreground, &["--background"][..], false),
+        (foreground, &["--background=true"][..], false),
+        (foreground, &["--init-only"][..], false),
+        (foreground, &["--init-only=true"][..], false),
+        (foreground, &["--cloud"][..], false),
+        (foreground, &["--cloud=task"][..], false),
+        (foreground, &["--remote"][..], false),
+        (foreground, &["--remote=task"][..], false),
+        (foreground, &["--version"][..], false),
+        (foreground, &["-v"][..], false),
+        (foreground, &["-cv"][..], false),
+    ] {
+        let ctx = bug_2848_context(ContainmentPosture::None, args, DISPLAY_INPUTS);
+        let mut expected = bug_2848_env(&ctx);
+        let binary = Path::new(ctx.program()).to_owned();
+        let cmd =
+            build_generation_command(ctx, &binary, false, Some("advisor"), "none", || observation)
+                .unwrap();
+        let actual: BTreeMap<_, _> = cmd
+            .get_envs()
+            .filter_map(|(key, value)| Some((key.to_owned(), value?.to_owned())))
+            .collect();
+        for &(key, value) in &DISPLAY_INPUTS[..3] {
+            assert_eq!(
+                actual.get(OsStr::new(key)).map(|v| v.as_os_str()),
+                forwards.then(|| OsStr::new(value)),
+                "{key}, {observation:?}, {args:?}"
+            );
+            if forwards {
+                expected.insert(key.into(), value.into());
+            }
+        }
+        assert_eq!(actual, expected);
+    }
+}
+
+// trace:BUG-2848 | ai:codex
+#[test]
+fn bug_2848_generation_strips_display_for_wrapper_or_inherited_markers() {
+    use crate::agent_launch::build_generation_command;
+    use std::path::Path;
+
+    for (program, marker) in [
+        ("bwrap", None),
+        ("claude", Some(("AIDA_HEADLESS_LANE", "1"))),
+        ("claude", Some(("AIDA_CONTAINMENT_POSTURE", "aida"))),
+    ] {
+        let mut req = request(ContainmentPosture::None, LaunchKind::Fresh, &[]);
+        req.program = program.into();
+        req.args.clear();
+        let mut inputs = DISPLAY_INPUTS.to_vec();
+        inputs.extend(marker);
+        let ctx = bug_2848_resolve(req, &inputs);
+        let cmd = build_generation_command(
+            ctx,
+            Path::new("claude"),
+            false,
+            Some("advisor"),
+            "none",
+            || (true, true, 42, 42),
+        )
+        .unwrap();
+        assert_eq!(cmd.get_program(), OsStr::new(program));
+        for &(key, _) in &DISPLAY_INPUTS[..3] {
+            assert!(
+                !cmd.get_envs()
+                    .any(|(name, value)| name == key && value.is_some()),
+                "{key} was forwarded for {program}, {marker:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn bug_2848_unattended_or_contained_launches() {
+    use ContainmentPosture::{Aida, Native, None as Plain};
+    let parent = [DISPLAY_INPUTS, &[("AIDA_CONTAINED", "1")]].concat();
+    for (posture, terminal, bg, role, inputs) in [
+        (Plain, Some(true), false, Some("reviewer"), DISPLAY_INPUTS),
+        (Plain, Some(true), true, None, DISPLAY_INPUTS),
+        (Plain, Some(false), false, None, DISPLAY_INPUTS),
+        (Plain, None, false, None, DISPLAY_INPUTS),
+        (Aida, Some(true), false, None, DISPLAY_INPUTS),
+        (Native, Some(true), false, None, DISPLAY_INPUTS),
+        (Native, Some(true), false, None, parent.as_slice()),
+    ] {
+        let ctx = bug_2848_context(posture, &[], inputs);
+        let expected = bug_2848_env(&ctx);
+        let candidate = ctx.with_display_terminal(terminal, bg, role, Some("none"));
+        assert_eq!(bug_2848_env(&candidate), expected, "{posture:?} {role:?}");
+    }
+}
+
+#[test]
+fn bug_2848_unknown_posture_stays_stripped() {
+    for posture in [None, Some(""), Some("unrecognised")] {
+        bug_2848_assert_stripped(&[], DISPLAY_INPUTS, posture);
+    }
+}
+
+#[test]
+fn bug_2848_fresh_headless_stays_stripped() {
+    let headless = [DISPLAY_INPUTS, &[("AIDA_HEADLESS", "1")]].concat();
+    bug_2848_assert_stripped(&[], &headless, Some("none"));
+    bug_2848_assert_stripped(&["--print"], DISPLAY_INPUTS, Some("none"));
+}
+
+fn bug_2848_assert_stripped(args: &[&str], inputs: &[(&str, &str)], posture: Option<&str>) {
+    let ctx = bug_2848_context(ContainmentPosture::None, args, inputs);
+    let expected = bug_2848_env(&ctx);
+    let candidate = ctx.with_display_terminal(Some(true), false, None, posture);
+    assert_eq!(bug_2848_env(&candidate), expected);
+}
+
 /// Explicit owned values. Cleared commands discard env_remove entries, so
 /// snapshots compare effective assignments; subprocess tests check absence.
 fn owned_ops(cmd: &std::process::Command) -> BTreeMap<String, Option<String>> {

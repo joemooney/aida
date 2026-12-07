@@ -1,6 +1,70 @@
 // trace:TASK-3816 | ai:codex
 use super::*;
 
+// trace:STORY-2828 | ai:codex
+#[test]
+fn story_2828_text_omits_only_old_or_revoked_grants() {
+    use crate::gate::test_support::{AmbientGuard, HERMETIC_TEST_USER};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let _env = AmbientGuard::hermetic_and(root, None, &[("AIDA_HOME", root.to_str())]);
+    let ids: [String; 11] = std::array::from_fn(|_| {
+        test_support::mint_grant_for(root, HERMETIC_TEST_USER, "advisor", &["advisor"])
+    });
+    let now = DateTime::parse_from_rfc3339("2026-01-02T12:00:00Z")
+        .unwrap()
+        .with_timezone(&Utc);
+    for (index, id) in ids.iter().enumerate() {
+        let mut grant = read_grant(id).unwrap();
+        grant.expires_at = now + Duration::hours(1);
+        match index {
+            1 => grant.expires_at = now - Duration::hours(1),
+            2 => grant.expires_at = now - Duration::hours(25),
+            3 => grant.revoked_at = Some(now),
+            4 => grant.parent_grant_id = Some(ids[3].clone()),
+            5 => grant.parent_grant_id = Some(Uuid::new_v4().to_string()),
+            6 => {
+                grant.revoked_at = Some(now);
+                grant.parent_grant_id = Some(Uuid::new_v4().to_string());
+            }
+            7 => grant.parent_grant_id = Some(ids[6].clone()),
+            8 => grant.expires_at = now - Duration::hours(24),
+            9 => grant.parent_grant_id = Some(ids[8].clone()),
+            10 => grant.parent_grant_id = Some(ids[4].clone()),
+            _ => (),
+        }
+        grant.issued_at = grant.expires_at - Duration::hours(2);
+        write_grant(&grant).unwrap();
+    }
+    for offset in [0, 1] {
+        let at = now + Duration::seconds(offset);
+        let report = grant_inventory(root, root, HERMETIC_TEST_USER, at);
+        let text = report.text();
+        let listed: Vec<_> = ids
+            .iter()
+            .enumerate()
+            .filter_map(|(index, id)| text.contains(&format!("\n  {id} role=")).then_some(index))
+            .collect();
+        let expected = if offset == 0 {
+            &[0, 1, 5, 6, 7, 8, 9][..]
+        } else {
+            &[0, 1, 5, 6, 7]
+        };
+        assert_eq!(listed, expected);
+        let omitted = ids.len() - expected.len();
+        assert!(text.contains(&format!(
+            "Omitted {omitted} from text. See all with `aida mandate status --json`."
+        )));
+        let json = serde_json::to_value(&report).unwrap();
+        let rows = json["grants"].as_array().unwrap();
+        assert_eq!(rows.len(), ids.len());
+        assert!(rows.iter().all(|row| row.get("omit_from_text").is_none()));
+        assert!(ids
+            .iter()
+            .all(|id| rows.iter().any(|row| row["id"] == id.as_str())));
+    }
+}
+
 #[test]
 fn task_3816_inventory_chain_rejections_order_and_parity() {
     let tmp = tempfile::tempdir().unwrap();
@@ -90,6 +154,8 @@ fn task_3816_inventory_chain_rejections_order_and_parity() {
         assert_eq!(j["holders"], serde_json::json!(g.holders));
         assert_eq!(j["parent"], serde_json::json!(g.parent));
         assert_eq!(j["rejection"], serde_json::json!(g.rejection));
+    }
+    for g in report.grants.iter().filter(|g| g.id != ids[2]) {
         assert!(text.contains(&g.expires_at.to_rfc3339()));
         assert!(text.contains(&format!("holders=[{}]", g.holders_text())));
         assert!(text.contains(g.parent.as_deref().unwrap_or("none")));
