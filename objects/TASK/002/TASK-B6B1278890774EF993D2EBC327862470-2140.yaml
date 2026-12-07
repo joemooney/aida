@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T17:55:01.994500214Z
+modified_at: 2026-12-07T17:55:04.772397156Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
@@ -218,6 +218,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep for TASK-4336 (origin TASK-b6b1278890774ef993d2ebc327862470-2140).. No triage reason was given.'
   created_at: 2026-12-07T17:55:01.994497597Z
   modified_at: 2026-12-07T17:55:01.994497597Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251a5-1af6-77f3-b339-c956c3e517ba
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-4336):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a5e10a7cc75a
+    Recorded: 2026-12-07T17:53:03.857190690+00:00
+    Findings:
+    1. TASK-b6b1278890774ef993d2ebc327862470-2140.AC2 says the decision “covers signoff points 3, 4, 6 and 8.” Point 4 excludes changes to config the gates run, on either side. The pinned main workflow uses the ci profile in .config/nextest.toml (.github/workflows/ci.yml:534–562). With SkipIdentical, one PR, Ok(()) proof, identical_tree=true, only merge-hold-gate required, a green main and .config/nextest.toml as the only PR change, decide returns Skip("identical") instead of Run("CI proof path changed"). A main-only change to the same path can likewise yield Skip("disjoint") with disjoint PR paths and a five-or-fewer commit gap. Protect the nextest config and add rows covering both sides. The pinned base has no skip kernel and still runs train CI. This is a claimed decision defect in the new, inactive kernel.
+    2. PR #5371’s title and its only commit subject at a5e10a7cc75aa7b6515a772bbf798b46cd03ec86 both end in the completing trailer (TASK-4336), even though AC2 is unmet. The body’s plain Refs STORY-HOME-919 does not change that completion claim. Until AC2 is fixed, use (Refs TASK-4336) in the title and resulting commit subject. Also carry the parent’s (Refs STORY-HOME-919) alongside the slice ID as directed by the advisor signoff.
+    3. TASK-b6b1278890774ef993d2ebc327862470-2140.AC2’s proof-path rows exercise only .github/workflows/ci.yml. Removing any one of scripts/, tests/, .cargo/, Makefile, or .aida/config.toml from changes_proof leaves the entire table unchanged while removing protection for that input. Cover each protected path class with otherwise skip-eligible evidence and retain the existing cases for both sides. This is new gate code absent from pinned main.
+    4. TASK-b6b1278890774ef993d2ebc327862470-2140.AC3 is on the supplied untraced list. A pinned-tree call-site sweep verifies that only the test calls decide today, but no added check would catch a landing path calling it. The GATE_KERNELS check restricts outbound dependencies of the kernel. Add a guard that fails if a production landing path consumes the decision ahead of the separately reviewed wiring.
+    5. TASK-b6b1278890774ef993d2ebc327862470-2140.AC1 is on the supplied untraced list. The new test covers parsing and warnings, but removing the new config display row or sourcing that row from the checkout would evade the added tests. Add coverage asserting that config show displays the effective train_ci value from a trusted branch fixture with a conflicting worktree value. Exercise the invalid-value warning and displayed always fallback at that entry point.
+    6. The new train_ci paragraph is now in the scope of the shared landing paragraph’s statement that an unrecognised value falls back to ci-gated. That fallback belongs to landing.mode. State that an invalid train_ci value warns and falls back to always, qualify the ci-gated fallback with its key, and regenerate the showcase outputs.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T17:55:04.566051284Z
+  modified_at: 2026-12-07T17:55:04.566051284Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 history:
