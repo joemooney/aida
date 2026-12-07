@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-07T03:38:15.839591696Z
+modified_at: 2026-12-07T04:26:55.203003627Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -208,6 +208,26 @@ comments:
   modified_at: 2026-12-07T01:25:13.024854706Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ec1-3b7a-71e0-9a40-fde731c017fc
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 3d9f16ddd08bc188fcd235592ccf6b402055d988 at origin/main, plus the uncommitted native lane patch (SHA-256 eeeebec73d50645778deae45cb021b16ab6b4d0ffa1374ea3973a19025fdb743). The patch changes 199 lines across five files and has no untracked additions. This is a Refs-only slice.
+
+    AC1: [evidence: behavioral-test] aida-core/src/db/cached_git_backend.rs:3035 takes an independent SQLite write transaction through projection and invalidation. It verifies recovery at an unborn HEAD, a second failed projection during a paused refill, successful saving with an unusable marker path, and the recovery warning. The existing single-add test measures one object and one cache row under the store lock for a healthy add and checks for absence of a marker. AC2 and AC3 are outside this slice.
+
+    Deep pass covered empty and committed source stamps, absent and unacknowledged tokens, multiple replacements before refill publication, and malformed or nonregular marker paths. The reader bounds the token and opens it without following links. The writer stages a regular file beside the database and publishes by atomic rename. The refill acknowledges the exact pre-load token in the same SQLite transaction as the rows. History and statusline use the marker-aware stamp. The inventory keeps both filesystem write sites blocked for mediation and classifies the six freshness read sites as read-only. Canonical write authority remains with the existing backend gates. Existing tests retain their assertions.
+
+    The sidecar fallback starts after a failed projection and invalidation. On a fixed-HEAD store, a process interruption between the canonical save and either durable stale signal retains the previous crash window. The broader advisor work remains open.
+
+    Final-patch validation passed: core cache/backend/store-lock tests (301 passed, two ignored), CI guards (55 passed), CLI gate-path and registry tests (75 passed), cargo fmt --all -- --check, git diff --check, and make check-ci-fast (48 gates). The fast gate initially identified missing writer-inventory classifications. The classified sites passed the inventory check and the full fast-gate retry.
+
+    The focused origin/main control failed as expected (rc=101). It saved the spec with SQLite locked, released the holder, and then found zero rows in a strict list where one was expected. The final-patch core run passed the regression.
+  created_at: 2026-12-07T04:26:55.203003627Z
+  modified_at: 2026-12-07T04:26:55.203003627Z
+  session_id: 01a24e945e26
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
