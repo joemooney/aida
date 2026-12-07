@@ -220,11 +220,7 @@ fn native_launcher_refusal_records_without_placing_a_hold() {
         &[],
         Some(2522),
     );
-    // This minimal project has no spec store to park; that later failure
-    // must not hide the persisted refusal or attempt primary-side holding.
-    if let Err(error) = result {
-        assert!(error.to_string().contains("could not park"), "{error:#}");
-    }
+    result.unwrap();
     let verdict =
         crate::gate::review_verdict::read_recorded_verdict(root.path(), "PR-2522").unwrap();
     assert!(verdict.kind.requires_changes());

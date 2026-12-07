@@ -5,7 +5,7 @@ use anyhow::{ensure, Context, Result};
 use std::os::unix::fs::MetadataExt;
 use std::{
     fs::File,
-    io::Read,
+    io::{self, Read},
     path::{Path, PathBuf},
     time::SystemTime,
 };
@@ -742,6 +742,17 @@ pub(crate) fn handoff_backoff(attempt: u32) -> std::time::Duration {
         return std::time::Duration::ZERO;
     }
     std::time::Duration::from_secs(if attempt <= 1 { 2 } else { 5 })
+}
+
+// trace:BUG-2864 | ai:codex
+pub(crate) fn retry_hold(pr: u64, mut arm: impl FnMut() -> io::Result<bool>) -> Result<bool> {
+    for attempt in 1..handoff_attempts() {
+        if let Ok(placed) = arm() {
+            return Ok(placed);
+        }
+        std::thread::sleep(handoff_backoff(attempt));
+    }
+    arm().with_context(|| format!("PR-{pr}: refusal is recorded but the merge hold is missing; run `aida merge-hold add {pr}`"))
 }
 
 #[cfg(test)]
@@ -1586,6 +1597,7 @@ mod standalone_review_verdict_parent_tests {
         parent: String,
         child: String,
         since: SystemTime,
+        review_target: (&'static str, &'static str),
     }
     impl Fixture {
         fn new() -> Self {
@@ -1632,6 +1644,7 @@ mod standalone_review_verdict_parent_tests {
             .unwrap();
             let mut req = aida_core::Requirement::new("reviewed change".into(), "fixture".into());
             req.spec_id = Some("STORY-77".into());
+            req.status = aida_core::RequirementStatus::InProgress;
             backend.add_requirement(req).unwrap();
             Self {
                 tmp,
@@ -1641,6 +1654,7 @@ mod standalone_review_verdict_parent_tests {
                 parent,
                 child,
                 since,
+                review_target: ("STORY-77", "change (STORY-77)"),
             }
         }
         fn reviewer(&self) -> Result<VerifiedReviewer> {
@@ -1661,12 +1675,12 @@ mod standalone_review_verdict_parent_tests {
             crate::with_review_pr_subject(
                 crate::ReviewPrSubject {
                     head_ref: "feature".into(),
-                    commit_subjects: vec!["change (STORY-77)".into()],
+                    commit_subjects: vec![self.review_target.1.into()],
                 },
                 || {
                     crate::handle_review_record_context_at(
                         self.root.clone(),
-                        "STORY-77",
+                        self.review_target.0,
                         verdict,
                         Some(&self.head),
                         Some("feature"),
@@ -1796,6 +1810,52 @@ mod standalone_review_verdict_parent_tests {
         );
 
         let _ = &f.tmp;
+    }
+    // trace:BUG-2864 | ai:codex
+    #[test]
+    fn bug_2864_refs_refusal_is_collected_and_held() -> Result<()> {
+        if crate::test_env::run_path_isolated_test() {
+            return Ok(());
+        }
+        use crate::gate::ledger::{project, ChangeKey};
+        use crate::gate::merge_hold_core::{hold_lock_path, read_hold_record};
+        let mut f = Fixture::new();
+        f.review_target = ("PR-59", "change (Refs STORY-77)");
+        let launch = LaunchDraft::prepare_local(&f.root, 59, f.head.clone())?;
+        let body = serde_json::json!({"version":1,"pr":59,"reviewed_sha":f.head,
+            "verdict":"request-changes","summary":"complete child rationale","findings":[]});
+        launch.place(&body.to_string());
+        let draft = launch.read()?;
+        let reviewer = f.reviewer()?.with_draft(&launch, &draft)?;
+        f.record(&draft.verdict, &draft.findings, Some(&reviewer))?;
+        let path = rv::verdict_path(&f.root, "PR-59");
+        let collected =
+            rv::verify_recorded_draft(&f.root, &path, &[], f.since, &checks(&f)).unwrap();
+        assert!(collected.verdict.kind.requires_changes());
+        let events = || project::events(&f.root, ChangeKey::pr(59)).len();
+        let before = events();
+        let lock = hold_lock_path(&f.root, 59);
+        std::fs::create_dir_all(&lock)?;
+        let arm = || crate::merge_hold::arm_collected_refusal(&f.root, 59, &collected);
+        let error = retry_hold(59, arm).unwrap_err().to_string();
+        assert!(error.contains("refusal is recorded but the merge hold is missing"));
+        assert!(error.contains("aida merge-hold add 59"));
+        assert!(read_hold_record(&f.root, 59).is_none());
+        assert!(retry_hold(59, || arm()
+            .inspect_err(|_| std::fs::remove_dir(&lock).unwrap()))?);
+        assert!(read_hold_record(&f.root, 59).is_some());
+        f.record(&draft.verdict, &draft.findings, Some(&reviewer))?;
+        assert_eq!(project::verdict_records(&f.root, "PR-59").len(), 1);
+        assert_eq!(events(), before + 1);
+        for (label, diagnostic) in [
+            ("PR-60", "named change differs"),
+            ("BUG-999", "could not park BUG-999"),
+        ] {
+            f.review_target.0 = label;
+            let refused = f.record(&draft.verdict, &draft.findings, Some(&reviewer));
+            assert!(refused.unwrap_err().to_string().contains(diagnostic));
+        }
+        Ok(())
     }
     fn checks(f: &Fixture) -> crate::queue_cmd::StandaloneVerdictChecks<'_> {
         crate::queue_cmd::StandaloneVerdictChecks {
@@ -2084,6 +2144,7 @@ mod standalone_review_verdict_parent_tests {
             .unwrap();
         let recorded = rv::read_recorded_verdict(&f.root, "PR-59").unwrap();
         assert_eq!(recorded.findings, findings);
+        assert!(crate::punt::ledger_path(&f.root).is_file());
         assert!(crate::gate::merge_hold_core::read_hold(&f.root, 59).is_some());
     }
     #[test]
