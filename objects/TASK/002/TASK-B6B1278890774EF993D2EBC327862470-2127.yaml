@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-07T14:34:27.369969545Z
+modified_at: 2026-12-07T15:07:00.105251833Z
 req_type: Task
 tags:
 - review-engine
@@ -173,6 +173,24 @@ comments:
   modified_at: 2026-12-07T14:34:27.369969545Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2510b-3b61-7be0-8a58-608424a2d829
+  author: joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c3f9329072c79f1119578a94526abcabfefc77c0 plus the uncommitted rework with git diff SHA-256 f690118a5732b8e5dfe6d483cdd83ea1dfcefebce650692aa050de0c314b0c76. Reviewed git diff origin/main...HEAD, the working-tree diff, and untracked additions. The rework is 115 changed lines.
+
+    AC1: [evidence: behavioral-test] The focused fixture in aida-cli-lib/src/launch/review_challenger.rs checks the same legacy response for custom and built-in calls. The CLI custom runner fixture in aida-cli-lib/src/review_prepare.rs uses the old response format. Both SARIF fixtures preserve the unresolved reason, and the standalone propose-fixes fixture places an unresolved result before a confirmed result to detect any shift in fix attribution. The severity gate remains covered by the end-to-end adversarial fixture.
+
+    AC2 is outside this Refs-only PR. The preserved benchmarks and split are unchanged.
+
+    Probes: Both call sites get the compatibility flag from the resolved RunnerCall. A missing basis is accepted only for that explicit custom runner. A supplied scoped basis still runs evidence validation. Both SARIF writers mark the same ordered subset, and the extractor and fix merger share the same boolean/disposition predicate. They preserve confirmed and suppressed results, including when there are no unresolved results. The post-hoc fixture checks that no fix is attached to an unresolved row even when it precedes an eligible result with the same location. No runner authority or launch settings were changed.
+
+    Residual risks: The existing host verifier checks direct call evidence. The previously recorded limitations on indirect reachability and model classification remain in scope for later evaluation.
+
+    Validation: the single targeted Cargo command passed all four tests. make check-ci-fast passed all 48 gates. Git diff --check passed. The diff is ready for host commit and publication with (Refs TASK-4313).
+  created_at: 2026-12-07T15:07:00.105251833Z
+  modified_at: 2026-12-07T15:07:00.105251833Z
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
