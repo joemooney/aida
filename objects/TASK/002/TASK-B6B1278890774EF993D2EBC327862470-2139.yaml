@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T10:17:53.645576058Z
+modified_at: 2026-12-07T10:42:20.792941451Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02ae06de
@@ -313,6 +313,22 @@ comments:
   created_at: 2026-12-07T10:17:53.645576058Z
   modified_at: 2026-12-07T10:17:53.645576058Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25018-ed69-7171-80db-6acdc3ad82b7
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 03:45 MST), replaces the 03:22 plan to land PR #5342 as it is. The re-review of 6598bfc673b again asks for changes: the branch's only commit has a title that completes the task. PR #5342 is closed and its branch ci-tested-reader-strict is kept.
+    NEW SLICE 4, one fresh branch from current main:
+    1. Take over the complete change of 6598bfc673b (ci_tested.rs and forge_tier_runs.rs, 115 lines).
+    2. Exactly one job named "Build (ubuntu-latest)" may count. Two successful ones mean no proof, with a reason that names the duplicate. One test row.
+    3. The workflow ID must be positive. A single run with workflow_id 0 means no proof, with the reason. One test row. Check this only in the proof reader; the shared selection used by the gates stays as it is.
+    LIMIT: at most 40 changed lines beyond 6598bfc673b.
+    TITLE: PR title and EVERY commit subject end in (Refs TASK-b6b1278890774ef993d2ebc327862470-2139). None may use the completing form.
+    NOT in this slice, but before anything relies on the proof (TASK-HOME-2140): a skipped run that was started only by a label has a job name GitHub did not evaluate, and the reader then reports "tier unavailable" although a full run succeeded. This refuses too much, never too little.
+    It needs an independent approval at the final head and green full CI.
+  created_at: 2026-12-07T10:42:20.649816598Z
+  modified_at: 2026-12-07T10:42:20.649816598Z
+  session_id: 01a25009-23f2-7b51-92ef-8e8435806cea
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
