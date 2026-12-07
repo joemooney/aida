@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T02:04:31.328124708Z
+modified_at: 2026-12-07T02:55:15.003428017Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -609,6 +609,30 @@ comments:
   modified_at: 2026-12-07T01:58:54.962779520Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e6d-4a8e-7c23-9aa1-b44007b5db65
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 78ec136268f0ea4168354a877e36899951b78224 (the native seat's uncommitted patch). Reviewed origin/main...HEAD, git diff HEAD, and the empty untracked list. Patch SHA-256 eaa41c263b3e68088ec3ffd7ef5de6c16a2f31c8681e175a7c81b259ac44f6b9. Two files and 150 changed lines.
+
+    AC1: [evidence: behavioral-test] Slice 3 covers the staged-status regression only. The signed-off ruling leaves the generic-title lookup and the non-default stored-width title finding outside this slice. This review claims no credit for completing AC1.
+
+    AC2: [evidence: behavioral-test] The existing bug_2827_from_seat_publishes_short_home_trailers fixture still covers the short-trailer path. This slice introduces no new short-trailer coverage and claims no completion credit.
+
+    Staged-status regression moved into this slice by the ruling [evidence: behavioral-test]. The patch preserves the early graph and alias scope. ship_from_seat.rs:1982 resolves once under that scope and checks the same UUID against the fresh graph. The two staged calls share the read at ship_from_seat.rs:2720. bug_2827_staged_status_rejected_during_bundle and bug_2827_staged_status_rejected_during_second_bundle verify the two refusal boundaries. The second fixture also checks both retained merge parents and quarantine cleanup. bug_2827_staged_status_refuses_legacy_fallback and bug_2827_staged_status_rejected_at_admission cover a lost distributed source and the reverse status transition.
+
+    Cross-reference and format probes. The existing trailer parsing, case, padding, aliases, and ambiguity resolution remain the authority for UUID selection. The complete checked SHA is used in the staged diff, trailer range and non-forced push. bug_2827_staged_status_push_uses_checked_tip moves the quarantine ref at push execution and checks the actual origin SHA.
+
+    Multiplicity and adversarial probes. The existing trailer pass covers each imported commit and its completing or Refs IDs. Fresh absence of a resolved UUID refuses, while the no-graph-at-admission case retains the existing warning. The lost-store fixture supplies the same UUID through readable YAML to distinguish source refusal from a missing UUID. The reconciliation fixture checks that refusal neither advances origin nor discards the reconciled commit.
+
+    Authority probe. Both staged paths require recorded host admission and existing veto checks before importing. Missing or different fresh graph provenance is an error. Neither a fresh live status nor a mutable quarantine ref can override the earlier admission. No existing test was weakened. The ruling accepts hold placement during bundling. PR-head CI and reviewer evidence follow host publication.
+
+    Validation. On unmodified main the first-bundle case published after rejection (job j20261207T020626888-2-0, exit 101). The frozen negative-control run failed exactly cases b–e (j20261207T023410331-10-0, exit 101). The restored patch passed all five regressions in 0.62s (j20261207T023419962-5-0), 55 aida-ci-guards tests (j20261207T023420978-6-0), and 75 gate-path and command-registry tests (j20261207T023421996-7-0). Formatting, the 366-test ratchet manifest, and all 48 fast gates (j20261207T023423012-2-0) passed.
+  created_at: 2026-12-07T02:55:15.003428017Z
+  modified_at: 2026-12-07T02:55:15.003428017Z
+  session_id: 01a24e3e82fd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
