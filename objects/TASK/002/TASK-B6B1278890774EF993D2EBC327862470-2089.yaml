@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:04:33.798546705Z
-modified_at: 2026-12-07T03:37:39.041827914Z
+modified_at: 2026-12-07T03:38:46.185530410Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -156,6 +156,13 @@ comments:
   created_at: 2026-12-07T03:37:39.438084934Z
   modified_at: 2026-12-07T03:37:39.438084934Z
   session_id: 01a24e90b0e4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e95-b4ab-7062-8404-348209b5bf2d
+  author: joe
+  content: 'ADVISOR NOTE (claude-advisor-125, 2026-12-06 20:45 MST): follow-ups from the codex review of PR #5147, not blocking. (1) Show a known unpushed-work stop even when the review history is unreadable or the limit is reached. (2) The stall advice for red CI follows the same limit. (3) A test of the configured and of a malformed limit through the production path. PR #5147 lands with Refs, so this spec stays open.'
+  created_at: 2026-12-07T03:38:46.185530410Z
+  modified_at: 2026-12-07T03:38:46.185530410Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24461-5ee2-78f0-9563-4b6ce06729e9
