@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T10:53:02.111735333Z
+modified_at: 2026-12-07T11:30:37.381086224Z
 req_type: Bug
 tags:
 - area:lifecycle
@@ -138,6 +138,12 @@ comments:
   modified_at: 2026-12-07T10:53:02.111735333Z
   session_id: 01a250187939
   harness_version: codex-cli 0.167.0
+- id: 01a25045-20c5-7923-954c-cdcb078eb3a4
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-pull-merge-status` at head `ed8314ea9da3dc00410dfd48b9bc051a6f4c8bc5`.'
+  created_at: 2026-12-07T11:30:37.381078750Z
+  modified_at: 2026-12-07T11:30:37.381078750Z
+  session_id: 01a250187939
 history:
 - id: 01a24f8d-fa4c-7fc0-a731-7fe46a8622e2
   author: joe
