@@ -1228,6 +1228,7 @@ fn review_prepare(
             &project_root,
             &reported,
             &dismissed_rows,
+            bundle.adversarial.as_ref(),
             &mut telemetry_rec,
             &bundle.inventory.excluded_files,
         )?;
@@ -1283,23 +1284,7 @@ fn review_prepare(
             &reported,
             &suppressed,
         );
-        // Results follow `reported`'s order, so these are the unchallenged.
-        let results = report["runs"][0]["results"].as_array_mut();
-        let marked = results.into_iter().flatten().skip(findings.len());
-        for (index, result) in marked.take(unchallenged.len()).enumerate() {
-            if let Some(obj) = result["properties"].as_object_mut() {
-                obj.insert("unchallenged".into(), serde_json::Value::Bool(true));
-            } else {
-                result["properties"] = serde_json::json!({ "unchallenged": true });
-            }
-            if let Some(reason) = bundle
-                .adversarial
-                .as_ref()
-                .and_then(|a| a.unchallenged_reasons.get(&index))
-            {
-                result["properties"]["unchallengedReason"] = serde_json::json!(reason);
-            }
-        }
+        mark_unchallenged_sarif(&mut report, reported.len(), bundle.adversarial.as_ref());
         // Zero results would read as a clean pass. trace:TASK-3953 | ai:claude
         if let Some(why) = &bundle.nothing_to_review {
             report["runs"][0]["invocations"] = serde_json::json!([{
@@ -5520,6 +5505,7 @@ fn review_batches(
                                 let applied = challenger::apply_verdicts(
                                     rows.clone(),
                                     &out,
+                                    pass.runner_cmd_set(),
                                     challenger_evidence(lookup, |path| {
                                         let batch = &batches[i];
                                         if !batch.files.iter().any(|file| file == path) {
@@ -6020,6 +6006,7 @@ fn run_sibling_followup_pass(
                                 let applied = challenger::apply_verdicts(
                                     rows.clone(),
                                     &out,
+                                    pass.runner_cmd_set(),
                                     challenger_evidence(lookup, |path| {
                                         let len = *cited_bytes.get(path)?;
                                         Some((lookup?.patches.get(path)?.get(..len)?, false))
@@ -8189,14 +8176,35 @@ fn is_review_telemetry_recording_enabled(
     args.record_telemetry || rules_cfg.record_telemetry.unwrap_or(false)
 }
 
+// Both SARIF builders emit reported rows before suppressed ones.
+// trace:TASK-4313 | ai:codex
+fn mark_unchallenged_sarif(
+    sarif: &mut serde_json::Value,
+    reported_count: usize,
+    adversarial: Option<&AdversarialSummary>,
+) {
+    let Some(summary) = adversarial else { return };
+    let count = summary.unchallenged.len();
+    let results = sarif["runs"][0]["results"].as_array_mut();
+    let rows = results.into_iter().flatten().skip(reported_count - count);
+    for (index, row) in rows.take(count).enumerate() {
+        row["properties"]["unchallenged"] = serde_json::json!(true);
+        if let Some(reason) = summary.unchallenged_reasons.get(&index) {
+            row["properties"]["unchallengedReason"] = serde_json::json!(reason);
+            row["properties"]["disposition"] = serde_json::json!("unresolved");
+        }
+    }
+}
+
 /// Persist the full SARIF 2.1.0 report (confirmed + Pass-2 suppressed findings + embedded telemetry)
 /// to `.aida/review-telemetry/sarif/<review_id>.sarif.json` and append the `ReviewTelemetryRecord`
 /// row to `.aida/review-telemetry/reviews.jsonl` via `write_output`.
 // trace:STORY-3120 | ai:antigravity
 fn persist_review_telemetry_and_sarif(
     project_root: &Path,
-    confirmed: &[RawReviewFinding],
+    reported: &[RawReviewFinding],
     dismissed: &[DismissedReviewFinding],
+    adversarial: Option<&AdversarialSummary>,
     telemetry: &mut ReviewTelemetryRecord,
     excluded_files: &[ExcludedFile],
 ) -> Result<String> {
@@ -8212,8 +8220,8 @@ fn persist_review_telemetry_and_sarif(
         REVIEW_TELEMETRY_EXCLUDE,
     )?;
 
-    let mut sarif_doc =
-        findings_to_sarif_json_with_telemetry(confirmed, dismissed, Some(telemetry));
+    let mut sarif_doc = findings_to_sarif_json_with_telemetry(reported, dismissed, Some(telemetry));
+    mark_unchallenged_sarif(&mut sarif_doc, reported.len(), adversarial);
     let links: Vec<_> = inspected_link_sarif_notes(excluded_files).collect();
     if !links.is_empty() {
         sarif_doc["runs"][0]["invocations"][0]["toolExecutionNotifications"] =
@@ -10992,6 +11000,7 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
             json: true,
             write: Some("out.json".into()),
             sarif: Some("out.sarif".into()),
+            record_telemetry: true,
             fail_on: Some("high".into()),
             ..Default::default()
         };
@@ -11024,6 +11033,20 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         );
         let out: serde_json::Value =
             serde_json::from_slice(&std::fs::read(root.join("out.json")).unwrap()).unwrap();
+        let archive = out["telemetry"]["sarif_archive_path"].as_str().unwrap();
+        let telemetry_sarif: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(root.join(archive)).unwrap()).unwrap();
+        for report in [&sarif, &telemetry_sarif] {
+            let rows = report["runs"][0]["results"].as_array().unwrap();
+            assert_eq!(
+                rows[1]["properties"]["unchallengedReason"],
+                results[1]["properties"]["unchallengedReason"]
+            );
+            assert_eq!(rows[1]["properties"]["disposition"], "unresolved");
+            let extracted = extract_confirmed_findings_from_sarif(report);
+            assert_eq!(extracted.len(), 1);
+            assert_eq!(extracted[0].message, "real");
+        }
         let kept = out["anchored_findings"].as_array().unwrap();
         assert_eq!((kept.len(), &kept[0]["message"]), (1, &"real".into()));
         assert_eq!(
@@ -14783,7 +14806,7 @@ pub fn label() -> &'static str {
         let verdicts_json = serde_json::json!({
             "verdicts": [
                 {"index": 0, "verdict": "reproduced"},
-                {"index": 1, "verdict": "refuted", "reason": "false alarm", "basis": "other"},
+                {"index": 1, "verdict": "refuted", "reason": "false alarm"},
                 {"index": 2, "verdict": "reproduced"}
             ]
         });
@@ -14902,7 +14925,7 @@ pub fn label() -> &'static str {
         git_text(&root, &["add", "-A"]).unwrap();
         crate::test_git::commit_fixture(&root);
 
-        let input_sarif = aida_core::review_engine::findings_to_sarif_json_with_suppressed(
+        let mut input_sarif = aida_core::review_engine::findings_to_sarif_json_with_suppressed(
             &[
                 RawReviewFinding {
                     path: "src/calc.rs".into(),
@@ -14949,6 +14972,11 @@ pub fn label() -> &'static str {
                 "refuted by challenger".into(),
             )],
         );
+        let rows = input_sarif["runs"][0]["results"].as_array_mut().unwrap();
+        let mut unresolved = rows[0].clone();
+        unresolved["message"]["text"] = serde_json::json!("Unresolved finding");
+        unresolved["properties"]["unchallenged"] = serde_json::json!(true);
+        rows.insert(0, unresolved);
         let sarif_in = root.join("input.sarif");
         std::fs::write(
             &sarif_in,
@@ -14990,20 +15018,22 @@ pub fn label() -> &'static str {
         assert!(prompt.contains("Potential u32 overflow on x + 1"));
         assert!(!prompt.contains("super_secret_canary_value"));
         assert!(!prompt.contains("Refuted finding must remain suppressed"));
+        assert!(!prompt.contains("Unresolved finding"));
 
         // Enriched SARIF keeps suppressed result and attaches standard `fixes` to finding #1.
         let enriched: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(root.join("enriched.sarif")).unwrap())
                 .unwrap();
         let results = enriched["runs"][0]["results"].as_array().unwrap();
-        assert_eq!(results.len(), 3);
+        assert_eq!(results.len(), 4);
+        assert!(results[0].get("fixes").is_none());
         assert_eq!(
-            results[0]["fixes"][0]["artifactChanges"][0]["replacements"][0]["insertedContent"]
+            results[1]["fixes"][0]["artifactChanges"][0]["replacements"][0]["insertedContent"]
                 ["text"],
             "    x.saturating_add(1)\n"
         );
-        assert!(results[1].get("fixes").is_none());
-        assert!(results[2].get("suppressions").is_some());
+        assert!(results[2].get("fixes").is_none());
+        assert!(results[3].get("suppressions").is_some());
 
         // Unified patch validates cleanly via `git apply --check`.
         let check = Command::new("git")

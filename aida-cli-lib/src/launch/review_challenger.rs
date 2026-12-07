@@ -313,6 +313,7 @@ fn find_verdicts(raw: &str) -> Result<Verdicts> {
 pub(crate) fn apply_verdicts(
     findings: Vec<RawReviewFinding>,
     raw: &str,
+    allow_legacy_refutation: bool,
     evidence: impl Fn(&str, &str, Option<(&str, &str)>) -> bool,
 ) -> Result<Decisions> {
     let parsed = find_verdicts(raw)?;
@@ -327,9 +328,10 @@ pub(crate) fn apply_verdicts(
     let (mut kept, mut refuted, mut unresolved) = (Vec::new(), Vec::new(), Vec::new());
     for (i, (finding, slot)) in findings.into_iter().zip(slots).enumerate() {
         let verdict = slot.with_context(|| format!("challenger gave finding {i} no verdict"))?;
+        let legacy = allow_legacy_refutation && verdict.basis.is_none();
         match verdict.verdict.trim().to_ascii_lowercase().as_str() {
             "reproduced" => kept.push(finding),
-            "refuted" if verdict.supported(&evidence) => refuted.push(RefutedFinding {
+            "refuted" if legacy || verdict.supported(&evidence) => refuted.push(RefutedFinding {
                 finding,
                 reason: verdict.reason,
             }),
@@ -388,12 +390,19 @@ mod tests {
         findings: Vec<RawReviewFinding>,
         raw: &str,
     ) -> Result<(Vec<RawReviewFinding>, Vec<RefutedFinding>)> {
-        let (kept, refuted, _) = apply_verdicts(findings, raw, |_, _, _| false)?;
+        let (kept, refuted, _) = apply_verdicts(findings, raw, false, |_, _, _| false)?;
         Ok((kept, refuted))
     }
 
     #[test]
     fn s4_challenger_refutation_drops_and_reproduction_keeps() {
+        let legacy = r#"{"verdicts":[{"index":0,"verdict":"refuted","reason":"formatting only"}]}"#;
+        for custom in [false, true] {
+            let (_, refuted, unresolved) =
+                apply_verdicts(vec![finding("bogus")], legacy, custom, |_, _, _| false).unwrap();
+            assert_eq!(refuted.len(), usize::from(custom));
+            assert_eq!(unresolved.len(), usize::from(!custom));
+        }
         let two = || vec![finding("real"), finding("bogus")];
         let out =
             "```json\n{\"verdicts\":[{\"index\":1,\"verdict\":\"Refuted\",\"reason\":\"formatting only\",\"basis\":\"other\"},\

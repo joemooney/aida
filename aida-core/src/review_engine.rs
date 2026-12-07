@@ -2895,6 +2895,12 @@ where
     (addressed, evaluable, rate)
 }
 
+// trace:TASK-4313 | ai:codex
+fn sarif_finding_unconfirmed(props: Option<&serde_json::Value>) -> bool {
+    props
+        .is_some_and(|p| p["unchallenged"] == true || p["disposition"] == "dismissed_by_challenger")
+}
+
 /// Extract confirmed `RawReviewFinding` entries from a SARIF 2.1.0 JSON document so
 /// `--telemetry-report` can compute live Online Addressed Rate against current repository files.
 // trace:STORY-3120 | ai:antigravity
@@ -2919,11 +2925,7 @@ pub fn extract_confirmed_findings_from_sarif(sarif: &serde_json::Value) -> Vec<R
             continue;
         }
         let props = item.get("properties");
-        if props
-            .and_then(|p| p.get("disposition"))
-            .and_then(|d| d.as_str())
-            == Some("dismissed_by_challenger")
-        {
+        if sarif_finding_unconfirmed(props) {
             continue;
         }
         let path = decode_sarif_artifact_uri(
@@ -3620,11 +3622,7 @@ pub fn merge_fixes_into_sarif(
             .get("suppressions")
             .and_then(|s| s.as_array())
             .is_some_and(|a| !a.is_empty());
-        let is_dismissed = item
-            .get("properties")
-            .and_then(|p| p.get("disposition"))
-            .and_then(|d| d.as_str())
-            == Some("dismissed_by_challenger");
+        let is_unconfirmed = sarif_finding_unconfirmed(item.get("properties"));
         let has_uri = item
             .get("locations")
             .and_then(|l| l.get(0))
@@ -3633,7 +3631,7 @@ pub fn merge_fixes_into_sarif(
             .and_then(|al| al.get("uri"))
             .and_then(|u| u.as_str())
             .is_some_and(|s| !s.is_empty());
-        if is_suppressed || is_dismissed || !has_uri {
+        if is_suppressed || is_unconfirmed || !has_uri {
             continue;
         }
         let Some(f) = findings.get(confirmed_idx) else {
