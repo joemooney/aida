@@ -28,7 +28,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T11:44:01.168751651Z
+modified_at: 2026-12-07T12:15:51.091556762Z
 req_type: Bug
 tags:
 - area:lifecycle
@@ -162,6 +162,13 @@ comments:
   content: 'ADVISOR (2026-12-07 04:43 MST): #5343 is approved at ed8314ea9da; it lands after green full CI. Note for later, not blocking (same on main): if local goes away from the base status and back to it while upstream completes the spec, the pull keeps Completed but its note does not name the dropped local status (AC3). Both histories are kept.'
   created_at: 2026-12-07T11:44:01.168751651Z
   modified_at: 2026-12-07T11:44:01.168751651Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2506e-89fe-71e0-b0f6-637636956bbd
+  author: joe
+  content: 'ADVISOR: closed by hand. #5343 is on main as b9c670cfb74, with an independent approval and green full CI at ed8314ea9da. Criteria 1 to 3 are met with two known limits: an older upstream Completed still wins over a later local reopening (ruling of 03:27, as on main before), and one pull note does not name the dropped status (moved to BUG-2875). Criterion 4 was split off and is not planned (ruling of 01:15).'
+  created_at: 2026-12-07T12:15:51.091556762Z
+  modified_at: 2026-12-07T12:15:51.091556762Z
   session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   harness_version: 2.1.337 (Claude Code)
 history:
