@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T15:47:39.002734325Z
+modified_at: 2026-12-07T15:47:53.140546235Z
 req_type: Bug
 tags:
 - queue
@@ -377,6 +377,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-2864-s1` at head `16195a487aee7a4ef8485dc4bf1018e32557fe31`.'
   created_at: 2026-12-07T15:47:39.002731348Z
   modified_at: 2026-12-07T15:47:39.002731348Z
+  session_id: 01a250ed9eaa
+- id: 01a25130-a8b4-73c0-87bd-70a18e9b81f7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2864-s1` at head `unavailable`.'
+  created_at: 2026-12-07T15:47:53.140543348Z
+  modified_at: 2026-12-07T15:47:53.140543348Z
   session_id: 01a250ed9eaa
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
