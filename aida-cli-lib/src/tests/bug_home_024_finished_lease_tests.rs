@@ -662,7 +662,7 @@ fn session_reap_defers_slow_terminal_evidence() {
 // trace:BUG-2860 | ai:codex
 #[test]
 fn bug_2860_reloads_cursor_after_interruption() {
-    use crate::shift::{checkpoint_reap_cursor, load_state, save_state_to, state_path, ShiftState};
+    use crate::shift::{load_reap_cursor, save_reap_cursor, state_path, REAP_CURSOR_FILE};
     use std::panic::{catch_unwind, panic_any, AssertUnwindSafe};
     let (_tmp, root, _, a) = finished_review(2860);
     let mut b = a.clone();
@@ -670,9 +670,11 @@ fn bug_2860_reloads_cursor_after_interruption() {
     b.scope = "PR-2861".into();
     write_lease(&root, &b);
     let path = state_path(&root);
-    let mut expected = ShiftState::default();
-    expected.version = 1;
-    save_state_to(&path, &expected).unwrap();
+    let state = br#"{"reap_next_session":"legacy"}"#;
+    std::fs::write(&path, state).unwrap();
+    assert!(crate::shift::load_state(&path).unwrap().breaker.is_none());
+    let path = path.with_file_name(REAP_CURSOR_FILE);
+    let save = |next: Option<&str>| save_reap_cursor(&path, next);
     for (stop, cursor) in [
         (0, None),
         (2860, Some(&b.id)),
@@ -680,7 +682,7 @@ fn bug_2860_reloads_cursor_after_interruption() {
         (1, Some(&a.id)),
         (2860, Some(&b.id)),
     ] {
-        let loaded = load_state(&path).unwrap();
+        let loaded = load_reap_cursor(&path);
         let first = std::cell::Cell::new(true);
         let expired = || {
             if stop == 0 && !first.replace(false) {
@@ -692,59 +694,32 @@ fn bug_2860_reloads_cursor_after_interruption() {
         let teardown = |_: &std::path::Path, l: &SessionLease, _: Option<&str>| {
             panic_any(if l.id == a.id { 1_u32 } else { 2 })
         };
-        let resume = loaded.reap_next_session.as_deref();
-        let save = |next: Option<&str>| checkpoint_reap_cursor(&path, next).is_ok();
+        let resume = loaded.as_deref();
         let run = || super::reap_quiet_with(&root, resume, expired, save, teardown, classify);
         let result = catch_unwind(AssertUnwindSafe(run));
         assert_eq!(result.unwrap_err().downcast_ref::<u32>(), Some(&stop));
-        expected.reap_next_session = cursor.cloned();
-        assert_eq!(load_state(&path).unwrap(), expected);
+        assert_eq!(load_reap_cursor(&path), cursor.cloned());
     }
-}
 
-// trace:BUG-2860 | ai:codex
-#[test]
-fn shift_reap_checkpoint_preserves_operator_resume() {
-    use crate::shift::{self, load_state, save_state_to, state_path, Breaker, ShiftState};
-    let (_tmp, root, _, lease) = finished_review(2860);
-    let path = state_path(&root);
-    let state = ShiftState {
-        breaker: Some(Breaker {
-            tripped_at: chrono::Utc::now(),
-            reason: "no progress".into(),
-            queue_fingerprint: Vec::new(),
-        }),
-        consecutive_zero_progress: 3,
-        reap_next_session: Some(lease.id.clone()),
-        ..Default::default()
-    };
-    save_state_to(&path, &state).unwrap();
-    let save = |next: Option<&str>| shift::checkpoint_reap_cursor(&path, next).is_ok();
-    let classify = |pr| {
-        assert_eq!(pr, 2860);
-        let mut resumed = load_state(&path).unwrap();
-        assert_eq!(resumed.breaker, state.breaker);
-        assert_eq!(resumed.reap_next_session, None);
-        // Persist the same state changes as shift resume, between checkpoints.
-        resumed.breaker = None;
-        resumed.consecutive_zero_progress = 0;
-        save_state_to(&path, &resumed).unwrap();
-        Some(true)
-    };
-    let teardown = |_: &std::path::Path, _: &SessionLease, _: Option<&str>| "reaped".into();
-    let cursor = state.reap_next_session.as_deref();
-    let result = super::reap_quiet_with(&root, cursor, || false, save, teardown, classify);
+    let mut a = a;
+    a.worktree_path = root.clone();
+    write_lease(&root, &a);
+    let classify = |pr| Some(pr == 2861);
+    let teardown = super::reap_one;
+    let expired = || !lease_path(&root, &b.id).exists();
+    let result = super::reap_quiet_with(&root, None, expired, save, teardown, classify);
     assert_eq!(result.reaped, 1);
-    let saved = load_state(&path).unwrap();
-    assert_eq!(saved.reap_next_session, Some(lease.id));
-    assert_eq!(saved.breaker, None);
-    assert_eq!(saved.consecutive_zero_progress, 0);
+    assert_eq!(std::fs::read(state_path(&root)).unwrap(), state);
+    let loaded = load_reap_cursor(&path);
+    let cursor = loaded.as_deref();
+    let result = super::reap_quiet_with(&root, cursor, || false, save, teardown, classify);
+    assert_eq!((loaded, result.visited), (None, 1));
 }
 
 // trace:BUG-2860 | ai:codex
 #[test]
 fn bug_2860_restarts_from_listed_group_checkpoint() {
-    use crate::shift::{checkpoint_reap_cursor, load_state, save_state_to, state_path, ShiftState};
+    use crate::shift::{load_reap_cursor, save_reap_cursor, state_path, REAP_CURSOR_FILE};
     use std::cell::{Cell, RefCell};
     let (_tmp, root, _, a) = finished_review(2860);
     for (id, pr, branch) in [("b", 2861, "bd"), ("c", 2862, "c"), ("d", 2863, "bd")] {
@@ -761,9 +736,8 @@ fn bug_2860_restarts_from_listed_group_checkpoint() {
         write_lease(&root, &lease);
     }
     let path = state_path(&root);
-    let mut state = ShiftState::default();
-    state.reap_next_session = Some(a.id.clone());
-    save_state_to(&path, &state).unwrap();
+    let path = path.with_file_name(REAP_CURSOR_FILE);
+    assert!(save_reap_cursor(&path, Some(&a.id)));
     for (budget, calls, cursor, phases) in [
         (-1_i32, &[][..], Some(a.id.as_str()), 2),
         (5, &[2860, 2861, 2863][..], Some("b"), 3),
@@ -771,14 +745,14 @@ fn bug_2860_restarts_from_listed_group_checkpoint() {
         (2, &[2862, 2863][..], Some("d"), 4),
         (1, &[][..], None, 2),
     ] {
-        let state = load_state(&path).unwrap();
+        let loaded = load_reap_cursor(&path);
         let remaining = Cell::new(budget.abs());
         let seen = RefCell::new(Vec::new());
         let save = |next: Option<&str>| {
             if budget < 0 {
-                return save_state_to(&path.join("blocked"), &state).is_ok();
+                return save_reap_cursor(&path.join("blocked"), next);
             }
-            checkpoint_reap_cursor(&path, next).unwrap();
+            assert!(save_reap_cursor(&path, next));
             remaining.set(if budget == 1 { 0 } else { remaining.get() });
             true
         };
@@ -792,15 +766,16 @@ fn bug_2860_restarts_from_listed_group_checkpoint() {
             Some(pr == 2862)
         };
         let deadline = || remaining.get() <= 0;
-        let resume = state.reap_next_session.as_deref();
+        let resume = loaded.as_deref();
         let result = super::reap_quiet_with(&root, resume, deadline, save, teardown, classify);
         assert_eq!(result.sub_phases.len(), phases);
         assert_eq!(seen.into_inner(), calls);
         assert_eq!(result.reaped, usize::from(calls.contains(&2862)));
         assert_eq!(result.next_session.as_deref(), cursor);
         assert_eq!(
-            load_state(&path).unwrap().reap_next_session,
-            result.next_session
+            load_reap_cursor(&path),
+            result.next_session,
+            "cursor persisted with budget {budget}"
         );
     }
 }

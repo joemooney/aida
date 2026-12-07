@@ -2593,13 +2593,14 @@ fn short_id(id: &str) -> &str {
 // trace:BUG-2710 | ai:codex
 // trace:BUG-2667 | ai:codex
 pub(crate) fn reap_quiet(
-    root: &std::path::Path,
+    project_root: &std::path::Path,
     resume: Option<&str>,
     expired: impl Fn() -> bool,
     checkpoint: impl FnMut(Option<&str>) -> bool,
 ) -> ReapProgress {
-    let terminal = |pr| reap_pr_terminal(root, pr);
-    reap_quiet_with(root, resume, expired, checkpoint, reap_one, terminal)
+    reap_quiet_with(project_root, resume, expired, checkpoint, reap_one, |pr| {
+        reap_pr_terminal(project_root, pr)
+    })
 }
 
 fn reap_quiet_with(
@@ -2725,7 +2726,7 @@ fn reap_quiet_with(
         })
     };
     visit_sessions(&leases[start..], &mut progress, expired, visit);
-    if progress.next_session.is_none() && !expired() {
+    if progress.next_session.is_none() && checkpoint(None) && !expired() {
         let started = Instant::now();
         for pin in crate::seat_clone::orphan_pins(project_root)
             .iter()
