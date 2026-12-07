@@ -5,10 +5,10 @@ last_by:
   session: 01a24459-c099-7012-aec1-290732dc800f
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #5315 is approved at 1f155c72 and has not landed for 58 min (approved at 1f155c7245bd) -> land #5315 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5284 at ac70d976 has had no verdict and no reviewer for 36 min -> launch a reviewer for #5284 at ac70d976; [STUCK-CONFLICT] #5307 at 204a62e0 conflicts with its base and nobody owns it, for 46 min -> route a lane to resolve the conflict on #5307'
+note: '[STUCK-MERGE] #5315 is approved at 1f155c72 and has not landed for 74 min (approved at 1f155c7245bd) -> land #5315 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5231 at 26ec960f has had no verdict and no reviewer for 40 min -> launch a reviewer for #5231 at 26ec960f; [STUCK-REVIEW] #5284 at ac70d976 has had no verdict and no reviewer for 52 min -> launch a reviewer for #5284 at ac70d976; [STUCK-CONFLICT] #5307 at 204a62e0 conflicts with its base and nobody owns it, for 62 min -> route a lane to resolve the conflict on #5307'
 due_since: 2026-12-07T04:52:46.103488752Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-07T04:52:46Z
+  trip_id: throughput-guard-route-advisor@2026-12-07T05:08:49Z
   job: throughput-guard
-  error: '[STUCK-MERGE] #5315 is approved at 1f155c72 and has not landed for 58 min (approved at 1f155c7245bd) -> land #5315 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5284 at ac70d976 has had no verdict and no reviewer for 36 min -> launch a reviewer for #5284 at ac70d976; [STUCK-CONFLICT] #5307 at 204a62e0 conflicts with its base and nobody owns it, for 46 min -> route a lane to resolve the conflict on #5307'
+  error: '[STUCK-MERGE] #5315 is approved at 1f155c72 and has not landed for 74 min (approved at 1f155c7245bd) -> land #5315 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-REVIEW] #5231 at 26ec960f has had no verdict and no reviewer for 40 min -> launch a reviewer for #5231 at 26ec960f; [STUCK-REVIEW] #5284 at ac70d976 has had no verdict and no reviewer for 52 min -> launch a reviewer for #5284 at ac70d976; [STUCK-CONFLICT] #5307 at 204a62e0 conflicts with its base and nobody owns it, for 62 min -> route a lane to resolve the conflict on #5307'
