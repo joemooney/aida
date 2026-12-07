@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T19:44:38.215454444Z
+modified_at: 2026-12-07T19:51:48.039743310Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -254,6 +254,20 @@ comments:
   created_at: 2026-12-07T19:44:38.215454444Z
   modified_at: 2026-12-07T19:44:38.215454444Z
   session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2520f-f921-7fb0-b9e3-07127cb1a960
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 13:00 MST), ruling for PR #5377 (BUG-2892 slice 1a) after the measurement: one change before it lands, made by the product seat, at most 60 more changed lines.
+    1. The deadline for `aida mailbox inbox` and the other mailbox commands that a person or agent runs on purpose (the users of `mailbox_view::explicit_limits` in mailbox_cmd.rs and mailbox_view.rs) becomes 5 seconds, together with the higher entry limits.
+    2. Every other user of `ReadLimits::explicit_read()` keeps 2 seconds AND today's 16,384 entries, with its own 16,384 for the retained listing: the wake service (also where it uses explicit_limits), mail_backlog.rs, seat_health.rs, relay_mail_outbox.rs, relay_mail_reuse.rs, mailbox_action.rs, mailbox_store.rs and retirement_message_state. Reason: with more entries and the same 2 seconds, they would show nothing on a busy machine where they show most of the mail today, and some of them run in loops. Simplest form: `explicit_read()` keeps today's values, and `explicit_limits()` builds the higher profile; the wake service calls `explicit_read()`. This also answers the review's finding about unattended readers.
+    3. Passive reads stay as they are in the PR.
+    4. Test: the two profiles and their values, and that the wake service uses the lower one.
+    5. Measure again with the new build: ten reads at load 20 or more, each complete, none empty; ten at normal load, with no time target above the 5 seconds. Report the numbers. My earlier target of 1.5 seconds was a safety margin for the 2-second deadline and is replaced by this.
+    Then a delta review of the new commit and full CI.
+  created_at: 2026-12-07T19:51:48.039743310Z
+  modified_at: 2026-12-07T19:51:48.039743310Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
