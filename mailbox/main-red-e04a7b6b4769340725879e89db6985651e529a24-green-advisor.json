@@ -1,0 +1,18 @@
+{
+  "id": "main-red-e04a7b6b4769340725879e89db6985651e529a24-green-advisor",
+  "thread_id": "main-red-e04a7b6b4769340725879e89db6985651e529a24-green",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796608370073,
+  "body": "Main is green again at d55e3748fc45 after 72 min red (first red: e04a7b6b4769). Outcome: recovered.",
+  "subject": "main is green again at d55e3748fc45",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}

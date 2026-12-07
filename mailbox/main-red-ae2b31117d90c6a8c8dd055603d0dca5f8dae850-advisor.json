@@ -1,0 +1,18 @@
+{
+  "id": "main-red-ae2b31117d90c6a8c8dd055603d0dca5f8dae850-advisor",
+  "thread_id": "main-red-ae2b31117d90c6a8c8dd055603d0dca5f8dae850",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796608370181,
+  "body": "Main is red at ae2b31117d90c6a8c8dd055603d0dca5f8dae850 ([AI:codex] fix(review): preserve approvals with deferred findings on Refs-only PRs (Refs BUG-2829) (#5180)).\nPR: #5180\nSpecs: BUG-2829\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/47721367148/job/146309679370)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/146309679370/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, d55e3748fc45.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at ae2b31117d90: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
