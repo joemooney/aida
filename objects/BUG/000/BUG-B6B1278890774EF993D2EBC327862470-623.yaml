@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T15:49:29.637295338Z
+modified_at: 2026-12-07T15:53:09.864778238Z
 req_type: Bug
 tags:
 - area:sync
@@ -261,6 +261,25 @@ comments:
   modified_at: 2026-12-07T15:14:46.302274482Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25135-7e8e-7432-84af-c443102646ee
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD a9b0e4a0612b37336febb8839767de7165d1e2b0, the origin/main merge-base diff, and the pending native-seat edit. The untracked source inventory is empty. The correction changes 60 lines in aida-core/src/conflict.rs.
+
+    - AC1 [evidence: behavioral-test] conflict.rs:1766 exercises the three completion values in both input orders and a deliberate reopen with its older commit. The independent implemented flag survives. conflict.rs:1815 and :1874 cover list order and one-sided changes to the ten fields.
+    - AC2 [evidence: behavioral-test] conflict.rs:1834 covers addition, deletion, edits and collisions by list key. The advisor's legacy duplicate-ID scope exclusion applies.
+    - AC3 [evidence: behavioral-test] conflict.rs:1766 checks the names and dropped values in history. git_ops.rs:11544 checks pull-note names and the scalar audit. The advisor's scope exclusion applies when upstream also changes status and returns to the base value.
+    - AC4 [evidence: behavioral-test] conflict.rs:1746 compiles the exhaustive Requirement destructure.
+
+    The pre-fix regression ran and failed with In Progress selected and the local SHA and repository still present. The patched core selection passed 124 tests, including the regression. Formatting and the ratchet inventory passed. The remaining launcher gates are in progress.
+
+    Deep pass: status selection compares the typed status and custom status used by the merge. Completion history serializes optional values as JSON and retains exact SHA and repository text, including any case or punctuation. The regression exercises absent, populated, and reopened records as well as a populated independent merge. The list merge retains its typed keys and exact strings, with zero, one and multiple entries covered by its existing tests. The diff changes no authority paths.
+  created_at: 2026-12-07T15:53:09.864778238Z
+  modified_at: 2026-12-07T15:53:09.864778238Z
+  session_id: 01a25131e634
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
