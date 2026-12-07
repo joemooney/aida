@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-B6B1278890774EF993D2EBC327862470-2143",
+  "publishes": [
+    {
+      "at": "2026-12-07T21:55:07.306230015Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-07T17:32:43.624598739Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2143",
+      "kind": {
+        "event": "GateHeld",
+        "gate": "wip-limit-override",
+        "reason": "12 changes are open and the limit is 10; TASK-b6b1278890774ef993d2ebc327862470-2143 continues on the branch selected for existing work, which is not limited",
+        "actor": "dirtlab"
+      }
+    },
+    {
+      "ts": "2026-12-07T17:34:15.544900361Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2143",
+      "kind": {
+        "event": "PhaseEntered",
+        "idx": 1,
+        "slug": "implementer",
+        "attempt": 1
+      }
+    },
+    {
+      "ts": "2026-12-07T21:55:06.990147603Z",
+      "spec": "TASK-b6b1278890774ef993d2ebc327862470-2143",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "c0732393340b1b68a88b274d83abee752d368b34",
+        "pr": 5386,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
