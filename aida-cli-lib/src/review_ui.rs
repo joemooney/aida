@@ -133,6 +133,12 @@ pub struct ReviewUiArgs {
     #[clap(help_heading = "Team Sync")]
     pub sync_ref: Option<String>,
 
+    /// Additional local Git repository roots registered for in-UI project switching
+    /// (repeatable; also loads operator config `~/.config/aida/review-projects.toml`).
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    #[clap(long = "repo", value_name = "DIR")]
+    pub repos: Vec<PathBuf>,
+
     /// Dev-only: serve `review_workbench.html` directly from disk on every `GET /`
     /// so UI edits reload on browser refresh without recompiling.
     #[clap(long, hide = true, value_name = "PATH")]
@@ -267,6 +273,60 @@ struct UiFinding {
     feedback: FeedbackSummary,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CheckoutIdentity {
+    root_canon: PathBuf,
+    common_dir_canon: PathBuf,
+    #[cfg(unix)]
+    root_dev_ino: (u64, u64),
+    #[cfg(unix)]
+    common_dev_ino: (u64, u64),
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct RegisteredProject {
+    index: usize,
+    name: String,
+    #[serde(skip_serializing)]
+    path: PathBuf,
+    #[serde(skip_serializing)]
+    identity: CheckoutIdentity,
+    path_display: String,
+    forge: String,
+    branch: String,
+}
+
+#[derive(Clone)]
+struct SavedProjectSession {
+    project_root: PathBuf,
+    repo_name: String,
+    git_ref: String,
+    default_author: String,
+    remote: String,
+    sync_ref: String,
+    has_active_review: bool,
+    active_scope: Option<String>,
+    active_sarif_path: PathBuf,
+    sarif_path_display: String,
+    active_sarif_index: usize,
+    discovered_sarifs: Vec<DiscoveredSarif>,
+    out_sarif: Option<PathBuf>,
+    sarif_doc: serde_json::Value,
+    trusted: TrustedBase,
+    trusted_work_items_rules: Option<aida_core::review_engine::ProjectReviewRulesConfig>,
+    cached_scope_context: BTreeMap<String, String>,
+    exclude_patterns: Vec<String>,
+    findings: Vec<UiFinding>,
+    feedback_events: Vec<FeedbackEvent>,
+    active_work_items: Vec<crate::review_work_items::WorkItem>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct OperatorProjectsConfig {
+    #[serde(default)]
+    repos: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 struct StateSnapshot {
     repo_name: String,
@@ -289,6 +349,10 @@ struct StateSnapshot {
     files: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     active_work_items: Vec<crate::review_work_items::WorkItem>,
+    #[serde(default)]
+    projects: Vec<RegisteredProject>,
+    active_project_index: usize,
+    state_generation: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -404,6 +468,11 @@ pub(crate) struct WorkbenchState {
     findings: Vec<UiFinding>,
     feedback_events: Vec<FeedbackEvent>,
     active_work_items: Vec<crate::review_work_items::WorkItem>,
+    registered_projects: Vec<RegisteredProject>,
+    active_project_index: usize,
+    state_generation: u64,
+    saved_project_sessions: BTreeMap<usize, SavedProjectSession>,
+    launch_args: ReviewUiArgs,
     token: String,
 }
 
@@ -992,21 +1061,249 @@ impl WorkbenchState {
         Ok(())
     }
 
+    fn user_projects_config_path() -> Option<PathBuf> {
+        let env = Environment::capture();
+        if let Ok(xdg) = env.var("XDG_CONFIG_HOME") {
+            let trimmed = xdg.trim();
+            let base = Path::new(trimmed);
+            if !trimmed.is_empty() && base.is_absolute() {
+                return Some(base.join("aida/review-projects.toml"));
+            }
+        }
+        let home = aida_core::home::home_in(&|k| {
+            env.var(k)
+                .ok()
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+        })?;
+        home.is_absolute()
+            .then(|| home.join(".config/aida/review-projects.toml"))
+    }
+
+    fn load_operator_project_paths() -> Vec<PathBuf> {
+        let Some(path) = Self::user_projects_config_path() else {
+            return Vec::new();
+        };
+        #[cfg(unix)]
+        {
+            if crate::launch::review_runner::validate_path_ancestors(&path).is_err() {
+                return Vec::new();
+            }
+        }
+        let mut opts = std::fs::OpenOptions::new();
+        opts.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+        }
+        let Ok(file) = opts.open(&path) else {
+            return Vec::new();
+        };
+        let Ok(meta) = file.metadata() else {
+            return Vec::new();
+        };
+        const MAX_CONFIG_BYTES: u64 = 64 * 1024;
+        if !meta.file_type().is_file() || meta.len() > MAX_CONFIG_BYTES {
+            return Vec::new();
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            // SAFETY: geteuid has no preconditions and cannot fail.
+            let my_uid = unsafe { libc::geteuid() };
+            if meta.uid() != my_uid || (meta.mode() & 0o022) != 0 {
+                return Vec::new();
+            }
+        }
+        let mut buf = Vec::new();
+        if file
+            .take(MAX_CONFIG_BYTES.saturating_add(1))
+            .read_to_end(&mut buf)
+            .is_err()
+            || (buf.len() as u64) > MAX_CONFIG_BYTES
+        {
+            return Vec::new();
+        }
+        let Ok(text) = String::from_utf8(buf) else {
+            return Vec::new();
+        };
+        let Ok(cfg) = toml::from_str::<OperatorProjectsConfig>(&text) else {
+            return Vec::new();
+        };
+        cfg.repos
+            .into_iter()
+            .map(|r| PathBuf::from(r.trim()))
+            .filter(|p| p.is_absolute())
+            .collect()
+    }
+
+    /// Verify that `dir` is a real Git worktree root (rejecting fake empty `.git` dirs)
+    /// and capture its stable checkout identity (canonical root + git common dir + Unix dev/ino).
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    fn verify_git_checkout_root(dir: &Path, reject_leaf_symlink: bool) -> Option<CheckoutIdentity> {
+        if reject_leaf_symlink {
+            let meta = std::fs::symlink_metadata(dir).ok()?;
+            if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
+                return None;
+            }
+        }
+        let root_canon = std::fs::canonicalize(dir).ok()?;
+        let root_meta = std::fs::symlink_metadata(&root_canon).ok()?;
+        if !root_meta.file_type().is_dir() {
+            return None;
+        }
+        let mut cmd = aida_core::git_ops::host_fetch_git_command(&root_canon);
+        cmd.args([
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "rev-parse",
+            "--show-toplevel",
+        ]);
+        let BoundedCommandOutput::Completed(out) =
+            command_output_with_timeout_capped(cmd, Duration::from_secs(3), 4096)
+        else {
+            return None;
+        };
+        if !out.status.success() {
+            return None;
+        }
+        let toplevel_raw = String::from_utf8(out.stdout).ok()?;
+        let toplevel = toplevel_raw.trim_end_matches(&['\n', '\r'][..]);
+        if toplevel.is_empty() {
+            return None;
+        }
+        let toplevel_canon = std::fs::canonicalize(toplevel).ok()?;
+        if toplevel_canon != root_canon {
+            return None;
+        }
+        let common_dir = crate::review_hub::git_common_dir(&root_canon).ok()?;
+        let common_dir_canon = std::fs::canonicalize(&common_dir).ok()?;
+        let common_meta = std::fs::symlink_metadata(&common_dir_canon).ok()?;
+        if !common_meta.file_type().is_dir() {
+            return None;
+        }
+        #[cfg(unix)]
+        let (root_dev_ino, common_dev_ino) = {
+            use std::os::unix::fs::MetadataExt;
+            (
+                (root_meta.dev(), root_meta.ino()),
+                (common_meta.dev(), common_meta.ino()),
+            )
+        };
+        Some(CheckoutIdentity {
+            root_canon,
+            common_dir_canon,
+            #[cfg(unix)]
+            root_dev_ino,
+            #[cfg(unix)]
+            common_dev_ino,
+        })
+    }
+
+    /// Build the host-validated allowlist of switchable local Git repositories
+    /// (launch checkout first, then `--repo` CLI flags, then operator config).
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    fn build_project_registry(launch_root: &Path, cli_repos: &[PathBuf]) -> Vec<RegisteredProject> {
+        let mut candidates = Vec::new();
+        candidates.push(launch_root.to_path_buf());
+        candidates.extend(cli_repos.iter().cloned());
+        candidates.extend(Self::load_operator_project_paths());
+
+        let mut seen = BTreeSet::new();
+        let mut projects = Vec::new();
+        for cand in candidates {
+            let Some(identity) = Self::verify_git_checkout_root(&cand, false) else {
+                continue;
+            };
+            let canon = identity.root_canon.clone();
+            if !seen.insert(canon.clone()) {
+                continue;
+            }
+            let name = canon
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("repository")
+                .to_string();
+            let forge = match crate::forge::resolve_forge_kind_readonly(&canon) {
+                crate::forge::ForgeKind::GitHub => "github",
+                crate::forge::ForgeKind::GitLab => "gitlab",
+                crate::forge::ForgeKind::None => "local",
+            }
+            .to_string();
+            let branch = crate::review_hub::git_current_branch(&canon);
+            let index = projects.len();
+            projects.push(RegisteredProject {
+                index,
+                name,
+                path_display: canon.display().to_string(),
+                path: canon,
+                identity,
+                forge,
+                branch,
+            });
+            if projects.len() >= 64 {
+                break;
+            }
+        }
+        projects
+    }
+
     pub(crate) fn load(args: &ReviewUiArgs) -> Result<Self> {
         let project_root = find_project_root()?;
-        let parent_env = Environment::capture().to_pairs();
+        let registered_projects = Self::build_project_registry(&project_root, &args.repos);
+        let token = generate_session_token()?;
+        Self::load_for_root(
+            project_root,
+            args,
+            true,
+            registered_projects,
+            0,
+            1,
+            BTreeMap::new(),
+            token,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn load_for_root(
+        project_root: PathBuf,
+        args: &ReviewUiArgs,
+        is_launch_repo: bool,
+        registered_projects: Vec<RegisteredProject>,
+        active_project_index: usize,
+        state_generation: u64,
+        saved_project_sessions: BTreeMap<usize, SavedProjectSession>,
+        token: String,
+    ) -> Result<Self> {
+        // Scope launch-specific external SARIF env (`AIDA_REVIEW_SARIF_DIR`) strictly to
+        // the launch repo so switching to a secondary repo never loads repo A's archive.
+        let parent_env = if is_launch_repo {
+            Environment::capture().to_pairs()
+        } else {
+            Vec::new()
+        };
+        let explicit_sarif = is_launch_repo.then(|| args.sarif.as_deref()).flatten();
+        let explicit_sarif_dir = is_launch_repo.then(|| args.sarif_dir.as_deref()).flatten();
         let discovered_sarifs = discover_sarif_files(
             &project_root,
-            args.sarif.as_deref(),
-            args.sarif_dir.as_deref(),
+            explicit_sarif,
+            explicit_sarif_dir,
             &parent_env,
         );
-        let active_path_opt = match &args.sarif {
-            Some(p) => Some(p.clone()),
+        let active_path_opt = match explicit_sarif {
+            Some(p) => Some(p.to_path_buf()),
             None => discovered_sarifs.first().map(|d| d.path.clone()),
         };
 
-        let git_ref = args.git_ref.as_deref().unwrap_or("HEAD").to_string();
+        let git_ref = if is_launch_repo {
+            args.git_ref.as_deref().unwrap_or("HEAD").to_string()
+        } else {
+            "HEAD".to_string()
+        };
         let remote = args
             .remote
             .as_deref()
@@ -1015,7 +1312,21 @@ impl WorkbenchState {
             .to_string();
         let sync_ref =
             normalize_sync_ref(args.sync_ref.as_deref().unwrap_or(DEFAULT_REVIEW_SYNC_REF))?;
-        let trusted = trusted_review_base(&project_root, &git_ref, Some(&git_ref))?;
+        // Switched secondary checkouts must load review policy/excludes strictly from their
+        // verified trusted default branch and refuse if HEAD modifies review policy.
+        let trusted = if is_launch_repo {
+            trusted_review_base(&project_root, &git_ref, Some(&git_ref))?
+        } else {
+            let trusted_base =
+                crate::trusted_config::local_trusted_default_branch_sha(&project_root)
+                    .with_context(|| {
+                        format!(
+                            "switched repository `{}` has no resolvable trusted default branch",
+                            project_root.display()
+                        )
+                    })?;
+            trusted_review_base(&project_root, &trusted_base, Some(&git_ref))?
+        };
         let trusted_work_items_rules = crate::trusted_config::local_trusted_default_branch_sha(
             &project_root,
         )
@@ -1090,7 +1401,7 @@ impl WorkbenchState {
             sarif_path_display,
             active_sarif_index: 0,
             discovered_sarifs,
-            out_sarif: args.out.clone(),
+            out_sarif: is_launch_repo.then(|| args.out.clone()).flatten(),
             sarif_doc,
             trusted,
             trusted_work_items_rules,
@@ -1103,7 +1414,12 @@ impl WorkbenchState {
             findings,
             feedback_events,
             active_work_items: Vec::new(),
-            token: generate_session_token()?,
+            registered_projects,
+            active_project_index,
+            state_generation,
+            saved_project_sessions,
+            launch_args: args.clone(),
+            token,
         };
         state.filter_related_locations_for_scope();
         state.refresh_feedback_summaries();
@@ -1166,6 +1482,175 @@ impl WorkbenchState {
         self.findings = findings;
     }
 
+    fn capture_project_session(&self) -> SavedProjectSession {
+        SavedProjectSession {
+            project_root: self.project_root.clone(),
+            repo_name: self.repo_name.clone(),
+            git_ref: self.git_ref.clone(),
+            default_author: self.default_author.clone(),
+            remote: self.remote.clone(),
+            sync_ref: self.sync_ref.clone(),
+            has_active_review: self.has_active_review,
+            active_scope: self.active_scope.clone(),
+            active_sarif_path: self.active_sarif_path.clone(),
+            sarif_path_display: self.sarif_path_display.clone(),
+            active_sarif_index: self.active_sarif_index,
+            discovered_sarifs: self.discovered_sarifs.clone(),
+            out_sarif: self.out_sarif.clone(),
+            sarif_doc: self.sarif_doc.clone(),
+            trusted: self.trusted.clone(),
+            trusted_work_items_rules: self.trusted_work_items_rules.clone(),
+            cached_scope_context: self.cached_scope_context.clone(),
+            exclude_patterns: self.exclude_patterns.clone(),
+            findings: self.findings.clone(),
+            feedback_events: self.feedback_events.clone(),
+            active_work_items: self.active_work_items.clone(),
+        }
+    }
+
+    fn restore_project_session(&mut self, saved: SavedProjectSession, index: usize, next_gen: u64) {
+        self.project_root = saved.project_root;
+        self.repo_name = saved.repo_name;
+        self.git_ref = saved.git_ref;
+        self.default_author = saved.default_author;
+        self.remote = saved.remote;
+        self.sync_ref = saved.sync_ref;
+        self.has_active_review = saved.has_active_review;
+        self.active_scope = saved.active_scope;
+        self.active_sarif_path = saved.active_sarif_path;
+        self.sarif_path_display = saved.sarif_path_display;
+        self.active_sarif_index = saved.active_sarif_index;
+        self.discovered_sarifs = saved.discovered_sarifs;
+        self.out_sarif = saved.out_sarif;
+        self.sarif_doc = saved.sarif_doc;
+        self.trusted = saved.trusted;
+        self.trusted_work_items_rules = saved.trusted_work_items_rules;
+        self.cached_scope_context = saved.cached_scope_context;
+        self.exclude_patterns = saved.exclude_patterns;
+        self.findings = saved.findings;
+        self.feedback_events = saved.feedback_events;
+        self.active_work_items = saved.active_work_items;
+        self.active_project_index = index;
+        self.state_generation = next_gen;
+    }
+
+    fn refresh_registered_project_branches(&mut self) {
+        for entry in &mut self.registered_projects {
+            if Self::verify_git_checkout_root(&entry.path, true).as_ref() == Some(&entry.identity) {
+                entry.branch = crate::review_hub::git_current_branch(&entry.path);
+            }
+        }
+    }
+
+    /// Switch the active Workbench repository to an entry in the host-validated
+    /// project registry, verifying checkout identity, preserving unpublished
+    /// in-session triage/undo state for outgoing projects, and bumping `state_generation`.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    fn select_project(&mut self, index: usize) -> std::result::Result<(), (&'static str, String)> {
+        let Some(target) = self.registered_projects.get(index).cloned() else {
+            return Err((
+                "404 Not Found",
+                format!("project index {index} is not in the registered project allowlist"),
+            ));
+        };
+        if Self::verify_git_checkout_root(&target.path, true).as_ref() != Some(&target.identity) {
+            return Err((
+                "409 Conflict",
+                format!(
+                    "registered project `{}` directory or Git identity changed since launch; restart workbench to re-authorize",
+                    target.name
+                ),
+            ));
+        }
+        if index == self.active_project_index {
+            self.refresh_registered_project_branches();
+            return Ok(());
+        }
+        let next_gen = self.state_generation.saturating_add(1);
+        let old_index = self.active_project_index;
+        let outgoing = self.capture_project_session();
+
+        let mut refreshed = self.registered_projects.clone();
+        if let Some(entry) = refreshed.get_mut(index) {
+            entry.branch = crate::review_hub::git_current_branch(&entry.path);
+        }
+
+        if let Some(mut saved) = self.saved_project_sessions.get(&index).cloned() {
+            // Recompute trusted default-branch rules, exclusions, SARIF discovery, and
+            // work-item rules fresh on return so policy changes adopted while away take
+            // effect immediately; reattach only compatible in-session triage state.
+            let fresh_trusted = if index == 0 {
+                trusted_review_base(&target.path, &saved.git_ref, Some(&saved.git_ref))
+                    .map_err(|e| ("422 Unprocessable Entity", format!("{e:#}")))?
+            } else {
+                let trusted_base =
+                    crate::trusted_config::local_trusted_default_branch_sha(&target.path)
+                        .ok_or_else(|| {
+                            (
+                                "422 Unprocessable Entity",
+                                format!(
+                            "switched repository `{}` has no resolvable trusted default branch",
+                            target.path.display()
+                        ),
+                            )
+                        })?;
+                trusted_review_base(&target.path, &trusted_base, Some(&saved.git_ref))
+                    .map_err(|e| ("422 Unprocessable Entity", format!("{e:#}")))?
+            };
+            let fresh_wi_rules = crate::trusted_config::local_trusted_default_branch_sha(
+                &target.path,
+            )
+            .and_then(|sha| {
+                crate::launch::review_tuning::committed_review_rules(&target.path, Some(&sha)).ok()
+            });
+            let fresh_exclude_patterns = fresh_trusted.rules.exclude.clone();
+            let fresh_excludes = compile_exclusions(&fresh_exclude_patterns)
+                .map_err(|e| ("422 Unprocessable Entity", format!("{e:#}")))?;
+
+            // Retain the saved findings vector verbatim (preserving finding IDs, undo
+            // snapshots, reopened confirmed/pending modes, and reanchored line numbers),
+            // removing ONLY paths newly excluded by the fresh trusted default-branch rules.
+            saved.findings.retain(|f| {
+                aida_core::review_engine::classify_raw_path_exclusion(
+                    f.path.as_bytes(),
+                    &fresh_excludes,
+                )
+                .is_none()
+            });
+            // Keep the saved SARIF discovery list and active_sarif_index together so the
+            // picker stays aligned with the loaded report until an explicit reload.
+            saved.trusted = fresh_trusted;
+            saved.trusted_work_items_rules = fresh_wi_rules;
+            saved.exclude_patterns = fresh_exclude_patterns;
+            saved.cached_scope_context.clear();
+
+            self.saved_project_sessions.remove(&index);
+            self.saved_project_sessions.insert(old_index, outgoing);
+            self.registered_projects = refreshed;
+            self.restore_project_session(saved, index, next_gen);
+            self.filter_related_locations_for_scope();
+            self.refresh_feedback_summaries();
+            self.refresh_active_work_items();
+            return Ok(());
+        }
+
+        let mut sessions = self.saved_project_sessions.clone();
+        sessions.insert(old_index, outgoing);
+        let next = Self::load_for_root(
+            target.path,
+            &self.launch_args,
+            index == 0,
+            refreshed,
+            index,
+            next_gen,
+            sessions,
+            self.token.clone(),
+        )
+        .map_err(|e| ("422 Unprocessable Entity", format!("{e:#}")))?;
+        *self = next;
+        Ok(())
+    }
+
     fn select_sarif(&mut self, index: usize) -> Result<()> {
         let entry = self
             .discovered_sarifs
@@ -1186,6 +1671,7 @@ impl WorkbenchState {
         self.has_active_review = true;
         self.active_scope = None;
         self.filter_related_locations_for_scope();
+        self.state_generation = self.state_generation.saturating_add(1);
         self.refresh_feedback_summaries();
         self.refresh_active_work_items();
         Ok(())
@@ -1912,6 +2398,7 @@ impl WorkbenchState {
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
         self.filter_related_locations_for_scope();
+        self.state_generation = self.state_generation.saturating_add(1);
         self.refresh_feedback_summaries();
         self.refresh_active_work_items();
         Ok(())
@@ -2041,6 +2528,9 @@ impl WorkbenchState {
             findings,
             files,
             active_work_items: self.active_work_items.clone(),
+            projects: self.registered_projects.clone(),
+            active_project_index: self.active_project_index,
+            state_generation: self.state_generation,
         }
     }
 
@@ -4126,7 +4616,7 @@ fn try_handle_unlocked_hub_request(
         );
         return true;
     }
-    let (project_root, remote, sync_ref, trusted_rules, token) = {
+    let (project_root, remote, sync_ref, trusted_rules, token, req_gen) = {
         let Ok(guard) = shared.lock() else {
             send_error_json(
                 stream,
@@ -4141,6 +4631,7 @@ fn try_handle_unlocked_hub_request(
             guard.sync_ref.clone(),
             guard.trusted_work_items_rules.clone(),
             guard.token.clone(),
+            guard.state_generation,
         )
     };
     if !request_is_authenticated(req, &token) {
@@ -4159,15 +4650,43 @@ fn try_handle_unlocked_hub_request(
         );
         return true;
     }
+    if let Some(hdr) = req.headers.get("x-aida-generation") {
+        if hdr.trim().parse::<u64>().ok() != Some(req_gen) {
+            send_error_json(
+                stream,
+                "409 Conflict",
+                "active project or review run changed; reload state before retrying",
+            );
+            return true;
+        }
+    }
 
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/api/hub") => match build_home_base_snapshot(&project_root, &remote, &sync_ref) {
             Ok(hub) => {
+                let mut stale = false;
                 if let Ok(mut guard) = shared.lock() {
-                    guard.record_hub_scope_context(&hub);
+                    if guard.state_generation == req_gen && guard.project_root == project_root {
+                        guard.record_hub_scope_context(&hub);
+                    } else {
+                        stale = true;
+                    }
+                }
+                if stale {
+                    send_error_json(
+                        stream,
+                        "409 Conflict",
+                        "active project changed while refreshing Home Base",
+                    );
+                    return true;
                 }
                 match serde_json::to_value(&hub) {
-                    Ok(val) => send_json(stream, "200 OK", &val),
+                    Ok(mut val) => {
+                        if let Some(obj) = val.as_object_mut() {
+                            obj.insert("state_generation".into(), serde_json::json!(req_gen));
+                        }
+                        send_json(stream, "200 OK", &val);
+                    }
                     Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
                 }
             }
@@ -4195,15 +4714,29 @@ fn try_handle_unlocked_hub_request(
                 return true;
             }
             match resolve_single_work_item_unlocked(&project_root, trusted_rules.as_ref(), key) {
-                Ok((work_item, note)) => send_json(
-                    stream,
-                    "200 OK",
-                    &serde_json::json!({
-                        "key": key,
-                        "work_item": work_item,
-                        "note": note,
-                    }),
-                ),
+                Ok((work_item, note)) => {
+                    let still_current = shared.lock().ok().is_some_and(|g| {
+                        g.state_generation == req_gen && g.project_root == project_root
+                    });
+                    if !still_current {
+                        send_error_json(
+                            stream,
+                            "409 Conflict",
+                            "active project changed while fetching work item",
+                        );
+                        return true;
+                    }
+                    send_json(
+                        stream,
+                        "200 OK",
+                        &serde_json::json!({
+                            "key": key,
+                            "work_item": work_item,
+                            "note": note,
+                            "state_generation": req_gen,
+                        }),
+                    );
+                }
                 Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
             }
         }
@@ -4283,10 +4816,35 @@ fn handle_parsed_request(
         return;
     }
 
-    // A page still on another report gets no answer. trace:STORY-3559 | ai:claude
+    // A page still on another report or project generation gets no mutation/stale answer.
+    // trace:STORY-3559 trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
     let named = (req.query.as_deref()).and_then(|q| extract_query_param(q, "report"));
     if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
         return send_error_json(stream, "409 Conflict", "this report is no longer loaded");
+    }
+    let gen_exempt = matches!(
+        (req.method.as_str(), req.path.as_str()),
+        ("GET", "/")
+            | ("GET", "/api/state")
+            | ("GET", "/api/projects")
+            | ("POST", "/api/select-project")
+    );
+    if !gen_exempt {
+        if let Some(hdr) = req.headers.get("x-aida-generation") {
+            if hdr.trim().parse::<u64>().ok() != Some(state.state_generation) {
+                return send_error_json(
+                    stream,
+                    "409 Conflict",
+                    "active project or review run changed; reload state before retrying",
+                );
+            }
+        } else if req.method == "POST" && state.state_generation > 1 {
+            return send_error_json(
+                stream,
+                "409 Conflict",
+                "missing X-Aida-Generation header after project or run switch",
+            );
+        }
     }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/") => {
@@ -4310,6 +4868,18 @@ fn handle_parsed_request(
                 Ok(val) => send_json(stream, "200 OK", &val),
                 Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
             }
+        }
+        ("GET", "/api/projects") => {
+            state.refresh_registered_project_branches();
+            send_json(
+                stream,
+                "200 OK",
+                &serde_json::json!({
+                    "projects": state.registered_projects,
+                    "active_project_index": state.active_project_index,
+                    "state_generation": state.state_generation,
+                }),
+            );
         }
         ("GET", "/api/pr-diff") => match state.build_pr_diff_summary() {
             Ok(summary) => match serde_json::to_value(&summary) {
@@ -4808,6 +5378,28 @@ fn handle_parsed_request(
                     eprintln!("review ui: /api/ask #{0} failed: {e:#}", parsed.id);
                     send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}"));
                 }
+            }
+        }
+        ("POST", "/api/select-project") => {
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Req {
+                index: usize,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            match state.select_project(parsed.index) {
+                Ok(()) => send_json(
+                    stream,
+                    "200 OK",
+                    &serde_json::json!({ "state": state.snapshot() }),
+                ),
+                Err((status, msg)) => send_error_json(stream, status, &msg),
             }
         }
         ("POST", "/api/select-sarif") => {
@@ -6748,5 +7340,479 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "/api/pr-file-diff must revalidate and drop newly excluded related location: {:#?}",
             diff_after.findings[0].related_locations
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    #[test]
+    fn story_home923_project_switcher_reloads_repo_state_and_rejects_unregistered() {
+        let tmp = tempfile::tempdir().unwrap();
+        let alpha = tmp.path().join("repo-alpha");
+        let beta = tmp.path().join("repo-beta");
+        let fake_git = tmp.path().join("not-a-real-git-repo");
+        std::fs::create_dir_all(alpha.join("src")).unwrap();
+        std::fs::create_dir_all(beta.join("src")).unwrap();
+        // Fake empty `.git` directory must NOT be registered as a real Git repository.
+        std::fs::create_dir_all(fake_git.join(".git")).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&alpha, None, &[]);
+
+        let run_git = |dir: &Path, args: &[&str]| {
+            let st = Command::new("git")
+                .current_dir(dir)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {args:?} failed in {}", dir.display());
+        };
+
+        let init_repo =
+            |dir: &Path, file: &str, code: &str, suggestion: &str, msg: &str, exclude_pat: &str| {
+                run_git(dir, &["init", "-b", "main", "-q"]);
+                std::fs::create_dir_all(dir.join(".aida")).unwrap();
+                std::fs::write(
+                    dir.join(".aida/review-rules.toml"),
+                    format!("exclude = [\"{exclude_pat}\"]\n"),
+                )
+                .unwrap();
+                std::fs::write(dir.join(file), code).unwrap();
+                std::fs::write(
+                    dir.join("src/shared_secret.rs"),
+                    "pub const S: &str = \"secret\";\n",
+                )
+                .unwrap();
+                run_git(dir, &["add", "-A"]);
+                crate::test_git::commit_fixture(dir);
+                let sarif = findings_to_sarif_json_with_suppressed(
+                    &[
+                        RawReviewFinding {
+                            path: file.into(),
+                            severity: "high".into(),
+                            category: "bug".into(),
+                            message: msg.into(),
+                            existing_code: Some(code.trim().into()),
+                            suggestion_code: Some(suggestion.into()),
+                            start_line: Some(1),
+                            end_line: Some(1),
+                            resolved_span: Some(AnchoredSpan {
+                                start_line: 1,
+                                end_line: 1,
+                                match_kind: "exact".into(),
+                            }),
+                            anchor_status: Some("exact".into()),
+                        },
+                        RawReviewFinding {
+                            path: "src/shared_secret.rs".into(),
+                            severity: "medium".into(),
+                            category: "security".into(),
+                            message: "Secret file check".into(),
+                            existing_code: Some("pub const S: &str = \"secret\";".into()),
+                            suggestion_code: None,
+                            start_line: Some(1),
+                            end_line: Some(1),
+                            resolved_span: Some(AnchoredSpan {
+                                start_line: 1,
+                                end_line: 1,
+                                match_kind: "exact".into(),
+                            }),
+                            anchor_status: Some("exact".into()),
+                        },
+                    ],
+                    &[],
+                );
+                std::fs::create_dir_all(dir.join(".aida/reviews")).unwrap();
+                std::fs::write(
+                    dir.join(".aida/reviews/review.sarif"),
+                    serde_json::to_string_pretty(&sarif).unwrap(),
+                )
+                .unwrap();
+            };
+        init_repo(
+            &alpha,
+            "src/alpha.rs",
+            "pub fn a() {}\n",
+            "pub fn a_fixed() {}",
+            "Alpha finding",
+            "src/alpha_only_hidden.rs",
+        );
+        init_repo(
+            &beta,
+            "src/beta.rs",
+            "pub fn b() {}\n",
+            "pub fn b_fixed() {}",
+            "Beta finding",
+            "src/shared_secret.rs",
+        );
+
+        let args = ReviewUiArgs {
+            repos: vec![fake_git.clone(), beta.clone()],
+            ..Default::default()
+        };
+        let mut state = WorkbenchState::load(&args).unwrap();
+        assert_eq!(state.repo_name, "repo-alpha");
+        // Fake empty .git dir is skipped; only alpha and beta are registered.
+        assert_eq!(state.registered_projects.len(), 2);
+        assert_eq!(state.state_generation, 1);
+
+        // Save an unpublished draft edit in repo-alpha before switching to repo-beta.
+        state
+            .edit_fix(1, "pub fn a_draft_saved() {}".into())
+            .expect("edit draft in alpha");
+        assert_eq!(
+            state.findings[0].suggestion_code.as_deref(),
+            Some("pub fn a_draft_saved() {}")
+        );
+
+        let token = state.token.clone();
+        let listener = bind_workbench_listener(0).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let handle = std::thread::spawn(move || {
+            serve_workbench(&listener, port, &mut state, Some(11));
+        });
+
+        let post = |path: &str, payload: &str, gen_hdr: Option<u64>| {
+            let gen_line = gen_hdr
+                .map(|g| format!("X-Aida-Generation: {g}\r\n"))
+                .unwrap_or_default();
+            http_roundtrip(
+                addr,
+                &format!(
+                    "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\n{gen_line}Content-Length: {}\r\n\r\n{payload}",
+                    payload.len()
+                ),
+            )
+        };
+
+        // 1. Initial state exposes both registered repos + alpha includes `src/shared_secret.rs`.
+        let (st, _, body) = http_roundtrip(
+            addr,
+            &format!("GET /api/state HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\n\r\n"),
+        );
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["repo_name"], "repo-alpha");
+        assert_eq!(v["active_project_index"], 0);
+        assert_eq!(v["state_generation"], 1);
+        assert_eq!(v["projects"].as_array().unwrap().len(), 2);
+        assert!(
+            v["files"].get("src/shared_secret.rs").is_some(),
+            "alpha does not exclude src/shared_secret.rs"
+        );
+
+        // 2. Switch to repo-beta reloads beta's findings, excludes `src/shared_secret.rs`, and bumps generation.
+        let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, None);
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["state"]["repo_name"], "repo-beta");
+        assert_eq!(v["state"]["active_project_index"], 1);
+        assert_eq!(v["state"]["state_generation"], 2);
+        assert_eq!(v["state"]["findings"][0]["path"], "src/beta.rs");
+        assert!(
+            v["state"]["findings"][0]["message"]
+                .as_str()
+                .unwrap_or("")
+                .starts_with("Beta finding"),
+            "unexpected beta message: {}",
+            v["state"]["findings"][0]["message"]
+        );
+        assert!(
+            v["state"]["files"].get("src/shared_secret.rs").is_none(),
+            "beta's trusted default-branch exclude must withhold src/shared_secret.rs"
+        );
+
+        // 3. Stale generation from repo-alpha (gen=1) attempting POST /api/apply MUST be rejected
+        //    with 409 Conflict and NEVER touch repo-beta's file!
+        let (st, _, body) = post("/api/apply", r#"{"id":1}"#, Some(1));
+        assert_eq!(st, 409, "stale generation apply must fail with 409: {body}");
+        assert_eq!(
+            std::fs::read_to_string(beta.join("src/beta.rs")).unwrap(),
+            "pub fn b() {}\n",
+            "stale apply must not modify repo-beta"
+        );
+
+        // 4. Out-of-range index fails closed with 404; active repo-beta state survives.
+        let (st, _, body) = post("/api/select-project", r#"{"index":99}"#, None);
+        assert_eq!(st, 404, "{body}");
+
+        // 5. Arbitrary browser path payload is rejected with 400.
+        let (st, _, body) = post("/api/select-project", r#"{"path":"/etc"}"#, None);
+        assert_eq!(st, 400, "{body}");
+
+        // 6. Switching back to repo-alpha (index 0) preserves the unpublished in-session draft edit!
+        let (st, _, body) = post("/api/select-project", r#"{"index":0}"#, None);
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["state"]["repo_name"], "repo-alpha");
+        assert_eq!(v["state"]["state_generation"], 3);
+        assert_eq!(
+            v["state"]["findings"][0]["suggestion_code"],
+            "pub fn a_draft_saved() {}"
+        );
+
+        // 6b. If repo-beta's default branch adopts a new exclusion while we are away, returning
+        //     to repo-beta MUST reapply the fresh trusted exclusions, hiding that finding and
+        //     withholding its source rather than serving stale cached policy/findings.
+        std::fs::write(
+            beta.join(".aida/review-rules.toml"),
+            "exclude = [\"src/shared_secret.rs\", \"src/beta.rs\"]\n",
+        )
+        .unwrap();
+        run_git(&beta, &["add", ".aida/review-rules.toml"]);
+        crate::test_git::commit_fixture(&beta);
+        let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, None);
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["state"]["repo_name"], "repo-beta");
+        assert!(
+            v["state"]["findings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|f| f["path"] != "src/beta.rs"),
+            "returning to repo-beta must hide newly excluded src/beta.rs finding: {body}"
+        );
+        assert!(
+            v["state"]["files"].get("src/beta.rs").is_none(),
+            "returning to repo-beta must withhold newly excluded src/beta.rs source: {body}"
+        );
+        // Switch back to repo-alpha so the remaining checks run from index 0.
+        let (st, _, body) = post("/api/select-project", r#"{"index":0}"#, None);
+        assert_eq!(st, 200, "{body}");
+
+        // 7. Switching repo-beta to a new branch is reflected live by GET /api/projects.
+        run_git(&beta, &["checkout", "-q", "-b", "feat/live-branch"]);
+        let (st, _, body) = http_roundtrip(
+            addr,
+            &format!("GET /api/projects HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\n\r\n"),
+        );
+        assert_eq!(st, 200, "{body}");
+        let pv: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(pv["projects"][1]["branch"], "feat/live-branch");
+
+        // 8. Replacing repo-beta with a symlink to a different repo is refused with 409 Conflict
+        //    and preserves active repo-alpha state!
+        #[cfg(unix)]
+        {
+            let decoy = tmp.path().join("repo-decoy");
+            std::fs::create_dir_all(decoy.join("src")).unwrap();
+            init_repo(
+                &decoy,
+                "src/decoy.rs",
+                "pub fn d() {}\n",
+                "pub fn d2() {}",
+                "Decoy",
+                "none.rs",
+            );
+            let moved_beta = tmp.path().join("repo-beta-moved");
+            std::fs::rename(&beta, &moved_beta).unwrap();
+            std::os::unix::fs::symlink(&decoy, &beta).unwrap();
+            let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, None);
+            assert_eq!(
+                st, 409,
+                "replaced checkout symlink must be refused with 409: {body}"
+            );
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = post("/api/select-project", r#"{"index":99}"#, None);
+        }
+
+        // 9. Post-refusal state check confirms repo-alpha survived untouched.
+        let (st, _, body) = http_roundtrip(
+            addr,
+            &format!("GET /api/state HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\n\r\n"),
+        );
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["repo_name"], "repo-alpha");
+        assert_eq!(v["active_project_index"], 0);
+
+        handle.join().unwrap();
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    #[test]
+    fn story_home923_return_preserves_duplicate_undo_reopened_mode_and_picker_alignment() {
+        let tmp = tempfile::tempdir().unwrap();
+        let alpha = tmp.path().join("repo-alpha");
+        let beta = tmp.path().join("repo-beta");
+        std::fs::create_dir_all(alpha.join("src")).unwrap();
+        std::fs::create_dir_all(beta.join("src")).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&alpha, None, &[]);
+
+        let run_git = |dir: &Path, args: &[&str]| {
+            let st = Command::new("git")
+                .current_dir(dir)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {args:?} failed in {}", dir.display());
+        };
+
+        // Alpha: one file with TWO identical-rule, identical-snippet findings at lines 1 & 4,
+        // plus a suppressed/refuted finding at line 6 that we will reopen and shift!
+        run_git(&alpha, &["init", "-b", "main", "-q"]);
+        let orig_alpha = "let x = dup();\nlet a = 1;\nlet b = 2;\nlet x = dup();\nlet c = 3;\nlet r = refuted_call();\n";
+        std::fs::write(alpha.join("src/app.rs"), orig_alpha).unwrap();
+        run_git(&alpha, &["add", "-A"]);
+        crate::test_git::commit_fixture(&alpha);
+        let alpha_sarif = findings_to_sarif_json_with_suppressed(
+            &[
+                RawReviewFinding {
+                    path: "src/app.rs".into(),
+                    severity: "high".into(),
+                    category: "bug".into(),
+                    message: "Duplicate bad call".into(),
+                    existing_code: Some("let x = dup();".into()),
+                    suggestion_code: Some("// fixed first\nlet x = safe_one();".into()),
+                    start_line: Some(1),
+                    end_line: Some(1),
+                    resolved_span: Some(AnchoredSpan {
+                        start_line: 1,
+                        end_line: 1,
+                        match_kind: "exact".into(),
+                    }),
+                    anchor_status: Some("exact".into()),
+                },
+                RawReviewFinding {
+                    path: "src/app.rs".into(),
+                    severity: "high".into(),
+                    category: "bug".into(),
+                    message: "Duplicate bad call".into(),
+                    existing_code: Some("let x = dup();".into()),
+                    suggestion_code: Some("let x = safe_two();".into()),
+                    start_line: Some(4),
+                    end_line: Some(4),
+                    resolved_span: Some(AnchoredSpan {
+                        start_line: 4,
+                        end_line: 4,
+                        match_kind: "exact".into(),
+                    }),
+                    anchor_status: Some("exact".into()),
+                },
+            ],
+            &[(
+                RawReviewFinding {
+                    path: "src/app.rs".into(),
+                    severity: "medium".into(),
+                    category: "bug".into(),
+                    message: "Initially refuted".into(),
+                    existing_code: Some("let r = refuted_call();".into()),
+                    suggestion_code: Some("let r = safe_refuted();".into()),
+                    start_line: Some(6),
+                    end_line: Some(6),
+                    resolved_span: Some(AnchoredSpan {
+                        start_line: 6,
+                        end_line: 6,
+                        match_kind: "exact".into(),
+                    }),
+                    anchor_status: Some("exact".into()),
+                },
+                "challenger dismissed".into(),
+            )],
+        );
+        std::fs::create_dir_all(alpha.join(".aida/reviews")).unwrap();
+        let alpha_sarif_a = alpha.join(".aida/reviews/20261207-010000-a.sarif");
+        std::fs::write(
+            &alpha_sarif_a,
+            serde_json::to_string_pretty(&alpha_sarif).unwrap(),
+        )
+        .unwrap();
+
+        // Beta: simple repo to switch away to.
+        run_git(&beta, &["init", "-b", "main", "-q"]);
+        std::fs::write(beta.join("src/b.rs"), "pub fn b() {}\n").unwrap();
+        run_git(&beta, &["add", "-A"]);
+        crate::test_git::commit_fixture(&beta);
+
+        let args = ReviewUiArgs {
+            repos: vec![beta.clone()],
+            ..Default::default()
+        };
+        let mut state = WorkbenchState::load(&args).unwrap();
+        assert_eq!(state.findings.len(), 3);
+        let orig_sarif_display = state.sarif_path_display.clone();
+
+        let token = state.token.clone();
+        let listener = bind_workbench_listener(0).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let handle = std::thread::spawn(move || {
+            serve_workbench(&listener, port, &mut state, Some(6));
+        });
+
+        let post = |path: &str, payload: &str, gen_hdr: Option<u64>| {
+            let gen_line = gen_hdr
+                .map(|g| format!("X-Aida-Generation: {g}\r\n"))
+                .unwrap_or_default();
+            http_roundtrip(
+                addr,
+                &format!(
+                    "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\n{gen_line}Content-Length: {}\r\n\r\n{payload}",
+                    payload.len()
+                ),
+            )
+        };
+
+        // 1. Reopen suppressed finding #3 -> confirmed/pending, and apply multiline fix on #1
+        //    (shifting lines below it and altering occurrence 1's text).
+        let (st, _, body) = post("/api/reopen", r#"{"id":3}"#, None);
+        assert_eq!(st, 200, "{body}");
+        let (st, _, body) = post("/api/apply", r#"{"id":1}"#, None);
+        assert_eq!(st, 200, "{body}");
+
+        // 2. Switch away to repo-beta; while away, a newer report arrives in alpha and A is removed.
+        let (st, _, body) = post("/api/select-project", r#"{"index":1}"#, None);
+        assert_eq!(st, 200, "{body}");
+        let newer_sarif = alpha.join(".aida/reviews/20261207-099999-newer.sarif");
+        std::fs::write(
+            &newer_sarif,
+            serde_json::to_string_pretty(&findings_to_sarif_json_with_suppressed(&[], &[]))
+                .unwrap(),
+        )
+        .unwrap();
+        std::fs::remove_file(&alpha_sarif_a).unwrap();
+
+        // 3. Switch back to repo-alpha:
+        //    - picker list & active_sarif_index stay aligned with the loaded report A
+        //    - finding #1 retains its applied status + undo snapshot (not overwritten by #2)
+        //    - finding #3 retains confirmed/pending mode (not reverted to refuted)
+        let (st, _, body) = post("/api/select-project", r#"{"index":0}"#, None);
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        let ret_gen = v["state"]["state_generation"].as_u64().unwrap();
+        let active_idx = v["state"]["active_sarif_index"].as_u64().unwrap() as usize;
+        assert_eq!(
+            v["state"]["discovered_sarifs"][active_idx]["display_path"], orig_sarif_display,
+            "picker selection must stay aligned with loaded report: {body}"
+        );
+        assert_eq!(v["state"]["findings"][0]["status"], "applied");
+        assert_eq!(v["state"]["findings"][1]["status"], "pending");
+        assert_eq!(v["state"]["findings"][2]["mode"], "confirmed");
+        assert_eq!(v["state"]["findings"][2]["status"], "pending");
+
+        // 4. Apply reopened shifted finding #3 AFTER returning -> succeeds!
+        let (st, _, body) = post("/api/apply", r#"{"id":3}"#, Some(ret_gen));
+        assert_eq!(
+            st, 200,
+            "reopened finding must remain applicable after return: {body}"
+        );
+        let after_apply3 = std::fs::read_to_string(alpha.join("src/app.rs")).unwrap();
+        assert!(after_apply3.contains("safe_refuted()"), "{after_apply3}");
+
+        // 5. Undo finding #1 AFTER returning -> restores line 1 cleanly without touching #2!
+        let (st, _, body) = post("/api/undo", r#"{"id":1}"#, Some(ret_gen));
+        assert_eq!(
+            st, 200,
+            "finding #1 undo snapshot must survive return: {body}"
+        );
+        let after_undo1 = std::fs::read_to_string(alpha.join("src/app.rs")).unwrap();
+        assert!(
+            after_undo1.starts_with("let x = dup();\n"),
+            "undo #1 must restore occurrence 1 cleanly:\n{after_undo1}"
+        );
+
+        handle.join().unwrap();
     }
 }
