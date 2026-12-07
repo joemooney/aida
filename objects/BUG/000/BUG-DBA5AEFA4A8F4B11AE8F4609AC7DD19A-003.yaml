@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T06:17:16.017430412Z
+modified_at: 2026-12-07T06:29:33.136227199Z
 req_type: Bug
 tags:
 - queue
@@ -138,6 +138,15 @@ comments:
   created_at: 2026-12-07T06:17:16.017426681Z
   modified_at: 2026-12-07T06:17:16.017426681Z
   session_id: 01a24eeda614
+- id: 01a24f31-7d50-7261-9aeb-459dd100ce13
+  author: dirtlab
+  content: |
+    FOR THE SLICE 2 BRIEF (advisor, 2026-12-06 23:23 MST; noted by the integration seat). Both points also apply to main today and are not caused by PR #5327.
+    1. Set the hold as soon as a refusal is recorded. Today the launcher sets it only after `verify_recorded_draft` succeeds, so a refusal that is recorded but fails verification on every attempt has no hold.
+    2. The same hold for the same verdict is added only once. Today `arm_collected_refusal` appends a hold event each time (the ledger drops repeated verdicts, not repeated holds), and a repeat also withdraws a pending automatic release.
+    Tests to ask for: a recorded refusal whose verification keeps failing still has its hold; setting the same hold twice leaves one hold event.
+  created_at: 2026-12-07T06:29:33.136227199Z
+  modified_at: 2026-12-07T06:29:33.136227199Z
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
