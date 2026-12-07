@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T22:23:35.028831391Z
+modified_at: 2026-12-07T22:23:38.496215271Z
 req_type: Bug
 tags:
 - bridge
@@ -279,6 +279,26 @@ comments:
     The PR text names the remaining gap of the review (a writer that dies between two steps). Clean independent review after publish, because the advice can destroy work. If the review finds another regression, the PR is closed and the branch kept.
   created_at: 2026-12-07T22:23:04.133258102Z
   modified_at: 2026-12-07T22:23:04.133258102Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2529a-fb1e-7cb2-9549-a2c5aa01beb2
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5328):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 9e6d00d9ad13
+    Recorded: 2026-12-07T07:50:36.743527684+00:00
+    Findings:
+    1. AC1 (aca933f3) says a store write 'refuses before it changes any file, index entry or ref.' Start with an interrupted merge in a store with no .aida/store-write.lock and invoke add. aida-core/src/db/store_lock.rs:488 creates the directory and lock file before the marker check at :625. It leaves the new lock on disk and reports 'Nothing was written.' The regression precreates the lock and omits ignored files from its snapshot. Check before creating coordination files for an already-present marker, keep the authoritative check under the outer lock, and cover first acquisition. Pinned main also opens the lock and lacks the merge refusal. This is incomplete acceptance for the new no-write behavior.
+    2. AC1 (aca933f3) also applies to a store-writing reconcile. With an interrupted merge and a reachable hub, aida-cli-lib/src/remote_create.rs:2684 fetches into the store and can rewrite FETCH_HEAD or advance a tracking ref before :2855 reaches the new 'Nothing was written' refusal. The fetch predates the patch at pinned main. The new guard in aida-core/src/db/store_lock.rs:625 is too late to make its claim true for this command. Check merge state before fetch mutates local Git metadata and retain the locked recheck.
+    3. AC3 (acee67a5) says 'a merge never gets the rebase advice.' Start an unfinished merge on a detached store HEAD, then run add. aida-core/src/db/git_backend.rs:723 calls ensure_store_write_safe before reaching the changed lock entry. aida-core/src/git_ops.rs:2528 diagnoses the detached state and recommends rebase recovery even though MERGE_HEAD is present. Pinned main reports the same generic diagnosis. Give an observed merge precedence in the early writer diagnosis and retain the existing advice for a genuine rebase.
+    4. AC4 (ac8eb821) says 'aida doctor reports the state, as it does for an unfinished rebase.' With an attached aida-store branch and an unfinished merge, aida-cli-lib/src/doctor_root.rs:974 calls the unchanged store_worktree_issue, which misses MERGE_HEAD. The changed detector at aida-core/src/git_ops.rs:3020 only serves lock entry. Pinned main also misses it. The advisor permitted scoped omission. The bare spec trailer in commit 4dadbc511ce7 still claims completion.
+    5. The specification's test criterion ac02863f asks for 'reconcile with a conflict that it resolves itself.' The new test at aida-cli-lib/src/mailbox_store.rs:708 checks re-entry using a no-op closure and at :749 invokes the core merge helper directly. Existing core structural-conflict evidence and the CLI independent-file reconcile race exercise different paths. Add command-level coverage of a supported structural conflict resolved under reconcile's outer lock, with validation and publication.
+    6. Recovery test criterion ac1666f3 asks for 'the repair command followed by reconcile, with a pending uncommitted spec file.' The new test at aida-cli-lib/src/mailbox_store.rs:713 exercises generic staged, unstaged and untracked files and at :749 calls the core merge helper after cleaning up. It does not exercise saving and restoring a pending canonical spec through the documented abort and CLI reconcile sequence. Cover the pending spec's contents and survival of pre-merge specs.
+    7. Commit 4dadbc511ce7452c5c176b947ca5554678b2db67 still ends in (BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018), claiming completion while AC1, AC3 and AC4 remain partial or unmet. The PR title and the later test-fix commit already use Refs. Change the completing subject to (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018) to keep the spec open for the scoped fix, or fulfill the remaining acceptance before claiming completion.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T22:23:38.270548Z
+  modified_at: 2026-12-07T22:23:38.270548Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
