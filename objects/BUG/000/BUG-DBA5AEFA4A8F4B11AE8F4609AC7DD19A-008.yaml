@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-07T00:58:31.341892962Z
+modified_at: 2026-12-07T01:22:56.042394234Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f4e9fb5
@@ -211,7 +211,7 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: a07b21c70c6bf185e8724f320f96846aa92d6568. Reviewed the merge-base diff against origin/main and the native seat's pending 60-line patch (SHA-256 279f033529eb4a07f58c948a7b392d9f6a8c496d9d00ec70ff6ca2a9fa875f4a). Checked for untracked additions and found none.
+    Reviewed HEAD: a07b21c70c6bf185e8724f320f96846aa92d6568. Reviewed the merge-base diff against origin/main and the native seat's pending 60-line patch (SHA-256 6467fa80aab92cb462cb9dac6c9b3cd7d540707b9198e7e9a0d692befdb8bbb9). Checked for untracked additions and found none.
 
     AC1: [evidence: behavioral-test] `bug_2870_pull_releases_slot_and_killed_gc_backs_off` passed. Its second CLI pull returns while the first GC is held in the FIFO fixture. Both callers invoke maintenance after coalescing returns at `db_cmd.rs:848` and `store_push_pull.rs:2776`.
 
@@ -222,8 +222,10 @@ comments:
     AC4: [evidence: behavioral-test] The FIFO regression above passed with readiness and release signals and bounded watchdogs. The test still checks that the first process is running after the second exits.
 
     Adversarial pass: Checked both pull routes, missing and malformed records, excess bytes after metadata inspection, symlink and FIFO handling, and multiple callers under the busy repack lock. The Git parent can still run pre-detach work before it returns. Only a failing command status adds a failure to the record. The previous PR-head record format lacked a reliable start for finished attempts, so Doctor ignores those old-format records until an attempt is recorded in the new format. No tests were removed. The old unfinished assertion now checks start-time wording.
+
+    The first FAST gate refused the unclassified read handle. Classified it as read-only in `scripts/store-writers.toml:3105` and reran the inventory check and full FAST gate successfully. The Rust follow-up only removes a blank line. The final check set passed with six core tests, eight CLI GC integration tests, 82 targeted CLI library tests, 55 CI guard tests, `cargo fmt --all -- --check`, and `make check-ci-fast`.
   created_at: 2026-12-07T00:58:31.341892962Z
-  modified_at: 2026-12-07T00:58:31.341892962Z
+  modified_at: 2026-12-07T01:22:56.042393914Z
   session_id: 01a24df64f25
   harness_version: codex-cli 0.167.0
 history:
@@ -301,6 +303,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24e18-d2f7-7253-bf32-82b9bb2000df
+  author: dirtlab
+  timestamp: 2026-12-07T01:22:59.447611235Z
+  session_id: 01a24df64f25
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
