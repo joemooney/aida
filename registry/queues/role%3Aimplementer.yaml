@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a24c28-3ee6-74a3-9731-abcc23431423
+  position: -2068000
+  added_by: role:implementer
+  added_at: 2026-12-07T21:11:50.061419893Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a24f59-ac9f-7a13-bca8-06cab922cb7e
   position: -2067000
   added_by: role:implementer
@@ -712,16 +718,6 @@
     mergeable=CONFLICTING: resolve the merge conflicts
     Address these blockers, commit and push. If disputing a finding, use `aida punt` and name that finding.
   added_at: 2026-11-13T23:15:49.538504509Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a24c28-3ee6-74a3-9731-abcc23431423
-  position: 0
-  added_by: empty-rework
-  note: |-
-    Empty rework of PR-5317 at b3e428cde755c0773c06ec436f620e015185dd7d: no new pushed commit.
-    required check failed: Build (ubuntu-latest)
-    Address these blockers, commit and push. If disputing a finding, use `aida punt` and name that finding.
-  added_at: 2026-12-07T13:54:26.407605041Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a1965c-3483-70e3-af35-1caaf7df3f96
