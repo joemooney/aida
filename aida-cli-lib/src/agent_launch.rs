@@ -2946,7 +2946,7 @@ pub(crate) fn agent_new_antigravity(
     // trace:TASK-4292 | ai:codex
     let uncontained = flag_options.uncontained == Some(true);
     let operator = uncontained
-        .then(crate::gate::seat_authority::require_uncontained_operator)
+        .then(|| crate::gate::seat_authority::terminal_operator(Some("uncontained")))
         .transpose()?;
     if uncontained && resume.direct_target.is_some() {
         anyhow::bail!("--uncontained conflicts with --resume");
@@ -3457,7 +3457,8 @@ pub(crate) fn agent_new_with_config_wake(
         };
         let kind = crate::events::EventKind::UncontainedLaunch {
             vendor: config.agent_type.into(),
-            operator: operator.clone(),
+            operator_shell_name: operator.clone(),
+            containment_debt: "TASK-3048".into(),
             cwd: cwd.clone(),
             failure,
         };

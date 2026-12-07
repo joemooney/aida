@@ -68,7 +68,10 @@ pub enum EventKind {
     // trace:TASK-4292 | ai:codex
     UncontainedLaunch {
         vendor: String,
-        operator: String,
+        #[serde(alias = "operator")]
+        operator_shell_name: String,
+        #[serde(default)]
+        containment_debt: String,
         cwd: std::path::PathBuf,
         failure: Option<String>,
     },
@@ -1252,34 +1255,11 @@ pub fn emit(project_root: &Path, ev: &Event) {
 // or Git-metadata location; a failed append goes to stderr so `--json` stays parseable.
 // trace:TASK-3701 | ai:claude
 pub(crate) fn emit_store_gc_low_memory(project_root: &Path) {
-    use std::os::fd::{AsRawFd, FromRawFd};
-    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     if events_disabled() {
         return;
     }
     let append = || -> anyhow::Result<()> {
-        let dir = std::fs::OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-            .open(project_root.join(".aida"))?;
-        let flags = libc::O_WRONLY
-            | libc::O_APPEND
-            | libc::O_CREAT
-            | libc::O_CLOEXEC
-            | libc::O_NOFOLLOW
-            | libc::O_NONBLOCK;
-        // SAFETY: the directory handle and NUL-terminated name are live for openat.
-        let fd = unsafe { libc::openat(dir.as_raw_fd(), c"events.jsonl".as_ptr(), flags, 0o600) };
-        if fd < 0 {
-            return Err(std::io::Error::last_os_error().into());
-        }
-        // SAFETY: successful openat returned a new, owned descriptor.
-        let file = unsafe { std::fs::File::from_raw_fd(fd) };
-        let metadata = file.metadata()?;
-        anyhow::ensure!(
-            metadata.is_file() && metadata.nlink() == 1,
-            "unsafe event file"
-        );
+        let (_, file) = open_checked_event_log(project_root, libc::O_WRONLY | libc::O_CREAT)?;
         append_event(
             file,
             &Event::new(None, "", EventKind::StoreGcSkippedLowMemory),
@@ -1292,6 +1272,72 @@ pub(crate) fn emit_store_gc_low_memory(project_root: &Path) {
             "Could not record low-memory store GC skip: {err:#}"
         );
     }
+}
+
+// trace:TASK-4292 | ai:codex
+fn open_checked_event_log(
+    root: &Path,
+    access: libc::c_int,
+) -> std::io::Result<(std::fs::File, std::fs::File)> {
+    use std::os::fd::{AsRawFd, FromRawFd};
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+
+    let dir = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(root.join(".aida"))?;
+    let flags = access | libc::O_APPEND | libc::O_CLOEXEC | libc::O_NOFOLLOW | libc::O_NONBLOCK;
+    // SAFETY: the directory handle and NUL-terminated name are live for openat.
+    let fd = unsafe { libc::openat(dir.as_raw_fd(), c"events.jsonl".as_ptr(), flags, 0o600) };
+    if fd < 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    // SAFETY: successful openat returned a new, owned descriptor.
+    let file = unsafe { std::fs::File::from_raw_fd(fd) };
+    let metadata = file.metadata()?;
+    if !metadata.is_file() || metadata.nlink() != 1 {
+        return Err(std::io::Error::other("unsafe event file"));
+    }
+    Ok((dir, file))
+}
+
+fn append_launch_audit(root: &Path, event: &Event) -> std::io::Result<()> {
+    use std::io::Seek;
+    use std::os::unix::fs::{FileExt, MetadataExt};
+
+    let (dir, mut file) = open_checked_event_log(root, libc::O_RDWR | libc::O_CREAT)?;
+    // Include the boundary in the same append as the record, even with concurrent writers.
+    let line = format!("\n{}\n", serde_json::to_string(event)?);
+    let bad = || std::io::Error::other("launch audit could not be read back");
+    if file.write(line.as_bytes())? != line.len() {
+        return Err(bad());
+    }
+    #[cfg(test)]
+    if let Some(hook) = TASK_4292_AFTER_APPEND.take() {
+        hook(root, &file);
+    }
+    // O_APPEND leaves this handle's offset at the end of its own write.
+    let start = file.stream_position()? - line.len() as u64;
+    let mut recorded = vec![0; line.len()];
+    file.read_exact_at(&mut recorded, start)?;
+    if recorded != line.as_bytes() {
+        return Err(bad());
+    }
+    let (current_dir, current_file) = open_checked_event_log(root, libc::O_RDONLY)?;
+    for (before, after) in [(dir, current_dir), (file, current_file)] {
+        let (before, after) = (before.metadata()?, after.metadata()?);
+        if (before.dev(), before.ino(), before.nlink()) != (after.dev(), after.ino(), after.nlink())
+        {
+            return Err(bad());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TASK_4292_AFTER_APPEND: std::cell::Cell<Option<fn(&Path, &std::fs::File)>> =
+        const { std::cell::Cell::new(None) };
 }
 
 /// Append one event and REPORT whether it landed: the fail-closed sibling of
@@ -1317,25 +1363,17 @@ pub fn emit_recorded(project_root: &Path, ev: &Event) -> Result<(), String> {
 /// The fallible body of [`emit`]; kept separate so the happy path reads as a
 /// normal `?`-chain while [`emit`] discards the result.
 fn try_emit(project_root: &Path, ev: &Event) -> std::io::Result<()> {
-    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    if matches!(ev.kind, EventKind::UncontainedLaunch { .. }) {
+        return append_launch_audit(project_root, ev);
+    }
     let path = events_path(project_root);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    // trace:TASK-4292 | ai:codex
-    let audit = matches!(ev.kind, EventKind::UncontainedLaunch { .. });
-    let mut options = std::fs::OpenOptions::new();
-    options.create(true).append(true);
-    if audit {
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    let file = options.open(&path)?;
-    if audit {
-        let metadata = file.metadata()?;
-        if !metadata.is_file() || metadata.nlink() != 1 {
-            return Err(std::io::Error::other("unsafe launch audit file"));
-        }
-    }
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
     append_event(file, ev)
 }
 

@@ -1842,21 +1842,99 @@ pub(crate) fn require_direct_human() -> Result<()> {
 }
 
 // trace:TASK-4292 | ai:codex
-pub(crate) fn require_uncontained_operator() -> Result<String> {
+pub(crate) fn terminal_operator(confirm: Option<&str>) -> Result<String> {
+    use super::kernel_deps::observe_parent;
+    use super::review_authority::{
+        origin_pid_ns, plain_terminal_ancestry, INITIAL_PID_NAMESPACE_INODE,
+    };
+    use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
     let env = aida_core::exec_context::Environment::capture();
-    let headless = env.get("AIDA_HEADLESS").unwrap_or_default();
-    let refusal = "--uncontained requires the operator to run it from a plain terminal.";
+    let refusal = "operator consent requires a plain terminal";
+    let operator = super::kernel_deps::operator_principal_from(&env);
     anyhow::ensure!(
         require_direct_human().is_ok()
             && current_grant_selector().is_none()
-            && headless.is_empty()
+            && env.get(GRANT_FILE_ENV).is_none()
+            && env.get("AIDA_HEADLESS").unwrap_or_default().is_empty()
+            && env.get(super::kernel_deps::DEPUTY_JOB_ENV).is_none()
+            && env.get(super::kernel_deps::DEPUTY_SHELL_JOB_ENV).is_none()
             && !super::ledger::contained()
-            && super::review_authority::plain_terminal_ancestry(),
+            && origin_pid_ns().as_deref() == Some(INITIAL_PID_NAMESPACE_INODE)
+            && !operator.is_empty(),
         "{refusal}"
     );
-    let operator = super::kernel_deps::operator_principal_from(&env);
-    anyhow::ensure!(!operator.is_empty(), "{refusal}");
-    Ok(operator)
+    let decide = |pid, leader, foreground, observe: ProcessObserver, answer: TerminalAnswer<'_>| {
+        anyhow::ensure!(
+            foreground && leader > 1 && plain_terminal_ancestry(pid, leader, observe),
+            "{refusal}"
+        );
+        anyhow::ensure!(
+            confirm.is_none_or(|word| answer(word).as_deref() == Some(word)),
+            "confirmation must be typed at a terminal"
+        );
+        Ok(operator.clone())
+    };
+    #[cfg(test)]
+    if let Some((leader, foreground, observe, answer)) = TASK_4292_TERMINAL.get() {
+        let answer = |_: &str| answer.map(str::to_owned);
+        return decide(4, leader, foreground, observe, &answer);
+    }
+    let tty = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open("/dev/tty")
+        .map_err(|_| anyhow::anyhow!("{refusal}"))?;
+    let fd = tty.as_raw_fd();
+    // SAFETY: these queries use a live terminal descriptor and the current process.
+    let sid = unsafe { libc::getsid(0) };
+    let foreground = unsafe { libc::tcgetsid(fd) == sid && libc::tcgetpgrp(fd) == libc::getpgrp() };
+    decide(
+        std::process::id(),
+        u32::try_from(sid).unwrap_or_default(),
+        foreground,
+        observe_parent,
+        &|word| {
+            use std::io::Read;
+            let mut input = &tty;
+            let mut bytes = [0; 64];
+            let mut poll = libc::pollfd {
+                fd,
+                events: libc::POLLIN,
+                revents: 0,
+            };
+            // SAFETY: fd is live and poll points to one initialized descriptor.
+            let mut mode = std::mem::MaybeUninit::<libc::termios>::uninit();
+            if unsafe { libc::tcgetattr(fd, mode.as_mut_ptr()) } != 0
+                || unsafe { mode.assume_init() }.c_lflag & libc::ICANON == 0
+                || unsafe { libc::tcflush(fd, libc::TCIFLUSH) } != 0
+            {
+                return None;
+            }
+            write!(&mut input, "Type {word} to confirm: ").ok()?;
+            if unsafe { libc::poll(&mut poll, 1, 60_000) } != 1
+                || poll.revents != libc::POLLIN
+                || unsafe { libc::tcgetpgrp(fd) != libc::getpgrp() }
+            {
+                return None;
+            }
+            let count = input.read(&mut bytes).ok()?;
+            std::str::from_utf8(&bytes[..count])
+                .ok()?
+                .strip_suffix('\n')
+                .map(str::to_owned)
+        },
+    )
+}
+
+type ProcessObserver = fn(u32) -> Option<super::kernel_deps::ProcessObservation>;
+type TerminalAnswer<'a> = &'a dyn Fn(&str) -> Option<String>;
+
+#[cfg(test)]
+type TestOperatorTerminal = (u32, bool, ProcessObserver, Option<&'static str>);
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TASK_4292_TERMINAL: std::cell::Cell<Option<TestOperatorTerminal>> = const { std::cell::Cell::new(None) };
 }
 
 // trace:TASK-1787 | ai:antigravity

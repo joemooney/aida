@@ -74,8 +74,8 @@ with `AIDA_BIN` pointing to a binary built from the updated tree.
 
 ## Migration notes
 
-- `1.13.0` adds the silent `UncontainedLaunch` event. It records the operator,
-  vendor and launch directory before the start. A pre-spawn failure
+- `1.13.0` adds the silent `UncontainedLaunch` event with the operator’s shell-supplied name,
+  containment debt, vendor and launch directory after binary resolution. A subsequent startup failure
   adds a row with the same `run_uuid` and a failure detail.
 - `1.12.0` adds the actionable `CompletionWithheld` event kind. It records a
   completion withheld because required acceptance criteria remain unchecked

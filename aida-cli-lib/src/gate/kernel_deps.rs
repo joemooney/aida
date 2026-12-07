@@ -119,10 +119,24 @@ pub(crate) fn aida_home_dir() -> Option<std::path::PathBuf> {
     crate::home_dir()
 }
 
+use crate::agent_registry::parent_pid_of;
+
+// trace:TASK-4292 | ai:codex
+pub(super) type ProcessObservation = (u32, String, Vec<String>);
+
+pub(super) fn observe_parent(pid: u32) -> Option<ProcessObservation> {
+    let start = aida_core::proc_identity::ProcIdentity::capture(pid).ok()?;
+    let parent = parent_pid_of(pid)?;
+    let name = std::fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
+    let raw = std::fs::read_to_string(format!("/proc/{pid}/cmdline")).ok()?;
+    let cmd = raw.split_terminator('\0').map(str::to_owned).collect();
+    (parent_pid_of(pid) == Some(parent)
+        && aida_core::proc_identity::ProcIdentity::capture(pid).ok()? == start)
+        .then_some((parent, name, cmd))
+}
+
 // ── Contained launch evidence ───────────────────────────────────────────────
 
-#[cfg(not(test))]
-pub(super) use crate::agent_registry::parent_pid_of;
 /// TASK-2708: the containment receipt the seat-authority kernel reads before
 /// binding a launch child's grant to a contained worker
 /// (`seat_authority::bind_contained_launch_worker`). It feeds that authority
@@ -153,6 +167,7 @@ pub(crate) fn authority_stdin_is_terminal() -> bool {
 /// job came from. The deputy reads these names from here.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-099 | ai:claude
 pub(crate) const DEPUTY_JOB_ENV: &str = "AIDA_DEPUTY_JOB";
+pub(crate) const DEPUTY_SHELL_JOB_ENV: &str = "AIDA_DEPUTY_SHELL_JOB";
 pub(crate) const DEPUTY_SPOOL_ENV: &str = "AIDA_DEPUTY_SPOOL";
 
 /// The marker the deputy writes at `<spool>/running/<job>.tty` while a job

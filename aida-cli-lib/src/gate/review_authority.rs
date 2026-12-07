@@ -130,7 +130,7 @@ pub(crate) fn tokens_match_with(
 
 /// Inode of the initial (host) pid namespace: the kernel reserves it
 /// (`PROC_PID_INIT_INO`); every other pid namespace gets another inode.
-const INITIAL_PID_NAMESPACE_INODE: &str = "4026531836";
+pub(super) const INITIAL_PID_NAMESPACE_INODE: &str = "4026531836";
 
 /// Prefix of a namespaced start identity: `pidns-<inode>/<start>`.
 const PID_NS_PREFIX: &str = "pidns-";
@@ -718,39 +718,70 @@ pub(crate) fn live_ancestry() -> Vec<ProcEntry> {
     out
 }
 
-/// Operator-only launch needs a complete walk, including the visible PID 1.
-// trace:TASK-4292 | ai:codex
-#[cfg(not(test))]
-pub(super) fn plain_terminal_ancestry() -> bool {
-    let walk = || {
-        let mut pid = std::process::id();
-        for _ in 0..256 {
-            let parent = super::kernel_deps::parent_pid_of(pid)?;
-            let name = std::fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
-            let raw = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
-            let cmd = String::from_utf8_lossy(&raw)
-                .split('\0')
-                .map(str::to_owned)
-                .collect::<Vec<_>>();
-            if raw.is_empty()
-                || is_agent_harness(name.trim_end(), &cmd)
-                || super::kernel_deps::parent_pid_of(pid) != Some(parent)
-            {
-                return None;
-            }
-            if pid == 1 && parent == 0 {
-                return Some(());
-            }
-            pid = parent;
+pub(super) fn plain_terminal_ancestry(
+    mut pid: u32,
+    leader: u32,
+    observe: impl Fn(u32) -> Option<super::kernel_deps::ProcessObservation>,
+) -> bool {
+    let mut found = false;
+    let mut seen = std::collections::HashSet::from([pid]);
+    while let Some((parent, name, cmd)) = observe(pid) {
+        let runner = |arg: &str| {
+            let bare = arg.rsplit('/').next().unwrap_or_default();
+            bare == "aida" || bare.starts_with("aida-") || bare.starts_with("aida_")
+        };
+        let Some(program) = cmd.first().filter(|arg| !arg.is_empty()) else {
+            return false;
+        };
+        if name.trim_end().is_empty()
+            || is_agent_harness(name.trim_end(), &cmd)
+            || (seen.len() > 1
+                && (runner(name.trim_end())
+                    || runner(program)
+                    || interpreter_script(program, &cmd[1..]).is_some_and(runner)))
+        {
+            return false;
         }
-        None
-    };
-    origin_pid_ns().as_deref() == Some(INITIAL_PID_NAMESPACE_INODE) && walk().is_some()
+        if pid == 1 {
+            return found && parent == 0;
+        }
+        if parent == 0 || seen.len() >= 256 || !seen.insert(parent) {
+            return false;
+        }
+        found |= parent == leader;
+        pid = parent;
+    }
+    false
 }
-#[cfg(test)]
-pub(super) fn plain_terminal_ancestry() -> bool {
-    let source = IdentitySource::live();
-    source.chain.last().is_some_and(|entry| entry.pid == 1) && source.agent_root().is_none()
+
+fn interpreter_script<'a>(program: &str, args: &'a [String]) -> Option<&'a str> {
+    let program = bare_command(program);
+    let shell = ["sh", "bash", "dash", "ash", "zsh", "ksh", "fish"].contains(&program.as_str());
+    if !shell && !SCRIPT_RUNTIMES.contains(&program.as_str()) {
+        return None;
+    }
+    let mut args = args.iter().map(String::as_str);
+    while let Some(arg) = args.next() {
+        match arg {
+            "--" => return args.next(),
+            "-" | "-c" | "--command" | "--eval" => return None,
+            "-m" | "-e" if !shell => return None,
+            "--rcfile" | "--init-file" | "-O" | "-o" | "+O" | "+o" if shell => {
+                args.next()?;
+            }
+            "--noprofile" | "--norc" if shell => {}
+            _ if shell
+                && arg.strip_prefix(['-', '+']).is_some_and(|flags| {
+                    flags
+                        .bytes()
+                        .all(|flag| b"abefhiklmnptuvxBCHPT".contains(&flag))
+                }) => {}
+            "run" if matches!(program.as_str(), "bun" | "deno") => {}
+            _ if arg.starts_with('-') => return None,
+            _ => return Some(arg),
+        }
+    }
+    None
 }
 
 /// The leader of this process's POSIX session (`getsid(0)`).
