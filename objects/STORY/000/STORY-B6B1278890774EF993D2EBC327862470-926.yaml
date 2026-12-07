@@ -46,12 +46,12 @@ description: |
   - [ ] With signed checks, a person at home confirms a changed key of a known sender. Switching checks on refuses unsigned messages that are still waiting, also later.
   - [ ] A forged receipt on the remote neither hides a message at home nor blocks processing it.
   - [ ] No message approves, merges, starts a lane or runs anything. Accepting one writes only a draft in the inbox.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T07:13:26.687898690Z
-modified_at: 2026-12-07T18:10:18.730502577Z
+modified_at: 2026-12-07T18:16:00.438983301Z
 req_type: Story
 comments:
 - id: 01a24f6f-8357-7ad0-b8f9-bbd1c8ad92ee
@@ -259,6 +259,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a251b8-4508-7d10-855c-4d7eddcab822
+  author: dirtlab
+  timestamp: 2026-12-07T18:16:00.520893437Z
+  session_id: 01a251b2aa3b
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 2d8a56eae5dac5791c82df761c9bc2b6dc91493b
   branch: node-communication
@@ -267,3 +276,8 @@ filed_at:
   aida_build_sha: c627559f124
   vendor: claude
   session: b15e8d1d-48e3-4dba-987c-a4837554a806
+attention_reason:
+  category: design-fork
+  detail: Slice 1 exceeds the 200 changed-line cap even at the authorized points 1–3 fallback. Draft measures 372 lines (324 added, 48 removed), including updates for existing create/comment and recovery tests whose legacy single-clone fixtures no longer meet processor enrollment. Saved to /tmp/story-3586-inbox-slice1.VXl1KJ.patch. Local-only child writes and a rewrite-free store push remain outstanding. Please split the fixture migration into a preceding change or revise the cap.
+  raised_by: implementer
+  raised_at: 2026-12-07T18:16:00.438983301Z
