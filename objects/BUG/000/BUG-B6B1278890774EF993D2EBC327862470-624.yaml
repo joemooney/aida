@@ -15,12 +15,12 @@ description: |
   - AC3: [evidence: behavioral-test] An ignored run is never proof and never replaces an older or newer run: a successful FULL run on the same commit stays selected, whether the skipped run is older or newer.
 
   Tests use the real job names of run 47828405000. About 40 changed lines, base main. It changes how landing gates select runs, so it needs an independent review. Slice 3 of STORY-HOME-919 waits for it.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:51:48.080693106Z
-modified_at: 2026-12-07T15:30:22.944541937Z
+modified_at: 2026-12-07T15:55:28.411218163Z
 req_type: Bug
 comments:
 - id: 01a25120-a2f9-7b10-913f-6f9fa7adbd30
@@ -43,6 +43,12 @@ comments:
   modified_at: 2026-12-07T15:30:22.944541937Z
   session_id: 01a25108f505
   harness_version: codex-cli 0.167.0
+- id: 01a25137-9b1b-7193-a933-51dfb06e89ca
+  author: aida-publication-done
+  content: Implementer push 29936b69ee59 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T15:55:28.411217684Z
+  modified_at: 2026-12-07T15:55:28.411217684Z
+  session_id: 01a25108f505
 history:
 - id: 01a250d1-3adf-7731-a503-2cffa44aa84a
   author: joe
@@ -66,6 +72,14 @@ history:
   session_id: 01a25108f505
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a25137-9b1b-7193-a933-51c1e3fe1e57
+  author: aida-publication-done
+  timestamp: 2026-12-07T15:55:28.411215980Z
+  session_id: 01a25108f505
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
