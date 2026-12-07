@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T13:16:06.289715026Z
+modified_at: 2026-12-07T13:59:18.369717189Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -869,6 +869,98 @@ comments:
   modified_at: 2026-12-07T12:40:32.698333309Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a250cd-4128-7203-9d9e-377c262881f4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 7329c075404945494c9059812dc31c31e2405415, with pending native patch SHA-256 `abc2cfa2680c7fc9b25f9c3683f38e03f9d6380560b92f10896ce023de2ae06f`. Reviewed the
+    merge-base diff from origin/main 583c68de5a8548cf2973fa9ed4fbff301221a00c, the pending diff, and the combined
+    diff. The working tree has one changed file and no untracked additions.
+
+    - AC1: [evidence: behavioral-test] Stale same-clone lease A reaches refresh and
+      ending B releases B. The test at aida-cli-lib/src/coordination.rs:2532
+      verifies NoNotice, an absent local file and a new commit at origin's tip.
+    - AC2: [evidence: behavioral-test] The tests at coordination.rs:2488 and
+      coordination.rs:2526 retain other leases found locally and after refresh,
+      and cover own, unbound and malformed claim release. The existing
+      TASK-1930 test at coordination.rs:4813 retains a foreign successor.
+    - AC3: [evidence: behavioral-test] The store refusal check precedes deletion.
+      The dirty-store, BUG-2017 allocation and BUG-2162 evidence refusal cases
+      cover retention with the existing writer lock. An unreachable origin
+      retains the existing local-only fallback. A stale local claim for a
+      different lease still fails the exact check in that case.
+    - Deep pass [evidence: manual-inspection] Both reads use the same claim parser
+      and scope path. The preflight uses canonical clone path equality and
+      returns OtherClone for a foreign path. The locked check keeps exact
+      lease ID equality with the legacy empty-path and unbound handling.
+      There is one claim path per scoped release. A missing file exits before
+      refresh, and a malformed file reaches the locked re-read. Origin changes
+      discovered by refresh are subject to the lease and clone checks before
+      removal. The same resolved session-end lease ID and store writer lock
+      bound this operation. The two refusal test diffs only pass the ending
+      lease argument. Existing tests keep their assertions. The broader
+      interrupted-teardown acceptance remains outside this Refs-only slice.
+
+    ## Validation
+
+    Round 5 changes 50 lines including tests in `aida-cli-lib/src/coordination.rs`.
+    The new inverse fixture returned `OtherLease` with the reviewed
+    `00ba080b334` release implementation and passed with the fix. The pre-fix run
+    used the launcher-merged checkout with the reviewed function verified byte for byte.
+
+    ```text
+    Pre-fix j20261207T131704010-2-0, rc=101
+    test coordination::tests::bug2868_ending_origin_successor_releases_its_claim ... FAILED
+    assertion `left == right` failed
+      left: OtherLease
+     right: NoNotice
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15646 filtered out; finished in 1.02s
+    ```
+
+    The broad run used `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- coordination session_start session_end bug_2017 bug_2162 bug2868`.
+     All candidate failures also occurred on unmodified origin/main in the same seat. The launcher snapshot for the baseline was verified against every tracked path.
+
+    ```text
+    Candidate j20261207T131754646-2-0, rc=101
+    test result: FAILED. 333 passed; 12 failed; 0 ignored; 0 measured; 15302 filtered out; finished in 81.20s
+    agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+    session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+    session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
+
+    Unmodified origin/main 583c68de5a8548cf2973fa9ed4fbff301221a00c, j20261207T134159779-27-0, rc=101
+    test result: FAILED. 330 passed; 12 failed; 0 ignored; 0 measured; 15302 filtered out; finished in 72.90s
+    agent_launch::bug_2385_vendor_routing_tests::codex_bypass_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_bad_name_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_env_role
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_undelegated_refused
+    agent_launch::bug_2385_vendor_routing_tests::codex_session_start_unnamed
+    session_end::bug_home_149_init_side_channel_tests::a_process_group_interrupt_during_init_behaves_like_ctrl_c
+    session_end::bug_home_149_init_side_channel_tests::a_successful_init_restores_the_callers_traps
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_in_a_subshell_ends_the_subshell_not_the_parent
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_kills_the_shell_and_leaves_no_side_channel_file
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_during_init_reaches_the_callers_own_trap
+    session_end::bug_home_149_init_side_channel_tests::an_interrupt_while_the_side_channel_file_is_created_leaves_no_file
+    ```
+
+    - `cargo fmt --all -- --check` and `git diff --check` passed.
+    - `make check-ci-fast` passed all 48 gates in lane job `j20261207T133031621-2-0`.
+    - `cargo test --profile agent -p aida-ci-guards --lib` passed in `j20261207T131754656-2-0`. test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.81s
+    - `cargo test --profile agent -p aida-cli-lib --lib -- story_1888_gate_paths_tests story_1728_command_registry_tests` passed in `j20261207T131800656-3-0`. test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 15572 filtered out; finished in 4.62s
+  created_at: 2026-12-07T13:59:18.369717189Z
+  modified_at: 2026-12-07T13:59:18.369717189Z
+  session_id: 01a250a57580
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
