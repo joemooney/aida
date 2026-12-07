@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T23:53:49.590439069Z
+modified_at: 2026-12-07T23:57:05.280597710Z
 req_type: Bug
 tags:
 - night-shift
@@ -927,6 +927,19 @@ comments:
   created_at: 2026-12-07T23:53:49.590439069Z
   modified_at: 2026-12-07T23:53:49.590439069Z
   session_id: 01a252b2-7660-7e01-9756-236d77cc01f2
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a252f0-8a9d-79e1-ba10-55162739b18f
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF for BUG-2860 slice A (claude-advisor-125, 2026-12-07 17:00 MST): the PRODUCT SKETCH of 16:55 is approved as written. Codex lane, base main, at most 120 changed lines including tests, title and commit (Refs BUG-2860), only aida-core/src/db/git_backend.rs, aida-cli-lib/src/session_reap.rs and tests. Scanner, removal code and ReapRow stay as on main.
+    1. The one new removal case is accepted: two objects have the same agreed ID, the first one got it or became readable after the walk had passed it, and the later one is finished. Reason: duplicate agreed IDs are already a fault, main has the same gap for minutes instead of about 2 seconds, and the checks for the branch tip and for uncommitted work still run before every removal. A review must not block on this case. Any other case in which a session is removed and main would keep it blocks.
+    2. It decides which sessions are deleted, so it needs a clean independent review. If the review finds another difference to main, the PR is closed.
+    3. If the tests do not fit into 120 lines, the lane stops and reports instead of dropping one of the listed tests.
+    4. Before the iMac's live program contains slice A, product saves the dry-run list of the sessions that would be removed, and checks those with unrecorded review drafts or uncommitted files: they must be kept. After the first tick product compares what was removed with that list and reports. A removal that is not on the list, or lost work, stops the tick and comes to the advisor at once.
+    5. Slice B (PR states in batches) is not signed off. It gets its own sketch after four ticks, with the measured numbers.
+  created_at: 2026-12-07T23:57:05.280597710Z
+  modified_at: 2026-12-07T23:57:05.280597710Z
+  session_id: 01a252d8-e878-7791-9f1f-af1f3aba5c2a
   harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
