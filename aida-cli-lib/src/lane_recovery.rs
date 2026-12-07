@@ -1,5 +1,6 @@
 //! Preserve retry evidence without claiming completion or releasing leases.
 // trace:BUG-2549 | ai:codex
+use aida_core::conflict::{set_status_recorded, LANE_RECOVERY_AUTHOR};
 use aida_core::{Comment, RequirementStatus, Storage};
 use anyhow::{Context, Result};
 use std::path::Path;
@@ -55,7 +56,7 @@ fn reconcile_observed_in(
                     head.unwrap_or("unavailable")
                 );
                 if !req.comments.iter().any(|comment| comment.content == note) {
-                    req.add_comment(Comment::new("lane-recovery".into(), note));
+                    req.add_comment(Comment::new(LANE_RECOVERY_AUTHOR.into(), note));
                 }
             }
         })
@@ -203,8 +204,8 @@ pub(crate) fn reconcile_references_in(
             if let Ok(Some(req)) = store.get_requirement_unambiguous_mut(spec) {
                 if req.id == *id && req.status == RequirementStatus::InProgress && !held {
                     let note = format!("Reference merge `{merge}` left unfinished work with no lease or open PR; returned to Approved.");
-                    req.add_comment(Comment::new("lane-recovery".into(), note));
-                    aida_core::conflict::set_status_recorded(req, RequirementStatus::Approved, "lane-recovery");
+                    req.add_comment(Comment::new(LANE_RECOVERY_AUTHOR.into(), note));
+                    set_status_recorded(req, RequirementStatus::Approved, LANE_RECOVERY_AUTHOR);
                 }
             }
         }
@@ -307,10 +308,10 @@ fn apply(req: &mut aida_core::Requirement, branch: &str, head: Option<&str>, hel
         head.unwrap_or("unavailable")
     );
     if !req.comments.iter().any(|comment| comment.content == note) {
-        req.add_comment(Comment::new("lane-recovery".into(), note));
+        req.add_comment(Comment::new(LANE_RECOVERY_AUTHOR.into(), note));
     }
     if !held && req.status == RequirementStatus::InProgress {
-        aida_core::conflict::set_status_recorded(req, RequirementStatus::Approved, "lane-recovery");
+        set_status_recorded(req, RequirementStatus::Approved, LANE_RECOVERY_AUTHOR);
     }
 }
 

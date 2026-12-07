@@ -76,6 +76,7 @@ pub(crate) struct TierSelection {
     pub owned: BTreeSet<String>,
     pub selected: Vec<TierRun>,
     pub newest_unavailable_ci: Option<(u64, u64, u64)>,
+    pub ci_workflow_ids: BTreeSet<u64>,
 }
 
 pub(crate) fn list(
@@ -161,6 +162,9 @@ pub(crate) fn latest_runs_at(
             .as_str()
             .context("missing workflow path")?
             .to_owned();
+        if path == ".github/workflows/ci.yml" {
+            result.ci_workflow_ids.insert(identity.0);
+        }
         let attempt = run["run_attempt"].as_u64().context("missing run attempt")?;
         let number = run["run_number"].as_u64().context("missing run number")?;
         ensure!(
