@@ -24,12 +24,12 @@ description: |
   - Many expired claims for one clone: the session files are read once. Counted, not timed. Fails on main.
   - Two clones: each is read once, and their sessions are not mixed.
   - The existing catalog tests pass unchanged.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:10:00.764198129Z
-modified_at: 2026-12-07T05:16:28.815248880Z
+modified_at: 2026-12-07T06:04:51.029768636Z
 req_type: Bug
 tags:
 - performance
@@ -52,6 +52,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24f1a-dfd5-7021-84a1-f52823b14fc5
+  author: aida-session-start
+  timestamp: 2026-12-07T06:04:51.029767268Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
