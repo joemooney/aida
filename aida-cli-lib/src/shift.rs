@@ -79,6 +79,7 @@ use crate::events::{self, EventKind, ShiftLaunch};
 /// the switch cannot be committed by accident (A1).
 pub(crate) const LOCAL_LAYER_FILE: &str = "shift-local.toml";
 const STATE_FILE: &str = "shift-state.json";
+pub(crate) const REAP_CURSOR_FILE: &str = "shift-reap-cursor";
 const LOCK_FILE: &str = "shift.lock";
 const STATE_VERSION: u32 = 1;
 
@@ -542,8 +543,6 @@ pub(crate) struct ShiftState {
     pub version: u32,
     #[serde(default)]
     pub last_tick_at: Option<DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reap_next_session: Option<String>,
     /// Guards that refused on the last tick (event only on change).
     #[serde(default)]
     pub last_refused: Vec<String>,
@@ -616,6 +615,41 @@ fn save_state_to(path: &Path, state: &ShiftState) -> Result<()> {
     let body = serde_json::to_string_pretty(state)?;
     aida_core::write_atomic(path, body)
         .map_err(|e| anyhow::anyhow!("could not write {}: {e}", path.display()))
+}
+
+// trace:BUG-2860 | ai:codex
+pub(crate) fn load_reap_cursor(path: &Path) -> Option<String> {
+    let id = aida_core::seat_clone_detect::read_regular_file(path)?;
+    (!id.is_empty()).then_some(id)
+}
+pub(crate) fn save_reap_cursor(path: &Path, next: Option<&str>) -> bool {
+    aida_core::write_atomic(path, next.unwrap_or_default()).is_ok()
+}
+
+#[cfg(all(test, unix))]
+#[test]
+// trace:BUG-2860 | ai:codex
+fn bug_2860_shift_reap_cursor_requires_regular_file() {
+    use std::ffi::CString;
+    use std::os::unix::{ffi::OsStrExt, fs::symlink};
+    use std::sync::mpsc;
+
+    let dir = tempfile::tempdir().unwrap();
+    let cursor = dir.path().join("shift-reap-cursor");
+    let fifo = CString::new(cursor.as_os_str().as_bytes()).unwrap();
+    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+    let (send, receive) = mpsc::channel();
+    let fifo_path = cursor.clone();
+    std::thread::spawn(move || send.send(load_reap_cursor(&fifo_path)).unwrap());
+    let result = receive.recv_timeout(StdDuration::from_secs(2));
+    assert_eq!(result.expect("FIFO cursor read blocked"), None);
+
+    let regular = dir.path().join("regular");
+    assert!(save_reap_cursor(&regular, Some("012345abcdef")));
+    let link = dir.path().join("link");
+    symlink(&regular, &link).unwrap();
+    assert_eq!(load_reap_cursor(&link), None);
+    assert_eq!(load_reap_cursor(&regular).as_deref(), Some("012345abcdef"));
 }
 
 // ---------------------------------------------------------------------------
@@ -1122,6 +1156,7 @@ pub(crate) struct TickCtx {
     pub launch_allowed: bool,
     /// The state file could not be read (launches blocked).
     pub state_error: Option<String>,
+    pub reap_cursor: Option<String>,
     /// Where the wave log goes.
     pub log_path: PathBuf,
     /// The live deadline clock (start, budget). `None` in tests that drive
@@ -1185,6 +1220,7 @@ impl TickCtx {
             optional_allowed: elapsed < deadline,
             launch_allowed: elapsed + LAUNCH_RESERVE <= deadline,
             state_error: None,
+            reap_cursor: None,
             log_path,
             clock: Some((started, deadline)),
             phase_trace: false,
@@ -1798,9 +1834,12 @@ impl ShiftExec for RealExec<'_> {
         resume: Option<&str>,
         deadline: Option<Instant>,
     ) -> crate::session_reap::ReapProgress {
+        let path = state_path(&self.project_root);
+        let path = path.with_file_name(REAP_CURSOR_FILE);
+        let expired = || deadline.is_some_and(|end| Instant::now() >= end);
         crate::forge_lookup::with_forge_lookup_deadline_at(deadline, || {
-            crate::session_reap::reap_quiet(&self.project_root, resume, || {
-                deadline.is_some_and(|end| Instant::now() >= end)
+            crate::session_reap::reap_quiet(&self.project_root, resume, expired, |next| {
+                save_reap_cursor(&path, next)
             })
         })
     }
@@ -2564,7 +2603,7 @@ pub(crate) fn tick_core(
     if live && ctx.optional_allowed && ctx.state_error.is_none() {
         // trace:BUG-2710 | ai:codex
         let deadline = ctx.clock.map(|(start, budget)| start + budget);
-        let progress = exec.reap(state.reap_next_session.as_deref(), deadline);
+        let progress = exec.reap(ctx.reap_cursor.as_deref(), deadline);
         if ctx.phase_trace && !progress.sub_phases.is_empty() {
             let timings = progress
                 .sub_phases
@@ -2576,7 +2615,6 @@ pub(crate) fn tick_core(
         }
         report.reaped = progress.reaped;
         report.reap_visited = progress.visited;
-        state.reap_next_session.clone_from(&progress.next_session);
         report.reap_next_session = progress.next_session;
     }
 
@@ -3207,6 +3245,7 @@ pub(crate) fn run_redrive_pass_with(
         optional_allowed: true,
         launch_allowed: true,
         state_error,
+        reap_cursor: None,
         log_path: PathBuf::new(),
         clock: None,
         phase_trace: false,
@@ -3374,12 +3413,18 @@ pub(crate) fn run_tick(
     ctx.optional_allowed = fresh.optional_allowed;
     ctx.launch_allowed = fresh.launch_allowed;
     let mut exec = RealExec::new(project_root, backend, &cfg, now);
+    let path = state_path(project_root).with_file_name(REAP_CURSOR_FILE);
+    let reap = !dry_run && ctx.optional_allowed && state_err.is_none();
+    ctx.reap_cursor = reap.then(|| load_reap_cursor(&path)).flatten();
     let report = if dry_run {
         let mut scratch = state.clone();
         tick_core(&cfg, &probes, &mut scratch, &ctx, &mut exec)?
     } else {
         tick_core(&cfg, &probes, &mut state, &ctx, &mut exec)?
     };
+    if reap {
+        save_reap_cursor(&path, report.reap_next_session.as_deref());
+    }
     if let Some(err) = state_err {
         if !dry_run {
             anyhow::bail!("{err}; launches are blocked until the file is repaired or removed");

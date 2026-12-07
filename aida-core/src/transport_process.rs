@@ -7,6 +7,11 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014 | ai:codex
+#[derive(Debug, thiserror::Error)]
+#[error("Transport Git process unavailable")]
+pub struct SpawnFailed;
+
 /// A spawned process group. The leader stays unreaped (a zombie still holds
 /// its PID and group ID) until `reap`, so signalling the group can never
 /// reach an unrelated, recycled process.
@@ -17,9 +22,7 @@ pub struct Group {
 
 impl Group {
     pub fn spawn(mut cmd: Command) -> Result<Self> {
-        let child = cmd
-            .spawn()
-            .map_err(|_| anyhow::anyhow!("Transport Git process unavailable"))?;
+        let child = cmd.spawn().map_err(|_| SpawnFailed)?;
         Ok(Self {
             child,
             reaped: false,

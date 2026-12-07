@@ -189,6 +189,10 @@ A `.mcp.json` is scaffolded at project init for Claude Code MCP integration. Oth
 
 When working from an AIDA source checkout, `cargo run -p aida-cli -- pr ship` is supported. The wrapper reinvokes the current development binary for post-merge `aida pull` and `aida session end`, so agents do not need an installed `aida` on `PATH` just to complete the ship flow.
 
+## Codex as your only agent: working in an interactive session
+
+Use `aida agent new codex --role implementer` to edit and test in the claimed spec's worktree. Git metadata is read-only. Run one build at a time per build folder and wait for its result before ending the turn. Interactive builds have no lane runner or wake-up. Leave tested edits uncommitted. In a normal terminal where Git hooks run, inspect `git diff HEAD` and untracked files, stage intended new files, then run `cd '<worktree>' && aida ship <SPEC> -m '<type(scope): summary>' --no-merge` for a linked worktree. Replace the placeholders. From the main checkout, go to the claimed feature worktree before publishing. For a seat clone, wait for the session to end, then check tracked and untracked changes and publish any work the launcher left pending. A seat clone without a recorded lease needs operator recovery before publication. To have the host publish automatically, start with `aida queue work <SPEC> --no-human`.
+
 ## Conventions you should follow
 
 When you participate in an AIDA project — whether as implementer, reviewer, advisor, or other role — these conventions matter:

@@ -16,7 +16,7 @@ pub use private::{with_lock_wait, Private};
 
 #[path = "transport_process.rs"]
 mod process;
-pub use process::{bounded, bounded_with_stderr, drain, Group};
+pub use process::{bounded, bounded_with_stderr, drain, Group, SpawnFailed};
 
 #[path = "transport_prepared.rs"]
 mod prepared;

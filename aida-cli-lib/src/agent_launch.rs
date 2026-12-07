@@ -3149,7 +3149,7 @@ pub(crate) fn agent_new_with_config_wake(
     // to InProgress before printing — the opposite of a dry preview.
     // trace:BUG-408 | ai:claude
     if context.show {
-        return print_dry_launch_context_at(&project_root, role, spec, &config, name, cwd);
+        return preview_context(&project_root, role, spec, &config, name, cwd, true).map(drop);
     }
     // TASK-1467: `--show-prompt` is a narrower dry preview than `--no-exec` —
     // just the initial prompt that would be sent, explicit or generated.
@@ -3360,7 +3360,7 @@ pub(crate) fn agent_new_with_config_wake(
         plan.name.cyan(),
         plan.name
     );
-    let launch_context = prepare_agent_launch_context(&config, &plan, context)?;
+    let launch_context = prepare_agent_launch_context(&config, &plan, context, true)?;
     if let Some(ctx) = &launch_context {
         eprintln!(
             "  {}: {}",
@@ -3538,7 +3538,7 @@ pub(crate) fn agent_new_bg_dispatch(
     // to InProgress before printing — the opposite of a dry preview.
     // trace:BUG-408 | ai:claude
     if context.show {
-        return print_dry_launch_context_at(&project_root, role, spec, &config, name, cwd);
+        return preview_context(&project_root, role, spec, &config, name, cwd, false).map(drop);
     }
     // TASK-1467: see the foreground path's comment — same narrower-preview-first
     // ordering and no-side-effects contract for the `--bg` dispatch.
@@ -3705,7 +3705,7 @@ pub(crate) fn agent_new_bg_dispatch(
         eprintln!("  {}: {}", "role".bold(), role.cyan());
     }
 
-    let launch_context = prepare_agent_launch_context(&config, &plan, context)?;
+    let launch_context = prepare_agent_launch_context(&config, &plan, context, false)?;
     if let Some(ctx) = &launch_context {
         eprintln!(
             "  {}: {}",
@@ -5463,6 +5463,7 @@ pub(crate) fn prepare_agent_launch_context(
     config: &AgentLaunchConfig,
     plan: &AgentLaunchPlan,
     options: AgentContextOptions,
+    interactive: bool,
 ) -> Result<Option<AgentLaunchContext>> {
     if !options.enabled {
         return Ok(None);
@@ -5482,7 +5483,7 @@ pub(crate) fn prepare_agent_launch_context(
     if let Some(warning) = refresh_adoption_projection(&plan.launch_cwd) {
         eprintln!("{warning}");
     }
-    let body = render_agent_launch_context(config, plan, &token)?;
+    let body = render_agent_launch_context_for(config, plan, &token, interactive)?;
     std::fs::write(&path, &body).with_context(|| format!("writing {}", path.display()))?;
     if options.show {
         println!("{body}");
@@ -5790,23 +5791,24 @@ pub(crate) fn print_dry_launch_context(
     config: &AgentLaunchConfig,
     name: Option<String>,
 ) -> Result<()> {
-    print_dry_launch_context_at(project_root, role, spec, config, name, None)
+    preview_context(project_root, role, spec, config, name, None, true).map(drop)
 }
 // trace:BUG-2168 | ai:codex
-fn print_dry_launch_context_at(
+fn preview_context(
     project_root: &std::path::Path,
     role: Option<String>,
     spec: Option<String>,
     config: &AgentLaunchConfig,
     name: Option<String>,
     cwd: Option<&std::path::Path>,
-) -> Result<()> {
+    interactive: bool,
+) -> Result<String> {
     let plan = prepare_agent_launch_dry_at(project_root, role, spec, config.agent_type, name, cwd)?;
     let token = std::env::var("AIDA_AGENT_REGISTRY_TOKEN")
         .ok()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| Uuid::now_v7().to_string());
-    let body = render_agent_launch_context(config, &plan, &token)?;
+    let body = render_agent_launch_context_for(config, &plan, &token, interactive)?;
     println!(
         "# DRY PREVIEW — no session was started.\n\
          A dedicated worktree + lease are created (and the spec flips to InProgress) \
@@ -5828,7 +5830,7 @@ fn print_dry_launch_context_at(
         decision
     );
     println!("{body}");
-    Ok(())
+    Ok(body)
 }
 
 // trace:STORY-436 | ai:codex
@@ -5836,6 +5838,15 @@ pub(crate) fn render_agent_launch_context(
     config: &AgentLaunchConfig,
     plan: &AgentLaunchPlan,
     token: &str,
+) -> Result<String> {
+    render_agent_launch_context_for(config, plan, token, true)
+}
+
+fn render_agent_launch_context_for(
+    config: &AgentLaunchConfig,
+    plan: &AgentLaunchPlan,
+    token: &str,
+    interactive: bool,
 ) -> Result<String> {
     let role = plan.role.as_deref().unwrap_or("unspecified");
     let mut out = String::new();
@@ -5877,10 +5888,14 @@ pub(crate) fn render_agent_launch_context(
     }
     out.push_str(&format!("- Context token: {token}\n\n"));
 
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-930 | ai:codex
+    let native_implementer = interactive
+        && canonical_role_name(role) == "implementer"
+        && agent_containment_posture(config) == "native"
+        && !crate::autopilot::current_headless();
     out.push_str("## Role Guidance\n\n");
-    out.push_str(&role_guidance_for(&plan.project_root, role));
+    out += &role_guidance_for(&plan.project_root, role, native_implementer);
     out.push_str("\n\n");
-
     out.push_str(&render_adoption_guidance_section(&plan.launch_cwd));
 
     // A cold product/advisor session must see the independence boundary and
@@ -5895,9 +5910,12 @@ pub(crate) fn render_agent_launch_context(
 
     out.push_str("## Active Session\n\n");
     if let Some(spec) = &plan.current_spec {
-        let ship_instruction = orchestrated_implementer_ship_instruction(
-            std::env::var(orchestrator::VARIANT_ENV).ok().as_deref(),
-        );
+        let ship_instruction = match native_implementer {
+            true => "then follow the interactive native sandbox guidance below.",
+            false => orchestrated_implementer_ship_instruction(
+                std::env::var(orchestrator::VARIANT_ENV).ok().as_deref(),
+            ),
+        };
         out.push_str(&format!(
             "- **Spec: {spec} (your scope for this session)**\n"
         ));
@@ -5926,6 +5944,12 @@ fresh `aida agent new ... --spec NEXT-ID` session.\n"
         out.push_str("- No spec was provided at launch; start from the relevant queue head or pending brief.\n");
     }
     out.push('\n');
+
+    if native_implementer {
+        use crate::codex_native_sandbox::normal_terminal_publication;
+        let publication = normal_terminal_publication(&plan.launch_cwd, false);
+        out.push_str(&format!("## Interactive Native Sandbox\n\nGit metadata is read-only here, so do not commit, push or open a PR.\n\n{publication}\n\nRun one build at a time per build folder and wait for the result before ending the turn because build completion does not wake this session.\n\n"));
+    }
 
     out.push_str("## Pending Briefs\n\n");
     // BUG-569: bare agent-type snapshot scan — stay silent on type-class ambiguity.
@@ -6024,6 +6048,9 @@ fresh `aida agent new ... --spec NEXT-ID` session.\n"
         out.push_str(&format!(
             "- Inspect the assigned spec with `aida show {spec}`.\n"
         ));
+    }
+    if native_implementer {
+        return Ok(out);
     }
     out.push_str("- Ship with a trailing-parens spec trailer in the commit subject, ");
     out.push_str(orchestrated_implementer_ship_instruction(
@@ -8434,6 +8461,41 @@ mod task_1806_launch_mandate_tests {
             lease_id: None,
             native_session_id: None,
             resumed_from: None,
+        }
+    }
+
+    #[test]
+    fn launch_context_limits_interactive_native_guidance_to_implementers() {
+        let project = tempfile::tempdir().unwrap();
+        let mut plan = plan_at(project.path());
+        let mut config = agent_resume_launch_config("codex", project.path(), "test", "").unwrap();
+        let native = crate::codex_native_sandbox::CODEX_NATIVE_POSTURE.map(String::from);
+        config.default_args = native.to_vec();
+        plan.current_spec = None;
+        let (role, name) = (plan.role.clone(), Some(plan.name.clone()));
+        let opts = AgentContextOptions::new(true, false);
+        let ctx = prepare_agent_launch_context(&config, &plan, opts, false).unwrap();
+        let real = std::fs::read_to_string(ctx.unwrap().path).unwrap();
+        let preview =
+            preview_context(project.path(), role, None, &config, name, None, false).unwrap();
+        assert_eq!(
+            preview.split("## Role Guidance").nth(1),
+            real.split("## Role Guidance").nth(1)
+        );
+        assert!(!preview.contains("## Interactive Native Sandbox"));
+        for (vendor, role, scoped, sandboxed, expected) in [
+            ("codex", "implementer", true, true, true),
+            ("codex", "implementer", false, true, true),
+            ("claude", "implementer", false, true, false),
+            ("codex", "reviewer", false, true, false),
+            ("codex", "implementer", false, false, false),
+        ] {
+            config.agent_type = vendor;
+            config.default_args = if sandboxed { native.to_vec() } else { vec![] };
+            plan.role = Some(role.into());
+            plan.current_spec = scoped.then(|| "TASK-2000".into());
+            let context = render_agent_launch_context(&config, &plan, "t").unwrap();
+            assert_eq!(context.contains("## Interactive Native Sandbox"), expected);
         }
     }
 
