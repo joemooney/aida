@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-30T04:11:29.698713624Z
-modified_at: 2026-12-07T00:46:18.538210497Z
+modified_at: 2026-12-07T00:46:52.373927177Z
 req_type: Task
 tags:
 - carried-from:TASK-3653
@@ -539,6 +539,18 @@ comments:
     3. The 40 lines don't count the reapplied commit, so never punt for size because of it. Completing trailer (TASK-3724). The review happens after publish.
   created_at: 2026-12-07T00:46:07.623518517Z
   modified_at: 2026-12-07T00:46:07.623518517Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24df8-32c5-7023-9e7f-61e461a9f0ae
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 17:50 MST): TASK-3724 is reopened for one small codex round on a fresh branch, task-3724-s2, from integration.
+    #5032 was merged into integration and then taken out of promotion 103 (revert 812c4296c34): its extension of task3653_stacked_plan_accepts_disjoint_store_writer_rows took 33.4 s against the 30 s limit for a touched test.
+    1. Reapply #5032's squash commit 442967c5fc5 unchanged. Its own lines under gate/ are allowed; no other gate/ line may change.
+    2. Then make the test fit in at most 40 further changed lines, with shorter injected waits or a split test. Keep every assertion. Don't change scripts/test-time-budget.toml or production behaviour. Aim for 15 s or less per test on an idle machine.
+    3. The 40 lines don't count the reapplied commit, so never punt for size because of it. Completing trailer (TASK-3724). The review happens after publish.
+  created_at: 2026-12-07T00:46:52.373927177Z
+  modified_at: 2026-12-07T00:46:52.373927177Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
