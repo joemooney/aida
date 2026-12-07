@@ -115,14 +115,20 @@ def run_help(path):
     args = [aida_binary(), *path, "--help"]
     try:
         with _slots:
-            return subprocess.run(args, capture_output=True, text=True, timeout=20)
+            result = subprocess.run(args, capture_output=True, encoding="utf-8", errors="replace", timeout=20)
+            if result.returncode < 0:
+                raise OSError(f"killed by signal {-result.returncode}")
+            return result
     except (OSError, subprocess.TimeoutExpired):
         # Drain all active probes before allowing one retry to run alone.
         with _retry_lock, ExitStack() as stack:
             for _ in range(WORKERS):
                 stack.enter_context(_slots)
             try:
-                return subprocess.run(args, capture_output=True, text=True, timeout=60)
+                result = subprocess.run(args, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+                if result.returncode < 0:
+                    raise OSError(f"killed by signal {-result.returncode}")
+                return result
             except (OSError, subprocess.TimeoutExpired) as error:
                 raise SystemExit(f"FAIL help probe — aida {' '.join(args[1:])}: {error}") from error
 

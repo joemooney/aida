@@ -78,7 +78,7 @@ class VerifyManualBinaryTest(unittest.TestCase):
 class VerifyManualParallelTest(unittest.TestCase):
     def test_shared_probe_and_retry(self):
         vm = load_verify_manual()
-        answer = SimpleNamespace(stdout="Usage: aida show --json", stderr="unrecognized subcommand")
+        answer = SimpleNamespace(returncode=0, stdout="Usage: aida show --json", stderr="unrecognized subcommand")
         with patch.object(vm, "aida_binary", return_value="aida"), patch.object(
             vm.subprocess, "run",
             side_effect=[vm.subprocess.TimeoutExpired("aida", 20), answer, OSError(), OSError()],
@@ -91,6 +91,36 @@ class VerifyManualParallelTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "aida missing --help"):
                 vm.help_text("missing")
             self.assertEqual([c.kwargs["timeout"] for c in run.call_args_list], [20, 60] * 2)
+
+    def test_signal_retry_and_ordinary_nonzero_exit(self):
+        vm = load_verify_manual()
+        killed = SimpleNamespace(returncode=-9, stdout="", stderr="")
+        valid = SimpleNamespace(returncode=0, stdout="--comments", stderr="")
+        unknown = SimpleNamespace(returncode=2, stdout="", stderr="unrecognized subcommand")
+        with patch.object(vm, "aida_binary", return_value="aida"), patch.object(
+            vm.subprocess, "run", side_effect=[killed, valid, killed, killed, unknown],
+        ) as run:
+            self.assertEqual(vm.help_flags("show"), {"--comments"})
+            self.assertEqual(run.call_count, 2)
+            with self.assertRaisesRegex(SystemExit, "FAIL help probe.*aida add --help.*signal 9"):
+                vm.help_text("add")
+            self.assertTrue(vm.subcommand_unrecognized("show missing"))
+            self.assertEqual([c.kwargs["timeout"] for c in run.call_args_list], [20, 60, 20, 60, 20])
+
+    def test_extension_with_non_utf8_stderr_does_not_break_chapter(self):
+        vm = load_verify_manual()
+        with tempfile.TemporaryDirectory() as td, patch.dict(vm.os.environ, {"PATH": td, "AIDA_BIN": "aida"}):
+            binary, extension, chapter = (Path(td) / name for name in ("aida", "aida-legacy", "manual.md"))
+            binary.write_text("#!/bin/sh\ncase \"$*\" in\n'legacy --help') exec aida-legacy ;;\n"
+                              "'show --help') echo 'Usage: aida show --comments' ;;\nesac\n")
+            extension.write_text("#!/bin/sh\nprintf '\\377' >&2\necho 'Legacy help'\n")
+            binary.chmod(0o755)
+            extension.chmod(0o755)
+            chapter.write_text("### `aida show`\nSee `legacy` and `--comments`.\n")
+            with patch.object(sys, "argv", [str(SCRIPT), str(chapter)]), contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(SystemExit, "^0$"):
+                    vm.main()
+            self.assertEqual(vm.help_text("legacy"), "Legacy help\n")
 
     def test_parallel_output_matches_sequential(self):
         with tempfile.TemporaryDirectory() as td, patch("os.cpu_count", return_value=2):
@@ -110,7 +140,7 @@ class VerifyManualParallelTest(unittest.TestCase):
                         active.remove(word)
                         if word == "miss-1":
                             second_finished.set()
-                    return SimpleNamespace(stdout="", stderr="")
+                    return SimpleNamespace(returncode=0, stdout="", stderr="")
 
                 mapper = vm.ordered_map if outputs else lambda fn, items: list(map(fn, items))
                 with patch.object(sys, "argv", [str(SCRIPT), *map(str, files)]), patch.multiple(
@@ -219,11 +249,12 @@ class VerifyManualFlagsTest(unittest.TestCase):
         self.vm.help_command_paths = self.old_help_command_paths
 
     def test_command_paths_accept_unindented_help_commands_rows(self):
-        def help_commands(_args, capture_output, text, timeout=None):
+        def help_commands(_args, capture_output, text=None, encoding=None, **_kwargs):
             self.assertTrue(capture_output)
-            self.assertTrue(text)
+            self.assertTrue(text or encoding)
 
             class Result:
+                returncode = 0
                 stdout = ""
 
             if _args == ["aida", "help", "commands"]:
@@ -497,8 +528,9 @@ class VerifyManualSubcommandTest(unittest.TestCase):
             def __init__(self, stderr):
                 self.stderr = stderr
                 self.stdout = ""
+                self.returncode = 2 if stderr else 0
 
-        def fake_run(args, capture_output, text, timeout=None):
+        def fake_run(args, **_kwargs):
             if args == ["aida", "session", "forget", "--help"]:
                 return Result("error: unrecognized subcommand 'forget'\n")
             return Result("")
