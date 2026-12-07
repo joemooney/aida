@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T00:19:00.448693276Z
+modified_at: 2026-12-07T00:25:47.522138520Z
 req_type: Bug
 tags:
 - night-shift
@@ -201,6 +201,13 @@ comments:
   modified_at: 2026-12-06T22:54:32.028712752Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24de4-775f-7032-8e1f-eda8c7112077
+  author: dirtlab
+  content: 'Deferred finding from PR #5276, per the 2026-12-06 15:30 MST advisor ruling. If two leases refer to the same already-missing worktree, the early gone-tree release can clear the shared Git worktree registration even when the sibling lease is quarantined. The early cleanup also exists on origin/main. Track registration preservation as follow-up work on BUG-2860.'
+  created_at: 2026-12-07T00:25:47.522138520Z
+  modified_at: 2026-12-07T00:25:47.522138520Z
+  session_id: 01a24ddddf7a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe

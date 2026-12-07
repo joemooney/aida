@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T07:57:17.683447257Z
-modified_at: 2026-12-06T23:49:48.324925122Z
+modified_at: 2026-12-07T00:25:39.371360524Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:07208898
@@ -372,6 +372,23 @@ comments:
   modified_at: 2026-12-06T21:52:38.248239457Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24de4-56f9-7463-9ac6-417994fded24
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 667c8e7dc7 plus the pending native-seat patch for PR #5209 (previous published head eafda9e99a54).
+
+    AC1: [evidence: behavioral-test] bug_2826_the_title_trailer_wins_over_the_branch_name drives the recorder through pinned PR metadata and pr_service title transport. It checks exact-head credit for the title spec, refusal for the displaced branch spec, and no branch verdict write. bug_2826_qualified_title_adds_only_its_own_outside_credit checks that a prior author on a different branch cannot use the agreed short ID to approve their own title-claimed spec. bug_2826_the_branch_decides_without_a_title_trailer covers fallback.
+
+    AC2: [evidence: behavioral-test] The transport fixture gives both specs the agreed ID TASK-500 and checks that the refusal names each native ID beside TASK-500.
+
+    Probes: Checked UUID comparison across requested and title IDs, case-insensitive native/agreed authorship scope matching, IDs and diagnostic formatting, empty and multiple title claims, and the refusal path before verdict and handshake writes. The existing implementer-seat stop, identity anchor, and head revalidation still apply. Both deferred findings remain open (mixed-spelling Refs exclusion and lease-only coverage on confirming titles).
+
+    Fixed the gate inventory failure by reusing the existing requirement ID accessor. The corrected lane run executed 98 focused tests, including the mandate-path and command-registry guards, with rc=0. The aida-ci-guards library run executed 55 tests with rc=0. Mutation job j20261207T000539031-2-0 replaced the production title return with None: rc=101, one test failed at the displaced-spec refusal with "called `Result::unwrap_err()` on an `Ok` value: ()". The restored transport passed in job j20261207T001303381-2-0.
+  created_at: 2026-12-07T00:25:39.371360524Z
+  modified_at: 2026-12-07T00:25:39.371360524Z
+  session_id: 01a24dc346b7
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2482a-d37f-7522-b0eb-882ac40a9367
   author: joe
