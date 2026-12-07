@@ -18,12 +18,12 @@ description: |-
 
   ## Order
   Slice 1 is criterion 3: text and docs only, at most 120 changed lines. Slices for 1 and 2 cross the sandbox boundary: a one-page sketch on this spec and advisor signoff first, and a clean review.
-status: InProgress
+status: Approved
 priority: High
-owner: joe.mooney@gmail.com
+owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T13:36:54.498187278Z
+modified_at: 2026-12-07T13:33:00.267334491Z
 req_type: Story
 tags:
 - vendor:codex
@@ -32,6 +32,9 @@ relationships:
   target_id: 01a19499-932e-79f0-a3e1-1299dfe355ad
   created_at: 2026-12-07T13:25:58.756883516Z
   created_by: joe
+- rel_type: Parent
+  target_id: 01a250b6-d7f6-7961-975b-edac48cbae7a
+  created_at: 2026-12-07T13:36:56.285370326Z
 comments:
 - id: 01a250ad-779e-7f81-90d3-41d69e7f3e7a
   author: joe
@@ -121,21 +124,6 @@ comments:
   modified_at: 2026-12-07T13:33:00.267334491Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
-- id: 01a250b8-c080-7e91-b4c2-e0a26457e893
-  author: joe
-  content: |
-    PLAN for slice B (integration seat, 2026-12-07): split into two PRs, claim first. Nothing in the signed-off design changes.
-    - B1, claim: a native Codex session that was started with `--spec` already sits in a seat clone. After its work is published, `aida worktree add <SPEC>` asks the launcher for the next spec in the same seat. Brief: brief-STORY-HOME-930-claim.md.
-    - B2, start: a native Codex implementer without a spec starts in a seat clone too, with the launch output, the option for the main checkout and the warning about the personal Codex rules from the signoff.
-    WHY this order: with B2 first, a session without a spec would sit in a clone where it can't claim anything, which is worse than today. B1 is useful alone.
-    TWO POINTS the review of B1 should check:
-    1. The lease keeps its ID when its spec changes, because the running child carries that ID. So the child must be recorded as an author of the new spec before the claim counts, and the records for the old spec must stay. Otherwise it could later count as an independent reviewer of its own work.
-    2. The launcher's step after the session ends, and a rotation, must use the claimed spec, not the one from the start.
-    Both PRs need a clean independent review, at most 300 changed lines each.
-  created_at: 2026-12-07T13:36:54.498187278Z
-  modified_at: 2026-12-07T13:36:54.498187278Z
-  session_id: 01a250b6-00e0-7581-8b17-950a6b6a10b8
-  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
@@ -155,13 +143,12 @@ history:
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
-- id: 01a250b7-006a-7701-9728-e34868d83811
-  author: aida-session-start
-  timestamp: 2026-12-07T13:35:00.202452205Z
-  changes:
-  - field_name: status
-    old_value: Approved
-    new_value: InProgress
+- id: 01a250b9-224d-78b1-a5d5-ca8a65fb6fd7
+  author: joe
+  timestamp: 2026-12-07T13:37:19.949106781Z
+  session_id: 01a250b3-9acf-74b0-ac73-7dc90777b62f
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
