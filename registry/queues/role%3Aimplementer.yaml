@@ -1,4 +1,10 @@
 - user_id: role:implementer
+  requirement_id: 01a2526b-173d-7ca0-b293-ef9938764055
+  position: -2077000
+  added_by: role:implementer
+  added_at: 2026-12-07T23:18:50.663189870Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a250f5-36e4-7a61-8823-104ed2a50d12
   position: -2076000
   added_by: role:implementer
