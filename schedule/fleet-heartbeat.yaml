@@ -1,10 +1,7 @@
 job: fleet-heartbeat
-last_run: 2026-12-07T16:16:48.594373712Z
+last_run: 2026-12-07T17:40:03.395694993Z
 last_by:
   seat: advisor
-  session: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  session: 01a2517c-f76f-7440-95ef-b441586f0d16
   vendor: claude
 result: done
-note: '16 open PRs: 3 wait for Joe with green full CI (5317 5322 5357), 5327 and 5356 in full CI, 3 in review, rest in fix rounds; dell1 6 lanes; oldest stall 5357; next check 10 min'
-due_since: 2026-12-07T17:18:29.853175830Z
-due_reason: every 1h
