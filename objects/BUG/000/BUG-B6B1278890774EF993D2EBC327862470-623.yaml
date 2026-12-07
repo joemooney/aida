@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T12:48:26.317650024Z
+modified_at: 2026-12-07T13:01:58.045158621Z
 req_type: Bug
 tags:
 - area:sync
@@ -35,6 +35,26 @@ comments:
   modified_at: 2026-12-07T12:16:04.697061029Z
   session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25098-c249-70e2-a95c-461f070032eb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 5e77dee0b614a9eb7972477ec23d6221f8b83134, plus the pending native-lane diff and untracked inventory. The merge-base diff is empty before the host commits.
+
+    - AC1: [evidence: behavioral-test] aida-core/src/conflict.rs:1735 covers local-only and upstream-only edits to each of the ten fields. The baseline implementation lost all ten local edits.
+    - AC2: [evidence: behavioral-test] aida-core/src/conflict.rs:1695 covers independent additions, deletions against unchanged entries on either side, edits against deletions in both directions, an audited collision and unchanged duplicates.
+    - AC3: [evidence: behavioral-test] aida-core/src/git_ops.rs:11546 checks the scalar name in the pull note, the upstream winner and the exact dropped value in history.
+    - AC4: [evidence: behavioral-test] aida-core/src/conflict.rs:1675 compiles an exhaustive Requirement pattern identifying the fields retained from upstream and the lock handled by preserve_merge.
+    - Advisor addition [evidence: behavioral-test] aida-core/src/git_ops.rs:11441 checks the intermediate local status in a real pull, the upstream winner and unchanged status history.
+
+    Deep pass: list keys match the typed UUIDs and exact external-reference strings. The new equality derives preserve serialization. Tests cover empty, single and multiple list entries and stable order. Legacy duplicate IDs are paired by occurrence; edited duplicates lack a distinct entry identity. The status note uses local-only recorded transitions and the canonical status recognizer and leaves precedence and history writes alone.
+
+    The first patched run exposed a fixture whose independent clock stamps now correctly produced an implementation_info audit. The fixture now shares the completion metadata and still records separate status events. Every existing assertion was retained.
+  created_at: 2026-12-07T13:01:58.045158621Z
+  modified_at: 2026-12-07T13:01:58.045158621Z
+  session_id: 01a2508b2228
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
