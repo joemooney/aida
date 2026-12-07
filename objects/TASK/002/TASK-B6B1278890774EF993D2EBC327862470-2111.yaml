@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T05:42:48.544709234Z
+modified_at: 2026-12-07T05:43:27.981260852Z
 req_type: Task
 tags:
 - containment
@@ -307,6 +307,27 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Publication validation for Finding 9 remains blocked. The final 385-line patch passes all TASK-4292 tests, the fast gate, CLI audit, and source guards. The mandatory broad run fails 63 tests. Two same-seat origin/main runs reproduce 60 but pass story_2254_bg_occupancy_scan_unreadable_is_unknown, story_2254_bg_parent_exit_after_transfer_lost_ack_supervisor_continues and story_2254_bg_recover_launch_fresh_scan_fails_closed. The patch is saved at /tmp/task-4292-operator-uncontained-s2.T8O4e7b6.patch.. No triage reason was given.'
   created_at: 2026-12-07T05:42:48.544707345Z
   modified_at: 2026-12-07T05:42:48.544707345Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f07-4ade-77b3-8a65-fb321d2f3b34
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5322):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 69c2dff9cbb8
+    Recorded: 2026-12-07T05:28:40.300492574+00:00
+    Findings:
+    1. 1. Enforce operator-only consent at the opt-in gate. AC1 and the advisor ruling require a plain operator terminal and refusal for seated or delegated callers even without a grant. At seat_authority.rs:1845 and review_authority.rs:724, a tty with no grant selector, agent name/type, recognized harness ancestor or headless/containment marker passes. A terminal-backed automated deputy context that retains its job identity and lacks a grant selector passes those predicates. The deputy job marker is ignored, and a nonempty USER supplies the remaining check. The flagless refusal also advertises the opt-in to that context. With the contained knob enabled, pinned main eff190571d59c refuses this Antigravity launch. The PR admits the bypass before ordinary inline seat setup, which independently allows TTY input and does not exclude deputy job identity. Refuse known delegated and automated contexts and bind the one-launch consent to the direct operator before enabling the override.
+    2. 2. Require an independently readable audit record before launch. The PR claims that AIDA writes the event before starting and starts nothing if that write fails. With a readable regular events.jsonl whose last line was torn and has no newline, events.rs:1319 and :1342 append the audit JSON immediately after the malformed bytes and return success. The reader at :930 skips the resulting malformed line, so agent_launch.rs:3469 permits launch with no readable attempt row. Pinned main eff190571d59c refuses the opt-in in the same contained-knob scenario. Refuse an untrusted tail or establish a clean record boundary before returning audit success. Cover a torn final line.
+    3. 3. Pin the audit directory and validate the opened destination. AC4 requires the resolved project's audit event before start. events.rs:1319 uses a pathname and O_NOFOLLOW on only its final component. A linked or replaced .aida directory can send the append to another regular events.jsonl and still pass the file-type and link-count checks, so the launch continues without the intended project's audit. Pinned main eff190571d59c has no audited opt-out in that scenario. Reuse the directory-relative, no-follow approach already used by the checked event writer at events.rs:1257, and test refusal before vendor execution when the metadata directory or sink is redirected.
+    4. 4. Exercise the production ancestry decision. review_authority.rs:724 adds the security-critical PID namespace/procfs walk only under cfg(not(test)); the tests run an alternate last-PID/agent-root function at :751 with an injected chain and replace terminal detection. All three tests can stay green if the production procfs walk admits a wrong namespace, incomplete ancestry, or a harness. The entire decision is new relative to pinned main eff190571d59c. Share the decision between production and injected observations or run a production-binary PTY test. Include an authorized terminal and refusals for automated contexts and missing or inconsistent process evidence.
+    5. 5. Cover the fresh-only vendor argument boundary. The PR explicitly promises refusal for vendor passthrough and background use. The tests at agent_launcher_tests.rs:5844 exercise explicit --resume only. They leave the new configured and CLI vendor-argv guard at agent_launch.rs:3152 and background conflict at agent_launch_args.rs:1414 unexercised. Pinned main eff190571d59c has no opt-in that can reach this boundary. Exercise the CLI and configured vendor-argument cases and background conflict, with a vendor invocation sentinel so a refusal proves no executable ran.
+    6. 6. Deferred follow-up. The published claim says, 'If the start itself fails, that is logged too.' An authorized non-preview invocation with agy missing from PATH returns at agent_launch.rs:3106 before either audit row is possible. The test only covers a binary that resolves but fails exec. Define and document the boundary for an accepted launch attempt, then record startup failures within it, including missing or inaccessible vendor binaries if the published claim remains as written.
+    7. 7. Deferred follow-up. AC4 asks for the operator's identity. The new audit uses USER or USERNAME via seat_authority.rs:1857 and kernel_deps.rs:89. An otherwise eligible operator terminal with a custom USER value records that label as the actor even though the OS account is unchanged. Keep the queue handle separate and identify the operator through the trusted account/principal binding, or document what the field attests if it remains a shell label.
+    8. 8. Deferred follow-up. AC5 asks the opt-in warning to say AIDA containment for agy is tracked as debt in TASK-3048. On a successful launch, agent_launch.rs:3471 emits the warning without that pointer. Restore the debt reference in the launch warning or update the spec with the agreed wording.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T05:43:27.710910924Z
+  modified_at: 2026-12-07T05:43:27.710910924Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
