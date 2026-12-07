@@ -1161,8 +1161,8 @@ fn validate_leaf_mode(path: &Path, md: &std::fs::Metadata) -> Result<()> {
 ///   or shared-group-writable.
 /// - Every higher ancestor must be neither world-writable nor shared-group-writable,
 ///   except a root-owned sticky directory (e.g. `/tmp` or `/dev/shm` mode `1777`).
-// trace:TASK-3972 | ai:antigravity
-fn validate_path_ancestors(path: &Path) -> Result<()> {
+// trace:TASK-3972 BUG-2874 | ai:antigravity
+pub(crate) fn validate_path_ancestors(path: &Path) -> Result<()> {
     use std::os::unix::fs::MetadataExt;
     let Some(parent) = path.parent() else {
         bail!("review runner has no parent directory: {}", path.display());
