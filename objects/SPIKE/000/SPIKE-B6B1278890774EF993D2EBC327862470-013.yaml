@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T08:35:41.693354292Z
+modified_at: 2026-12-07T08:36:04.904817422Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -933,6 +933,13 @@ comments:
   content: Reference merge `21548caa4bbd3b47cf5633e8edbad53ce812eefa` left unfinished work with no lease or open PR; returned to Approved.
   created_at: 2026-12-07T08:35:41.693345318Z
   modified_at: 2026-12-07T08:35:41.693345318Z
+- id: 01a24fa5-54a8-7ea1-9810-f164eed5fa99
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 21548caa4bbd
+    A reference merge (commit 21548caa4bbd, `(Refs SPIKE-717)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-07T08:36:04.904808160Z
+  modified_at: 2026-12-07T08:36:04.904808160Z
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
