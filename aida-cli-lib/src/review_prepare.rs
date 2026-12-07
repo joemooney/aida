@@ -1987,6 +1987,137 @@ pub(crate) fn write_output_no_overwrite(root: &Path, path: &Path, text: &str) ->
     replace_output_mode(&dir, name, text, false)
 }
 
+/// Atomically read-modify-write a repo-confined output file under an exclusive
+/// sibling `.lock` file opened through the same pinned, repository-confined
+/// directory handle.
+///
+/// Validates repository and Git-metadata confinement BEFORE creating any
+/// directory or lock file, enforces `max_bytes` on both the existing file and
+/// the replacement text, and refuses symlinks or non-regular files.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+pub(crate) fn update_output_locked<F>(
+    root: &Path,
+    path: &Path,
+    max_bytes: u64,
+    update: F,
+) -> Result<()>
+where
+    F: FnOnce(Option<&str>) -> Result<String>,
+{
+    use std::io::Read;
+    use std::path::Component;
+
+    let relative = if path.is_absolute() {
+        path.strip_prefix(root)
+            .map_err(|_| anyhow::anyhow!("output path outside repository"))?
+    } else {
+        path
+    };
+    let name = relative
+        .file_name()
+        .context("output path requires a file name")?;
+    anyhow::ensure!(
+        relative
+            .components()
+            .all(|c| matches!(c, Component::Normal(_) | Component::CurDir)),
+        "output path escapes repository"
+    );
+    anyhow::ensure!(
+        !path.components().any(|c| c.as_os_str() == ".git"),
+        "output refuses Git metadata"
+    );
+    let destination = root.canonicalize()?.join(relative);
+    for flag in ["--absolute-git-dir", "--git-common-dir"] {
+        let output = git_text(root, &["rev-parse", "--path-format=absolute", flag])?;
+        let metadata = Path::new(output.strip_suffix('\n').context("invalid git directory")?)
+            .canonicalize()?;
+        anyhow::ensure!(
+            !destination.starts_with(metadata),
+            "output refuses Git metadata"
+        );
+    }
+
+    let parents = relative.parent().into_iter().flat_map(Path::components);
+    let dir = confined_dir(
+        root,
+        parents.filter_map(|c| match c {
+            Component::Normal(part) => Some(part),
+            _ => None,
+        }),
+        true,
+    )?;
+
+    dir.verify_confined()?;
+    let mut lock_name = name.to_os_string();
+    lock_name.push(".lock");
+    let lock_file = std::fs::File::from(
+        fd_fs::openat(
+            &dir,
+            lock_name.as_os_str(),
+            OFlags::RDWR | OFlags::CREATE | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+            Mode::RUSR | Mode::WUSR,
+        )
+        .with_context(|| format!("open confined lock `{}`", lock_name.to_string_lossy()))?,
+    );
+    dir.verify_write()?;
+    anyhow::ensure!(
+        lock_file.metadata()?.file_type().is_file(),
+        "output lock must be a regular file"
+    );
+    fs2::FileExt::lock_exclusive(&lock_file)
+        .with_context(|| format!("acquire confined lock `{}`", lock_name.to_string_lossy()))?;
+
+    dir.verify_confined()?;
+    let existing = match fd_fs::openat(
+        &dir,
+        name,
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+        Mode::empty(),
+    ) {
+        Ok(fd) => {
+            let file = std::fs::File::from(fd);
+            let meta = file.metadata()?;
+            anyhow::ensure!(
+                meta.file_type().is_file(),
+                "output destination `{}` must be a regular file",
+                name.to_string_lossy()
+            );
+            anyhow::ensure!(
+                meta.len() <= max_bytes,
+                "output destination `{}` exceeds {} byte limit; refusing write to preserve history",
+                name.to_string_lossy(),
+                max_bytes
+            );
+            let mut buf = Vec::new();
+            file.take(max_bytes.saturating_add(1))
+                .read_to_end(&mut buf)?;
+            anyhow::ensure!(
+                (buf.len() as u64) <= max_bytes,
+                "output destination `{}` exceeds {} byte limit; refusing write to preserve history",
+                name.to_string_lossy(),
+                max_bytes
+            );
+            Some(String::from_utf8(buf).context("existing output file is not valid UTF-8")?)
+        }
+        Err(rustix::io::Errno::NOENT) => None,
+        Err(err) => {
+            return Err(anyhow::Error::from(err)
+                .context(format!("open existing output `{}`", name.to_string_lossy())));
+        }
+    };
+
+    let new_text = update(existing.as_deref())?;
+    anyhow::ensure!(
+        (new_text.len() as u64) <= max_bytes,
+        "updated output would exceed {} byte limit ({} bytes); refusing write to preserve readable history",
+        max_bytes,
+        new_text.len()
+    );
+    replace_output_mode(&dir, name, &new_text, true)?;
+    drop(lock_file);
+    Ok(())
+}
+
 fn check_output_leaf(dir: &PinnedDir, name: &OsStr) -> Result<()> {
     match fd_fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW) {
         Ok(stat) if FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile => Ok(()),

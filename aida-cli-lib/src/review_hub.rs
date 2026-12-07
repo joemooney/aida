@@ -844,7 +844,7 @@ fn summarize_feedback_blobs(raw_blobs: &[Vec<u8>]) -> (usize, usize, usize, usiz
                 "approve" => {
                     app_state.insert(key, !row.retracted);
                 }
-                "comment" if !row.retracted => {
+                "comment" | "line_comment" if !row.retracted => {
                     comments += 1;
                 }
                 _ => {}

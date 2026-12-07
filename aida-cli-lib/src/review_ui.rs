@@ -24,8 +24,8 @@ use crate::review_hub::{
 use crate::review_prepare::{
     code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
     ensure_agent_installed, fenced, fenced_suggestion, git_command, git_user_identity,
-    read_review_source, run_review_agent, write_output, DiscoveredSarif, COMMENT_CAP,
-    MAX_SARIF_INPUT_BYTES, RUN_DEADLINE, SIGN_IN_DEADLINE,
+    read_review_source, run_review_agent, update_output_locked, write_output, DiscoveredSarif,
+    COMMENT_CAP, MAX_SARIF_INPUT_BYTES, RUN_DEADLINE, SIGN_IN_DEADLINE,
 };
 use crate::review_report::{
     escape_html_text, highlight_code_line_for_path_html, strip_appended_suggested_fix,
@@ -187,6 +187,10 @@ fn is_false(v: &bool) -> bool {
 /// Append-only team feedback, Decision Brief, and Q&A event persisted in
 /// `<sarif>.feedback.jsonl`, synced over `refs/aida/reviews`, and mirrored into
 /// exported SARIF `properties.aidaFeedback` / `aidaExplanation` / `aidaQaHistory`.
+///
+/// Line-comment metadata (`LineCommentTagMeta`) is encoded inside `tag` so older
+/// Workbench clients on `main` preserve every line-comment and status event intact
+/// when rewriting `<sarif>.feedback.jsonl`.
 // trace:STORY-3120 | ai:antigravity
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 struct FeedbackEvent {
@@ -195,6 +199,7 @@ struct FeedbackEvent {
     author: String,
     timestamp: String,
     /// `"thumbs_up"` | `"thumbs_down"` | `"approve"` | `"comment"` | `"explain"` | `"qa"`
+    /// | `"line_comment"` | `"line_comment_status"`
     kind: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     tag: Option<String>,
@@ -206,6 +211,40 @@ struct FeedbackEvent {
     qa_question: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     retracted: bool,
+}
+
+/// Versioned line-comment metadata stored in `FeedbackEvent.tag` (JSON) for
+/// lossless round-tripping through older Workbench clients that only know the
+/// original 10 `FeedbackEvent` fields.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct LineCommentTagMeta {
+    v: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    line: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    parent_id: Option<String>,
+    /// `"open"` | `"resolved"` | `"accepted"` | `"rejected"`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    status: Option<String>,
+}
+
+/// Materialized human click-a-line review comment projected from append-only feedback events.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct HumanLineComment {
+    id: String,
+    path: String,
+    line: usize,
+    author: String,
+    timestamp: String,
+    body: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    parent_id: Option<String>,
+    /// `"open"` | `"resolved"` | `"accepted"` | `"rejected"`
+    status: String,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -286,6 +325,8 @@ struct StateSnapshot {
     #[serde(skip_serializing_if = "Option::is_none")]
     out_sarif: Option<String>,
     findings: Vec<UiFinding>,
+    #[serde(default)]
+    line_comments: Vec<HumanLineComment>,
     files: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     active_work_items: Vec<crate::review_work_items::WorkItem>,
@@ -417,6 +458,8 @@ struct PrCommentPreviewRequest {
     include_waivers: bool,
     #[serde(default)]
     include_dismissed: bool,
+    #[serde(default = "default_true")]
+    include_line_comments: bool,
     #[serde(default)]
     finding_ids: Option<Vec<usize>>,
 }
@@ -439,6 +482,7 @@ struct PrCommentPreviewResponse {
     truncated: bool,
     finding_count: usize,
     waiver_count: usize,
+    line_comment_count: usize,
     finding_options: Vec<PrCommentFindingOption>,
 }
 
@@ -595,6 +639,19 @@ fn extract_embedded_sarif_feedback(sarif_doc: &serde_json::Value) -> Vec<Feedbac
         }
     }
     out
+}
+
+fn generate_feedback_event_id(prefix: &str) -> Result<String> {
+    let mut bytes = [0u8; 16];
+    getrandom::getrandom(&mut bytes).map_err(|e| anyhow::anyhow!("CSPRNG failure: {e}"))?;
+    let mut hex = String::with_capacity(32);
+    for b in bytes {
+        hex.push_str(&format!("{b:02x}"));
+    }
+    Ok(format!(
+        "{prefix}-{}-{hex}",
+        chrono::Utc::now().timestamp_millis()
+    ))
 }
 
 fn generate_session_token() -> Result<String> {
@@ -984,10 +1041,61 @@ impl WorkbenchState {
         }
     }
 
-    fn persist_feedback_sidecar(&self) -> Result<()> {
+    fn persist_feedback_sidecar(&mut self) -> Result<()> {
+        self.append_and_persist_feedback_events_with_cap(Vec::new(), MAX_SARIF_INPUT_BYTES)
+    }
+
+    /// Merge `new_events` with any concurrently persisted events on disk through a
+    /// repository-confined pinned directory handle + exclusive sibling lock,
+    /// preserving in-memory (synced-then-local) event order so local retractions
+    /// are never reordered before synced approvals, and enforcing `max_bytes`
+    /// BEFORE writing or mutating `self.feedback_events`.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn append_and_persist_feedback_events_with_cap(
+        &mut self,
+        new_events: Vec<FeedbackEvent>,
+        max_bytes: u64,
+    ) -> Result<()> {
         let sidecar_rel = feedback_sidecar_rel_path(&self.project_root, &self.active_sarif_path);
-        let jsonl = self.export_feedback_jsonl();
-        write_output(&self.project_root, &sidecar_rel, &jsonl)?;
+        let mut committed: Option<Vec<FeedbackEvent>> = None;
+        let current_events = &self.feedback_events;
+        update_output_locked(&self.project_root, &sidecar_rel, max_bytes, |disk_raw| {
+            // Preserve the caller's exact synced-then-local order first so local retractions
+            // stay after synced events; then append any unseen concurrent disk writes, then
+            // append this session's new events.
+            let mut merged: Vec<FeedbackEvent> = Vec::new();
+            let mut seen: BTreeSet<String> = BTreeSet::new();
+            for ev in current_events {
+                if seen.insert(ev.id.clone()) {
+                    merged.push(ev.clone());
+                }
+            }
+            if let Some(raw) = disk_raw {
+                for ev in parse_feedback_jsonl(raw) {
+                    if seen.insert(ev.id.clone()) {
+                        merged.push(ev);
+                    }
+                }
+            }
+            for ev in &new_events {
+                if seen.insert(ev.id.clone()) {
+                    merged.push(ev.clone());
+                }
+            }
+            let jsonl = format_feedback_jsonl(&merged);
+            anyhow::ensure!(
+                (jsonl.len() as u64) <= max_bytes,
+                "feedback sidecar would exceed {} byte limit ({} bytes); refusing write to preserve readable history",
+                max_bytes,
+                jsonl.len()
+            );
+            committed = Some(merged);
+            Ok(jsonl)
+        })?;
+        if let Some(merged) = committed {
+            self.feedback_events = merged;
+        }
+        self.refresh_feedback_summaries();
         self.auto_save_sarif_if_configured()?;
         Ok(())
     }
@@ -2039,6 +2147,7 @@ impl WorkbenchState {
             discovered_sarifs: self.discovered_sarifs.clone(),
             out_sarif: self.out_sarif.as_ref().map(|p| p.display().to_string()),
             findings,
+            line_comments: self.visible_line_comments(),
             files,
             active_work_items: self.active_work_items.clone(),
         }
@@ -2211,11 +2320,11 @@ impl WorkbenchState {
         }
 
         let now = chrono::Utc::now().to_rfc3339();
-        let next_id = |seq: usize| format!("fb-{seq}");
+        let mut pending_events = Vec::new();
 
         if kind_norm == "comment" {
             let ev = FeedbackEvent {
-                id: next_id(self.feedback_events.len() + 1),
+                id: generate_feedback_event_id("fb")?,
                 fingerprint: f.fingerprint.clone(),
                 author: author_clean,
                 timestamp: now,
@@ -2226,7 +2335,7 @@ impl WorkbenchState {
                 qa_question: None,
                 retracted: false,
             };
-            self.feedback_events.push(ev);
+            pending_events.push(ev);
         } else {
             let summary = summarize_feedback_for_fingerprint(&self.feedback_events, &f.fingerprint);
             let already_active = match kind_norm.as_str() {
@@ -2247,8 +2356,8 @@ impl WorkbenchState {
                     _ => None,
                 };
                 if let Some(opp) = opposite {
-                    self.feedback_events.push(FeedbackEvent {
-                        id: next_id(self.feedback_events.len() + 1),
+                    pending_events.push(FeedbackEvent {
+                        id: generate_feedback_event_id("fb")?,
                         fingerprint: f.fingerprint.clone(),
                         author: author_clean.clone(),
                         timestamp: now.clone(),
@@ -2261,8 +2370,8 @@ impl WorkbenchState {
                     });
                 }
             }
-            self.feedback_events.push(FeedbackEvent {
-                id: next_id(self.feedback_events.len() + 1),
+            pending_events.push(FeedbackEvent {
+                id: generate_feedback_event_id("fb")?,
                 fingerprint: f.fingerprint.clone(),
                 author: author_clean,
                 timestamp: now,
@@ -2275,8 +2384,312 @@ impl WorkbenchState {
             });
         }
 
-        self.refresh_feedback_summaries();
-        self.persist_feedback_sidecar()?;
+        self.append_and_persist_feedback_events_with_cap(pending_events, MAX_SARIF_INPUT_BYTES)?;
+        Ok(())
+    }
+
+    /// Resolve the active Files Changed exclusion policy (launch + comparison base +
+    /// trusted merge-base exclusions + unchanged hidden-move suppression). Fails closed
+    /// when the explorer scope cannot be resolved.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn effective_line_comment_policy(&self) -> Result<(Vec<String>, BTreeSet<String>)> {
+        let scope = self.explorer_scope()?;
+        let summary = self.pr_diff_summary_in(&scope)?;
+        Ok((scope.exclude_patterns, summary.hidden_move_paths))
+    }
+
+    fn validate_line_comment_path(
+        &self,
+        raw: &str,
+        excludes: &[(&str, CompiledGlob)],
+        hidden_moves: &BTreeSet<String>,
+    ) -> Option<String> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty()
+            || trimmed.len() > 512
+            || trimmed.starts_with('/')
+            || trimmed.starts_with('~')
+            || trimmed.contains("://")
+            || trimmed.contains('\\')
+            || trimmed.chars().any(|c| c.is_control() || c == '\0')
+            || !is_safe_repo_rel_path(trimmed)
+        {
+            return None;
+        }
+        let bytes = trimmed.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            return None;
+        }
+        for seg in trimmed.split('/') {
+            if seg.is_empty() || seg == "." || seg == ".." || seg == ".git" {
+                return None;
+            }
+        }
+        if hidden_moves.contains(trimmed)
+            || aida_core::review_engine::classify_raw_path_exclusion(trimmed.as_bytes(), excludes)
+                .is_some()
+        {
+            return None;
+        }
+        // Reject any symlink component along the path (escaping or in-root alias to an excluded
+        // file) and fail closed on metadata errors; allow deleted files whose existing ancestors
+        // are real directories inside the repository root.
+        let root_canon = std::fs::canonicalize(&self.project_root).ok()?;
+        let mut cur = self.project_root.clone();
+        let mut exists_on_disk = true;
+        for seg in trimmed.split('/') {
+            cur.push(seg);
+            match std::fs::symlink_metadata(&cur) {
+                Ok(meta) => {
+                    if meta.file_type().is_symlink() {
+                        return None;
+                    }
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                    exists_on_disk = false;
+                    break;
+                }
+                Err(_) => return None,
+            }
+        }
+        if exists_on_disk {
+            let cand_canon = std::fs::canonicalize(&cur).ok()?;
+            let rel_canon = cand_canon.strip_prefix(&root_canon).ok()?;
+            let rel_canon_str = rel_canon.to_str()?;
+            if !is_safe_repo_rel_path(rel_canon_str)
+                || hidden_moves.contains(rel_canon_str)
+                || aida_core::review_engine::classify_raw_path_exclusion(
+                    rel_canon_str.as_bytes(),
+                    excludes,
+                )
+                .is_some()
+            {
+                return None;
+            }
+        }
+        Some(trimmed.to_string())
+    }
+
+    /// Project non-excluded human line comments + replies + latest status from the
+    /// append-only feedback event log using the pinned Files Changed exclusion policy.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn visible_line_comments(&self) -> Vec<HumanLineComment> {
+        let Ok((exclude_patterns, hidden_moves)) = self.effective_line_comment_policy() else {
+            return Vec::new();
+        };
+        let Ok(excludes) = compile_exclusions(&exclude_patterns) else {
+            return Vec::new();
+        };
+        let mut status_by_id: BTreeMap<String, String> = BTreeMap::new();
+        for ev in &self.feedback_events {
+            if ev.retracted || ev.kind != "line_comment_status" {
+                continue;
+            }
+            let Some(meta) = ev
+                .tag
+                .as_deref()
+                .and_then(|t| serde_json::from_str::<LineCommentTagMeta>(t).ok())
+            else {
+                continue;
+            };
+            let Some(ref target_id) = meta.parent_id else {
+                continue;
+            };
+            let Some(st) = meta
+                .status
+                .as_deref()
+                .map(|s| s.trim().to_ascii_lowercase())
+                .filter(|s| matches!(s.as_str(), "open" | "resolved" | "accepted" | "rejected"))
+            else {
+                continue;
+            };
+            status_by_id.insert(target_id.clone(), st);
+        }
+
+        let mut roots: BTreeMap<String, (String, usize)> = BTreeMap::new();
+        let mut out: Vec<HumanLineComment> = Vec::new();
+        for ev in &self.feedback_events {
+            if ev.retracted || ev.kind != "line_comment" {
+                continue;
+            }
+            let Some(body) = ev.body.as_deref().map(str::trim).filter(|s| !s.is_empty()) else {
+                continue;
+            };
+            let Some(meta) = ev
+                .tag
+                .as_deref()
+                .and_then(|t| serde_json::from_str::<LineCommentTagMeta>(t).ok())
+            else {
+                continue;
+            };
+            if let Some(ref pid) = meta.parent_id {
+                let Some((root_path, root_line)) = roots.get(pid) else {
+                    continue;
+                };
+                out.push(HumanLineComment {
+                    id: ev.id.clone(),
+                    path: root_path.clone(),
+                    line: *root_line,
+                    author: ev.author.clone(),
+                    timestamp: ev.timestamp.clone(),
+                    body: body.to_string(),
+                    parent_id: Some(pid.clone()),
+                    status: "open".to_string(),
+                });
+            } else {
+                let Some(clean_path) = meta
+                    .path
+                    .as_deref()
+                    .and_then(|p| self.validate_line_comment_path(p, &excludes, &hidden_moves))
+                else {
+                    continue;
+                };
+                let Some(line) = meta.line.filter(|&l| l >= 1) else {
+                    continue;
+                };
+                let status = status_by_id
+                    .get(&ev.id)
+                    .cloned()
+                    .or_else(|| {
+                        meta.status
+                            .as_deref()
+                            .map(|s| s.trim().to_ascii_lowercase())
+                            .filter(|s| {
+                                matches!(s.as_str(), "open" | "resolved" | "accepted" | "rejected")
+                            })
+                    })
+                    .unwrap_or_else(|| "open".to_string());
+                roots.insert(ev.id.clone(), (clean_path.clone(), line));
+                out.push(HumanLineComment {
+                    id: ev.id.clone(),
+                    path: clean_path,
+                    line,
+                    author: ev.author.clone(),
+                    timestamp: ev.timestamp.clone(),
+                    body: body.to_string(),
+                    parent_id: None,
+                    status,
+                });
+            }
+        }
+        out
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn add_line_comment(
+        &mut self,
+        path: String,
+        line: usize,
+        author: Option<String>,
+        body: String,
+        parent_id: Option<String>,
+    ) -> Result<String> {
+        let (exclude_patterns, hidden_moves) = self.effective_line_comment_policy()?;
+        let excludes = compile_exclusions(&exclude_patterns)?;
+        let body_clean = body.trim().to_string();
+        anyhow::ensure!(!body_clean.is_empty(), "line comment body cannot be empty");
+        anyhow::ensure!(
+            body_clean.chars().count() <= 2000,
+            "line comment exceeds 2000 character limit"
+        );
+        let author_clean = author
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.chars().take(64).collect::<String>())
+            .unwrap_or_else(|| self.default_author.clone());
+
+        let (resolved_path, resolved_line, resolved_parent) = if let Some(pid) = parent_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let visible = self.visible_line_comments();
+            let root = visible
+                .iter()
+                .find(|c| c.id == pid && c.parent_id.is_none())
+                .with_context(|| format!("parent line comment `{pid}` not found"))?;
+            (root.path.clone(), root.line, Some(root.id.clone()))
+        } else {
+            anyhow::ensure!(line >= 1, "line number must be >= 1");
+            let clean_path = self
+                .validate_line_comment_path(&path, &excludes, &hidden_moves)
+                .with_context(|| format!("path `{path}` is excluded or not repo-relative"))?;
+            (clean_path, line, None)
+        };
+
+        let id = generate_feedback_event_id("lc")?;
+        let tag_json = serde_json::to_string(&LineCommentTagMeta {
+            v: 1,
+            path: Some(resolved_path.clone()),
+            line: Some(resolved_line),
+            parent_id: resolved_parent,
+            status: Some("open".to_string()),
+        })?;
+        let ev = FeedbackEvent {
+            id: id.clone(),
+            fingerprint: format!("line-comment:{resolved_path}:{resolved_line}"),
+            author: author_clean,
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            kind: "line_comment".to_string(),
+            tag: Some(tag_json),
+            body: Some(body_clean),
+            explanation: None,
+            qa_question: None,
+            retracted: false,
+        };
+        self.append_and_persist_feedback_events_with_cap(vec![ev], MAX_SARIF_INPUT_BYTES)?;
+        Ok(id)
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    fn set_line_comment_status(
+        &mut self,
+        id: String,
+        status: String,
+        author: Option<String>,
+    ) -> Result<()> {
+        let status_norm = status.trim().to_ascii_lowercase();
+        anyhow::ensure!(
+            matches!(
+                status_norm.as_str(),
+                "open" | "resolved" | "accepted" | "rejected"
+            ),
+            "invalid line comment status `{status}` (expected open, resolved, accepted, or rejected)"
+        );
+        let visible = self.visible_line_comments();
+        let root = visible
+            .iter()
+            .find(|c| c.id == id.trim() && c.parent_id.is_none())
+            .with_context(|| format!("line comment `{id}` not found"))?
+            .clone();
+        let author_clean = author
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.chars().take(64).collect::<String>())
+            .unwrap_or_else(|| self.default_author.clone());
+        let ev_id = generate_feedback_event_id("lcs")?;
+        let tag_json = serde_json::to_string(&LineCommentTagMeta {
+            v: 1,
+            path: Some(root.path.clone()),
+            line: Some(root.line),
+            parent_id: Some(root.id),
+            status: Some(status_norm),
+        })?;
+        let ev = FeedbackEvent {
+            id: ev_id,
+            fingerprint: format!("line-comment:{}:{}", root.path, root.line),
+            author: author_clean,
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            kind: "line_comment_status".to_string(),
+            tag: Some(tag_json),
+            body: None,
+            explanation: None,
+            qa_question: None,
+            retracted: false,
+        };
+        self.append_and_persist_feedback_events_with_cap(vec![ev], MAX_SARIF_INPUT_BYTES)?;
         Ok(())
     }
 
@@ -2898,6 +3311,37 @@ impl WorkbenchState {
             pieces.push((wblock, 0));
         }
 
+        let all_line_comments = self.visible_line_comments();
+        let active_line_roots: Vec<&HumanLineComment> = all_line_comments
+            .iter()
+            .filter(|c| c.parent_id.is_none() && (c.status == "open" || c.status == "accepted"))
+            .collect();
+        let line_comment_count = active_line_roots.len();
+        if req.include_line_comments && !active_line_roots.is_empty() {
+            pieces.push(("\n### Reviewer Line Comments\n\n".to_string(), 0));
+            for c in &active_line_roots {
+                let mut block = format!(
+                    "- {} ({}) in {} (line {})\n{}",
+                    code_span(&c.author),
+                    code_span(&c.status),
+                    code_span(&c.path),
+                    c.line,
+                    fenced(c.body.trim()),
+                );
+                for rep in all_line_comments
+                    .iter()
+                    .filter(|r| r.parent_id.as_deref() == Some(c.id.as_str()))
+                {
+                    block.push_str(&format!(
+                        "  Reply by {}:\n{}",
+                        code_span(&rep.author),
+                        fenced(rep.body.trim()),
+                    ));
+                }
+                pieces.push((block, 0));
+            }
+        }
+
         let total_len: usize = pieces.iter().map(|(s, _)| s.len()).sum();
         let (markdown, truncated) = if total_len <= COMMENT_CAP {
             (
@@ -2940,6 +3384,7 @@ impl WorkbenchState {
             truncated,
             finding_count: chosen.len(),
             waiver_count: waived_items.len(),
+            line_comment_count,
             finding_options,
             markdown,
         }
@@ -3503,8 +3948,8 @@ document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",
         let prompt = build_explain_prompt(&f, &content);
         let raw = self.run_confined_explain_prompt(&prompt)?;
         let parsed = parse_explanation_json(&raw);
-        let ev_id = format!("fb-{}", self.feedback_events.len() + 1);
-        self.feedback_events.push(FeedbackEvent {
+        let ev_id = generate_feedback_event_id("fb")?;
+        let ev = FeedbackEvent {
             id: ev_id,
             fingerprint: f.fingerprint.clone(),
             author: self.default_author.clone(),
@@ -3515,9 +3960,8 @@ document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",
             explanation: Some(parsed),
             qa_question: None,
             retracted: false,
-        });
-        self.refresh_feedback_summaries();
-        self.persist_feedback_sidecar()?;
+        };
+        self.append_and_persist_feedback_events_with_cap(vec![ev], MAX_SARIF_INPUT_BYTES)?;
         Ok(false)
     }
 
@@ -3543,8 +3987,8 @@ document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",
         let prompt = build_followup_prompt(&f, &content, q);
         let raw = self.run_confined_explain_prompt(&prompt)?;
         let answer = clean_followup_answer(&raw);
-        let ev_id = format!("fb-{}", self.feedback_events.len() + 1);
-        self.feedback_events.push(FeedbackEvent {
+        let ev_id = generate_feedback_event_id("fb")?;
+        let ev = FeedbackEvent {
             id: ev_id,
             fingerprint: f.fingerprint.clone(),
             author: self.default_author.clone(),
@@ -3555,9 +3999,8 @@ document.querySelectorAll("[data-f]").forEach(btn=>btn.addEventListener("click",
             explanation: None,
             qa_question: Some(q.to_string()),
             retracted: false,
-        });
-        self.refresh_feedback_summaries();
-        self.persist_feedback_sidecar()?;
+        };
+        self.append_and_persist_feedback_events_with_cap(vec![ev], MAX_SARIF_INPUT_BYTES)?;
         Ok(())
     }
 }
@@ -4288,6 +4731,17 @@ fn handle_parsed_request(
     if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
         return send_error_json(stream, "409 Conflict", "this report is no longer loaded");
     }
+    if matches!(
+        req.path.as_str(),
+        "/api/line-comment" | "/api/line-comment/status"
+    ) && named.is_none()
+    {
+        return send_error_json(
+            stream,
+            "409 Conflict",
+            "report query parameter is required for this endpoint",
+        );
+    }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/") => {
             if let Some(ref dev_path) = state.dev_html {
@@ -4748,6 +5202,68 @@ fn handle_parsed_request(
                 }
             };
             match state.reopen(parsed.id) {
+                Ok(()) => send_json(
+                    stream,
+                    "200 OK",
+                    &serde_json::json!({ "state": state.snapshot() }),
+                ),
+                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+            }
+        }
+        ("POST", "/api/line-comment") => {
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Req {
+                path: String,
+                line: usize,
+                #[serde(default)]
+                author: Option<String>,
+                body: String,
+                #[serde(default)]
+                parent_id: Option<String>,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            match state.add_line_comment(
+                parsed.path,
+                parsed.line,
+                parsed.author,
+                parsed.body,
+                parsed.parent_id,
+            ) {
+                Ok(comment_id) => send_json(
+                    stream,
+                    "200 OK",
+                    &serde_json::json!({
+                        "comment_id": comment_id,
+                        "state": state.snapshot(),
+                    }),
+                ),
+                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+            }
+        }
+        ("POST", "/api/line-comment/status") => {
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Req {
+                id: String,
+                status: String,
+                #[serde(default)]
+                author: Option<String>,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            match state.set_line_comment_status(parsed.id, parsed.status, parsed.author) {
                 Ok(()) => send_json(
                     stream,
                     "200 OK",
@@ -6748,5 +7264,562 @@ pub fn discount(price: u64, off: u64) -> u64 {
             "/api/pr-file-diff must revalidate and drop newly excluded related location: {:#?}",
             diff_after.findings[0].related_locations
         );
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+    #[test]
+    fn story_home924_human_line_comments_persist_thread_toggle_and_preview_safely() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &[]);
+
+        let run_git = |args: &[&str]| {
+            let st = Command::new("git")
+                .current_dir(&root)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {args:?} failed");
+        };
+        run_git(&["init", "-b", "main", "-q"]);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = [\"src/secret.rs\", \"src/base_hidden.rs\", \"src/secret_moved.rs\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/auth.rs"),
+            "pub fn check() -> bool { true }\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("src/secret.rs"), "pub const KEY: &str = \"x\";\n").unwrap();
+        std::fs::write(
+            root.join("src/base_hidden.rs"),
+            "pub const HIDDEN: &str = \"h\";\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/secret_moved.rs"),
+            "pub const MOVED: &str = \"m\";\n",
+        )
+        .unwrap();
+        std::fs::write(root.join(".env"), "SECRET=1\n").unwrap();
+        run_git(&[
+            "add",
+            ".aida/review-rules.toml",
+            "src/auth.rs",
+            "src/secret.rs",
+            "src/base_hidden.rs",
+            "src/secret_moved.rs",
+        ]);
+        crate::test_git::commit_fixture(&root);
+        // Feature branch drops `src/base_hidden.rs` from review-rules and moves excluded
+        // `src/secret_moved.rs` unchanged to `src/public_moved.rs`.
+        run_git(&["checkout", "-q", "-b", "feat/line-comments"]);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = [\"src/secret.rs\", \"src/secret_moved.rs\"]\n",
+        )
+        .unwrap();
+        run_git(&["mv", "src/secret_moved.rs", "src/public_moved.rs"]);
+        std::fs::write(
+            root.join("src/auth.rs"),
+            "pub fn check() -> bool { /* v2 */ true }\n",
+        )
+        .unwrap();
+        run_git(&["add", ".aida/review-rules.toml", "src/auth.rs"]);
+        crate::test_git::commit_fixture(&root);
+
+        let sarif_path = root.join(".aida/reviews/run.sarif");
+        std::fs::create_dir_all(sarif_path.parent().unwrap()).unwrap();
+        let sarif = findings_to_sarif_json_with_suppressed(&[], &[]);
+        std::fs::write(&sarif_path, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
+
+        let mut state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif_path.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+        let token = state.token.clone();
+        let report_q = state.sarif_path_display.clone();
+        let listener = bind_workbench_listener(0).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let handle = std::thread::spawn(move || {
+            serve_workbench(&listener, port, &mut state, Some(13));
+        });
+
+        let post = |endpoint: &str, payload: &str| {
+            http_roundtrip(
+                addr,
+                &format!(
+                    "POST {endpoint} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nContent-Length: {}\r\n\r\n{payload}",
+                    payload.len()
+                ),
+            )
+        };
+        let lc_ep = format!("/api/line-comment?report={report_q}");
+        let lcs_ep = format!("/api/line-comment/status?report={report_q}");
+        let prev_ep = format!("/api/pr-comment-preview?report={report_q}");
+
+        // 0. Missing or stale `?report=` identity MUST fail with 409 Conflict!
+        let (st, _, _) = post(
+            "/api/line-comment",
+            r#"{"path":"src/auth.rs","line":1,"body":"missing report"}"#,
+        );
+        assert_eq!(st, 409, "missing ?report= must return 409");
+        let (st, _, _) = post(
+            "/api/line-comment?report=other.sarif",
+            r#"{"path":"src/auth.rs","line":1,"body":"stale report"}"#,
+        );
+        assert_eq!(st, 409, "stale ?report= must return 409");
+        let (st, _, _) = post(
+            "/api/pr-comment-preview?report=other.sarif",
+            r#"{"include_line_comments":true}"#,
+        );
+        assert_eq!(st, 409, "stale ?report= on preview must return 409");
+
+        // 1. Excluded, built-in credential (`.env`), base-excluded, hidden-move, and traversal
+        //    paths are all refused with 422.
+        for bad_path in [
+            "src/secret.rs",
+            "../escape.rs",
+            ".env",
+            "src/base_hidden.rs",
+            "src/public_moved.rs",
+        ] {
+            let payload =
+                serde_json::json!({"path": bad_path, "line": 1, "body": "leak?"}).to_string();
+            let (st, _, body) = post(&lc_ep, &payload);
+            assert_eq!(st, 422, "path `{bad_path}` must be refused: {body}");
+        }
+
+        // 2. Post root human line comment with adversarial Markdown/HTML/mention payload.
+        let (st, _, body) = post(
+            &lc_ep,
+            r#"{"path":"src/auth.rs","line":1,"author":"@alice <img src=x>","body":"Ping @admin <script>alert(1)</script> ```\n**bold**"}"#,
+        );
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        let root_id = v["comment_id"].as_str().unwrap().to_string();
+        assert_eq!(v["state"]["line_comments"].as_array().unwrap().len(), 1);
+        assert_eq!(v["state"]["line_comments"][0]["status"], "open");
+
+        // 3. Post a threaded reply referencing the root comment.
+        let reply_payload = serde_json::json!({
+            "path": "src/auth.rs",
+            "line": 1,
+            "author": "bob",
+            "body": "Good catch — let's use constant-time compare",
+            "parent_id": root_id,
+        })
+        .to_string();
+        let (st, _, body) = post(&lc_ep, &reply_payload);
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["state"]["line_comments"].as_array().unwrap().len(), 2);
+
+        // 4. PR Comment Preview includes open line comment + reply, strictly code-fenced!
+        let (st, _, body) = post(
+            &prev_ep,
+            r#"{"include_waivers":true,"include_dismissed":false,"include_line_comments":true}"#,
+        );
+        assert_eq!(st, 200, "{body}");
+        let pv: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(pv["line_comment_count"], 1);
+        let md = pv["markdown"].as_str().unwrap();
+        assert!(md.contains("### Reviewer Line Comments"), "{md}");
+        assert!(md.contains("src/auth.rs"), "{md}");
+        assert!(md.contains("Good catch"), "{md}");
+        // Untrusted HTML/mentions must only appear inside code spans / fenced blocks.
+        let mut in_fence = false;
+        let mut prose = String::new();
+        for line in md.lines() {
+            if line.trim_start().starts_with("```") {
+                in_fence = !in_fence;
+                continue;
+            }
+            if !in_fence {
+                // Strip inline code spans before asserting no live HTML/mentions.
+                let mut rest = line;
+                while let Some(a) = rest.find('`') {
+                    prose.push_str(&rest[..a]);
+                    let after = &rest[a + 1..];
+                    if let Some(b) = after.find('`') {
+                        rest = &after[b + 1..];
+                    } else {
+                        rest = "";
+                        break;
+                    }
+                }
+                prose.push_str(rest);
+                prose.push('\n');
+            }
+        }
+        for forbidden in ["@admin", "@alice", "<script>", "<img", "**bold**"] {
+            assert!(
+                !prose.contains(forbidden),
+                "untrusted token `{forbidden}` rendered outside code block:\n{prose}\n---\n{md}"
+            );
+        }
+
+        // 5. Toggle status to `resolved` -> excluded from active PR comment preview.
+        let status_payload = serde_json::json!({
+            "id": root_id,
+            "status": "resolved",
+            "author": "bob"
+        })
+        .to_string();
+        let (st, _, body) = post(&lcs_ep, &status_payload);
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["state"]["line_comments"][0]["status"], "resolved");
+
+        let (st, _, body) = post(
+            &prev_ep,
+            r#"{"include_waivers":true,"include_dismissed":false,"include_line_comments":true}"#,
+        );
+        assert_eq!(st, 200, "{body}");
+        let pv2: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(pv2["line_comment_count"], 0);
+        assert!(!pv2["markdown"]
+            .as_str()
+            .unwrap()
+            .contains("### Reviewer Line Comments"));
+
+        handle.join().unwrap();
+
+        // 6. Concurrent two-writer preservation & collision-resistant IDs:
+        //    open two independent WorkbenchState instances on the same SARIF; both post
+        //    comments from stale in-memory state; both must survive with unique IDs.
+        let mut writer_a = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif_path.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+        let mut writer_b = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif_path.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+        let id_a = writer_a
+            .add_line_comment(
+                "src/auth.rs".into(),
+                1,
+                Some("alice".into()),
+                "Concurrent comment A".into(),
+                None,
+            )
+            .unwrap();
+        let id_b = writer_b
+            .add_line_comment(
+                "src/auth.rs".into(),
+                1,
+                Some("bob".into()),
+                "Concurrent comment B".into(),
+                None,
+            )
+            .unwrap();
+        assert_ne!(id_a, id_b, "event IDs must be collision-resistant");
+
+        // 7. Mixed-client backwards compatibility: simulate an older Workbench on `main`
+        //    that only knows the original 10 FeedbackEvent fields rewriting the sidecar.
+        #[derive(Serialize, Deserialize)]
+        struct LegacyMainFeedbackEvent {
+            id: String,
+            fingerprint: String,
+            author: String,
+            timestamp: String,
+            kind: String,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            tag: Option<String>,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            body: Option<String>,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            explanation: Option<FindingExplanation>,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            qa_question: Option<String>,
+            #[serde(default, skip_serializing_if = "is_false")]
+            retracted: bool,
+        }
+        let sidecar_abs = root.join(feedback_sidecar_rel_path(&root, &sarif_path));
+        let raw_before_legacy = std::fs::read_to_string(&sidecar_abs).unwrap();
+        let mut legacy_events: Vec<LegacyMainFeedbackEvent> = raw_before_legacy
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .map(|l| serde_json::from_str(l).expect("legacy client parses event"))
+            .collect();
+        legacy_events.push(LegacyMainFeedbackEvent {
+            id: "legacy-fb-1".into(),
+            fingerprint: "some-finding-fp".into(),
+            author: "old-client".into(),
+            timestamp: "2026-12-07T00:00:00Z".into(),
+            kind: "comment".into(),
+            tag: None,
+            body: Some("ordinary finding comment from old client".into()),
+            explanation: None,
+            qa_question: None,
+            retracted: false,
+        });
+        let legacy_jsonl = legacy_events
+            .iter()
+            .map(|e| serde_json::to_string(e).unwrap())
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        std::fs::write(&sidecar_abs, &legacy_jsonl).unwrap();
+
+        // 8. Reloading after legacy rewrite preserves root, reply, status, AND both concurrent writes!
+        let mut reloaded = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif_path.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+        let comments = reloaded.visible_line_comments();
+        assert_eq!(
+            comments.len(),
+            4,
+            "all 4 comments must survive: {comments:#?}"
+        );
+        assert_eq!(comments[0].id, root_id);
+        assert_eq!(comments[0].status, "resolved");
+        assert_eq!(comments[1].parent_id.as_deref(), Some(root_id.as_str()));
+        assert!(comments
+            .iter()
+            .any(|c| c.id == id_a && c.body == "Concurrent comment A"));
+        assert!(comments
+            .iter()
+            .any(|c| c.id == id_b && c.body == "Concurrent comment B"));
+
+        // 9. Sidecar size-limit refusal BEFORE writing or mutating in-memory state:
+        let current_len = std::fs::metadata(&sidecar_abs).unwrap().len();
+        let prev_count = reloaded.feedback_events.len();
+        let oversize_ev = FeedbackEvent {
+            id: generate_feedback_event_id("lc").unwrap(),
+            fingerprint: "line-comment:src/auth.rs:1".into(),
+            author: "alice".into(),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            kind: "line_comment".into(),
+            tag: Some(
+                serde_json::to_string(&LineCommentTagMeta {
+                    v: 1,
+                    path: Some("src/auth.rs".into()),
+                    line: Some(1),
+                    parent_id: None,
+                    status: Some("open".into()),
+                })
+                .unwrap(),
+            ),
+            body: Some("This write must fail the tight cap".into()),
+            explanation: None,
+            qa_question: None,
+            retracted: false,
+        };
+        let cap_err = reloaded
+            .append_and_persist_feedback_events_with_cap(vec![oversize_ev], current_len + 10)
+            .expect_err("write exceeding sidecar byte limit must be refused");
+        assert!(
+            cap_err.to_string().contains("exceed"),
+            "unexpected cap error: {cap_err:#}"
+        );
+        assert_eq!(
+            reloaded.feedback_events.len(),
+            prev_count,
+            "failed capped write must not mutate in-memory feedback_events"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&sidecar_abs).unwrap(),
+            legacy_jsonl,
+            "failed capped write must leave acknowledged disk history untouched"
+        );
+
+        // 10. Relative explicit SARIF escaping repository MUST refuse BEFORE creating any
+        //     lock or sidecar file outside the repository!
+        let mut outside_state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif_path.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+        outside_state.active_sarif_path = PathBuf::from("../outside.sarif");
+        let esc_err = outside_state
+            .add_line_comment(
+                "src/auth.rs".into(),
+                1,
+                Some("alice".into()),
+                "must not create lock outside repo".into(),
+                None,
+            )
+            .expect_err("relative external SARIF must refuse feedback persistence");
+        assert!(
+            esc_err.to_string().contains("escapes repository")
+                || esc_err.to_string().contains("outside repository"),
+            "unexpected confinement error: {esc_err:#}"
+        );
+        assert!(
+            !tmp.path()
+                .join("outside.sarif.feedback.jsonl.lock")
+                .exists(),
+            "lock file must never be created outside the repository"
+        );
+        assert!(
+            !tmp.path().join("outside.sarif.feedback.jsonl").exists(),
+            "sidecar file must never be created outside the repository"
+        );
+
+        // 11. Synced-scope reconciliation preserves event order: an approval in the synced ref
+        //     retracted in the local sidecar MUST stay withdrawn after posting a new line comment!
+        let finding_sarif = findings_to_sarif_json_with_suppressed(
+            &[RawReviewFinding {
+                path: "src/auth.rs".into(),
+                severity: "high".into(),
+                category: "bug".into(),
+                message: "Need constant-time check".into(),
+                existing_code: Some("pub fn check() -> bool { /* v2 */ true }".into()),
+                suggestion_code: None,
+                start_line: Some(1),
+                end_line: Some(1),
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 1,
+                    end_line: 1,
+                    match_kind: "exact".into(),
+                }),
+                anchor_status: Some("exact".into()),
+            }],
+            &[],
+        );
+        let finding_sarif_text = serde_json::to_string_pretty(&finding_sarif).unwrap();
+        let tmp_sarif = root.join(".aida/reviews/finding-tmp.sarif");
+        std::fs::write(&tmp_sarif, &finding_sarif_text).unwrap();
+        let fp_probe = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(tmp_sarif),
+            ..Default::default()
+        })
+        .unwrap();
+        let fp = fp_probe.findings[0].fingerprint.clone();
+        let synced_approval = FeedbackEvent {
+            id: "sync-approve-1".into(),
+            fingerprint: fp.clone(),
+            author: "alice".into(),
+            timestamp: "2026-12-07T01:00:00Z".into(),
+            kind: "approve".into(),
+            tag: None,
+            body: None,
+            explanation: None,
+            qa_question: None,
+            retracted: false,
+        };
+        let local_retract = FeedbackEvent {
+            id: "local-retract-1".into(),
+            fingerprint: fp.clone(),
+            author: "alice".into(),
+            timestamp: "2026-12-07T02:00:00Z".into(),
+            kind: "approve".into(),
+            tag: None,
+            body: None,
+            explanation: None,
+            qa_question: None,
+            retracted: true,
+        };
+        let synced_fb = format!("{}\n", serde_json::to_string(&synced_approval).unwrap());
+        let payload = build_publish_payload(
+            "pr-924",
+            "HEAD",
+            Some(&finding_sarif_text),
+            Some(&synced_fb),
+            "alice",
+        );
+        sync_review_ref(
+            &root,
+            DEFAULT_REVIEW_SYNC_REMOTE,
+            DEFAULT_REVIEW_SYNC_REF,
+            false,
+            false,
+            &payload,
+            "publish synced approval",
+        )
+        .unwrap();
+        let local_scope_sidecar = root
+            .join(".aida")
+            .join("reviews")
+            .join("synced-pr-924.sarif.feedback.jsonl");
+        std::fs::write(
+            &local_scope_sidecar,
+            format!("{}\n", serde_json::to_string(&local_retract).unwrap()),
+        )
+        .unwrap();
+
+        let mut synced_state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif_path),
+            ..Default::default()
+        })
+        .unwrap();
+        synced_state.hub_open_scope("pr-924").unwrap();
+        assert!(
+            synced_state.findings[0].feedback.approved_by.is_empty(),
+            "local retraction must withdraw synced approval on open"
+        );
+        synced_state
+            .add_line_comment(
+                "src/auth.rs".into(),
+                1,
+                Some("bob".into()),
+                "Unrelated line comment after synced pull".into(),
+                None,
+            )
+            .unwrap();
+        assert!(
+            synced_state.findings[0].feedback.approved_by.is_empty(),
+            "posting a line comment must NEVER resurrect a withdrawn synced approval"
+        );
+        // Re-opening the scope confirms the persisted sidecar order also keeps approval withdrawn!
+        synced_state.hub_open_scope("pr-924").unwrap();
+        assert!(
+            synced_state.findings[0].feedback.approved_by.is_empty(),
+            "re-opened scope must still keep approval withdrawn"
+        );
+
+        // 12. FIFO sidecar regression: a FIFO at the feedback sidecar path must fail fast
+        //     under `O_NONBLOCK` without hanging the Workbench state mutex!
+        #[cfg(unix)]
+        {
+            let fifo_sarif = root.join(".aida/reviews/fifo-test.sarif");
+            std::fs::write(&fifo_sarif, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
+            let fifo_sidecar = root.join(feedback_sidecar_rel_path(&root, &fifo_sarif));
+            let c_fifo = std::ffi::CString::new(fifo_sidecar.to_string_lossy().as_bytes()).unwrap();
+            // SAFETY: valid NUL-terminated path with 0o600 permissions.
+            assert_eq!(
+                unsafe { libc::mkfifo(c_fifo.as_ptr(), 0o600) },
+                0,
+                "mkfifo failed"
+            );
+            let mut fifo_state = WorkbenchState::load(&ReviewUiArgs {
+                sarif: Some(fifo_sarif),
+                ..Default::default()
+            })
+            .unwrap();
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let res = fifo_state.add_line_comment(
+                    "src/auth.rs".into(),
+                    1,
+                    Some("alice".into()),
+                    "must fail fast on FIFO".into(),
+                    None,
+                );
+                let _ = tx.send(res.map_err(|e| format!("{e:#}")));
+            });
+            let res = rx
+                .recv_timeout(Duration::from_secs(3))
+                .expect("feedback writer hung on FIFO sidecar instead of failing non-blocking");
+            let err_msg = res.expect_err("FIFO sidecar must be refused");
+            assert!(
+                err_msg.contains("must be a regular file"),
+                "expected non-regular file refusal on FIFO sidecar: {err_msg}"
+            );
+            let _ = std::fs::remove_file(&fifo_sidecar);
+        }
     }
 }

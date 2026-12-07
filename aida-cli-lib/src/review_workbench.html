@@ -1949,6 +1949,9 @@ let app = {
   outSarif: null,
   files: {},
   findings: [],
+  lineComments: [],
+  lineComposer: null,         // { path, line }
+  lineReplyTo: null,          // root comment id
   mode: "confirmed",
   filter: "all",
   groupBy: "severity",
@@ -2060,7 +2063,21 @@ async function apiText(url) {
 // Clear everything the explorer shows or holds. trace:STORY-3559 | ai:claude
 function resetExplorer() {
   app.reportGen++;
-  Object.assign(app, { prDiff: null, prDiffLoading: false, prDiffError: null, selectedFilePath: null, fileDiffCache: new Map(), fileDiffErrors: new Map(), fileDiffLoadingPath: null });
+  prCommentModalInstance++;
+  if (modalIsOpen() && document.getElementById("modalTitle").textContent === PR_COMMENT_MODAL_TITLE) {
+    closeModal();
+  }
+  Object.assign(app, {
+    prDiff: null,
+    prDiffLoading: false,
+    prDiffError: null,
+    selectedFilePath: null,
+    fileDiffCache: new Map(),
+    fileDiffErrors: new Map(),
+    fileDiffLoadingPath: null,
+    lineComposer: null,
+    lineReplyTo: null
+  });
   for (const id of ["navFilesCount", "filesDetailMount"]) document.getElementById(id).textContent = "";
   renderFilesView();
 }
@@ -2087,6 +2104,7 @@ function hydrateState(snap) {
   app.outSarif = snap.out_sarif || null;
   app.files = snap.files || {};
   app.findings = snap.findings || [];
+  app.lineComments = snap.line_comments || [];
   app.discoveredSarifs = snap.discovered_sarifs || [];
   if (!app.hasActiveReview) {
     app.page = "hub";
@@ -3380,6 +3398,64 @@ function getVisiblePrFiles() {
   });
 }
 
+function renderHumanLineThreadHtml(root, replies, isReplying) {
+  const st = String(root.status || "open").toLowerCase();
+  const stColor = st === "resolved" || st === "accepted"
+    ? "var(--ok)"
+    : (st === "rejected" ? "var(--text-muted)" : "var(--accent)");
+  const me = activeReviewerName();
+  const nextStatusBtns = [
+    st !== "resolved" ? `<button class="btn" style="padding:2px 7px;font-size:11px;" data-lc-status="${escapeHtml(root.id)}" data-lc-next="resolved">✓ Resolve</button>` : "",
+    st !== "accepted" ? `<button class="btn" style="padding:2px 7px;font-size:11px;" data-lc-status="${escapeHtml(root.id)}" data-lc-next="accepted">Accept</button>` : "",
+    st !== "rejected" ? `<button class="btn" style="padding:2px 7px;font-size:11px;" data-lc-status="${escapeHtml(root.id)}" data-lc-next="rejected">Reject</button>` : "",
+    st !== "open" ? `<button class="btn" style="padding:2px 7px;font-size:11px;" data-lc-status="${escapeHtml(root.id)}" data-lc-next="open">Reopen</button>` : ""
+  ].filter(Boolean).join("");
+  const repliesHtml = (replies || []).map(rep => `
+    <div style="margin-top:6px;padding:6px 10px;border-left:2px solid var(--border-strong);background:var(--bg-surface);border-radius:4px;">
+      <div style="font-size:11px;color:var(--text-muted);display:flex;gap:6px;align-items:center;">
+        <strong style="color:var(--text-primary);">${escapeHtml(rep.author)}</strong>
+        <span>${escapeHtml(formatShortTs(rep.timestamp))}</span>
+      </div>
+      <div style="font-size:12.5px;margin-top:2px;white-space:pre-wrap;">${escapeHtml(rep.body)}</div>
+    </div>`).join("");
+  const replyFormHtml = isReplying
+    ? `<form class="lc-reply-form" data-lc-reply-form="${escapeHtml(root.id)}" data-lc-path="${escapeHtml(root.path)}" data-lc-line="${root.line}" style="margin-top:8px;display:flex;gap:6px;">
+        <input class="qa-input" type="text" maxlength="2000" placeholder="Reply as ${escapeHtml(me)}…" required />
+        <button class="btn btn-primary" type="submit" style="padding:3px 9px;font-size:11.5px;">Reply</button>
+        <button class="btn" type="button" data-lc-cancel-reply="1" style="padding:3px 8px;font-size:11.5px;">Cancel</button>
+      </form>`
+    : "";
+  return `<div class="pr-inline-card" style="border-left:3px solid ${stColor};">
+    <div class="pr-inline-head">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span class="meta-tag" style="color:${stColor};border-color:${stColor};">${escapeHtml(st)}</span>
+        <strong style="font-size:12px;">${escapeHtml(root.author)}</strong>
+        <span class="mono" style="font-size:11px;color:var(--text-muted);">L${root.line}</span>
+        <span style="font-size:11px;color:var(--text-muted);">${escapeHtml(formatShortTs(root.timestamp))}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+        ${nextStatusBtns}
+        <button class="btn" style="padding:2px 7px;font-size:11px;" data-lc-open-reply="${escapeHtml(root.id)}">↩ Reply</button>
+      </div>
+    </div>
+    <div style="font-size:12.5px;margin-top:4px;white-space:pre-wrap;">${escapeHtml(root.body)}</div>
+    ${repliesHtml}
+    ${replyFormHtml}
+  </div>`;
+}
+
+function renderLineComposerHtml(path, line) {
+  const me = activeReviewerName();
+  return `<form class="pr-inline-card" id="lineCommentForm" data-lc-path="${escapeHtml(path)}" data-lc-line="${line}" style="border-left:3px solid var(--accent);display:flex;flex-direction:column;gap:8px;">
+    <div style="font-size:12px;font-weight:600;color:var(--text-secondary);">Add review comment on <code class="mono">${escapeHtml(path)}:${line}</code> as ${escapeHtml(me)}</div>
+    <textarea id="lineCommentBody" rows="3" maxlength="2000" placeholder="Leave a review note or question on line ${line}…" style="width:100%;padding:7px 9px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--bg-surface);color:var(--text-primary);font-family:var(--font-sans);font-size:12.5px;"></textarea>
+    <div style="display:flex;gap:6px;justify-content:flex-end;">
+      <button class="btn" type="button" id="btnCancelLineComment" style="padding:4px 10px;font-size:11.5px;">Cancel</button>
+      <button class="btn btn-primary" type="submit" style="padding:4px 10px;font-size:11.5px;">Post Comment</button>
+    </div>
+  </form>`;
+}
+
 function renderInlineFindingCardHtml(f) {
   const sevCls = ["critical","high","medium","low"].includes(f.severity) ? f.severity : "medium";
   const lineLabel = f.end_line && f.end_line > (f.start_line || 1) ? `L${f.start_line || 1}–${f.end_line}` : `L${f.start_line || 1}`;
@@ -3538,6 +3614,36 @@ function renderFilesView() {
     }
   }
 
+  const fileLineComments = (app.lineComments || []).filter(c => c.path === fdiff.path);
+  const lineRootsByLine = new Map();
+  const repliesByParent = new Map();
+  for (const c of fileLineComments) {
+    if (c.parent_id) {
+      if (!repliesByParent.has(c.parent_id)) repliesByParent.set(c.parent_id, []);
+      repliesByParent.get(c.parent_id).push(c);
+    } else {
+      if (!lineRootsByLine.has(c.line)) lineRootsByLine.set(c.line, []);
+      lineRootsByLine.get(c.line).push(c);
+    }
+  }
+  const renderLineAttachments = (lineNum, colSpan) => {
+    let out = "";
+    if (findingsByNewLine.has(lineNum)) {
+      for (const fn of findingsByNewLine.get(lineNum)) {
+        out += `<tr class="pr-inline-finding-row"><td colspan="${colSpan}">${renderInlineFindingCardHtml(fn)}</td></tr>`;
+      }
+    }
+    if (lineRootsByLine.has(lineNum)) {
+      for (const root of lineRootsByLine.get(lineNum)) {
+        out += `<tr class="pr-inline-finding-row"><td colspan="${colSpan}">${renderHumanLineThreadHtml(root, repliesByParent.get(root.id) || [], app.lineReplyTo === root.id)}</td></tr>`;
+      }
+    }
+    if (app.lineComposer && app.lineComposer.path === fdiff.path && app.lineComposer.line === lineNum) {
+      out += `<tr class="pr-inline-finding-row"><td colspan="${colSpan}">${renderLineComposerHtml(fdiff.path, lineNum)}</td></tr>`;
+    }
+    return out;
+  };
+
   let tableHtml = "";
   if (fdiff.is_binary) {
     tableHtml = `<div class="card-pad empty-state">Binary file changed — text diff preview omitted.</div>`;
@@ -3555,12 +3661,11 @@ function renderFilesView() {
       }
       if (r.kind === "ctx") {
         const hi = highlightCode(r.text, lang);
-        splitBody.push(`<tr${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td></tr>`);
-        if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
-          for (const fn of findingsByNewLine.get(r.new_line)) {
-            splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
-          }
-        }
+        const lnBtn = r.new_line != null
+          ? `<td class="pr-diff-ln" style="cursor:pointer;" data-add-line-comment="${r.new_line}" title="Click to comment on line ${r.new_line}">+ ${r.new_line}</td>`
+          : `<td class="pr-diff-ln"></td>`;
+        splitBody.push(`<tr${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-sig"> </td><td>${hi}</td>${lnBtn}<td class="pr-diff-sig"> </td><td>${hi}</td></tr>`);
+        if (r.new_line != null) splitBody.push(renderLineAttachments(r.new_line, 6));
         i++;
         continue;
       }
@@ -3574,14 +3679,10 @@ function renderFilesView() {
           ? `<td class="pr-diff-ln" style="background:rgba(239,68,68,0.10)">${d.old_line ?? ""}</td><td class="pr-diff-sig" style="color:var(--crit);background:rgba(239,68,68,0.10)">-</td><td style="background:rgba(239,68,68,0.10)">${highlightCode(d.text, lang)}</td>`
           : `<td class="pr-diff-ln"></td><td class="pr-diff-sig"></td><td></td>`;
         const rCell = a
-          ? `<td class="pr-diff-ln" style="background:rgba(34,197,94,0.09)">${a.new_line ?? ""}</td><td class="pr-diff-sig" style="color:var(--ok);background:rgba(34,197,94,0.09)">+</td><td style="background:rgba(34,197,94,0.09)">${highlightCode(a.text, lang)}</td>`
+          ? `<td class="pr-diff-ln" style="background:rgba(34,197,94,0.09);cursor:pointer;" data-add-line-comment="${a.new_line ?? ""}" title="Click to comment on line ${a.new_line ?? ""}">+ ${a.new_line ?? ""}</td><td class="pr-diff-sig" style="color:var(--ok);background:rgba(34,197,94,0.09)">+</td><td style="background:rgba(34,197,94,0.09)">${highlightCode(a.text, lang)}</td>`
           : `<td class="pr-diff-ln"></td><td class="pr-diff-sig"></td><td></td>`;
         splitBody.push(`<tr${a && a.new_line != null ? ` data-new-line="${a.new_line}"` : ""}>${lCell}${rCell}</tr>`);
-        if (a && a.new_line != null && findingsByNewLine.has(a.new_line)) {
-          for (const fn of findingsByNewLine.get(a.new_line)) {
-            splitBody.push(`<tr class="pr-inline-finding-row"><td colspan="6">${renderInlineFindingCardHtml(fn)}</td></tr>`);
-          }
-        }
+        if (a && a.new_line != null) splitBody.push(renderLineAttachments(a.new_line, 6));
       }
     }
     tableHtml = `<div style="overflow:auto;"><table class="pr-diff-table"><tbody>${splitBody.join("")}</tbody></table></div>`;
@@ -3594,12 +3695,11 @@ function renderFilesView() {
       }
       const cls = r.kind === "add" ? "pr-row-add" : r.kind === "del" ? "pr-row-del" : "";
       const sig = r.kind === "add" ? "+" : r.kind === "del" ? "-" : " ";
-      uBody.push(`<tr class="${cls}"${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td><td class="pr-diff-ln">${r.new_line ?? ""}</td><td class="pr-diff-sig">${sig}</td><td>${highlightCode(r.text, lang)}</td></tr>`);
-      if (r.new_line != null && findingsByNewLine.has(r.new_line)) {
-        for (const fn of findingsByNewLine.get(r.new_line)) {
-          uBody.push(`<tr class="pr-inline-finding-row"><td colspan="4">${renderInlineFindingCardHtml(fn)}</td></tr>`);
-        }
-      }
+      const newLnCell = r.new_line != null
+        ? `<td class="pr-diff-ln" style="cursor:pointer;" data-add-line-comment="${r.new_line}" title="Click to comment on line ${r.new_line}">+ ${r.new_line}</td>`
+        : `<td class="pr-diff-ln"></td>`;
+      uBody.push(`<tr class="${cls}"${r.new_line != null ? ` data-new-line="${r.new_line}"` : ""}><td class="pr-diff-ln">${r.old_line ?? ""}</td>${newLnCell}<td class="pr-diff-sig">${sig}</td><td>${highlightCode(r.text, lang)}</td></tr>`);
+      if (r.new_line != null) uBody.push(renderLineAttachments(r.new_line, 4));
     }
     tableHtml = `<div style="overflow:auto;"><table class="pr-diff-table"><tbody>${uBody.join("")}</tbody></table></div>`;
   }
@@ -3637,6 +3737,92 @@ function renderFilesView() {
 
   mount.querySelectorAll("[data-files-diffview]").forEach(btn => {
     btn.addEventListener("click", () => { app.diffView = btn.dataset.filesDiffview; renderFilesView(); });
+  });
+  mount.querySelectorAll("[data-add-line-comment]").forEach(cell => {
+    cell.addEventListener("click", () => {
+      const ln = Number(cell.dataset.addLineComment);
+      if (!ln) return;
+      app.lineComposer = { path: fdiff.path, line: ln };
+      app.lineReplyTo = null;
+      renderFilesView();
+      const ta = document.getElementById("lineCommentBody");
+      if (ta) ta.focus();
+    });
+  });
+  const lcForm = document.getElementById("lineCommentForm");
+  if (lcForm) {
+    lcForm.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const ta = document.getElementById("lineCommentBody");
+      const text = ta ? ta.value.trim() : "";
+      if (!text) return;
+      try {
+        const res = await explorerApi("POST", "/api/line-comment", {
+          path: lcForm.dataset.lcPath,
+          line: Number(lcForm.dataset.lcLine),
+          author: activeReviewerName(),
+          body: text
+        });
+        app.lineComposer = null;
+        hydrateState(res.state);
+        renderFilesView();
+        showToast("Posted line comment", null);
+      } catch (err) {
+        showToast(`Comment failed: ${err.message}`, null, true);
+      }
+    });
+  }
+  const lcCancel = document.getElementById("btnCancelLineComment");
+  if (lcCancel) {
+    lcCancel.addEventListener("click", () => { app.lineComposer = null; renderFilesView(); });
+  }
+  mount.querySelectorAll("[data-lc-open-reply]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      app.lineReplyTo = btn.dataset.lcOpenReply;
+      app.lineComposer = null;
+      renderFilesView();
+    });
+  });
+  mount.querySelectorAll("[data-lc-cancel-reply]").forEach(btn => {
+    btn.addEventListener("click", () => { app.lineReplyTo = null; renderFilesView(); });
+  });
+  mount.querySelectorAll(".lc-reply-form").forEach(form => {
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const inp = form.querySelector("input");
+      const text = inp ? inp.value.trim() : "";
+      if (!text) return;
+      try {
+        const res = await explorerApi("POST", "/api/line-comment", {
+          path: form.dataset.lcPath,
+          line: Number(form.dataset.lcLine),
+          author: activeReviewerName(),
+          body: text,
+          parent_id: form.dataset.lcReplyForm
+        });
+        app.lineReplyTo = null;
+        hydrateState(res.state);
+        renderFilesView();
+        showToast("Posted reply", null);
+      } catch (err) {
+        showToast(`Reply failed: ${err.message}`, null, true);
+      }
+    });
+  });
+  mount.querySelectorAll("[data-lc-status]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      try {
+        const res = await explorerApi("POST", "/api/line-comment/status", {
+          id: btn.dataset.lcStatus,
+          status: btn.dataset.lcNext,
+          author: activeReviewerName()
+        });
+        hydrateState(res.state);
+        renderFilesView();
+      } catch (err) {
+        showToast(`Status update failed: ${err.message}`, null, true);
+      }
+    });
   });
   mount.querySelectorAll("[data-inline-jump]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -5042,9 +5228,11 @@ const PR_COMMENT_MODAL_TITLE = "PR comment preview";
 
 async function openPrCommentModal() {
   const instance = ++prCommentModalInstance;
+  const openReportGen = app.reportGen;
   const pubState = {
     includeWaivers: true,
     includeDismissed: false,
+    includeLineComments: true,
     findingIds: null,
     preview: null,
     // Copy is enabled only while `fresh`: the preview shown is the newest
@@ -5055,7 +5243,7 @@ async function openPrCommentModal() {
   };
 
   function isLive() {
-    return instance === prCommentModalInstance && (!pubState.preview || (
+    return instance === prCommentModalInstance && app.reportGen === openReportGen && (!pubState.preview || (
       document.getElementById("modalBackdrop").classList.contains("open") &&
       document.getElementById("modalTitle").textContent === PR_COMMENT_MODAL_TITLE));
   }
@@ -5086,9 +5274,10 @@ async function openPrCommentModal() {
     const payload = {
       include_waivers: pubState.includeWaivers,
       include_dismissed: pubState.includeDismissed,
+      include_line_comments: pubState.includeLineComments,
       finding_ids: pubState.findingIds
     };
-    const data = await apiJson("POST", "/api/pr-comment-preview", payload);
+    const data = await explorerApi("POST", "/api/pr-comment-preview", payload);
     if (seq !== pubState.seq || !isLive()) return;
     pubState.preview = data;
     pubState.fresh = true;
@@ -5119,10 +5308,14 @@ async function openPrCommentModal() {
           <input type="checkbox" id="pubIncludeDismissed" ${pubState.includeDismissed ? "checked" : ""} />
           <span>Include dismissed</span>
         </label>
+        <label class="pr-comment-check">
+          <input type="checkbox" id="pubIncludeLineComments" ${pubState.includeLineComments ? "checked" : ""} />
+          <span>Include open line comments (${p.line_comment_count || 0})</span>
+        </label>
       </div>
       ${findingChipsHtml}
       <div class="pr-comment-meta">
-        <span>Markdown comment (${p.finding_count} finding${p.finding_count === 1 ? "" : "s"}${p.waiver_count ? ` · ${p.waiver_count} waiver${p.waiver_count === 1 ? "" : "s"}` : ""})</span>
+        <span>Markdown comment (${p.finding_count} finding${p.finding_count === 1 ? "" : "s"}${p.waiver_count ? ` · ${p.waiver_count} waiver${p.waiver_count === 1 ? "" : "s"}` : ""}${p.line_comment_count ? ` · ${p.line_comment_count} line comment${p.line_comment_count === 1 ? "" : "s"}` : ""})</span>
         <span>${p.markdown_bytes.toLocaleString()} / ${p.max_bytes.toLocaleString()} bytes${p.truncated ? " · truncated" : ""}</span>
       </div>
       <pre class="code-export" style="max-height:42vh;">${escapeHtml(p.markdown)}</pre>
@@ -5155,6 +5348,14 @@ async function openPrCommentModal() {
           const kept = pubState.findingIds.filter(id => !dismissed.includes(id));
           pubState.findingIds = pubState.includeDismissed ? kept.concat(dismissed) : kept;
         }
+        updatePreview();
+      });
+    }
+
+    const cbLineComments = document.getElementById("pubIncludeLineComments");
+    if (cbLineComments) {
+      cbLineComments.addEventListener("change", () => {
+        pubState.includeLineComments = cbLineComments.checked;
         updatePreview();
       });
     }
