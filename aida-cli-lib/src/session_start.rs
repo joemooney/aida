@@ -2728,12 +2728,10 @@ pub(crate) fn session_start_with_receipt(
                 } else {
                     unleased_claim.claim = claim;
                 }
-                for reason in reason.lines() {
-                    eprintln!(
-                        "  {} reclaiming a stale cross-clone lease on `{owns}` ({reason})",
-                        crate::glyph(crate::glyphs::Glyph::InfoAlt)
-                    );
-                }
+                eprintln!(
+                    "  {} reclaiming a stale cross-clone lease on `{owns}` ({reason})",
+                    crate::glyph(crate::glyphs::Glyph::InfoAlt)
+                );
             }
             Ok((coordination::AcquireOutcome::Unavailable(reason), claim)) => {
                 // A push error still returns the exact receipt: the remote
