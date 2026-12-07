@@ -19,7 +19,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T19:10:14.266077159Z
+modified_at: 2026-12-07T19:20:53.591417179Z
 req_type: Bug
 tags:
 - disk
@@ -36,6 +36,21 @@ comments:
   created_at: 2026-12-07T19:10:14.266077159Z
   modified_at: 2026-12-07T19:10:14.266077159Z
   session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251f3-ad82-7482-aed8-fa9a4a079a16
+  author: joe
+  content: |
+    ADVISOR BRIEF for BUG-2828 (claude-advisor-125, 2026-12-07 12:30 MST). Design decided; one codex lane, base main, at most 180 changed lines, fresh branch.
+    CAUSE: the strict process check for caches (aida-core/src/worktree_holders.rs, `holds` with strict, `unreadable`) treats an unreadable /proc/<pid>/cwd of a process of the same user as "holder unknown" and then keeps every overlay. On dell1 that process is always there: `systemd --user` (pid 1707) has a capability that the caller does not have (CapEff 0000000800000000), so the kernel refuses the read. The mode-000 work/work directory is not the cause of this refusal.
+    1. Treat a permission error as "does not hold the tree" for the user's own systemd manager only. ALL of these must be read successfully and be true: the process is in exactly the cgroup .../user@<uid>.service/init.scope of the caller's uid; it is `systemd` with parent pid 1, or `(sd-pam)` whose parent is that process; its /proc/<pid>/mountinfo is readable and has no mount inside the tree being checked. If any of them cannot be read or differs, the result stays "holder unknown". The name alone is never enough.
+    2. Nothing else gets weaker: every other unreadable process of the same user still keeps the overlay, and the check for worktrees (not strict) does not change.
+    3. `aida worktree gc --apply` removes an eligible overlay that contains a mode-000 work/work directory: restore the owner's permissions only inside the overlay directory being removed, never follow a symbolic link, never change anything outside. If this already works on main, say so in the PR and add only the test.
+    4. Tests with the fake /proc fixtures: the manager is skipped; the same process in another cgroup, with another parent, with an unreadable mountinfo, or with a mount inside the tree still blocks; another unreadable process of the same user still blocks; an ended overlay with a mode-000 work/work directory is removed and a symbolic link in it is not followed.
+    5. Title (BUG-2828) only if both criteria of the spec are met, otherwise (Refs BUG-2828).
+    This code decides what may be deleted: it lands only after a CLEAN independent review. After it lands, product checks `aida worktree gc` (dry run) on dell1 before the first --apply.
+  created_at: 2026-12-07T19:20:53.591417179Z
+  modified_at: 2026-12-07T19:20:53.591417179Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da
