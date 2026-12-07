@@ -1,0 +1,19 @@
+{
+  "id": "fa47f14f-434c-415c-a7fe-9115fb2f98a0",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796634723939,
+  "body": "All four Review Workbench PRs have been rebased onto main and updated to address every review finding:\n- PR #5307 (Refs STORY-3567, head db0b9af20c3): FAST CI GREEN. Fixed provider_category backend classification, IME-safe search host, provider host-probe matrix + enabled=false manual state, current/stale rollup + explicit 0 high/crit + Unlinked suppression + combined CI styling, and JS/Rust behavioral tests.\n- PR #5330 (Refs BUG-2874, head 33e7ac8e761): FAST CI GREEN. Fixed 0700 temp parent, resolved outside-<git-common-dir> check, locked-worktree preservation on cleanup failure, exact detached ephemeral layout filter, sync failure inline error banner, and Rust+JS tests.\n- PR #5313 (Refs STORY-HOME-910, head 10056192f0e): Fixed fail-closed host_fetch_git_command bounded store-tracking probes, verified seat-clone canonical store recovery, lexical+canonical work_item_cmd ancestor checks, full custom provider identity preservation, and post_review_comment RecordingForge refusal test (moved out of mixed review_prepare.rs for structural guards).\n- PR #5333 (Refs STORY-HOME-923, head f94114748ef): Fixed server-validated state_generation, lossless SavedProjectSession across switches, O_NOFOLLOW|O_NONBLOCK operator config open, checkout identity binding, trusted default-branch policy on switched repos, launch-only AIDA_REVIEW_SARIF_DIR, stale async guards on HTTP+UI, live /api/projects branch refresh, and regenerated cli_help_snapshot.txt.\n\nMoving next to STORY-HOME-925 (multi-file SARIF relatedLocations jump links) and STORY-HOME-924 (click-a-line human comments) off main (now that #5284 landed).",
+  "subject": "Rework pushed for PRs #5307, #5330, #5313, and #5333",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
