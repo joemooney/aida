@@ -496,9 +496,15 @@ pub(crate) fn scopes_with_status(
     let Some(store_path) = detect_distributed_store_from(project_root) else {
         return out;
     };
-    // A scan needs only the canonical objects, without initializing a cache or dispenser.
-    // trace:TASK-HOME-2119 | ai:codex
-    let Ok(backend) = aida_core::GitBackend::open_existing(&store_path) else {
+    let Ok(dispenser) = load_dispenser(&store_path) else {
+        return out;
+    };
+    let Ok(inner) = aida_core::GitBackend::new(&store_path).map(|b| b.with_dispenser(dispenser))
+    else {
+        return out;
+    };
+    let cache_path = aida_core::CachedGitBackend::default_cache_path(&store_path);
+    let Ok(backend) = aida_core::CachedGitBackend::with_inner(inner, &cache_path) else {
         return out;
     };
     for scope in scopes {
@@ -650,7 +656,7 @@ pub(crate) fn worktree_status_unreadable(worktree: &std::path::Path) -> bool {
     }
     // trace:BUG-1985 | ai:claude
     !aida_core::git_ops::host_git_command(worktree)
-        .args(["--no-optional-locks", "status", "--porcelain"])
+        .args(["status", "--porcelain"])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()
@@ -922,7 +928,7 @@ pub(crate) fn detect_unshipped_work(project_root: &std::path::Path, deadline: st
 }
 
 // trace:BUG-2626 | ai:codex
-pub(crate) fn scan_reapable_leases(project_root: &std::path::Path) -> ReapReport {
+fn scan_reapable_leases(project_root: &std::path::Path) -> ReapReport {
     let _confirmation_sweep = crate::forge_confirmation::Sweep::new();
     scan_reapable_with(project_root, |pr| reap_pr_terminal(project_root, pr))
 }

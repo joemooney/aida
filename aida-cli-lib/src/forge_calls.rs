@@ -48,12 +48,6 @@ pub(crate) fn scope(label: &'static str) -> CallerScope {
     CallerScope(label)
 }
 
-// trace:TASK-HOME-2119 | ai:codex
-pub(crate) const READ_ONLY: &str = "read-only";
-pub(crate) fn read_only() -> bool {
-    SCOPES.with_borrow(|scopes| scopes.iter().any(|label| **label == READ_ONLY))
-}
-
 pub(crate) fn log_path() -> Option<PathBuf> {
     Some(crate::kernel::aida_home_dir()?.join(".aida").join(LOG))
 }
@@ -91,9 +85,6 @@ fn appends() -> &'static mpsc::Sender<AppendJob> {
 
 /// Queue a launch without waiting for the log filesystem.
 pub(crate) fn record() {
-    if read_only() {
-        return;
-    }
     // Bound append admission while leaving room to enqueue the flush marker.
     if PENDING
         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {

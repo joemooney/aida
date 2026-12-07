@@ -6,15 +6,15 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct Candidate {
-    pub(crate) path: PathBuf,
+struct Candidate {
+    path: PathBuf,
     clone: bool,
     branch: Option<String>,
     head: Option<String>,
-    pub(crate) bytes: u64,
-    pub(crate) bytes_complete: bool,
-    pub(crate) eligible: bool,
-    pub(crate) reason: String,
+    bytes: u64,
+    bytes_complete: bool,
+    eligible: bool,
+    reason: String,
     removed: bool,
     /// `worktree`, `seat-clone`, `lane-overlay` or `seat-target`.
     // trace:BUG-2587 | ai:claude
@@ -32,7 +32,7 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 fn git_output(root: &Path, args: &[&str]) -> Result<std::process::Output> {
     let mut cmd = aida_core::git_ops::host_git_command(root);
-    cmd.arg("--no-optional-locks").args(args);
+    cmd.args(args);
     crate::command_output_with_timeout(cmd, Duration::from_secs(10))
         .context("GC Git command timed out")
 }
@@ -135,7 +135,7 @@ fn default_remote(default: &str) -> &str {
 }
 
 /// Logical bytes, without following symlinks (including a symlinked root).
-pub(crate) fn bytes(path: &Path) -> Result<u64> {
+fn bytes(path: &Path) -> Result<u64> {
     bytes_until(path, Instant::now() + Duration::from_secs(5))
 }
 
@@ -1462,27 +1462,6 @@ fn save_scan_cursor(cursor: &Path, scheduled: bool, last: Option<&Path>) -> Resu
     Ok(())
 }
 
-// trace:TASK-HOME-2119 | ai:codex
-pub(crate) fn plan(
-    main: &Path,
-    invoking: &Path,
-    default: &str,
-    budgeted: bool,
-    after: Option<&Path>,
-) -> Result<(usize, Vec<Candidate>)> {
-    let mut inventory = inventory(main)?;
-    rotate_inventory(&mut inventory, after);
-    let total = inventory.len();
-    let mut heads = memoized_heads();
-    let inspect = |(p, c): (PathBuf, bool)| inspect(main, invoking, &p, c, default, &mut heads);
-    let rows: Vec<_> = if budgeted {
-        scan_budgeted(inventory, Duration::from_secs(60), inspect)
-    } else {
-        inventory.into_iter().map(inspect).collect()
-    };
-    Ok((total - rows.len(), rows))
-}
-
 pub(crate) fn run(apply: bool, json: bool, fail_on_findings: bool) -> Result<()> {
     let invoking = crate::find_project_root()?;
     let main = crate::worktree_gc::main_worktree_root_from(&invoking);
@@ -1493,19 +1472,34 @@ pub(crate) fn run(apply: bool, json: bool, fail_on_findings: bool) -> Result<()>
     )?;
     let default =
         crate::resolve_default_branch_ref(&main).context("cannot resolve default branch")?;
+    let mut inventory = inventory(&main)?;
     let autonomous = crate::doctor_cmd::doctor_running_autonomously(&main);
     let scheduled = scheduled_scan(&aida_core::exec_context::Environment::capture());
     let cursor = main.join(".aida/worktree-gc-cursor.json");
     let after: Option<PathBuf> = aida_core::seat_clone_detect::read_regular_file(&cursor)
         .and_then(|body| serde_json::from_str(&body).ok());
+    if scheduled {
+        rotate_inventory(&mut inventory, after.as_deref());
+    }
+    let total = inventory.len();
     let budgeted = scan_requires_budget(autonomous, scheduled);
-    let after = after.as_deref().filter(|_| scheduled);
-    let (mut remaining, mut rows) = plan(&main, &invoking, &default, budgeted, after)?;
+    let mut heads = memoized_heads();
+    let mut rows = if budgeted {
+        scan_budgeted(inventory, Duration::from_secs(60), |(p, c)| {
+            inspect(&main, &invoking, &p, c, &default, &mut heads)
+        })
+    } else {
+        inventory
+            .into_iter()
+            .map(|(p, c)| inspect(&main, &invoking, &p, c, &default, &mut heads))
+            .collect()
+    };
     // A failed hint write is visible but cannot discard scan results.
     if let Err(error) = save_scan_cursor(&cursor, scheduled, rows.last().map(|r| r.path.as_path()))
     {
         eprintln!("warning: GC scan cursor not saved: {error:#}");
     }
+    let mut remaining = total - rows.len();
     // Build output whose session or worktree is gone, after the checkouts.
     // trace:BUG-2587 | ai:claude
     let (targets, deferred) = scan_targets(
@@ -1632,7 +1626,7 @@ fn findings_summary(
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
     use super::*;
     use crate::forge_observed::Observed;
 
@@ -2073,7 +2067,7 @@ pub(crate) mod tests {
         );
         String::from_utf8(out.stdout).unwrap().trim().into()
     }
-    pub(crate) fn fixture() -> (tempfile::TempDir, PathBuf) {
+    fn fixture() -> (tempfile::TempDir, PathBuf) {
         let temp = tempfile::tempdir().unwrap();
         let main = temp.path().join("project");
         std::fs::create_dir(&main).unwrap();
@@ -2102,7 +2096,7 @@ pub(crate) mod tests {
         git_ok(&main, &["fetch", "-q", "origin"]);
         (temp, main)
     }
-    pub(crate) fn linked(main: &Path, name: &str) -> PathBuf {
+    fn linked(main: &Path, name: &str) -> PathBuf {
         let path = main.parent().unwrap().join(name);
         git_ok(
             main,

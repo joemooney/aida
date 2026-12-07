@@ -198,7 +198,6 @@ fn every_top_level_name_has_exactly_one_owner() {
 #[test]
 fn every_registered_command_parses_through_the_registry_path() {
     for (argv, name) in [
-        (vec!["aida", "gc", "--json"], "gc"), // trace:TASK-HOME-2119 | ai:codex
         (vec!["aida", "away"], "away"),
         (vec!["aida", "home"], "home"),
         (vec!["aida", "_bg-fetch", "fixture-store"], "_bg-fetch"),
@@ -208,10 +207,7 @@ fn every_registered_command_parses_through_the_registry_path() {
             .unwrap_or_else(|err| panic!("{argv:?}: {err}"));
         let Command::Registered(invocation) = &cli.command;
         assert_eq!(invocation.reg.name, name);
-        let policy = invocation.policy();
-        if name == "gc" {
-            assert_eq!(policy.stakeholder, StakeholderAction::Read);
-        }
+        let _ = invocation.policy();
     }
     // Every registration is reachable by name; `--help` short-circuits any
     // required arguments.

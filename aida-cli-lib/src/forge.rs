@@ -1886,9 +1886,6 @@ pub fn origin_url(project_root: &Path) -> Option<String> {
 /// trace:EPIC-35 | ai:claude
 // trace:BUG-1109 | ai:codex
 pub fn resolve_forge_kind(project_root: &Path) -> ForgeKind {
-    if crate::forge_calls::read_only() {
-        return peek_forge_kind(project_root);
-    }
     if let Some(k) = read_forge_config(project_root) {
         if k == ForgeKind::None {
             if let Some(detected) = origin_url(project_root)
