@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T20:43:56.335583228Z
+modified_at: 2026-12-07T20:51:53.936630915Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -90,6 +90,13 @@ comments:
   created_at: 2026-12-07T20:43:56.335580180Z
   modified_at: 2026-12-07T20:43:56.335580180Z
   session_id: 01a2521c68a6
+- id: 01a25247-0066-75b1-b2dd-e390f622bf37
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 13:49 MST): the limit for this PR is raised from 320 to 1,050 changed lines; 572 of the 1,029 are tests and the work is complete. The product seat publishes the saved work by hand into integration. Clean independent review. TASK-HOME-2141 PR A (#5378) still merges after it.'
+  created_at: 2026-12-07T20:51:53.936630915Z
+  modified_at: 2026-12-07T20:51:53.936630915Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
