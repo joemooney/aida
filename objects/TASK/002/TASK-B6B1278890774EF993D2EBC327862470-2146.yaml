@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T22:22:40.382511962Z
+modified_at: 2026-12-07T22:22:43.982264011Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -190,6 +190,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: REQUEST CHANGES. Round 1 full sweep of PR #5392 at a6a7603c272b1d15d08aaf36b6735fbf968f4b5f.. It was punted on: other: The final native worktree diff has 1,029 changed lines, including tests and inventory, above the binding 320-line publication cap. The 10 targeted regressions passed. The fast gate exited 2 because the lane runner lacks Node on PATH. Preserve the uncommitted worktree and withhold host publication.. No triage reason was given.'
   created_at: 2026-12-07T22:22:40.382510307Z
   modified_at: 2026-12-07T22:22:40.382510307Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2529a-2610-7f52-ba58-d30b39b47eb2
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-B6B1278890774EF993D2EBC327862470-2146):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: a6a7603c272b
+    Recorded: 2026-12-07T22:18:59.724128065+00:00
+    Findings:
+    1. Child exit can wait on a slow service manager. At agent_launch.rs:7275–7279 and :8133–8140, the already-threaded row is armed synchronously during registration. The wait closure at :8188 and the child reap only start after confirm_service returns. With an already-installed, active managed unit, a slow or stalled is-active probe now delays normal launcher exit and rotation even if the child has already exited. The probe can consume the 15-second command budget, and recovery can invoke several commands serially. At trusted main 8856f62e52d4532f0f504e68fc2669a683d1a1af and merge base 8728867f99c, ensure_service returned on managed-file presence and child reap did not depend on the manager in this scenario. Keep the immediate attempt off the child-wait critical path, and cover an early-thread child exiting while service confirmation is stalled.
+    2. A transient service-query failure can permanently disarm a launch whose watcher is already running. For an early thread in a pending row, an existing managed unit and a still-running watcher, make the launcher's systemctl probe unavailable, for example when its PATH cannot resolve systemctl. The replacement in agent_launch.rs:7275–7279 passes that probe error back from mailbox_wake_run.rs:965–975. mail_wake.rs:206–230 commits Failed, and mail_wake_watch.rs:158–169 treats it as terminal. The running service now skips the row. At trusted main 8856f62e52d4532f0f504e68fc2669a683d1a1af and merge base 8728867f99c, the same local managed file let the early-thread launch write Armed and the already-running watcher could deliver. Keep unknown service state retryable without writing Armed before confirmation. Cover an initial unavailable query followed by a successful query against an already-running watcher.
+    3. AC2 says 'If the row is still pending after 2 minutes, with or without a thread, the launcher writes one log line and sends one mail'. Let a thread-bearing pending row enter the poll at 117 seconds, with a service check that completes successfully at 123 seconds. mail_wake_watch.rs:188–198 checks the deadline only before the blocking arm call. The row is still pending at 120, yet the call writes Armed and the reread at :219 stops the watch without either notice. Track the deadline independently of in-flight activation, and test crossing it during a successful arm.
+    4. AC1 says the watch 'stops watching when ... the child has ended', and AC2 requires a timeout or failure report. If a late-thread pending row is encountered while the unit path is a FIFO with no writer, the new confirm_service read_to_string at mailbox_wake_run.rs:951 blocks before the systemctl budget. mail_wake_watch.rs:196–199 cannot then observe either the deadline or the child stop signal. A rotating parent can leave the blocked thread behind. The old hook has its separate 750 ms watchdog, while this new worker does not. Validate a bounded regular unit-file read through its opened handle and add coverage for a non-regular unit path.
+    5. AC2 has no behavioral case demonstrating that a child which stays pending past the two-minute notice later writes Armed. The late-thread success test ends at 15 seconds (mail_wake_watch_tests.rs:104–123), while the test that crosses 120 seconds deliberately leaves every attempt unsaved (:135–179). Add the combined scenario with a successful late thread and assert one log line, one role message and the persisted Armed row.
+    6. AC4's mandated behavioral coverage is incomplete. story_150_codex_rotation_tests.rs:335–338 checks the deadline value but does not run a hook that exceeds that deadline, and :420–440 calls start(background=true) directly without entering a background launch. Add or point criterion-level traces to a hook deadline subprocess test and to a production background launch fixture. The supplied untraced list also still applies to AC1–AC4 at the criterion-link level: the in-diff tests have only TASK-HOME-2146-level trace comments. Link the relevant behavioral tests to the individual criteria.
+    7. Partial work is marked as completing TASK-b6b1278890774ef993d2ebc327862470-2146. Both the PR #5392 title and sole commit subject at a6a7603c272b end in (TASK-b6b1278890774ef993d2ebc327862470-2146), while AC1 and AC2 have concrete unmet cases. Fix the claimed criteria before retaining completion, or change the PR title and commit subject to (Refs TASK-b6b1278890774ef993d2ebc327862470-2146) and disclose the remaining scope in the PR body.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T22:22:43.728836927Z
+  modified_at: 2026-12-07T22:22:43.728836927Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
