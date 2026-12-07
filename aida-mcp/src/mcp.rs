@@ -3094,6 +3094,7 @@ impl<'a> McpServer<'a> {
             .map(str::trim)
             .filter(|r| !r.is_empty())
             .map(str::to_string);
+        let mailbox_root = self.mailbox_root();
         let msg = Message {
             subject,
             id: id.clone(),
@@ -3110,7 +3111,7 @@ impl<'a> McpServer<'a> {
             archived: false,
             from_source,
             from_role,
-            from_seat: None,
+            from_seat: aida_cli_lib::resolve_mail_sender_seat_in(&mailbox_root), // trace:STORY-2767 | ai:codex
             relayed_from,
         };
         // A role send records its send-time cohort, as on the CLI.
@@ -3123,7 +3124,7 @@ impl<'a> McpServer<'a> {
             None => (None, Vec::new()),
         };
         aida_cli_lib::mailbox_store::write_message_with_deliveries(
-            &self.mailbox_root(),
+            &mailbox_root,
             &msg,
             deliveries.as_ref(),
         )
