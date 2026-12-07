@@ -1683,6 +1683,13 @@ pub(crate) fn release_claim(
     }
     let path = claim_path(store_root, scope);
     let our_clone = canonical_clone_path(clone_path);
+    match read_claim(&path) {
+        Some(claim) if !claim.clone_path.is_empty() && claim.clone_path != our_clone => {
+            return OtherClone;
+        }
+        None if !path.exists() => return NoNotice,
+        _ => {}
+    }
     let mut outcome = NoNotice;
     let mut may_release = || match read_claim(&path) {
         Some(claim) if claim.lease_id.as_deref().is_some_and(|id| id != lease_id) => {
@@ -1701,10 +1708,6 @@ pub(crate) fn release_claim(
         }
         None => path.exists(),
     };
-    if !may_release() {
-        return outcome;
-    }
-
     let branch =
         aida_core::git_ops::current_branch(store_root).unwrap_or_else(|_| "aida-store".to_string());
     // trace:TASK-1930 | ai:agy
@@ -2521,14 +2524,26 @@ mod tests {
     #[test]
     // trace:BUG-2868 | ai:codex
     fn bug2868_origin_successor_survives_release() {
+        bug2868_release_with_origin_successor(true, "old-lease");
+    }
+
+    #[test]
+    // trace:BUG-2868 | ai:codex
+    fn bug2868_ending_origin_successor_releases_its_claim() {
+        bug2868_release_with_origin_successor(false, "another-lease");
+    }
+
+    fn bug2868_release_with_origin_successor(broken_local: bool, ending_lease: &str) {
         use aida_core::git_ops as git;
         let dir = tempfile::tempdir().unwrap();
         let (store, holder) = bug2655_fixture(dir.path());
         let root = Path::new(&holder.clone_path);
         let path = claim_path(&store, &holder.scope);
-        std::fs::write(&path, "invalid claim").unwrap();
-        git::add(&store, &[LEASES_SUBDIR]).unwrap();
-        git::commit(&store, "broken claim").unwrap();
+        if broken_local {
+            std::fs::write(&path, "invalid claim").unwrap();
+            git::add(&store, &[LEASES_SUBDIR]).unwrap();
+            git::commit(&store, "broken claim").unwrap();
+        }
         let mut successor = holder.clone();
         successor.lease_id = Some("another-lease".into());
         successor.claim_id = Some("successor".into());
@@ -2539,13 +2554,20 @@ mod tests {
         assert!(git::rollback_commit_if_head_matches(&store, &tip).unwrap());
         let branch = git::current_branch(&store).unwrap();
         assert!(git::push_exact(&store, "origin", &tip, &branch).unwrap());
-        assert!(read_claim(&path).is_none());
-        assert_eq!(
-            release_claim(&store, &holder.scope, root, "old-lease"),
-            ReleaseClaimOutcome::OtherLease
-        );
-        assert_eq!(git::head_sha(&store).unwrap(), tip);
-        assert_eq!(read_claim(&path), Some(successor));
+        assert_eq!(read_claim(&path), (!broken_local).then_some(holder.clone()));
+        let outcome = release_claim(&store, &holder.scope, root, ending_lease);
+        let head = git::head_sha(&store).unwrap();
+        if ending_lease == "old-lease" {
+            assert_eq!(outcome, ReleaseClaimOutcome::OtherLease);
+            assert_eq!(head, tip);
+            assert_eq!(read_claim(&path), Some(successor));
+        } else {
+            assert_eq!(outcome, ReleaseClaimOutcome::NoNotice);
+            assert!(!path.exists());
+            assert_ne!(head, tip);
+            let origin_head = git::remote_branch_head_sha(&store, "origin", &branch).unwrap();
+            assert_eq!(origin_head, head);
+        }
     }
 
     #[test]
