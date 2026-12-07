@@ -20,8 +20,27 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:42:45.345395258Z
-modified_at: 2026-12-07T07:42:33.700992685Z
+modified_at: 2026-12-07T08:11:15.690553513Z
 req_type: Bug
+comments:
+- id: 01a24f8e-9bfe-7cd1-8009-9a0cbaa7ca3c
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 828d5b7180f306be6592a2c269e0add93332ed73. The committed merge-base diff against origin/main was empty. I inspected the pending native diff and checked for untracked additions. The change is confined to aida-cli-lib/src/tests/story_1218_shift_tick_tests.rs.
+
+    AC1: [evidence: behavioral-test] PASS. The fixture tests six and nine fractional-second digits at each of 8 and 512 ledgers (story_1218_shift_tick_tests.rs:2866, :2892). The original comparison reproduced the 476 versus 473 byte mismatch with the other counters identical. The fix pairs each width with its own exact baseline.
+
+    AC2: [evidence: behavioral-test] PASS. Temporarily binding the measured spec to the unrelated PR-512 ledger made the assertion at story_1218_shift_tick_tests.rs:2922 fail. It measured (681, 577, 2, 2) against (473, 369, 1, 1). I removed the probe binding.
+
+    Probe 1 — the fixture reads and writes the same Marker schema and path used by bootstrap. Probe 2 — both timestamp strings are valid RFC 3339, serialized by serde_json. Probe 3 — both cases run at both history sizes, and all four counters are compared. Probe 4 — the trailing-zero width mismatch and the injected unrelated read were exercised. Probe 5 — the only writes added to the patch target the test's private temp directory, and the existing relevant-hold, release and marker-only checks still run.
+
+    Clean targeted test: exit 0, one test passed in 0.24 seconds. Formatting and the 368-test ratchet inventory passed. Hosted CI awaits the native host publication.
+  created_at: 2026-12-07T08:11:15.690553513Z
+  modified_at: 2026-12-07T08:11:15.690553513Z
+  session_id: 01a24f72d658
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d85-6778-77f0-919a-2a18711f0033
   author: joe
