@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-07T01:36:15.174955424Z
+modified_at: 2026-12-07T02:25:49.505131349Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -464,6 +464,26 @@ comments:
   modified_at: 2026-12-07T01:29:10.368223032Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e52-6025-7fd1-99cc-dca698cf6883
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b1e8dd61a93b plus the uncommitted native-lane patch. Reviewed the merge-base diff against origin/main and the working-tree diff against HEAD. The proposed tree changes 100 lines across two files versus origin/main.
+
+    - AC1 (advisor rules 1–3): [evidence: behavioral-test] sandbox_cmd.rs:189 and :242 check the resolved target before removal. sandbox_cmd.rs:475 exercises destroy with one protected fixture per rule, reset and forced create with project evidence, preservation of the targets, and successful cleanup with missing home and removed Git metadata. A disposable supplemental probe verified the main checkout from a linked worktree, a dangling project-config entry, and a configured Git remote. That probe then removed an ordinary Git sandbox with missing home.
+    - AC2 (main behavior outside removal refusals): [evidence: manual-inspection] Restored main's plain create, path and export, USER defaults, seed round trip and recursive retry. The disposable init project and both current checkouts had .aida-store and .aida/config.toml. The installed main-equivalent sandbox command seeded 3 specs and add/edit/list worked. Its .aida had dispenser.lock, dispenser.toml and store-write.lock, and its Git remote list was empty.
+    - AC3 (mutation checks): [evidence: behavioral-test] The intact test passed in a scratch compilation of the unchanged sandbox test and deletion code. With rule 1 removed the home preservation assertion failed. With rules 2 and 3 individually removed destroy returned Ok where the test expected a refusal. Each mutated run returned 101. The workspace retained all three rules.
+
+    Deep pass. Canonical path components are compared for ancestry. The project probes use symlink metadata, so dangling entries still count. The Git remote check uses the built-in listing operation, pins the repository path, and refuses a failed status, warnings or any listed remote. A missing home still reaches project and Git checks. The refusal cause starts “Nothing was deleted.” under the existing per-command error context. The preflight and recursive deletion are separate filesystem operations, with the existing path-based retry behavior. The scope is sandbox deletion. The parent seat-cleanup work is outside this Refs slice.
+
+    Pre-publication gates on the proposed tree so far. Formatting and git diff checks passed. make check-ci-fast passed all 48 gates. aida-ci-guards passed 55 tests. The gate-path and command-registry filters passed 75 tests. The read-only native publication dry run derived the requested Refs title with completes_spec=false.
+
+    Same-seat baseline exception. The final patched sandbox filter returned 101 with 76 passes, 2 failures and 2 ignored. All eight sandbox-command tests passed. With tracked sources matching pinned origin/main d59399faf948, the same filter returned 101 with 75 passes, the same 2 failures and 2 ignored. The failures were session::tests::contained_headless_args_use_strict_sandbox_settings (empty write allow-list) and seat_clone::seat_publish_tests::bug_2784_rework_unions_json_list_additions_in_sandbox_without_seat_hooks (invalid rework PR base). The tested patch was restored byte for byte after the baseline run.
+  created_at: 2026-12-07T02:25:49.505131349Z
+  modified_at: 2026-12-07T02:25:49.505131349Z
+  session_id: 01a24e2b858f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
