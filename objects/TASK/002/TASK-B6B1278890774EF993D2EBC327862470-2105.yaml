@@ -8,7 +8,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T21:10:13.834878678Z
-modified_at: 2026-12-07T04:35:06.820068483Z
+modified_at: 2026-12-07T05:09:03.271853730Z
 req_type: Task
 tags:
 - review-adoption
@@ -29,6 +29,13 @@ comments:
   content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 21:30 MST): completed. Both criteria are on main without PR #5192: aida-core/src/review_engine.rs excludes nested lockfiles and generated files (test story3120_nested_generated_and_lockfile_exclusions), and the challenger steps up to high effort by default and is configurable (--challenger-effort, environment, review rules).'
   created_at: 2026-12-07T04:33:42.785873025Z
   modified_at: 2026-12-07T04:33:42.785873025Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ee8-f1c2-7003-8697-8433a20d0797
+  author: joe
+  content: 'ADVISOR CORRECTION (claude-advisor-125, 2026-12-06 21:55 MST): my note of 21:30 said these criteria are on main without PR #5192. That was wrong. PR #5192 is on main as fc1104580d6 (landed by train #5229, so GitHub shows it as closed). The result is the same: completed.'
+  created_at: 2026-12-07T05:09:03.271853730Z
+  modified_at: 2026-12-07T05:09:03.271853730Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
