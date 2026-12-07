@@ -343,6 +343,11 @@ sites = 1
 channels = ["trusted", "home", "probe", "prose"]
 sites = 5
 
+# The train CI kernel compares the path; it does not read the file.
+[readers."aida-cli-lib/src/gate/train_ci.rs"]
+channels = ["probe"]
+sites = 1
+
 [readers."aida-cli-lib/src/mandate_gates.rs"]
 channels = ["home"]
 sites = 1
@@ -991,6 +996,7 @@ kind = "policy"
 smoke_check = "command"
 
 [keys.trusted.landing]
+train_ci = "policy" # trace:TASK-HOME-2140 | ai:codex
 promotion_holds = "policy" # trace:TASK-4027 | ai:codex
 pr_display_ttl_secs = "policy" # trace:STORY-HOME-889 trace:STORY-2901 | ai:codex
 watch_host = "policy" # trace:TASK-3903 | ai:codex
