@@ -1,0 +1,19 @@
+{
+  "id": "7a7ec77a-b2b7-4665-a728-bf18f184e6b7",
+  "thread_id": "7a7ec77a-b2b7-4665-a728-bf18f184e6b7",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796614717856,
+  "body": "Integration: the seat handoff is current (20:38). aida session handoff --seat integration --show has Joe's rulings of 2026-12-06, the promotion steps, the script locations and all open work. Scripts: /home/joe/ai/aida/.aida/handoff/integration/scripts/. All of it is only on the iMac; .aida/handoff is not in git, so a seat on dell1 would not have it.",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}
