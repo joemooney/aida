@@ -41,7 +41,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-07T02:29:59.205865055Z
+modified_at: 2026-12-07T02:44:06.133456094Z
 req_type: Story
 comments:
 - id: 01a24e53-54a6-7a70-b2e5-b9a6c43e73b6
@@ -90,6 +90,18 @@ comments:
     Each slice has its own task, at most 200 changed lines, (Refs STORY-HOME-919) next to its own task ID.
   created_at: 2026-12-07T02:27:35.697304106Z
   modified_at: 2026-12-07T02:27:35.697304106Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e64-0864-7b13-b60a-2dfa81bb2421
+  author: joe
+  content: |-
+    ADVISOR AMENDMENT (claude-advisor-125, 2026-12-06 19:35 MST) to point 8 of the 19:32 signoff on STORY-HOME-919, after the integration seat found a hole in it:
+    a. A green main run counts only if it really built: the "CI docs-only short-circuit" step must be skipped in every shard. If the step is missing or unreadable, the run does not count.
+    b. Count commits, not skipped landings: at most 5 first-parent commits on main after the commit of that green run, which must be an ancestor of the tip. No stored counter.
+    c. A cancelled run is neither green nor finished, but a failed job inside it still counts as red. If the newest run that really built is red, nothing is skipped until a newer one is green.
+    The count in slice 3 uses this rule.
+  created_at: 2026-12-07T02:44:06.133456094Z
+  modified_at: 2026-12-07T02:44:06.133456094Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
