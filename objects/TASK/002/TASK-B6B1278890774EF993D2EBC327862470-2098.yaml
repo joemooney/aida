@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-07T07:25:32.311323412Z
+modified_at: 2026-12-07T07:57:28.236344344Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -71,6 +71,24 @@ comments:
   modified_at: 2026-12-07T05:37:47.593322026Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f81-fb93-71d3-8b59-5c57852c5472
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 828d5b7180f306be6592a2c269e0add93332ed73
+    Reviewed the native pending changes against HEAD, including the untracked guard, and checked the merge-base diff from origin/main. The pending slice has 100 added lines across the guard, module registration, and ratchet inventory.
+
+    - AC1: N/A for the script-scan slice. Emergency-land remains separate.
+    - AC2: [evidence: behavioral-test] The amended R3 guard in aida-ci-guards/script_merge_tests.rs:6 enforces the single pinned and squashed release exception. Fixtures at :64 cover literal command positions, line continuations, printed text, here-document expansions, a second release call, the missing head value, and the missing call. The planted scripts/docs-gate.sh:2 call failed with exit 101 and the requested replacement commands. The plant was removed before the passing runs.
+    - Deep pass: compared release identity and flag matching with the live call, checked NUL-delimited path discovery, checked zero, one, and multiple calls, and checked empty values, quoted text, and executable here-document substitutions. The scan is line-based and cannot resolve aliases or variable-built commands.
+    - The first fast gate found the missing explicit module path. I added the path used by the structural inventory and reran the affected checks. The launcher snapshot and checkout inventories agreed on all 39 files.
+    - Validation passed: targeted scan (1), CI guard library (56), CLI gate paths and command registry (75), formatting, ratchet inventory (369), and make check-ci-fast (48 gates).
+
+    Open for emergency-land: a refusal recorded only on another machine without a label remains a known gap alongside the hold-label work tracked in BUG-2864.
+  created_at: 2026-12-07T07:57:28.236344344Z
+  modified_at: 2026-12-07T07:57:28.236344344Z
+  session_id: 01a24f647b47
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24486-766f-7f80-b70d-105d4dc5da05
   author: joe
