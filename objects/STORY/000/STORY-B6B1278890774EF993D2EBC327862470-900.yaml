@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:42:19.160637867Z
-modified_at: 2026-12-07T21:22:54.529777361Z
+modified_at: 2026-12-07T21:25:41.384586277Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:5b5cc7da
@@ -115,6 +115,21 @@ comments:
   created_at: 2026-12-07T21:22:54.529777361Z
   modified_at: 2026-12-07T21:22:54.529777361Z
   session_id: 01a2525e-15ef-72e1-a880-4f66d74af859
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25265-eee9-7ab1-996e-2a49c345f430
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 14:28 MST): PR #5211 is closed. The branch story-home-900-s1-throughput-check stays at 3600e51f727, and STORY-HOME-900 stays open.
+
+    - Main already has `aida doctor check throughput`, as another name for `throughput-guard` (STORY-2906). This PR registers the same name earlier, so the command would silently stop running the guard.
+    - The review has 10 blocking findings, and fixing them would be a rewrite.
+
+    What is not on main: dead admission holders in one report, and the train dry run per PR in that report.
+
+    Next slice, as its own task: the existing guard still routes the stuck PRs it has read when it reaches its time limit.
+  created_at: 2026-12-07T21:25:41.384586277Z
+  modified_at: 2026-12-07T21:25:41.384586277Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2478a-b814-71b0-9bc1-5d4282ae18e3
