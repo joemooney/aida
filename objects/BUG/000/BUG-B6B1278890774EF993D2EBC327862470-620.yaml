@@ -15,12 +15,12 @@ description: |
   ACCEPTANCE:
   - AC1: the test passes whatever the width of the stored timestamp, shown with both a short and a full-width one.
   - AC2: the test still fails when the bytes read grow with unrelated changes, shown by making discovery read an unrelated change.
-status: Approved
+status: InProgress
 priority: Low
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:42:45.345395258Z
-modified_at: 2026-12-06T22:42:36.271557683Z
+modified_at: 2026-12-07T07:41:59.409798234Z
 req_type: Bug
 history:
 - id: 01a24d85-6778-77f0-919a-2a18711f0033
@@ -38,6 +38,13 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24f73-cef1-7131-bd27-6e493f4b822b
+  author: aida-session-start
+  timestamp: 2026-12-07T07:41:59.409796828Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 execution_mode: drain
 filed_at:
   code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
