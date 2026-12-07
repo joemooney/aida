@@ -19,10 +19,15 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T04:13:58.756994723Z
+modified_at: 2026-12-07T04:30:16.742160272Z
 req_type: Bug
 tags:
 - ci
+- deferred-comment:finding-hash:34269c6b
+- deferred-comment:finding-hash:4bc890d5
+- deferred-comment:finding-hash:6157c57d
+- deferred-comment:finding-hash:64d23733
+- deferred-comment:finding-hash:b2f183b4
 - landing-health
 relationships:
 - rel_type:
@@ -72,6 +77,66 @@ comments:
   created_at: 2026-12-07T04:13:58.756988744Z
   modified_at: 2026-12-07T04:13:58.756988744Z
   session_id: 01a24e7b97d3
+- id: 01a24ec0-cf00-7a31-94a4-bdd480880d3c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:64d23733
+
+    from-review:BUG-2866
+    Reviewed sha: 070f0a0b396765624832a85c6abaedfdfd11240d
+
+    aida-cli-lib/src/landing_health.rs:462 — BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acf4334c requires using the failing test or error where the log provides one. Give three runs of the same lane and step an identical echoed command containing --error-format=json and three different actual compiler errors. The broad substring predicate takes the echoed command before the actual diagnostic and groups the PRs as infrastructure. The same selection admits a bare GitLab runner footer such as ERROR: Job failed: exit code 1 as cause evidence. Base 29535c050608e6c9d7f25d43d81c06c32f976bfe also groups these cases by job and step. Skip shell echoes and generic runner wrappers, and select concrete diagnostics with fixtures for both log formats.
+  created_at: 2026-12-07T04:26:28.480667759Z
+  modified_at: 2026-12-07T04:26:28.480667759Z
+  session_id: 01a24ebb0f4b
+- id: 01a24ec1-c4c4-77d2-8f08-028a117e4bb4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:4bc890d5
+
+    from-review:BUG-2866
+    Reviewed sha: 070f0a0b396765624832a85c6abaedfdfd11240d
+
+    aida-cli-lib/src/landing_health.rs:440 — BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acf4334c requires using the underlying error to distinguish failures. Three logs with the same job/step but distinct missing inputs, such as Error: missing /tmp/fixture/config.toml, Error: missing /tmp/fixture/token.json, and Error: missing /tmp/fixture/schema.json, all get the same fingerprint because normalization deletes the diagnostic filename along with the temporary prefix. Base 29535c050608e6c9d7f25d43d81c06c32f976bfe also groups the three. Preserve the meaningful path suffix and restrict normalization to volatile fields. The same free-text duration pattern can erase literal expected/actual durations in a diagnostic.
+  created_at: 2026-12-07T04:27:31.396331315Z
+  modified_at: 2026-12-07T04:27:31.396331315Z
+  session_id: 01a24ebb0f4b
+- id: 01a24ec2-b219-76a3-ba22-0e0f2f5e8d1a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b2f183b4
+
+    from-review:BUG-2866
+    Reviewed sha: 070f0a0b396765624832a85c6abaedfdfd11240d
+
+    aida-cli-lib/src/landing_health.rs:202 — BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acf4334c says the aggregate check never counts as a shared cause on its own. On a supported PR base, rename the dependency-only aggregate job and have its sole step emit an ordinary failure annotation (for example echo '::error::Required CI lane failed' followed by exit 1) when a dependency fails. With only those aggregate logs available on three PRs, the literal shell grammar rejects this dependency summary and the project-specific name fallback misses it. The generic annotation creates a probable shared cause. Base 29535c050608e6c9d7f25d43d81c06c32f976bfe also groups the aggregate. Preserve dependency-only status when the script uses common diagnostic output, and retain the known-aggregate fallback when base metadata is ambiguous or inconclusive. Add a fixture where different underlying failures produce the same aggregate annotation.
+  created_at: 2026-12-07T04:28:32.153625819Z
+  modified_at: 2026-12-07T04:28:32.153625819Z
+  session_id: 01a24ebb0f4b
+- id: 01a24ec3-8ad9-7c52-b8e5-b2b42c976c54
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:6157c57d
+
+    from-review:BUG-2866
+    Reviewed sha: 070f0a0b396765624832a85c6abaedfdfd11240d
+
+    aida-cli-lib/src/landing_health.rs:628 — BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acfee78f requires an explicitly unknown cause when only the aggregate failure is readable. If the check rollup returns Build (ubuntu-latest) as failed but the jobs endpoint returns an error or no completed step rows, the only unknown entries describe step headroom. The changed cause reporting loops over steps, so it omits the CI failure cause entirely. Base 29535c050608e6c9d7f25d43d81c06c32f976bfe also omits it. Use the failed rollup row when step evidence is unavailable and add a check-only fixture asserting the explicit unknown cause and absence of a shared-cause finding.
+  created_at: 2026-12-07T04:29:27.641744457Z
+  modified_at: 2026-12-07T04:29:27.641744457Z
+  session_id: 01a24ebb0f4b
+- id: 01a24ec4-4aa6-7b93-af09-3908ddd44eb7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34269c6b
+
+    from-review:BUG-2866
+    Reviewed sha: 070f0a0b396765624832a85c6abaedfdfd11240d
+
+    aida-cli-lib/src/landing_health.rs:1199 — Use the supplied untraced-criteria list for regression evidence. The six-PR fixture partly covers BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acf4334c and the positive shared-error fixture covers the simple case for BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acb15263. Neither test traces its criterion ID. The current missing-log fixture uses an underlying Ratchet set step, and the aggregate fixture calls only evaluate with visible lane errors. Add the requested aggregate-only scan fixture for BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-006.acfee78f and trace all three regression cases with the criterion IDs.
+  created_at: 2026-12-07T04:30:16.742155728Z
+  modified_at: 2026-12-07T04:30:16.742155728Z
+  session_id: 01a24ebb0f4b
 history:
 - id: 01a24cb4-b5d4-7ef2-9f78-3319540402f3
   author: joe
