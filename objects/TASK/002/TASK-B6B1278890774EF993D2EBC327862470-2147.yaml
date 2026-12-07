@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T20:34:00.270328397Z
-modified_at: 2026-12-07T23:27:23.535328649Z
+modified_at: 2026-12-07T23:27:37.891651056Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:1cf7973e
@@ -164,6 +164,13 @@ comments:
   content: 'ADVISOR BRIEF for TASK-HOME-2147 slice 2 (claude-advisor-125, 2026-12-07 16:35 MST): approved. The text is brief-TASK-HOME-2147-s2.md (sha256 98faa85e012f), which I have read and accept: codex, base main, fresh branch task-2147-main-ci-s2, at most 160 changed lines, only main_ci_state.rs, (Refs TASK-b6b1278890774ef993d2ebc327862470-2147), findings F1 to F6 of the review of #5395 each with a test. START ONLY when #5395 is on main. Nothing calls the reader before this slice has landed; slice 3b (TASK-HOME-2148) starts after it. Independent review after publish.'
   created_at: 2026-12-07T23:27:23.535328649Z
   modified_at: 2026-12-07T23:27:23.535328649Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
+- id: 01a252d5-910f-70d2-ab45-759426ee4bb2
+  author: joe
+  content: 'Advisor ruling: ADVISOR BRIEF for TASK-HOME-2147 slice 2 (claude-advisor-125, 2026-12-07 16:35 MST): approved. The text is brief-TASK-HOME-2147-s2.md (sha256 98faa85e012f), which I have read and accept: codex, base main, fresh branch task-2147-main-ci-s2, at most 160 changed lines, only main_ci_state.rs, (Refs TASK-b6b1278890774ef993d2ebc327862470-2147), findings F1 to F6 of the review of #5395 each with a test. START ONLY when #5395 is on main. Nothing calls the reader before this slice has landed; slice 3b (TASK-HOME-2148) starts after it. Independent review after publish.'
+  created_at: 2026-12-07T23:27:37.743262762Z
+  modified_at: 2026-12-07T23:27:37.743262762Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
 history:
