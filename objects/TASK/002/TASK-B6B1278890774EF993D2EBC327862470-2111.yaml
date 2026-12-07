@@ -11,12 +11,12 @@ description: |-
   AC5: a launch warning: 'agy is running UNCONTAINED by operator opt-in; AIDA containment for agy is tracked as debt in TASK-3048'.
   AC6: without --uncontained, the refusal names `--uncontained` for interactive agy instead of steering to --vendor claude; headless guidance unchanged.
   Tests through the real `aida agent new` entry point with a fake agy executable. Claude, slow lane, ≤200 lines.
-status: InProgress
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T06:12:47.468217924Z
+modified_at: 2026-12-07T06:17:56.043883553Z
 req_type: Task
 tags:
 - containment
@@ -446,6 +446,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24f26-dab2-7010-ab4f-f0f01ec7865a
+  author: dirtlab
+  timestamp: 2026-12-07T06:17:56.146407235Z
+  session_id: 01a24f21c234
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
@@ -455,3 +464,8 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+attention_reason:
+  category: blocked-dependency
+  detail: 'PR #5322 findings 1–5 remain open for publication. The fix-round draft is 467 changed lines (351 additions, 116 deletions), excluding the existing origin/main merge, against the binding 260-line limit. The draft preserves the operator decision and parsed-command refusal tests. Saved at /tmp/task-4292-pr-5322-fix.GZ5CFT.patch. Finding 6 still needs the PR-body correction. Native seat left the draft uncommitted.'
+  raised_by: implementer
+  raised_at: 2026-12-07T06:17:56.043883553Z
