@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T16:27:16.718565060Z
+modified_at: 2026-12-07T16:31:18.879753931Z
 req_type: Bug
 tags:
 - area:sync
@@ -298,6 +298,20 @@ comments:
   created_at: 2026-12-07T16:27:16.959895786Z
   modified_at: 2026-12-07T16:27:16.959895786Z
   session_id: 01a25151f007
+- id: 01a25158-6c12-7883-b746-c78e5e828d2b
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 09:32 MST): PR #5358 is closed at baa720f3114 and its branch bug-2875-pull-fields is kept. The review found that the reopen marker (reopened_at_sha) of a discarded status change is still merged in, so a real landing can be refused as stale. Main does not do that.
+    NEXT TRY, as a fresh small PR from main that reuses this branch's other work:
+    1. If both sides have the same status, implementation_info merges like the other fields, as on the branch.
+    2. If the statuses differ, the whole implementation_info comes from the side whose status was kept, without merging single fields. That removes the special handling of completion fields, which caused the last two findings.
+    3. The history names a local implementation_info that was dropped. An independent edit of it is therefore not kept in this one case; main doesn't keep it either. The PR text says so, and the title says (Refs BUG-2875) unless every criterion is met.
+    4. Tests: a discarded reopen followed by a replay of the landing, a kept reopen, a discarded completion, and equal statuses with edits on one side.
+    It starts after the fix rounds that are already waiting. Product writes the brief and shows it to me first.
+  created_at: 2026-12-07T16:31:18.879753931Z
+  modified_at: 2026-12-07T16:31:18.879753931Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
