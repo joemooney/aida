@@ -546,7 +546,7 @@ rechecked before publication and on pull in quarantine. The independent transpor
 retains immutable `findings/<digest>.json` and `review-verdicts/<digest>.json`
 paths; work operations never write canonical store refs.
 
-At home, pull and inspect with `intent list`, then explicitly run
+In the marked inbox clone, pull and inspect with `intent list`, then explicitly run
 `aida intent process <full-digest> --action create`. Findings become draft tasks
 with canonical review-finding, severity, blocking and digest tags. The description
 retains the explicit home location. Receipts map the full digest and journal
@@ -571,10 +571,12 @@ are never silently converted. Use separate clones for the producer and processor
 aida intent enroll --remote ssh://git@example.org/intake.git --reviewed \
   --role producer --writer-id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
   --receipt-writer bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-# Home clone: read that producer, write only this processor's receipts.
+# Fresh private inbox clone with an attached canonical store:
 aida intent enroll --remote ssh://git@example.org/intake.git --reviewed \
-  --role processor --writer-id bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
+  --role processor --inbox --writer-id bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
   --producer-id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aida intent process <full-sha256> --action create
+aida intent process <full-sha256> --action comment --target <spec-id>
 ```
 
 Replace these example IDs with the agreed 32-character lowercase hex identities.
@@ -744,11 +746,14 @@ aida intent pull
 aida intent list --json
 aida intent process <full-sha256> --action pending
 aida intent process <full-sha256> --action dismiss
-aida intent process <full-sha256> --action create
-aida intent process <full-sha256> --action comment --target <spec-id>
 aida intent list --all --json
 aida intent publish
 ```
+
+Create and comment require a fresh clone enrolled with `--role processor --inbox`.
+Every project and store remote, mirror and push hub must resolve to the enrolled URL.
+The second check only gates the receipt. The writer can push before it runs and miss
+a route change. Plain `aida push`, `aida db sync` and other writes remain unchecked.
 
 Enrollment copies the reviewed regex policy, including an intentionally empty
 list, into owner-only clone-local state. Re-enrollment is idempotent only for the

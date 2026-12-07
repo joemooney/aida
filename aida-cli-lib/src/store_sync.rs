@@ -901,9 +901,24 @@ pub(crate) fn line_for_key(body: &str, section: &str, key: &str) -> Option<usize
 }
 
 pub(crate) fn read_store_sync_config(project_root: &std::path::Path) -> Result<StoreSyncConfig> {
+    read_store_sync_config_impl(project_root, false)
+}
+
+pub(crate) fn read_store_sync_config_strict(
+    project_root: &std::path::Path,
+) -> Result<StoreSyncConfig> {
+    read_store_sync_config_impl(project_root, true)
+}
+
+fn read_store_sync_config_impl(
+    project_root: &std::path::Path,
+    strict: bool,
+) -> Result<StoreSyncConfig> {
     let path = config_path_for_project(project_root);
-    let Ok(body) = std::fs::read_to_string(&path) else {
-        return Ok(StoreSyncConfig::default());
+    let body = match std::fs::read_to_string(&path) {
+        Ok(body) => body,
+        Err(e) if strict && e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+        Err(_) => return Ok(StoreSyncConfig::default()),
     };
     let value: toml::Value = toml::from_str(&body)
         .map_err(|err| anyhow::anyhow!(config_parse_error_message(&path, &body, &err)))?;
@@ -932,12 +947,16 @@ pub(crate) fn read_store_sync_config(project_root: &std::path::Path) -> Result<S
     // fans out to. Non-string entries are skipped; a bare string is tolerated as
     // a single-remote shorthand.
     let mirror_remotes = match sync.get("mirror_remotes") {
+        Some(toml::Value::Array(arr)) if strict && arr.iter().any(|v| !v.is_str()) => {
+            anyhow::bail!("Invalid mirror remote list")
+        }
         Some(toml::Value::Array(arr)) => arr
             .iter()
             .filter_map(|v| v.as_str())
             .map(str::to_string)
             .collect(),
         Some(toml::Value::String(s)) => vec![s.to_string()],
+        Some(_) if strict => anyhow::bail!("Invalid mirror remote list"),
         _ => Vec::new(),
     };
     Ok(StoreSyncConfig {
