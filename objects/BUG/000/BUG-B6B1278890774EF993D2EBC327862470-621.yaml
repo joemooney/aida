@@ -15,12 +15,12 @@ description: |
   - A fake forge that answers after 3 seconds succeeds. One that never answers gives the last list with its age, or a clear timeout when there is none. Use short injected limits; no real long waits.
 
   Size: at most 150 changed lines. Vendor: codex. Related: STORY-2901 (PR #5265), which is larger and not a precondition.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T15:53:36.841043416Z
+modified_at: 2026-12-07T16:31:53.804894659Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23edf964
@@ -273,6 +273,11 @@ comments:
   modified_at: 2026-12-07T15:53:36.841043416Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25158-f3cc-7462-b2ca-b3ca654b4f83
+  author: lane-recovery
+  content: Reference merge `df17e989b833ddff2551dcc7f6c86e48d20c6492` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-07T16:31:53.804884443Z
+  modified_at: 2026-12-07T16:31:53.804884443Z
 history:
 - id: 01a24e2e-8984-73a3-bab0-052b7cf9d100
   author: aida-session-start
@@ -339,6 +344,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25158-f3cc-7462-b2ca-b3df2b9402a7
+  author: lane-recovery
+  timestamp: 2026-12-07T16:31:53.804894386Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: ccd40f136b6
