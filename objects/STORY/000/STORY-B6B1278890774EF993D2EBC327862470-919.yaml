@@ -41,7 +41,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:21:44.231440657Z
-modified_at: 2026-12-07T02:25:53.503488509Z
+modified_at: 2026-12-07T02:27:35.697304106Z
 req_type: Story
 comments:
 - id: 01a24e53-54a6-7a70-b2e5-b9a6c43e73b6
@@ -72,6 +72,25 @@ comments:
   created_at: 2026-12-07T02:25:53.503488509Z
   modified_at: 2026-12-07T02:25:53.503488509Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e54-ef5e-7101-ace3-2acf5da607de
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 19:32 MST) for slices 1-3 of STORY-HOME-919, with the integration seat's review of 19:26. Where the two differ from the description, this comment wins.
+    1. WHERE: the train PR, journal, lease and recovery stay. Only the wait in LiveTrainForge::wait_ci is skipped, and pr_train_verified::collect computes the same proof again before the merge. There is no direct merge of the source PR.
+    2. RECORD: a job named `ci-tested: <merge commit>` in the full run. The reader checks that the commit's parents are the PR head and a commit on main, and computes the tree itself.
+    3. AC2: use latest_runs_at, not full_tier::judge. A newer red, cancelled or unfinished full run cancels an older green one.
+    4. AC3: its own path list: .github/, the scripts and config the gates run, and [landing]. It applies to the PR's side and to what main changed after the tested base.
+    5. AC4: a move of main between the last read and the merge is detected and reported, not prevented, as with trains today. No "stop skips" state.
+    6. Required checks: if branch protection requires a CI job, the train runs.
+    7. Runner time: once the landing is confirmed, AIDA cancels the train PR's own run, never an earlier one and never main's.
+    8. skip-disjoint comes last, as slice 5. Not "main's tip has a finished run", because that would allow one landing per 35 minutes. Instead: main's newest finished full run is green, no finished job in a newer main run is red, and at most 5 landings have skipped their run since that green one.
+    9. GitLab is out of scope: always a train run.
+    ORDER: (1) the record; (2) the setting and the pure decision with its test table; (3) the decision shown in `aida pr train --check`, plus a count of how often each mode would have applied to the last 50 landings. Slices 4 (the train uses skip-identical) and 5 (skip-disjoint) need a new signoff with those numbers, and a clean strict review each.
+    Each slice has its own task, at most 200 changed lines, (Refs STORY-HOME-919) next to its own task ID.
+  created_at: 2026-12-07T02:27:35.697304106Z
+  modified_at: 2026-12-07T02:27:35.697304106Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: c70f8ac2f9ad0a3e40c4d44aa783c7039766fc7c
