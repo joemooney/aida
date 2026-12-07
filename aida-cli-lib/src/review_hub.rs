@@ -374,9 +374,12 @@ fn short_rand_hex() -> String {
     format!("{:02x}{:02x}{:02x}{:02x}", b[0], b[1], b[2], b[3])
 }
 
-/// List every blob path -> OID stored in `tree_or_commit`.
+/// List every blob path -> `(mode, oid)` stored in `tree_or_commit`.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
-pub(crate) fn list_ref_blobs(root: &Path, ref_or_oid: &str) -> Result<BTreeMap<String, String>> {
+pub(crate) fn list_ref_blobs(
+    root: &Path,
+    ref_or_oid: &str,
+) -> Result<BTreeMap<String, (String, String)>> {
     let mut out = BTreeMap::new();
     let raw = git_run(
         root,
@@ -395,12 +398,12 @@ pub(crate) fn list_ref_blobs(root: &Path, ref_or_oid: &str) -> Result<BTreeMap<S
         let meta = std::str::from_utf8(&entry[..tab]).unwrap_or("");
         let path = std::str::from_utf8(&entry[tab + 1..]).unwrap_or("");
         let mut parts = meta.split_whitespace();
-        let _mode = parts.next();
+        let mode = parts.next();
         let kind = parts.next();
         let oid = parts.next();
         if kind == Some("blob") && !path.is_empty() {
-            if let Some(oid) = oid {
-                out.insert(path.to_string(), oid.to_string());
+            if let (Some(mode), Some(oid)) = (mode, oid) {
+                out.insert(path.to_string(), (mode.to_string(), oid.to_string()));
             }
         }
     }
@@ -431,17 +434,17 @@ fn hash_blob_object(root: &Path, content: &[u8]) -> Result<String> {
 
 #[derive(Default)]
 struct TreeNode {
-    blobs: BTreeMap<String, String>,
+    blobs: BTreeMap<String, (String, String)>,
     dirs: BTreeMap<String, TreeNode>,
 }
 
 impl TreeNode {
-    fn insert(&mut self, path: &str, oid: String) {
+    fn insert(&mut self, path: &str, mode: String, oid: String) {
         let mut parts = path.split('/').filter(|s| !s.is_empty()).peekable();
         let mut cur = self;
         while let Some(part) = parts.next() {
             if parts.peek().is_none() {
-                cur.blobs.insert(part.to_string(), oid);
+                cur.blobs.insert(part.to_string(), (mode, oid));
                 return;
             }
             cur = cur.dirs.entry(part.to_string()).or_default();
@@ -450,8 +453,8 @@ impl TreeNode {
 
     fn write_mktree(&self, root: &Path) -> Result<String> {
         let mut manifest = String::new();
-        for (name, oid) in &self.blobs {
-            manifest.push_str(&format!("100644 blob {oid}\t{name}\n"));
+        for (name, (mode, oid)) in &self.blobs {
+            manifest.push_str(&format!("{mode} blob {oid}\t{name}\n"));
         }
         for (name, sub) in &self.dirs {
             let sub_oid = sub.write_mktree(root)?;
@@ -464,10 +467,13 @@ impl TreeNode {
     }
 }
 
-fn build_tree_from_blob_map(root: &Path, blobs: &BTreeMap<String, String>) -> Result<String> {
+fn build_tree_from_blob_map(
+    root: &Path,
+    blobs: &BTreeMap<String, (String, String)>,
+) -> Result<String> {
     let mut tree = TreeNode::default();
-    for (path, oid) in blobs {
-        tree.insert(path, oid.clone());
+    for (path, (mode, oid)) in blobs {
+        tree.insert(path, mode.clone(), oid.clone());
     }
     tree.write_mktree(root)
 }
@@ -587,8 +593,9 @@ pub(crate) fn commit_files_to_local_ref(
     let mut changed = false;
     for (path, bytes) in new_files {
         let oid = hash_blob_object(root, bytes)?;
-        if blobs.get(path) != Some(&oid) {
-            blobs.insert(path.clone(), oid);
+        let entry = ("100644".to_string(), oid);
+        if blobs.get(path) != Some(&entry) {
+            blobs.insert(path.clone(), entry);
             changed = true;
         }
     }
@@ -642,8 +649,8 @@ pub(crate) fn sync_review_ref(
             let local_oid = git_resolve_ref_oid(root, &norm_ref);
             let mut merged = list_ref_blobs(root, &remote_oid)?;
             if let Some(ref loid) = local_oid {
-                for (path, oid) in list_ref_blobs(root, loid)? {
-                    merged.entry(path).or_insert(oid);
+                for (path, entry) in list_ref_blobs(root, loid)? {
+                    merged.entry(path).or_insert(entry);
                 }
             }
             let merged_tree = build_tree_from_blob_map(root, &merged)?;
@@ -698,13 +705,13 @@ pub(crate) fn sync_review_ref(
                 merged.extend(list_ref_blobs(root, roid)?);
             }
             if let Some(ref loid) = local_oid {
-                for (path, oid) in list_ref_blobs(root, loid)? {
-                    merged.entry(path).or_insert(oid);
+                for (path, entry) in list_ref_blobs(root, loid)? {
+                    merged.entry(path).or_insert(entry);
                 }
             }
             for (path, bytes) in extra_files {
                 let oid = hash_blob_object(root, bytes)?;
-                merged.insert(path.clone(), oid);
+                merged.insert(path.clone(), ("100644".to_string(), oid));
             }
             if merged.is_empty() {
                 published_files = 0;
@@ -934,7 +941,7 @@ pub(crate) fn load_synced_scopes(root: &Path, ref_name: &str) -> Result<Vec<Sync
     let mut per_scope_runs: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
     let mut per_scope_fb: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
-    for (path, blob_oid) in blobs {
+    for (path, (_, blob_oid)) in blobs {
         let parts: Vec<&str> = path.split('/').collect();
         if parts.len() < 4 || parts[0] != "reviews" {
             continue;
@@ -988,13 +995,25 @@ pub(crate) fn load_synced_scopes(root: &Path, ref_name: &str) -> Result<Vec<Sync
     Ok(summaries)
 }
 
-/// Load the latest SARIF JSON text and concatenated feedback JSONL for `scope` from `ref_name`.
+pub(crate) const MAX_SYNCED_LINE_COMMENT_BATCHES: usize = 256;
+const SYNCED_LINE_COMMENTS_TIMEOUT: Duration = Duration::from_secs(5);
+
+#[cfg(test)]
+pub(crate) static SYNCED_LC_BATCH_GIT_CALLS: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
+/// Load latest SARIF, feedback, and bounded synced line comments in ONE tree listing.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-886 | ai:antigravity
 pub(crate) fn load_scope_payload(
     root: &Path,
     ref_name: &str,
     scope: &str,
-) -> Result<(String, String, String)> {
+) -> Result<(
+    String,
+    String,
+    String,
+    crate::review_line_comments::LineCommentsLoadResult,
+)> {
     let norm_ref = normalize_sync_ref(ref_name)?;
     let oid = git_resolve_ref_oid(root, &norm_ref)
         .with_context(|| format!("review sync ref `{norm_ref}` has no synced runs yet"))?;
@@ -1005,7 +1024,7 @@ pub(crate) fn load_scope_payload(
     let mut runs: Vec<(String, String)> = blobs
         .iter()
         .filter(|(p, _)| p.starts_with(&run_prefix) && p.ends_with(".sarif"))
-        .map(|(p, o)| (p.clone(), o.clone()))
+        .map(|(p, (_, o))| (p.clone(), o.clone()))
         .collect();
     runs.sort_by(|a, b| a.0.cmp(&b.0));
     let (latest_path, latest_oid) = runs
@@ -1015,7 +1034,7 @@ pub(crate) fn load_scope_payload(
     let sarif_text = String::from_utf8(sarif_bytes).context("synced SARIF blob is not UTF-8")?;
 
     let mut fb_combined = String::new();
-    for (p, o) in &blobs {
+    for (p, (_, o)) in &blobs {
         if p.starts_with(&fb_prefix) && p.ends_with(".jsonl") {
             if let Ok(bytes) = read_ref_blob(root, o) {
                 fb_combined.push_str(&String::from_utf8_lossy(&bytes));
@@ -1025,104 +1044,155 @@ pub(crate) fn load_scope_payload(
             }
         }
     }
-    Ok((latest_path, sarif_text, fb_combined))
+    let lc = read_scope_line_comments_from_blobs(root, scope, &blobs);
+    Ok((latest_path, sarif_text, fb_combined, lc))
 }
 
-/// Load and union-merge synced line-comment batches from `reviews/<scope>/line-comments/*.jsonl`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
+fn read_scope_line_comments_from_blobs(
+    root: &Path,
+    scope: &str,
+    blobs: &BTreeMap<String, (String, String)>,
+) -> crate::review_line_comments::LineCommentsLoadResult {
+    use crate::review_line_comments as rlc;
+    use std::io::{BufRead, BufReader, Read};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let pfx = format!("reviews/{}/line-comments/", sanitize_scope_segment(scope));
+    let oids: Vec<&str> = blobs
+        .iter()
+        .filter_map(|(p, (m, o))| {
+            let f = p.strip_prefix(&pfx)?;
+            (m == "100644" && !f.contains('/') && f.ends_with(".jsonl")).then_some(o.as_str())
+        })
+        .collect();
+    if oids.is_empty() {
+        return Default::default();
+    }
+    let mut limit_hit = oids.len() > MAX_SYNCED_LINE_COMMENT_BATCHES;
+    let mut omitted = oids.len().saturating_sub(MAX_SYNCED_LINE_COMMENT_BATCHES);
+    let oids = &oids[..oids.len().min(MAX_SYNCED_LINE_COMMENT_BATCHES)];
+    #[cfg(test)]
+    SYNCED_LC_BATCH_GIT_CALLS.fetch_add(1, Ordering::SeqCst);
+    let mut cmd = build_host_git_cmd(root, &[OsStr::new("cat-file"), OsStr::new("--batch")]);
+    cmd.stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let Ok(mut child) = cmd.spawn() else {
+        let w = Some("failed reading synced line comments; comments omitted".into());
+        return rlc::LineCommentsLoadResult {
+            comments: Vec::new(),
+            omitted: oids.len() + omitted,
+            warning: w,
+        };
+    };
+    let (done, to) = (AtomicBool::new(false), AtomicBool::new(false));
+    let dl = std::time::Instant::now() + SYNCED_LINE_COMMENTS_TIMEOUT;
+    let inp: String = oids.iter().map(|o| format!("{o}\n")).collect();
+    let (sin, sout) = (child.stdin.take(), child.stdout.take());
+    let (mut by_id, mut used, mut rd) = (BTreeMap::<String, rlc::LineComment>::new(), 0u64, 0);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            let _ = sin.map(|mut w| write_pipe_bytes(&mut w, inp.as_bytes()));
+        });
+        s.spawn(|| {
+            while !done.load(Ordering::Relaxed) {
+                let now = std::time::Instant::now();
+                if now >= dl {
+                    to.store(true, Ordering::SeqCst);
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(20).min(dl - now));
+            }
+            let _ = (child.kill(), child.wait());
+        });
+        if let Some(out) = sout {
+            let (mut rdr, mut hdr) = (BufReader::new(out), String::new());
+            while rd < oids.len() && std::time::Instant::now() < dl {
+                hdr.clear();
+                if rdr.read_line(&mut hdr).unwrap_or(0) == 0 {
+                    break;
+                }
+                let mut p = hdr.split_whitespace();
+                let (_, kind, sz_s) = (p.next(), p.next(), p.next());
+                let Ok(sz) = sz_s.unwrap_or("").parse::<u64>() else {
+                    omitted += 1;
+                    rd += 1;
+                    continue;
+                };
+                if kind != Some("blob") || used.saturating_add(sz) > rlc::MAX_LINE_COMMENTS_BYTES {
+                    limit_hit = true;
+                    break;
+                }
+                let mut buf = vec![0u8; sz as usize];
+                if rdr.read_exact(&mut buf).is_err() {
+                    break;
+                }
+                let _ = rdr.read_exact(&mut [0u8; 1]);
+                used += sz;
+                rd += 1;
+                let parsed = rlc::parse_line_comments_bytes(&buf);
+                omitted += parsed.omitted;
+                for c in parsed.comments {
+                    by_id.entry(c.id.clone()).or_insert(c);
+                }
+            }
+        }
+        done.store(true, Ordering::SeqCst);
+    });
+    if to.load(Ordering::SeqCst) || rd < oids.len() {
+        limit_hit = true;
+        omitted += oids.len().saturating_sub(rd);
+    }
+    let mut comments: Vec<_> = by_id.into_values().collect();
+    comments.sort_by(|a, b| a.timestamp.cmp(&b.timestamp).then_with(|| a.id.cmp(&b.id)));
+    let warning = if limit_hit {
+        Some(format!(
+            "synced line comments limit reached; {omitted} batch/entry(ies) omitted"
+        ))
+    } else {
+        (omitted > 0)
+            .then(|| format!("{omitted} unreadable synced line comment entry(ies) omitted"))
+    };
+    rlc::LineCommentsLoadResult {
+        comments,
+        omitted,
+        warning,
+    }
+}
+
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn load_scope_line_comments(
     root: &Path,
     ref_name: &str,
     scope: &str,
 ) -> crate::review_line_comments::LineCommentsLoadResult {
-    use crate::review_line_comments::{
-        merge_line_comments, parse_line_comments_bytes, LineCommentsLoadResult,
-        MAX_LINE_COMMENTS_BYTES,
-    };
-    let Ok(norm_ref) = normalize_sync_ref(ref_name) else {
-        return LineCommentsLoadResult::default();
-    };
-    let Some(oid) = git_resolve_ref_oid(root, &norm_ref) else {
-        return LineCommentsLoadResult::default();
-    };
-    let Ok(blobs) = list_ref_blobs(root, &oid) else {
-        return LineCommentsLoadResult::default();
-    };
-    let scope_clean = sanitize_scope_segment(scope);
-    let prefix = format!("reviews/{scope_clean}/line-comments/");
-    let mut acc = LineCommentsLoadResult::default();
-    let mut used_bytes: u64 = 0;
-    let mut capped = false;
-    for (path, blob_oid) in &blobs {
-        let Some(fname) = path.strip_prefix(&prefix) else {
-            continue;
-        };
-        if fname.contains('/') || !fname.ends_with(".jsonl") {
-            continue;
-        }
-        let size = git_run(
-            root,
-            &[
-                OsStr::new("cat-file"),
-                OsStr::new("-s"),
-                OsStr::new(blob_oid),
-            ],
-        )
+    let f = |r: String| git_resolve_ref_oid(root, &r).and_then(|o| list_ref_blobs(root, &o).ok());
+    normalize_sync_ref(ref_name)
         .ok()
-        .and_then(|b| String::from_utf8_lossy(&b).trim().parse::<u64>().ok());
-        let Some(sz) = size else {
-            acc.omitted += 1;
-            continue;
-        };
-        if used_bytes.saturating_add(sz) > MAX_LINE_COMMENTS_BYTES {
-            capped = true;
-            acc.omitted += 1;
-            continue;
-        }
-        if let Ok(bytes) = read_ref_blob(root, blob_oid) {
-            used_bytes = used_bytes.saturating_add(bytes.len() as u64);
-            let parsed = parse_line_comments_bytes(&bytes);
-            acc = merge_line_comments(&acc, parsed);
-        } else {
-            acc.omitted += 1;
-        }
-    }
-    if capped {
-        let msg = format!(
-            "synced line comments exceed {} MiB limit; some batches omitted",
-            MAX_LINE_COMMENTS_BYTES / (1024 * 1024)
-        );
-        acc.warning = Some(match acc.warning.take() {
-            Some(w) => format!("{w}; {msg}"),
-            None => msg,
-        });
-    } else if acc.omitted > 0 && acc.warning.is_none() {
-        acc.warning = Some(format!(
-            "{} unreadable synced line comment batch(es) omitted",
-            acc.omitted
-        ));
-    }
-    acc
+        .and_then(f)
+        .map(|b| read_scope_line_comments_from_blobs(root, scope, &b))
+        .unwrap_or_default()
 }
 
-/// Add an immutable per-author line-comments JSONL batch to a publish payload under
-/// `reviews/<scope>/line-comments/<ts>-<author_slug>-<rand>.jsonl`.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn add_line_comments_publish_file(
     files: &mut BTreeMap<String, Vec<u8>>,
     scope: &str,
     author: &str,
-    line_comments_jsonl: &str,
+    jsonl: &str,
 ) {
-    if line_comments_jsonl.trim().is_empty() {
-        return;
+    if !jsonl.trim().is_empty() {
+        let sc = sanitize_scope_segment(scope);
+        let au = sanitize_scope_segment(author);
+        let (ts, r) = (
+            chrono::Utc::now().format("%Y%m%dT%H%M%SZ"),
+            short_rand_hex(),
+        );
+        files.insert(
+            format!("reviews/{sc}/line-comments/{ts}-{au}-{r}.jsonl"),
+            jsonl.as_bytes().to_vec(),
+        );
     }
-    let scope_clean = sanitize_scope_segment(scope);
-    let author_slug = sanitize_scope_segment(author);
-    let ts = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
-    let rand = short_rand_hex();
-    let path = format!("reviews/{scope_clean}/line-comments/{ts}-{author_slug}-{rand}.jsonl");
-    files.insert(path, line_comments_jsonl.as_bytes().to_vec());
 }
 
 /// Build immutable path + bytes payload for publishing a SARIF run and optional feedback JSONL.
@@ -2303,21 +2373,6 @@ pub(crate) fn collect_local_review_files_for_publish(
                 format!("reviews/{scope_clean}/feedback/{safe_name}-{author_slug}.jsonl"),
                 bytes,
             );
-        } else if name.ends_with(".line-comments.jsonl")
-            && meta.len() <= crate::review_line_comments::MAX_LINE_COMMENTS_BYTES
-            && !bytes.is_empty()
-        {
-            let parsed = crate::review_line_comments::parse_line_comments_bytes(&bytes);
-            let clean =
-                crate::review_line_comments::serialize_line_comments_jsonl(&parsed.comments);
-            if !clean.is_empty() {
-                let safe_name =
-                    sanitize_scope_segment(name.trim_end_matches(".line-comments.jsonl"));
-                files.insert(
-                    format!("reviews/{scope_clean}/line-comments/{safe_name}-{author_slug}.jsonl"),
-                    clean.into_bytes(),
-                );
-            }
         }
     }
     files
@@ -2556,7 +2611,7 @@ mod tests {
         );
 
         // Verify load_scope_payload returns both SARIF and merged feedback JSONL.
-        let (run_path, sarif_text, fb_text) =
+        let (run_path, sarif_text, fb_text, _) =
             load_scope_payload(&alice, DEFAULT_REVIEW_SYNC_REF, "pr-42").unwrap();
         assert!(run_path.starts_with("reviews/pr-42/runs/"));
         assert!(sarif_text.contains("Sample bug"));

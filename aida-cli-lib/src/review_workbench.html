@@ -2086,6 +2086,9 @@ function hydrateState(snap) {
   if (snap.sarif_path !== app.sarifPath) {
     app.lineCommentComposer = null;
     app.lineCommentDraft = "";
+    if (typeof prCommentModalInstance === "number") prCommentModalInstance++;
+    const mt = document.getElementById("modalTitle");
+    if (mt && typeof PR_COMMENT_MODAL_TITLE === "string" && mt.textContent === PR_COMMENT_MODAL_TITLE && typeof closeModal === "function") closeModal();
     resetExplorer();
   }
   app.repoName = snap.repo_name;
@@ -5280,6 +5283,8 @@ const PR_COMMENT_MODAL_TITLE = "PR comment preview";
 
 async function openPrCommentModal() {
   const instance = ++prCommentModalInstance;
+  const reportPath = app.sarifPath;
+  const reportGen = app.reportGen;
   const pubState = {
     includeWaivers: true,
     includeDismissed: false,
@@ -5294,7 +5299,7 @@ async function openPrCommentModal() {
   };
 
   function isLive() {
-    return instance === prCommentModalInstance && (!pubState.preview || (
+    return instance === prCommentModalInstance && app.sarifPath === reportPath && app.reportGen === reportGen && (!pubState.preview || (
       document.getElementById("modalBackdrop").classList.contains("open") &&
       document.getElementById("modalTitle").textContent === PR_COMMENT_MODAL_TITLE));
   }
@@ -5328,7 +5333,7 @@ async function openPrCommentModal() {
       include_outdated_line_comments: pubState.includeOutdatedLineComments,
       finding_ids: pubState.findingIds
     };
-    const data = await apiJson("POST", "/api/pr-comment-preview", payload);
+    const data = await apiJson("POST", `/api/pr-comment-preview?report=${encodeURIComponent(reportPath)}`, payload);
     if (seq !== pubState.seq || !isLive()) return;
     pubState.preview = data;
     pubState.fresh = true;

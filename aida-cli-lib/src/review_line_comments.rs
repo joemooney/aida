@@ -234,45 +234,55 @@ pub(crate) fn parse_line_comments_bytes(raw: &[u8]) -> LineCommentsLoadResult {
     }
 }
 
-/// Serialize validated line comments into compact JSONL for immutable sync publishing.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn serialize_line_comments_jsonl(comments: &[LineComment]) -> String {
     let mut out = String::new();
-    for c in comments {
-        if is_valid_comment(c) {
-            if let Ok(line) = serde_json::to_string(c) {
-                out.push_str(&line);
-                out.push('\n');
-            }
+    for c in comments.iter().filter(|c| is_valid_comment(c)) {
+        if let Ok(s) = serde_json::to_string(c) {
+            out.push_str(&s);
+            out.push('\n');
         }
     }
     out
 }
 
-/// Deduplicate and combine synced and local line comments in deterministic `(timestamp, id)` order.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
 pub(crate) fn merge_line_comments(
     synced: &LineCommentsLoadResult,
     local: LineCommentsLoadResult,
 ) -> LineCommentsLoadResult {
-    let mut seen = std::collections::BTreeSet::new();
-    let mut comments = Vec::with_capacity(synced.comments.len() + local.comments.len());
-    for c in synced.comments.iter().cloned().chain(local.comments) {
-        if seen.insert(c.id.clone()) {
-            comments.push(c);
+    let mut by_id = std::collections::BTreeMap::new();
+    for c in local.comments {
+        by_id.entry(c.id.clone()).or_insert(c);
+    }
+    let mut conflicts = Vec::new();
+    for c in &synced.comments {
+        if let Some(ex) = by_id.get(&c.id) {
+            if ex != c {
+                conflicts.push(c.id.as_str());
+            }
+        } else {
+            by_id.insert(c.id.clone(), c.clone());
         }
     }
+    let mut comments: Vec<_> = by_id.into_values().collect();
     comments.sort_by(|a, b| a.timestamp.cmp(&b.timestamp).then_with(|| a.id.cmp(&b.id)));
-    let warning = match (synced.warning.as_deref(), local.warning.as_deref()) {
-        (Some(a), Some(b)) => Some(format!("{a}; {b}")),
-        (Some(a), None) => Some(a.to_string()),
-        (None, Some(b)) => Some(b.to_string()),
-        (None, None) => None,
-    };
+    let mut parts: Vec<_> = synced
+        .warning
+        .iter()
+        .chain(&local.warning)
+        .cloned()
+        .collect();
+    if !conflicts.is_empty() {
+        let ids = conflicts.join(", ");
+        parts.push(format!(
+            "synced line comment conflict kept local version ({ids})"
+        ));
+    }
     LineCommentsLoadResult {
         comments,
         omitted: synced.omitted + local.omitted,
-        warning,
+        warning: (!parts.is_empty()).then(|| parts.join("; ")),
     }
 }
 

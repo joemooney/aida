@@ -2216,8 +2216,21 @@ impl WorkbenchState {
 
     fn hub_open_scope(&mut self, scope: &str) -> Result<()> {
         let scope_clean = sanitize_scope_segment(scope);
-        let (run_path, sarif_text, fb_text) =
-            load_scope_payload(&self.project_root, &self.sync_ref, &scope_clean)?;
+        let payload = load_scope_payload(&self.project_root, &self.sync_ref, &scope_clean)?;
+        self.apply_opened_scope(&scope_clean, payload)
+    }
+
+    fn apply_opened_scope(
+        &mut self,
+        scope_clean: &str,
+        payload: (
+            String,
+            String,
+            String,
+            crate::review_line_comments::LineCommentsLoadResult,
+        ),
+    ) -> Result<()> {
+        let (run_path, sarif_text, fb_text, synced_lc) = payload;
         let excludes = self.compiled_excludes()?;
         let (sarif_doc, findings) = Self::load_sarif_from_text(
             &self.project_root,
@@ -2257,15 +2270,11 @@ impl WorkbenchState {
         self.sarif_doc = sarif_doc;
         self.findings = findings;
         self.feedback_events = events;
-        self.synced_line_comments = crate::review_hub::load_scope_line_comments(
-            &self.project_root,
-            &self.sync_ref,
-            &scope_clean,
-        );
+        self.synced_line_comments = synced_lc;
         self.active_sarif_path = virtual_sarif;
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
-        self.active_scope = Some(scope_clean);
+        self.active_scope = Some(scope_clean.to_string());
         self.filter_related_locations_for_scope();
         self.refresh_feedback_summaries();
         self.refresh_active_work_items();
@@ -2297,37 +2306,13 @@ impl WorkbenchState {
                 fb_opt,
                 &self.default_author,
             );
-            let local_lc = crate::review_line_comments::load_line_comments(
-                &self.project_root,
-                &self.active_sarif_path,
+            let body = self.unpublished_safe_line_comments(&scope);
+            crate::review_hub::add_line_comments_publish_file(
+                &mut extra,
+                &scope,
+                &self.default_author,
+                &body,
             );
-            if !local_lc.comments.is_empty() {
-                if let Ok(comp) = self.line_comment_comparison_info() {
-                    if let Ok(excludes) = compile_exclusions(&comp.exclude_patterns) {
-                        let safe: Vec<_> = local_lc
-                            .comments
-                            .into_iter()
-                            .filter(|c| {
-                                is_safe_repo_rel_path(&c.path)
-                                    && aida_core::review_engine::classify_raw_path_exclusion(
-                                        c.path.as_bytes(),
-                                        &excludes,
-                                    )
-                                    .is_none()
-                                    && !comp.hidden_move_paths.contains(&c.path)
-                            })
-                            .collect();
-                        let lc_jsonl =
-                            crate::review_line_comments::serialize_line_comments_jsonl(&safe);
-                        crate::review_hub::add_line_comments_publish_file(
-                            &mut extra,
-                            &scope,
-                            &self.default_author,
-                            &lc_jsonl,
-                        );
-                    }
-                }
-            }
         }
         let report = sync_review_ref(
             &self.project_root,
@@ -2377,6 +2362,41 @@ impl WorkbenchState {
         )?;
         self.hub_open_scope(scope)?;
         Ok(run_path)
+    }
+
+    fn unpublished_safe_line_comments(&self, scope: &str) -> String {
+        use crate::review_line_comments::{load_line_comments, serialize_line_comments_jsonl};
+        let local = load_line_comments(&self.project_root, &self.active_sarif_path).comments;
+        let synced =
+            crate::review_hub::load_scope_line_comments(&self.project_root, &self.sync_ref, scope);
+        let seen: BTreeSet<&str> = self
+            .synced_line_comments
+            .comments
+            .iter()
+            .chain(&synced.comments)
+            .map(|c| c.id.as_str())
+            .collect();
+        let pending: Vec<_> = local
+            .into_iter()
+            .filter(|c| !seen.contains(c.id.as_str()))
+            .collect();
+        let (false, Ok(comp)) = (pending.is_empty(), self.line_comment_comparison_info()) else {
+            return String::new();
+        };
+        let Ok(ex) = compile_exclusions(&comp.exclude_patterns) else {
+            return String::new();
+        };
+        let safe: Vec<_> = pending
+            .into_iter()
+            .filter(|c| {
+                let x =
+                    aida_core::review_engine::classify_raw_path_exclusion(c.path.as_bytes(), &ex);
+                is_safe_repo_rel_path(&c.path)
+                    && !comp.hidden_move_paths.contains(&c.path)
+                    && x.is_none()
+            })
+            .collect();
+        serialize_line_comments_jsonl(&safe)
     }
 
     fn compiled_excludes(&self) -> Result<Vec<(&str, CompiledGlob)>> {
@@ -3284,38 +3304,30 @@ impl WorkbenchState {
             pieces.push((wblock, 0));
         }
 
-        let lc_proj = self.project_line_comments();
-        let outdated_lc_count = lc_proj.comments.iter().filter(|c| c.outdated).count();
-        let chosen_lc: Vec<&ProjectedLineComment> = lc_proj
-            .comments
-            .iter()
-            .filter(|c| !c.outdated || req.include_outdated_line_comments)
-            .collect();
+        let lc = self.project_line_comments().comments;
+        let outdated_lc_count = lc.iter().filter(|c| c.outdated).count();
+        let keep = |c: &&ProjectedLineComment| !c.outdated || req.include_outdated_line_comments;
+        let chosen_lc: Vec<_> = lc.iter().filter(keep).collect();
         if !chosen_lc.is_empty() {
-            pieces.push(("\n### Line Comments\n\n".to_string(), 0));
+            pieces.push(("\n### Line Comments\n\n".into(), 0));
             for c in &chosen_lc {
-                let loc = if c.side == "old" {
-                    format!("base line {}", c.line)
-                } else {
-                    format!("line {}", c.line)
-                };
+                let loc = code_span(&format!(
+                    "{}line {}",
+                    if c.side == "old" { "base " } else { "" },
+                    c.line
+                ));
+                let r = c.outdated_reason.as_deref().unwrap_or("outdated");
                 let tag = if c.outdated {
-                    format!(
-                        " [outdated: {}]",
-                        code_span(c.outdated_reason.as_deref().unwrap_or("outdated"))
-                    )
+                    format!(" [outdated: {}]", code_span(r))
                 } else {
                     String::new()
                 };
-                let item = format!(
-                    "- {} on {} ({}){}\n{}",
+                let (w, p, b) = (
                     code_span(&c.author),
                     code_span(&c.path),
-                    code_span(&loc),
-                    tag,
                     fenced(c.body.trim()),
                 );
-                pieces.push((item, 0));
+                pieces.push((format!("- {w} on {p} ({loc}){tag}\n{b}"), 0));
             }
         }
 
@@ -4559,7 +4571,7 @@ fn try_handle_unlocked_hub_request(
 ) -> bool {
     if !matches!(
         (req.method.as_str(), req.path.as_str()),
-        ("GET", "/api/hub") | ("POST", "/api/hub/work-item")
+        ("GET", "/api/hub") | ("POST", "/api/hub/work-item") | ("POST", "/api/hub/open-scope")
     ) {
         return false;
     }
@@ -4649,6 +4661,28 @@ fn try_handle_unlocked_hub_request(
                         "note": note,
                     }),
                 ),
+                Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
+            }
+        }
+        ("POST", "/api/hub/open-scope") => {
+            #[derive(Deserialize)]
+            struct Req {
+                scope: String,
+            }
+            let Ok(parsed) = serde_json::from_slice::<Req>(&req.body) else {
+                send_error_json(stream, "400 Bad Request", "invalid JSON");
+                return true;
+            };
+            let sc = sanitize_scope_segment(&parsed.scope);
+            let res = load_scope_payload(&project_root, &sync_ref, &sc).and_then(|p| {
+                let mut g = shared
+                    .lock()
+                    .map_err(|_| anyhow::anyhow!("lock poisoned"))?;
+                g.apply_opened_scope(&sc, p)?;
+                Ok(g.snapshot())
+            });
+            match res {
+                Ok(s) => send_json(stream, "200 OK", &serde_json::json!({ "state": s })),
                 Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
             }
         }
@@ -7597,161 +7631,134 @@ pub fn discount(price: u64, off: u64) -> u64 {
     // trace:STORY-b6b1278890774ef993d2ebc327862470-924 | ai:antigravity
     #[test]
     fn story_home924_pr2_sync_union_merge_sanitized_preview_and_no_lock_publish() {
-        use std::fs;
+        use crate::review_hub::{
+            add_line_comments_publish_file as add_lc,
+            collect_local_review_files_for_publish as pub_local, list_ref_blobs as list_modes,
+            load_scope_line_comments as load_lc, SYNCED_LC_BATCH_GIT_CALLS as BATCH_CALLS,
+        };
+        use std::{fs, io::Write, process::Stdio, sync::atomic::Ordering::SeqCst};
         let tmp = tempfile::tempdir().unwrap();
         let (bare, repo) = (tmp.path().join("origin.git"), tmp.path().join("alice"));
-        let g = |d: &Path, a: &[&str]| {
+        let g = |d: &Path, a: &[&str], inp: Option<&str>| {
             let mut c = std::process::Command::new("git");
-            c.current_dir(d)
-                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"]);
-            assert!(c.args(a).status().unwrap().success());
+            let flags = ["-c", "maintenance.auto=false", "-c", "gc.auto=0"];
+            c.current_dir(d).args(flags).args(a);
+            let o = match inp {
+                Some(s) => {
+                    c.stdin(Stdio::piped()).stdout(Stdio::piped());
+                    let mut ch = c.spawn().unwrap();
+                    ch.stdin.as_mut().unwrap().write_all(s.as_bytes()).unwrap();
+                    ch.wait_with_output().unwrap()
+                }
+                None => c.output().unwrap(),
+            };
+            assert!(o.status.success(), "{a:?}");
+            String::from_utf8(o.stdout).unwrap().trim().to_string()
         };
-        fs::create_dir_all(&bare).unwrap();
-        g(&bare, &["init", "--bare", "-q"]);
-        fs::create_dir_all(repo.join("src")).unwrap();
-        fs::create_dir_all(repo.join(".aida/reviews")).unwrap();
-        g(&repo, &["init", "-b", "main", "-q"]);
-        g(&repo, &["remote", "add", "origin", bare.to_str().unwrap()]);
-        fs::write(
-            repo.join(".aida/review-rules.toml"),
-            "exclude = [\"src/secret.rs\"]\n",
-        )
-        .unwrap();
-        fs::write(repo.join("src/app.rs"), "fn main() {}\n").unwrap();
-        fs::write(repo.join("src/secret.rs"), "const K: &str = \"x\";\n").unwrap();
-        g(&repo, &["add", "-A"]);
+        let w = |p: &str, s: &str| fs::write(repo.join(p), s).unwrap();
+        for d in [&bare, &repo.join("src"), &repo.join(".aida/reviews")] {
+            fs::create_dir_all(d).unwrap();
+        }
+        g(&bare, &["init", "--bare", "-q"], None);
+        g(&repo, &["init", "-b", "main", "-q"], None);
+        let bs = bare.to_str().unwrap();
+        g(&repo, &["remote", "add", "origin", bs], None);
+        w(".aida/review-rules.toml", "exclude=[\"src/secret.rs\"]\n");
+        w("src/app.rs", "fn main() {}\n");
+        w("src/secret.rs", "const K: &str = \"x\";\n");
+        g(&repo, &["add", "-A"], None);
         crate::test_git::commit_fixture(&repo);
-        g(&repo, &["push", "-q", "-u", "origin", "main"]);
-        g(&repo, &["checkout", "-q", "-b", "feat/pr7"]);
-        fs::write(
-            repo.join("src/app.rs"),
-            "fn main() {\n    println!(\"v2\");\n}\n",
-        )
-        .unwrap();
-        g(&repo, &["add", "src/app.rs"]);
+        g(&repo, &["push", "-q", "-u", "origin", "main"], None);
+        g(&repo, &["checkout", "-q", "-b", "feat/pr7"], None);
+        w("src/app.rs", "fn main() {\n    println!(\"v2\");\n}\n");
+        g(&repo, &["add", "src/app.rs"], None);
         crate::test_git::commit_fixture(&repo);
-        let head = String::from_utf8(
-            std::process::Command::new("git")
-                .current_dir(&repo)
-                .args(["rev-parse", "HEAD"])
-                .output()
-                .unwrap()
-                .stdout,
-        )
-        .unwrap()
-        .trim()
-        .to_string();
-        let sarif = serde_json::json!({"version":"2.1.0","runs":[{"versionControlProvenance":[{"revisionId":head,"branch":"feat/pr7"}],"results":[]}]});
-        fs::write(repo.join(".aida/reviews/run.sarif"), sarif.to_string()).unwrap();
-
+        let head = g(&repo, &["rev-parse", "HEAD"], None);
+        let s = serde_json::json!({"version":"2.1.0","runs":[{"versionControlProvenance":[{"revisionId":head,"branch":"feat/pr7"}],"results":[]}]});
+        w(".aida/reviews/run.sarif", &s.to_string());
         let _guard = crate::test_env::AmbientGuard::hermetic_and(&repo, None, &[]);
         let mut st = WorkbenchState::load(&ReviewUiArgs::default()).unwrap();
-        let p0 = LINE_COMMENT_GIT_PROBES.load(std::sync::atomic::Ordering::SeqCst);
-        let empty_pv = st.build_pr_comment_preview(&PrCommentPreviewRequest::default());
-        assert_eq!(
-            LINE_COMMENT_GIT_PROBES.load(std::sync::atomic::Ordering::SeqCst),
-            p0
-        );
-        assert_eq!(
-            (
-                empty_pv.line_comment_count,
-                empty_pv.outdated_line_comment_count
-            ),
-            (0, 0)
-        );
-
-        st.add_line_comment(
-            "src/app.rs".into(),
-            "new".into(),
-            2,
-            "Alice note".into(),
-            Some("../Alice <evil>".into()),
-            None,
-            None,
-            Duration::from_secs(1),
-        )
-        .unwrap();
-        fs::write(
-            repo.join(".aida/reviews/run.sarif.line-comments.jsonl.tmp"),
-            "junk",
-        )
-        .unwrap();
-        let pub_files = crate::review_hub::collect_local_review_files_for_publish(
-            &repo,
-            "pr-7",
-            "../Alice <evil>",
-        );
-        assert!(pub_files
-            .keys()
-            .all(|k| !k.ends_with(".lock") && !k.ends_with(".tmp")));
-        assert!(pub_files
-            .keys()
-            .any(|k| k.starts_with("reviews/pr-7/line-comments/") && !k.contains("..")));
-
+        let rf = DEFAULT_REVIEW_SYNC_REF;
+        let push = |ex: &BTreeMap<String, Vec<u8>>| {
+            sync_review_ref(&repo, "origin", rf, true, true, ex, "m").unwrap()
+        };
+        let rec = |id: &str, path: &str, body: &str, sha: &str| {
+            serde_json::json!({"id":id,"path":path,"side":"new","line":2,"author":"Bob `x`","timestamp":"2026-12-07T10:00:00Z","body":body,"head_sha":sha}).to_string()
+        };
+        let add_c = |st: &mut WorkbenchState, body: &str, who: &str| {
+            let (p, sd, t) = ("src/app.rs".into(), "new".into(), Duration::from_secs(1));
+            st.add_line_comment(p, sd, 2, body.into(), Some(who.into()), None, None, t)
+                .unwrap()
+        };
+        let p0 = LINE_COMMENT_GIT_PROBES.load(SeqCst);
+        let ep = st.build_pr_comment_preview(&PrCommentPreviewRequest::default());
+        assert!(LINE_COMMENT_GIT_PROBES.load(SeqCst) == p0 && ep.line_comment_count == 0);
+        st.hub_sync("both", Some("pr-empty")).unwrap();
+        let b0 = BATCH_CALLS.load(SeqCst);
+        let emp = load_scope_payload(&repo, rf, "pr-empty").unwrap();
+        assert!(emp.3.comments.is_empty() && BATCH_CALLS.load(SeqCst) == b0);
+        add_c(&mut st, "Alice note", "../Alice <evil>");
+        w(".aida/reviews/run.sarif.line-comments.jsonl.tmp", "x");
+        let pf = pub_local(&repo, "pr-7", "../Alice");
+        assert!(pf.keys().all(|k| !k.contains("line-comments")));
+        assert!(pf.keys().all(|k| !k.ends_with(".tmp")));
         st.default_author = "../Alice <evil>".into();
         st.hub_sync("both", Some("pr-7")).unwrap();
-
-        let mut bob_extra = BTreeMap::new();
-        let bob_lines = format!(
-            "{}\n{}\n{}\n{{damaged\n",
-            serde_json::json!({"id":"lc-bob1","path":"src/app.rs","side":"new","line":2,"author":"Bob `evil`","timestamp":"2026-12-07T10:00:00Z","body":"```\n[xss](javascript:1)\n```","head_sha":head}),
-            serde_json::json!({"id":"lc-old1","path":"src/app.rs","side":"new","line":2,"author":"Bob","timestamp":"2026-12-07T09:00:00Z","body":"Old commit note","head_sha":"0000000"}),
-            serde_json::json!({"id":"lc-sec1","path":"src/secret.rs","side":"new","line":1,"author":"Bob","timestamp":"2026-12-07T10:01:00Z","body":"Must stay hidden","head_sha":head}),
-        );
-        crate::review_hub::add_line_comments_publish_file(
-            &mut bob_extra,
-            "pr-7",
-            "../Bob/Evil",
-            &bob_lines,
-        );
-        assert!(bob_extra
-            .keys()
-            .all(|k| k.starts_with("reviews/pr-7/line-comments/") && !k.contains("..")));
-        sync_review_ref(
-            &repo,
-            "origin",
-            DEFAULT_REVIEW_SYNC_REF,
-            true,
-            true,
-            &bob_extra,
-            "bob",
-        )
-        .unwrap();
-
+        st.hub_sync("both", Some("pr-7")).unwrap();
+        let p7 = "reviews/pr-7/line-comments/";
+        let m1 = list_modes(&repo, rf).unwrap();
+        assert_eq!(m1.keys().filter(|k| k.starts_with(p7)).count(), 1);
+        let sym = rec("lc-sym", "src/app.rs", "sym", &head);
+        let lp = "reviews/pr-7/line-comments/link.jsonl";
+        let fi = format!("commit {rf}\ncommitter T <t@t> 1 +0000\ndata 1\ns\nfrom {rf}^0\nM 120000 inline {lp}\ndata {}\n{sym}\n", sym.len());
+        g(&repo, &["fast-import", "--quiet"], Some(&fi));
+        let mut bob = BTreeMap::new();
+        let xss = "```\n[x](javascript:1)\n```";
+        let b1 = rec("lc-bob1", "src/app.rs", xss, &head);
+        let b2 = rec("lc-old1", "src/app.rs", "Old note", "0000000");
+        let b3 = rec("lc-sec1", "src/secret.rs", "Secret", &head);
+        let btxt = format!("{b1}\n{b2}\n{b3}\n{{bad\n");
+        add_lc(&mut bob, "pr-7", "../Bob/Evil", &btxt);
+        push(&bob);
+        let m2 = list_modes(&repo, rf).unwrap();
+        assert_eq!(m2.get(lp).map(|x| x.0.as_str()), Some("120000"));
         st.hub_open_scope("pr-7").unwrap();
-        let proj = st.project_line_comments();
-        assert_eq!(proj.comments.len(), 3);
-        assert!(proj.omitted >= 1 && proj.warning.is_some());
-        assert!(proj.comments.iter().all(|c| c.path != "src/secret.rs"));
-
-        let pv_default = st.build_pr_comment_preview(&PrCommentPreviewRequest::default());
-        assert_eq!(
-            (
-                pv_default.line_comment_count,
-                pv_default.outdated_line_comment_count
-            ),
-            (2, 1)
+        let lr = add_c(&mut st, "Local wins", "Alice").comments;
+        let loc_id = &lr.iter().find(|c| c.body == "Local wins").unwrap().id;
+        let mut hj = BTreeMap::new();
+        add_lc(
+            &mut hj,
+            "pr-7",
+            "evil",
+            &rec(loc_id, "src/secret.rs", "Hijack", &head),
         );
-        assert!(pv_default.markdown.contains("### Line Comments"));
-        assert!(pv_default.markdown.contains("Alice note") && pv_default.markdown.contains("````"));
-        assert!(
-            !pv_default.markdown.contains("Old commit note")
-                && !pv_default.markdown.contains("Must stay hidden")
-        );
-
-        let pv_all = st.build_pr_comment_preview(&PrCommentPreviewRequest {
-            include_outdated_line_comments: true,
-            ..Default::default()
-        });
-        assert_eq!(
-            (
-                pv_all.line_comment_count,
-                pv_all.outdated_line_comment_count
-            ),
-            (3, 1)
-        );
-        assert!(
-            pv_all.markdown.contains("Old commit note") && pv_all.markdown.contains("[outdated:")
-        );
+        push(&hj);
+        st.hub_open_scope("pr-7").unwrap();
+        let pj = st.project_line_comments();
+        let (cs, pw) = (&pj.comments, pj.warning.unwrap_or_default());
+        assert!(cs.len() == 4 && pw.contains("conflict kept local version"));
+        assert!(cs.iter().any(|c| &c.id == loc_id && c.body == "Local wins"));
+        assert!(!cs.iter().any(|c| c.path == "src/secret.rs"));
+        assert!(!cs.iter().any(|c| c.id == "lc-sym"));
+        let pv = st.build_pr_comment_preview(&PrCommentPreviewRequest::default());
+        assert!(pv.line_comment_count == 3 && pv.outdated_line_comment_count == 1);
+        assert!(pv.markdown.contains("Alice note") && pv.markdown.contains("````"));
+        assert!(!pv.markdown.contains("Old note") && !pv.markdown.contains("Secret"));
+        let mut req_all = PrCommentPreviewRequest::default();
+        req_all.include_outdated_line_comments = true;
+        let pva = st.build_pr_comment_preview(&req_all);
+        assert!(pva.line_comment_count == 4 && pva.outdated_line_comment_count == 1);
+        assert!(pva.markdown.contains("Old note") && pva.markdown.contains("[outdated:"));
+        let mut many = BTreeMap::new();
+        for i in 0..260usize {
+            let l = rec(&format!("lc-m{i}"), "src/app.rs", "x", &head);
+            let k = format!("reviews/pr-many/line-comments/{i:04}.jsonl");
+            many.insert(k, l.into_bytes());
+        }
+        push(&many);
+        let b1 = BATCH_CALLS.load(SeqCst);
+        let mr = load_lc(&repo, rf, "pr-many");
+        let mw = mr.warning.unwrap_or_default();
+        assert!(BATCH_CALLS.load(SeqCst) == b1 + 1 && mr.omitted >= 4 && mw.contains("omitted"));
     }
 }
