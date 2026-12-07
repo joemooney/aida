@@ -523,6 +523,23 @@ fn append_locked(
     Ok(pending)
 }
 
+// trace:BUG-2864 | ai:codex
+pub(crate) fn sync_existing_hold(path: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::OpenOptionsExt as _;
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::Error::other("not a regular merge hold file"));
+    }
+    #[cfg(test)]
+    if FAIL_HOLD_SYNC.replace(false) {
+        return Err(std::io::Error::other("injected hold sync failure"));
+    }
+    file.sync_data()
+}
+
 /// Bind `pending`'s specs to the change, stamp `seq`/`at`, append them in
 /// one write, then index their specs. The bindings are written ahead of the
 /// append, under the same locks, and a failed binding fails the append: an

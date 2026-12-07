@@ -25,6 +25,30 @@ fn recused_record() -> MergeHoldRecord {
 
 // trace:BUG-2864 | ai:codex
 #[test]
+fn bug_2864_identical_hold_retries_failed_sync() {
+    use crate::gate::ledger::{project, store::FAIL_HOLD_SYNC, ChangeKey, EventBody};
+
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let head = Some("head-a".into());
+    let reviewer = Some("reviewer-a".into());
+    let hold = refusal_hold(42, "STORY-77", "request-changes", head, reviewer);
+    for attempt in ["initial placement", "identical retry"] {
+        FAIL_HOLD_SYNC.set(true);
+        let result = place_collected_hold(root, &hold);
+        assert!(!FAIL_HOLD_SYNC.replace(false), "{attempt} skipped sync");
+        assert!(result.is_err(), "{attempt} swallowed sync failure");
+    }
+    place_collected_hold(root, &hold).unwrap();
+    let holds = project::events(root, ChangeKey::pr(42))
+        .iter()
+        .filter(|event| matches!(event.body, EventBody::Hold { .. }))
+        .count();
+    assert_eq!(holds, 1);
+}
+
+// trace:BUG-2864 | ai:codex
+#[test]
 fn bug_2864_fresh_refusal_refreshes_primary_and_absorbed_holds() {
     use crate::gate::ledger::{project, ChangeKey, EventBody};
 

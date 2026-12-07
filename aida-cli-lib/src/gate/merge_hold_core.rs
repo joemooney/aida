@@ -1796,18 +1796,27 @@ pub(crate) fn place_hold(project_root: &Path, record: &MergeHoldRecord) -> std::
 
 // trace:BUG-2864 | ai:codex
 pub(crate) fn place_collected_hold(root: &Path, record: &MergeHoldRecord) -> std::io::Result<()> {
-    with_hold_lock(root, record.pr, || {
+    use crate::gate::ledger::{hold, legacy, store, ChangeKey};
+
+    let pr = record.pr;
+    with_hold_lock(root, pr, || {
         let verdict = record.verdict_ref.as_ref();
         let same = |kind, existing: &Option<VerdictRef>| {
             kind == record.reason_kind
                 && existing.as_ref() == verdict
                 && verdict.is_some_and(|v| v.reviewed_sha.is_some() && v.recorded_by.is_some())
         };
-        if read_hold_record(root, record.pr).is_some_and(|open| {
+        let store_root = hold::read_root(root);
+        let state = hold::state_at(&store_root, pr);
+        if let (Some(open), Some(source)) = (state.open, state.open_source) {
             let shadow = |h: &AbsorbedHold| same(h.reason_kind, &h.verdict_ref);
-            same(open.reason_kind, &open.verdict_ref) || open.absorbed.iter().any(shadow)
-        }) {
-            return Ok(());
+            if same(open.reason_kind, &open.verdict_ref) || open.absorbed.iter().any(shadow) {
+                let path = match source {
+                    hold::OpenSource::Ledger => store::ledger_file(&store_root, ChangeKey::pr(pr)),
+                    hold::OpenSource::LegacyMarker => legacy::hold_marker_path(&store_root, pr),
+                };
+                return store::sync_existing_hold(&path);
+            }
         }
         place_hold(root, record)
     })?
