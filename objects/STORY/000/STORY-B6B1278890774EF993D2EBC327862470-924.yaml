@@ -23,10 +23,23 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-07T17:03:55.618773021Z
+modified_at: 2026-12-07T17:27:13.442672350Z
 req_type: Story
 tags:
 - area:review-workbench
+- deferred-comment:finding-hash:15d96a04
+- deferred-comment:finding-hash:174044f1
+- deferred-comment:finding-hash:1b9c2325
+- deferred-comment:finding-hash:269135f2
+- deferred-comment:finding-hash:34ba3081
+- deferred-comment:finding-hash:3cb57f4b
+- deferred-comment:finding-hash:486bb4ba
+- deferred-comment:finding-hash:5c93cacb
+- deferred-comment:finding-hash:9b336649
+- deferred-comment:finding-hash:a3b4e815
+- deferred-comment:finding-hash:bbc95432
+- deferred-comment:finding-hash:d8564b78
+- deferred-comment:finding-hash:f546ebe5
 - review-adoption
 comments:
 - id: 01a25048-1c5c-79e2-81e1-e7ecbf14310c
@@ -140,6 +153,175 @@ comments:
   created_at: 2026-12-07T17:03:55.618773021Z
   modified_at: 2026-12-07T17:03:55.618773021Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-9342-7d23-bfcb-0babaa44d33a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a3b4e815
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_workbench.html: A Sync started before Save can strand the draft in Saving. If the Sync fails and its second resetExplorer completes before the Save response, explorerApi suppresses that response via an unresolved promise and submitLineComment never clears saving. Guard the reverse ordering or settle the save independently of the explorer generation. The advisor deferred this same ordering at cf9513c79e1.
+  created_at: 2026-12-07T17:27:11.426558994Z
+  modified_at: 2026-12-07T17:27:11.426558994Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-9417-7bb3-ae96-6eeb9cad5f21
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:269135f2
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_workbench.html: A failed Sync clears the Files diff via resetExplorer, so an intact draft disappears until a reload. Preserve the old Files view on action failure or reload the comparison and restore its selection. The advisor deferred the same case at cf9513c79e1.
+  created_at: 2026-12-07T17:27:11.639735622Z
+  modified_at: 2026-12-07T17:27:11.639735622Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-94c3-7ac1-9afd-51d9c20e636f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:486bb4ba
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_workbench.html: A draft on a line that leaves the diff cannot be copied or canceled in the UI, and reopening the same coordinates retains the old base/head and repeatedly conflicts. Give stale drafts a recoverable surface and a way to retarget them. The advisor deferred these behaviors at 5afedda1c4e.
+  created_at: 2026-12-07T17:27:11.811616635Z
+  modified_at: 2026-12-07T17:27:11.811616635Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-9570-7163-a578-6d4d5b86e026
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:d8564b78
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_workbench.html: A late loadLineComments redraw replaces the active textarea and loses focus/caret. Preserve the textarea view or restore its focus and selection. The advisor deferred this at cf9513c79e1.
+  created_at: 2026-12-07T17:27:11.984756222Z
+  modified_at: 2026-12-07T17:27:11.984756222Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-9609-7dc3-9b78-d3f56a83f825
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:15d96a04
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_workbench.html: The slice claims that comments on a file or line outside the comparison render under Outdated comments. When a file leaves the comparison, project_line_comments returns the outdated row but renderFilesView only renders comments for a loaded file diff, so the row is unreachable. Add report-level access to those outdated comments. The advisor deferred this at cf9513c79e1.
+  created_at: 2026-12-07T17:27:12.137646473Z
+  modified_at: 2026-12-07T17:27:12.137646473Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-96a9-7833-8870-d85b7ccc3070
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:bbc95432
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_ui.rs: Old-side anchors only store head_sha. With the same head and a changed comparison base, the old line number can exist in both comparisons and the comment attaches to different base text. Persist the base for old-side anchors and project legacy old-side anchors as outdated. The advisor deferred this at 5afedda1c4e.
+  created_at: 2026-12-07T17:27:12.297213125Z
+  modified_at: 2026-12-07T17:27:12.297213125Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-9748-7371-8d1f-0f69a59e4fb8
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:174044f1
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_workbench.html: The slice claims that comments from a newer/older comparison do not attach to shifted lines. loadPrDiff starts the comments and diff requests independently, and renderFilesView only checks c.outdated. If another tab reloads the same report path with a new recorded head between the requests, the comments response can classify an old-head comment as current and the file response can have the new head. Its matching line number is incorrectly annotated. Compare the response identity with the displayed file diff and refresh or mark it outdated on mismatch.
+  created_at: 2026-12-07T17:27:12.456886869Z
+  modified_at: 2026-12-07T17:27:12.456886869Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-97f9-7e62-9220-e6ae40ac1f95
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:34ba3081
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_ui.rs: Launching from a subdirectory with relative --sarif opens the report relative to the launch cwd, while line-comments resolution applies the relative path to project_root. A same-named root report can receive the subdirectory report's comments. Resolve the selected report once and confine the resulting path. The advisor confirmed and deferred this at cf9513c79e1.
+  created_at: 2026-12-07T17:27:12.633266042Z
+  modified_at: 2026-12-07T17:27:12.633266042Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-988a-7241-b960-12cda8052674
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5c93cacb
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_line_comments.rs: A directory-open or confinement error on the read path returns an empty default response. Distinguish a genuinely absent sidecar from unreadable or refused directory evidence and display a warning. The advisor deferred this at cf9513c79e1.
+  created_at: 2026-12-07T17:27:12.778615239Z
+  modified_at: 2026-12-07T17:27:12.778615239Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-9920-7812-9ed8-20ce52560d51
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9b336649
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_line_comments.rs: The oversized-sidecar response counts the unread remainder as a single omission irrespective of how many records lie past the read cap. Report that the remainder count is unknown while preserving the bounded read and the exact count for records inspected. The advisor deferred omission accuracy at 720148c1387.
+  created_at: 2026-12-07T17:27:12.928954098Z
+  modified_at: 2026-12-07T17:27:12.928954098Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-99b2-7fa0-ad8a-5bbf378c76bd
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1b9c2325
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_ui.rs: Each distinct commented file can re-run the full comparison through build_pr_file_diff when projecting comments. Share the pinned scope/list across per-file projections and reuse it for the post-save view where possible. The advisor deferred this at cf9513c79e1.
+  created_at: 2026-12-07T17:27:13.074259934Z
+  modified_at: 2026-12-07T17:27:13.074259934Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-9a3f-7872-b394-bce23e3085f4
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3cb57f4b
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_ui.rs: The zero-Git test only counts line_comment_comparison_info calls. The empty sidecar lookup still runs two Git metadata checks. Name and document the test for the no-comparison-probe guarantee that it actually asserts. The advisor deferred this at 5afedda1c4e.
+  created_at: 2026-12-07T17:27:13.215002958Z
+  modified_at: 2026-12-07T17:27:13.215002958Z
+  session_id: 01a25187af3c
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a2518b-9b22-7750-976b-670dc7831c85
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f546ebe5
+
+    from-review:PR-5359
+    Reviewed sha: 7cd98073bfd75d53ff8e0f88ec26510c649e18ef
+
+    Deferred follow-up. aida-cli-lib/src/review_prepare.rs: The helper refactor changes the no-overwrite Git-metadata refusal from 'output refuses Git metadata' on pinned main f2ffc5deb to 'output path refuses Git metadata'. The protection and exit behavior remain intact. Preserve the old diagnostic wording in the shared helper. The advisor deferred this wording change at 5afedda1c4e.
+  created_at: 2026-12-07T17:27:13.442667929Z
+  modified_at: 2026-12-07T17:27:13.442667929Z
+  session_id: 01a25187af3c
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
