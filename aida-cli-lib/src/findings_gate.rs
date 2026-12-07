@@ -538,6 +538,22 @@ pub(crate) fn handle_findings_command(
     store_path: &std::path::Path,
 ) -> Result<()> {
     match cmd {
+        // trace:TASK-4201 | ai:codex
+        FindingsCommand::Replay { spec, pr } => {
+            let req = backend
+                .get_requirement_unambiguous(spec)?
+                .ok_or_else(|| not_found::requirement_not_found(spec, Some(store_path)))?;
+            anyhow::ensure!(
+                req.status == aida_core::RequirementStatus::Completed,
+                "{spec} must be Completed to replay findings"
+            );
+            let project_root = crate::kernel::find_project_root()?;
+            let verdict = completion_verdict(&project_root, spec)
+                .filter(|verdict| verdict.kind.approves())
+                .with_context(|| format!("no current recorded approval for {spec}"))?;
+            let filed = emit_verdict_findings(&project_root, store_path, spec, "", *pr, &verdict)?;
+            println!("Delivered {filed} outstanding findings for {spec}.");
+        }
         FindingsCommand::List {
             pr,
             source,
@@ -2053,7 +2069,12 @@ pub(crate) fn emit_nonblocking_findings_on_completion(
     if let Err(e) =
         try_emit_nonblocking_findings_on_completion(project_root, store_path, spec_id, sha, pr_hint)
     {
-        eprintln!("warning: could not carry forward non-blocking findings for {spec_id}: {e:#}");
+        // trace:TASK-4201 | ai:codex
+        let pr = pr_hint.map_or_else(String::new, |number| format!(" --pr {number}"));
+        eprintln!(
+            "warning: could not carry forward non-blocking findings for {spec_id}: {e:#}; \
+             after recovery run `aida findings replay {spec_id}{pr}`"
+        );
     }
 }
 
@@ -2087,7 +2108,7 @@ pub(crate) fn try_emit_nonblocking_findings_on_completion(
 // trace:TASK-4029 | ai:codex
 pub(crate) enum FindingsDelivery<'a> {
     Resolve(&'a str),
-    Collected((bool, bool)),
+    Resolved((bool, bool)),
 }
 impl<'a> From<&'a str> for FindingsDelivery<'a> {
     fn from(sha: &'a str) -> Self {
@@ -2160,9 +2181,9 @@ pub(crate) fn emit_verdict_findings<'a>(
     let (sha, (tier_policy, comment)) = match delivery.into() {
         FindingsDelivery::Resolve(sha) => (
             sha,
-            crate::gate::kernel_deps::review_blocking::findings_delivery(project_root),
+            crate::gate::kernel_deps::review_blocking::findings_delivery(project_root)?,
         ),
-        FindingsDelivery::Collected(policy) => ("", policy),
+        FindingsDelivery::Resolved(policy) => ("", policy),
     };
 
     // Resolve the PR the review happened against, when not already known —
