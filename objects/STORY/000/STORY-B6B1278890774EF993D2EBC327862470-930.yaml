@@ -94,6 +94,33 @@ comments:
   modified_at: 2026-12-07T13:29:42.236713294Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
+- id: 01a250b5-2ce7-7472-99ac-f594cbe6aa30
+  author: joe
+  content: |
+    FINDING for slice A (integration seat, 2026-12-07 06:35 MST): why codex-implementer-777 stayed `pending-thread` for 21 hours.
+
+    CAUSE: AIDA stopped its own start hook after 0.75 seconds, before it had recorded the thread.
+    1. The start hook and every prompt hook run `aida awaiting --notice`. It sets a 750 ms limit (`arm_notice_deadline`), after which the process exits with 0 and says nothing.
+    2. Under that limit it also registers the session: `notice_hook_session` -> `touch_session_start_agent` -> `assign_session_handle` -> `known_mailbox_people` -> `PeopleCatalogView::load`. Only after that is the row with the thread ID written, and only after that is the wake armed.
+    3. That catalog read every session file again for each expired claim. #5331 measured this with 627 session files and 1,813 expired claims. It took longer than the limit, so the row was never written. Each later prompt tried again and was stopped the same way.
+
+    EVIDENCE
+    - Codex logs on the iMac: AIDA's line from this hook is in all sessions up to 2026-11-17 01:30 and then missing in every AIDA project session I scanned until 2026-12-07 00:32.
+    - The binary with #5331 was promoted at 00:40:31. The first session with the line started at 00:40:51, and all 65 since then have it.
+    - 777 had no prompt between 00:40 and 06:12. After its prompts at 06:12 and 06:31 its row has the thread ID and says `armed`.
+    - Not the cause: Codex's hook trust, the wake service, and the older copy of the hook script in `.codex/hooks`.
+
+    STILL FRAGILE: the notice takes 0.85 to 0.93 s here today, measured three times without a session in the payload. That is around the limit, so the same can come back with more claims or a busy disk.
+
+    FIX (slice A), small:
+    1. Record the thread ID on the launcher's existing row first, before the handle catalog and everything else that can be slow. A row that already has its name needs no catalog.
+    2. Arm the wake from the launcher, which stays alive outside the hook, as soon as the row has the thread. The hook keeps doing it for sessions without a launcher.
+    3. If the row is still pending after 2 minutes, the launcher writes one log line and sends one mail to the session's role, with the command that arms it by hand. It prints nothing into the running Codex screen.
+    The 750 ms limit stays: a prompt must not wait for AIDA.
+  created_at: 2026-12-07T13:33:00.267334491Z
+  modified_at: 2026-12-07T13:33:00.267334491Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
