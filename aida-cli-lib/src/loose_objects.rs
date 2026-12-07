@@ -54,9 +54,10 @@ pub(crate) fn store_gc_summary(root: &Path) -> Option<String> {
         || "object counts unavailable".into(),
         |c| format!("loose={} packed={} packs={}", c.loose, c.in_pack, c.packs),
     );
+    let failure = attempt.failed.then_some(" (command failed)").unwrap_or("");
     Some(format!(
-        "Store auto-GC at {}: {} ({counts} before GC)",
-        attempt.at, attempt.result
+        "Store auto-GC started at {}{failure} ({counts} before GC)",
+        attempt.at
     ))
 }
 

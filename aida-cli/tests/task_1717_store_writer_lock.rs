@@ -3010,7 +3010,7 @@ fn bug_2870_pull_releases_slot_and_killed_gc_backs_off() {
     let report = fx.run_ok(&["doctor", "check", "loose-objects", "--json"]);
     let report: serde_json::Value = serde_json::from_slice(&report.stdout).unwrap();
     let status = report["store_gc"].as_str().unwrap();
-    assert!(status.contains("unfinished") && status.contains("packs"));
+    assert!(status.contains("started at") && status.contains("packs"));
 }
 
 // ── BUG-2009 / BUG-2003: hook mode and hooks-dir location ─────────────────
@@ -3125,6 +3125,7 @@ fn bug_2686_sync_with_fifty_packs_only_requests_bounded_auto_gc() {
         for pair in args.windows(2) {
             assert!(!(pair[0] == "gc" && pair[1] == "--aggressive"), "{event}");
             if pair[0] == "gc" && pair[1] == "--auto" {
+                assert!(!args.contains(&"gc.autoDetach=false".into()), "{event}");
                 assert!(args.contains(&"pack.window=10".into()), "{event}");
                 assert!(args.contains(&"pack.depth=50".into()), "{event}");
                 assert!(args.contains(&"pack.windowMemory=512m".into()), "{event}");

@@ -5784,16 +5784,14 @@ fn run_automatic_store_gc(repo: &Path, configure: bool) -> Result<bool> {
     let mut attempt = StoreGcAttempt {
         counts: count_objects(repo),
         at: chrono::Utc::now(),
-        result: "unfinished".into(),
+        failed: false,
     };
     crate::fs_atomic::write_atomic(&path, serde_json::to_vec(&attempt)?)?;
-    std::fs::File::open(&path)?.sync_all()?;
-    std::fs::File::open(dir)?.sync_all()?;
-    let success = store_gc(repo, "--auto", guard).is_ok_and(|out| out.success);
-    attempt.result = if success { "succeeded" } else { "failed" }.into();
-    attempt.at = chrono::Utc::now();
-    crate::fs_atomic::write_atomic(&path, serde_json::to_vec(&attempt)?)?;
-    Ok(success)
+    attempt.failed = !store_gc(repo, "--auto", guard)?.success;
+    if attempt.failed {
+        crate::fs_atomic::write_atomic(&path, serde_json::to_vec(&attempt)?)?;
+    }
+    Ok(!attempt.failed)
 }
 
 /// Apply the store's automatic GC settings and run bounded, best-effort GC
@@ -5806,17 +5804,35 @@ pub fn opportunistic_store_gc(repo: &Path) {
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct StoreGcAttempt {
     pub at: chrono::DateTime<chrono::Utc>,
-    pub result: String,
+    pub failed: bool,
     pub counts: Option<StoreObjectCounts>,
 }
 
 const STORE_GC_ATTEMPT: &str = "aida-store-gc-attempt.json";
+#[cfg(unix)]
 fn read_store_gc_attempt(path: &Path) -> Option<StoreGcAttempt> {
-    let meta = std::fs::symlink_metadata(path).ok()?;
+    use std::io::Read;
+    use std::os::unix::fs::OpenOptionsExt;
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .ok()?;
+    let meta = file.metadata().ok()?;
     if !meta.is_file() || meta.len() > 1024 {
         return None;
     }
-    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+    let mut bytes = Vec::new();
+    file.take(1025).read_to_end(&mut bytes).ok()?;
+    if bytes.len() > 1024 {
+        return None;
+    }
+    serde_json::from_slice(&bytes).ok()
+}
+
+#[cfg(not(unix))]
+fn read_store_gc_attempt(_: &Path) -> Option<StoreGcAttempt> {
+    None
 }
 
 pub fn last_store_gc_attempt(repo: &Path) -> Option<StoreGcAttempt> {
@@ -5917,9 +5933,6 @@ fn store_gc(repo: &Path, mode: &str, _auto_lock: Option<&std::fs::File>) -> Resu
     let threads = repo_pack_limit(repo, "pack.threads", u64::from(threads))?;
     #[allow(unused_mut)]
     let mut command = host_git_command(repo);
-    if mode == "--auto" {
-        command.args(["-c", "gc.autoDetach=false"]);
-    }
     #[cfg(target_os = "linux")]
     crate::launch_policy::configure_store_gc_child(&mut command, _auto_lock);
     run_git_result(
@@ -10670,8 +10683,10 @@ mod tests {
 
         let dir = tempfile::tempdir().unwrap();
         let repo = dir.path().join("repo");
-        let counts = seed_multi_pack_store(&repo, 2);
+        let counts = seed_multi_pack_store(&repo, 3);
         assert!(counts.packs >= 2, "auto GC needs more than one pack");
+        let reflog_tip = run_git(&repo, &["rev-parse", "HEAD"]);
+        run_git(&repo, &["reset", "--hard", "HEAD^"]);
 
         let hooks = dir.path().join("hooks");
         std::fs::create_dir(&hooks).unwrap();
@@ -10688,7 +10703,8 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
 "#,
         )
         .unwrap();
-        std::fs::set_permissions(hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let loose = run_git(&repo, &["hash-object", "-w", hook.to_str().unwrap()]);
         run_git(
             &repo,
             &["config", "core.hooksPath", hooks.to_str().unwrap()],
@@ -10698,6 +10714,9 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
 
         let out = store_gc(&repo, "--auto", None).expect("launch git gc --auto");
         assert!(out.success, "git gc --auto failed: {}", out.stderr);
+        assert!(count_objects(&repo).unwrap().packs < counts.packs);
+        assert_eq!(run_git(&repo, &["cat-file", "-t", &loose]), "blob");
+        assert_eq!(run_git(&repo, &["rev-parse", "HEAD@{1}"]), reflog_tip);
         let priority = std::fs::read_to_string(repo.join("git-gc-priority"))
             .unwrap_or_else(|err| panic!("no pre-auto-gc observation: {err}; git: {}", out.stderr));
         assert_eq!(
