@@ -21,12 +21,12 @@ description: |
   - AC1: the fast-compile job builds with line tables only, and a CI guard fails if that setting is removed.
   - AC2: when memory or time runs out in the ratchet set, the step fails before the job limit with a message naming the cause and the command.
   One green run does not prove AC1 fixed the stall, because the failure is intermittent. Compare the cancellation rate over the following days.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T05:36:27.728231445Z
+modified_at: 2026-12-07T06:43:43.004275109Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -103,6 +103,13 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24f3e-751c-7090-b910-b413ca75eb17
+  author: aida-session-start
+  timestamp: 2026-12-07T06:43:43.004273263Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: da72ce88068c77cb138bde66df1ddbcd24ada68f
   branch: integration
