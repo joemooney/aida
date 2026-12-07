@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:47:12.378557077Z
-modified_at: 2026-12-07T04:56:19.742244342Z
+modified_at: 2026-12-07T05:28:54.041494913Z
 req_type: Bug
 tags:
 - bridge
@@ -29,6 +29,30 @@ comments:
   modified_at: 2026-12-07T04:48:59.074834391Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ef9-f708-7850-b323-b546a99c2cfd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 29535c050608e6c9d7f25d43d81c06c32f976bfe. Reviewed the merge-base diff and the native worktree diff against that HEAD. The patch is 120 changed lines in aida-cli-lib/src/node_cmd.rs.
+
+    AC1: [evidence: behavioral-test] The unreachable-origin and injected-rejection tests verify that the mirror stays at its prior SHA and that the error reports local retention, the origin failure, unchanged mirrors, and the retry command (node_cmd.rs:1323). Both tests failed against the original publisher on origin/main because the mirror advanced. The recovery test publishes via the db sync push leg, verifies identical SHAs at both hubs and checks that reapplying the same label creates no commit (node_cmd.rs:1338).
+
+    AC2: [evidence: behavioral-test] The success case advances local HEAD before fan-out and checks that the mirror receives the SHA accepted by origin. An unavailable mirror after origin success returns success and writes the existing failure record (node_cmd.rs:1346).
+
+    AC3: [evidence: behavioral-test] The same local fixture removes origin and verifies that the mirror still takes the next label (node_cmd.rs:1357). Code inspection confirms the gate exempts a registered redirect and leaves the existing push policy in force (node_cmd.rs:696).
+
+    AC4: [evidence: behavioral-test] Main's publication code with the regression cases returned 101 (18 passed, two expected failures, one ignored). The rejection was injected at the publication boundary as permitted by the pickup brief. The baseline fixture used a missing remote URL and the final fixture makes the bare repository temporarily unavailable by moving it.
+
+    Adversarial probes found consistent remote and ref names across calls. The error preserves Git's diagnostic text and passes no additional arguments to Git. The early return dominates mirror discovery and both fan-out ledger writes, including configurations with zero or multiple mirrors. The existing policy gate still controls every actual push. Existing tests were retained. The fixtures exercise local transports. Forge/network behavior and the existing CAS retry loop remain outside their coverage.
+
+    The first fixed build caught a reserved label in the rename fixture. I replaced WORK with FJORD and rechecked the label rules and affected tests.
+
+    Final affected suite (j20261207T051742303-2-0): 20 passed, no failures, one pre-existing ignored helper. The focused output check (j20261207T050706387-2-0) also confirmed the mirror-failure warning and its existing mirror-sync recovery hint. The formatter and diff checks passed. The first fast gate passed all 48 checks, CI guards passed 55 tests, and the gate-path/command-registry suite passed 75 tests. The launcher has the post-fixture-change fast and guard reruns in progress.
+  created_at: 2026-12-07T05:28:54.041494913Z
+  modified_at: 2026-12-07T05:28:54.041494913Z
+  session_id: 01a24edbec8c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ed8-f36b-72a0-ad7e-a9430075b54f
   author: joe
