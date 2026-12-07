@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T16:13:02.281612494Z
+modified_at: 2026-12-07T16:50:51.336517652Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -485,6 +485,39 @@ comments:
   modified_at: 2026-12-07T14:53:19.886865641Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2516a-4f94-74b2-9ad3-976b874dd43d
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: aaeba1af37472671ff856013e6543dc9dc7736e0. This native checkout's HEAD equals origin/main and its merge-base diff is empty. Reviewed the entire 150-line working-tree diff (132 additions and 18 deletions across 48 files). There were no untracked additions.
+
+    - Part A, AC1: [evidence: behavioral-test] The session stamp uses the existing nearest-harness selector with unique-row selection and a separate positive ancestry and start-identity check. The core binding regression checks a verified row, a different owning PID and an unverified row. Evidence is in aida-cli-lib/src/agent_handle.rs:1330, aida-cli-lib/src/mailbox_cmd.rs:590 and aida-core/src/mailbox_identity_tests.rs:185.
+    - Part A, AC2: [evidence: behavioral-test] The replica test reads and merges legacy envelopes, serializes them with the field absent, and compares inbox membership and unread IDs after enrichment. The CLI test sends actual implicit replies to the same parent with the field absent and present and checks the destination, thread and parent ID. See aida-core/src/mailbox_logical_tests.rs:562 and aida-cli-lib/src/mailbox_cmd.rs:2457.
+    - Full BUG-2839 acceptance remains open. The new field is storage metadata. Session recipient routing, inbox identities and whoami are deferred under the advisor's Part B ruling.
+
+    Deep-pass findings and fixes
+
+    1. The wire key is consistently named from_session. Registry selection reuses the existing vendor and interpreter classifiers. The digest and prefix match the advisor's source branch.
+    2. Missing JSON fields round-trip as absent. The existing recorded-value merge handles enrichment and conflicts. Found that mailbox read's JSON projection serialized the entire envelope and cleared the field in that projection.
+    3. Zero or multiple matching live session rows omit the field. Every other Message constructor initializes an absent field or preserves an existing envelope through a struct update.
+    4. The final row read is bounded and refuses symlinks. The check compares the row's filename, owner, vendor and start evidence. No environment string, explicit sender option or body supplies the stamp.
+    5. No grants, mailbox access gates or recipient authorities change. The nested caller cannot use a parent's metadata stamp and no reader consults it for access.
+
+    Validation
+
+    - Core mailbox suite: 329 passed, exit 0 (j20261207T161636654-2-0).
+    - CLI mailbox, whoami and awaiting suite: 440 passed, exit 0 (j20261207T161642931-2-0).
+    - Source guard suite: 56 passed, exit 0 (j20261207T161707832-2-0).
+    - Workspace all-targets check: exit 0 (j20261207T161707851-2-0).
+    - Formatting and git diff checks: exit 0.
+    - Gate-path and command-registry suite: 75 passed, exit 0 (j20261207T161724426-2-0).
+    - FAST gate: 48 gates passed, exit 0 (j20261207T161724509-2-0).
+    - Built CLI smoke test: exit 0 (build j20261207T161901915-2-0). In a temporary repository, an interpreter-style Antigravity launch produced the exact row digest. Its unregistered child inherited the session payload and omitted the field. A live duplicate row and a caller without a bound row also omitted the field. The CLI read JSON omitted it. The smoke script is /tmp/bug-2839-session-smoke.py.
+  created_at: 2026-12-07T16:50:51.336517652Z
+  modified_at: 2026-12-07T16:50:51.336517652Z
+  session_id: 01a251474cb4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
