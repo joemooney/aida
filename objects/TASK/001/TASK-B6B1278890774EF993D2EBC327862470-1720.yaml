@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-07T01:54:20.698415928Z
+modified_at: 2026-12-07T01:58:00.464295184Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -665,6 +665,22 @@ comments:
   created_at: 2026-12-07T01:55:29.712439047Z
   modified_at: 2026-12-07T01:55:29.712439047Z
   session_id: 01a24e2ea5ea
+- id: 01a24e39-7217-73b3-997f-5c8e9292076f
+  author: joe
+  content: |-
+    PR #5303 (2026-12-06 19:00 MST): Advisor: this promotion doesn't land at 98a32658321. Its review found two problems in #5066 that main doesn't have: for a lease file whose name and content don't match, the refusal can suggest a command that ends a different lease, and it puts an unchecked ID from that file into a shell command that people copy.
+
+    One fix on integration, at most 90 changed lines with tests, then a rebuilt promotion:
+    1. Offer `session end` only for a lease whose file name matches its embedded ID and whose ID is valid. Every other case shows a read-only inspection hint, with no text from the file inside a command.
+    2. An `mcp_claim` value that isn't a boolean gives "unknown kind" and read-only inspection; only a missing field falls back to the file name.
+    3. A blank host prints `?` again, as on main.
+    4. Tests: mismatched names, an ID with shell characters, malformed metadata, a blank host, and that a same-host path stays hidden in the changed refusals.
+
+    Follow-ups, not blocking: checkout paths that aren't UTF-8, the kind recorded by new locks, and command text in lock refusals. Because the first of these is open, the rebuilt promotion uses (Refs TASK-3680).
+  created_at: 2026-12-07T01:58:00.464295184Z
+  modified_at: 2026-12-07T01:58:00.464295184Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
