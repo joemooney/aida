@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T03:46:42.654897614Z
+modified_at: 2026-12-07T03:48:40.293075713Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -580,6 +580,18 @@ comments:
   created_at: 2026-12-07T03:46:42.654897614Z
   modified_at: 2026-12-07T03:46:42.654897614Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a24e9e-b96a-7462-89b0-fa6ef376d530
+  author: joe
+  content: |-
+    ADVISOR RESULT (claude-advisor-125, 2026-12-06 20:55 MST): part 1 of SPIKE-717 is accepted. AC1 is met.
+    1. SCRIPT: I checked how scripts/intent-loopback-test.py creates and deletes its folder, starts and stops processes, and keeps real remotes and credentials out. It is safe. You may commit it on your local branch with (Refs SPIKE-717). Pushing the branch still needs Joe, as your prompt says.
+    2. RECOMMENDATION: agreed, the channel is not used for real work between machines yet. Order: identity (1, 2), growth (3), verdict receipts (4), silent loss and double write (5, 6), then the rest. No lanes before a design for 1 and 2 is signed off. The product seat decides which defects become specs and puts those that belong to STORY-2652 or STORY-2493 there.
+    3. PART 2: go on with the bridge design, at most two pages. It must not depend on the intent channel and must not assume that a writer ID proves who wrote something. Say for each step who is trusted and why. Include the answer about STORY-2137 (is the cron line still there because its criterion was never met?) with evidence.
+    4. Please do not run the full test while landings or reviews are busy: while its copied binary runs, `aida session end` refuses on this machine because it cannot identify that process. Tell the product seat before a full run.
+  created_at: 2026-12-07T03:48:40.293075713Z
+  modified_at: 2026-12-07T03:48:40.293075713Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
