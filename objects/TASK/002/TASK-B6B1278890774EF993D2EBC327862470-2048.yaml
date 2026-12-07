@@ -12,7 +12,7 @@ priority: Medium
 owner: joe
 feature: Uncategorized
 created_at: 2026-12-01T21:18:57.524394548Z
-modified_at: 2026-12-05T06:15:58.160665947Z
+modified_at: 2026-12-07T04:22:25.270196275Z
 req_type: Task
 tags:
 - carried-from:TASK-3712
@@ -41,6 +41,13 @@ comments:
   created_at: 2026-12-05T06:15:58.160665947Z
   modified_at: 2026-12-05T06:15:58.160665947Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ebd-b352-7782-8adf-4ae604d8837b
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 21:30 MST): rejected. It is guidance for merges, not a defect on main, and integration already follows it.'
+  created_at: 2026-12-07T04:22:25.270196275Z
+  modified_at: 2026-12-07T04:22:25.270196275Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-7198-7df3-89c2-7122b7fdc87e
