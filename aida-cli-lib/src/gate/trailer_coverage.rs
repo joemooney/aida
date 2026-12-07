@@ -287,12 +287,36 @@ pub(crate) fn review_record_refusal(
     title_ids: &[String],
     pr: u64,
     spec: &str,
+    author_subjects: &mut Vec<String>,
 ) -> Result<Option<String>, String> {
     let Some(store) = crate::load_store_for_lookup(project_root) else {
         return Ok(None);
     };
     let scopes = parse::lease_scopes_for_branch(project_root, branch);
-    review_record_check(&store, branch, &scopes, title_ids, pr, spec)
+    let note = review_record_check(&store, branch, &scopes, title_ids, pr, spec)?;
+    // Check authors of the same store object even when the verdict and title
+    // use different spellings. Preserve branch-only behavior without a title claim.
+    let resolve = |id: &str| store.get_requirement_unambiguous(id).ok().flatten();
+    let target = resolve(spec).map(|req| req.id);
+    if let Some(req) = title_ids
+        .iter()
+        .filter_map(|id| resolve(id))
+        .find(|req| Some(req.id) == target)
+    {
+        author_subjects.extend(req.spec_id.iter().chain(&req.agreed_id).cloned());
+        let friendly = req.friendly_id();
+        if resolve(&friendly).is_some_and(|r| r.id == req.id) {
+            author_subjects.push(friendly);
+        }
+        author_subjects.extend(
+            title_ids
+                .iter()
+                .filter(|id| resolve(id).is_some_and(|r| r.id == req.id))
+                .cloned(),
+        );
+        author_subjects.push(req.id.to_string());
+    }
+    Ok(note)
 }
 
 // trace:BUG-2826 | ai:claude
@@ -333,10 +357,21 @@ fn review_record_check(
             for displaced in b.claimed_ids.difference(&cov.claimed_ids) {
                 cov.covered.remove(displaced);
             }
+            let names = |ids: &BTreeSet<uuid::Uuid>| {
+                store.requirements.iter()
+                    .filter(|req| ids.contains(&req.id))
+                    .map(|req| {
+                        let friendly = req.friendly_id();
+                        let native = req.spec_id.clone().unwrap_or_else(|| req.id.to_string());
+                        format!("{native} ({friendly})")
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
             format!(
                 "PR-{pr}'s title trailer names {} but its branch names {}; the title trailer takes precedence",
-                cov.claimed.join(", "),
-                b.claimed.join(", ")
+                names(&cov.claimed_ids),
+                names(&b.claimed_ids)
             )
         });
     match (cov.record_refusal(store, spec, pr), mismatch) {

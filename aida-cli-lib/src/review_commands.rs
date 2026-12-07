@@ -3237,7 +3237,7 @@ fn handle_review_record_context_with_policy_at(
         // about the PR's head branch and the specs it ships — resolved from
         // the forge as the ship gate does, never from the recorder's cwd.
         let mut pr_title = None; // trace:BUG-2826 | ai:claude
-        let (subjects, author_branch) = review_subject(spec, pr, branch.as_deref(), |n| {
+        let (mut subjects, author_branch) = review_subject(spec, pr, branch.as_deref(), |n| {
             let (subject, title) = review_pr_subject_and_title_from_forge(&project_root, n)?;
             pr_title = title;
             Ok(subject)
@@ -3251,6 +3251,7 @@ fn handle_review_record_context_with_policy_at(
                 &crate::trailer_coverage::title_completion_ids(pr_title.as_deref().unwrap_or("")),
                 n,
                 spec,
+                &mut subjects,
             )
             .map_err(anyhow::Error::msg)?
             {

@@ -631,23 +631,79 @@ fn a_final_slice_rebase_completes_only_the_covered_spec() {
 fn bug_2826_the_title_trailer_wins_over_the_branch_name() {
     use crate::gate::review_verdict::{read_recorded_verdict, VerdictKind};
 
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let _transport = crate::review_pr_transport_fixture();
     let mut store = incident_store();
+    store.requirements[0].agreed_id = Some("TASK-500".into());
+    store.requirements[2].agreed_id = Some("TASK-500".into());
     let branch_id = id_of(&store, NODE_138);
     store.requirements[2]
         .relationships
         .push(rel(RelationshipType::Supersedes, branch_id));
     let (root, head) = incident_project(&store);
     let title = format!("[AI:claude] feat(x): slice ({NODE_140})");
+    git(
+        root.path(),
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/test/repo.git",
+        ],
+    );
+    let gh = root.path().join("gh");
+    let metadata = serde_json::json!({
+        "url": "https://github.com/test/repo/pull/3159",
+        "state": "OPEN", "labels": [],
+        "baseRefName": "main", "headRefName": BRANCH, "headRefOid": head, "title": title,
+    });
+    crate::test_exec::write_executable(&gh, format!("#!/bin/sh\nprintf '%s\\n' '{metadata}'\n"));
+    let path = format!("{}:/usr/bin:/bin", root.path().display());
+    let _ambient = crate::test_env::AmbientGuard::hermetic_and(
+        root.path(),
+        None,
+        &[
+            ("PATH", Some(&path)),
+            ("AIDA_TEST_GH_BINARY", Some(gh.to_str().unwrap())),
+            ("AIDA_PROJECT_ROOT", root.path().to_str()),
+            ("AIDA_DRIVE_ROOT", root.path().to_str()),
+            ("AIDA_REVIEW_VERDICT_FILE", None),
+            ("AIDA_FROM_PR_HEAD_SHA", None),
+        ],
+    );
     let title_ids = [NODE_140.into()];
     let check = |spec| review_record_check(&store, BRANCH, &[], &title_ids, 3159, spec);
     let note = check(NODE_140)
         .expect("recorded")
         .expect("mismatch reported");
     assert!(note.contains(NODE_140) && note.contains(NODE_138), "{note}");
-    let record = |spec| record_approval(root.path(), &head, spec, Some(&title));
+    let record = |spec| {
+        let reviewer = crate::gate::review_authority::IdentitySource {
+            session_ids: vec!["independent-reviewer".into()],
+            ..Default::default()
+        };
+        crate::gate::review_authority::with_identity_source(reviewer, || {
+            crate::handle_review_record_at(
+                root.path().to_path_buf(),
+                spec,
+                "approved",
+                Some(&head),
+                Some(BRANCH),
+                Some("looks right"),
+                &[],
+                &[],
+                Some(3159),
+            )
+        })
+    };
     let err = record(NODE_138).unwrap_err().to_string();
     assert!(err.starts_with("refused:"), "{err}");
-    assert!(err.contains(NODE_140) && err.contains(NODE_138), "{err}");
+    for id in [NODE_140, NODE_138] {
+        assert!(err.contains(&format!("{id} (TASK-500)")), "{err}");
+    }
+    assert!(!crate::gate::review_verdict::verdict_path(root.path(), NODE_138).exists());
     assert!(read_recorded_verdict(root.path(), "PR-3159").is_none());
     record(NODE_140).expect("the title spec records");
     let verdict = read_recorded_verdict(root.path(), NODE_140).expect("the title spec gets credit");
@@ -673,6 +729,7 @@ fn bug_2826_qualified_title_adds_only_its_own_outside_credit() {
     use crate::gate::review_verdict::{read_recorded_verdict, VerdictKind};
 
     let mut store = incident_store();
+    store.requirements[2].agreed_id = Some("TASK-500".into());
     let title_id = id_of(&store, NODE_140);
     store.requirements[1]
         .relationships
@@ -690,6 +747,22 @@ fn bug_2826_qualified_title_adds_only_its_own_outside_credit() {
     assert!(err.contains("nothing was recorded"), "{err}");
     assert!(read_recorded_verdict(root.path(), NODE_139).is_none());
     assert!(read_recorded_verdict(root.path(), "PR-3159").is_none());
+
+    let ledger = root.path().join(".aida/review-authorship.jsonl");
+    let author = serde_json::json!({
+        "scope": NODE_140, "lease_id": "prior-author", "branch": "other-branch",
+        "tokens": ["session:independent-reviewer"], "recorded_at": "2026-12-05T00:00:00Z",
+    });
+    std::fs::write(&ledger, format!("{author}\n")).unwrap();
+    let err = record("TASK-500").expect_err("the title spec's author cannot approve it");
+    assert!(
+        err.to_string().contains("cannot approve its own work"),
+        "{err:#}"
+    );
+    for key in ["TASK-500", NODE_140, "PR-3159"] {
+        assert!(!crate::gate::review_verdict::verdict_path(root.path(), key).exists());
+    }
+    std::fs::remove_file(ledger).unwrap();
 
     record(NODE_140).expect("the qualified title spec records outside branch coverage");
     let verdict = read_recorded_verdict(root.path(), NODE_140).expect("the title spec gets credit");
