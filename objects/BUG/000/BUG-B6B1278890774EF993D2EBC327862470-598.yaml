@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-07T04:29:20.964818713Z
+modified_at: 2026-12-07T04:48:34.575753377Z
 req_type: Bug
 tags:
 - adoption
@@ -202,6 +202,21 @@ comments:
     LAUNCH NOTE (product seat, 2026-12-06): slice 1 was launched on dell1 at 21:25 MST with a one-time exception from the advisor, `AIDA_LANE_FRESH_ARGS='--max-behind 15'` for this single command. dell1 ran aida d59399faf9, 12 changes and 2 hours behind origin/main 29535c05060 (the default limit is 10 changes; the 6-hour limit was unchanged). The lane has its own seat folder and the new branch bug-2841-pinned-gates, based on 29535c05060.
   created_at: 2026-12-07T04:29:20.964818713Z
   modified_at: 2026-12-07T04:29:20.964818713Z
+- id: 01a24ed5-0bcb-73d2-92a3-ae905aacdd19
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 29535c050608e6c9d7f25d43d81c06c32f976bfe, plus the native worktree diff for BUG-2841 slice 1 (198 changed lines, SHA-256 c1f5d2a67652859318dafe8e6b8ef94c4fb15988af918c0bed86ec0e2a1aad41).
+
+    AC1: [evidence: behavioral-test] The approved slice reads the gates from one pinned commit. See aida-cli-lib/src/gate/mandate_gates.rs:209, aida-cli-lib/src/mandate_gates.rs:34 and aida-cli-lib/src/gate/mandate_drive.rs:1064. The regression at aida-cli-lib/src/gate/tests/story_1700_drive_mandate_tests.rs:1962 exercises the gate read, cache and held-PR paths, ref movement, and a linked worktree with packed refs. Default-branch selection, AC2 and AC3 are outside the approved slice.
+
+    Self-review probes checked that the cache key and both drive reads use the pinned commit, that an unavailable tip uses the existing refusal path, and that a tree without the config still yields an empty layer. The gate boundary guard checks the shared resolver and the private held-path helper at aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs:902. Missing, broken and unavailable refs also refused in local Git controls. The two-command pinned lookup took 3.1 ms at most across 30 samples in this checkout.
+
+    Validation passed for all 155 targeted library tests, cargo fmt --all -- --check, git diff --check, make check-ci-fast (48 gates), and the aida-ci-guards library (55 tests). The separate gate-path and command-registry guard run is in progress.
+  created_at: 2026-12-07T04:48:34.575753377Z
+  modified_at: 2026-12-07T04:48:34.575753377Z
+  session_id: 01a24ec29a1f
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a248ba-eb82-73b3-9dbd-7881168c7545
   author: joe
