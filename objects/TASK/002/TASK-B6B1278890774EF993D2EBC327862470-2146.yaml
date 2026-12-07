@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] The 750 ms limit of the hook, `--no-mail-wake`, `unsupported` and background launches behave as before.
 
   At most 320 changed lines, tests included. Base: integration. It needs a clean independent review.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T23:35:48.683899868Z
+modified_at: 2026-12-07T23:48:42.791580140Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -282,6 +282,12 @@ comments:
   modified_at: 2026-12-07T23:35:48.683899868Z
   session_id: 01a252b1077d
   harness_version: codex-cli 0.167.0
+- id: 01a252e8-dea7-7661-bc96-f276a91ba7ee
+  author: aida-publication-done
+  content: Implementer push d224566dd357 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T23:48:42.791579567Z
+  modified_at: 2026-12-07T23:48:42.791579567Z
+  session_id: 01a252b1077d
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
@@ -345,6 +351,14 @@ history:
   session_id: 01a252ad-bf82-7d63-8b35-823492dce893
   harness_version: 2.1.339 (Claude Code)
   changes: []
+- id: 01a252e8-dea7-7661-bc96-f267f944e6df
+  author: aida-publication-done
+  timestamp: 2026-12-07T23:48:42.791577924Z
+  session_id: 01a252b1077d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 8728867f99c3945a94d02e57b5f9b6af31ae757e
   branch: integration
