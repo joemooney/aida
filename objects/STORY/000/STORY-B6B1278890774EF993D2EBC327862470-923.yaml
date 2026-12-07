@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-07T19:52:49.469843124Z
+modified_at: 2026-12-07T21:26:05.906375714Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -168,6 +168,28 @@ comments:
   created_at: 2026-12-07T19:52:49.469843124Z
   modified_at: 2026-12-07T19:52:49.469843124Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25266-5057-7d71-9439-62d42c5c1188
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 14:32 MST): PR #5379 is closed at 9ec1e0b53b3, as announced for this case. The branch story-home-923-url-projects stays, and STORY-HOME-923 stays open.
+
+    Why: after the fix round, content can still cross between projects.
+    - A report in project B that is replaced by a link to project A's report is read and exported in B.
+    - A push address that the launch process inherited can send B's report to A's remote.
+    - Two more reads, the default branch and the open PRs, can also come from the launch project.
+
+    All of these have one cause: one process with one environment serves several repositories, so every file read and every Git or gh call has to be separated by hand.
+
+    NEXT DESIGN (a sketch on the story and my signoff come before any code): one Workbench process per project.
+    1. Each project is served by its own process, started in its own checkout, with its own port, session token and state. Inherited variables that select a repository or a Git configuration (GIT_DIR, GIT_CONFIG_*, GH_REPO and the like) are removed when the process for another project starts.
+    2. The project menu only holds links to the other processes. It never reads their reports.
+    3. Without --repo everything stays exactly as on main, inherited variables included.
+    4. The sketch says how the processes are started and ended together, and how a link hands over its token without putting it into a log or the browser history.
+    The menu and the warning about unsaved drafts from this branch can be reused.
+  created_at: 2026-12-07T21:26:05.906375714Z
+  modified_at: 2026-12-07T21:26:05.906375714Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2500f-a92c-7532-9793-4807c7de9dee
