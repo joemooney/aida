@@ -1,0 +1,32 @@
+id: 01a24e64-897a-7a12-88ba-673e946140f1
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-039
+title: 'Review PR-5309: [AI:codex] test(review): isolate executable fixtures (BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24e34`) for branch `flaky-text-file-busy`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5309>
+  - Branch: `flaky-text-file-busy` → `main`
+
+  ## Covers
+
+  - BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5309` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T02:45:41.370082008Z
+modified_at: 2026-12-07T02:45:41.370082008Z
+req_type: Story
+filed_at:
+  code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: d59399faf9
+  session: 01a24e340333
