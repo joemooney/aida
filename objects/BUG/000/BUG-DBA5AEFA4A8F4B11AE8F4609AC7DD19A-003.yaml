@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T19:57:19.057410103Z
+modified_at: 2026-12-07T20:11:25.628986360Z
 req_type: Bug
 tags:
 - queue
@@ -455,6 +455,14 @@ comments:
   created_at: 2026-12-07T19:57:19.057406432Z
   modified_at: 2026-12-07T19:57:19.057406432Z
   session_id: 01a251caeb4b
+- id: 01a25221-f117-7120-a602-064a37365e69
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 13:11 MST) for PR #5380 at 7956788d639: closed, branch bug-2864-resync kept. It repairs a case that needs a failed disk sync followed by a power cut. The review shows that in another case it stops the launcher from setting the hold labels on GitHub, which main does, and that a repeated sync cannot guarantee the data after a real write error. The gain does not justify another round in the hold code. No new lane. The Node test fix from this branch gets its own small PR.
+  created_at: 2026-12-07T20:11:25.628986360Z
+  modified_at: 2026-12-07T20:11:25.628986360Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
