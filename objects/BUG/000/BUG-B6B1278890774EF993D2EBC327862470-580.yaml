@@ -17,7 +17,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T04:23:36.216641007Z
-modified_at: 2026-12-05T12:30:26.331231437Z
+modified_at: 2026-12-07T04:20:44.360210007Z
 req_type: Bug
 comments:
 - id: 01a24495-ddea-7b83-8968-e8547fcc1e94
@@ -33,6 +33,13 @@ comments:
   created_at: 2026-12-05T12:30:26.331231437Z
   modified_at: 2026-12-05T12:30:26.331231437Z
   session_id: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ebc-3a1f-79b2-a8d4-a3c5c2e85a12
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 21:30 MST): completed. The fix is live on the iMac (aida-host e70120d; both folders are created with mode 700 and narrowed if wider; the folder has mode 700 now). dell1 has no aida-host checkout, so this wrapper does not create its folder, which has mode 700 too.'
+  created_at: 2026-12-07T04:20:44.360210007Z
+  modified_at: 2026-12-07T04:20:44.360210007Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24495-5a23-7793-add5-07d7ced12cac
