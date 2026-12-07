@@ -433,7 +433,7 @@ pub fn merge_spec_upstream(
     merge_spec_upstream_with_overrides(base, upstream, local).0
 }
 
-/// Return the overridden fields as well as their durable recovery history.
+/// Return the merged spec and the fields to report in the pull note.
 // trace:BUG-2613 | ai:codex
 pub(crate) fn merge_spec_upstream_with_overrides(
     base: &Requirement,
@@ -481,12 +481,12 @@ pub(crate) fn merge_spec_upstream_with_overrides(
     fn new_status_entries<'a>(
         base: &Requirement,
         side: &'a Requirement,
-        other: &Requirement,
+        other: Option<&Requirement>,
     ) -> impl Iterator<Item = &'a HistoryEntry> {
         let known: std::collections::HashSet<_> = base
             .history
             .iter()
-            .chain(&other.history)
+            .chain(other.into_iter().flat_map(|req| &req.history))
             .map(|entry| entry.id)
             .collect();
         side.history.iter().filter(move |e| {
@@ -494,14 +494,14 @@ pub(crate) fn merge_spec_upstream_with_overrides(
         })
     }
     let completion_beats_reset = || {
-        let entry = new_status_entries(base, local, upstream).max_by_key(|e| e.timestamp)?;
+        let entry = new_status_entries(base, local, Some(upstream)).max_by_key(|e| e.timestamp)?;
         let explicit = !entry.author.trim().is_empty()
             && !is_automated_status_author(&entry.author)
             && entry.author != LANE_RECOVERY_AUTHOR;
         let closes = |c: &crate::models::FieldChange| {
             c.field_name == "status" && c.new_value.eq_ignore_ascii_case("Completed")
         };
-        let mut resets = new_status_entries(base, upstream, local).peekable();
+        let mut resets = new_status_entries(base, upstream, Some(local)).peekable();
         let earlier_reset =
             |e: &HistoryEntry| e.author == LANE_RECOVERY_AUTHOR && e.timestamp < entry.timestamp;
         (explicit
@@ -513,34 +513,22 @@ pub(crate) fn merge_spec_upstream_with_overrides(
     let base_status = (&base.status, &base.custom_status);
     let upstream_status = (&upstream.status, &upstream.custom_status);
     let local_status = (&local.status, &local.custom_status);
-    let collision = local_status != upstream_status
-        && local_status != base_status
-        && upstream_status != base_status;
-    let (kept, dropped) = if upstream_status == base_status
+    let upstream_unchanged =
+        upstream_status == base_status && new_status_entries(base, upstream, None).next().is_none();
+    let collision =
+        local_status != upstream_status && local_status != base_status && !upstream_unchanged;
+    let kept = if upstream_unchanged
         || (collision
             && local_status == (&RequirementStatus::Completed, &None)
             && completion_beats_reset().is_some())
     {
-        (local, upstream)
+        local
     } else {
-        (upstream, local)
+        upstream
     };
     merged.status = kept.status.clone();
     merged.custom_status = kept.custom_status.clone();
-    if collision {
-        macro_rules! record {
-            ($field:ident) => {
-                if dropped.$field != kept.$field {
-                    let old = serde_json::json!(dropped.$field).to_string();
-                    let new = serde_json::json!(kept.$field).to_string();
-                    changes.push(Requirement::field_change(stringify!($field), old, new));
-                }
-            };
-        }
-        record!(status);
-        record!(custom_status);
-    }
-    if upstream_status == base_status && local_status == base_status {
+    if upstream_unchanged && local_status == base_status {
         scalar!(failure_reason, "failure_reason");
         scalar!(attention_reason, "attention_reason");
     } else {
@@ -585,7 +573,10 @@ pub(crate) fn merge_spec_upstream_with_overrides(
             merged.custom_fields.insert(key.clone(), value);
         }
     }
-    let overridden = changes.iter().map(|c| c.field_name.clone()).collect();
+    let mut overridden: Vec<_> = changes.iter().map(|c| c.field_name.clone()).collect();
+    if collision {
+        overridden.push("status".into());
+    }
     if !changes.is_empty() {
         merged.history.push(crate::models::HistoryEntry::new(
             "aida-pull-merge".into(),

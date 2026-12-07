@@ -2940,7 +2940,7 @@ fn resolve_spec_conflict(repo: &Path, path: &str, upstream: bool) -> Result<Stri
     }
     let dropped = if kept_local { &ours } else { &theirs };
     let field_count = overridden.len();
-    overridden.retain(|name| !matches!(name.as_str(), "status" | "custom_status"));
+    overridden.retain(|name| name != "status");
     let (status, status_note) = if overridden.len() != field_count {
         let label = |req: &Requirement| match &req.custom_status {
             Some(custom) => format!("{} (custom {custom:?})", req.status),
@@ -11397,6 +11397,7 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         assert_eq!(std::fs::read(repo.join(path)).unwrap(), before);
     }
 
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022 | ai:codex
     #[test]
     fn pull_merge_completion_survives_recovery_in_both_push_orders() {
         use crate::conflict::{merge_spec_upstream, set_status_recorded, LANE_RECOVERY_AUTHOR};
@@ -11419,15 +11420,31 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         let base = transition(base, InProgress, "advisor", "06:29:23");
         let mut reset = transition(base.clone(), Approved, LANE_RECOVERY_AUTHOR, "06:31:12");
         let closed = transition(base.clone(), Completed, "advisor", "06:31:20");
-        for (first, second) in [(&reset, &closed), (&closed, &reset)] {
+        let in_progress = transition(reset.clone(), InProgress, "advisor", "06:31:21");
+        let done = transition(in_progress, Done, "advisor", "06:31:22");
+        let returned = transition(done.clone(), Approved, "advisor", "06:31:23");
+        let local_closed = transition(reset.clone(), Completed, "advisor", "06:31:24");
+        let auto_closed = transition(
+            done.clone(),
+            Completed,
+            crate::conflict::AUTO_BUMP_AUTHOR,
+            "06:31:23",
+        );
+        let reopened_done = transition(done.clone(), Approved, "person", "06:31:24");
+        for (base, first, second_req, kept, dropped) in [
+            (&reset, &returned, &local_closed, Approved, Completed),
+            (&base, &reset, &closed, Completed, Approved),
+            (&base, &closed, &reset, Completed, Approved),
+            (&done, &auto_closed, &reopened_done, Completed, Approved),
+        ] {
             let dir = tempfile::tempdir().unwrap();
             let root = dir.path();
             run_git(root, &["init", "-b", "aida-store", "seed"]);
             let seed = root.join("seed");
             configure_user(&seed, "Test", "test@example.com").unwrap();
-            write(&seed, &base);
+            write(&seed, base);
             run_git(root, &["clone", "--bare", "seed", "hub"]);
-            for (name, req) in [("first", first), ("second", second)] {
+            for (name, req) in [("first", first), ("second", second_req)] {
                 run_git(root, &["clone", "hub", name]);
                 let repo = root.join(name);
                 configure_user(&repo, "Test", "test@example.com").unwrap();
@@ -11440,17 +11457,20 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
             else {
                 panic!("expected status conflict");
             };
-            assert!(notes[0].contains("=Completed"), "{notes:?}");
-            assert!(notes[0].contains("dropped status Approved"), "{notes:?}");
+            assert!(notes[0].contains(&format!("={kept}")), "{notes:?}");
+            assert!(
+                notes[0].contains(&format!("dropped status {dropped}")),
+                "{notes:?}"
+            );
             let merged: Requirement =
                 serde_yaml::from_str(&run_git(&second, &["show", &format!("HEAD:{path}")]))
                     .unwrap();
-            assert_eq!(merged.status, Completed);
-            assert!(merged.history.contains(&closed.history[1]));
-            assert!(merged.history.contains(&reset.history[1]));
-            let audit = &merged.history.last().unwrap().changes[0];
-            assert_eq!(audit.old_value, r#""Approved""#);
-            assert_eq!(audit.new_value, r#""Completed""#);
+            assert_eq!(merged.status, kept);
+            let mut expected = first.history.clone();
+            expected.extend_from_slice(&second_req.history[base.history.len()..]);
+            expected.sort_by_key(|entry| entry.timestamp);
+            // Exact order also keeps the person's reopening as the newest entry.
+            assert_eq!(merged.history, expected);
             run_git(&second, &["push", "origin", "aida-store"]);
         }
         let reopened = transition(closed.clone(), Approved, "advisor", "06:31:21");
