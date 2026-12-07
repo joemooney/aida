@@ -5,10 +5,11 @@ A bare repository stands in for the hub. Each "machine" has its own HOME, config
 and writer identity, and reaches the other only through that bare repository.
 
 Everything runs inside bubblewrap: own process namespace, no network, and a file
-system with only /usr and the loader's and user's tables from /etc, all read-only.
+system with only /usr (without /usr/local) and the loader's and user's tables from /etc, all read-only.
 A private /tmp holds the whole lab. No host socket, home folder or repository is
 visible. Signals reach only lab processes, and the lab disappears with the
-namespace. Each run first proves that a service outside cannot be reached. Without
+namespace. Each run first proves that a service outside cannot be reached, and stops
+if a socket or named pipe is left in any folder it shows. Without
 a working bubblewrap the script refuses to run.
 
     scripts/intent-loopback-test.py                 run everything, print the full record
@@ -34,6 +35,7 @@ import shlex
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -1096,7 +1098,7 @@ def sandbox(a, command, fds=(), extra=(), **kw):
     """Start a command in bubblewrap. There is no way to run the lab without it."""
     args = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
             "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "LANG", "C.UTF-8",
-            "--ro-bind", "/usr", "/usr"]
+            "--ro-bind", "/usr", "/usr", "--tmpfs", "/usr/local", "--remount-ro", "/usr/local"]
     for name in ("bin", "sbin", "lib", "lib64"):
         if Path("/", name).is_symlink():
             args += ["--symlink", f"usr/{name}", f"/{name}"]
@@ -1140,6 +1142,13 @@ def prove_isolation(a):
             shown = reach("--ro-bind", folder, folder)
             if shown[0] != "hello\n":
                 raise UnsafeLab(f"the isolation check does not work: {shown[1].strip()[-300:]}")
+            # The search for sockets must find this one and stop a run by itself.
+            p = sandbox(a, ["/usr/bin/python3", "-I", SCRIPT, "--aida", BINARY, "--inside", 1, 2],
+                        extra=("--ro-bind", folder, "/tmp/shown"),
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            found = p.communicate(timeout=120)[1]
+            if p.returncode != 2 or "can be reached: /tmp/shown/service" not in found:
+                raise UnsafeLab(f"the search for sockets does not work: {found.strip()[-300:]}")
             hidden = reach()
             if hidden[0] or "FileNotFoundError" not in hidden[1]:
                 raise UnsafeLab("the sandbox can see a service outside")
@@ -1150,8 +1159,31 @@ def prove_isolation(a):
             os.rmdir(folder)
 
 
+def refuse_services():
+    """Stop at a socket or named pipe in a shown folder: a read-only mount does not block it."""
+    folders = [f"/{n}" for n in sorted(os.listdir("/"), reverse=True)
+               if n != "proc" and not os.path.islink(f"/{n}")]
+    folders.sort(key=lambda f: f == "/tmp")
+    while folders:
+        folder = folders.pop()
+        try:
+            entries = list(os.scandir(folder))
+        except PermissionError:
+            if os.access(folder, os.X_OK):  # cannot be listed, but a known name in it opens
+                raise UnsafeLab(f"cannot search {folder} for sockets") from None
+            continue
+        for e in entries:
+            if e.is_dir(follow_symlinks=False):
+                folders.append(e.path)
+            elif not e.is_symlink() and not e.is_file(follow_symlinks=False):
+                mode = e.stat(follow_symlinks=False).st_mode
+                if stat.S_ISSOCK(mode) or stat.S_ISFIFO(mode):
+                    raise UnsafeLab(f"a service outside can be reached: {e.path}")
+
+
 def check_inside():
     """Refuse to build a lab, or to signal anything, outside the sandbox made above."""
+    refuse_services()
     nets = [l.split(":")[0].strip() for l in Path("/proc/net/dev").read_text().splitlines()[2:]]
     mounts = [l.split() for l in Path("/proc/self/mountinfo").read_text().splitlines()]
     writable = {m[4] for m in mounts if "ro" not in m[5].split(",")}
