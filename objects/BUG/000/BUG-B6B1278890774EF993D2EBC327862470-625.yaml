@@ -22,12 +22,12 @@ description: |-
 
   ## Until then
   Give a new slice its own spec, or check the spec for "REVIEW FINDINGS TO ADDRESS" from a finished PR before launching it.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-07T16:06:02.751405287Z
+modified_at: 2026-12-07T16:29:10.801869041Z
 req_type: Bug
 comments:
 - id: 01a250f4-13b4-7750-9f96-4f388f28040e
@@ -164,6 +164,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a25156-7711-7c60-912d-bf5aab5bb874
+  author: aida-session-start
+  timestamp: 2026-12-07T16:29:10.801866536Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 472d75132538f409810b7ab3ccb9f1e7e4e0d156
   branch: integration
