@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: advisor's own 10-minute sweep
+due_since: 2026-12-07T21:33:59.915386239Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-07T21:23:30.357925951Z
+  job: watchdog
+  error: 'exit 1: '
