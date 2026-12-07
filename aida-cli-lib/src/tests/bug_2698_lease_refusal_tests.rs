@@ -154,3 +154,28 @@ fn task_3680_claim_refusal_inspects_exact_path_without_opening_leases() {
     let _opened = std::fs::File::open(&duplicate).unwrap();
     assert!(events.read(&mut buffer).unwrap() > 0);
 }
+
+#[test]
+fn task_3680_only_safe_canonical_sessions_get_end_guidance() {
+    let (tmp, plain, _) = fixture();
+    let dir = plain.parent().unwrap();
+    std::fs::write(dir.join("a.toml"), lease_toml("b", "other", None)).unwrap();
+    for (file, id, field, kind) in [
+        ("mcp-claim.x.toml", "a", "mcp_claim = false", "session"),
+        ("mcp-claim.x.toml", "a", "", "MCP claim"),
+        ("a.toml", "a", "mcp_claim = 'false'", "unknown kind"),
+        ("x; touch pwned.toml", "x; touch pwned", "", "session"),
+        ("-x.toml", "-x", "", "session"),
+        ("TASK-123.toml", "TASK-123", "", "session"),
+    ] {
+        let path = dir.join(file);
+        std::fs::write(&path, format!("{}{field}\n", lease_toml(id, "slice", None))).unwrap();
+        let leases = crate::leases::list_leases_strict_all_with_paths(tmp.path(), "slice").unwrap();
+        let blocker = leases.iter().find(|(file, _, _)| *file == path).unwrap();
+        let message = crate::queue_cmd::canonical_branch_lease_refusal("slice", &[blocker]);
+        assert!(message.contains(&format!("details below:\n  - {kind} lease {id}")));
+        let file = crate::shell_quote(path.to_str().unwrap());
+        assert!(message.ends_with(&format!("    next: cat -- {file}")));
+        std::fs::remove_file(path).unwrap();
+    }
+}

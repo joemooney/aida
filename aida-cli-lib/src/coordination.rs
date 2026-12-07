@@ -1022,6 +1022,7 @@ pub(crate) fn shared_heal_id(claim: &Claim, now: DateTime<Utc>) -> Option<String
 // trace:TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 | ai:codex
 pub(crate) fn holder_checkout(holder: &Claim) -> String {
     let host = &holder.host;
+    let host = if host.trim().is_empty() { "?" } else { host };
     match holder.checkout_is_primary {
         Some(true) => {
             format!("claimed from the primary checkout on {host} (not a seat; never delete it)")
@@ -2961,6 +2962,7 @@ mod tests {
             .unwrap_err()
             .to_string();
             assert!(error.contains(&format!("because {reason}")), "{error}");
+            assert!(!error.contains(&claim.clone_path), "{error}");
             assert_eq!(
                 read_claim(&claim_path(&store, &claim.scope)).as_ref(),
                 Some(claim)
@@ -2994,6 +2996,8 @@ mod tests {
         )
         .unwrap();
         assert_retained(&holder, "still records session lease c0ffee002773");
+        std::fs::write(&lease_file, "[").unwrap();
+        assert_retained(&holder, "session leases cannot be read");
         std::fs::remove_file(&lease_file).unwrap();
 
         // A lane record that captured this claim generation.
@@ -3009,6 +3013,8 @@ mod tests {
         )
         .unwrap();
         assert_retained(&holder, "a lane record in its clone names this claim");
+        std::fs::write(&record, "[").unwrap();
+        assert_retained(&holder, "lane records cannot be read");
         std::fs::remove_file(&record).unwrap();
 
         // An unended agent registry row on the scope.
@@ -3065,6 +3071,10 @@ mod tests {
         let reason = blocker(&holder).expect("a corrupt index retains the claim");
         assert!(reason.contains("worktree state cannot be read"), "{reason}");
         assert!(reason.contains("git "), "the cause is named: {reason}");
+        let mut legacy = holder.clone();
+        legacy.checkout_is_primary = None;
+        let summary = reason.split_once(':').unwrap().0;
+        assert_eq!(blocker(&legacy).as_deref(), Some(summary));
         std::fs::write(&index, saved).unwrap();
         assert_eq!(blocker(&holder), None);
 
@@ -3089,7 +3099,6 @@ mod tests {
 
         // A legacy claim (no claim id) is still retained by a lane record on
         // its scope, whether captured by spec or by the recorded claim.
-        let mut legacy = holder.clone();
         legacy.claim_id = None;
         assert_eq!(blocker(&legacy), None);
         let record = clone.join(".aida/lanes/headless-c0ffee002780.json");
@@ -3204,6 +3213,9 @@ mod tests {
         ] {
             holder.clone_path = path.display().to_string();
             holder.checkout_is_primary = kind;
+            let mut blank = holder.clone();
+            blank.host = " ".into();
+            assert!(holder_checkout(&blank).contains(" on ?"));
             let recorded = toml::from_str(&toml::to_string(&holder).unwrap()).unwrap();
             let claim = path.join("claim.toml");
             for refusal in [
@@ -3214,6 +3226,7 @@ mod tests {
                 assert!(refusal.contains(&format!("claimed from {expected} on {}", holder.host)));
                 assert_eq!(refusal.contains(&holder.clone_path), kind == Some(false));
                 assert_eq!(refusal.contains("kind unknown"), kind.is_none());
+                assert_eq!(refusal.contains("never delete"), kind != Some(false));
             }
         }
     }
