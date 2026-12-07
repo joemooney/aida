@@ -940,7 +940,7 @@ fn task_4292_gate_reads_live_executable_path() {
         let directory = root.path().join(directory);
         std::fs::create_dir_all(&directory).unwrap();
         let exe = directory.join("2.1.310");
-        std::fs::copy("/bin/cat", &exe).unwrap();
+        std::fs::copy("/bin/sh", &exe).unwrap();
         let mut child = Command::new(&exe)
             .arg0("worker")
             .stdin(Stdio::piped())
