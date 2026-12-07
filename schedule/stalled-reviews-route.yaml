@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 5357 waits for Joe; 5355 fix round with codex-implementer-777
+due_since: 2026-12-07T16:26:10.035385011Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-07T16:21:09.475036730Z
+  job: stalled-reviews
+  error: 'exit 1: '
