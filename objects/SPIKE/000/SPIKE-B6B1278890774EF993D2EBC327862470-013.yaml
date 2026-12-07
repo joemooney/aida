@@ -25,7 +25,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T13:54:19.606180694Z
+modified_at: 2026-12-07T18:43:31.175439187Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -972,6 +972,23 @@ comments:
   modified_at: 2026-12-07T13:54:19.606180694Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251d1-74e7-7fd2-bb3f-4815e731a49d
+  author: joe
+  content: |
+    Loopback test with the double-write fix (#5364), 2026-12-07, installed build f2ffc5deb9e.
+
+    Full run: 39 cases, 25 held, 12 gaps, 2 inconclusive. Both inconclusive cases came from the script, which did not know the new refusal text. With the script updated (local branch intent-loopback-inbox, not pushed), both held when their groups were run again.
+
+    Fixed: `process` killed while the store is busy, then `--reconcile` at once. The earlier run gave two specs. Now the second attempt is refused ("An earlier run for this message may still be writing"), and the same command later finishes with one spec and a receipt.
+
+    Worse than before: the home store's lock is held for 45 s. `process` gives up after about 35 s. Before the fix, repeating the command worked. Now it fails with "Ambiguous prior spec write", and only `--reconcile` finishes it (one spec, receipt seen by work). Nothing is lost or written twice, but neither error message names `--reconcile`. Seen in two runs.
+
+    Long history: the pull with 1,600 messages failed after 31 s with "Intake validation deadline exceeded". The previous run took 44 s and succeeded. One run each, on a busy machine, so this may be variation and not the fix.
+
+    Still open: two processors with different IDs write one message twice and nobody is told.
+  created_at: 2026-12-07T18:43:31.175439187Z
+  modified_at: 2026-12-07T18:43:31.175439187Z
+  session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
