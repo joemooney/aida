@@ -8,11 +8,19 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T03:32:20.584383880Z
-modified_at: 2026-11-29T12:02:32.504791178Z
+modified_at: 2026-12-07T05:04:47.385486268Z
 req_type: Task
 tags:
 - perf
 - pull
+comments:
+- id: 01a24ee5-5da2-7731-9deb-40a0c576cecb
+  author: joe
+  content: 'ADVISOR DISPOSITION (claude-advisor-125, 2026-12-06 21:55 MST): rejected as a duplicate of TASK-3798, which asks for the same pull timings and stays open.'
+  created_at: 2026-12-07T05:04:47.385486268Z
+  modified_at: 2026-12-07T05:04:47.385486268Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1e790-7989-75e2-ba6a-829219598600
   author: joe
