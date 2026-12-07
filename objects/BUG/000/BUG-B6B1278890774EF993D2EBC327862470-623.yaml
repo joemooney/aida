@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T18:26:11.063628257Z
+modified_at: 2026-12-07T18:44:18.883251567Z
 req_type: Bug
 tags:
 - area:sync
@@ -440,6 +440,25 @@ comments:
   modified_at: 2026-12-07T18:16:55.890027967Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251d2-3087-7a20-8c75-28cfba6c4233
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 480a35ceac53a5111090debdfcaa0f867ac416aa, including the origin/main merge-base diff, the pending native-lane changes, and an empty untracked-file inventory. The candidate totals 351 changed lines (331 additions, 20 deletions), down from 360.
+
+    - AC1: [evidence: behavioral-test] aida-core/src/conflict.rs:1770 exercises local-only and upstream-only edits for the five lists and the four other newly covered scalar fields. The advisor ruling keeps the upstream implementation_info, including an absent value. Preserving local edits to it remains open.
+    - AC2: [evidence: behavioral-test] aida-core/src/conflict.rs:1711 and :1730 cover one-sided ordering, independent additions, removals, and edits against removals.
+    - AC3: [evidence: behavioral-test] aida-core/src/git_ops.rs:11503 checks the complete local value in the pull note and the old and new history values for both equal and different statuses. aida-cli-lib/src/tests/auto_bump_done_tests.rs:4606 checks that the local SHA fence blocks the landing before the pull and the merged requirement accepts it. Against the merge code at f6c0f82c21e, only the equal-status case failed with “discarded reopen to InProgress fenced landing replay” (exit 101).
+    - AC4: [evidence: behavioral-test] aida-core/src/conflict.rs:1691 exhaustively accounts for Requirement fields and lists implementation_info among upstream-owned fields.
+
+    Deep pass: the audit uses exact field-name matching and typed Option equality. The note and history use the same JSON representation, including absent values, quotes, and embedded newlines. Each distinct local change can add one implementation_info history entry, and agreement with base or upstream adds zero. The list tests cover empty, single and multiple entries. Legacy repeated keys still pair by occurrence. The replay test exercises both the local refusal and acceptance after the upstream merge. Existing reconciliation authority checks stay in effect.
+
+    Validation: 343 selected core tests, 212 selected CLI tests, 56 CI guard tests, cargo fmt, and git diff --check passed. In this seat, make check-ci-fast exited 2 for both the candidate (j20261207T182855424-2-0) and the unmodified origin/main working tree at 7a07356145df (j20261207T184205831-2-0). Both runs show FileNotFoundError: [Errno 2] No such file or directory: 'node' for test_production_escape_html_draft_redraw_survival_and_stale_response_guard and test_real_handlers_sync_and_saving_preserve_draft_until_report_changes. Applying the pickup's matching-baseline exception.
+  created_at: 2026-12-07T18:44:18.883251567Z
+  modified_at: 2026-12-07T18:44:18.883251567Z
+  session_id: 01a251c12af8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2506e-c9cf-7932-b5e5-b02dcf325134
   author: joe
