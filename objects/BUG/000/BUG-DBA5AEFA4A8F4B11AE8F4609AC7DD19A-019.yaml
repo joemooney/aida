@@ -29,7 +29,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:10:00.764198129Z
-modified_at: 2026-12-07T07:08:19.188107435Z
+modified_at: 2026-12-07T07:14:25.708209321Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c7638307
@@ -89,6 +89,12 @@ comments:
     BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-019.acc13aea says “One load reads the session files of a clone at most once, however many claims name that clone.” At aida-core/src/mailbox_identity.rs:293–295, two expired local session claims naming /tmp/catalog/clone and /tmp/catalog/clone/. both pass the directory check and resolve to the same .aida/sessions directory. Expected one session scan for that clone. The two raw OsString keys produce two misses and two scans. The pinned base c627559f124c5b38e6377fa061c78d5630fd1096 also scans twice because it scans per expired claim, so this is incomplete acceptance rather than a performance regression. Normal claim creation attempts canonicalization but can persist a lexical fallback, and the catalog accepts existing spellings. Deduplicate by resolved directory identity while preserving lookup results and add a counted regression with mixed spellings. The current counted test at aida-core/src/mailbox_identity_tests.rs:887–901 supplies the same spelling to all 50 claims.
   created_at: 2026-12-07T07:08:19.188102833Z
   modified_at: 2026-12-07T07:08:19.188102833Z
+  session_id: 01a24f4ea335
+- id: 01a24f5a-932c-7e23-a32b-19b72f0f36d8
+  author: reviewer:d60e502f-7810-44c9-bdb0-369caf7795c5
+  content: CHANGES REQUESTED verdict recorded by reviewer:d60e502f-7810-44c9-bdb0-369caf7795c5; not shelved because its PR is already merged (status left Done).
+  created_at: 2026-12-07T07:14:25.708199854Z
+  modified_at: 2026-12-07T07:14:25.708199854Z
   session_id: 01a24f4ea335
 history:
 - id: 01a24eee-970f-7762-a8c3-c76d068efcb2
