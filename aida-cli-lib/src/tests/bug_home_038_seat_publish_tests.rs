@@ -1572,6 +1572,116 @@ fn bug_2827_staged_status_refuses_legacy_fallback() {
     assert!(result.unwrap_err().to_string().contains("store changed"));
 }
 
+// trace:BUG-2827 | ai:codex
+#[test]
+fn bug_2827_staged_status_refuses_reassigned_display_id() {
+    let (fx, clone) = staged_status_seat();
+    let result = publish_staged_status(&fx, &clone, false, &|main, clone, branch| {
+        aida_core::Storage::new(main.join("requirements.yaml")).update_atomically(|store| {
+            let req = store.get_requirement_by_spec_id_mut("BUG-1").unwrap();
+            *req = title_spec("Replacement requirement");
+            req.status = Approved;
+        })?;
+        test_bundle(main, clone, branch)
+    });
+    assert!(!ref_exists(&fx.origin, "refs/heads/fresh"), "{result:?}");
+    let error = result.unwrap_err().to_string();
+    assert!(
+        error.contains("BUG-1") && error.contains("does not exist"),
+        "{error}"
+    );
+    assert_eq!(import_refs(&fx.main), "");
+}
+
+#[test]
+fn bug_2827_staged_status_refuses_legacy_backend_switch() {
+    let (fx, clone) = staged_status_seat();
+    let result = publish_staged_status(&fx, &clone, false, &|main, clone, branch| {
+        let yaml = aida_core::Storage::new(main.join("requirements.yaml"));
+        aida_core::Storage::new(main.join("requirements.db")).save(&yaml.load()?)?;
+        test_bundle(main, clone, branch)
+    });
+    assert!(!ref_exists(&fx.origin, "refs/heads/fresh"), "{result:?}");
+    assert!(result.unwrap_err().to_string().contains("store changed"));
+}
+
+#[test]
+fn bug_2827_staged_status_refuses_retargeted_legacy_path() {
+    use std::os::unix::fs::symlink;
+    let (fx, clone) = staged_status_seat();
+    let yaml = fx.main.join("requirements.yaml");
+    std::fs::rename(&yaml, fx.main.join("before.yaml")).unwrap();
+    std::fs::copy(fx.main.join("before.yaml"), fx.main.join("after.yaml")).unwrap();
+    symlink("before.yaml", &yaml).unwrap();
+    let result = publish_staged_status(&fx, &clone, false, &|main, clone, branch| {
+        std::fs::remove_file(&yaml)?;
+        symlink("after.yaml", &yaml)?;
+        test_bundle(main, clone, branch)
+    });
+    assert!(!ref_exists(&fx.origin, "refs/heads/fresh"), "{result:?}");
+    assert!(result.unwrap_err().to_string().contains("store changed"));
+}
+
+#[test]
+fn bug_2827_moved_quarantine_uses_staged_commit_for_reads_and_pr() {
+    if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+        assert!(String::from_utf8_lossy(&output.stderr).contains("left it in place after pushing"));
+        return;
+    }
+    let (fx, clone) = staged_status_seat();
+    let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
+    std::fs::write(fx.main.join("unrelated.txt"), "moved\n").unwrap();
+    git_ok(&fx.main, &["add", "unrelated.txt"]);
+    git_ok(&fx.main, &["commit", "-qm", "fix: unrelated (BUG-404)"]);
+    let moved = git_ok(&fx.main, &["rev-parse", "HEAD"]);
+    let reference = "refs/aida/seat-import/fresh";
+    let (shim, stat, git) = super::s4_host_git_tests::git_shim(&fx);
+    let script = format!(
+        r#"#!/bin/sh
+case "$*" in
+  *"rev-parse --verify {reference}")
+    landed=$('{git}' "$@") || exit
+    '{git}' update-ref '{reference}' '{moved}' "$landed" || exit
+    printf '%s\n' "$landed"
+    ;;
+  *"diff --stat "*)
+    '{git}' "$@" > '{}' || exit
+    cat '{}'
+    ;;
+  *) exec '{git}' "$@" ;;
+esac
+"#,
+        stat.display(),
+        stat.display(),
+    );
+    crate::test_exec::write_executable(&shim.join("git"), script);
+    let _path = crate::test_env::EnvVarGuard::prepend_path(&shim);
+    let forge = crate::forge::fake::RecordingForge {
+        opens_as: Some(77),
+        ..crate::forge::fake::RecordingForge::new()
+    };
+    let after_open = std::cell::Cell::new(false);
+    let deps = crate::ship_from_seat::Deps {
+        bundle: &test_bundle,
+        commit: &no_commit,
+        forge: &|_| Box::new(forge.clone()),
+        after_open: &|_, branch| after_open.set(branch == "fresh"),
+    };
+    let result = crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, false), &deps);
+    let reported = std::fs::read_to_string(stat).unwrap();
+    assert!(
+        reported.contains("fresh.txt") && !reported.contains("unrelated.txt"),
+        "{reported}"
+    );
+    result.unwrap();
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", "fresh"]), tip);
+    assert_eq!(git_ok(&fx.main, &["rev-parse", reference]), moved);
+    assert!(after_open.get());
+    assert!(forge.opened.lock().unwrap()[0]
+        .title
+        .starts_with("fix: seat work"));
+}
+
 #[test]
 fn bug_2827_staged_status_push_uses_checked_tip() {
     if crate::test_env::run_path_isolated_test() {

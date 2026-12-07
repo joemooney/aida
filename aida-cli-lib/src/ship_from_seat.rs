@@ -1951,12 +1951,12 @@ pub(crate) fn host_trailer_store(
     main: &Path,
 ) -> (
     Option<aida_core::RequirementsStore>,
-    Option<PathBuf>,
+    Option<crate::gate::dispatch_deps::LookupStoreSource>,
     aida_core::node_alias::ThreadMapGuard,
 ) {
     use aida_core::node_alias::{install_for_thread_with_literals, NodeAliasMap};
 
-    let Some((store, path)) = crate::gate::dispatch_deps::load_store_for_lookup_with_path(main)
+    let Some((store, source)) = crate::gate::dispatch_deps::load_store_for_lookup_with_path(main)
     else {
         return (
             None,
@@ -1964,7 +1964,11 @@ pub(crate) fn host_trailer_store(
             aida_core::node_alias::install_for_thread(NodeAliasMap::default()),
         );
     };
-    let map = path.as_deref().map(NodeAliasMap::load).unwrap_or_default();
+    let map = if source.distributed {
+        NodeAliasMap::load(&source.path)
+    } else {
+        NodeAliasMap::default()
+    };
     let literals: std::collections::HashSet<_> = store
         .requirements
         .iter()
@@ -1975,7 +1979,7 @@ pub(crate) fn host_trailer_store(
     let aliases = install_for_thread_with_literals(map, move |id| {
         literals.contains(&aida_core::id_identity::id_key(id))
     });
-    (Some(store), path, aliases)
+    (Some(store), Some(source), aliases)
 }
 
 // trace:BUG-2827 | ai:codex — resolve aliases the same way as merge completion.
@@ -2281,11 +2285,17 @@ pub(crate) fn run_from_with_reconciliation(
         Ok(_) | Err(StoreMiss::StoreMissing { .. }) => anyhow::bail!("{STORE_REFUSAL}"),
         Err(_) => None,
     };
-    let (store, loaded_path, _aliases) = host_trailer_store(&main);
+    let (store, source, _aliases) = host_trailer_store(&main);
     anyhow::ensure!(
-        configured.is_none() || configured == loaded_path,
+        configured.is_none()
+            || configured.as_ref() == source.as_ref().filter(|s| s.distributed).map(|s| &s.path),
         "{STORE_REFUSAL}"
     );
+    // trace:BUG-2827 | ai:codex
+    let loaded_path = source
+        .map(|source| source.real_path.map(|real_path| (source.path, real_path)))
+        .transpose()
+        .context("refusing to publish: the admission store's real path is unreadable")?;
     let (spec, target_keys) = {
         let target = store
             .as_ref()
@@ -2360,9 +2370,8 @@ pub(crate) fn run_from_with_reconciliation(
     }
     let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
-    let check = |staged: &Staged| {
-        check_staged(&main, staged, &opts, store.as_ref(), loaded_path.as_deref())
-    };
+    let check =
+        |staged: &Staged| check_staged(&main, staged, &opts, store.as_ref(), loaded_path.as_ref());
     drop_quarantine_on_refusal(&staged, opts.dry_run, check(&staged))?;
     // A plain publish never writes the seat unless the pinned remote head is
     // missing from its committed history. Live/dirty seats remain publishable
@@ -2521,7 +2530,16 @@ pub(crate) fn run_from_with_reconciliation(
     });
     let summary = pending_note.as_deref().unwrap_or(&note);
     eprintln!("  {branch} pushed untested={untested} {summary}");
-    git_text(&main, &["update-ref", "-d", quarantine, tip])?;
+    // trace:BUG-2827 | ai:codex — a moved import belongs to its new writer.
+    if let Err(err) = git_text(&main, &["update-ref", "-d", quarantine, tip]) {
+        let moved = git_text(&main, &["rev-parse", "--verify", quarantine]);
+        match moved {
+            Ok(current) if current != *tip => {
+                eprintln!("warning: {quarantine} moved to {current}; left it in place after pushing {tip}");
+            }
+            _ => return Err(err),
+        }
+    }
     finish_published(
         &main,
         &seat,
@@ -2722,7 +2740,7 @@ fn check_staged(
     staged: &Staged,
     opts: &FromSeatOptions,
     store: Option<&aida_core::RequirementsStore>,
-    loaded_path: Option<&Path>,
+    loaded_path: Option<&(PathBuf, PathBuf)>,
 ) -> Result<()> {
     let tip = &staged.tip;
     eprintln!(
@@ -2751,7 +2769,12 @@ fn check_staged(
     let fresh = store
         .map(|_| {
             crate::gate::dispatch_deps::load_store_for_lookup_with_path(main)
-                .filter(|(_, path)| path.as_deref() == loaded_path)
+                .filter(|(_, source)| {
+                    loaded_path.is_some_and(|(path, real_path)| {
+                        &source.path == path
+                            && source.real_path.as_ref().is_ok_and(|p| p == real_path)
+                    })
+                })
                 .map(|(graph, _)| graph)
                 .context("refusing to publish: the admission store changed or is unreadable")
         })
