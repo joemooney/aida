@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T16:31:21.954535201Z
+modified_at: 2026-12-07T16:31:43.467755864Z
 req_type: Task
 comments:
 - id: 01a24f8c-fd04-7862-b649-1976805522ed
@@ -87,6 +87,13 @@ comments:
     GATE: the targeted tests, the three guard tests that failed, and make check-ci-fast with umask 022. The independent review and full CI happen after publishing.
   created_at: 2026-12-07T16:31:21.954535201Z
   modified_at: 2026-12-07T16:31:21.954535201Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25158-cae2-7381-9f2c-53886f62fc56
+  author: joe
+  content: 'Advisor ruling: Follow the ADVISOR BRIEF of 2026-12-07 09:33 MST on this task: kernel with its own types, registered in GATE_KERNELS, one [readers] entry, at most 230 lines, continue from the saved patch.'
+  created_at: 2026-12-07T16:31:43.330557900Z
+  modified_at: 2026-12-07T16:31:43.330557900Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
   harness_version: 2.1.337 (Claude Code)
 history:
