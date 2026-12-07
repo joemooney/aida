@@ -24,12 +24,12 @@ description: |
   - Many expired claims for one clone: the session files are read once. Counted, not timed. Fails on main.
   - Two clones: each is read once, and their sessions are not mixed.
   - The existing catalog tests pass unchanged.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:10:00.764198129Z
-modified_at: 2026-12-07T06:10:36.390253492Z
+modified_at: 2026-12-07T06:36:22.947090071Z
 req_type: Bug
 tags:
 - performance
@@ -59,6 +59,12 @@ comments:
   modified_at: 2026-12-07T06:10:36.390253492Z
   session_id: 01a24f1a6601
   harness_version: codex-cli 0.167.0
+- id: 01a24f37-be23-78f3-9a81-146661e39162
+  author: aida-publication-done
+  content: Implementer push daa4b7bea2d0 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T06:36:22.947089065Z
+  modified_at: 2026-12-07T06:36:22.947089065Z
+  session_id: 01a24f1a6601
 history:
 - id: 01a24eee-970f-7762-a8c3-c76d068efcb2
   author: joe
@@ -76,6 +82,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24f37-be23-78f3-9a81-145b1af2015f
+  author: aida-publication-done
+  timestamp: 2026-12-07T06:36:22.947085998Z
+  session_id: 01a24f1a6601
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
