@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T01:56:16.409854959Z
+modified_at: 2026-12-07T01:57:52.978343152Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -569,6 +569,21 @@ comments:
     Nothing else changes. The independent review happens after publish and must be clean.
   created_at: 2026-12-07T01:56:02.929672699Z
   modified_at: 2026-12-07T01:56:02.929672699Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e38-c3d9-7ac2-9429-1913311c58de
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5195):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: db3ad07949bc
+    Recorded: 2026-12-06T22:30:21.140585051+00:00
+    Findings:
+    1. BUG-2827 AC1 says “a lane whose spec is TASK-HOME-N publishes successfully with the short (TASK-HOME-N) trailer; OR the refusal prints the exact trailer form that publication, review record and merge-time completion will all accept.” With a canonical TASK-77 lease and an admitted HOME task stored as TASK-<node>-0042, publish explicitly as TASK-HOME-0042 with the existing generic “address CI failures and review findings (TASK-HOME-0042)” subject and default PR creation. The trailer and veto checks accept the numeric identity. The changed assignment at ship_from_seat.rs:2292 passes the expanded TASK-<node>-042 to the PR path. publication_title at lines 3045–3060 matches spec_id and agreed_id by text, so the push succeeds but PR creation returns “the owning spec is unavailable” with no correction handle. Pass the admitted requirement’s persisted ID or identity through to title generation and verify the ordinary PR-creation path against a non-default stored width. Trusted main ccd40f136b6e8f74f034f6866ad857a96a625d19 refuses the short completing trailer during staged validation, so this is a missed claimed fix. Previous reviewed head 8c92287ad45b945c278e646c04240f93f9a570e0: yes, it has the same alias expansion and literal title lookup.
+    2. aida-cli-lib/src/ship_from_seat.rs:2277,2354–2357,2746–2751 moves the graph read from staged trailer validation to before bundle creation. For an otherwise admitted recorded seat with a literal (TASK-77) trailer, if the host changes TASK-77 from live to Rejected during bundling and before quarantine validation, staged validation still sees Live and permits the origin push. Trusted main ccd40f136b6e8f74f034f6866ad857a96a625d19 loads the store in check_staged after bundling and refuses the same rejected trailer. The integration base da72ce88068c77cb138bde66df1ddbcd24ada68f also reads at staging. Keep the early consistent target-and-veto check, then revalidate the relevant graph and alias evidence at the staged admission boundary before pushing. A regression can use the existing bundle callback to change the spec status and assert refusal with the origin ref unchanged. Previous reviewed head 8c92287ad45b945c278e646c04240f93f9a570e0: yes, it also passes the pre-bundle store to check_staged.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T01:57:52.729427609Z
+  modified_at: 2026-12-07T01:57:52.729427609Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
