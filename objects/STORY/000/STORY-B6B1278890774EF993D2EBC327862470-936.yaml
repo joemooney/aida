@@ -1,7 +1,7 @@
 id: 01a252e7-d45e-7a82-8736-0a3b1a08ff0f
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-936
 title: 'Review Workbench: Severity-gated dismiss rationale with optional AI rebuttal and waiver sign-off'
-description: |-
+description: |
   ## Problem
   Dismissing a Medium or High finding in the Review Workbench currently takes a single click without requiring a written rationale, offers no quick way to sanity-check the rationale against the AI before dismissing, and splits SARIF dismissal from in-code `aida-review:allow(...)` sign-off into separate buttons.
 
@@ -18,10 +18,40 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T23:47:34.622147825Z
-modified_at: 2026-12-07T23:47:34.622147825Z
+modified_at: 2026-12-07T23:48:03.641901905Z
 req_type: Story
 tags:
 - area:review-workbench
+history:
+- id: 01a252e8-45b9-7b83-99b6-783bc2218519
+  author: joe
+  timestamp: 2026-12-07T23:48:03.641901383Z
+  changes:
+  - field_name: description
+    old_value: |-
+      ## Problem
+      Dismissing a Medium or High finding in the Review Workbench currently takes a single click without requiring a written rationale, offers no quick way to sanity-check the rationale against the AI before dismissing, and splits SARIF dismissal from in-code `aida-review:allow(...)` sign-off into separate buttons.
+
+      ## Goal
+      Require a written explanation when dismissing Medium or High findings (configurable threshold), allow an optional single bounded zero-tool AI rebuttal check that NEVER vetoes human sign-off, and unify dismissal with in-code waiver comment sign-off.
+
+      ## Acceptance Criteria
+      - AC1: Dismissing a finding at or above the configured severity gate (default: `medium` — i.e., Medium/High/Critical; configurable between `medium`, `high`, and `off` in the Workbench UI and enforced server-side on `POST /api/dismiss`) requires a non-empty written rationale (rejecting blank/whitespace reasons with HTTP 400).
+      - AC2: The unified **Dismiss & Sign-Off** dialog lets the reviewer choose between (a) inserting an in-code `aida-review:allow(...)` waiver comment (default when the finding has a pinned source file) or (b) recording a SARIF-only dismissal, using the same written rationale.
+      - AC3: The dialog offers an optional **Ask AI to rebut** check (`POST /api/rebut-dismiss`) that runs a single bounded zero-tool confined check (reusing the existing Ask AI exclusion/confinement pipeline) and returns a structured `concede` or `pushback` verdict plus concise explanation.
+      - AC4: The human always retains final sign-off authority regardless of the AI verdict (or if the rebuttal fails/is skipped); if a rebuttal was requested, its verdict and summary are recorded alongside the dismissal rationale in SARIF suppression metadata.
+    new_value: |
+      ## Problem
+      Dismissing a Medium or High finding in the Review Workbench currently takes a single click without requiring a written rationale, offers no quick way to sanity-check the rationale against the AI before dismissing, and splits SARIF dismissal from in-code `aida-review:allow(...)` sign-off into separate buttons.
+
+      ## Goal
+      Require a written explanation when dismissing Medium or High findings (configurable threshold), allow an optional single bounded zero-tool AI rebuttal check that NEVER vetoes human sign-off, and unify dismissal with in-code waiver comment sign-off.
+
+      ## Acceptance Criteria
+      - AC1: Dismissing a finding at or above the configured severity gate (default: `medium` — i.e., Medium/High/Critical; configurable between `medium`, `high`, and `off` in the Workbench UI and enforced server-side on `POST /api/dismiss`) requires a non-empty written rationale (rejecting blank/whitespace reasons with HTTP 400).
+      - AC2: The unified **Dismiss & Sign-Off** dialog lets the reviewer choose between (a) inserting an in-code `aida-review:allow(...)` waiver comment (default when the finding has a pinned source file) or (b) recording a SARIF-only dismissal, using the same written rationale.
+      - AC3: The dialog offers an optional **Ask AI to rebut** check (`POST /api/rebut-dismiss`) that runs a single bounded zero-tool confined check (reusing the existing Ask AI exclusion/confinement pipeline) and returns a structured `concede` or `pushback` verdict plus concise explanation.
+      - AC4: The human always retains final sign-off authority regardless of the AI verdict (or if the rebuttal fails/is skipped); if a rebuttal was requested, its verdict and summary are recorded alongside the dismissal rationale in SARIF suppression metadata.
 filed_at:
   code_sha: 4ad3c77883104d58fff67694618f7918d124f340
   branch: main
