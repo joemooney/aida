@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T20:11:32.130915168Z
+modified_at: 2026-12-07T22:31:56.809593427Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -279,6 +279,13 @@ comments:
   modified_at: 2026-12-07T20:11:32.130915168Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a252a2-9749-7cd0-be65-d494b6d7e17a
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 15:35 MST): slice 1a, PR #5377 at d9fe07ca335, lands after green full CI on the operator ruling of 2026-12-07 06:09, not on a review approval. Binding for slice 1b, from the review at that head: (1) a deliberate read must keep enough discovery bytes for the receipts, so that a mailbox with more than 16,384 entries and about 127.75 MiB of messages does not hide a direct message; unknown receipts are still not treated as unread. (2) bug2892_wake_reads_keep_the_lower_limits takes a time before and after each constructor and checks the deadline within those bounds, so that a pause cannot fail it. Measurement: ~/.aida/product-queue/p5377/series.log on the iMac.'
+  created_at: 2026-12-07T22:31:56.809593427Z
+  modified_at: 2026-12-07T22:31:56.809593427Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
