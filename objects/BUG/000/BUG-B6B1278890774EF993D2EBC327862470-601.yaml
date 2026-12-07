@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-601
 agreed_id: BUG-2844
 title: Seat cleanup tooling must refuse to delete a primary checkout
 description: 'INCIDENT 2026-12-05 20:11 MST: the product seat ran rm -rf on the ''clone='' path from an implementer admission refusal for STORY-HOME-900 (''holder state Unknown; host=…; lease=01a249336c68; launcher=unbound; agent=implementer; clone=/home/dirtlab/ai/aida''). That path was dell1''s PRIMARY checkout, not a seat. It deleted .git, the tree and the .aida-store worktree. Every seat''s alternates pointed at the deleted object store, lanes and integration''s work stopped, and a full restore was needed (re-clone, store worktree, 3 missing seat objects carried from the iMac). AC1: AIDA''s own seat cleanup paths (session end --discard, worktree gc, salvage/cleanup helpers, doctor heal) refuse to delete a path that is a primary checkout: .git is a directory (not a gitfile) AND it has worktrees/, OR it equals the project root, OR it''s an alternates target of any seat. The refusal is named and says ''this is the primary checkout; never delete it''. AC2: a shared helper is_primary_checkout(path) that agent-facing docs and the seat-recovery playbook point to, and a `aida seat cleanup <path>` command (salvage → end lease → remove) that agents use instead of raw rm -rf, with the guard built in. AC3: tests: primary refused; a seat (gitfile or private clone) allowed; an alternates target refused. SLOW lane (seat lifecycle). Related: the admission refusal-label bug filed alongside.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-07T01:27:25.232393266Z
+modified_at: 2026-12-07T01:28:59.015369268Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -442,6 +442,13 @@ comments:
   modified_at: 2026-12-07T01:27:24.933290376Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e1e-4f87-7a12-b9ef-3cd9330491ac
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Binding advisor stop condition: rule 2 would refuse an ordinary seeded sandbox. Using the installed binary whose sandbox_cmd.rs matches origin/main, I pre-enrolled a disposable repository using the existing round-trip fixture setup. sandbox create --seed created three scenarios; with AIDA_STORE set to that disposable sandbox, add and edit of TASK-1-001 succeeded and list returned the edited title. Top level: .aida, .git, metadata.yaml, objects, oplog.yaml. .aida contained dispenser.lock, dispenser.toml and store-write.lock. .git was a directory and git remote returned no names. This blocks the replacement that supersedes F1–F5 before any source edit.. No triage reason was given.'
+  created_at: 2026-12-07T01:28:59.015365568Z
+  modified_at: 2026-12-07T01:28:59.015365568Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
@@ -552,6 +559,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24e1e-4f87-7a12-b9ef-3cc9814c85cc
+  author: joe
+  timestamp: 2026-12-07T01:28:59.015355657Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: d623cf29a333548743c2b00d56a967d590ecca16
   branch: main
@@ -561,8 +577,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: 'Binding advisor stop condition: rule 2 would refuse an ordinary seeded sandbox. Using the installed binary whose sandbox_cmd.rs matches origin/main, I pre-enrolled a disposable repository using the existing round-trip fixture setup. sandbox create --seed created three scenarios; with AIDA_STORE set to that disposable sandbox, add and edit of TASK-1-001 succeeded and list returned the edited title. Top level: .aida, .git, metadata.yaml, objects, oplog.yaml. .aida contained dispenser.lock, dispenser.toml and store-write.lock. .git was a directory and git remote returned no names. This blocks the replacement that supersedes F1–F5 before any source edit.'
-  raised_by: implementer
-  raised_at: 2026-12-07T01:20:52.916011858Z
