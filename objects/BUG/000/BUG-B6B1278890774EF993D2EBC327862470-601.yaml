@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-07T13:45:37.924965897Z
+modified_at: 2026-12-07T14:13:28.829637624Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -579,6 +579,27 @@ comments:
   modified_at: 2026-12-07T13:03:23.092662945Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a250da-3b2c-7342-8eb3-743f5c4516bf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: f1b6211a22, then the pending native diff and untracked-file status. The Round 3 sandbox changes apply to the landed integration code. The older worktree-dismiss slice remains open.
+
+    F1: [evidence: behavioral-test] sandbox_missing_home_allows_each_destructive_verb and sandbox_dangling_home_is_a_refusal exercise all three destructive verbs with confirmed absence and distinguish dangling HOME paths from absence.
+    F2: [evidence: behavioral-test] sandbox_create_and_seed_round_trip starts with only the pre-enrolled .git and checks META and scenario objects.
+    F3: [evidence: behavioral-test] sandbox_malformed_implicit_path_refuses_create_and_export covers both populated targets and explicit paths.
+    F4: [evidence: behavioral-test] sandbox_retry_after_partial_removal_keeps_proof_on_the_original_root injects a failure after removing .git, refuses the replaced directory, and retries through the public handler.
+    F5: [evidence: behavioral-test] sandbox_relative_create_prints_a_shell_safe_export evaluates the printed command and checks the original path, including a space, quote, and literal dollar sign.
+
+    Deep pass: Checked explicit/default resolution, POSIX quoting, zero and multiple directory entries, copied identity evidence, ambiguous HOME, and directory replacement. The retry receipt is only installed after initial authorization. Errors inspecting the marker or receipt refuse removal. Recursive traversal uses the pinned directory. A final path-based rmdir follows an identity check and can only remove an empty directory. Filesystems without user extended attributes refuse before removal. Stock WORK-mode META seeding remains a separate issue.
+
+    Dismiss caller audit: the checked-in seat-recovery playbook and its template recommend the command. session_end and session_reap print it as operator guidance. Searches of scripts, hooks, skills, workflows, and Rust call sites found no production caller relying on a zero exit code after an explicit refusal.
+
+    Validation: The sandbox command filter ran 13 tests with 0 failures. Shared CI guards ran 56 tests with 0 failures. Formatting, diff hygiene, the 369-test ratchet manifest, the portability check, and the writer inventory passed. The CLI gate and command registry tests and the corrected FAST gate are still running through the lane runner.
+  created_at: 2026-12-07T14:13:28.829637624Z
+  modified_at: 2026-12-07T14:13:28.829637624Z
+  session_id: 01a250c081cb
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
   author: joe
