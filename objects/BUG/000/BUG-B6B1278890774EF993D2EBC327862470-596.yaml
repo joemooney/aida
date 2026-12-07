@@ -3,12 +3,12 @@ spec_id: BUG-b6b1278890774ef993d2ebc327862470-596
 agreed_id: BUG-2839
 title: 'A session not started via aida agent new has no addressable mailbox identity: replies go to a shared role inbox'
 description: 'Observed 2026-12-05: Joe''s agy implementer (started by hand because aida agent new refused) reported ''My AIDA mailbox inbox is implementer (also reads joe / person:joe)''. The product seat''s reply sent --to implementer was ''queued for implementer: the first eligible reader takes it'', and the integration seat is also an eligible reader, so a message for one agent can be taken by another. `aida mailbox send --to antigravity` refused ''0 live readers''. AC1: every session that runs aida commands gets a stable, addressable mailbox identity (derived from its seat grant or session), shown by `aida mailbox whoami` and accepted by --to. AC2: a reply with --in-reply-to goes to the ORIGINAL SENDER''s identity, never re-resolved to a shared role that other sessions can drain. Mailbox addressing is off the landing machinery: FAST lane per Joe''s ruling unless the fix touches grants/leases.'
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T03:07:51.018229043Z
+modified_at: 2026-12-07T03:12:04.840675325Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1e5b174c
@@ -264,6 +264,13 @@ comments:
   modified_at: 2026-12-07T03:07:50.565710020Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e7c-b2e8-7162-912d-d37e8b0926b6
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: PR #5231 round 2 exceeded the advisor’s 150 changed-line cap. The formatted draft measures 200 lines: aida-cli-lib/src/mailbox_cmd.rs 137, aida-cli-lib/src/mailbox_resolver.rs 26, aida-core/src/mailbox.rs 2, aida-core/src/mailbox_identity.rs 35. Publication requires room for the validated private routing and the send/inbox/ACK regressions. Findings 1, 2 and 4 request identity surfaces outside the binding ruling; finding 7 requests refusal where the binding brief preserves explicit destinations. Findings 10 and 13 remain deferred as directed. Draft is untested and publication is vetoed.. No triage reason was given.'
+  created_at: 2026-12-07T03:12:04.840669158Z
+  modified_at: 2026-12-07T03:12:04.840669158Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
@@ -343,6 +350,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24e7c-b2e8-7162-912d-d36f66e1a5bc
+  author: joe
+  timestamp: 2026-12-07T03:12:04.840656174Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 002b885e5bde9c4328743a89f3406a0cd12be255
   branch: main
@@ -352,8 +368,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: blocked-dependency
-  detail: 'PR #5231 round 2 exceeded the advisor’s 150 changed-line cap. The formatted draft measures 200 lines: aida-cli-lib/src/mailbox_cmd.rs 137, aida-cli-lib/src/mailbox_resolver.rs 26, aida-core/src/mailbox.rs 2, aida-core/src/mailbox_identity.rs 35. Publication requires room for the validated private routing and the send/inbox/ACK regressions. Findings 1, 2 and 4 request identity surfaces outside the binding ruling; finding 7 requests refusal where the binding brief preserves explicit destinations. Findings 10 and 13 remain deferred as directed. Draft is untested and publication is vetoed.'
-  raised_by: implementer
-  raised_at: 2026-12-07T02:57:00.852777040Z
