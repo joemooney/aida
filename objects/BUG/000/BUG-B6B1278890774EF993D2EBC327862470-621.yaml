@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T01:40:21.479961496Z
-modified_at: 2026-12-07T03:56:54.009649977Z
+modified_at: 2026-12-07T03:56:58.238588458Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:23edf964
@@ -140,6 +140,20 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T03:56:53.836967374Z
   modified_at: 2026-12-07T03:56:53.836967374Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ea6-43e5-71e0-96b2-2bad5d6a1948
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 21:00 MST): BUG-2873 gets one follow-up slice. Codex lane, fresh branch bug-2873-s2 from origin/main, at most 180 changed lines, tests included. Where this ruling and the brief differ, this ruling wins.
+    1. Which project is queried stays exactly as on main, for gh and for glab. Do NOT force origin's project: with a fork as origin, or without an origin, the list works today and must keep working.
+    2. Resolve origin's host and project once per command with the 500 ms limit, and use that value only for reading and saving the cache. If it cannot be resolved, still send the query and show the live answer, but neither read nor save the cache. If the query fails too, say so with one next step.
+    3. Save a live answer only if every row has the fields the list needs and every row's URL belongs to the resolved host and project. Rows of another project are shown live and not saved. An empty list is saved as on main.
+    4. An unusable answer (bad JSON, missing fields, cut off) keeps the saved list, shown as not current, with one next step. Without a saved list it is an error as on main. Never repeat the tool's raw output.
+    5. Unchanged: the 10 s and 2 s limits, exit codes, the JSON fields from PR #5312, and everything landings, hooks and gates read.
+    Tests: the brief's list, with these changes. A git that never answers: the repository lookup ends at its limit and the live answer is still shown. GitLab with another project's rows: shown, not saved under origin. No origin: the live list works. If it does not fit, leave out command-level tests first and use (Refs BUG-2873). The review happens after publish.
+  created_at: 2026-12-07T03:56:58.238588458Z
+  modified_at: 2026-12-07T03:56:58.238588458Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
