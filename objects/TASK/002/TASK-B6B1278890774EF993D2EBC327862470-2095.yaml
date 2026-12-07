@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:34:50.446214143Z
-modified_at: 2026-12-07T05:07:53.464151516Z
+modified_at: 2026-12-07T05:47:26.923287523Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:5b6ee406
@@ -335,6 +335,13 @@ comments:
   created_at: 2026-12-07T05:07:53.464151516Z
   modified_at: 2026-12-07T05:07:53.464151516Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f0b-d25c-7b21-9815-602876d9a97c
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 22:43 MST) for AC2, in two slices. Slice A: brief-TASK-4264-ac2a.md (sha 9d997f814d75) is approved. Codex lane, fresh branch from origin/main, at most 180 changed lines including tests, (Refs TASK-4264), independent review that must be clean, because it decides whether something lands. After the bug fixes queued on 2026-12-06 and before TASK-4272. Slice B, only once A is on main: a lasting failure shows in doctor after 3 failed attempts in a row, or after at least 2 failed attempts that span more than 30 minutes. It clears when a read for that PR works again, or when the PR is merged or closed. Only attempts to land count, not displays or polling. It never blocks anything by itself. At most 120 lines. The hold for landings that touch protected files is not part of this spec; it belongs to TASK-4272.'
+  created_at: 2026-12-07T05:47:26.923287523Z
+  modified_at: 2026-12-07T05:47:26.923287523Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2447e-9865-7090-b390-04a207be7c6f
