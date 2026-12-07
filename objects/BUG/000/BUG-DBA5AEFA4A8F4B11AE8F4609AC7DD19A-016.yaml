@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T07:09:29.644086907Z
+modified_at: 2026-12-07T08:04:04.561011040Z
 req_type: Bug
 tags:
 - bridge
@@ -209,6 +209,38 @@ comments:
   modified_at: 2026-12-07T06:53:09.899643207Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f88-08c9-7a20-a95a-8e037819504b
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 11e946518364baf5123853747dfcabf581c5d164. Pending diff SHA-256: 9a987b014b63ea70be8a9a7bb0dc2595192ec0322efbb59add1e63b34d8250e0. I reviewed the merge-base diff and the native working diff and checked for untracked files. Round 2 changes 180 lines, including 65 outside tests and 115 in tests.
+
+    - AC1: [evidence: behavioral-test] The named origin push must succeed before a mirror push unless its sole push URL is proved to match discovery. The real-receiver test covers differing endpoints, refusal, acceptance, and a successful no-op push at aida-cli-lib/src/remote_create.rs:4675. The origin-stop report lists skipped hubs separately in text and JSON at lines 2984–3055.
+    - AC2: [evidence: behavioral-test] The renamed-origin case at aida-cli-lib/src/remote_create.rs:4834 preserves the original order. The origin-excluded case at line 4920 confirms origin is still read and the mirror alone receives the union.
+    - AC3: [evidence: behavioral-test] The one-retry and exhaustion tests at aida-cli-lib/src/remote_create.rs:4577 and :4623 check the attempt bound and race behavior. The existing consent test at line 4528 covers the email check. I compared the merge, rollback, lock and consent paths with the base and verified the dry-run decision and exits.
+    - AC4: [evidence: behavioral-test] The race tests cover a concurrent winner. The failure test at aida-cli-lib/src/remote_create.rs:4764 covers transport errors and the live Git receiver at line 4675 exercises a rejected production push against a writable mirror. The exact-union test at line 4834 checks successful convergence. The AC2 fixtures cover both origin exceptions.
+
+    Adversarial pass
+
+    - remote_create.rs compares complete Git URL output without trimming and requires exactly one push destination for the shortcut. Relative paths and ambiguous URL output require a push. Zero or several eligible mirrors feed the same loop, and only attempted failures enter the failure count. A rejecting receiver and multiple outcomes at the race seam exercise this boundary. URL proof is based on the configuration read during the pass. Git retains ownership of origin's configured push URLs under the advisor ruling.
+    - git_ops.rs keeps the existing store lock refusal, store push policy and exact-SHA refspec in the shared helper. A redirect is refused through the reconcile facade and tested at aida-cli-lib/src/remote_create.rs:4807. Existing callers of the other facade retain redirects. These qualified calls grant no authority.
+    - scripts/check-store-writers.py in the merge-base diff recognizes the new API by its existing exact call-pattern convention. It was not edited this round. The generated inventory restores the qualified chain at scripts/store-writers.toml:1923 and :3095–3097. The sink remains host-only. All 59 inventory fixtures passed.
+    - The Git fixtures exercise local bare repositories. The email gate continues to use fetch-side discovery, as required by the brief. Independent review and PR-head CI are post-publication.
+
+    Validation
+
+    - The first fast run flagged the test subprocess marker's direct environment read. The test now uses the shared `Environment` API. The ratchet and its ledger were untouched.
+    - The CI guard rejected raw executable lookup in the new test. The child now starts via the repository's existing `/proc/self/exe` pattern. The guard was untouched.
+    - The final CLI run combined the reconcile, remote-create, BUG-2759, STORY-097, gate-path and command-registry filters. All 236 tests passed in lane job j20261207T074035546-2-0.
+    - The Git operations filter passed all 226 tests in lane job j20261207T071312250-2-0.
+    - The CI guard suite passed all 55 tests in lane job j20261207T074019392-2-0.
+    - The fast gate passed all 48 checks in lane job j20261207T072820912-2-0. The standalone environment ratchet, formatting check, and both diff hygiene checks also passed.
+    - Replaying the new test on the reconcile source from cc542b82ac4 failed as intended in lane job j20261207T075604301-6-0. Its JSON reported `"pushed":["mirror"]` and the mirror-tip assertion failed. The same test passed in the final CLI suite.
+  created_at: 2026-12-07T08:04:04.561011040Z
+  modified_at: 2026-12-07T08:04:04.561011040Z
+  session_id: 01a24f557fd3
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ead-558a-75c2-b0e8-42d074d8fdd4
   author: joe
