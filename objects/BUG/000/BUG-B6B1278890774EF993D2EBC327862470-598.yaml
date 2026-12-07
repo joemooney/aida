@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-07T05:21:19.047930741Z
+modified_at: 2026-12-07T05:22:51.694107882Z
 req_type: Bug
 tags:
 - adoption
@@ -239,6 +239,18 @@ comments:
     Nothing else. Title stays (Refs BUG-2841). Strict review after publish; it must be clean.
   created_at: 2026-12-07T05:21:19.047930741Z
   modified_at: 2026-12-07T05:21:19.047930741Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ef4-6dee-7583-a5e4-d233a5d3321c
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 22:22 MST): PR #5321 gets its ONE fix round. Codex lane on its branch, at most 120 changed lines including tests. Merge origin/main first, never force. All three findings of the review at 4190a197885 are accepted.
+    1. Display only: with a matching cache and an unchanged branch, the notice starts no Git process, as on main. Read the commit from the files of exactly refs/remotes/origin/main, loose first, then packed, for a linked worktree too. If that gives no valid ID, use the pinned lookup; never a short or ambiguous name. This file read serves only the cache key of the displayed text. Every decision keeps using the pinned, checked commit.
+    2. One test through collect_evidence itself: gate configuration and held-PR paths differ before and after the branch moves, the branch moves between the two reads, and both results come from the first commit. It must fail if either read looks up the branch again.
+    3. One test in which the remote branch names an existing object that is not a commit and has no configuration file: refused.
+    Nothing else. Title stays (Refs BUG-2841). Strict review after publish; it must be clean.
+  created_at: 2026-12-07T05:22:51.502803912Z
+  modified_at: 2026-12-07T05:22:51.502803912Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
