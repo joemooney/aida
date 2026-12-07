@@ -10,12 +10,12 @@ description: |
   - AC3: No existing gate, required check or landing decision changes.
 
   Tests: a table for AC2 with recorded responses, no network. At most 200 changed lines.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T10:42:31.137371806Z
+modified_at: 2026-12-07T11:32:03.634967622Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02ae06de
@@ -446,6 +446,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a25046-71b2-72b0-b083-364c41b529d0
+  author: aida-session-start
+  timestamp: 2026-12-07T11:32:03.634963717Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
