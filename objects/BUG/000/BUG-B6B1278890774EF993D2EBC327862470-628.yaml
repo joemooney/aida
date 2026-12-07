@@ -1,0 +1,38 @@
+id: 01a25282-a459-7ef3-85e1-4e4bccccf3e1
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-628
+agreed_id: BUG-2894
+title: '[landing] watch_host refuses nodes registered by label or as the root (HOME, DELL1)'
+description: |-
+  `registered_watch_host` (aida-cli-lib/src/landing_policy.rs) accepts a node only if `registry/nodes.toml` has a row for it that is not retired. Nodes registered by their label (`registry/node_aliases.toml`) or as the allocation root (`registry/root.yaml`) never get such a row. `registered_node_ids` in aida-core/src/allocation_authority.rs documents this.
+
+  In this project that covers HOME (the iMac, which is also the root), DELL1 and ASTER. None of them can be used as `[landing] watch_host`:
+  - `aida doctor` would say the host is not a registered node.
+  - The schedule check in maintenance_schedule.rs would treat the setting as invalid.
+  - The fix-item report of PR #5390 (TASK-HOME-2144) would never run, so slice 2 of STORY-2897 S3b could not collect its reported episodes.
+
+  Found by reading the code and this store's registry on 2026-12-07; not run with the setting switched on.
+
+  ## Acceptance criteria
+  1. A node registered only by its label, or only as the allocation root, is accepted as `[landing] watch_host`.
+  2. A node that nodes.toml marks as retired is refused, even if a label or the root record names it.
+  3. An unknown node is refused, and an unreadable registry file is an error, as today.
+
+  Use `registered_node_ids` plus the retired check instead of a second list of sources. Node IDs compare without regard to case, also where the host is compared with the clone's own node ID.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T21:57:03.193949574Z
+modified_at: 2026-12-07T21:57:03.193949574Z
+req_type: Bug
+tags:
+- landing
+filed_at:
+  code_sha: 15e2643f055e3a60488ecbef9c00669345ab5d4c
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29c032590ac
+  vendor: claude
+  session: 01a25280-cfa5-7c12-a19a-f447e0ffb96b
+  harness_version: 2.1.339 (Claude Code)
