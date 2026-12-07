@@ -1528,7 +1528,7 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
     let mut second = title_spec("Second collision candidate");
     second.spec_id = Some("BUG-2101".into());
     second.agreed_id = first.agreed_id.clone();
-    for req in [&task, &bug, &rejected, &other, &first, &second] {
+    let seed = |req: &aida_core::Requirement| {
         // Seed stored evidence directly, including a historical ID collision.
         let path = aida_core::object_store::object_path(
             &host.join("objects"),
@@ -1537,6 +1537,9 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
         .unwrap();
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, serde_yaml::to_string(req).unwrap()).unwrap();
+    };
+    for req in [&task, &bug, &rejected, &other, &first, &second] {
+        seed(req);
     }
     let ambient = fx.root.join("ambient-store");
     aida_core::object_store::write_object(&ambient.join("objects"), &other).unwrap();
@@ -1705,6 +1708,24 @@ fn bug_2827_from_seat_publishes_short_home_trailers() {
         reason: Some("manual gate".into()),
     };
     crate::punt::write_hold_signal(&hold, &signal).unwrap();
+    let mut reassigned_task = task.clone();
+    let mut reassigned_bug = bug.clone();
+    reassigned_bug.agreed_id = reassigned_task.agreed_id.take();
+    let moved_id = crate::ship_from_seat::Deps {
+        bundle: &|main, clone, branch| {
+            seed(&reassigned_task);
+            seed(&reassigned_bug);
+            test_bundle(main, clone, branch)
+        },
+        ..deps
+    };
+    let mut options = opts(&clone, false, true);
+    options.spec = Some("TASK-77".into());
+    let err = crate::ship_from_seat::run_from(&fx.main, options, &moved_id).unwrap_err();
+    assert!(err.to_string().contains("target changed"), "{err}");
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), published);
+    seed(&task);
+    seed(&bug);
     aida_core::Storage::new(fx.main.join("requirements.yaml"))
         .save(&aida_core::RequirementsStore::new())
         .unwrap();
@@ -2025,10 +2046,14 @@ fn bug_2827_slice_2_refuses_a_trailer_rejected_during_bundling() {
     store.requirements.push(title_spec("Seat change"));
     storage.save(&store).unwrap();
     store.requirements[0].status = aida_core::RequirementStatus::Rejected;
+    let remove_graph = std::cell::Cell::new(false);
     let deps = crate::ship_from_seat::Deps {
         bundle: &|main, clone, branch| {
             let bytes = test_bundle(main, clone, branch)?;
             storage.save(&store)?;
+            if remove_graph.get() {
+                std::fs::remove_file(main.join("requirements.yaml"))?;
+            }
             Ok(bytes)
         },
         commit: &no_commit,
@@ -2042,6 +2067,11 @@ fn bug_2827_slice_2_refuses_a_trailer_rejected_during_bundling() {
         err.contains("BUG-1") && err.contains("resolves to a rejected spec"),
         "{err}"
     );
+    remove_graph.set(true);
+    let result = crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, true), &deps);
+    assert_eq!(git_ok(&fx.origin, &["rev-parse", &remote_ref]), before);
+    let err = result.unwrap_err().to_string();
+    assert!(err.contains("lost the admission graph"), "{err}");
 }
 
 // trace:TASK-2891 | ai:codex
@@ -2381,6 +2411,7 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
         "bad-trailer",
         "wrong-spec",
         "push-refused",
+        "second-bundle",
     ] {
         let fx = fixture();
         let branch = "publication";
@@ -2458,18 +2489,31 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
             None
         };
         // trace:STORY-2640 | ai:codex — actual automatic reconciliation path.
-        let result = if case == "automatic" {
+        let mut store = aida_core::RequirementsStore::new();
+        store.requirements.push(title_spec("Seat change"));
+        let storage = aida_core::Storage::new(fx.main.join("requirements.yaml"));
+        let second = case == "second-bundle";
+        if second {
+            storage.save(&store).unwrap();
+        }
+        store.requirements[0].status = aida_core::RequirementStatus::Rejected;
+        let result = if case == "automatic" || second {
             crate::ship_from_seat::run_from_with_reconciliation(
                 &fx.main,
                 opts(&clone, false, true),
                 &crate::ship_from_seat::Deps {
-                    bundle: &test_bundle,
+                    bundle: &|main, clone, branch| {
+                        if second && git_ok(clone, &["rev-parse", "HEAD"]) != local {
+                            storage.save(&store)?;
+                        }
+                        test_bundle(main, clone, branch)
+                    },
                     commit: &no_commit,
                     forge: &|_| panic!("no PR requested"),
                     after_open: &|_, _| {},
                 },
                 true,
-                true,
+                !second,
             )
         } else {
             crate::ship_from_seat::run_at(&fx.main, opts(&clone, false, true))
@@ -2504,11 +2548,12 @@ fn task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges() {
                 git_ok(&fx.origin, &["rev-parse", &format!("refs/heads/{branch}")]),
                 remote
             );
-            if case == "push-refused" {
+            assert!(!second || import_refs(&fx.main).is_empty());
+            if case == "push-refused" || second {
                 assert_ne!(git_ok(&clone, &["rev-parse", "HEAD"]), local);
                 assert_eq!(git_ok(&clone, &["rev-parse", "HEAD^2"]), remote);
                 assert!(
-                    why.contains("git push")
+                    why.contains(if second { "rejected spec" } else { "git push" })
                         && why.contains("reconciled commit remains in the seat"),
                     "{why}"
                 );

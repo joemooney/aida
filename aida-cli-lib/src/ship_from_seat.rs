@@ -2286,7 +2286,7 @@ pub(crate) fn run_from_with_reconciliation(
         "refusing to publish: UUID targets are unsupported; pass a spec ID"
     );
     let (store, _aliases) = checked_host_trailer_store(&main)?;
-    let (spec, target_keys) = {
+    let (spec, target, target_keys) = {
         let target = store
             .as_ref()
             .map(|store| store.get_requirement_unambiguous(target_id))
@@ -2296,7 +2296,7 @@ pub(crate) fn run_from_with_reconciliation(
             .into_iter()
             .flat_map(|req| [req.spec_id.as_deref(), req.agreed_id.as_deref()])
             .flatten();
-        (aida_core::node_alias::expand_or_keep(&spec), keys)
+        (aida_core::node_alias::expand_or_keep(&spec), target, keys)
     };
     // trace:BUG-2648 | ai:codex — before pruning, committing, bundling or pushing.
     refuse_publication_veto(&main, &seat.root, &scope)?;
@@ -2358,9 +2358,34 @@ pub(crate) fn run_from_with_reconciliation(
         println!("implementer: no-change (seat has no commits beyond its base)");
         return Ok(());
     }
+    // trace:BUG-2827 | ai:codex — require both admission and refreshed evidence.
+    let check = |staged: &Staged| {
+        let (fresh, aliases) = checked_host_trailer_store(&main)?;
+        anyhow::ensure!(
+            store.is_none() || fresh.is_some(),
+            "lost the admission graph"
+        );
+        if let Some(graph) = fresh.as_ref() {
+            let refreshed = graph.get_requirement_unambiguous(target_id)?;
+            anyhow::ensure!(
+                target.map(|req| req.id) == refreshed.map(|req| req.id),
+                "refusing to publish: publication target changed since admission"
+            );
+            let expanded = aida_core::node_alias::expand_or_keep(target_id);
+            refuse_publication_veto(&main, &seat.root, &expanded)?;
+            if let Some(req) = refreshed {
+                for key in [&req.spec_id, &req.agreed_id].into_iter().flatten() {
+                    refuse_publication_veto(&main, &seat.root, key)?;
+                }
+            }
+            check_staged(&main, staged, &opts, Some(graph))?;
+        }
+        drop(aliases);
+        check_staged(&main, staged, &opts, store.as_ref())
+    };
     let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
     let mut staged = stage_bundle(&main, &branch, &bytes, opts.dry_run)?;
-    let checked = check_staged(&main, &staged, &opts);
+    let checked = check(&staged);
     drop_quarantine_on_refusal(&staged, opts.dry_run, checked)?;
     // A plain publish never writes the seat unless the pinned remote head is
     // missing from its committed history. Live/dirty seats remain publishable
@@ -2398,7 +2423,7 @@ pub(crate) fn run_from_with_reconciliation(
                 merged = true;
                 let bytes = (deps.bundle)(&main, &seat.root, &branch)?;
                 staged = stage_bundle(&main, &branch, &bytes, false)?;
-                check_staged(&main, &staged, &opts)?;
+                check(&staged)?;
             }
             Ok(())
         })();
@@ -2714,7 +2739,12 @@ pub(crate) fn publication_subject_since(
 /// diff stat against the default branch, the STORY-469 trailer check and an
 /// explicit spec's match. A refusal here deletes the quarantine ref.
 // trace:BUG-HOME-038 trace:TASK-B6B1278890774EF993D2EBC327862470-138 | ai:claude
-fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<()> {
+fn check_staged(
+    main: &Path,
+    staged: &Staged,
+    opts: &FromSeatOptions,
+    store: Option<&RequirementsStore>,
+) -> Result<()> {
     let (quarantine, tip) = (&staged.reference, &staged.tip);
     eprintln!(
         "  {} bundle verified ({tip}){}",
@@ -2738,8 +2768,6 @@ fn check_staged(main: &Path, staged: &Staged, opts: &FromSeatOptions) -> Result<
     for line in stat.lines() {
         eprintln!("    {line}");
     }
-    let (store, _aliases) = checked_host_trailer_store(main)?;
-    let store = store.as_ref();
     if store.is_none() {
         eprintln!(
             "{} ship --from-seat: no requirement store reachable; trailer spec-IDs are not \
