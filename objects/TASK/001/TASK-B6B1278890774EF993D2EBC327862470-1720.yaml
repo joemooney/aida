@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-07T14:53:35.671036990Z
+modified_at: 2026-12-07T21:22:12.305595473Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -799,6 +799,23 @@ comments:
   modified_at: 2026-12-07T14:53:35.671036990Z
   session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25262-bd64-72a2-b293-94a38121ca28
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: c2bc8422e402933027153515462574c3fd21aac2 and the 99-line native worktree diff against origin/integration. Inspected the merge-base diff against origin/main and checked for untracked additions.
+
+    - AC1 [evidence: behavioral-test]. The refusal at aida-cli-lib/src/queue_cmd/work.rs:1022 escapes control characters, Unicode line separators, and bidirectional controls in all five lease fields. The direct test at aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:184 checks a fake next line in each field and compares the complete ordinary-session message.
+    - AC2 [evidence: behavioral-test]. The direct test at aida-cli-lib/src/tests/bug_2698_lease_refusal_tests.rs:207 compares complete output for non-UTF-8 and newline-bearing paths for sessions and MCP claims. The message shows escaped path bytes and asks for manual inspection.
+    - Scope [evidence: manual-inspection]. The scanner and blocker filter run before the formatter. Lease kind, PID and timestamp retain their existing typed inputs. Ordinary sessions retain the existing filename and ID predicates, and ordinary claim paths retain shell quoting. Empty host and owner still get their existing defaults. This change adds no authority path or lease filesystem operation.
+    - Mutation probes compiled the formatter and two regression tests in temporary Rust copies. Bypassing ID, scope, host, owner, or role escaping failed the field test independently. Accepting the replacement-character spelling of the invalid path or bypassing the control-character check failed the path test independently. All seven probes exited 101 with an assertion failure. Both tests passed with the intact formatter before and after the probes.
+
+    Formatting, structural coverage (7 tests), and the ratchet set (371 tests) passed. The gated full crate test jobs and FAST gate are still running or queued.
+  created_at: 2026-12-07T21:22:12.305595473Z
+  modified_at: 2026-12-07T21:22:12.305595473Z
+  session_id: 01a25258bf2a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
