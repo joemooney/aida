@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T06:01:05.710994734Z
+modified_at: 2026-12-07T06:08:11.405881639Z
 req_type: Bug
 tags:
 - bridge
@@ -74,6 +74,18 @@ comments:
     The final probe requires the actual worktree root in Git's response. A temporary nested-repository check showed that Git can otherwise fall back to the parent when the store Git marker is broken. The test fixture now initializes allocation authority only in its own temporary repository. The CLI store suite returned 154 passes and one failure in the existing BUG-2381 workspace discovery test. Same-seat comparison against unmodified origin/main is pending before host publication.
   created_at: 2026-12-07T06:01:05.710994734Z
   modified_at: 2026-12-07T06:01:05.710994734Z
+  session_id: 01a24ee7433f
+  harness_version: codex-cli 0.167.0
+- id: 01a24f1d-ef53-7200-ac8c-24379ced4944
+  author: dirtlab
+  content: |
+    ## Same-seat validation result
+
+    The required CLI store suite returned exit 101 on both the reviewed patch (154 passed, one failed) and pristine origin/main at 29535c0506 (153 passed, one failed). Both failed only bug_2381_unpinned_store_discovery_never_starts_in_the_workspace_checkout at aida-cli-lib/src/tests/bug_2381_hermetic_test_store_tests.rs:63. The new interrupted-merge regression passed on the patch.
+
+    The core gate passed 426 tests, aida-ci-guards passed 55, and the CLI gate-path and command-registry suite passed 75. The source gate and final formatting checks passed. The exact 150-line patch was restored after the baseline run and declared for host publication under the brief's baseline exception.
+  created_at: 2026-12-07T06:08:11.405881639Z
+  modified_at: 2026-12-07T06:08:11.405881639Z
   session_id: 01a24ee7433f
   harness_version: codex-cli 0.167.0
 history:
