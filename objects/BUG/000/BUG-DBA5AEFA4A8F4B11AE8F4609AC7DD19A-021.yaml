@@ -23,12 +23,12 @@ description: |
   5. The suggested next step fits the verdict. It never suggests merging a PR whose changes were refused.
 
   Related, completed: BUG-2530, BUG-1817, BUG-2785.
-status: InProgress
+status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T18:12:23.454527529Z
+modified_at: 2026-12-07T18:30:16.794093605Z
 req_type: Bug
 tags:
 - review
@@ -57,6 +57,12 @@ comments:
   modified_at: 2026-12-07T18:12:23.454527529Z
   session_id: 01a2518f2d49
   harness_version: codex-cli 0.167.0
+- id: 01a251c5-55da-7b02-b9f1-160f2c7b8bb4
+  author: aida-publication-done
+  content: Implementer push db082f409544 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T18:30:16.794092592Z
+  modified_at: 2026-12-07T18:30:16.794092592Z
+  session_id: 01a2518f2d49
 history:
 - id: 01a24f8d-e218-7761-9087-be4ac71b0db4
   author: joe
@@ -89,6 +95,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a251c5-55da-7b02-b9f1-15fcec0b89e7
+  author: aida-publication-done
+  timestamp: 2026-12-07T18:30:16.794083150Z
+  session_id: 01a2518f2d49
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: eff190571d59c7ebc3dd5ca5181b7f7577efb017
   branch: main
