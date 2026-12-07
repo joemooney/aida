@@ -1,5 +1,6 @@
 id: 01a251d8-607a-78b0-8ada-ce17aa21076b
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-091
+agreed_id: STORY-3649
 title: 'Review PR-5377: [AI:codex] fix(mailbox): let an explicit inbox read list large mailboxes completely (Refs BUG-2892)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a251aa`) for branch `bug-2892-mail-limits-2`.
@@ -69,6 +70,12 @@ history:
   - field_name: implementation_info
     old_value: '{"implemented":false,"completed_at":"2026-12-07T22:59:55.980486993Z"}'
     new_value: '{"implemented":false,"completed_at":"2026-12-07T22:58:19.227338293Z"}'
+- id: 01a252c0-a3b7-71d3-8816-a11e6cb444b4
+  author: joe
+  timestamp: 2026-12-07T23:04:46.263607570Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7
   branch: main

@@ -1,5 +1,6 @@
 id: 01a250aa-fc8b-7ac1-90ca-9a742ebc63df
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-074
+agreed_id: STORY-3638
 title: 'Review PR-5356: [AI:codex] fix(pr): validate display snapshots and bound origin lookup (Refs BUG-2873)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25080`) for branch `bug-2873-s2`.
@@ -66,6 +67,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-9cdb-7be3-9538-e5d20e2b3e86
+  author: joe
+  timestamp: 2026-12-07T23:04:44.507785006Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main

@@ -1,5 +1,6 @@
 id: 01a252ac-53e0-7560-8ee3-2f53124766fd
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-934
+agreed_id: STORY-3650
 title: 'Review PR-5394: [AI:claude] chore(integration): escape lease fields in the queue''s branch-lease refusal [promotion 111] (TASK-3680)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-111`.
@@ -49,6 +50,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a252c0-a463-7363-82a7-859e8f3d0aa9
+  author: joe
+  timestamp: 2026-12-07T23:04:46.435613280Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8856f62e52d4532f0f504e68fc2669a683d1a1af
   branch: main

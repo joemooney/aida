@@ -1,5 +1,6 @@
 id: 01a250f3-d80d-73b1-a0de-12934a2d3825
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2143
+agreed_id: TASK-4349
 title: 'STORY-2897 criterion 4: review-gated mode promotes the live binary only from a green main'
 description: |
   Part of STORY-2897 (its criterion 4). It has its own ID because AIDA puts old review findings of STORY-2897 (from the closed #4569) in front of the brief as the lane's main task.
@@ -171,6 +172,12 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Completed
+- id: 01a252c0-b6f5-7621-a2a5-95e47f41da47
+  author: joe
+  timestamp: 2026-12-07T23:04:51.189661395Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 processing_record:
 - id: 01a25280-b296-79d3-9141-d34984def753
   timestamp: 2026-12-07T21:54:55.766159780Z

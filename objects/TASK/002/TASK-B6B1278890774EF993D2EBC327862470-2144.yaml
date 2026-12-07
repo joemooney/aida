@@ -1,5 +1,6 @@
 id: 01a250f5-36e4-7a61-8823-104ed2a50d12
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2144
+agreed_id: TASK-4350
 title: 'STORY-2897 slice S3b-1: report when a fix for a red main would be queued'
 description: |
   Part of STORY-2897 (slice S3b-1). The S3b SKETCH of 2026-12-07, its CORRECTION and the ADVISOR SIGNOFF on that story are binding. It has its own ID because AIDA puts old review findings of STORY-2897 (from the closed #4569) in front of the brief as the lane's main task. It starts after the green-main slice is merged into integration, because both change landing_policy.rs.
@@ -249,6 +250,12 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a252c0-b793-7133-af6f-8d8d369dfb15
+  author: joe
+  timestamp: 2026-12-07T23:04:51.347384845Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main

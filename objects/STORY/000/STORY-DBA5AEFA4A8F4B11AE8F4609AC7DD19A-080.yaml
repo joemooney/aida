@@ -1,5 +1,6 @@
 id: 01a2512e-81b0-7d32-9101-1c4684981a88
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-080
+agreed_id: STORY-3643
 title: 'Review PR-5365: [AI:codex] fix(mail-wake): arm pending Codex sessions from the launcher (Refs TASK-b6b1278890774ef993d2ebc327862470-2141)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a250f4`) for branch `story-930-arm-wake`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a252c0-a001-77c0-a54b-bac79d62c55c
+  author: joe
+  timestamp: 2026-12-07T23:04:45.313770799Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main

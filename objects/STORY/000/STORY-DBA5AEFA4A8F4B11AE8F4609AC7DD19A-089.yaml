@@ -1,5 +1,6 @@
 id: 01a251ba-6514-7b73-8824-e10b5bdbd4cc
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-089
+agreed_id: STORY-3660
 title: 'Review PR-5374: [AI:codex] fix(landing): default review-gated promotion to green main (TASK-b6b1278890774ef993d2ebc327862470-2143)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25190`) for branch `story-2897-green-main-default`.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-ab8a-7693-9da6-bae42c3db099
+  author: joe
+  timestamp: 2026-12-07T23:04:48.266318427Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7
   branch: main

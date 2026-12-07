@@ -1,77 +1,74 @@
 id: 01a250f3-fdf3-76a1-aed4-4759f93a9697
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-078
+agreed_id: STORY-3651
 title: 'Review PR-5363: [AI:codex] feat(codex): tell an interactive session how to publish and wait for builds (Refs STORY-b6b1278890774ef993d2ebc327862470-930)'
-description: 'Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a250b6`) for branch `story-codex-session-guidance`.
-
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a250b6`) for branch `story-codex-session-guidance`.
 
   - PR: <https://github.com/joemooney/aida/pull/5363>
-
   - Branch: `story-codex-session-guidance` → `main`
-
 
   ## Slice of (Refs only — not completed by this PR)
 
-
-  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec''s acceptance criteria.
-
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
 
   - STORY-B6B1278890774EF993D2EBC327862470-930
 
-
   ## Acceptance
 
-
-  - Generate a structured review prompt with `aida review prompt --pr 5363` and verify each spec''s acceptance criteria.
-
+  - Generate a structured review prompt with `aida review prompt --pr 5363` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
-
   - Mark this story `completed` once the PR is merged.
-
-  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-07 14:41:37.267295+00:00
-modified_at: 2026-12-07 17:05:32.764352+00:00
+created_at: 2026-12-07T14:41:37.267295Z
+modified_at: 2026-12-07T17:05:32.764352Z
 req_type: Story
 relationships:
 - rel_type:
     custom: covers
   target_id: 01a250a7-d89a-76c1-9324-25662bc23112
-  created_at: 2026-12-07 14:42:07.308436+00:00
+  created_at: 2026-12-07T14:42:07.308436Z
   created_by: dirtlab
 comments:
 - id: 01a25177-c25c-7e61-bf6a-bf5948801f7b
   author: aida-auto-bump
   content: 'Auto-completed: PR #5363 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-07 17:05:32.764581+00:00
-  modified_at: 2026-12-07 17:05:32.764581+00:00
+  created_at: 2026-12-07T17:05:32.764581Z
+  modified_at: 2026-12-07T17:05:32.764581Z
 - id: 01a25179-071b-7482-9f41-76f32e0309ee
   author: aida-auto-bump
   content: 'Auto-completed: PR #5363 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-07 17:06:55.899266+00:00
-  modified_at: 2026-12-07 17:06:55.899266+00:00
+  created_at: 2026-12-07T17:06:55.899266Z
+  modified_at: 2026-12-07T17:06:55.899266Z
 history:
 - id: 01a250f4-7dad-7a93-8bb2-7817fb63ba5d
   author: dirtlab
-  timestamp: 2026-12-07 14:42:09.965531+00:00
+  timestamp: 2026-12-07T14:42:09.965531Z
   session_id: 01a250b6b000
   changes: []
 - id: 01a25177-c25c-7e61-bf6a-bf696a734407
   author: aida-auto-bump
-  timestamp: 2026-12-07 17:05:32.764587+00:00
+  timestamp: 2026-12-07T17:05:32.764587Z
   changes:
   - field_name: status
     old_value: Draft
     new_value: Completed
 - id: 01a25179-071b-7482-9f41-770a7b7b4ec0
   author: aida-auto-bump
-  timestamp: 2026-12-07 17:06:55.899275+00:00
+  timestamp: 2026-12-07T17:06:55.899275Z
   changes:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-a57e-7112-a161-83e4dc760461
+  author: joe
+  timestamp: 2026-12-07T23:04:46.718711246Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
@@ -81,4 +78,4 @@ filed_at:
   session: 01a250b6b000
 implementation_info:
   implemented: false
-  completed_at: 2026-12-07 17:05:32.764579+00:00
+  completed_at: 2026-12-07T17:05:32.764579Z

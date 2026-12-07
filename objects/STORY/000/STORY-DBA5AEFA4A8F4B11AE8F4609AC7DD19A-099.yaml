@@ -1,5 +1,6 @@
 id: 01a2527a-c3bc-7882-9611-6e4fb6c3b962
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-099
+agreed_id: STORY-3633
 title: 'Review PR-5389: [AI:codex] fix(queue): escape lease refusal output (TASK-3680)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25258`) for branch `task-3680-s3`.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-9994-7a03-8291-cc03e43998b5
+  author: joe
+  timestamp: 2026-12-07T23:04:43.668115533Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 29c032590ac3ce7cf3a0230d1f9635614b0f9d16
   branch: main

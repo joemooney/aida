@@ -1,5 +1,6 @@
 id: 01a25131-d71d-7040-b4af-0fc05718be83
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-081
+agreed_id: STORY-3659
 title: 'Review PR-5366: [AI:codex] fix(queue): do not give a fresh pickup the findings of a finished PR (Refs BUG-2891)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a250fe`) for branch `bug-2891-finished-pr-findings`.
@@ -66,6 +67,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-aaec-79d0-af66-471d4b344a6a
+  author: joe
+  timestamp: 2026-12-07T23:04:48.108923609Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main

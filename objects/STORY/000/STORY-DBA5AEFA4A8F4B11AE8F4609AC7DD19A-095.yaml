@@ -1,5 +1,6 @@
 id: 01a25231-b0cb-76c3-ad68-65320175f438
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-095
+agreed_id: STORY-3648
 title: 'Review PR-5382: [AI:codex] fix(worktree): refuse unsafe dismissals (TASK-b6b1278890774ef993d2ebc327862470-2145)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a251fc`) for branch `bug-2844-dismiss-path`.
@@ -48,6 +49,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a252c0-a31e-7340-9edd-9a32adedd996
+  author: joe
+  timestamp: 2026-12-07T23:04:46.110047939Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 032e984b2fb0b02f24574acbfb2458d1ed73876c
   branch: main

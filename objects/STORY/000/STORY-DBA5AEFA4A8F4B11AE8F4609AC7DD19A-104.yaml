@@ -1,5 +1,6 @@
 id: 01a252b7-b7e9-7e63-a23a-adac3914cab7
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-104
+agreed_id: STORY-3639
 title: 'Review PR-5395: [AI:codex] feat(landing): read whether main''s newest full CI build is green, not used yet (TASK-b6b1278890774ef993d2ebc327862470-2147)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25289`) for branch `task-2147-main-ci`.
@@ -34,6 +35,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-07T22:55:11.058674224Z
   session_id: 01a2528933de
+  changes: []
+- id: 01a252c0-9d74-7861-a4a8-0d12017c90d0
+  author: joe
+  timestamp: 2026-12-07T23:04:44.660124702Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 63978d0d7221c79d4ab7a78b0e1c8c95427e777a

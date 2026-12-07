@@ -1,5 +1,6 @@
 id: 01a250b6-d7f6-7961-975b-edac48cbae7a
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2141
+agreed_id: TASK-4342
 title: 'STORY-HOME-930 slice A: a launched Codex session is always armed for wake-ups'
 description: |
   Part of STORY-HOME-930 (slice A of the sketch for criteria 1 and 2). The SKETCH, the ADVISOR SIGNOFF and the FINDING of 2026-12-07 on that story are binding. It has its own ID so that it can run while the pull request for slice 1 (texts and docs) is open.
@@ -470,6 +471,12 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a252c0-b2d8-7c03-9ded-a2922837f9d0
+  author: joe
+  timestamp: 2026-12-07T23:04:50.136867208Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main

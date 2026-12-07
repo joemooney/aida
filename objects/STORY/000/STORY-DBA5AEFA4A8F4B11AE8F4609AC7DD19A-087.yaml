@@ -1,5 +1,6 @@
 id: 01a251ab-2cdf-76f2-8550-1a7a6eaebc59
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-087
+agreed_id: STORY-3636
 title: 'Review PR-5372: [AI:codex] fix(sync): keep one-sided changes to every spec field in a pull merge (Refs BUG-2875)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25184`) for branch `bug-2875-pull-fields-2`.
@@ -66,6 +67,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-9b7d-7fc1-b565-1fd0c3001f14
+  author: joe
+  timestamp: 2026-12-07T23:04:44.157376952Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7
   branch: main

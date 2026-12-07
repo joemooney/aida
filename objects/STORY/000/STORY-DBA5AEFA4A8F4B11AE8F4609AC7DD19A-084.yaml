@@ -1,5 +1,6 @@
 id: 01a25173-81c1-7921-b772-51947eefe4dc
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-084
+agreed_id: STORY-3635
 title: 'Review PR-5369: [AI:codex] feat(mailbox): record the sender''s verified session on messages (Refs BUG-2839)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25147`) for branch `bug-2839-a-session-field`.
@@ -66,6 +67,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Rejected
+- id: 01a252c0-9ae0-79a3-8fea-31549468a09f
+  author: joe
+  timestamp: 2026-12-07T23:04:44.000973706Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c2c9f665c1bae324f16121627f0bf84f16bd273c
   branch: main

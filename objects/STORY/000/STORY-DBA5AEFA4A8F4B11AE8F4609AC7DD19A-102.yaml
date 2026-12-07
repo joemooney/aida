@@ -1,5 +1,6 @@
 id: 01a2528f-c07d-7f90-83b1-40137002dcab
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-102
+agreed_id: STORY-3637
 title: 'Review PR-5392: [AI:codex] feat(launch): arm the mail wake of an idle Codex session from its launcher (TASK-b6b1278890774ef993d2ebc327862470-2146)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a2521c`) for branch `task-2146-launcher-watch`.
@@ -33,6 +34,12 @@ history:
 - id: 01a25290-4c8b-7271-bae4-f8708babe729
   author: dirtlab
   timestamp: 2026-12-07T22:11:58.219835574Z
+  changes: []
+- id: 01a252c0-9c3f-7d00-86a0-def6c5a07fe9
+  author: joe
+  timestamp: 2026-12-07T23:04:44.351356804Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 8856f62e52d4532f0f504e68fc2669a683d1a1af

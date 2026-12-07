@@ -1,5 +1,6 @@
 id: 01a25236-9bce-7ab0-ae69-810c82d2aa5d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2147
+agreed_id: TASK-4344
 title: 'STORY-HOME-919 slice 3a: read whether main''s newest real full CI build is green, not used yet'
 description: |
   Part of STORY-HOME-919, slice 3a. The sketch of 2026-12-07 for slice 3 on that story, with the advisor's signoff, is binding. Nothing calls this reader yet.
@@ -107,6 +108,12 @@ history:
   author: dirtlab
   timestamp: 2026-12-07T22:55:15.652710332Z
   session_id: 01a2528933de
+  changes: []
+- id: 01a252c0-b3f4-76d1-8ee6-1a07706cc1e6
+  author: joe
+  timestamp: 2026-12-07T23:04:50.420141895Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2

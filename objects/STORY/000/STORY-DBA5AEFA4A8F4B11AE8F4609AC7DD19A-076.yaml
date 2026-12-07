@@ -1,5 +1,6 @@
 id: 01a250e8-c235-7760-a5ef-b077855774ed
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-076
+agreed_id: STORY-3634
 title: 'Review PR-5361: [AI:codex] fix(mailbox): record the sender seat on MCP messages (Refs STORY-2767)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a250b8`) for branch `story-2767-mcp-sender-seat`.
@@ -66,6 +67,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-9a3c-73e3-84b9-3a08041ee6eb
+  author: joe
+  timestamp: 2026-12-07T23:04:43.836403565Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main

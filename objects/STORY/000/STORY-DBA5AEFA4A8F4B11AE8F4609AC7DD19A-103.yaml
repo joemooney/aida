@@ -1,5 +1,6 @@
 id: 01a25292-26ab-77f1-9504-3c0bb34baf63
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-103
+agreed_id: STORY-3644
 title: 'Review PR-5393: [AI:codex] fix(store): refuse an unfinished merge before writing anything (Refs BUG-2887)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a25261`) for branch `bug-store-merge-remainder`.
@@ -35,6 +36,12 @@ history:
 - id: 01a25292-90f3-78e2-9372-dbf96d021761
   author: dirtlab
   timestamp: 2026-12-07T22:14:26.803534376Z
+  changes: []
+- id: 01a252c0-a0a1-74a3-ad8b-036acc591ab1
+  author: joe
+  timestamp: 2026-12-07T23:04:45.473157221Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 8856f62e52d4532f0f504e68fc2669a683d1a1af

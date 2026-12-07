@@ -1,76 +1,73 @@
 id: 01a2512a-9377-7250-bbcb-d0b0105b743e
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-079
+agreed_id: STORY-3666
 title: 'Review PR-5364: [AI:codex] fix(intent): never write one message twice (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014)'
-description: 'Auto-filed by `aida session end` (backup trigger) (session `01a250c1`) for branch `bug-intent-one-write-2`.
-
+description: |
+  Auto-filed by `aida session end` (backup trigger) (session `01a250c1`) for branch `bug-intent-one-write-2`.
 
   - PR: <https://github.com/joemooney/aida/pull/5364>
-
   - Branch: `bug-intent-one-write-2` → `main`
-
 
   ## Slice of (Refs only — not completed by this PR)
 
-
-  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec''s acceptance criteria.
-
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
 
   - BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-014
 
-
   ## Acceptance
 
-
-  - Generate a structured review prompt with `aida review prompt --pr 5364` and verify each spec''s acceptance criteria.
-
+  - Generate a structured review prompt with `aida review prompt --pr 5364` and verify each spec's acceptance criteria.
   - Approve and merge, or request changes by spec id.
-
   - Mark this story `completed` once the PR is merged.
-
-  '
 status: Completed
 priority: Medium
 owner: ''
 feature: Uncategorized
-created_at: 2026-12-07 15:41:14.487877+00:00
-modified_at: 2026-12-07 17:21:01.066955+00:00
+created_at: 2026-12-07T15:41:14.487877Z
+modified_at: 2026-12-07T17:21:01.066955Z
 req_type: Story
 relationships:
 - rel_type:
     custom: covers
   target_id: 01a24e9f-d50d-7bc2-9989-5c5f1f9be345
-  created_at: 2026-12-07 15:41:48.507738+00:00
+  created_at: 2026-12-07T15:41:48.507738Z
   created_by: dirtlab
 comments:
 - id: 01a25185-ec8b-74f3-8fa5-5f5a9bda452a
   author: aida-auto-bump
   content: 'Auto-completed: PR #5364 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-07 17:21:01.067158+00:00
-  modified_at: 2026-12-07 17:21:01.067158+00:00
+  created_at: 2026-12-07T17:21:01.067158Z
+  modified_at: 2026-12-07T17:21:01.067158Z
 - id: 01a25188-2c95-7150-bd09-be2b12c917e2
   author: aida-auto-bump
   content: 'Auto-completed: PR #5364 is merged on the forge (its merge commit was outside the local scan window).'
-  created_at: 2026-12-07 17:23:28.533603+00:00
-  modified_at: 2026-12-07 17:23:28.533603+00:00
+  created_at: 2026-12-07T17:23:28.533603Z
+  modified_at: 2026-12-07T17:23:28.533603Z
 history:
 - id: 01a2512b-f742-7a90-bee2-7cbcf655549d
   author: dirtlab
-  timestamp: 2026-12-07 15:42:45.570767+00:00
+  timestamp: 2026-12-07T15:42:45.570767Z
   changes: []
 - id: 01a25185-ec8b-74f3-8fa5-5f632934c60c
   author: aida-auto-bump
-  timestamp: 2026-12-07 17:21:01.067164+00:00
+  timestamp: 2026-12-07T17:21:01.067164Z
   changes:
   - field_name: status
     old_value: Draft
     new_value: Completed
 - id: 01a25188-2c95-7150-bd09-be3ea9f5090d
   author: aida-auto-bump
-  timestamp: 2026-12-07 17:23:28.533607+00:00
+  timestamp: 2026-12-07T17:23:28.533607Z
   changes:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-af7e-73d0-9b91-dc83f1ac5506
+  author: joe
+  timestamp: 2026-12-07T23:04:49.278075462Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main
@@ -79,4 +76,4 @@ filed_at:
   aida_build_sha: ee16df8054
 implementation_info:
   implemented: false
-  completed_at: 2026-12-07 17:21:01.067156+00:00
+  completed_at: 2026-12-07T17:21:01.067156Z

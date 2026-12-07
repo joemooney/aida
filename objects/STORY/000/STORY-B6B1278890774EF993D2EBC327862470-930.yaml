@@ -1,5 +1,6 @@
 id: 01a250a7-d89a-76c1-9324-25662bc23112
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-930
+agreed_id: STORY-3665
 title: An interactive Codex session can publish its work and is woken when its builds finish
 description: |-
   ## Problem
@@ -350,6 +351,12 @@ history:
   timestamp: 2026-12-07T19:45:39.573408483Z
   session_id: 01a251d0-4282-7342-9d5c-2ddb5ced8326
   harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a252c0-aee8-7312-ac9f-5a29f62cd399
+  author: joe
+  timestamp: 2026-12-07T23:04:49.128461751Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134

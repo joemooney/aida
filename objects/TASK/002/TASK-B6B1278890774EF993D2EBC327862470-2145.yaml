@@ -1,5 +1,6 @@
 id: 01a250f6-adc4-7463-bca8-3107e01d0c49
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2145
+agreed_id: TASK-4348
 title: 'BUG-2844 criterion 2: worktree dismiss refuses a main checkout and a seat in use'
 description: |
   Part of BUG-2844 (its criterion 2). The SKETCH of 2026-12-07 05:57 and the ADVISOR SIGNOFF of 06:06 on that bug are binding. It has its own ID because AIDA puts old review findings of BUG-2844 (from the landed #5294) in front of the brief as the lane's main task. The first lane followed those and published #5362 instead of this change.
@@ -490,6 +491,12 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a252c0-b664-7110-be35-7a0c6fa63db3
+  author: joe
+  timestamp: 2026-12-07T23:04:51.044720125Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main

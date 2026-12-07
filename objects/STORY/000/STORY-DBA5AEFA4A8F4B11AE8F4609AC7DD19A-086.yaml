@@ -1,5 +1,6 @@
 id: 01a2519c-a00c-7002-b9a6-c886cd98c322
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-086
+agreed_id: STORY-3662
 title: 'Review PR-5371: [AI:codex] feat(landing): add the train_ci setting and its decision, not used yet (TASK-4336)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2517e`) for branch `train-ci-setting`.
@@ -76,6 +77,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-ad06-75d0-a7ce-43522996749e
+  author: joe
+  timestamp: 2026-12-07T23:04:48.646126226Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c2c9f665c1bae324f16121627f0bf84f16bd273c
   branch: main

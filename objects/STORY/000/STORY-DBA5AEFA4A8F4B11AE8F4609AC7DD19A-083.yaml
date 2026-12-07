@@ -1,5 +1,6 @@
 id: 01a25170-c098-7b63-8575-6166c5df0a30
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-083
+agreed_id: STORY-3654
 title: 'Review PR-5368: [AI:codex] fix(train): name the spec ID that could not be resolved (Refs BUG-2888)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25144`) for branch `bug-ship-check-names-id`.
@@ -50,6 +51,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Completed
+- id: 01a252c0-a77c-7fb3-97d8-71d53a03b8ea
+  author: joe
+  timestamp: 2026-12-07T23:04:47.228719942Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
   branch: main

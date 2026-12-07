@@ -1,5 +1,6 @@
 id: 01a250a6-cdd4-71d1-84de-4aab5fdc336e
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-929
+agreed_id: STORY-3655
 title: 'Review PR-5355: [AI:codex] fix(review): verify the cited evidence of scoped refutations (Refs TASK-4313)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a24f06`) for branch `task-4313-work`.
@@ -67,6 +68,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Rejected
+- id: 01a252c0-a866-78d2-ba36-3256094d8211
+  author: joe
+  timestamp: 2026-12-07T23:04:47.462491149Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c3f9329072c79f1119578a94526abcabfefc77c0
   branch: task-4313-work

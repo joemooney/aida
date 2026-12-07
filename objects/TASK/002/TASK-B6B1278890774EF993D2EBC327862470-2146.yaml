@@ -1,5 +1,6 @@
 id: 01a25208-e98f-7cc2-bf21-77b80c5c025e
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2146
+agreed_id: TASK-4346
 title: 'STORY-HOME-930 slice A, PR B: the launcher arms the mail wake of an idle Codex session and reports problems'
 description: |
   Part of STORY-HOME-930, and PR B of TASK-HOME-2141. The DESIGN SKETCH of 2026-12-07 (part PR B), the ADVISOR SIGNOFF of 11:00 and the ADVISOR BRIEF of 12:50 on TASK-HOME-2141 are binding. It has its own ID because two lanes can't run on one task at the same time, and because a lane on TASK-HOME-2141 would be given the review findings of #5378 (PR A) as its main work.
@@ -299,6 +300,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a252c0-b52a-7d90-9eec-729b8a1c2b71
+  author: joe
+  timestamp: 2026-12-07T23:04:50.730373570Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 8728867f99c3945a94d02e57b5f9b6af31ae757e
   branch: integration

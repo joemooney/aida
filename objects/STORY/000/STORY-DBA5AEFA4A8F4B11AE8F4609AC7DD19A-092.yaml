@@ -1,5 +1,6 @@
 id: 01a251fa-ded3-7bd0-9de4-0a8bb0893826
 spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-092
+agreed_id: STORY-3657
 title: 'Review PR-5378: [AI:codex] fix(launch): record a launched session''s thread before the slow part of its start hook (Refs TASK-HOME-2141)'
 description: |
   Auto-filed by `aida session end` (backup trigger) (session `01a251c6`) for branch `task-2141-hook-thread`.
@@ -35,6 +36,12 @@ history:
 - id: 01a251fc-02c1-7f63-9d10-cacc8093e8b3
   author: dirtlab
   timestamp: 2026-12-07T19:30:00.001628518Z
+  changes: []
+- id: 01a252c0-a9a9-7921-a309-c8cf7eb210b5
+  author: joe
+  timestamp: 2026-12-07T23:04:47.785216284Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
   changes: []
 filed_at:
   code_sha: 032e984b2fb0b02f24574acbfb2458d1ed73876c

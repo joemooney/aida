@@ -1,5 +1,6 @@
 id: 01a2523a-984c-7fc2-8db1-942704f78809
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2148
+agreed_id: TASK-4347
 title: 'STORY-HOME-919 slice 3b: show in aida pr train --check whether the second CI run could be skipped'
 description: |
   Part of STORY-HOME-919, slice 3b, after slice 3a is on main. The sketch of 2026-12-07 for slice 3 on that story, with the advisor's signoff, is binding. Read only: no landing uses the decision.
@@ -39,6 +40,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a252c0-b5cd-7ca2-9b6e-88ffc36bd872
+  author: joe
+  timestamp: 2026-12-07T23:04:50.893299460Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: c2bc8422e402933027153515462574c3fd21aac2
   branch: integration

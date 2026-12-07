@@ -1,5 +1,6 @@
 id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
 spec_id: TASK-b6b1278890774ef993d2ebc327862470-2142
+agreed_id: TASK-4345
 title: 'STORY-HOME-930 slice B1: a Codex session in a seat clone can claim its next spec'
 description: |
   Part of STORY-HOME-930 (first half of slice B, "B1"). The SKETCH and the ADVISOR SIGNOFF of 2026-12-07 on that story are binding. It has its own ID so that it does not wait for the story's other pull requests. It starts after slice A (TASK-HOME-2141) is merged into integration, because both change the launcher.
@@ -68,6 +69,12 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a252c0-b493-7d83-831f-5f9a0082334a
+  author: joe
+  timestamp: 2026-12-07T23:04:50.579633636Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main

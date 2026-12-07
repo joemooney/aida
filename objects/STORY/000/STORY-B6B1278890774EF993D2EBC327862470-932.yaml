@@ -1,5 +1,6 @@
 id: 01a251d3-9e61-73d0-bd38-14f83dc0105d
 spec_id: STORY-b6b1278890774ef993d2ebc327862470-932
+agreed_id: STORY-3667
 title: 'Review PR-5376: [AI:claude] chore(integration): sender seat on MCP mail, honest git hook text, no old findings in fresh pickups [promotion 109] (BUG-2882)'
 description: |
   Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `promote/integration-109`.
@@ -78,6 +79,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: Completed
+- id: 01a252c0-b024-7961-97e0-fc645ce027b8
+  author: joe
+  timestamp: 2026-12-07T23:04:49.444999439Z
+  session_id: 01a252ad-bf82-7d63-8b35-823492dce893
+  harness_version: 2.1.339 (Claude Code)
+  changes: []
 filed_at:
   code_sha: f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7
   branch: main
