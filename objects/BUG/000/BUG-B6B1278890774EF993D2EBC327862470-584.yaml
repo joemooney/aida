@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T06:47:30.781114362Z
+modified_at: 2026-12-07T07:25:24.473723064Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -677,6 +677,33 @@ comments:
   modified_at: 2026-12-07T04:00:09.078981175Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f64-a0db-7162-a616-9d31f2fe3d85
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: c627559f124c5b38e6377fa061c78d5630fd1096. Reviewed the origin/main merge-base diff and the native working diff. The patch SHA-256 is d22b3c9259ee19b40ce3fbccf05740a173e6691b9298e746aab0f65a66d91a5b. The patch changes 196 lines across three tracked files. There are no untracked additions.
+
+    - AC1: [evidence: behavioral-test] Out of scope for this Refs slice. The older non-default-width HOME title case receives no completion credit.
+    - AC2: [evidence: behavioral-test] The existing short-HOME regression remains in the requested publication test filter. This slice adds no short-HOME coverage.
+    - Staged import and PR bookkeeping [evidence: behavioral-test]. The quarantine ref moves after Git reads the verified import and before the staged checks. The fixture checks the staged file stat, successful publication of the pinned commit, the unchanged replacement ref, the warning, and the fake forge's PR title and after-open callback (aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1626).
+    - Spec identity [evidence: behavioral-test]. The bundle fixture replaces the requirement with another live object using the same display ID. The missing original UUID refuses and the origin branch stays absent (aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1577).
+    - Store provenance [evidence: behavioral-test]. The YAML-to-SQLite switch and same-named symlink retarget both refuse with origin unchanged (aida-cli-lib/src/tests/bug_home_038_seat_publish_tests.rs:1597 and :1609). The preexisting distributed-to-YAML refusal also remains covered. The shared loader reports the selected input path and its canonicalization result alongside the loaded graph. A direct OS canonicalization failure at admission has inspection coverage only.
+
+    Cross-reference and format probes confirmed that both staged ranges and the origin refspec use the verified SHA. The existing trailer parser and display-ID normalization govern admission. The multiplicity probe checked absent, one, and reassigned spec identity against the existing single-UUID lookup. Adversarial probes exercised a retargeted store symlink and a ref moved between import and the staged reads. Recorded-seat ownership and the existing veto, trailer and push checks still govern publication. An unresolved canonical path on a loaded graph refuses; compare-and-delete uses the pushed SHA and a changed ref is left in place. No existing test was removed, weakened or ignored.
+
+    Validation on the final patch
+    - Publication filter: 26 passed, 0 failed, 0 ignored, exit 0 (j20261207T070144703-2-0).
+    - Gate-path and command-registry filters: 75 passed, exit 0 (j20261207T065227363-2-0).
+    - CI guard crate: 55 passed, exit 0 (j20261207T065146490-2-0).
+    - FAST gate: 48 passed, exit 0 (j20261207T070022811-2-0).
+    - cargo fmt --all -- --check and git diff --check passed. No CLI arguments or commands changed.
+
+    Negative controls ran on a separate frozen test tree (j20261207T071526931-2-0, expected exit 101, four failed assertions). Reading the stat from the ref displayed unrelated.txt. Reading trailers from the ref refused BUG-404 before push. Treating the missing UUID as live advanced origin. Restoring the old cleanup failure stopped the command after a confirmed push and before PR bookkeeping. I verified the restored production patch byte-for-byte. Independent advisor review follows host publication.
+  created_at: 2026-12-07T07:25:24.473723064Z
+  modified_at: 2026-12-07T07:25:24.473723064Z
+  session_id: 01a24f41856a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
