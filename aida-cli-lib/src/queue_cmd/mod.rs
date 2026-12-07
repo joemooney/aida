@@ -158,8 +158,6 @@ pub(crate) use work::canonical_branch_lease_refusal;
 pub(crate) use work::kept_for_transient_admission;
 // trace:STORY-2749 | ai:claude
 pub(crate) use work::conflict_route_admission;
-#[cfg(test)]
-pub(crate) use work::pickup_rework_review;
 pub(crate) use work::ResumePublicationFailure;
 // trace:BUG-2776 | ai:claude
 pub(crate) use work::{

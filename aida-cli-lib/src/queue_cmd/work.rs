@@ -3,7 +3,7 @@ use super::*;
 // trace:BUG-2509 | ai:codex
 use crate::gate::ledger::{ChangeForge, ChangeKey};
 use crate::gate::review_verdict::VerdictSource;
-use crate::rework_direction::{PickupChange, ReviewResult};
+use crate::rework_direction::ReviewResult;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum QueueFreshPickup {
@@ -3155,6 +3155,23 @@ fn forge_change_key(forge: crate::forge::ForgeKind, number: u64) -> ChangeKey {
     ChangeKey { forge, number }
 }
 
+// trace:BUG-2891 | ai:codex
+fn pickup_findings_state(root: &Path, key: ChangeKey) -> Option<crate::forge::ChangeState> {
+    let forge = crate::forge::forge_for_open_change(root);
+    let kind = forge.kind();
+    if kind == crate::forge::ForgeKind::None || forge_change_key(kind, key.number) != key {
+        return None;
+    }
+    crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(15), || {
+        let sink = &mut crate::network_retry::NoopSink;
+        let meta = forge
+            .observe_change_metadata(key.number, sink)
+            .known()?
+            .ok()?;
+        Some(meta.state)
+    })
+}
+
 /// BUG-2430: the change key of a spec's open pull request or merge request.
 /// If the lookup cannot supply a key, ledger bindings may still answer.
 // trace:BUG-2430 | ai:claude
@@ -3229,33 +3246,25 @@ pub fn refuse_waiting_review(
     }
 }
 
-// trace:BUG-2891 | ai:codex
-fn pickup_open_change(root: &Path, ids: &[&str]) -> std::result::Result<Option<ChangeKey>, ()> {
-    use crate::reconcile_evidence::OpenChangeCheck::{Clear, Open, Unavailable};
-    let forge = crate::forge::checked_forge_kind(root).map_err(|_| ())?;
-    let ids = crate::gate::review_alias::spec_labels(ids);
-    let mut answer = Ok(None);
-    for (_, check) in crate::reconcile_evidence::check_open_changes(root, &Ok(forge), ids, false) {
-        match check {
-            Open(n) => return Ok(Some(forge_change_key(forge, n))),
-            Unavailable(_) => answer = Err(()),
-            Clear => {}
-        }
-    }
-    answer
-}
-
 // Both pickup checks use the resolved change when branch selection found one.
 // trace:BUG-2656 | ai:codex
-pub(crate) fn pickup_rework_review(
+fn pickup_rework_review(
     root: &Path,
     display: &str,
     spec: &str,
-    selected: bool,
-    change: &PickupChange,
+    selected_change: Option<&str>,
 ) -> Result<ReviewResult<String>, ReworkReviewError> {
-    let open = change.open.ok().flatten().map(|key| key.as_key());
-    resolve_rework_review_inner(root, display, spec, open.as_deref(), selected, Some(change))
+    let open = selected_change
+        .is_none()
+        .then(|| spec_open_change_key(root, &[display, spec]))
+        .flatten();
+    resolve_rework_review_inner(
+        root,
+        display,
+        spec,
+        selected_change.or(open.as_deref()),
+        selected_change.is_some(),
+    )
 }
 
 // trace:BUG-2500 | ai:codex
@@ -3267,32 +3276,23 @@ pub(crate) fn refuse_waiting_pickup(
     plan_only: bool,
     guided: bool,
     selected_change: Option<&str>,
-) -> Result<PickupChange, String> {
+) -> Result<(), String> {
     if role.eq_ignore_ascii_case("reviewer") || list_sessions || plan_only || guided {
-        return Ok(PickupChange::new(Ok(None)));
+        return Ok(());
     }
-    let mut anchor = None;
-    let selected = selected_change.is_some();
     for entry in &plan.entries {
-        let spec = &entry.spec_id;
         let display = if plan.entries.len() == 1 {
             &plan.anchor_display
         } else {
-            spec
+            &entry.spec_id
         };
-        let open = selected_change.map_or_else(
-            || pickup_open_change(root, &[display, spec]),
-            |key| Ok(ChangeKey::parse(key)),
-        );
-        anchor.get_or_insert(open);
-        let change = PickupChange::new(open);
         if let Err(ReworkReviewError::Waiting(why)) =
-            pickup_rework_review(root, display, spec, selected, &change)
+            pickup_rework_review(root, display, &entry.spec_id, selected_change)
         {
             return Err(why);
         }
     }
-    Ok(PickupChange::new(anchor.unwrap_or(Ok(None))))
+    Ok(())
 }
 
 // trace:BUG-2500 | ai:codex
@@ -3324,7 +3324,7 @@ pub(crate) fn resolve_rework_review(
     spec_id: &str,
     open_change: Option<&str>,
 ) -> Result<ReviewResult<String>, ReworkReviewError> {
-    resolve_rework_review_inner(project_root, display_id, spec_id, open_change, false, None)
+    resolve_rework_review_inner(project_root, display_id, spec_id, open_change, false)
 }
 
 // Unverified rounds can preserve a refusal but cannot supply clearance or
@@ -3424,7 +3424,6 @@ fn resolve_rework_review_inner(
     spec_id: &str,
     open_change: Option<&str>,
     selected_only: bool,
-    pickup: Option<&PickupChange>,
 ) -> Result<ReviewResult<String>, ReworkReviewError> {
     use crate::gate::review_alias::{select_verdict, spec_labels, AliasSelection};
     use crate::gate::review_verdict::RecordedVerdict;
@@ -3521,13 +3520,7 @@ fn resolve_rework_review_inner(
     let scoped_block = |spec: &str, key: &str, review_ref: &str, v: &RecordedVerdict| {
         use crate::review_verdict_display::{lane_scope, rework_findings_comment_scoped};
         let scope = lane_scope(project_root, key, &labels, v);
-        rework_findings_comment_scoped(spec, review_ref, v, scope.as_ref()).map(|body| {
-            if pickup.is_some_and(|pickup| !pickup.keep(ChangeKey::parse(key))) {
-                String::new()
-            } else {
-                body
-            }
-        })
+        rework_findings_comment_scoped(spec, review_ref, v, scope.as_ref())
     };
     // A spec label can project the same event without the PR-scoped closure.
     let closed_duplicate = |source: &VerdictSource, body: &str| {
@@ -5448,7 +5441,7 @@ pub(crate) fn handle_queue_work(
             )?;
         }
         // trace:BUG-2500 | ai:codex — admission precedes calibration and setup.
-        let pickup_open_change = refuse_waiting_pickup(
+        refuse_waiting_pickup(
             &project_root,
             &plan,
             &role,
@@ -6037,7 +6030,7 @@ pub(crate) fn handle_queue_work(
                     .first()
                     .map(|entry| entry.spec_id.as_str())
                     .unwrap_or(plan.anchor_display.as_str());
-                pickup_rework_review(root, &plan.anchor_display, spec_id, selected_change.is_some(), &pickup_open_change)
+                pickup_rework_review(root, &plan.anchor_display, spec_id, selected_change.as_deref())
                 .map_err(|error| {
                     let (ReworkReviewError::Waiting(why) | ReworkReviewError::Unavailable(why)) = error;
                     anyhow::anyhow!(
@@ -6057,16 +6050,23 @@ pub(crate) fn handle_queue_work(
         // change. trace:BUG-B6B1278890774EF993D2EBC327862470-021 | ai:claude
         // BUG-057: a brief newer than the last verdict is the task; the verdict's
         // findings become superseded context instead of the authoritative round.
-        // The assembly is a pure function so the whole path is testable.
         // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
         let implementer_item = !role.eq_ignore_ascii_case("reviewer")
             && !plan_only
             && !guided
             && plan.mode == QueueWorkMode::Item;
-        let spec_comments = if review_findings.findings().is_some() || implementer_item {
+        let cluster_fallback = plan.mode == QueueWorkMode::Cluster
+            && !role.eq_ignore_ascii_case("reviewer")
+            && !plan_only
+            && !guided
+            && review_findings == ReviewResult::Unavailable;
+        let load_comments =
+            review_findings.findings().is_some() || implementer_item || cluster_fallback;
+        let spec_comments = if load_comments {
             let spec_id = plan
                 .entries
                 .first()
+                .filter(|_| !cluster_fallback)
                 .map(|entry| entry.spec_id.as_str())
                 .unwrap_or(plan.anchor_display.as_str());
             storage
@@ -6104,7 +6104,8 @@ pub(crate) fn handle_queue_work(
                 plan_only,
                 guided,
                 review_findings: review_findings.as_deref(),
-                change: Some(&pickup_open_change),
+                selected_change: selected_change.as_deref().and_then(ChangeKey::parse),
+                change_state: &|key| pickup_findings_state(&project_root, key),
                 spec_comments: &spec_comments,
                 conflict: None, // Host prepares the merge before launch (STORY-2475).
                 ci_failures: ci_failures.as_deref(),
@@ -11387,8 +11388,7 @@ mod bug2656_tests {
             let key = key.as_key();
             let admission =
                 refuse_waiting_pickup(root, &plan, "implementer", false, false, false, Some(&key));
-            let change = PickupChange::new(Ok(ChangeKey::parse(&key)));
-            let review = pickup_rework_review(root, spec, spec, true, &change);
+            let review = pickup_rework_review(root, spec, spec, Some(&key));
             if id == 42 {
                 assert!(admission.unwrap_err().contains("operator evidence for 42"));
                 assert!(
