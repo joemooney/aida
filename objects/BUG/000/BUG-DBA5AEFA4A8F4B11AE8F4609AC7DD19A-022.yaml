@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T08:10:34.444845988Z
+modified_at: 2026-12-07T08:21:47.567757268Z
 req_type: Bug
 tags:
 - area:lifecycle
@@ -40,6 +40,34 @@ comments:
   created_at: 2026-12-07T08:10:31.290732118Z
   modified_at: 2026-12-07T08:10:31.290732118Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f98-40c8-7962-b6c9-b8e9a740f659
+  author: joe
+  content: |
+    ## Sketch for criteria 1 to 3, and a wider cause (product, 2026-12-07 01:25 MST)
+
+    **Wider cause.** The pull merge never merges the status. `merge_spec_upstream_with_overrides` (aida-core/src/conflict.rs) starts from a copy of upstream and then merges the other fields one by one; `status` and `custom_status` are not among them. So when a pull has to merge a spec, the local status change is lost even if upstream did not change the status at all, for example when upstream only got a comment. The ruling on BUG-2613 left status to "its existing merge rule", but this function has none.
+
+    **Evidence from the store, 2026-12-04 to 2026-12-07.** 17 commits added a status entry to the history while the spec kept a different status. In 12 of them the kept status is the one the writer started from, so only one side had changed it:
+    33959b999c8, 231a10626fb, a7ed08d8307, cea61b63a4b, 6380f80f6a2, 1893385591f, 17cb95c894a, a6d04d5988e, b3eea7997d5, cf8256544cd, f8f0da23836, e5343de7b9c.
+    Five of the 12 are approvals that were lost, and two are parks to Needs Attention after a refused review or a punt. The other 5 commits, with TASK-4201 among them, look like real collisions. This is read from the diffs; I have not reproduced it in a test.
+
+    **Rule, inside that one function.** `status` and `custom_status` are handled together, like priority:
+    1. Only local changed them: keep local. This is new.
+    2. Only upstream changed them, or both made the same change: upstream, as today.
+    3. Both changed them differently: upstream wins, as today, with one exception. If one side is Completed and the other side's new status entries were ALL written by the author `lane-recovery`, and the Completed entry is later than every one of them and its author is not automated, keep Completed, whichever side is upstream. A missing entry, a missing author or an equal time keeps today's rule.
+    4. A dropped status goes into the same list as the other overridden fields. The pull note then names it and the status that was kept, and the history gets the usual recovery entry.
+
+    `failure_reason` and `attention_reason` explain the status and are not merged either. They follow the side whose status is kept; if neither side changed the status, a one-sided change survives.
+
+    **Not in this PR.** The other fields this function does not merge: urls, attachments, trace_links, gitlab_issues, external_refs, implementation_info, ai_evaluation, decision_request, interface_changes and intent. The symmetric merge (`merge_spec_three_way`) does not change either.
+
+    **Tests.** A one-sided status change against an unrelated upstream edit, in both directions; the TASK-4201 sequence with two clones in both push orders; a person's later reopening against an older Completed; equal times; another automated author instead of lane-recovery.
+
+    **Question for the advisor.** Is rule 1 approved as part of this PR? Without it, criterion 1 would only repair the rare case.
+  created_at: 2026-12-07T08:21:47.567757268Z
+  modified_at: 2026-12-07T08:21:47.567757268Z
+  session_id: 01a24f93-5025-7d12-88d2-7ecb569dc956
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f8d-fa4c-7fc0-a731-7fe46a8622e2
