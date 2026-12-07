@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T12:24:17.914141301Z
+modified_at: 2026-12-07T12:32:04.643085586Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -161,6 +161,21 @@ comments:
   created_at: 2026-12-07T12:24:17.914135717Z
   modified_at: 2026-12-07T12:24:17.914135717Z
   session_id: 01a250543048
+- id: 01a2507d-6381-7f71-8de3-d56ebe3be672
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 05:32 MST) on PR #5349 @838f1df10a5. The review asks for changes. Both blocking points are real steps back from main, although rare, and both are a few lines in docs/cli/verify-manual.py. One fix round, only this:
+    1. run_help: a help call that was killed by a signal (negative return code) counts as a failed probe and gets the same single retry, alone. If the retry is killed too, stop with the existing "FAIL help probe" message. A normal nonzero exit code (unknown command) stays a valid answer, as now.
+    2. Decode the output of both calls with an explicit error policy (encoding="utf-8", errors="replace"), so that an installed extension with undecodable help text cannot stop the check.
+    TESTS in tests/test_verify_manual.py: (a) the first call is killed, the second gives valid help, the flag is found; (b) help with a non-UTF-8 byte on stderr does not stop the check of a valid chapter.
+    The two deferred points (report a final failure before the pool drains; a test for retries across different paths) are notes for later on BUG-2871. Do not do them here.
+    LIMIT: at most 50 changed lines with tests, one normal commit on the existing branch bug-2871-manual-check-parallel (base integration), no rebase, no force push. The subject ends in (Refs BUG-2871).
+    GATE: python3 -m unittest tests.test_verify_manual and make check-ci-fast. No cargo. rc=0, or every failure also fails on origin/integration in the same seat (paste both runs).
+    The independent review happens after publishing.
+  created_at: 2026-12-07T12:32:04.481329489Z
+  modified_at: 2026-12-07T12:32:04.481329489Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
