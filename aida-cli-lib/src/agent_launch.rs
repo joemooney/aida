@@ -7275,7 +7275,7 @@ fn stamp_launch_mail_wake(
     let armed = crate::mail_wake::arm_pending(
         project_root,
         &stamped,
-        crate::mailbox_wake_run::ensure_service,
+        crate::mailbox_wake_run::confirm_service,
     );
     if let Some(warning) = armed.and_then(|a| a.warning) {
         eprintln!("  {} {warning}", "warning:".yellow().bold());
@@ -7993,6 +7993,7 @@ pub(crate) fn run_agent_generation_with_io(
     // trace:TASK-3219 | ai:codex
     // Capture before spawn: a fast SessionStart hook may publish its notice immediately.
     let generation_started_at = chrono::Utc::now();
+    let wake_started = std::time::Instant::now();
     let mut contained = if wrapper {
         Some(if background {
             crate::containment::launch::PreparedLaunch::prepare(
@@ -8185,6 +8186,15 @@ pub(crate) fn run_agent_generation_with_io(
             None => register.take().expect("registry callback")(),
         },
         || {
+            let _wake_stop = crate::mail_wake_watch::start(
+                &plan.project_root,
+                config.agent_type,
+                child_pid,
+                &plan.name,
+                wake_started,
+                background,
+                mail_wake,
+            );
             if let Some(run) = contained.as_mut() {
                 let status = if background {
                     run.child.wait().map_err(anyhow::Error::from)

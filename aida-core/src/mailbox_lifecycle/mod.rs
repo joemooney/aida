@@ -912,6 +912,24 @@ fn mint_source_id(dir: &Path) -> std::io::Result<()> {
 /// Prefix of [`write_source_id`]'s temp files.
 pub(crate) const ID_TEMP_PREFIX: &str = ".aida-id.";
 
+thread_local! {
+    static QUIET_LOCAL_WRITER: Cell<bool> = const { Cell::new(false) };
+}
+
+// trace:TASK-HOME-2146 | ai:codex
+pub(crate) fn without_local_writer_warnings<T>(write: impl FnOnce() -> T) -> T {
+    struct Restore<'a>(&'a Cell<bool>, bool);
+    impl Drop for Restore<'_> {
+        fn drop(&mut self) {
+            self.0.set(self.1);
+        }
+    }
+    QUIET_LOCAL_WRITER.with(|quiet| {
+        let _restore = Restore(quiet, quiet.replace(true));
+        write()
+    })
+}
+
 /// Write a nonce (or era marker) file create-new, mode 0600, synced with
 /// its directory, atomically: no reader ever sees it partly written. The
 /// bytes go to a synced temp file in the directory above `path` (so a crash
@@ -937,7 +955,9 @@ fn write_source_id(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         return Err(e);
     }
     let warn = |what: String, e: std::io::Error| {
-        eprintln!("warning: {} was written, but {what}: {e}", path.display());
+        if !QUIET_LOCAL_WRITER.get() {
+            eprintln!("warning: {} was written, but {what}: {e}", path.display());
+        }
     };
     match source_id_fault("remove-temp").and_then(|()| std::fs::remove_file(&temp)) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => warn(
@@ -1718,7 +1738,7 @@ pub fn cover_local_write(project_root: &Path) -> Result<AdmissionCoverage> {
         Err(e @ LifecycleError::SourceRetiring { .. }) => Err(e),
         Err(e) => {
             static WARNED: AtomicBool = AtomicBool::new(false);
-            if !WARNED.swap(true, Ordering::Relaxed) {
+            if !QUIET_LOCAL_WRITER.get() && !WARNED.swap(true, Ordering::Relaxed) {
                 eprintln!(
                     "warning: mail retention is not established for {}; delivering without it: {e}",
                     project_root.display()

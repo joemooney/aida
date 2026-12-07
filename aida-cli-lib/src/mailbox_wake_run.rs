@@ -864,6 +864,7 @@ fn systemctl(args: &[&str]) -> Result<String> {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct SystemctlRun {
     pub(crate) success: bool,
+    pub(crate) code: Option<i32>,
     pub(crate) status: String,
     pub(crate) stdout: String,
     pub(crate) stderr: String,
@@ -916,6 +917,7 @@ fn systemctl_capture(args: &[&str]) -> Result<SystemctlRun> {
     let stderr = read_bounded(&mut errors)?;
     Ok(SystemctlRun {
         success: status.success(),
+        code: status.code(),
         status: status.to_string(),
         stdout,
         stderr,
@@ -940,6 +942,42 @@ pub(crate) fn ensure_service(project: &Path) -> Result<()> {
             install_unit(&path, &unit_name(project), &text)
         }
     }
+}
+
+// trace:TASK-HOME-2146 | ai:codex
+pub(crate) fn confirm_service(project: &Path) -> Result<()> {
+    let name = unit_name(project);
+    let path = unit_path(&name);
+    match std::fs::read_to_string(&path) {
+        Ok(text) if text.starts_with(&format!("# {UNIT_MARKER}\n")) => {}
+        Ok(_) => bail!("{} exists and is not managed by AIDA", path.display()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            if let crate::seat_clone::MainFor::Unverified(clone) =
+                crate::seat_clone::main_for(project)
+            {
+                return Err(crate::seat_clone::unverified_refusal(&clone));
+            }
+            ensure_service(project)?;
+            // A concurrent hook may have written the unit without enabling it.
+        }
+        Err(err) => return Err(err).with_context(|| format!("reading {}", path.display())),
+    }
+    let args = ["is-active", "--quiet", &name];
+    let run = systemctl_capture(&args)?;
+    if run.success {
+        return Ok(());
+    }
+    if !matches!(run.code, Some(3 | 4)) {
+        bail!(
+            "systemctl --user is-active --quiet {name} failed ({}){}",
+            run.status,
+            stderr_suffix(&run.stderr)
+        );
+    }
+    systemctl(&["daemon-reload"])?;
+    systemctl(&["enable", "--now", &name])?;
+    systemctl(&args)?;
+    Ok(())
 }
 
 /// Whether AIDA's watcher unit for `project` is installed (unit file
@@ -1180,4 +1218,4 @@ fn mail_wake_unit(name: &str) -> bool {
 
 #[cfg(test)]
 #[path = "mailbox_wake_run_tests.rs"]
-mod tests;
+pub(crate) mod tests;

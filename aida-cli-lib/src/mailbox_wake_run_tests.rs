@@ -677,6 +677,7 @@ fn restart_enabled_mail_wake_services_reports_each_and_continues_after_failure()
 fn ok_run(stdout: &str) -> SystemctlRun {
     SystemctlRun {
         success: true,
+        code: Some(0),
         status: "exit status: 0".into(),
         stdout: stdout.into(),
         stderr: String::new(),
@@ -687,6 +688,7 @@ fn ok_run(stdout: &str) -> SystemctlRun {
 fn failed_run(stderr: &str) -> SystemctlRun {
     SystemctlRun {
         success: false,
+        code: Some(1),
         status: "exit status: 1".into(),
         stdout: String::new(),
         stderr: stderr.into(),
@@ -810,4 +812,86 @@ fn proc_identity_s4_submission_releases_allocator_and_detects_replacement() {
         .unwrap()
         .unwrap();
     assert!(ledger.accepted.contains("wake"));
+}
+
+pub(crate) fn write_managed_test_unit(project: &Path) -> PathBuf {
+    let unit = unit_path(&unit_name(project));
+    std::fs::create_dir_all(unit.parent().unwrap()).unwrap();
+    std::fs::write(&unit, format!("# {UNIT_MARKER}\nfixture contents\n")).unwrap();
+    unit
+}
+
+// trace:TASK-HOME-2146 | ai:codex
+#[test]
+fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let bin = root.join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let _env = crate::test_env::EnvVarsGuard::set(&[
+        ("XDG_CONFIG_HOME", root.to_str().unwrap()),
+        ("PATH", &path),
+    ]);
+    let unit = write_managed_test_unit(root);
+    let original = std::fs::read_to_string(&unit).unwrap();
+    let log = root.join("calls");
+    let active = root.join("active");
+    let stub = bin.join("systemctl");
+    let write_stub = |enable: &str| {
+        crate::test_exec::write_executable(
+        &stub,
+        &format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$2\" >> '{}'\ncase \"$2\" in\nis-active) test -f '{}' || exit 3;;\nenable) {};;\nesac\n",
+            log.display(), active.display(), enable,
+        ),
+    )
+    };
+    let enable = format!("touch '{}'", active.display());
+    write_stub(&enable);
+    std::fs::write(&active, "").unwrap();
+    confirm_service(root).unwrap();
+    assert_eq!(std::fs::read_to_string(&log).unwrap(), "is-active\n");
+    std::fs::remove_file(&active).unwrap();
+    std::fs::remove_file(&log).unwrap();
+
+    // The hook's installation check passes without restoring the inactive unit.
+    ensure_service(root).unwrap();
+    assert!(!active.exists() && !log.exists());
+    confirm_service(root).unwrap();
+    assert!(active.exists());
+    assert_eq!(
+        std::fs::read_to_string(&log).unwrap(),
+        "is-active\ndaemon-reload\nenable\nis-active\n"
+    );
+    assert_eq!(std::fs::read_to_string(&unit).unwrap(), original);
+
+    std::fs::remove_file(&active).unwrap();
+    write_stub("exit 9");
+    let process = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+    let row = crate::mail_wake_watch::tests::fixture_row(root, &process);
+    crate::agent_registry::write_entry(root, &row).unwrap();
+    let out = crate::mail_wake::arm_pending(root, &row, confirm_service).unwrap();
+    assert_eq!(out.state, MailWake::Failed);
+    assert!(out.warning.unwrap().contains("enable --now"));
+    let saved =
+        std::fs::read_to_string(crate::agent_registry::registry_path(root, &row.id)).unwrap();
+    assert_eq!(
+        toml::from_str::<AgentRegistryEntry>(&saved)
+            .unwrap()
+            .mail_wake,
+        Some(MailWake::Failed)
+    );
+    assert_eq!(std::fs::read_to_string(&unit).unwrap(), original);
+
+    std::fs::write(&unit, "foreign unit").unwrap();
+    let calls = std::fs::read_to_string(&log).unwrap();
+    assert!(confirm_service(root)
+        .unwrap_err()
+        .to_string()
+        .contains("not managed by AIDA"));
+    assert_eq!(std::fs::read_to_string(&log).unwrap(), calls);
 }

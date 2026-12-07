@@ -320,3 +320,122 @@ exit 0
         assert_eq!(entry.mail_wake, Some(agent_registry::MailWake::Retired));
     }
 }
+
+// trace:TASK-HOME-2146 | ai:codex
+#[test]
+fn task_home_2146_watch_lifetime_tracks_ordinary_and_rotating_children() {
+    use crate::mail_wake_watch::{start, TEST_EVENTS};
+    use agent_registry::MailWake;
+    use std::sync::mpsc::{channel, TryRecvError};
+    use std::time::{Duration, Instant};
+
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    assert_eq!(
+        crate::status_awaiting::notice_deadline(),
+        Some(Duration::from_millis(750))
+    );
+    let manager = tempfile::tempdir().unwrap();
+    let path = format!("{}:/usr/bin:/bin", manager.path().display());
+    let _env = crate::test_env::EnvVarsGuard::set(&[
+        ("XDG_CONFIG_HOME", manager.path().to_str().unwrap()),
+        ("PATH", &path),
+    ]);
+    let calls = manager.path().join("calls");
+    crate::test_exec::write_executable(
+        &manager.path().join("systemctl"),
+        &format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$2\" >> '{}'\ntest \"$2\" = is-active\n",
+            calls.display()
+        ),
+    );
+    let fx = fixture(
+        r#"
+if [ "$wake" = pending ] && [ -f "$AIDA_PROJECT_ROOT/allow-thread" ]; then
+  [ -n "$gen" ] || thread="019a0000-0000-7000-8000-000000000000"
+  bind_thread
+  i=0
+  while ! grep -q '^mail_wake = "armed"' "$row"; do
+    i=$((i + 1))
+    [ "$i" -lt 200 ] || exit 5
+    sleep 0.01
+  done
+fi
+[ "$gen" = 1 ] && handoff 'rotate once' "$thread"
+exit 0
+"#,
+    );
+    crate::mailbox_wake_run::tests::write_managed_test_unit(&fx.project);
+    let (events, observed) = channel();
+    TEST_EVENTS.with(|slot| slot.replace(Some(events)));
+    let pair = || {
+        let (pid, started) = observed.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert!(started);
+        assert_eq!(
+            observed.recv_timeout(Duration::from_secs(2)).unwrap(),
+            (pid, false)
+        );
+        pid
+    };
+    for (opted_out, version, late_thread) in [
+        (false, "0.164.0", false),
+        (false, "0.164.0", true),
+        (true, "0.164.0", false),
+        (false, "0.163.0", false),
+    ] {
+        if late_thread {
+            std::fs::write(fx.project.join("allow-thread"), "").unwrap();
+        }
+        let wake = crate::mail_wake::launch_wake("codex", opted_out, None, Some(version)).state;
+        let exit = run_agent_generation(
+            &fx.binary,
+            &codex_config(),
+            &plan(&fx.project, None),
+            None,
+            &[],
+            None,
+            false,
+            false,
+            wake,
+            None,
+            || {},
+        )
+        .unwrap();
+        assert!(exit.status.success());
+        if wake == Some(MailWake::Pending) {
+            pair();
+        } else {
+            assert_eq!(observed.try_recv(), Err(TryRecvError::Empty));
+        }
+    }
+    let mut first_pid = None;
+    let outcome = supervise(&fx, plan(&fx.project, None), &mut |_| {
+        first_pid = Some(pair())
+    });
+    assert!(matches!(outcome, RotationOutcome::Exited(s) if s.success()));
+    assert_ne!(first_pid.unwrap(), pair());
+    assert_eq!(
+        std::fs::read_to_string(calls).unwrap(),
+        "is-active\nis-active\nis-active\n"
+    );
+
+    let mut child = std::process::Command::new("/bin/sleep")
+        .arg("1")
+        .spawn()
+        .unwrap();
+    assert!(start(
+        &fx.project,
+        "codex",
+        child.id(),
+        HANDLE,
+        Instant::now(),
+        true,
+        Some(MailWake::Pending)
+    )
+    .is_none());
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert_eq!(observed.try_recv(), Err(TryRecvError::Empty));
+    TEST_EVENTS.with(|slot| slot.replace(None));
+}

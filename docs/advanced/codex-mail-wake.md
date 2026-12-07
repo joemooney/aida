@@ -28,6 +28,14 @@ reads `armed` even if the other attempt failed first. Ending
 the agent, or `aida agent gc` finding its process gone, retires the row; the
 ledger is kept.
 
+The interactive launcher also watches its child's pending row and arms it
+once the thread arrives. Before marking it armed, the launcher checks that the
+service is active and starts an inactive AIDA-managed unit, including one
+stopped by hand. Use `--no-mail-wake` or the configuration below to opt out.
+If the row is still pending after two minutes, with or without a thread, or
+if the watch records a failure, the launcher logs to `.aida/mail-wake-launch.log`
+and mails manual arming commands to the session's role when it has one.
+
 Hand-launched Codex seats are covered too. A seat started any other way, for
 example `aida session start --owns <ID>` and then `codex`, gets the same wake:
 its SessionStart hook writes the agent's registry row, arms it on the exact
