@@ -11,12 +11,12 @@ description: |-
   1. `aida add` (and other single-object store writes) do no O(store) work while holding the store write lock. Cache or index refresh happens after the lock is released, or incrementally for the one object. A test asserts that a single add writes O(1) objects under the lock.
   2. Lock hold time is bounded and observable: hold-time telemetry per operation (store-writer-info already records the holder), and a warning when a holder exceeds N seconds.
   3. The pull "running" marker can't be held indefinitely by a sleeping process: a bounded wait, or the marker is released while the holder retries.
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-07T01:25:13.024862094Z
+modified_at: 2026-12-07T03:38:15.839591696Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -274,6 +274,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a24e94-ab9f-7482-8664-3af736ebde74
+  author: aida-session-start
+  timestamp: 2026-12-07T03:38:15.839588894Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
