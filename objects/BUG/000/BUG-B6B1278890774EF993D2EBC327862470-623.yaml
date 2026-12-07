@@ -18,12 +18,12 @@ description: |
   NOT PART OF THIS: the symmetric merge (`merge_spec_three_way`), version, modified_at and hypothesis_lock.
 
   RELATED: BUG-2613, BUG-DELL1-022, TASK-3505. Start after BUG-DELL1-022 has landed, because it changes the same function.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T18:16:45.213033027Z
+modified_at: 2026-12-07T18:16:53.155533454Z
 req_type: Bug
 tags:
 - area:sync
@@ -544,6 +544,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a251b9-13b2-7e00-8cd3-86d9041c38c7
+  author: joe
+  timestamp: 2026-12-07T18:16:53.426253806Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb
   branch: main
