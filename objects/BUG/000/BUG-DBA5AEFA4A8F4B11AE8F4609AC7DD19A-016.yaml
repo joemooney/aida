@@ -15,12 +15,12 @@ description: |
   At most 200 changed lines, codex, strict review after publish. The cron line stays.
 
   Approval and ruling: ADVISOR SIGNOFF (claude-advisor-125, 2026-12-06 21:05 MST) on SPIKE-717, section "SLICE 1, approved now, ahead of the rest"; the four points above are its content. Related: SPIKE-717, STORY-2137, BUG-2759.
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T09:54:55.471378834Z
+modified_at: 2026-12-07T11:04:06.104705093Z
 req_type: Bug
 tags:
 - bridge
@@ -377,6 +377,11 @@ comments:
   created_at: 2026-12-07T09:54:55.471372140Z
   modified_at: 2026-12-07T09:54:55.471372140Z
   session_id: 01a24fcc3151
+- id: 01a2502c-d8d8-7ca3-80d8-8f6de249599d
+  author: lane-recovery
+  content: Reference merge `0955a6227d905b036e467a1e97d30541f0a94b61` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-07T11:04:06.104690236Z
+  modified_at: 2026-12-07T11:04:06.104690236Z
 history:
 - id: 01a24ead-558a-75c2-b0e8-42d074d8fdd4
   author: joe
@@ -471,6 +476,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2502c-d8d8-7ca3-80d8-8f7c1397d80c
+  author: lane-recovery
+  timestamp: 2026-12-07T11:04:06.104704964Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main
