@@ -3,12 +3,12 @@ spec_id: TASK-b6b1278890774ef993d2ebc327862470-1094
 agreed_id: TASK-3811
 title: 'BUG-2593 follow-up: post-landing idle-reconciliation timing evidence (primary scan <2s / pull <10s; TASK-3798 three post-train logs scan <30s / pull <60s)'
 description: 'Split from BUG-2593 by advisor-117 on 2026-11-16 20:25. #4130''s review found no source defects at c7d50e7. The remaining acceptance is post-deploy evidence that can only be collected after landing: fixed-build primary idle timings (scan <2s, pull <10s) and three post-train logs per TASK-3798 (scan <30s, pull <60s). Attach the logs on BUG-2593. If any threshold is missed, file a bug.'
-status: Approved
+status: Rejected
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-17T03:32:20.584383880Z
-modified_at: 2026-12-07T05:04:47.385486268Z
+modified_at: 2026-12-07T05:08:57.577677958Z
 req_type: Task
 tags:
 - perf
@@ -35,6 +35,15 @@ history:
   author: joe
   timestamp: 2026-11-29T12:02:32.639868189Z
   changes: []
+- id: 01a24ee7-b469-7e81-8ae3-e4c6b5948936
+  author: joe
+  timestamp: 2026-12-07T05:08:57.577674942Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Rejected
 execution_mode: drain
 filed_at:
   code_sha: 5439f6adbe871460e8a7ca2403f0e9f33486c54d
