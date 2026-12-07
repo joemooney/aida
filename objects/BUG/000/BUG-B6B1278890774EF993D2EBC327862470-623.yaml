@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T08:32:06.914052307Z
-modified_at: 2026-12-07T13:54:11.655112588Z
+modified_at: 2026-12-07T13:54:14.808444264Z
 req_type: Bug
 tags:
 - area:sync
@@ -151,6 +151,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep of BUG-2875 at 0465cb0a32378522a7a8da74b2c1190c40c3ea3a. Reviewed the entire landing diff from protected main 040bc320ef798003f446b040d9fa1755a04c3eea to 963e50177be8d02b2fe29b667ae86cb62903d834 and checked attribution against merge base 5e77dee0b614a9eb7972477ec23d6221f8b83134. The two intervening base commits do not touch the changed core files. No finding depends on those base changes. The generated worksheet did not recognize the spec''s ACCEPTANCE CRITERIA heading, so the following rows use the full spec and the advisor comment.. No triage reason was given.'
   created_at: 2026-12-07T13:54:11.655106956Z
   modified_at: 2026-12-07T13:54:11.655106956Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250c8-9dcc-7322-8cd0-f1db907693e3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2875):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 0465cb0a3237
+    Recorded: 2026-12-07T13:45:40.933386744+00:00
+    Findings:
+    1. aida-core/src/conflict.rs:541 imports completion metadata from a discarded status transition. Start with Approved and no implementation_info. Let upstream record Rejected and local record Completed with a completed_at stamp via the normal completion setter. The status merge correctly keeps Rejected, but upstream implementation_info matches base, so the new independent scalar merge takes the local Completed stamp. aida-core/src/terminal_timestamps.rs:20 returns that stamp even for Rejected, and aida-cli-lib/src/digest_throughput.rs:185 counts the merged spec as both completed and closed. Protected main 040bc320ef798003f446b040d9fa1755a04c3eea keeps upstream's absent metadata for this input and only counts the closure. Keep status-derived completion metadata consistent with the selected status while preserving independent implementation edits, and cover the losing-completion case.
+    2. aida-core/src/conflict.rs:681-701 misses AC1, 'If only one side changed one of these fields, the merge keeps that change, whichever side is upstream.' For base and upstream external_refs [jira:A, jira:B], an unrelated upstream title edit and local refs [jira:B, jira:A], the merge must retain the one-sided list change. Each value matches base by key, and output iteration still follows upstream, yielding [jira:A, jira:B]. Likewise a local prepend lands at the end. An unchanged-side fast path that takes the changed list verbatim would preserve these edits. Pinned main also discards the local list change, so this is unmet claimed acceptance.
+    3. aida-core/src/conflict.rs:667-698 misses AC2, 'A removal on one side stays removed if the other side left that entry alone.' For a legacy base urls [A, B] with the same UUID but distinct payloads, upstream keeps [A] and local keeps [B]. Each deletion opposes an unchanged entry, so the merged list should be empty. Pairing by occurrence shifts B to slot zero, where upstream matches base A, so B survives. The unchanged-duplicate test never exercises this shift. Match unchanged duplicate payloads before pairing residual edits, or explicitly refuse an ambiguous conflict rather than silently restoring a deleted entry. Pinned main retains A, so this is unmet claimed acceptance.
+    4. aida-core/src/conflict.rs:640-644 misses the advisor addition, 'if the local status moved away from the base value and back to it while upstream changed it, the pull note also names the dropped local status.' From Approved, let upstream record Approved → In Progress → Approved and local record Approved → Done → Approved. The status merge treats upstream's new history as a change at lines 501-502, but the new note helper exits on equal upstream/base tips before inspecting history. The note should name Done under the same upstream-change rule. Pinned main also omits the note, so this is unmet claimed acceptance.
+    5. The forge PR title and commit 0465cb0a32378522a7a8da74b2c1190c40c3ea3a both end in the completing (BUG-2875) trailer although AC1, AC2, and the advisor addition remain unmet. Fix the remaining criteria before publishing a completing head, or use (Refs BUG-2875) on both the PR title and completing commit subject for a partial slice.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T13:54:14.604690442Z
+  modified_at: 2026-12-07T13:54:14.604690442Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
 history:
