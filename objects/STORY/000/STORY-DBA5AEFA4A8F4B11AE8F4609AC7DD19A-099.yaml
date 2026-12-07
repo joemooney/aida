@@ -1,0 +1,32 @@
+id: 01a2527a-c3bc-7882-9611-6e4fb6c3b962
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-099
+title: 'Review PR-5389: [AI:codex] fix(queue): escape lease refusal output (TASK-3680)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25258`) for branch `task-3680-s3`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5389>
+  - Branch: `task-3680-s3` → `integration`
+
+  ## Covers
+
+  - TASK-3680
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5389` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T21:48:26.940964357Z
+modified_at: 2026-12-07T21:48:26.940964357Z
+req_type: Story
+filed_at:
+  code_sha: 29c032590ac3ce7cf3a0230d1f9635614b0f9d16
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29c032590a
+  session: 01a25258bf2a
