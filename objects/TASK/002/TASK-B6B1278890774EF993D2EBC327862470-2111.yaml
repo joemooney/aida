@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T12:28:47.475731256Z
+modified_at: 2026-12-07T12:38:53.213175653Z
 req_type: Task
 tags:
 - containment
@@ -547,6 +547,33 @@ comments:
   modified_at: 2026-12-07T12:14:34.230634833Z
   session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25083-a0cc-78a0-ab08-c0f1e6566ad4
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: adca2314fdc6b5cbdc35870e258c6687d3248033 and its pending one-file diff. I inspected the merge-base diff against local origin/main b9c670cfb7, the worktree diff and untracked paths. The pending patch changes 50 lines, with 36 additions and 14 deletions, and applies directly to reviewed PR head 306081074fe.
+
+    - AC1: [evidence: behavioral-test] `task_4292_checks_plain_terminal_chains` in `aida-cli-lib/src/gate/review_authority.rs:802` keeps the three accepted chains and checks the eight refusal cases. `task_4292_scoped_launch_and_refusals` exercises parsed launch, option-bearing Python ancestors and automation markers. `task_4292_confirmation_must_be_typed_at_terminal` checks the production reader with controlling-terminal input, redirected stdin and input queued before the flush.
+    - AC2: [evidence: behavioral-test] `task_4292_child_gate` observes posture none and exercises the lane-host containment preflight with the launched child's grant and lease.
+    - AC3: [evidence: behavioral-test] The scoped launch fixture checks unchanged configuration and refuses resume, background and passthrough combinations.
+    - AC4: [evidence: behavioral-test] The launch and audit fixtures cover pre-launch recording, sink refusal and failed startup. Multibyte torn tails and registry posture remain deferred.
+    - AC5: [evidence: manual-inspection] The launch warning follows the checked audit write in `aida-cli-lib/src/agent_launch.rs`. The audit record includes TASK-3048.
+    - AC6: [evidence: behavioral-test] The parsed fixture checks the interactive hint and ordinary automation guidance. Hint usability with configured vendor defaults remains deferred.
+
+    The authority probe traced both callers of `terminal_operator`. The explicit opt-in requires operator checks, a foreground controlling terminal, readable ancestry and confirmation. The ordinary refusal-hint caller uses the eligibility check without prompting. The ancestry filter compares normalized executable names while the Python path check checks the literal first argument. Empty arguments and nested or traversing paths refuse at that check. The shell matcher retains its existing behavior and the shared harness interpreter list is unchanged. All prior acceptance and refusal assertions are retained. The PR text now describes the flush boundary and the possibility of input arriving before the prompt.
+
+    Publication is punted because the launcher pre-merged origin/main and the pinned merge has no conflict. The ruling permits a merge only to resolve a conflict. The tested worktree includes that launcher merge. The patch is at `/tmp/task-4292-round5.MPpgOU/round5.patch`. PR #5322 remains at 306081074fe.
+
+    Requested publication commit subject for the reviewed parent:
+
+    `[AI:codex] fix(agent): accept only system Python scripts as a script parent (Refs TASK-4292)`
+
+    Formatting and diff checks passed. The first focused run and the rerun both exited 0 with nine tests passed and one child-only fixture ignored by the outer harness. Both include the ancestry and controlling-terminal regressions. The runner flagged a stale seed overlay on the rerun after successful execution. The CI guard suite passed all 56 tests. The gate-path, command-registry, and fast jobs were pending when this review was recorded.
+  created_at: 2026-12-07T12:38:53.213175653Z
+  modified_at: 2026-12-07T12:38:53.213175653Z
+  session_id: 01a250754d52
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
