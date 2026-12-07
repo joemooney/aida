@@ -3,13 +3,46 @@ spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-004
 agreed_id: BUG-2865
 title: 'seat_publish tests fail in a private seat clone: host git refused in a seat-clone cwd'
 description: 'Filed by the advisor seat (claude-advisor-125). Observed 2026-12-06 in two separate lanes (BUG-2858, BUG-2811 S1): 9 seat_publish_tests fail on UNMODIFIED origin/main when cargo test runs inside a private seat clone, with ''host git refused in a seat-clone cwd''. CI and the primary checkout pass. Effect: lanes see environmental failures and hold publication under an rc=0 brief rule. AC1: seat_publish tests set up their own fixture cwd (or mark the host-git guard as test-scoped) so they pass when run from a seat clone. AC2: a test runs the seat_publish fixture from a simulated seat-clone cwd and passes. Do NOT weaken the production host-git-in-seat refusal.'
-status: InProgress
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:56:44.349034558Z
-modified_at: 2026-12-07T08:26:28.913320478Z
+modified_at: 2026-12-07T08:40:07.680128175Z
 req_type: Bug
+comments:
+- id: 01a24fa8-e740-7a53-956f-5437025d9035
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: c7e95f749b30c073e245e15b2ac1f57f693a0f70
+
+    AC1: [evidence: behavioral-test] Baseline reproduced on the unmodified integration checkout from a private seat clone. Lane job j20261207T082627671-2-0 ran `cargo test --profile agent -p aida-cli-lib --lib -- seat_publish_tests` and exited 101.
+
+    ```text
+    refusing to run git in /home/dirtlab/ai/aida-worktrees/aida-seat-aida-bug-dba5aefa4a8f4b11ae8f4609ac7dd19a-004: it is a contained seat's private clone, and its git configuration and hooks are writable by the seat
+    invalid rework PR base
+    test result: FAILED. 104 passed; 9 failed; 1 ignored; 0 measured; 15508 filtered out; finished in 15.41s
+    bug_2456_clone_rework_publishes_through_host_and_never_runs_seat_hooks
+    bug_2504_recorded_clone_admits_clean_main_advance
+    bug_2504_recovery_matches_recorded_tree_kind
+    bug_2657_retained_repair_failure_keeps_lease_and_retry_publishes
+    bug_2784_rework_unions_json_list_additions_in_sandbox_without_seat_hooks
+    story_2710_cargo_backed_regeneration_disables_wrapper_and_uses_seat_target
+    story_2710_host_regenerates_conflicted_outputs_with_read_only_git
+    task_3804_compile_failure_keeps_conflict_resolution_off_origin
+    task_3804_self_committed_repair_merge_is_refused_before_origin
+    ```
+
+    AC2: [evidence: behavioral-test] The requested new isolated-process regression awaits an authorized fix.
+
+    Probe findings. The fixture passes its main checkout into `prepare_rework_merge_fixture` at aida-cli-lib/src/seat_clone.rs:3406. Its callback reaches the same production base validator as ordinary rework preparation. At line 3443, `validate_rework_base` builds `check-ref-format` with `host_git_command(Path::new("."))`. The host guard resolves the ambient path and refuses the private clone before the ref can be validated. This affects a valid ref, including the fixture's `refs/heads/main`, through either production caller. Existing seat-clone refusal tests passed in the baseline.
+
+    The merge-base diff, native working diff, and untracked-file review found no changes. The brief stops implementation at a production-code cause. The baseline runner reported `overlay-stale` after compiling and executing the tests. Both acceptance criteria remain open and publication gates have no candidate to validate.
+  created_at: 2026-12-07T08:39:58.956838621Z
+  modified_at: 2026-12-07T08:39:58.956838621Z
+  session_id: 01a24f9b61ed
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24ca5-1fd4-7640-b8b6-0eff0224632a
   author: joe
@@ -37,9 +70,24 @@ history:
   session_id: 01a24f9b61ed
   harness_version: codex-cli 0.167.0
   changes: []
+- id: 01a24fa9-0955-7d42-97fe-6c8bbef701f1
+  author: dirtlab
+  timestamp: 2026-12-07T08:40:07.765322065Z
+  session_id: 01a24f9b61ed
+  harness_version: codex-cli 0.167.0
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: NeedsAttention
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: acbf3d6368
+attention_reason:
+  category: design-fork
+  detail: The unmodified private seat baseline reproduced nine failures (exit 101). Production validate_rework_base in aida-cli-lib/src/seat_clone.rs:3443 runs check-ref-format through host_git_command(Path::new(".")), so the host guard refuses the ambient seat clone and validation reports invalid rework PR base. The brief explicitly stops this test-only lane when the cause is production code.
+  lean: Authorize a separate production change to anchor the existing host Git validation to the explicit host checkout, preserving the refusal, and add the isolated regression.
+  raised_by: implementer
+  raised_at: 2026-12-07T08:40:07.680128175Z
