@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T06:28:36.052207954Z
+modified_at: 2026-12-07T06:29:51.305260232Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -78,6 +78,12 @@ comments:
   content: Implementer push b2488ab65a46 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T06:27:34.437283522Z
   modified_at: 2026-12-07T06:27:34.437283522Z
+  session_id: 01a24ef05ae3
+- id: 01a24f31-c449-78d3-a6bb-cc13eef9661f
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2848-display` at head `unavailable`.'
+  created_at: 2026-12-07T06:29:51.305251346Z
+  modified_at: 2026-12-07T06:29:51.305251346Z
   session_id: 01a24ef05ae3
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
