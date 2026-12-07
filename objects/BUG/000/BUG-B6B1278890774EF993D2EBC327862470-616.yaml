@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T03:26:17.942415221Z
+modified_at: 2026-12-07T04:24:53.645061566Z
 req_type: Bug
 tags:
 - night-shift
@@ -355,6 +355,26 @@ comments:
   modified_at: 2026-12-07T03:24:49.713829782Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ebf-5db2-7653-a01f-b252e278c073
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 70f378b14adcddba4974a27b952147e22ba6a3ef. The native worktree carries the 120-line Refs slice. I reviewed the merge-base diff, the worktree diff, and the untracked-file listing.
+
+    AC1: [evidence: behavioral-test] The existing slow-terminal test verifies soft-expiry cursor advancement without teardown. The checkpoint admission sequence in aida-cli-lib/src/session_reap.rs:2651 checks the deadline before and after the write and refuses the step on write failure. The post-write order was verified by inspection. Bounds inside a single classification are deferred.
+    AC2: [evidence: behavioral-test] aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:668 reloads the actual shift-state file between runs. An interruption in setup preserves the complete state, classification of A advances to B, classification of the last lease wraps, and interruption at teardown starts at A again. The strike and attribution policy from closed PR #5302 is outside the replacement ruling.
+    AC3: [evidence: behavioral-test] Deferred by the ruling. The sibling scan retains the existing order and cost.
+    AC4: [evidence: behavioral-test] The interruption fixture and the existing soft-deadline fixture both passed. The latter exercises a bounded forge lookup. The full in-classification deadline criterion remains open.
+
+    I checked exact ID ordering and lower-bound resume after lease removal, the existing JSON representation for missing cursors, and the empty, last, and shared-folder cases. Only the night-shift reaper gained checkpoints. It uses the shift executor's existing state writer, with no writer-inventory change. The same sibling group is classified before normal teardown, and resuming inside that group uses main's existing suffix and reclassification behavior. The deletion predicates, re-read guards, and manual and drive paths are the existing ones. A last-lease stall in a noncontiguous sibling group can still wrap before an intervening lease is visited. Orphan-pin recovery stays deferred.
+
+    Validation: cargo fmt and git diff --check passed. FAST passed 48 gates (j20261207T035236755-3-0). CI guard tests passed 55 (j20261207T033310123-2-0), the authority and command-registry tests passed 75 (j20261207T033311349-2-0), and the focused BUG-2860 regression passed (j20261207T033312567-2-0).
+
+    The broad candidate suite returned rc=101 with 228 passed and 1 failed (j20261207T033421752-2-0). The same command on the unmodified pinned origin/main in this seat returned rc=101 with 227 passed and 1 failed (j20261207T041846081-2-0). Both failed dead_reviewer_of_a_merged_pr_is_reaped_and_its_hold_adopted because the sandbox could not read the executable of mail-writer process 2030074. I restored and byte-compared the validated candidate patch after the baseline run. Independent review follows host publication.
+  created_at: 2026-12-07T04:24:53.645061566Z
+  modified_at: 2026-12-07T04:24:53.645061566Z
+  session_id: 01a24e8a4964
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
