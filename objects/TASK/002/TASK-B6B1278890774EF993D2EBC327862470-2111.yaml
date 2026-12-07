@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T08:49:08.247070333Z
+modified_at: 2026-12-07T09:22:30.822723522Z
 req_type: Task
 tags:
 - containment
@@ -393,6 +393,22 @@ comments:
     Fixes found during validation: the live process adapter now uses the shared ProcIdentity observer. The audit cases run in separate exact-test processes because a launcher can mint only one inline grant. The regenerated store-writer inventory leaves new candidates blocked. Formatting, the 55 CI guard tests, and the direct inventory check passed. The final parsed-command rerun and fast gate were still pending when this comment was recorded. The broad CLI run also identified two roster tests that need same-seat origin/main comparison because they try to create a workspace target directory under the read-only snapshot.
   created_at: 2026-12-07T08:49:08.247070333Z
   modified_at: 2026-12-07T08:49:08.247070333Z
+  session_id: 01a24f8380e8
+  harness_version: codex-cli 0.167.0
+- id: 01a24fcf-d771-7f93-b358-c40981e0604c
+  author: dirtlab
+  content: |-
+    ## Fix-round validation
+
+    The 520-line fix was tested from frozen tree `b36727eb196faff6372f976962ca9dcd8f90a19b` on the native seat. All seven TASK-4292 tests passed, including each isolated audit refusal and the scoped launch whose vendor fixture executes the downstream containment check.
+
+    The broad CLI run (job `j20261207T090310212-20-0`) reported 326 passed, 2 failed, and 1 ignored. The same-seat targeted baseline (job `j20261207T085922717-65-0`, unmodified `origin/main` at `514787ea6c`) reported 0 passed and 2 failed. Both runs failed exactly `scratch_store_guard_accepts_only_temp_and_target` and `task_2238_write_member_seats_guards_itself` with EROFS at the fixture's workspace target-directory creation. This is the advisor's baseline exception. The baseline snapshot matched all 3,781 path, mode and object ID entries of `origin/main`.
+
+    The PR body now scopes startup-failure auditing to failures after the pre-launch record. Binary lookup failures precede audit admission.
+
+    The final fast gate passed all 48 checks (job `j20261207T090311287-21-0`, exit 0). All 55 CI guard tests passed (job `j20261207T090312323-22-0`, exit 0). The guard job's frozen tree also matched the working diff. Formatting and diff checks passed. Independent review remains pending host publication.
+  created_at: 2026-12-07T09:22:30.822723522Z
+  modified_at: 2026-12-07T09:22:30.822723522Z
   session_id: 01a24f8380e8
   harness_version: codex-cli 0.167.0
 history:
