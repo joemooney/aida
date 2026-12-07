@@ -13,6 +13,7 @@
 //! everything else.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
 
+use crate::gate::ledger::ChangeKey;
 use chrono::{DateTime, Utc};
 
 /// The first non-empty line of a comment, lowercased, with leading markdown
@@ -448,6 +449,42 @@ impl ReviewResult<String> {
     }
 }
 
+#[derive(Debug)]
+pub(crate) struct PickupChange {
+    pub open: Result<Option<ChangeKey>, ()>,
+    history: std::cell::Cell<Option<ChangeKey>>,
+}
+
+impl PickupChange {
+    pub(crate) fn new(open: Result<Option<ChangeKey>, ()>) -> Self {
+        Self {
+            open,
+            history: Default::default(),
+        }
+    }
+
+    pub(crate) fn keep(&self, change: Option<ChangeKey>) -> bool {
+        let current = change.is_none() || self.open == Ok(change);
+        if !current {
+            self.history.set(change);
+        }
+        current
+    }
+}
+
+// trace:BUG-2891 | ai:codex
+fn findings_change(block: &str) -> Option<ChangeKey> {
+    let header = block.lines().next()?.strip_suffix("):")?;
+    let header = header.strip_prefix(crate::review_verdict_display::FINDINGS_BLOCK_PREFIX)?;
+    let (kind @ ("PR" | "MR"), number) = header.split_once(" #")? else {
+        return None;
+    };
+    if !number.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    ChangeKey::parse(&format!("{kind}-{number}")).filter(|key| key.number > 0)
+}
+
 /// Everything the queue-work pickup prompt is built from, gathered by
 /// `handle_queue_work`.
 pub(crate) struct PickupInputs<'a> {
@@ -457,6 +494,7 @@ pub(crate) struct PickupInputs<'a> {
     pub guided: bool,
     /// Local review evidence; only Unavailable permits durable-comment fallback.
     pub review_findings: ReviewResult<&'a str>,
+    pub change: Option<&'a PickupChange>,
     /// The spec's comments (replies included in the tree).
     pub spec_comments: &'a [aida_core::Comment],
     /// The rework PR's conflict with main, if any.
@@ -476,13 +514,18 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     // visible as well as using it to order advisor direction.
     // trace:BUG-2509 | ai:codex
     let review_findings = match inputs.review_findings {
-        ReviewResult::Available(findings) => Some(findings),
+        ReviewResult::Available(findings) => Some(findings).filter(|s| !s.trim().is_empty()),
         ReviewResult::ClearedByApproval => None,
         ReviewResult::Unavailable => latest_matching(
             inputs.spec_comments,
             crate::review_verdict_display::is_findings_block,
         )
-        .map(|comment| comment.content.as_str()),
+        .map(|comment| comment.content.as_str())
+        .filter(|body| {
+            inputs
+                .change
+                .is_none_or(|change| change.keep(findings_change(body)))
+        }),
     };
     let implementer_item = !inputs.role.eq_ignore_ascii_case("reviewer")
         && !inputs.plan_only
@@ -492,8 +535,10 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     let gate = std::env::var("AIDA_AGENT_GATE_NAME").is_ok();
     let direction = if implementer_item && !gate {
         let mut direction = resolve_direction(inputs.spec_comments, review_findings);
-        // A local clearance also retires the historical verdict timestamp.
-        if matches!(inputs.review_findings, ReviewResult::ClearedByApproval) {
+        if matches!(inputs.review_findings, ReviewResult::ClearedByApproval)
+            || (review_findings.is_none()
+                && inputs.change.is_some_and(|c| c.history.get().is_some()))
+        {
             if let Some((_, standing)) = &mut direction.brief {
                 *standing = BriefStanding::Binding;
             }
@@ -530,6 +575,18 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
     } else {
         prompt
     };
+    let mut prompt = prompt;
+    if let Some(change) = inputs.change {
+        if let Some(key) = change.history.get() {
+            let id = key.as_key().replacen('-', " #", 1);
+            let unreadable = " The change state could not be read.";
+            let reason = if change.open.is_err() { unreadable } else { "" };
+            prompt = append_before_skill_line(
+                prompt,
+                &format!("Findings from {id} are history.{reason}"),
+            );
+        }
+    }
     // Preserve leading slash invocations for native expansion and skill inlining.
     // Append after assembly so existing rework context ordering is unchanged.
     // trace:STORY-2630 | ai:codex

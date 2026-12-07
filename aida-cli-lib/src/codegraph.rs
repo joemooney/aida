@@ -728,6 +728,7 @@ mod tests {
                     plan_only: false,
                     guided: false,
                     review_findings: crate::rework_direction::ReviewResult::Unavailable,
+                    change: None,
                     spec_comments: &[],
                     conflict: None,
                     ci_failures: None,

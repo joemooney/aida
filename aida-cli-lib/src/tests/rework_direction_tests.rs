@@ -5,6 +5,7 @@
 // trace:BUG-B6B1278890774EF993D2EBC327862470-057 | ai:claude
 use super::*;
 use crate::queue_cmd::{QueueWorkMode, QueueWorkPlan};
+use aida_core::Comment;
 
 fn comment(mins_ago: i64, content: &str) -> aida_core::Comment {
     let mut c = aida_core::Comment::new("advisor".to_string(), content.to_string());
@@ -41,6 +42,7 @@ fn assemble(
         review_findings: findings
             .map(ReviewResult::Available)
             .unwrap_or(ReviewResult::Unavailable),
+        change: None,
         spec_comments: comments,
         conflict,
         ci_failures: None,
@@ -69,6 +71,7 @@ fn ci_failures_sit_below_the_leads_and_above_the_findings() {
         plan_only: false,
         guided: false,
         review_findings: ReviewResult::Available(FINDINGS),
+        change: None,
         spec_comments: &comments,
         conflict: Some(&conflict),
         ci_failures: Some("CI FAILURES AT THE PR HEAD:\n- lib-0: some_test\n"),
@@ -666,7 +669,7 @@ fn detect_main_conflict_forecasts_through_fetch_and_merge_tree() {
 
 // trace:BUG-2509 | ai:codex
 #[test]
-fn newer_local_approval_does_not_replay_durable_refusal_in_pickup() {
+fn bug_2891_ledger_and_local_approval_control_durable_findings() {
     use crate::gate::ledger::{store, ChangeKey, EventBody, GateEvent};
     let _env = crate::test_env::EnvVarsGuard::apply(&[
         ("AIDA_AGENT_GATE_NAME", None),
@@ -675,27 +678,50 @@ fn newer_local_approval_does_not_replay_durable_refusal_in_pickup() {
     let root = tempfile::tempdir().unwrap();
     let comments = vec![comment(60, REWORK_BRIEF), comment(30, FINDINGS)];
     let plan = item_plan();
-    let render = || {
-        let review = crate::queue_cmd::resolve_rework_review(
-            root.path(),
-            "BUG-051",
-            "BUG-051",
-            Some("PR-3291"),
-        )
-        .unwrap();
+    let render = |open_change, spec_comments: &[Comment]| {
+        let change = PickupChange::new(open_change);
+        let spec = "BUG-051";
+        let review =
+            crate::queue_cmd::pickup_rework_review(root.path(), spec, spec, false, &change)
+                .unwrap();
         assemble_pickup_prompt(&PickupInputs {
             plan: &plan,
             role: "implementer",
             plan_only: false,
             guided: false,
             review_findings: review.as_deref(),
-            spec_comments: &comments,
+            change: Some(&change),
+            spec_comments,
             conflict: None,
             ci_failures: None,
         })
     };
     // With no ledger, the durable refusal remains authoritative.
-    assert!(render().contains("ITEMS STILL OPEN (AUTHORITATIVE TASK)"));
+    let open = Ok(Some(ChangeKey::pr(3169)));
+    assert!(render(open, &comments).contains("AUTHORITATIVE TASK"));
+    let path = root.path().join("brief.md");
+    std::fs::write(&path, "Implement the strict dismiss slice").unwrap();
+    let brief = crate::brief::PickupBrief::read_explicit(&path, "BUG-051", "BUG-051").unwrap();
+    for (header, state) in [
+        ("PR #3169", Ok(None)), // Merged and closed are both absent from open changes.
+        ("PR #3169", Ok(Some(ChangeKey::pr(3177)))),
+        ("PR #3169", Err(())),
+        ("MR #3169", open),
+        ("BUG-051", Ok(None)),
+    ] {
+        let comments = [
+            comment(30, &FINDINGS.replace("PR #3169", header)),
+            comment(5, "ADVISOR SIGNOFF: implement the new slice"),
+        ];
+        let mut prompt = render(state, &comments);
+        crate::brief::append_pickup_briefs(&mut prompt, std::slice::from_ref(&brief));
+        let historical = header != "BUG-051";
+        assert_eq!(prompt.contains("AUTHORITATIVE TASK"), !historical);
+        assert_eq!(prompt.contains("previous round's commit"), !historical);
+        assert_eq!(prompt.contains("are history"), historical);
+        assert_eq!(prompt.contains("state could not be read"), state.is_err());
+        assert!(prompt.contains("Implement the strict dismiss slice"));
+    }
     for (kind, age, findings) in [
         ("request_changes", 30, vec!["run the bwrap tests"]),
         ("unknown", 10, vec![]),
@@ -711,11 +737,17 @@ fn newer_local_approval_does_not_replay_durable_refusal_in_pickup() {
         .as_object()
         .unwrap()
         .clone();
-        let key = ChangeKey::pr(3291);
+        let key = ChangeKey::pr(3169);
         let mut event = GateEvent::new(key, EventBody::Verdict { record });
+        event.spec = Some("BUG-051".into());
         event.head = Some("34031ff4a06c1d24c08846619f87aaa66b31dec7".into());
         store::append(root.path(), key, vec![event]).unwrap();
-        let prompt = render();
+        let prompt = render(open, &comments);
+        if kind == "request_changes" {
+            let history = render(Ok(None), &comments[..1]);
+            assert!(history.contains("PR #3169 are history"), "{history}");
+            assert!(!history.contains("AUTHORITATIVE TASK") && history.contains("binding;"));
+        }
         if kind != "approved" {
             assert!(
                 prompt.contains("ITEMS STILL OPEN (AUTHORITATIVE TASK)"),
