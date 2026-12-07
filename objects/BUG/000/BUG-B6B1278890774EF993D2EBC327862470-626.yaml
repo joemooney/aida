@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T22:31:56.809593427Z
+modified_at: 2026-12-07T22:39:55.852704108Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -312,6 +312,19 @@ comments:
     b. Exit code: may "nothing shown because the read was partial" also end with a code other than 0? I recommend yes: an agent that reads only the code would otherwise take it for an empty inbox.
   created_at: 2026-12-07T22:35:02.384070774Z
   modified_at: 2026-12-07T22:35:02.384070774Z
+- id: 01a252a9-e683-7d70-878a-76519194cd40
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 15:45 MST) for product's sketch of slices 1b and 1c. Codex, base main, (Refs BUG-2892), at most 200 changed lines each. 1b starts after #5377 is on main, 1c after 1b.
+    a. The split is right. 16 MiB for the receipts is right as a RESERVE, not as a ceiling: a ledger is charged to the reserve first, and to what is left of the shared allowance once the reserve is used up. With a ceiling, a reader with little mail and more than 16 MiB of ledgers would lose receipts that can be read today. Tests: the case of the finding, and ledgers larger than the reserve while the shared allowance has room.
+    b. Yes: "nothing shown because the read was partial" also ends with a code other than 0. Both cases use one code that differs from the general error code, so that a caller can tell "the mail was printed, but not marked as read" from a command that failed. The help text and the aida-read-mail skill (template master, then make sync-templates) name it in one line. A complete read of an empty inbox stays 0, and so does a read that marked at least one message.
+    c. If 1b does not fit in 200 lines, points 1, 3 and 4 go first and the notice (point 2) becomes its own PR. No test is dropped for size.
+    d. 1c as sketched. Unknown messages are never marked as read and never counted as unread.
+    Both need a normal independent review after publish. Marking mail as read after an incomplete read (AC1) stays with the decision of 2026-12-09.
+  created_at: 2026-12-07T22:39:55.852704108Z
+  modified_at: 2026-12-07T22:39:55.852704108Z
+  session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
+  harness_version: 2.1.339 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
