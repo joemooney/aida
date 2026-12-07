@@ -1,0 +1,32 @@
+id: 01a25137-ee72-7f93-a3a8-d42fa05b5e12
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-082
+title: 'Review PR-5367: [AI:codex] fix(ci): ignore CI runs in which a label change skipped every job (BUG-2890)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a25108`) for branch `bug-label-only-ci-run`.
+
+  - PR: <https://github.com/joemooney/aida/pull/5367>
+  - Branch: `bug-label-only-ci-run` → `main`
+
+  ## Covers
+
+  - BUG-2890
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 5367` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T15:55:49.746115303Z
+modified_at: 2026-12-07T15:55:49.746115303Z
+req_type: Story
+filed_at:
+  code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: aaeba1af37
+  session: 01a25108f505
