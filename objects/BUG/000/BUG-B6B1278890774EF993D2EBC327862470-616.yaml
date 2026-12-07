@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T05:04:36.330202967Z
+modified_at: 2026-12-07T05:08:25.293657526Z
 req_type: Bug
 tags:
 - night-shift
@@ -407,6 +407,22 @@ comments:
     Nothing else. The title stays (Refs BUG-2860). The review happens after publish.
   created_at: 2026-12-07T05:04:14.174501653Z
   modified_at: 2026-12-07T05:04:14.174501653Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ee7-2fa3-70d3-93c2-eec41b227308
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5317):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 3193e821b5a1
+    Recorded: 2026-12-07T04:55:50.653466763+00:00
+    Findings:
+    1. A noncontiguous sibling can make the reaper repeatedly skip unrelated leases. BUG-2860 AC2 requires that a resumed tick advance past the work it finished. Use sorted leases A, B, C, D, where B and D share a worktree and C is unrelated and reapable. A is kept and consumes enough of the budget that classifying B and D fits on its own but expires at D when A ran first. At aida-cli-lib/src/session_reap.rs:2677–2691 the group classifies B then D before visiting C, and derives the persisted and returned cursor from D's physical index, so it wraps to the start. Every tick repeats A, B, D and never visits C. Pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe yields at outer lease B on the same soft expiry (session_reap.rs:2689–2690, 2751–2754). Its next tick skips A, completes the group and visits C. Preserve unvisited work when checkpointing an out-of-order sibling, and cover the noncontiguous group by reloading the saved state between ticks.
+    2. A checkpoint can skip a lease whose classification was refused before it started. BUG-2860 AC2 requires the next tick to resume past work it finished, and the slice requires no admission when the checkpoint consumes the remaining budget. With a persisted cursor at A and sorted leases A, B, aida-cli-lib/src/session_reap.rs:2650–2654,2684–2688 first replaces the on-disk cursor with B. If the write uses up the budget, the second check correctly refuses to classify A, but leaves B on disk. The ordinary tick saves its in-memory cursor later at shift.rs:2583,2684,2787. If the watchdog stops the tick before that later write, the next tick starts at B even though A was never classified. Pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe leaves A on disk in the same interrupted pre-classification scenario. Preserve recoverable evidence of the unadmitted position and make the deadline-refusal case reload the state before the end-of-tick save.
+    3. Deferred follow-up. The new interruption fixture at aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:672–711 covers two adjacent siblings and always uses a successful checkpoint. The soft-expiry fixture resumes using the original state rather than reloading what the first pass saved (lines 649–663). As a result, removing the post-write expiry check or ignoring a failed checkpoint can escape these tests. Exercise a checkpoint that fails and one that crosses the deadline, and assert that neither classification nor teardown starts. Verify the restart cursor from the persisted file.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T05:08:23.587130020Z
+  modified_at: 2026-12-07T05:08:23.587130020Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
