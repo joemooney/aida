@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T01:37:44.603303528Z
+modified_at: 2026-12-07T02:16:19.524820929Z
 req_type: Bug
 tags:
 - night-shift
@@ -283,6 +283,30 @@ comments:
   modified_at: 2026-12-07T01:30:43.876707172Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e49-a81d-7572-8c17-1672f84e93c4
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 9cb45f6041de45b81be4d56ca7e42bc1f2cb0bb9 with the Round 4 working-tree patch (SHA-256 036640504428982b8bd3a0dc3ac2bcb312b4e1ca3872bc5edbb97ce29508262a). Reviewed the merge-base PR diff and the pending files. The host assigns the publication SHA. This round changes 90 lines, including tests.
+
+    - AC1: [evidence: behavioral-test] The shared admission check in aida-cli-lib/src/session_reap.rs:2619 rechecks after writes for registry GC, inventory, scanner, each sibling and the orphan-pin read. The inventory case in aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:711 proves a checkpoint that uses the remaining budget starts no inventory and leaves no attribution.
+    - AC2: [evidence: behavioral-test] aida-cli-lib/src/session_reap.rs:2630 and aida-cli-lib/src/shift.rs:550 persist the deadline offender alongside its visit cursor. The reloaded fixture in aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:721 reaches B after two C expiries and keeps the A/C leases and shared tree.
+    - AC3: [evidence: behavioral-test] Deferred. Linear indexing and the 600-lease runtime measurement are outside this Refs slice.
+    - AC4: [evidence: behavioral-test] The production-path fixture reloads the shift-state file after soft expiry and SIGKILL. The slow-forge test retains measured command-timeout evidence.
+
+    Deep pass checked exact ID and cursor matching, missing persisted fields, setup-only and sibling-multiple cases, and the ordering of checkpoint writes, admission, and quarantine. The existing reap predicates and safeguards for a quarantined lease's shared resources govern the resumed pass. Per-pin orphan recovery is deferred. The doc link resolves to reap_quiet_with at aida-cli-lib/src/session_reap.rs:2828.
+
+    Validation for PR #5302: formatting and diff checks passed, the fast gate passed 48 checks, CI guards passed 55 tests, and the authority and command-registry suite passed 75. The BUG-2860 production fixture passed in 0.43s. Without the post-checkpoint recheck it failed at line 717 (4 reap phases, expected 1). The soft-attribution reversion and final restored run are in the launcher queue.
+
+    Broad suite under the same lane runner:
+    - Pending patch, job j20261207T014051027-2-0, rc=101: 228 passed, 1 failed.
+    - Exact origin/main tree d59399faf9, job j20261207T020012877-2-0, rc=101: 227 passed, 1 failed.
+    - Both failed dead_reviewer_of_a_merged_pr_is_reaped_and_its_hold_adopted at bug_2197_dead_lease_release_tests.rs:845 with “review worktree removed: skipped”, because the mail writer admission scan saw a process whose executable was unreadable. This is the single baseline exception flagged for publication.
+  created_at: 2026-12-07T02:16:19.524820929Z
+  modified_at: 2026-12-07T02:16:19.524820929Z
+  session_id: 01a24e26194a
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
