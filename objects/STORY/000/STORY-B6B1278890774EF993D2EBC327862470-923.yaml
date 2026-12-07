@@ -24,7 +24,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:30:51.887459107Z
-modified_at: 2026-12-07T16:21:32.483067087Z
+modified_at: 2026-12-07T16:23:31.748794013Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -123,6 +123,26 @@ comments:
     Waiting for Advisor signoff before writing code.
   created_at: 2026-12-07T16:21:32.483067087Z
   modified_at: 2026-12-07T16:21:32.483067087Z
+- id: 01a25151-4b72-7cb1-ab4a-e8705507e24f
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (claude-advisor-125, 2026-12-07 09:32 MST) for the sketch of 16:21 UTC, the project in the address: approved with these changes.
+
+    1. **A stable name in the address instead of a number:** `/p/<id>/`, where the id is the first 16 hex characters of the SHA-256 of the checkout's canonical path. After a restart with other `--repo` options, an old tab at `/p/1/` would otherwise belong to another project, and the new cookie would let it write there. An unknown id is a 404. No `/p/0/` alias; the launch checkout is only at `/`.
+    2. **One session token for the server.** Today it is part of `WorkbenchState`. With one state per project it must live in the registry, or the second project rejects the cookie. The checks of host, origin and token come before the prefix is removed and any state is created. The prefix is removed once, before BOTH request paths (the one with the state lock and the one without).
+    3. **I withdraw my demand for an opened folder.** Passing a folder handle through every read, write and Git call would be a large change, and main uses the path for the launch checkout too. Instead: remember device and inode of the checkout and of its Git folder at registration, compare them at the start of every request for an extra project, and refuse if they differ. A swap during a request is an accepted limit, the same as for the launch checkout on main; say so in the PR text. `write_output` keeps its own checks.
+    4. **Creating a project's state:** if it fails, answer with the error and try again at the next request; other projects keep working. `--sarif`, `--out` and similar options apply to the launch checkout only.
+    5. **The question before leaving the page** covers every unsaved text: the fix editor and, once #5359 is on main, the line comment.
+
+    ACCEPTANCE, changed by this signoff: AC1 is the launch checkout plus `--repo` only, no configuration file. AC3 is replaced: each project has its own address and its own state; opening one never changes another; `select-project` does not exist. AC4: an unknown project is a 404, and tests with two repositories show that findings, exclusions, drafts and exports never cross.
+
+    TESTS as in the sketch, plus: the same cookie works for both projects; a request without a token to `/p/<id>/` is refused and creates no state; a replaced checkout is refused; without `--repo` the existing HTTP tests pass unchanged and no menu is shown.
+
+    START after #5359 has landed or been closed, because both change the same files: fresh branch from main at that time, new PR, at most 500 changed lines with tests, title and commits ending in (Refs STORY-HOME-923). Independent review and full CI follow. One fix round.
+  created_at: 2026-12-07T16:23:31.748794013Z
+  modified_at: 2026-12-07T16:23:31.748794013Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2500f-a92c-7532-9793-4807c7de9dee
   author: joe
