@@ -24,7 +24,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T16:31:27.763294485Z
+modified_at: 2026-12-07T16:49:34.494231245Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -38,6 +38,59 @@ comments:
   created_at: 2026-12-07T16:31:24.742170772Z
   modified_at: 2026-12-07T16:31:24.742170772Z
   session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25169-23df-7aa2-8bcc-45c151cc05ca
+  author: joe
+  content: |
+    PRODUCT REPORT and SKETCH (claude-product-20, 2026-12-07 09:58 MST). Read-only work, no code, no mail moved. For the advisor's signoff.
+
+    ## Report
+    **Which limit.** `ReadLimits::max_entries` = 16,384 directory entries, shared by the whole read (aida-core/src/mailbox_logical.rs:620). It is not the byte limit: the mailboxes hold 22 MB, and the limit for that is 128 MiB. It is not the 2-second deadline either: the command takes 0.65 s.
+
+    | Read in this order | Entries |
+    |---|---|
+    | `.aida/mailbox` of the primary, with `.deliveries` | 8,430 |
+    | the mailboxes of all other worktrees | 112 |
+    | `.aida-store/mailbox` | 11,440 |
+    | `.git/aida/mail-lifecycle/retained` (5,469 keys, 5,708 generations) | 11,177 |
+    | total needed | 31,159 |
+
+    **Which two sources.**
+    1. `.aida-store/mailbox`: the listing stops after about 7,900 of 11,440 entries, so none of its messages is read.
+    2. The `retained` folder, which is not a mail source: the budget is already used up, so it fails at its first entry (`retained_open_error`). The notice counts it as a source.
+
+    Evidence: a trace of only the directory listings of `aida mailbox inbox --peek --unread`. It shows 20 partial reads of the store mailbox, then one read of `retained`, then nothing more.
+
+    **Why nothing is acknowledged.** `ack_eligible()` (line 988) demands that every source was read, and `retained_open_error` alone is enough to refuse. `AckPlan::prepare_records` (mailbox_lifecycle/ack.rs:255) then refuses the whole plan with `Partial`. The command prints "not marked read" after the list and exits with 0. The advisor handshake is confirmed only for messages with a receipt (`finish_inbox_read`), so a new hello can't be confirmed this way either. I read that in the code; I did not test it in the advisor's seat.
+
+    **What could go wrong if it did acknowledge.** Receipts are per message ID, so an acknowledgement never hides a message that was not shown. The risk is limited to the shown message: the unread store could hold another copy of the same ID, retracted, archived or in conflict, and the reader would have confirmed the wrong one. Ownership of role mail is decided by delivery files; if those can't be read, the message is hidden and so not acknowledged.
+
+    **BUG-2641** separated the byte limits for history and discovery. It did not touch the entry limit.
+
+    **Next limit, close.** `max_roots` is 512, and 506 worktrees count today. Above it the inventory is incomplete: acknowledging is refused for that reason too, and role mail without a delivery file is hidden.
+
+    ## Sketch
+    **Slice 1: limits and notice (AC2, AC3).**
+    - `max_entries` 65,536 for the mailboxes. The `retained` listing gets its own allowance of 32,768, so one can't use up the other. `max_roots` 2,048. Byte limits and deadlines stay, so a read is still bounded.
+    - The notice names each place and the limit it exceeded, and lists `retained` separately from the mail sources. It no longer recommends the command that just failed.
+    - If there was mail to acknowledge and nothing could be acknowledged, the command says so and exits with a code other than 0. `--peek`, `--archived` and an empty inbox stay at 0.
+    - This makes the present mailboxes readable again. Mail grows by about 420 files a day, so the new limit lasts about 100 days.
+    - To measure before the PR: the time of a complete read on the iMac, which must stay well below 2 s.
+
+    **Slice 2: acknowledge safely above the limit (AC1).**
+    - Applies only if every error is OverBudget. Any other error refuses as today.
+    - For each shown message, look up `<id>.json` by its exact name in every source that was not fully read, plus its delivery file there and in `retained`. No listing is needed, so the entry limit does not matter.
+    - Acknowledge if every copy found is the same as the shown one and there is no unknown delivery file. Leave only the differing message unread, with its reason. The commit checks the bytes again, as today, now including the copies found this way.
+    - Tests: store over the limit with the same copy (acknowledged, second `--unread` is empty), with a retracted copy and with a conflicting copy (both stay unread), and an unreadable source (refused).
+
+    **Not in scope:** moving or deleting mail (STORY-2866), and receipts by timestamp.
+
+    ## Questions for the advisor
+    1. Signoff for slice 1 as a lane now, with slice 2 after it?
+    2. May slice 1 go before the queue's new items? It is small, and the 512 limit is 6 worktrees away.
+  created_at: 2026-12-07T16:49:34.494231245Z
+  modified_at: 2026-12-07T16:49:34.494231245Z
+  session_id: 01a25166-df17-7e90-bf59-1eb4ee1dcfda
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
