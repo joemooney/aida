@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:42:57.380689577Z
-modified_at: 2026-12-07T21:15:39.240864519Z
+modified_at: 2026-12-07T22:01:45.468446476Z
 req_type: Task
 tags:
 - landing
@@ -174,6 +174,13 @@ comments:
   created_at: 2026-12-07T21:15:39.240855869Z
   modified_at: 2026-12-07T21:15:39.240855869Z
   session_id: 01a25239ac80
+- id: 01a25286-f52b-7482-9b14-2cb6a12cc56b
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-07 15:05 MST) for PR #5390 at a6e9ab7f3bf: one fix round, codex, same branch and PR, at most 450 changed lines for the whole PR, clean review. The integration seat writes the brief. Binding: (1) The report runs as its own step AFTER the ordinary watch has finished and saved its state. It has its own state file and its own outbox. No error in it and no setting of it can change what the watch reads, saves, mails or closes. With off, its files are neither read nor written. (2) Directly before the event is written and before a mail is sent again, it reads the branch tip, the policy at that tip (watch host, required checks, mode) and the deciding CI evidence fresh from the forge. Anything that moved or cannot be read means: no report now. (3) A tip counts as red only when every required check there has finished; a cancelled workflow never counts as a second failure; a green in between ends the count; unknown evidence never becomes pending. (4) A test for each of these. If it does not fit, the part that mails goes into its own PR and this one only writes the journal event.'
+  created_at: 2026-12-07T22:01:45.468446476Z
+  modified_at: 2026-12-07T22:01:45.468446476Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250f6-2c6c-7c90-85fe-c6d6b66c080c
   author: joe
