@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T08:49:20.873026008Z
+modified_at: 2026-12-07T09:27:01.527240855Z
 req_type: Bug
 tags:
 - night-shift
@@ -544,6 +544,31 @@ comments:
   modified_at: 2026-12-07T08:51:15.036028796Z
   session_id: 01a24f93-5025-7d12-88d2-7ecb569dc956
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24fd3-f8dd-74a3-ba7f-576649865904
+  author: dirtlab
+  content: |
+    ## Cursor checkpoint follow-up
+
+    Reload shift state at each checkpoint and update only `reap_next_session`. A read or write error stops the checkpoint before it admits lease work. The regression writes the resume fields between classification and teardown checkpoints and reloads the new cursor, cleared breaker and zero counter without a final tick save.
+
+    Production diff against the merge base shrank from 61 changed lines (45 added, 16 removed) to 58 (44 added, 14 removed). This round adds 56 test-file lines, including the callback adaptations, and removes 20. The round adds one regression.
+
+    I ran the regression against the production sources from reviewed head `6f298d5a4e3d` in lane job `j20261207T082400911-2-0`. It executed and failed with rc=101 at the breaker assertion, where the persisted breaker was still Some after the second checkpoint.
+
+    ## Validation
+
+    `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- shift reap` in the same seat:
+
+    - Candidate, job `j20261207T091039257-2-0`, rc=101. `test result: FAILED. 298 passed; 2 failed; 0 ignored; 0 measured; 15326 filtered out`. All three BUG-2860 tests passed.
+    - Unmodified `origin/main` at `21548caa4bbd`, job `j20261207T092228139-32-0`, rc=101. `test result: FAILED. 294 passed; 3 failed; 0 ignored; 0 measured; 15326 filtered out`.
+
+    Both runs failed `dead_reviewer_of_a_merged_pr_is_reaped_and_its_hold_adopted` with an unreadable mail-writer executable and `standalone_reviewer_reaps_its_finished_review_once_the_verdict_is_collected` with a missing matching CLI binary. Main also failed `story_2254_bg_until_exit_signals_group_before_reaping_leader`, which passed on the candidate. The requested baseline exception applies.
+
+    `cargo fmt --all -- --check` and `git diff --check` exited 0. FAST passed 48 gates on the final patch (`j20261207T091047843-2-0`, rc=0). Source guards passed 55 tests (`j20261207T082712223-2-0`, rc=0). Authority and command-registry tests passed 75 (`j20261207T082717091-2-0`, rc=0). The two Rust guard jobs preceded the final local variable rename in the existing fixture.
+  created_at: 2026-12-07T09:27:01.527240855Z
+  modified_at: 2026-12-07T09:27:01.527240855Z
+  session_id: 01a24f98be08
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
