@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T07:28:36.597200837Z
+modified_at: 2026-12-07T07:29:28.040813676Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -156,6 +156,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 request changes for PR #5329 at b2488ab65a46af07625d5feca2a669db915353f5. Reviewed the entire supplied landed diff from protected main c627559f124c5b38e6377fa061c78d5630fd1096 to tree 286a616a2f6f441a17a9058ab7f368522a47f7b1, and attributed changes using merge base eff190571d59c7ebc3dd5ca5181b7f7577efb017. The PR is three commits behind main and none of the findings depends on code changed by those base advances. The GitHub FAST gates, FAST compile and aggregate Build passed at the original head. I used source, the implementer''s reported tests and existing CI evidence. No local tests or live clipboard checks were run for this review.. No triage reason was given.'
   created_at: 2026-12-07T07:28:36.597199296Z
   modified_at: 2026-12-07T07:28:36.597199296Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f68-56c3-71f1-a655-6034626e4aa4
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2848):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b2488ab65a46
+    Recorded: 2026-12-07T07:06:51.528538094+00:00
+    Findings:
+    1. BUG-b6b1278890774ef993d2ebc327862470-605.ac0cb3f5 says “Headless/contained lanes keep the current stripped env (no display access) unless explicitly granted.” For a plain foreground agent-new invocation from a TTY, the supported Claude vendor extra flag --background launches the same background mode as --bg. AIDA passes it through in launch_defaults.rs:231, but launch/context.rs:258–264 recognizes only --bg and --print. The background dispatch process consequently receives the three display variables at launch/spawn.rs:55–62. The documented --init-only hook-only mode also passes this check and receives the values. Base c627559f124c5b38e6377fa061c78d5630fd1096 strips all three in both cases. Classify vendor invocation mode before opting in, and cover the background alias and hook-only mode. Claude CLI reference: https://code.claude.com/docs/en/cli-reference
+    2. BUG-b6b1278890774ef993d2ebc327862470-605.acd6e83e limits forwarding to “Interactive (operator-attached) seats.” At agent_launch.rs:7687–7696 a script-driven foreground PTY satisfies both is_terminal checks and the foreground process-group check without an operator attached. For an automated agent-new invocation with an explicitly selected non-reviewer role, no AIDA headless markers and display variables inherited from its desktop environment, launch/context.rs:246–264 treats those TTY properties as proof of attendance and launch/spawn.rs:55–62 forwards all three. Base c627559f124c5b38e6377fa061c78d5630fd1096 kept the same invocation stripped. Require an operator-attendance signal independent of PTY topology, or leave display forwarding off when attendance is unknown.
+    3. BUG-b6b1278890774ef993d2ebc327862470-605.acd6e83e says “Interactive (operator-attached) seats forward DISPLAY, WAYLAND_DISPLAY and XAUTHORITY when present in the launcher env.” A foreground Claude launch with the vendor option/value pair --name and -preview stays interactive because -preview is the required value for --name. The raw scan at launch/context.rs:258–264 treats that value as a short option containing p and suppresses all three variables. Base c627559f124c5b38e6377fa061c78d5630fd1096 also stripped them, so this is a claimed acceptance miss. Distinguish consumed option values from actual mode flags and add an attended regression case. Claude CLI reference: https://code.claude.com/docs/en/cli-reference
+    4. The four new tests in aida-cli-lib/src/tests/story_2326_launch_tests.rs:64–119 exercise the policy and command projection by supplying the attendance Boolean, role, and routing flags directly. They bypass the newly added seat-launch seam at agent_launch.rs:7687–7696. An inverted foreground process-group check or production call site that never sets eligibility would leave all four green. Base c627559f124c5b38e6377fa061c78d5630fd1096 has no display eligibility seam. Add a production-path assertion for attended forwarding and unattended stripping, with explicit absence checks for DISPLAY, WAYLAND_DISPLAY and XAUTHORITY. Exercise a real or controlled terminal/process-group observation and the resolved vendor modes.
+    5. AGENTS.md “Execution inputs” requires launch_policy::EnvPolicy for child projection and prohibits adding another child allowlist. Base c627559f124c5b38e6377fa061c78d5630fd1096 projects Claude through VendorProfile::child_env; launch/spawn.rs:55–62 introduces a second key list applied after that projection. Include the three conditional keys in the existing per-vendor EnvPolicy projection after the attended decision, while keeping the COMMON list unchanged and preserving the nonempty-value rule.
+    6. Both the live PR title and the sole commit subject complete BUG-2848. The attended and background requirements still have failing cases, so if the PR lands as a partial slice, change both the title and the commit subject to (Refs BUG-2848) to keep the bug open. Keep the completing trailers only after the claimed behavior has been fixed and verified.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T07:29:27.747053501Z
+  modified_at: 2026-12-07T07:29:27.747053501Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
