@@ -30,7 +30,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T11:50:58.509741760Z
-modified_at: 2026-12-06T22:10:05.272279549Z
+modified_at: 2026-12-07T01:49:38.393484519Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -148,6 +148,28 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-06T13:45:03.263329792Z
   modified_at: 2026-12-06T13:45:03.263329792Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e32-2918-72f0-b30e-ee0d56d37992
+  author: joe
+  content: |-
+    PR #5255: Advisor: an unrecorded review draft from 14:41 exists for an older head of this PR (37b27616342, request-changes, 19 findings). I compared its security points with 583577aa0e0. This is a read of the code, not a formal review or an approval.
+
+    **Fixed since then:** a reviewed branch can no longer choose the host that receives `JIRA_API_TOKEN`.
+
+    **Still open, follow-ups on STORY-HOME-910:**
+    1. Ticket text goes into the review prompts. A finding can quote it, and posting the review to the PR doesn't remove such quotes. Don't post reviews that used private tickets to a public PR until this is fixed.
+    2. The AIDA lookup prefers `.aida-store` inside the reviewed checkout, so a branch that carries its own copy could supply text that is treated as trusted.
+    3. A custom connector can label its answer `aida` and skip the untrusted-data framing.
+    4. The custom helper's parent folders aren't checked, so a helper in a folder others can write to could be replaced.
+
+    In `aida review prepare`, tickets are only looked up with `--work-item`, or when work items are enabled through a Jira address, a custom command or the settings. Without one of those, 1 to 4 don't reach a review. The draft's other findings (time and size limits, parsing, grouping, badges) are follow-ups too.
+
+    It still lands by the operator's direct decision of 2026-12-06 18:23 MST, once full CI is green.
+
+    Full draft: ~/salvage/pr5255-review-draft-20261206/draft.json on the iMac.
+  created_at: 2026-12-07T01:49:38.393484519Z
+  modified_at: 2026-12-07T01:49:38.393484519Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
