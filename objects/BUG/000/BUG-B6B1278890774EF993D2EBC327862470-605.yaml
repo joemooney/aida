@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T10:05:30.035130197Z
+modified_at: 2026-12-07T10:06:55.122430357Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -264,6 +264,27 @@ comments:
   modified_at: 2026-12-07T10:05:30.035130197Z
   session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24ff8-7ee4-79c0-8df0-c2069c7e4e3e
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 58fbc2193a260ad99d5aa777cd42fef926ba7cec. I reviewed `git diff origin/main...HEAD`, the pending patch against HEAD, and the untracked inventory, which was empty. The checked-out host merge already contained reviewed head cff116d3ce2 and origin/main 439476c7cdad. The pending patch has 13 additions and 2 deletions, with stable patch ID 3bbb5a065e9bf7e848fc80cfc9b58f86d922ef73.
+
+    - AC1: [evidence: behavioral-test] The foreground case still checks all three display variables through the production command builder (`aida-cli-lib/src/tests/story_2326_launch_tests.rs:83`). The sparse input test checks empty and absent values and the complete projected environment (line 64).
+    - AC2: [evidence: behavioral-test] Exact `--cloud` and `--remote` matching runs before the display projection (`aida-cli-lib/src/launch/context.rs:247`). The four rows at `aida-cli-lib/src/tests/story_2326_launch_tests.rs:98` check all three variables are absent for both plain and equals forms. The same run covers missing terminals, different or unavailable process groups, headless, background, reviewer, and containment cases.
+    - AC3: [evidence: behavioral-test] The combined `bug_2848 story_2326_launch_tests` run passed all 32 tests, including all five BUG-2848 tests, in lane job j20261207T094739338-2-0 (rc 0).
+    - Live paste: [evidence: manual-inspection] Joe will paste an image in a new seat before closing BUG-2848. This implementation round did not perform that check.
+
+    Deep pass: option matching is exact and case-sensitive and considers the name before the first equals sign, including an empty value. The scan handles zero or multiple options and stops at the option terminator. A hyphenated lookalike such as `--remote-control` does not match. Existing foreground, role, posture and cleared Claude projection checks still guard the opt-in; the new entries only suppress forwarding. Existing test assertions are intact. No actionable defect surfaced in the pending patch.
+
+    Formatting and whitespace checks passed. The CI guard library passed all 56 tests in lane job j20261207T094746819-2-0 (rc 0). The advisor accepted the earlier commit subject for a squash landing with `(Refs BUG-2848)`. Independent review and Full CI apply to the newly published head.
+
+    The fast gate passed all 48 checks in lane job j20261207T094746820-2-0 (rc 0).
+  created_at: 2026-12-07T10:06:55.122430357Z
+  modified_at: 2026-12-07T10:06:55.122430357Z
+  session_id: 01a24fe62374
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
