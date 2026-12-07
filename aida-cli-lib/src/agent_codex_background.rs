@@ -639,7 +639,7 @@ pub(crate) fn agent_new_codex_bg(mut req: CodexBgRequest) -> Result<()> {
 
     // Pure previews: no session, lease, status change, grant, log or probe.
     if req.context.show {
-        return print_dry_launch_context_at(&project_root, role, spec, &config, name, cwd_ref);
+        return preview_context(&project_root, role, spec, &config, name, cwd_ref, false).map(drop);
     }
     if req.show_prompt || req.noexec {
         let plan = prepare_agent_launch_dry_at(&project_root, role, spec, "codex", name, cwd_ref)?;

@@ -314,9 +314,7 @@ pub(crate) fn refuse_foreign_add_dir(args: &[String]) -> Result<()> {
 /// read-only at run time, a seat clone's included. So `aida ship` run by a
 /// native lane (`AIDA_CONTAINMENT_POSTURE=native`) refuses up front with the
 /// reason and the way out, instead of failing later on `index.lock`. In a
-/// seat clone the way out is the host commit and publication
-/// (`aida ship --from-seat <clone> --commit-pending <MSG>` from the main
-/// checkout); in a linked worktree the operator runs ordinary ship. A launch that
+/// seat clone publication waits until the session ends. A launch that
 /// is not native Codex (the posture unset or another posture) is never
 /// refused here.
 // trace:TASK-2712 | ai:claude
@@ -324,28 +322,34 @@ pub(crate) fn refuse_native_publication(posture: Option<&str>, tree: &Path) -> R
     if posture != Some("native") {
         return Ok(());
     }
-    if let Some(clone) = aida_core::seat_clone_detect::seat_clone_root(tree) {
-        anyhow::bail!(
-            "native Codex sandbox: cannot commit or publish from {clone}. Codex keeps this \
-             seat's git directory read-only. Your edits are untouched: leave them uncommitted \
-             and end your turn; the lane's host-side exit step commits them (hooks off). An \
-             operator can also commit and publish them from the main checkout: `aida ship \
-             <SPEC> --from-seat {clone} --commit-pending '<type(scope): summary> (<SPEC>)'`",
-            clone = clone.display()
-        );
-    }
     anyhow::bail!(
         "native Codex sandbox: cannot publish from {} because Git metadata is read-only. Your edits are untouched. {}",
         tree.display(),
-        normal_terminal_publication(tree, None)
+        normal_terminal_publication(tree, true)
     )
 }
 
 // trace:STORY-b6b1278890774ef993d2ebc327862470-930 | ai:codex
-pub(crate) fn normal_terminal_publication(tree: &Path, main: Option<&Path>) -> String {
+pub(crate) fn normal_terminal_publication(tree: &Path, show_host_options: bool) -> String {
     use crate::session_end::shell_single_quote;
-    if let Some((main, clone)) = main.zip(aida_core::seat_clone_detect::seat_clone_root(tree)) {
-        return format!("Leave tested edits uncommitted and ask the operator to review the diff and run `cd {} && aida ship <SPEC> --from-seat {} --commit-pending '<type(scope): summary> (<SPEC>)'` in a normal terminal.", shell_single_quote(&main.to_string_lossy()), shell_single_quote(&clone.to_string_lossy()));
+    match crate::seat_clone::main_for(tree) {
+        crate::seat_clone::MainFor::Verified(_) => {
+            let options = show_host_options.then_some(" with --from-seat and --commit-pending");
+            return format!("Leave tested edits uncommitted and ask the operator to check the diff and untracked files after the session ends and publish any work the launcher left pending{}.", options.unwrap_or_default());
+        }
+        crate::seat_clone::MainFor::Unverified(_) => {
+            return "Ask the operator to recover the seat clone’s lease before publishing.".into()
+        }
+        crate::seat_clone::MainFor::NotAClone => {}
+    }
+    if !tree.join(".git").is_file()
+        || crate::current_branch_at(tree).is_none_or(|branch| {
+            matches!(branch.as_str(), "main" | "master")
+                || crate::local_default_branch_name(tree).as_deref() == Some(&branch)
+        })
+        || crate::is_worktree_tangle(tree, &crate::main_worktree_root_from(tree))
+    {
+        return "Ask the operator to go to the claimed feature worktree to publish.".into();
     }
     let path = shell_single_quote(&tree.to_string_lossy());
     format!("Leave tested edits uncommitted and ask the operator to review `git diff HEAD` and untracked files, stage intended new files, then run `cd {path} && aida ship <SPEC> -m '<type(scope): summary>' --no-merge` in a normal terminal, where the worktree’s Git hooks run.")
