@@ -24,11 +24,11 @@ description: |
 
   RELATED: BUG-2613 (the upstream-wins rule), BUG-1797 (the refusal text), TASK-3505 (the history entry survived and the status was lost there too, but its cause is still open).
 status: Approved
-priority: Medium
+priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T08:27:38.098100538Z
+modified_at: 2026-12-07T08:27:45.947380233Z
 req_type: Bug
 tags:
 - area:lifecycle
@@ -93,6 +93,15 @@ history:
   - field_name: status
     old_value: Draft
     new_value: Approved
+- id: 01a24f9d-b79b-79f0-89a7-d7472153862e
+  author: joe
+  timestamp: 2026-12-07T08:27:45.947379145Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: priority
+    old_value: Medium
+    new_value: High
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
