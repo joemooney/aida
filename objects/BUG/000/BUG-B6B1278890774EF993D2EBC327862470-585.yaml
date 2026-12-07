@@ -19,9 +19,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T20:45:29.389282313Z
+modified_at: 2026-12-07T20:57:13.209565396Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:a4769ecb
 - disk
 - lanes
 relationships:
@@ -114,6 +115,18 @@ comments:
   created_at: 2026-12-07T20:45:29.389277744Z
   modified_at: 2026-12-07T20:45:29.389277744Z
   session_id: 01a25206656d
+- id: 01a2524b-dcf9-7342-8809-924425882d65
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:a4769ecb
+
+    from-review:BUG-2828
+    Reviewed sha: d0e6e4586c0f13d1cdd5ed449be3fbb079a311cd
+
+    BUG-b6b1278890774ef993d2ebc327862470-585.ac3111ff says the lane host “classifies an ended-lease overlay (no session file, no live process referencing it) as eligible even when overlayfs leaves an unreadable work/work directory inside it.” BUG-b6b1278890774ef993d2ebc327862470-585.ac862d5f says “below the floor the disk guard frees space without manual removal.” With an ended, unheld mode-000-scratch candidate and an unrelated same-UID process whose cwd read is denied, a valid mountinfo option such as lowerdir=/ordinary::/data-only also needs to permit the no-holder case. The new single-colon split at aida-cli-lib/src/worktree_lifecycle_gc.rs:963 yields an empty layer at the legal double-colon boundary, so process_mounts_clear returns false, the candidate remains ineligible and both removal paths skip it. Pinned main retained the candidate as well, so this is incomplete acceptance rather than a new refusal. Handle the legal data-only separator, and test that a data-only backing directory inside the candidate still retains it. This is a supported Linux input, with no evidence that dell1 uses it. [Linux OverlayFS documentation](https://docs.kernel.org/filesystems/overlayfs.html#data-only-lower-layers), [Linux v6.12 mountinfo serialization](https://github.com/torvalds/linux/blob/v6.12/fs/overlayfs/params.c#L907-L925).
+  created_at: 2026-12-07T20:57:13.209560984Z
+  modified_at: 2026-12-07T20:57:13.209560984Z
+  session_id: 01a252476e60
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
