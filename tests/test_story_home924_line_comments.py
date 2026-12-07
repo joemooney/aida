@@ -176,6 +176,58 @@ async function explorerApi(method, url, body) {{
         finally:
             pathlib.Path(js_path).unlink(missing_ok=True)
 
+    def test_real_handlers_sync_and_saving_preserve_draft_until_report_changes(self):
+        html = HTML_PATH.read_text(encoding="utf-8")
+        script = re.search(r"<script>([\s\S]*?)</script>", html).group(1)
+        fn = lambda n, a=False: re.search(rf"{'async ' if a else ''}function {n}\([^)]*\)\s*\{{[\s\S]*?\n\}}", script).group(0)
+        handlers = re.search(r'(  mount\.querySelectorAll\("\[data-lc-add\]"\)[\s\S]*?showToast\(`Save comment failed: \$\{err\.message\}`, null, true\);\n      \}\n    \}\);\n  \})', script).group(1)
+        harness = f"""
+const listeners = {{}}, el = (id) => ({{ id, value: "", style: {{}}, textContent: "", innerHTML: "", focus() {{}}, addEventListener(t, cb) {{ (listeners[id + ":" + t] ||= []).push(cb); }} }});
+const els = Object.fromEntries(["navFilesCount","filesDetailMount","btnTopSync","sarifPicker","repoPill","btnSaveSarif","btnPrComment","lcComposerBody","lcComposerCancel","lcComposerSave"].map(k => [k, el(k)]));
+const addBtn = {{ dataset: {{ lcAdd: "new:99" }}, addEventListener(t, cb) {{ listeners["add1:" + t] = [cb]; }} }};
+const addBtn2 = {{ dataset: {{ lcAdd: "new:42" }}, addEventListener(t, cb) {{ listeners["add2:" + t] = [cb]; }} }};
+const mount = {{ querySelectorAll(s) {{ return s === "[data-lc-add]" ? [addBtn, addBtn2] : []; }} }};
+global.document = {{ getElementById(id) {{ return els[id] || null; }} }};
+const app = {{ page: "files", sarifPath: "r1.sarif", reportGen: 0, reviewerName: "Alice", defaultAuthor: "r", prDiff: {{ base_ref: "1".repeat(40), head_ref: "2".repeat(40) }}, fileDiffCache: new Map(), fileDiffErrors: new Map(), lineComments: [], lineCommentsLoaded: false, lineCommentsWarning: null, lineCommentComposer: null, lineCommentDraft: "", lineCommentDraftSeq: 0, lineCommentsSeq: 0 }};
+const fdiff = {{ path: "src/a.rs", base_ref: "1".repeat(40), head_ref: "2".repeat(40) }};
+let rejectSave = null;
+global.fetch = async (url) => {{
+  if (url === "/api/hub/sync") return {{ ok: false, status: 500, text: async () => JSON.stringify({{ error: "sync boom" }}) }};
+  if (url.startsWith("/api/line-comment?")) return new Promise((_, rej) => {{ rejectSave = rej; }});
+  return {{ ok: true, status: 200, text: async () => JSON.stringify({{ comments: [] }}) }};
+}};
+function renderFilesView() {{ wire(); }} function renderAll() {{}} function showToast() {{}} function loadPrDiff() {{}}
+{fn("escapeHtml")}\n{fn("apiJson", True)}\n{fn("resetExplorer")}\n{fn("explorerApi", True)}\n{fn("hydrateState")}\n{fn("loadLineComments", True)}\n{fn("submitLineComment", True)}\n{fn("renderLineCommentComposerHtml")}
+function wire() {{\n{handlers}\n}}
+(async () => {{
+  wire(); listeners["add1:click"][0]();
+  els.lcComposerBody.value = "keep me"; listeners["lcComposerBody:input"].at(-1)();
+  let err = ""; try {{ await apiJson("POST", "/api/hub/sync", {{}}); }} catch (e) {{ err = e.message; }}
+  if (err !== "sync boom" || !app.lineCommentComposer || app.lineCommentDraft !== "keep me") throw new Error("failed sync lost draft");
+  const saveClick = listeners["lcComposerSave:click"].at(-1)();
+  if (!renderLineCommentComposerHtml("src/a.rs", "new", 99).includes('id="lcComposerCancel" disabled ')) throw new Error("cancel not disabled while saving");
+  listeners["lcComposerCancel:click"].at(-1)(); listeners["add2:click"][0]();
+  let syncErr = ""; try {{ await apiJson("POST", "/api/hub/sync", {{}}); }} catch (e) {{ syncErr = e.message; }}
+  if (syncErr !== "Wait until the comment is saved") throw new Error("sync not blocked during save: " + syncErr);
+  rejectSave(new Error("conflict")); await saveClick;
+  if (!app.lineCommentComposer || app.lineCommentComposer.line !== 99 || app.lineCommentComposer.saving || app.lineCommentDraft !== "keep me") throw new Error("draft not editable after failed save");
+  els.lcComposerBody.value = "edited after fail"; listeners["lcComposerBody:input"].at(-1)();
+  if (app.lineCommentDraft !== "edited after fail") throw new Error("could not edit draft after failed save");
+  hydrateState({{ sarif_path: "r2.sarif", repo_name: "r", git_ref: "HEAD", findings: [], discovered_sarifs: [] }});
+  if (app.lineCommentComposer !== null || app.lineCommentDraft !== "") throw new Error("new report did not clear draft");
+  console.log("PASS");
+}})().catch(e => {{ console.error(e); process.exit(1); }});
+"""
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+            f.write(harness)
+            js_path = f.name
+        try:
+            proc = subprocess.run(["node", js_path], capture_output=True, text=True, check=False)
+            self.assertEqual(proc.returncode, 0, f"node failed:\n{proc.stdout}\n{proc.stderr}")
+            self.assertIn("PASS", proc.stdout)
+        finally:
+            pathlib.Path(js_path).unlink(missing_ok=True)
+
 
 if __name__ == "__main__":
     unittest.main()
