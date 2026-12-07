@@ -830,6 +830,11 @@ comments:
   created_at: 2026-12-07T10:26:52.762785591Z
   modified_at: 2026-12-07T10:26:52.762785591Z
   session_id: 01a250085b19
+- id: 01a2502e-35ee-7663-b00f-3899afead640
+  author: lane-recovery
+  content: Reference merge `bd6c76fe98367067a42c037ce98b465cbefad8ca` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-07T11:05:35.470169752Z
+  modified_at: 2026-12-07T11:05:35.470169752Z
 - id: 01a2502e-a17e-78d3-a1f2-9a491b0ee755
   author: lane-recovery
   content: Reference merge `bd6c76fe98367067a42c037ce98b465cbefad8ca` left unfinished work with no lease or open PR; returned to Approved.
@@ -1068,6 +1073,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2502e-35ee-7663-b00f-38a6b64e8d29
+  author: lane-recovery
+  timestamp: 2026-12-07T11:05:35.470178460Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 - id: 01a2502e-a17e-78d3-a1f2-9a5a84e12f4b
   author: lane-recovery
   timestamp: 2026-12-07T11:06:03.006169681Z
