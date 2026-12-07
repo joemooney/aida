@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T11:23:35.761666467Z
+modified_at: 2026-12-07T12:18:35.106126444Z
 req_type: Bug
 tags:
 - queue
@@ -300,6 +300,25 @@ comments:
   modified_at: 2026-12-07T11:01:46.937626469Z
   session_id: 01a25009-23f2-7b51-92ef-8e8435806cea
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25071-0a2a-7fe1-9dc0-0fe646c0b104
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4f0948de668014558ede27f96b34a25b072ae5b7. Reviewed the merge-base diff against origin/main and the native pending diff cd772b6f9764eec5eeb2d63244adaa3dbfe6d5b4, including untracked-file checks. Round 3 changes 90 lines including tests.
+
+    - Ruling 1 [evidence: behavioral-test]. `bug_2864_fresh_refusal_refreshes_primary_and_absorbed_holds` exercises a new head and recorder with the same spec key for both primary and absorbed holds (aida-cli-lib/src/gate/tests/merge_hold_core_tests.rs:28). `bug_2864_standalone_reviewer_retries_refs_refusal_hold` checks one Hold event after retrying the injected post-append sync failure (aida-cli-lib/src/tests/bug_2149_2150_standalone_reviewer_tests.rs:1467).
+    - Ruling 2 [evidence: behavioral-test]. `bug_2864_collected_refusal_restores_labels_for_a_synced_stricter_hold` checks the two guard labels are sent to the forge fixture even after a previous successful sync. The Decision hold stays primary (aida-cli-lib/src/tests/bug_013_review_record_sha_tests.rs:20).
+    - Cross-references and format. The collector compares the persisted VerdictRef fields exactly. The constructor normalizes the key and rejects blank SHA or recorder as missing, and old records can omit either field; incomplete references take the ordinary placement path.
+    - Multiplicity and concurrency. The primary and every absorbed hold use the same predicate under the per-PR lock. New refusals use normal composition and can withdraw a pending release. The post-append retry retains one Hold event.
+    - Authority and negative paths. Review grant and exact-head verification still precede collection. The existing launcher regression covers exhausted placement with and without a confirmed active hold. The label-write failure still warns while the local hold stays armed. A collected refusal grants no completion credit.
+    - Remaining scope. Slice 2 and the case where a recorded refusal never verifies remain open.
+
+    Validation. Both added tests reproduced the discrepancies before either production edit and passed with the fixes. The matching CLI, formatting, 56 CI guards, 75 gate-path and command-registry tests, and 48 fast gates passed. All four BUG-2864 tests and the TASK-4333 test passed. The targeted suite exited 101 with 413 passes, one ignored test, and one reviewer-worktree cleanup failure. The identical cleanup refusal reproduced on pinned origin/main in the same seat. The tested branch patch was restored byte-for-byte. Full CI and independent review remain pending host publication.
+  created_at: 2026-12-07T12:18:35.106126444Z
+  modified_at: 2026-12-07T12:18:35.106126444Z
+  session_id: 01a2503e6387
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
