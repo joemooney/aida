@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:51:48.080693106Z
-modified_at: 2026-12-07T16:09:55.883073969Z
+modified_at: 2026-12-07T16:10:31.755134899Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7df4f2aa
@@ -120,6 +120,13 @@ comments:
     If the next review finds another regression, the PR is closed and the branch kept.
   created_at: 2026-12-07T16:09:55.883073969Z
   modified_at: 2026-12-07T16:09:55.883073969Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25145-3f34-7ff3-b353-9ea88cc9a03f
+  author: joe
+  content: 'Advisor ruling: One fix round for #5367 (branch bug-label-only-ci-run, base main) from 29936b69ee5: follow the ADVISOR BRIEF of 2026-12-07 09:20. At most 110 more changed lines; AC2 is made precise there.'
+  created_at: 2026-12-07T16:10:22.388204637Z
+  modified_at: 2026-12-07T16:10:22.388204637Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
 history:
