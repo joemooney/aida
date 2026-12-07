@@ -190,7 +190,8 @@ const mount = {{ querySelectorAll(s) {{ return s === "[data-lc-add]" ? [addBtn, 
 global.document = {{ getElementById(id) {{ return els[id] || null; }} }};
 const app = {{ page: "files", sarifPath: "r1.sarif", reportGen: 0, reviewerName: "Alice", defaultAuthor: "r", prDiff: {{ base_ref: "1".repeat(40), head_ref: "2".repeat(40) }}, fileDiffCache: new Map(), fileDiffErrors: new Map(), lineComments: [], lineCommentsLoaded: false, lineCommentsWarning: null, lineCommentComposer: null, lineCommentDraft: "", lineCommentDraftSeq: 0, lineCommentsSeq: 0 }};
 const fdiff = {{ path: "src/a.rs", base_ref: "1".repeat(40), head_ref: "2".repeat(40) }};
-let rejectSave = null;
+let rejectSave = null, confirmCalls = 0, confirmOk = false;
+global.confirm = () => {{ confirmCalls += 1; return confirmOk; }};
 global.fetch = async (url) => {{
   if (url === "/api/hub/sync") return {{ ok: false, status: 500, text: async () => JSON.stringify({{ error: "sync boom" }}) }};
   if (url.startsWith("/api/line-comment?")) return new Promise((_, rej) => {{ rejectSave = rej; }});
@@ -200,7 +201,8 @@ function renderFilesView() {{ wire(); }} function renderAll() {{}} function show
 {fn("escapeHtml")}\n{fn("apiJson", True)}\n{fn("resetExplorer")}\n{fn("explorerApi", True)}\n{fn("hydrateState")}\n{fn("loadLineComments", True)}\n{fn("submitLineComment", True)}\n{fn("renderLineCommentComposerHtml")}
 function wire() {{\n{handlers}\n}}
 (async () => {{
-  wire(); listeners["add1:click"][0]();
+  wire(); listeners["add1:click"][0](); listeners["add2:click"][0](); listeners["add1:click"][0]();
+  if (confirmCalls !== 0) throw new Error("empty draft must not prompt confirm");
   els.lcComposerBody.value = "keep me"; listeners["lcComposerBody:input"].at(-1)();
   let err = ""; try {{ await apiJson("POST", "/api/hub/sync", {{}}); }} catch (e) {{ err = e.message; }}
   if (err !== "sync boom" || !app.lineCommentComposer || app.lineCommentDraft !== "keep me") throw new Error("failed sync lost draft");
@@ -213,6 +215,11 @@ function wire() {{\n{handlers}\n}}
   if (!app.lineCommentComposer || app.lineCommentComposer.line !== 99 || app.lineCommentComposer.saving || app.lineCommentDraft !== "keep me") throw new Error("draft not editable after failed save");
   els.lcComposerBody.value = "edited after fail"; listeners["lcComposerBody:input"].at(-1)();
   if (app.lineCommentDraft !== "edited after fail") throw new Error("could not edit draft after failed save");
+  confirmOk = false; listeners["add2:click"][0]();
+  if (confirmCalls !== 1 || app.lineCommentComposer.line !== 99 || app.lineCommentDraft !== "edited after fail") throw new Error("confirm=false lost draft");
+  confirmOk = true; listeners["add2:click"][0]();
+  if (confirmCalls !== 2 || app.lineCommentComposer.line !== 42 || app.lineCommentDraft !== "") throw new Error("confirm=true did not open new line");
+  els.lcComposerBody.value = "on line 42"; listeners["lcComposerBody:input"].at(-1)();
   hydrateState({{ sarif_path: "r2.sarif", repo_name: "r", git_ref: "HEAD", findings: [], discovered_sarifs: [] }});
   if (app.lineCommentComposer !== null || app.lineCommentDraft !== "") throw new Error("new report did not clear draft");
   console.log("PASS");

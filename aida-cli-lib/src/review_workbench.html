@@ -3787,6 +3787,10 @@ function renderFilesView() {
           app.lineCommentComposer.side === nextSide &&
           app.lineCommentComposer.line === line;
         if (!sameOpen) {
+          if (app.lineCommentComposer && (app.lineCommentDraft || "").trim() !== "") {
+            const prev = app.lineCommentComposer;
+            if (!confirm(`Discard unsaved comment on ${prev.path} (L${prev.line})?`)) return;
+          }
           app.lineCommentDraft = "";
           app.lineCommentComposer = {
             draftId: ++app.lineCommentDraftSeq,
