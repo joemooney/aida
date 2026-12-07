@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T20:49:46.841017055Z
+modified_at: 2026-12-07T20:50:39.560186420Z
 req_type: Task
 tags:
 - containment
@@ -740,6 +740,13 @@ comments:
     If a test shows a real defect in the code, stop and report it. One normal commit, (Refs TASK-4292). This is permission code: it lands only after a clean independent review.
   created_at: 2026-12-07T20:49:46.841017055Z
   modified_at: 2026-12-07T20:49:46.841017055Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25245-8e3f-7723-968e-2c4cd70d6858
+  author: joe
+  content: 'Advisor ruling: One fix round on #5381, tests only: the ADVISOR BRIEF of 2026-12-07 13:49.'
+  created_at: 2026-12-07T20:50:19.839175165Z
+  modified_at: 2026-12-07T20:50:19.839175165Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
