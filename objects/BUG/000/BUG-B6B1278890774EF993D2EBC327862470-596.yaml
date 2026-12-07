@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T06:32:44.492647836Z
+modified_at: 2026-12-07T06:59:18.794782192Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -447,6 +447,18 @@ comments:
   created_at: 2026-12-07T06:32:44.492630467Z
   modified_at: 2026-12-07T06:32:44.492630467Z
   session_id: 01a24f2d7e54
+- id: 01a24f4e-4c9b-7e42-8e7f-59061a4cbeb6
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 23:43 MST): PR #5231 is CLOSED, branch kept. It was refused twice, and the shrinking round came to 187 changed lines instead of 80, which would make the PR larger (407 added lines in 55 files). The unpublished draft is saved on dell1: ~/salvage/BUG-2839-r3-20261206.patch, sha1 0ae150c0d6b7.
+    The work goes on in two fresh, small PRs from origin/main, using the branch and the draft as source. Both (Refs BUG-2839), codex lanes, after tonight's fix rounds:
+    A. THE FIELD ONLY, at most 150 changed lines: messages can carry from_session. It is written from the verified session identity, old messages without it stay readable, and nothing reads it for routing or display. Most of the touched files only need the empty field. Behaviour is the same as on main.
+    B. THE ROUTE, at most 200 changed lines including tests, after A is on main: an implicit reply to a message with a valid session address goes to that session, with the same reconciliation as on main. In every other case the code of main runs unchanged; add the new case in front of it and do not rebuild the old one. The session address counts as private, together with the handle.
+    The product seat writes both briefs from this ruling. No lane starts from the old branch.
+  created_at: 2026-12-07T06:59:18.794782192Z
+  modified_at: 2026-12-07T06:59:18.794782192Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
