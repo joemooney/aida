@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T20:44:11.714994159Z
+modified_at: 2026-12-07T20:45:29.389282313Z
 req_type: Bug
 tags:
 - disk
@@ -107,6 +107,12 @@ comments:
   content: Implementer push d0e6e4586c0f declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T20:42:42.142360719Z
   modified_at: 2026-12-07T20:42:42.142360719Z
+  session_id: 01a25206656d
+- id: 01a25241-1fad-75e1-82d3-45dbe129d2b5
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2828-overlay-holders` at head `unavailable`.'
+  created_at: 2026-12-07T20:45:29.389277744Z
+  modified_at: 2026-12-07T20:45:29.389277744Z
   session_id: 01a25206656d
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
