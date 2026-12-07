@@ -9353,6 +9353,9 @@ mod tests {
     // trace:STORY-3120 | ai:claude
     #[test]
     fn s3fu_git_text_uses_host_git_hardening() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let (root, hook) = (temp.path().join("repo"), temp.path().join("fsmonitor"));
         let hit = temp.path().join("hit");
@@ -9553,6 +9556,9 @@ mod tests {
 
     #[test]
     fn forge_head_and_shallow_parent() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
         let base = crate::test_git::commit_fixture(root);
@@ -9636,6 +9642,9 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
     // trace:STORY-3120 | ai:claude
     #[test]
     fn s3a2_run_review_refuses_findings_outside_the_inventory() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let entry = |path: &str| RawDiffEntry {
             path: path.into(),
@@ -9737,6 +9746,9 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
     // trace:BUG-2775 | ai:claude
     #[test]
     fn bug2775_runner_errors_name_runner_pass_batch_and_cause() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let (bin, checkout) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         let entry = RawDiffEntry {
             path: "a.rs".into(),
@@ -9853,6 +9865,9 @@ echo '{{"headRefOid":"{head}","baseRefName":"base"}}'
     // trace:BUG-2793 | ai:claude
     #[test]
     fn bug2793_unreviewed_files_are_never_a_pass_in_any_output() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
         std::fs::create_dir_all(&root).unwrap();
@@ -10563,6 +10578,9 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
     // trace:STORY-3120 | ai:claude
     #[test]
     fn s4_adversarial_run_suppresses_but_gates_refuted_findings() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
         std::fs::create_dir_all(&root).unwrap();
@@ -10687,6 +10705,9 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
     // trace:STORY-3120 | ai:claude
     #[test]
     fn s5d_unavailable_challenger_keeps_finder_report_and_exits_partial() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let (root, runner) = (temp.path().join("repo"), temp.path().join("runner"));
         std::fs::create_dir_all(root.join(".aida")).unwrap();
@@ -10921,6 +10942,9 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
     // trace:STORY-3120 | ai:claude
     #[test]
     fn s3a2_run_review_end_to_end_uses_base_rules_and_requires_coverage() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
         std::fs::create_dir_all(root.join(".aida")).unwrap();
@@ -10981,6 +11005,9 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
     // trace:TASK-3623 | ai:codex
     #[test]
     fn promoted_doc_severity_counts_once_in_fail_on_diagnostic() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("repo");
         let runner = temp.path().join("runner");
@@ -11910,6 +11937,9 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
     /// it is unchanged. trace:TASK-3869 | ai:claude
     #[test]
     fn t3869_non_utf8_path_round_trips_to_sarif() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         use std::os::unix::ffi::OsStrExt;
         let temp = tempfile::tempdir().unwrap();
         let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
@@ -12256,6 +12286,9 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
     // trace:STORY-3120 | ai:claude
     #[test]
     fn s5_comment_over_cap_goes_on_stdin_truncated_with_fences_balanced() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let finding = |i: usize, message: String| -> RawReviewFinding {
             serde_json::from_value(serde_json::json!({"path": format!("src/f{i}.rs"),
                 "severity": "high", "category": "bug", "message": message}))
@@ -12350,6 +12383,9 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
     // trace:STORY-3120 | ai:claude
     #[test]
     fn s5b_pinned_post_names_repo_and_hung_gh_times_out() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path();
         let mut env = crate::test_env::EnvVarsGuard::set(&[]);
@@ -13646,6 +13682,11 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
     // trace:STORY-3120 | ai:antigravity
     #[test]
     fn story3120_transient_retry_classifier_and_other_files_manifest() {
+        // A parallel test fork can inherit the fixture writer until exec.
+        // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-011 | ai:codex
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let transient: anyhow::Error = RunnerExitFailure {
             status: "exit status: 1".into(),
             stream: "stderr",
@@ -13683,7 +13724,7 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         crate::test_exec::write_executable(
             &runner,
             &format!(
-                "#!/bin/sh\ncat >/dev/null\nif [ ! -f '{0}' ]; then\n  echo 1 > '{0}'\n  echo 'temporary 503 error' >&2\n  exit 1\nfi\necho ok-on-retry\n",
+                "#!/bin/sh\ncat >/dev/null\nprintf 'attempt\\n' >> '{0}'\nif [ \"$(wc -l < '{0}')\" -eq 1 ]; then\n  echo 'temporary 503 error' >&2\n  exit 1\nfi\necho ok-on-retry\n",
                 marker.display()
             ),
         );
@@ -13704,7 +13745,10 @@ echo '{"findings":[],"files":[{"path":"leaf","status":"reviewed"}]}'
         let (out, prog) = run_with_transient_retry(&call, "ping").unwrap();
         assert_eq!(out, "ok-on-retry\n");
         assert_eq!(prog, runner.canonicalize().unwrap());
-        assert!(marker.exists());
+        assert_eq!(
+            std::fs::read_to_string(&marker).unwrap(),
+            "attempt\nattempt\n"
+        );
 
         // Multi-batch prompt includes other modified files; single-file prompt omits the section.
         let batch = ReviewBatch {
@@ -14269,6 +14313,9 @@ func (e *Engine) generateStatisticalSummary() string {
     // trace:STORY-3120 | ai:antigravity
     #[test]
     fn story3120_inline_propose_fixes_runs_post_challenger_and_writes_valid_patch() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
         std::fs::create_dir_all(root.join("src")).unwrap();
@@ -14438,6 +14485,9 @@ pub fn label() -> &'static str {
     // trace:STORY-3120 | ai:antigravity
     #[test]
     fn story3120_post_hoc_propose_fixes_from_sarif_enforces_filters_and_exclusions() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
         std::fs::create_dir_all(root.join("src")).unwrap();
@@ -14575,6 +14625,9 @@ pub fn label() -> &'static str {
     // trace:STORY-3120 | ai:antigravity
     #[test]
     fn story3120_auto_saves_sarif_git_ignored_and_honors_opt_out() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
         std::fs::create_dir_all(root.join("src")).unwrap();
@@ -14697,6 +14750,9 @@ pub fn label() -> &'static str {
     // trace:STORY-3120 | ai:antigravity
     #[test]
     fn story3120_waivers_honor_trusted_base_flag_new_pr_and_audit_report() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
         let temp = tempfile::tempdir().unwrap();
         let (root, bin) = (temp.path().join("repo"), temp.path().join("bin"));
         std::fs::create_dir_all(root.join("src")).unwrap();
