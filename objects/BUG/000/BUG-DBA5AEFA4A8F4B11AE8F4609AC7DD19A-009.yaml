@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T12:20:25.656825390Z
+modified_at: 2026-12-07T12:40:21.700763186Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -840,6 +840,21 @@ comments:
   created_at: 2026-12-07T12:20:25.656819581Z
   modified_at: 2026-12-07T12:20:25.656819581Z
   session_id: 01a25038d3d0
+- id: 01a25084-f916-7942-b723-683994dff189
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 05:45 MST) on PR #5326 @00ba080b334. The review asks for changes. Its one point is right and a step back from main: if the local store still names the previous lease of the same clone, release_claim returns before the refresh, and the claim of the ending lease stays on origin. One LAST correction, only in release_claim in aida-cli-lib/src/coordination.rs and its tests:
+    1. BEFORE the refresh, return early only where main does: the claim belongs to another clone, or the file does not exist. A readable claim of the same clone that names another lease goes on to the refresh under the lock.
+    2. AFTER the refresh, the exact check stays as it is now: a claim that names another lease or another clone is never deleted, and the outcome is OtherLease or OtherClone.
+    3. If the refresh fails or is refused, nothing is deleted, as now.
+    TEST: the inverse of bug2868_origin_successor_survives_release: the local claim names lease A, origin is one commit ahead with the same clone's claim for lease B; ending lease B removes the claim locally and on origin. The existing cases (ending lease A with lease B on origin keeps B; a local claim of another lease with nothing newer on origin is kept) must still pass.
+    LIMIT: at most 50 changed lines with tests, one normal commit on the existing branch bug-2868-s1, no rebase, no force push. The subject ends in (Refs BUG-2868). Nothing else.
+    GATE: the targeted coordination and session-end tests plus make check-ci-fast. rc=0, or every failure also fails on origin/main in the same seat (paste both runs); then publish and flag.
+    The independent review happens after publishing, then full CI. If that review is not clean, the PR is closed and the branch kept.
+  created_at: 2026-12-07T12:40:21.526868499Z
+  modified_at: 2026-12-07T12:40:21.526868499Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
