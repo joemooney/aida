@@ -1,9 +1,9 @@
 job: landing-drought
-last_run: 2026-12-07T01:51:16.231737179Z
+last_run: 2026-12-07T02:06:25.042152331Z
 last_by:
   seat: substrate
   vendor: tick
-result: failed:1
+result: ok
 failure_trips:
 - trip_id: landing-drought@2026-12-02T18:11:00.063050751Z
   at: 2026-12-02T18:11:00.063050751Z
