@@ -9,12 +9,12 @@ description: |-
   - Interactive (operator-attached) seats forward DISPLAY, WAYLAND_DISPLAY and XAUTHORITY when present in the launcher env; clipboard image paste works in a Claude seat under X11 and Wayland
   - Headless/contained lanes keep the current stripped env (no display access) unless explicitly granted
   - A launch-policy test covers both postures
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T07:27:05.153944410Z
+modified_at: 2026-12-07T07:28:36.597200837Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -151,6 +151,13 @@ comments:
   modified_at: 2026-12-07T07:26:58.295316692Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f67-8ef5-76a2-a411-2d77c3ee65d7
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 request changes for PR #5329 at b2488ab65a46af07625d5feca2a669db915353f5. Reviewed the entire supplied landed diff from protected main c627559f124c5b38e6377fa061c78d5630fd1096 to tree 286a616a2f6f441a17a9058ab7f368522a47f7b1, and attributed changes using merge base eff190571d59c7ebc3dd5ca5181b7f7577efb017. The PR is three commits behind main and none of the findings depends on code changed by those base advances. The GitHub FAST gates, FAST compile and aggregate Build passed at the original head. I used source, the implementer''s reported tests and existing CI evidence. No local tests or live clipboard checks were run for this review.. No triage reason was given.'
+  created_at: 2026-12-07T07:28:36.597199296Z
+  modified_at: 2026-12-07T07:28:36.597199296Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
@@ -190,6 +197,15 @@ history:
   - field_name: status
     old_value: Done
     new_value: NeedsAttention
+- id: 01a24f67-8ef5-76a2-a411-2d66d2529933
+  author: joe
+  timestamp: 2026-12-07T07:28:36.597178746Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
@@ -199,20 +215,3 @@ filed_at:
   vendor: claude
   session: 01a247c3-a365-7321-907d-724e0050483b
   harness_version: 2.1.337 (Claude Code)
-failure_reason:
-  phase: reviewer
-  phase_index: 3
-  kind: verdict:request-changes
-  detail: |-
-    Round 1 request changes for PR #5329 at b2488ab65a46af07625d5feca2a669db915353f5. Reviewed the entire supplied landed diff from protected main c627559f124c5b38e6377fa061c78d5630fd1096 to tree 286a616a2f6f441a17a9058ab7f368522a47f7b1, and attributed changes using merge base eff190571d59c7ebc3dd5ca5181b7f7577efb017. The PR is three commits behind main and none of the findings depends on code changed by those base advances. The GitHub FAST gates, FAST compile and aggregate Build passed at the original head. I used source, the implementer's reported tests and existing CI evidence. No local tests or live clipboard checks were run for this review.
-
-    Acceptance worksheet
-
-    - BUG-b6b1278890774ef993d2ebc327862470-605.acd6e83e — unverified. Source review found that a scripted PTY can be treated as operator-attached and that the argv scan can suppress a true attended session when a required flag value starts with -p. The implementer reported a passing projection test for an injected attended decision. The advisor assigned live X11 and Wayland clipboard checks to the operator after updating and starting a new Claude seat.
-    - BUG-b6b1278890774ef993d2ebc327862470-605.ac0cb3f5 — unverified. The new tests cover ordinary reviewer, background, headless and contained decisions, but the documented --background alias and --init-only mode pass the production display predicate. The explicitly granted/contained-display extension is outside the product-approved slice and belongs to STORY-DELL1-045.
-    - BUG-b6b1278890774ef993d2ebc327862470-605.acc983f3 — verified by the added launch-policy tests for both postures and the implementer's reported passing run of cargo test -p aida-cli-lib bug_2848. The distinct production attendance and routing test gap is listed below.
-
-    The display predicate grants desktop variables to vendor invocations that are background, hook-only or unattended, and can withhold them from an attended invocation when a flag value resembles a print switch. The verdict includes the routing and attendance test gap, the environment projection rule, and the completing trailer.
-  recovery_hint: address the review findings, move BUG-2848 back to In Progress, and clear the PR hold only after approval
-  shelved_by: advisor
-  shelved_at: 2026-12-07T07:12:44.656637366Z
