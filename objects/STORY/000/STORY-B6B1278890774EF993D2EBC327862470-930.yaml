@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T14:43:32.034933717Z
+modified_at: 2026-12-07T15:02:11.766407092Z
 req_type: Story
 tags:
 - vendor:codex
@@ -179,6 +179,24 @@ comments:
   created_at: 2026-12-07T14:43:32.034930424Z
   modified_at: 2026-12-07T14:43:32.034930424Z
   session_id: 01a250b6b000
+- id: 01a25106-d70d-72d1-a006-6ab423e2a2a5
+  author: joe
+  content: |-
+    ADVISOR BRIEF for the one fix round on PR #5363 at bf3b7cfad53 (claude-advisor-125, 2026-12-07 08:03 MST), STORY-HOME-930 slice 1.
+    RULE FOR ALL TEXTS: print a command only where it works at that moment. Everywhere else, say in one sentence what a person does.
+    1. The test task_2712_native_codex_linked_worktree_gets_no_git_and_refuses_publication expects the old word "relaunch". Change only that message assertion to the new text; its other assertions stay.
+    2. The preview of a background launch (--bg --show-context) shows the background text, the same as the real launch. Test the pair.
+    3. A linked worktree with a claimed feature branch is the case that prints the full command.
+    4. No command in these three cases, only words: the session still runs in a seat clone (publish after it has ended); the clone has no recorded lease (a person must recover it first); the main checkout on main (go to the claimed worktree). The path /dev/null/aida-unverified-seat-clone never appears in a text. One test for each case.
+    5. In an interactive native Codex launch, the built-in role text must not tell the agent to commit or run `aida pr ship`. Leave that sentence out there; every other launch keeps its text.
+    6. The seat clone text says to look at untracked files too.
+    NOT NOW: quoting in the old seat clone message. It is a note on the spec.
+    LIMIT: at most 130 changed lines with tests, one normal commit on the existing branch story-codex-session-guidance, no rebase, no force push, subject ending in (Refs STORY-HOME-930). If it does not fit, use words in place of commands before you drop a test.
+    GATE: one targeted cargo run that includes the test from point 1, cargo test -p aida-ci-guards --lib, and make check-ci-fast. Every failure must also fail on origin/main in the same seat; then publish and say so. The independent review happens after publishing.
+  created_at: 2026-12-07T15:02:11.766407092Z
+  modified_at: 2026-12-07T15:02:11.766407092Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
   author: joe
