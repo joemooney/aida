@@ -38,6 +38,11 @@ comments:
   content: 'Auto-completed: PR #5317 is merged on the forge (its merge commit was outside the local scan window).'
   created_at: 2026-12-07T18:08:25.979198478Z
   modified_at: 2026-12-07T18:08:25.979198478Z
+- id: 01a251b2-5280-7a52-8790-2c6458824875
+  author: aida-auto-bump
+  content: 'Auto-completed: PR #5317 is merged on the forge (its merge commit was outside the local scan window).'
+  created_at: 2026-12-07T18:09:30.752647180Z
+  modified_at: 2026-12-07T18:09:30.752647180Z
 history:
 - id: 01a24ec8-4842-7550-ab00-f6bc8f3c2e5e
   author: dirtlab
@@ -53,6 +58,13 @@ history:
 - id: 01a251b1-557b-79d3-80ed-b36890f9efff
   author: aida-auto-bump
   timestamp: 2026-12-07T18:08:25.979203313Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Completed
+- id: 01a251b2-5280-7a52-8790-2c721c35a885
+  author: aida-auto-bump
+  timestamp: 2026-12-07T18:09:30.752653214Z
   changes:
   - field_name: status
     old_value: Draft
