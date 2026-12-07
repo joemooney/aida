@@ -11,12 +11,12 @@ description: |-
   AC5: a launch warning: 'agy is running UNCONTAINED by operator opt-in; AIDA containment for agy is tracked as debt in TASK-3048'.
   AC6: without --uncontained, the refusal names `--uncontained` for interactive agy instead of steering to --vendor claude; headless guidance unchanged.
   Tests through the real `aida agent new` entry point with a fake agy executable. Claude, slow lane, ≤200 lines.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T02:56:54.641035643Z
+modified_at: 2026-12-07T02:58:49.735987337Z
 req_type: Task
 tags:
 - containment
@@ -214,6 +214,13 @@ comments:
   modified_at: 2026-12-07T02:56:54.350761792Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e70-9107-7c71-9cbb-988ccd3ef1eb
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: Finding 10 is the blocker under the binding 200-line cap. The formatted fresh-main draft was 236 changed lines with authority, launch and monitor audit plumbing and parsed refusal tests, before the scoped fake-agy success test, the launched-child containment gate assertion, the audit-write and failed-start tests, and the CLI golden. I removed the draft and left the branch clean to avoid publishing an incomplete permission change.. No triage reason was given.'
+  created_at: 2026-12-07T02:58:49.735985836Z
+  modified_at: 2026-12-07T02:58:49.735985836Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
@@ -283,6 +290,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24e70-9107-7c71-9cbb-98703de6536f
+  author: joe
+  timestamp: 2026-12-07T02:58:49.735964454Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
@@ -292,8 +308,3 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
-attention_reason:
-  category: design-fork
-  detail: Finding 10 is the blocker under the binding 200-line cap. The formatted fresh-main draft was 236 changed lines with authority, launch and monitor audit plumbing and parsed refusal tests, before the scoped fake-agy success test, the launched-child containment gate assertion, the audit-write and failed-start tests, and the CLI golden. I removed the draft and left the branch clean to avoid publishing an incomplete permission change.
-  raised_by: implementer
-  raised_at: 2026-12-07T02:38:29.407624773Z
