@@ -8,6 +8,32 @@ use super::tests::{fixture, ref_exists, Fixture};
 use super::*;
 use std::path::{Path, PathBuf};
 
+// trace:BUG-2865 | ai:codex
+#[test]
+fn bug_2865_rework_base_is_checked_from_a_seat_clone_cwd() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    let fx = fixture();
+    let clone = leased_clone(&fx, "rework-base", "c0ffee286501");
+    git_ok(&fx.main, &["push", "origin", "main:feat"]);
+    let head = git_ok(&fx.main, &["rev-parse", "HEAD"]);
+    std::env::set_current_dir(&clone).unwrap();
+
+    assert_eq!(
+        fetch_rework_heads(&fx.main, "main", "feat").expect("valid base from seat clone cwd"),
+        (head.clone(), head),
+    );
+    for (invalid, reason) in [
+        ("bad:base", "invalid rework PR base"),
+        ("", "invalid rework PR base"),
+        ("-main", "git would read it as an option"),
+    ] {
+        let error = fetch_rework_heads(&fx.main, invalid, "feat").unwrap_err();
+        assert!(error.to_string().contains(reason), "{error:#}");
+    }
+}
+
 /// `git -C dir args…` through the test helper (auto-maintenance off); its
 /// trimmed stdout. Panics on failure.
 pub(crate) fn git_ok(dir: &Path, args: &[&str]) -> String {

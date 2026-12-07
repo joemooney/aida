@@ -3371,6 +3371,7 @@ pub(crate) fn identical_salvage(dir: &Path, body: &[u8], bundle: Option<&[u8]>) 
 // trace:BUG-2603 | ai:codex
 pub(crate) fn rework_base_branch(main: &Path, pr: u64, branch: &str) -> Result<String> {
     rework_base_from_metadata(
+        main,
         branch,
         crate::forge::forge_for(main)
             .observe_change_metadata(pr, &mut crate::network_retry::StderrSink),
@@ -3379,6 +3380,7 @@ pub(crate) fn rework_base_branch(main: &Path, pr: u64, branch: &str) -> Result<S
 
 // trace:BUG-2603 | ai:codex
 fn rework_base_from_metadata(
+    main: &Path,
     branch: &str,
     observation: crate::forge_observed::Observed<
         std::result::Result<crate::forge::ChangeMetadata, String>,
@@ -3395,7 +3397,7 @@ fn rework_base_from_metadata(
         metadata.head_ref == branch,
         "rework PR head changed; retry pickup"
     );
-    validate_rework_base(&metadata.base_ref)?;
+    validate_rework_base(main, &metadata.base_ref)?;
     Ok(metadata.base_ref)
 }
 
@@ -3412,7 +3414,7 @@ pub(crate) fn prepare_rework_merge_fixture(
     lane_id: &str,
 ) -> Result<Vec<String>> {
     prepare_rework_merge_with_base(main, tree, branch, resume, pr, lane_id, None, || {
-        rework_base_from_metadata(branch, fixture_rework_metadata(branch, "main"))
+        rework_base_from_metadata(main, branch, fixture_rework_metadata(branch, "main"))
     })
 }
 
@@ -3438,9 +3440,10 @@ fn fixture_rework_metadata(
 }
 
 // trace:BUG-2603 | ai:codex
-fn validate_rework_base(base: &str) -> Result<()> {
+// trace:BUG-2865 | ai:codex
+fn validate_rework_base(main: &Path, base: &str) -> Result<()> {
     crate::git_arg_guard::reject_option_like("rework base", base)?;
-    let mut cmd = aida_core::git_ops::host_git_command(Path::new("."));
+    let mut cmd = aida_core::git_ops::host_git_command(main);
     cmd.args(["check-ref-format", &format!("refs/heads/{base}")]);
     anyhow::ensure!(
         !base.is_empty() && cmd.status()?.success(),
@@ -3452,7 +3455,7 @@ fn validate_rework_base(base: &str) -> Result<()> {
 // Fetch only the actual base and PR head through the trusted host origin.
 // trace:BUG-2603 | ai:codex
 fn fetch_rework_heads(main: &Path, base: &str, branch: &str) -> Result<(String, String)> {
-    validate_rework_base(base)?;
+    validate_rework_base(main, base)?;
     let mut fetch = aida_core::git_ops::host_remote_git_command(main, "origin");
     fetch
         .args([
@@ -4510,6 +4513,7 @@ mod rework_merge_tests {
             None,
             || {
                 rework_base_from_metadata(
+                    &fx.main,
                     "rework",
                     crate::forge_observed::Observed::Transient("metadata unavailable".into()),
                 )
@@ -4536,6 +4540,7 @@ mod rework_merge_tests {
             None,
             || {
                 rework_base_from_metadata(
+                    &fx.main,
                     "rework",
                     fixture_rework_metadata("rework", "integration"),
                 )
