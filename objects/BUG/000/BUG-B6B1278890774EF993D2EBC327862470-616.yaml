@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T13:09:21.246514726Z
+modified_at: 2026-12-07T13:40:01.135251809Z
 req_type: Bug
 tags:
 - night-shift
@@ -680,6 +680,26 @@ comments:
   modified_at: 2026-12-07T12:53:45.497836093Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
+- id: 01a250bb-98b9-7ff3-8302-ec3e58012c51
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 59957e66928b722bfd6a151750989916f776e4be on bug-2860-s2. Reviewed origin/main at 040bc320ef798003f446b040d9fa1755a04c3eea through the merge-base diff and the native working patch against HEAD. The worktree contains no untracked additions.
+
+    - AC1: [evidence: behavioral-test] The round 8 regression at aida-cli-lib/src/shift.rs:632 exercises a FIFO without a writer at the live cursor reader. The shared handle reader opens with O_NOFOLLOW and O_NONBLOCK, checks type on the open handle, and caps the read at 64 KiB. The broader whole-tick deadline is outside this correction.
+    - AC2: [evidence: behavioral-test] The same test refuses a symlink to a valid ID and loads that ID after a real file takes its place. The existing empty-value check preserves restart from the beginning. The earlier disk checkpoint and wrap fixture at aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:664 covers the slice's restart behavior.
+    - AC3: N/A for this Refs slice. Linear classification and measured backlog throughput remain deferred.
+    - AC4: [evidence: behavioral-test] The shift/reap fixtures at aida-cli-lib/src/tests/bug_home_024_finished_lease_tests.rs:664 and :721 cover interruption and restart. The advisor retained the notes for the production checkpoint callback and teardown/release checkpoint failures.
+    - AC5: N/A for this Refs slice. The per-tick session cap remains deferred.
+
+    Adversarial pass. The cursor reader and writer preserve exact ID bytes and use no additional parsing or normalization. Empty and missing files select the beginning. The legacy state field deserializes with ordinary unknown-field behavior. Empty inventories wrap, and the existing fixtures exercise single-lease and sibling-group traversal and wrap after the last teardown. Handle validation is resistant to final-component replacement with a FIFO or symlink. The cursor persists position; the existing lease checks and teardown authorization still decide whether to remove anything. The current round changes only the reader and adds one test. Independent review and full CI belong to the published head.
+
+    The exact reviewed source b3e428cde755 plus the regression test reproduced the FIFO block (exit 101, FIFO cursor read blocked: Timeout, lane job j20261207T132900474-2-0). The candidate changes 29 lines (28 additions and one deletion). Formatting and whitespace checks passed. Candidate test and gate jobs were queued at the time of this comment.
+  created_at: 2026-12-07T13:40:01.135251809Z
+  modified_at: 2026-12-07T13:40:01.135251809Z
+  session_id: 01a250af137c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
