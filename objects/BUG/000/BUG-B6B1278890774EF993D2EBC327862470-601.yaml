@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T03:23:03.764349468Z
-modified_at: 2026-12-07T06:00:25.531201403Z
+modified_at: 2026-12-07T12:57:57.416232907Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:62072e47
@@ -523,6 +523,48 @@ comments:
   created_at: 2026-12-07T06:00:25.531187426Z
   modified_at: 2026-12-07T06:00:25.531187426Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25095-1663-7f00-8c35-e4b0d24a974d
+  author: joe
+  content: |
+    SKETCH (integration seat, 2026-12-07), BUG-2844 criterion 2. For the advisor's signoff; no code before that.
+
+    CORRECTION FIRST: no new command is needed. `aida worktree dismiss <path>` already takes a path, salvages a seat, removes it through `seat_clone::destroy` and then releases its lease. The seat recovery playbook has named it since promotion 104 (29535c05060): "Never delete a path taken from an admission refusal." My earlier statement that the templates have no such instruction was wrong.
+
+    WHAT DISMISS DOES TODAY (main 5e77dee0b61, worktree_dismiss.rs, read and not run)
+    - A seat: refuses while a process uses it. `destroy` checks the location (`is_seat_clone_location`), probes and salvages. An unreadable state or a failed salvage keeps the seat. The lease goes only after the removal. There is no force option.
+    - A main checkout: it is not removed, but only because `git worktree remove` refuses it. I confirmed that refusal in a throwaway repository. Before that, dismiss has already written `refs/archive/<branch>` and tried to retire the checkout's mail.
+    - Every refusal prints "Skipping" and still exits 0, so a script or an agent can read it as success.
+
+    GAPS AGAINST THE ADVISOR'S CONDITIONS
+    1. No check whether the seat's lease is live. Only processes inside the folder count.
+    2. No check for a real `.aida-store` folder.
+    3. A main checkout is refused late and with Git's message.
+    4. Refusals exit 0.
+
+    CHANGE, only in worktree_dismiss.rs and its tests
+    A. One check before anything is written, for a path given on the command line. Refuse, change nothing and name the reason when the path:
+       - can't be resolved or read;
+       - is or contains the project's main checkout or the home folder: "this is the main checkout; never delete it";
+       - has an `.aida-store` that is a real folder, or whose type can't be read. In a seat it is a symlink; a missing one is fine (1 of 421 seats on dell1 has none). Ordinary linked worktrees have to be checked for this first; if they have a real folder, the rule applies to seats only.
+    B. For a seat, read the leases strictly before `destroy`. A lease of this seat that is live, or a lease list that can't be read, is a refusal that points to `aida session end <id>`. Use the existing lease state code, no new rule for what counts as live.
+    C. With a path given, a refusal exits nonzero. `--category` keeps today's skip-and-continue.
+    Unchanged: `destroy`, salvage, mail retirement, the ledger line, no force option.
+
+    TESTS
+    - Main checkout, a folder that contains it, home, and a folder with a real `.aida-store`: refused, nonzero, files still there, no archive ref written.
+    - A seat with a live lease: kept, lease kept. An unreadable lease file: kept.
+    - A failed salvage: seat and lease kept.
+    - Today's test (a seat with a loose file is salvaged and removed, its lease released) still passes.
+
+    SIZE: about 120 changed lines, one PR into integration, (Refs BUG-2844). It deletes folders, so the review must be clean.
+
+    QUESTION: what about a lease whose owner is unknown (no recorded process), with no process in the folder? I propose to allow it, as today: the work is salvaged first, and this is the usual leftover seat. Refusing would leave agents without a tool again.
+
+    LEFT ON THE SPEC AFTERWARDS: the third sign in criterion 1 (a folder that other clones borrow their Git objects from) and the follow-ups from PR #5294.
+  created_at: 2026-12-07T12:57:57.416232907Z
+  modified_at: 2026-12-07T12:57:57.416232907Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24970-ddc6-77c2-a5e4-f6ecd958d79d
