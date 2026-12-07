@@ -697,6 +697,45 @@ pub(crate) fn registry_path(project_root: &Path, id: &str) -> PathBuf {
     agents_dir(project_root).join(format!("{id}.toml"))
 }
 
+// trace:TASK-HOME-2141 | ai:codex
+pub(crate) fn live_process_row(
+    root: &Path,
+    kind: &str,
+    process: &ProcIdentity,
+) -> Option<AgentRegistryEntry> {
+    let id = agent_id(kind, process.pid);
+    let body = aida_core::mailbox_identity::read_bounded_regular(&registry_path(root, &id))?;
+    let row: AgentRegistryEntry = toml::from_str(&body).ok()?;
+    (row.id == id
+        && row.ended_at.is_none()
+        && registration_matches(&row, process)
+        && proc_identity::observe(process, true) == Verdict::Alive)
+        .then_some(row)
+}
+
+pub(crate) fn record_hook_thread(root: &Path, session: Option<&str>) -> Option<()> {
+    let session = session?;
+    let kind = detect_agent_type();
+    let pid = session_start_agent_pid(std::process::id(), &kind)?;
+    record_process_thread(root, &kind, &ProcIdentity::capture(pid).ok()?, session)
+}
+
+pub(crate) fn record_process_thread(
+    root: &Path,
+    kind: &str,
+    process: &ProcIdentity,
+    session: &str,
+) -> Option<()> {
+    let without_thread = |row: &AgentRegistryEntry| {
+        row.claude_session_id.is_none() && row.native_session_id.is_none()
+    };
+    live_process_row(root, kind, process).filter(without_thread)?;
+    let _lock = crate::agent_handle::lock_namespace(root).ok()?;
+    let mut row = live_process_row(root, kind, process).filter(without_thread)?;
+    row.claude_session_id = Some(session.to_owned());
+    write_entry_locked(root, &row).ok()
+}
+
 /// BUG-416: count the LIVE agents registered as operating within `cwd` — i.e.
 /// whose `worktree_path` equals or is an ancestor of `cwd`. Used to detect a
 /// SHARED worktree: when two `aida agent new` sessions land in the same
@@ -1183,7 +1222,8 @@ pub(crate) fn heartbeat_session_agent_for(
     pid: u32,
 ) -> Result<Heartbeat> {
     let session_id = session_id.map(str::trim).filter(|s| !s.is_empty());
-    let path = registry_path(project_root, &agent_id(&detect_agent_type(), pid));
+    let kind = detect_agent_type();
+    let path = registry_path(project_root, &agent_id(&kind, pid));
     let current_identity = ProcIdentity::capture(pid)
         .map_err(anyhow::Error::msg)
         .context("cannot verify local process coordinates; retry registration on the host")?;
@@ -1214,6 +1254,11 @@ pub(crate) fn heartbeat_session_agent_for(
             return Ok(Heartbeat::Refreshed);
         }
         drop(lock);
+    }
+    // Publish before re-registration can block in handle allocation.
+    // trace:TASK-HOME-2141 | ai:codex
+    if let Some(session) = session_id {
+        record_process_thread(project_root, &kind, &current_identity, session);
     }
     let entry =
         touch_session_start_agent_for(project_root, worktree_root, session_id, binary, pid)?;

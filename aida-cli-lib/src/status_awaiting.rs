@@ -1409,6 +1409,7 @@ pub(crate) fn notice_hook_session(
         let worktree_root = cwd.and_then(|cwd| find_aida_project_root_from(cwd).ok());
         if let Some(worktree_root) = worktree_root {
             let project_root = main_worktree_root_from(&worktree_root);
+            agent_registry::record_hook_thread(&project_root, session_id.as_deref());
             let binary = agent_registry::AgentBinaryIdentity::new(
                 env!("CARGO_PKG_VERSION").to_string(),
                 env!("AIDA_BUILD_GIT_SHA").to_string(),

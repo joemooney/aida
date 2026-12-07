@@ -17,6 +17,7 @@
 use crate::agent_registry::{AgentRegistryEntry, MailWake};
 use anyhow::Result;
 use std::path::Path;
+use std::sync::mpsc::Sender;
 
 /// The first Codex release with the native `codex queue` the watcher drives.
 pub(crate) const MIN_CODEX_QUEUE: (u64, u64, u64) = (0, 164, 0);
@@ -161,9 +162,11 @@ fn version_within(binary: &Path, timeout: std::time::Duration) -> Option<String>
 
 /// The exact commands that arm `handle` by hand.
 pub(crate) fn manual_arm_commands(project_root: &Path, handle: &str) -> String {
+    use crate::cast_recording::shell_quote;
     format!(
-        "(cd {} && aida mailbox wake-service install) && aida agent wake arm {handle}",
-        project_root.display()
+        "(cd {} && aida mailbox wake-service install && aida agent wake arm {})",
+        shell_quote(&project_root.to_string_lossy()),
+        shell_quote(handle)
     )
 }
 
@@ -228,6 +231,100 @@ pub(crate) fn arm_pending(
             warning: Some(format!("mail wake not recorded: {why:#}")),
         }),
     }
+}
+
+// trace:TASK-HOME-2141 | ai:codex
+pub(crate) fn watch_pending(root: &Path, kind: &str, pid: u32) -> Option<Sender<()>> {
+    use crate::agent_registry::live_process_row;
+    use crate::mailbox_wake_run::ensure_service;
+    use std::sync::mpsc::{channel, RecvTimeoutError};
+    use std::time::{Duration, Instant};
+    let process = aida_core::proc_identity::ProcIdentity::capture(pid).ok()?;
+    let (stop, stopped) = channel();
+    let (root, kind) = (root.to_owned(), kind.to_owned());
+    std::thread::Builder::new()
+        .spawn(move || {
+            let started = Instant::now();
+            let mut warned = false;
+            while let Some(row) = live_process_row(&root, &kind, &process) {
+                if !poll_pending(
+                    &root,
+                    &row,
+                    started.elapsed().as_secs(),
+                    &mut warned,
+                    ensure_service,
+                ) || stopped.recv_timeout(Duration::from_secs(3))
+                    != Err(RecvTimeoutError::Timeout)
+                {
+                    break;
+                }
+            }
+        })
+        .ok()?;
+    Some(stop)
+}
+
+fn poll_pending(
+    root: &Path,
+    row: &AgentRegistryEntry,
+    seconds: u64,
+    warned: &mut bool,
+    ensure_service: impl FnOnce(&Path) -> Result<()>,
+) -> bool {
+    if row.mail_wake != Some(MailWake::Pending) {
+        return false;
+    }
+    if crate::mailbox_wake_run::row_thread(row).is_some() {
+        let _ = arm_pending(root, row, ensure_service);
+    } else if seconds >= 120 && !std::mem::replace(warned, true) {
+        warn_pending(root, row);
+    }
+    true
+}
+
+fn warn_pending(root: &Path, row: &AgentRegistryEntry) {
+    use aida_core::mailbox::{Intent, Message, Recipient, SenderSource};
+    use std::{
+        io::Write,
+        os::unix::fs::{MetadataExt, OpenOptionsExt},
+    };
+    let handle = row.name.as_deref().unwrap_or(&row.id);
+    let body = format!("Mail wake for {handle} still has no thread after two minutes. Once the thread is recorded, run: {}", manual_arm_commands(root, handle));
+    if let Ok(mut log) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(root.join(".aida/mail-wake-launch.log"))
+    {
+        let regular = |meta: std::fs::Metadata| meta.is_file() && meta.nlink() == 1;
+        if log.metadata().is_ok_and(regular) {
+            let _ = log.write_all(format!("{} {:?}\n", chrono::Utc::now(), body).as_bytes());
+        }
+    }
+    let Some(role) = row.role.as_deref() else {
+        return;
+    };
+    let id = uuid::Uuid::now_v7().to_string();
+    let message = Message {
+        id: id.clone(),
+        thread_id: id,
+        from: "agent-launcher".into(),
+        to: Recipient::Agent(aida_core::team::canonical_role(role)),
+        timestamp: chrono::Utc::now().timestamp_millis(),
+        body,
+        subject: Some("Mail wake pending".into()),
+        in_reply_to: None,
+        urgent: false,
+        intent: Intent::Fyi,
+        retracted: false,
+        deleted: false,
+        archived: false,
+        from_source: SenderSource::Explicit,
+        from_role: None,
+        from_seat: None,
+        relayed_from: None,
+    };
+    let _ = crate::mailbox_store::write_message(root, &message);
 }
 
 /// The variable `agent new` sets on its child naming the mail wake the

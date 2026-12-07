@@ -54,6 +54,49 @@ fn on_disk(project: &Path, id: &str) -> AgentRegistryEntry {
     toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
+// trace:TASK-HOME-2141 | ai:codex
+#[test]
+fn task_home_2141_pending_notice_and_late_thread() {
+    use aida_core::mailbox::Recipient;
+    let dir = tempfile::tempdir().unwrap();
+    let root = &dir.path().join("wake test");
+    let process = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
+    let mut entry = row(root, "codex", process.pid, Some("pending"), None);
+    let mut warned = false;
+    let no_service = |_: &Path| panic!("no usable thread");
+    for state in [MailWake::Off, MailWake::Unsupported] {
+        entry.mail_wake = Some(state);
+        assert!(!poll_pending(root, &entry, 121, &mut warned, no_service));
+    }
+    entry.mail_wake = Some(MailWake::Pending);
+    assert!(poll_pending(root, &entry, 119, &mut warned, no_service));
+    assert!(!warned);
+    assert!(poll_pending(root, &entry, 120, &mut warned, no_service));
+    assert!(poll_pending(root, &entry, 121, &mut warned, no_service));
+    let mail = crate::mailbox_store::read_local_messages(root).unwrap();
+    assert_eq!(mail.len(), 1);
+    assert_eq!(mail[0].to, Recipient::Agent("implementer".into()));
+    let commands = manual_arm_commands(root, entry.name.as_deref().unwrap());
+    assert!(commands.starts_with(&format!("(cd '{}' &&", root.display())));
+    assert!(mail[0].body.contains(&commands));
+    let log = std::fs::read_to_string(root.join(".aida/mail-wake-launch.log")).unwrap();
+    assert_eq!(log.lines().count(), 1);
+    assert!(agent_registry::record_process_thread(root, "codex", &process, THREAD).is_none());
+    entry.pid_start = Some(process.legacy().start);
+    entry.pid_namespace = Some(process.pidns_inode);
+    agent_registry::write_entry(root, &entry).unwrap();
+    agent_registry::record_process_thread(root, "codex", &process, THREAD).unwrap();
+    entry.claude_session_id = Some(THREAD.into());
+    assert_eq!(on_disk(root, &entry.id), entry);
+    assert!(agent_registry::record_process_thread(root, "codex", &process, "other").is_none());
+    assert!(poll_pending(root, &entry, 122, &mut warned, |_| Ok(())));
+    assert_eq!(on_disk(root, &entry.id).mail_wake, Some(MailWake::Armed));
+    entry.claude_session_id = None;
+    entry.ended_at = Some(chrono::Utc::now());
+    agent_registry::write_entry(root, &entry).unwrap();
+    assert!(agent_registry::record_process_thread(root, "codex", &process, THREAD).is_none());
+}
+
 // The flag, then the agents.toml default, then the Codex version decide a
 // launch; Antigravity warns once; Claude is untouched.
 // trace:STORY-HOME-096.ac9979a7 | ai:claude

@@ -8063,6 +8063,9 @@ pub(crate) fn run_agent_generation_with_io(
             None => register.take().expect("registry callback")(),
         },
         || {
+            use crate::mail_wake::watch_pending;
+            let _wake_watch = (!background && mail_wake == Some(agent_registry::MailWake::Pending))
+                .then(|| watch_pending(&plan.project_root, config.agent_type, child_pid));
             if let Some(run) = contained.as_mut() {
                 let status = if background {
                     run.child.wait().map_err(anyhow::Error::from)
