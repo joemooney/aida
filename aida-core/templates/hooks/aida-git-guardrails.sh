@@ -10,7 +10,6 @@
 # - git branch -d/-D/--delete of a PROTECTED branch (main/master/develop/
 #   aida-store/repo default); deleting a feature branch is allowed
 # - git stash drop (permanently drops stashed work)
-# - git rebase without confirmation context
 # - setting AIDA_CARGO_NO_SLOT (bypasses the cargo build-slot limiter)
 #
 # Install: add to .claude/settings.json hooks.PreToolUse
@@ -531,10 +530,13 @@ if ! SCAN_COMMAND=$(strip_shell_literals "$COMMAND"); then
     exit 2
 fi
 
+# trace:BUG-2882 | ai:codex
 if ! check_destructive "$SCAN_COMMAND" >&2; then
     {
         echo ""
-        echo "To proceed anyway, ask the user to confirm the destructive operation."
+        echo "You can't run this command here. User confirmation does not unlock it. Don't try another way to run it."
+        echo "If it's still needed, show the user the exact command and what it would delete or overwrite. Ask them to run it themselves."
+        echo "In Claude Code, type '! ' followed by the command. Otherwise, run it in your own terminal."
     } >&2
     exit 2
 fi
