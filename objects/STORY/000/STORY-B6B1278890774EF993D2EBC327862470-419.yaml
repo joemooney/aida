@@ -8,7 +8,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-05T04:41:25.538710401Z
-modified_at: 2026-11-28T00:47:40.003341992Z
+modified_at: 2026-12-07T03:50:05.277705753Z
 req_type: Story
 relationships:
 - rel_type: Supersedes
@@ -335,6 +335,14 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: blocked-dependency: Round 8 F1 is accepted, not disputed, but this seat HEAD 8290289631 lacks aida-cli-lib/src/review_envelope.rs and the reviewed intake integration. Reviewed commit 9c49b85e0ae9 exists but is not an ancestor of HEAD. Cannot apply or execute the requested regression on this checkout without restoring prior PR implementation; Git metadata is read-only here. Proposed narrow fix and generation/parse regressions are in /tmp/story-2493-round8-f1.patch. Host must restore reviewed PR implementation then re-run this round. untested=true. Publication veto retained.. No triage reason was given.'
   created_at: 2026-11-28T00:47:40.003337851Z
   modified_at: 2026-11-28T00:47:40.003337851Z
+- id: 01a24e9f-7edd-7751-868a-77ffb5b9378b
+  author: dirtlab
+  content: |
+    FROM THE LOOPBACK TEST (SPIKE-717, 2026-12-06, defect 4). Product triage: this belongs here.
+    Verdicts have no receipt. Home lists a verdict as pending forever and can't process it ("Unknown observation or finding (verdicts remain pending data)"), and the work machine never learns that it arrived. This was the approved scope of slice 1, but it blocks the review use case.
+    Wanted: home can accept or dismiss a verdict exactly once, and the sender sees the outcome after its next pull. The receipt must rest on the identity design in STORY-2652, because a forged receipt can hide a real message today.
+  created_at: 2026-12-07T03:50:05.277705753Z
+  modified_at: 2026-12-07T03:50:05.277705753Z
 history:
 - id: 01a1aa0a-8ae7-7523-b84e-68f1c2e158c7
   author: joe
