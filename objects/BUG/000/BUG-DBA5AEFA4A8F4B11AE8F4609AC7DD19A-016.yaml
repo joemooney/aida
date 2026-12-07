@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:01:04.016196643Z
-modified_at: 2026-12-07T06:51:38.582390656Z
+modified_at: 2026-12-07T06:54:22.051782217Z
 req_type: Bug
 tags:
 - bridge
@@ -188,6 +188,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep, request changes. Original head cc542b82ac417bc00268d2eeeef94671ff676631. Reviewed all four files in the landed diff from protected main 85778c58c764c773fbe89a2d10476399107d5b5e to d0bb4ed6ad7a184c7f84c593ce7287599a369250. The head is three commits behind. None of these findings depends on changes made to the reviewed code by those three commits. The main origin-first loop and bounded retry are present, but the origin endpoint proof has two holes and the store writer inventory loses an existing route. CI was pending at review time with no failed jobs observed. Verification used source and available CI status. No local tests or builds ran.. No triage reason was given.'
   created_at: 2026-12-07T06:51:38.582389114Z
   modified_at: 2026-12-07T06:51:38.582389114Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f47-1b8b-71c3-a401-668144739010
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-016):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: cc542b82ac41
+    Recorded: 2026-12-07T06:07:51.187002039+00:00
+    Findings:
+    1. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac75e2b1 says “Mirrors get exactly the commit origin accepted or already has.” At remote_create.rs:2541 and :2945, an allowed origin whose fetch URL advertises the union skips the push even if its configured pushurl points at a different bare repo whose branch is behind. Reconcile then advances the mirror and can exit successfully while the actual push destination still lacks the union. The new exact-route helper never runs in this case. Pinned main 85778c58c764c773fbe89a2d10476399107d5b5e had the same fetch-only shortcut; it now bypasses the claimed origin-first guarantee. Only reuse the fetch observation when it proves the push endpoint has the SHA, or require successful confirmation from that endpoint before mirroring. The existing origin_push_url_matches_fetch helper documents the same distinction for the code leg.
+    2. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac75e2b1 says “If the push to origin is rejected or fails, no mirror is pushed in that pass.” push_exact_with_route at git_ops.rs:2090-2102 still runs Git with the remote name, which can publish to multiple configured push URLs in one invocation. With origin's first push URL rejecting the union and a second push URL equal to the mirror's endpoint, Git can update the mirror before returning the failed aggregate outcome to reconcile_pass. The new break only runs after Git returns. Main 85778c58c764c773fbe89a2d10476399107d5b5e also allowed fan-out; refusing AIDA redirects alone does not establish the claimed guarantee. Require an unambiguous origin push destination before the first push, and cover the alias/fan-out case with a regression.
+    3. The store-writer inventory loses a previously resolved wrapper route. At pinned main 85778c58c764c773fbe89a2d10476399107d5b5e, scripts/store-writers.toml linked handle_remote_reconcile to the qualified push_exact_outcome wrapper and that function carried the host-only row. The landed inventory deletes the qualified route and moves host-only ownership to push_exact_with_route. Both public facades now call that owner by bare name (git_ops.rs:2030 and :2043), and scan() at scripts/check-store-writers.py:406-429 propagates only qualified calls. The new facade seed keeps the caller in the inventory but the transitive route to the host-only push owner disappears. Preserve the qualified relationship through the shared helper and regenerate the inventory so this refactor retains the audit evidence.
+    4. The origin-stop branch leaves the failure report incomplete. With both hubs behind and origin down, remote_create.rs:2969-2971 skips the mirror, JSON at :2991-3003 gives no reason the mirror was skipped, and the final error at :3030-3035 says only one hub did not receive the union. The count is the number of attempted failures, while both branches remain behind. The new tests assert this misleading count. Report the downstream hubs skipped because origin failed, including in JSON, and distinguish attempted failures from skipped updates.
+    5. Carry the launch-supplied untraced list into the test evidence: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016.ac75e2b1, .ac68014f, .acced531, and .Tests have no criterion-level test traces in the landed diff. The origin failure test at remote_create.rs:4638 injects an error or outcome; add a real refused or unavailable origin push through the production handler with a writable mirror and assert that the mirror ref stays put. Attach precise criterion traces to the relevant existing and new tests, including the existing story_097 origin-excluded regression and the bounded retry checks.
+    6. The PR title and commit cc542b82ac417bc00268d2eeeef94671ff676631 both carry (BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016), which claims completion while ac75e2b1 remains unmet. Use (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016) in the PR title and commit subject for a partial slice. Check both again at the resulting head before approval.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T06:53:09.899643207Z
+  modified_at: 2026-12-07T06:53:09.899643207Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
