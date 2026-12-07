@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T20:50:48.696640173Z
+modified_at: 2026-12-07T20:51:07.051704161Z
 req_type: Task
 tags:
 - containment
@@ -747,6 +747,21 @@ comments:
   content: 'Advisor ruling: One fix round on #5381, tests only: the ADVISOR BRIEF of 2026-12-07 13:49.'
   created_at: 2026-12-07T20:50:19.839175165Z
   modified_at: 2026-12-07T20:50:19.839175165Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25246-2e1c-73f2-91b1-ae63cc98bf51
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5381):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b1a68f5cbdb2
+    Recorded: 2026-12-07T20:41:09.438624271+00:00
+    Findings:
+    1. TASK-4292 AC1 follow-up, aida-cli-lib/src/gate/kernel_deps.rs:134–145 and aida-cli-lib/src/gate/review_authority.rs:898–909. The ancestry fixture injects its own ProcessObservation and calls process_exe_path directly. The parsed launch fixtures also substitute the terminal observer. As a result, the suite still passes by inspection if observe_parent supplies only the executable basename, the behavior on pinned main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16. That would silently disable recognition of the Claude versions path in the real operator gate. The new refusal fixtures also put every named executable at the session leader, so they cannot show that a known harness above it is refused. Add a deterministic test through the production observation wiring proving the full executable path reaches the gate, with an ancestor above the terminal leader covered. The merge-base diff at 796877ff0fc61233c255a07ee8b03fe6e75581f1 introduces the full-path dependency without covering this wiring.
+    2. Deferred follow-up, tests/test_story_home924_line_comments.py:13–16. When Node is missing, the revised setUp skips both line-comment behavior tests and unittest discovery can report success. On pinned main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16, missing Node makes these tests error. Full CI runs this discovery without an explicit Node availability check at .github/workflows/ci.yml:655, so a missing CI dependency can now erase both JavaScript checks. Keep the lane's optional skip separate from the CI requirement, or make the CI dependency explicit.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T20:51:00.764910714Z
+  modified_at: 2026-12-07T20:51:00.764910714Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
