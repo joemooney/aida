@@ -16,12 +16,12 @@ description: |
   4. A test checks the new text for one blocked command, and that the command is still refused.
 
   NOT PART OF THIS: a one-time approval that only the user can grant. It would be a new way past a safety check, so it needs its own design and the operator's decision. Correcting the text solves the confusion without it.
-status: Done
+status: NeedsAttention
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:52:44.704043642Z
-modified_at: 2026-12-07T19:16:38.703936823Z
+modified_at: 2026-12-07T19:17:31.695867236Z
 req_type: Bug
 tags:
 - area:hooks
@@ -89,6 +89,13 @@ comments:
   modified_at: 2026-12-07T19:16:38.703932525Z
   session_id: 01a251eafc62
   harness_version: 2.1.337 (Claude Code)
+- id: 01a251f0-9918-7a30-b572-5289a111a3d5
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T19:17:32.056102839Z
+  modified_at: 2026-12-07T19:17:32.056102839Z
+  session_id: 01a251eafc62
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24f8d-ca09-7732-98d8-340a1c124001
   author: joe
@@ -140,9 +147,46 @@ history:
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a251f0-9918-7a30-b572-5274d72df0a7
+  author: aida-orchestrator
+  timestamp: 2026-12-07T19:17:32.056095971Z
+  session_id: 01a251eafc62
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: 85778c58c7
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Request changes. Round 1 full sweep of all ten files in landed tree 8a72a3e990c2babb7bfcaa3ff9466513576365a8 against protected main 032e984b2fb0b02f24574acbfb2458d1ed73876c. The original head fc73358f0068ab0b8421481970bbe71bc120f205 is one commit behind. The base-only commit changes CI-run selection. None of the findings depends on those base changes. GitHub FULL run 47894781623 passed all seven shards and the aggregate at the original head. Review used source inspection and existing CI.
+
+    BUG-2882 — PASS, completing. The worksheet did not extract the prose acceptance list, so all four criteria below come from the full spec.
+    - AC1 (confirmation cannot unlock the hook and the user can run the command) — verified by the new refusal text and the passing stash-drop assertions in the gates shard.
+    - AC2 (show exact command and impact, name the Claude Code prefix and terminal alternative) — verified by the passing stash-drop message assertions in tests/test_git_guardrails_parse.sh in the gates shard.
+    - AC3 (blocked commands and exit code stay the same) — verified by the pinned-base diff preserving the destructive check and exit 2 and by the passing guardrails fixture.
+    - AC4 (a regression test checks text and refusal) — verified by the gates log for bash tests/test_git_guardrails_parse.sh, including stash-drop exit 2 and message assertions.
+
+    STORY-2767 — PASS for the MCP sender-seat slice, Refs-only.
+    - ac6f0744 (F4, cohort and queued ownership after retirement) — not-applicable-because this promotion does not change that slice, which previously landed at e5e3711c9f9.
+    - ac44353b (F6, MCP sender seat and reply through rotation) — verified by source inspection of cargo test -p aida-cli-lib story2767_mcp_sender_seat fixtures covering the MCP send, retirement, CLI reply, successor inbox, and served-project binding. The approved slice records a seat only from the sender's verified row in the served project.
+    - ace07e61 (F7, thread and history provenance) — not-applicable-because that work is outside the MCP send slice.
+
+    BUG-2891 — PARTIAL, durable-comment fallback slice.
+    - AC1 (terminal changes appear at most as history) — unverified
+    - AC2 (fresh branch without an open PR omits the previous-commit instruction) — verified by source inspection of the fresh-pickup case in cargo test -p aida-cli-lib bug_2891_durable_findings_follow_the_named_change when the named change is correctly classified as merged or closed.
+    - AC3 (open PR findings still lead) — unverified
+    - AC4 (unreadable state is reported and does not override an explicit brief) — verified by source inspection of the fresh-pickup and explicit-brief case in that same fixture. The approved slice preserves findings when the unreadable key is the exact change already selected for pickup.
+
+    The terminal-state fixture covers one repository, where both merged and closed are history. Repository routing can invalidate that result. The open-change fixture covers ordinary open answers and an older open answer after a newer merged change, but misses the wrong-repository and lookup-budget cases. Broader BUG-2891 coverage for spec-headed legacy projections, ledger selection and terminal evidence, and selected-PR search lag remains outside the signed fallback scope. The round-number regression is the one disclosed in the promotion body and already noted on BUG-2891. I checked the title and all three commit subjects. The two slice commits say Refs, the BUG-2882 commit completes its spec, and the PR title names only BUG-2882. The title needs a BUG-2891 Refs trailer while the claimed fallback behavior remains partial.
+  recovery_hint: address the review findings, move BUG-2882 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T19:17:31.695867236Z
