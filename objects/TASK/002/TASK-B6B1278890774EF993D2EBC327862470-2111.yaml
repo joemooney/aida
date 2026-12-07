@@ -700,6 +700,15 @@ comments:
     A reference merge (commit 8988f985125d, `(Refs TASK-4292)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T19:00:03.987046322Z
   modified_at: 2026-12-07T19:00:03.987046322Z
+- id: 01a251e3-3302-7972-a266-c3112b2c3f65
+  author: aida-auto-bump
+  content: |-
+    [aida:refs-landing] 8988f985125d
+    A reference merge (commit 8988f985125d, `(Refs TASK-4292)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
+  created_at: 2026-12-07T19:02:53.954809431Z
+  modified_at: 2026-12-07T19:02:53.954809431Z
+  session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
