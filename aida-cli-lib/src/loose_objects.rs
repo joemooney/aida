@@ -48,6 +48,19 @@ fn finding(project_root: &Path, loose: usize, max: usize) -> Option<DoctorFindin
     })
 }
 
+pub(crate) fn store_gc_summary(root: &Path) -> Option<String> {
+    let attempt = aida_core::git_ops::last_store_gc_attempt(&root.join(".aida-store"))?;
+    let counts = attempt.counts.map_or_else(
+        || "object counts unavailable".into(),
+        |c| format!("loose={} packed={} packs={}", c.loose, c.in_pack, c.packs),
+    );
+    let failure = attempt.failed.then_some(" (command failed)").unwrap_or("");
+    Some(format!(
+        "Store auto-GC started at {}{failure} ({counts} before GC)",
+        attempt.at
+    ))
+}
+
 /// Scan the main checkout's object store.
 pub(crate) fn scan(project_root: &Path) -> Vec<DoctorFinding> {
     let cfg = crate::read_project_config_value(project_root);

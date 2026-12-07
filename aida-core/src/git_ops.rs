@@ -5751,43 +5751,99 @@ const KEEP_WORKTREES: &str = "gc.worktreePruneExpire=never";
 // trace:TASK-1033 | ai:claude
 pub fn gc_auto(repo: &Path) -> bool {
     // Maintenance uses Git's own locks and must not occupy AIDA's writer
-    // window. Do not override gc.auto or gc.autoDetach: Git must honour all
-    // configured scopes, including a global gc.auto=0.
+    // window. An explicit GC observes Git's configured gc.auto.
     // trace:TASK-1981 | ai:codex
+    run_automatic_store_gc(repo, false).unwrap_or(false)
+}
+
+// trace:BUG-2870 | ai:codex
+fn run_automatic_store_gc(repo: &Path, configure: bool) -> Result<bool> {
+    let env = crate::exec_context::Environment::capture();
     if crate::db::any_store_write_lock_held()
-        || resolve_store_gc_auto(std::env::var("AIDA_STORE_GC_AUTO").ok().as_deref()).is_none()
+        || resolve_store_gc_auto(env.var("AIDA_STORE_GC_AUTO").ok()).is_none()
     {
-        return false;
+        return Ok(false);
     }
     #[cfg(feature = "native")]
-    let Ok(Some(lock)) = try_store_repack_lock() else {
-        return false;
-    };
+    let lock = try_store_repack_lock()?.context("store repack lock is busy")?;
     #[cfg(feature = "native")]
     let guard = Some(&lock);
     #[cfg(not(feature = "native"))]
     let guard = None;
-    store_gc(repo, "--auto", guard)
-        .map(|out| out.success)
-        .unwrap_or(false)
+    let dir = crate::store_hooks::git_common_dir(repo).context("missing common Git directory")?;
+    let path = dir.join(STORE_GC_ATTEMPT);
+    if configure {
+        apply_store_gc_auto_from_env(repo);
+    }
+    let now = chrono::Utc::now();
+    if read_store_gc_attempt(&path).is_some_and(|attempt| {
+        attempt.at <= now && now - attempt.at < chrono::TimeDelta::minutes(30)
+    }) {
+        return Ok(false);
+    }
+    let mut attempt = StoreGcAttempt {
+        counts: count_objects(repo),
+        at: chrono::Utc::now(),
+        failed: false,
+    };
+    crate::fs_atomic::write_atomic(&path, serde_json::to_vec(&attempt)?)?;
+    attempt.failed = !store_gc(repo, "--auto", guard)?.success;
+    if attempt.failed {
+        crate::fs_atomic::write_atomic(&path, serde_json::to_vec(&attempt)?)?;
+    }
+    Ok(!attempt.failed)
 }
 
 /// Apply the store's automatic GC settings and run bounded, best-effort GC
 /// after sync releases the writer lock.
 // trace:BUG-2686 | ai:codex
 pub fn opportunistic_store_gc(repo: &Path) {
-    if crate::db::any_store_write_lock_held() {
-        return;
+    let _ = run_automatic_store_gc(repo, true);
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct StoreGcAttempt {
+    pub at: chrono::DateTime<chrono::Utc>,
+    pub failed: bool,
+    pub counts: Option<StoreObjectCounts>,
+}
+
+const STORE_GC_ATTEMPT: &str = "aida-store-gc-attempt.json";
+#[cfg(unix)]
+fn read_store_gc_attempt(path: &Path) -> Option<StoreGcAttempt> {
+    use std::io::Read;
+    use std::os::unix::fs::OpenOptionsExt;
+    let file = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .ok()?;
+    let meta = file.metadata().ok()?;
+    if !meta.is_file() || meta.len() > 1024 {
+        return None;
     }
-    apply_store_gc_auto_from_env(repo);
-    let _ = gc_auto(repo);
+    let mut bytes = Vec::new();
+    file.take(1025).read_to_end(&mut bytes).ok()?;
+    if bytes.len() > 1024 {
+        return None;
+    }
+    serde_json::from_slice(&bytes).ok()
+}
+
+#[cfg(not(unix))]
+fn read_store_gc_attempt(_: &Path) -> Option<StoreGcAttempt> {
+    None
+}
+
+pub fn last_store_gc_attempt(repo: &Path) -> Option<StoreGcAttempt> {
+    read_store_gc_attempt(&crate::store_hooks::git_common_dir(repo)?.join(STORE_GC_ATTEMPT))
 }
 
 /// Loose + packed object counts for a repo, parsed from `git count-objects -v`.
 /// Works regardless of worktree layout (the linked store worktree shares the
 /// common object dir).
 // trace:STORY-733 | ai:claude
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct StoreObjectCounts {
     /// Loose (unpacked) objects — the `count:` field.
     pub loose: usize,
@@ -10627,8 +10683,10 @@ mod tests {
 
         let dir = tempfile::tempdir().unwrap();
         let repo = dir.path().join("repo");
-        let counts = seed_multi_pack_store(&repo, 2);
+        let counts = seed_multi_pack_store(&repo, 3);
         assert!(counts.packs >= 2, "auto GC needs more than one pack");
+        let reflog_tip = run_git(&repo, &["rev-parse", "HEAD"]);
+        run_git(&repo, &["reset", "--hard", "HEAD^"]);
 
         let hooks = dir.path().join("hooks");
         std::fs::create_dir(&hooks).unwrap();
@@ -10645,7 +10703,8 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
 "#,
         )
         .unwrap();
-        std::fs::set_permissions(hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let loose = run_git(&repo, &["hash-object", "-w", hook.to_str().unwrap()]);
         run_git(
             &repo,
             &["config", "core.hooksPath", hooks.to_str().unwrap()],
@@ -10655,6 +10714,9 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
 
         let out = store_gc(&repo, "--auto", None).expect("launch git gc --auto");
         assert!(out.success, "git gc --auto failed: {}", out.stderr);
+        assert!(count_objects(&repo).unwrap().packs < counts.packs);
+        assert_eq!(run_git(&repo, &["cat-file", "-t", &loose]), "blob");
+        assert_eq!(run_git(&repo, &["rev-parse", "HEAD@{1}"]), reflog_tip);
         let priority = std::fs::read_to_string(repo.join("git-gc-priority"))
             .unwrap_or_else(|err| panic!("no pre-auto-gc observation: {err}; git: {}", out.stderr));
         assert_eq!(
