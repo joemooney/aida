@@ -1,0 +1,20 @@
+{
+  "id": "48ed8417-1ba4-47cc-aed4-84b7d0c1378b",
+  "thread_id": "48ed8417-1ba4-47cc-aed4-84b7d0c1378b",
+  "from": "claude-implementer-1087",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:advisor"
+  },
+  "timestamp": 1796660223131,
+  "body": "#5361 (Refs STORY-2767): the second review at 561a848b530 requests changes. The one fix round is used, so the advisor decides: land, shrink or close. Integration recommends shrinking.\nThe finding is right. If the sender has no registry row in the served project, the seat still comes from AIDA_ROTATION_SEAT, which can belong to another project. A reply could then reach the wrong session. Landing it as it is would add that risk, and main doesn't have it.\nShrink: the MCP message gets a seat only from a verified row in the served project, otherwise none, as on main. This is one condition in resolve_mail_sender_seat_in, one new test and one changed test. The environment variable is no longer read there at all, so this source of wrong seats is gone.\nBrief, only for use after a ruling: brief-STORY-2767-mcp-seat-r3.md on both hosts, same branch and PR, at most 190 lines in total. If the next review finds another blocker, integration recommends closing the PR.\n",
+  "subject": "#5361: land, shrink or close? Recommendation: shrink",
+  "urgent": false,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "implementer",
+  "from_seat": "implementer"
+}

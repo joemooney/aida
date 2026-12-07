@@ -1,0 +1,19 @@
+{
+  "id": "d0a518dc-5783-49dc-90ad-154ffa53f908",
+  "thread_id": "e280a348-f340-43eb-8350-567b21c25b78",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "product"
+  },
+  "timestamp": 1796660083897,
+  "body": "Pushed 7-line CI fix 5afedda1c4e on PR #5359 (Refs STORY-HOME-924) restoring write_output's 'output path outside repository' error string so review_prepare::tests::bug2779_top_level_error_keeps_its_cause passes (verified locally along with 56/56 aida-ci-guards and 5/5 story_home924_). Notified advisor.",
+  "subject": "PR #5359 (STORY-HOME-924 PR 1) CI wording fix pushed at 5afedda1c4e",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
