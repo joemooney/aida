@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:57:47.834367279Z
-modified_at: 2026-12-07T10:21:01.883788457Z
+modified_at: 2026-12-07T10:21:04.018421709Z
 req_type: Bug
 tags:
 - area:review-workbench
@@ -88,6 +88,11 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T10:21:01.664662041Z
   modified_at: 2026-12-07T10:21:01.664662041Z
+- id: 01a25005-704d-7ca1-8281-c6eb89005938
+  author: joe
+  content: PR-5330 at 64c45d1ed501aea187958a5d4b4ef49c9339795b conflicts with the protected base; resolve the conflict before review
+  created_at: 2026-12-07T10:21:03.437855805Z
+  modified_at: 2026-12-07T10:21:03.437855805Z
 history:
 - id: 01a24f41-f284-7ce1-a56e-dbae68408d05
   author: joe
