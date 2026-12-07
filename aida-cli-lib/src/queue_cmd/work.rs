@@ -997,11 +997,11 @@ pub(crate) fn canonical_resume_branch(
     }
     // A branch name alone cannot override a foreign lease, including stale
     // leases. Read errors retain the branch rather than guessing ownership.
-    let leases =
-        crate::leases::list_leases_strict_all_with_paths(root).map_err(anyhow::Error::msg)?;
+    let leases = crate::leases::list_leases_strict_all_with_paths(root, &branch)
+        .map_err(anyhow::Error::msg)?;
     let blockers: Vec<_> = leases
         .iter()
-        .filter(|(_, lease)| lease.branch == branch)
+        .filter(|(_, lease, _)| lease.branch == branch)
         .collect();
     anyhow::ensure!(
         blockers.is_empty(),
@@ -1012,26 +1012,24 @@ pub(crate) fn canonical_resume_branch(
 }
 
 /// The canonical-branch refusal: every lease on the branch, with its id, file,
-/// kind, holder and start time, and the command that ends it, so the blocker
-/// can be found and released (the old text named none of them).
+/// kind, holder and start time, with read-only inspection for MCP claims.
 // trace:BUG-2698 | ai:claude
 pub(crate) fn canonical_branch_lease_refusal(
     branch: &str,
-    blockers: &[&(std::path::PathBuf, crate::leases::SessionLease)],
+    blockers: &[&crate::leases::LeaseRefusalEvidence],
 ) -> String {
     let count = match blockers.len() {
         1 => "a lease".to_string(),
         n => format!("{n} leases"),
     };
-    let mut out = format!(
-        "canonical branch `{branch}` still has {count}; resume it, or end it if its work is finished:"
-    );
-    for (path, lease) in blockers {
-        let is_claim = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| name.starts_with("mcp-claim."));
-        let kind = if is_claim { "MCP claim" } else { "session" };
+    let guidance = if blockers.iter().any(|(_, _, is_claim)| *is_claim) {
+        "see the lease details below:"
+    } else {
+        "resume it, or end it if its work is finished:"
+    };
+    let mut out = format!("canonical branch `{branch}` still has {count}; {guidance}");
+    for (path, lease, is_claim) in blockers {
+        let kind = if *is_claim { "MCP claim" } else { "session" };
         let pid = lease
             .active_pid
             .or(lease.creator_pid)
@@ -1047,10 +1045,9 @@ pub(crate) fn canonical_branch_lease_refusal(
             lease.owner.as_str()
         };
         let role = lease.role.as_deref().unwrap_or("none");
-        // trace:TASK-3678 | ai:codex
-        let next = if is_claim {
-            let args = serde_json::json!({ "lease_id": lease.id });
-            format!("MCP release_task({args})")
+        // trace:TASK-3678 TASK-3680 | ai:codex
+        let next = if *is_claim {
+            format!("cat -- {}", shell_quote(&path.to_string_lossy()))
         } else {
             format!("aida session end {}", lease.id)
         };
