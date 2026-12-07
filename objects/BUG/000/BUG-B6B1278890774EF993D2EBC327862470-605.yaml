@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T13:23:49.167034256Z
+modified_at: 2026-12-07T14:09:41.314056024Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -422,6 +422,13 @@ comments:
   created_at: 2026-12-07T13:23:49.167023248Z
   modified_at: 2026-12-07T13:23:49.167023248Z
   session_id: 01a250780d5e
+- id: 01a250d6-c35b-7c00-aaff-0b7eec6fe5b0
+  author: joe
+  content: 'OPERATOR (Joe, 2026-12-07 07:09 MST): #5347 lands at 69fcec6a31f once full CI is green, without an approval. Note for later: --help and -h should count as not interactive, like --version. The bug stays open until Joe has tested pasting an image in a new Claude seat.'
+  created_at: 2026-12-07T14:09:41.314056024Z
+  modified_at: 2026-12-07T14:09:41.314056024Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
