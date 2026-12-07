@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-16T15:56:38.844395276Z
-modified_at: 2026-11-28T00:43:37.817613534Z
+modified_at: 2026-12-07T01:10:56.092009679Z
 req_type: Bug
 comments:
 - id: 01a1e515-0c70-7ba3-aded-c75d7b0dbffc
@@ -195,6 +195,11 @@ comments:
   content: 'ESCALATE ruling (advisor aida-d3 2026-11-27 17:58; applied by product-15): DESIGN. Keep open as NEEDS SKETCH; no lane until a sketch is signed.'
   created_at: 2026-11-28T00:43:37.817613534Z
   modified_at: 2026-11-28T00:43:37.817613534Z
+- id: 01a24e0d-c95c-71c2-abee-f7021de7c211
+  author: dirtlab
+  content: 'EXAMPLE from 2026-12-06, recorded at the advisor''s request. (1) Acceptance 3, release of ONE claim: TASK-3875''s launch on dell1 was refused at 18:08 with holder state Unknown, because of shared claim 01a2441a743f (host imac, PID 588147, made 2026-12-04 19:48, never refreshed, TTL 1800 s). The process is gone and the iMac has no session record or worktree for it. No supported command can release it: session end has no local lease to end, and session leases --prune-stale cannot select one claim. Wanted: release one named claim by lease ID after the same death checks, with actor, reason and prior holder recorded. (2) Not in the acceptance yet, for the advisor to add: --prune-stale can select claims of lanes that are still running. A dry run on the iMac listed 17 dell1 claims as past their TTL. The claims for BUG-2827, BUG-2860 and BUG-2868 had no heartbeat since they were made, 52 to 60 minutes earlier, while aida queue work was running for all three on dell1. These claims have process_backed = false, so from another host age alone decides. Prune must not release a claim whose lane is alive or whose liveness it cannot establish; a running lane could also refresh its heartbeat.'
+  created_at: 2026-12-07T01:10:56.092009679Z
+  modified_at: 2026-12-07T01:10:56.092009679Z
 history:
 - id: 01a1e515-4235-7d53-afb4-824bca318dc2
   author: joe
