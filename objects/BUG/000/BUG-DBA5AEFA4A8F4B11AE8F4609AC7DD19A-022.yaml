@@ -23,12 +23,12 @@ description: |
   DESIGN QUESTION for the advisor: criterion 4 changes a step that BUG-1797 kept on purpose ("the transition itself is design-intent and stays"). It can be split off if only the merge should change.
 
   RELATED: BUG-2613 (the upstream-wins rule), BUG-1797 (the refusal text), TASK-3505 (the history entry survived and the status was lost there too, but its cause is still open).
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T12:15:51.091556762Z
+modified_at: 2026-12-07T12:15:52.692265259Z
 req_type: Bug
 tags:
 - area:lifecycle
@@ -225,6 +225,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2506e-8f74-7080-94ce-da7e14dbd245
+  author: joe
+  timestamp: 2026-12-07T12:15:52.692259451Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
