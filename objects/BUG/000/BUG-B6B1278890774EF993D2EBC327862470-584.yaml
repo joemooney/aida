@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T08:01:29.280105735Z
+modified_at: 2026-12-07T08:01:36.061014922Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -732,6 +732,23 @@ comments:
     The deferred note on dispatch_deps.rs (path resolved before the load) stays a note. Nothing else changes about what is admitted. Production change of a few lines, tests at most 60 added lines; share one fixture. Same branch bug-2827-s4, codex lane, title stays (Refs BUG-2827). One targeted cargo run plus make check-ci-fast, then publish. The independent review happens after publish, by the advisor's reviewer.
   created_at: 2026-12-07T08:01:12.720411048Z
   modified_at: 2026-12-07T08:01:12.720411048Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f85-c16c-7922-a168-742610d2ddd3
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5334):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f186f35210d5
+    Recorded: 2026-12-07T07:50:08.390159333+00:00
+    Findings:
+    1. aida-cli-lib/src/ship_from_seat.rs:2296–2299 and :2771–2778 drop the distributed-source bit from the admission-to-refresh comparison. Configure a Git store at <main>/requirements.yaml with a live BUG-1, then during bundling rename its directory away and restore a legacy YAML file at the exact same pathname with a live copy of BUG-1's UUID. The configured lookup now falls back to legacy. Both compared strings still match, so the staged gate accepts the fallback and can publish. Protected main 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb compares Some(distributed_path) to None and refuses the same transition before push. This also violates the claim to “Compare the selected store and its resolved path, including legacy YAML and SQLite.” Include the source kind in the comparison and cover same-path distributed-to-legacy fallback with origin unchanged.
+    2. aida-cli-lib/src/gate/dispatch_deps.rs:94–99, :145–150 and :173–177 label the graph with the result of canonicalize(), then load through the unresolved selected path. For the claim “Compare the selected store and its resolved path, including legacy YAML and SQLite,” start with an admitted legacy symlink to A. Before refresh, reject the admitted UUID in A. If the symlink moves to B after refresh canonicalizes A but before Storage opens the original name, a live copy of the UUID in B is read and credited to A. The comparison succeeds and publication can advance. The distributed path and alias loading have the same independent reopen. Bind the source evidence to the graph and aliases actually read, preserving legacy format selection, and cover a retarget between resolution and open. Protected main 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb also accepts this schedule, so this is a missed slice claim without a new regression for this scenario.
+    3. aida-cli-lib/src/ship_from_seat.rs:2296–2300 and :2771–2778 introduce authority-bearing refusals for a failed real-path lookup on an otherwise loadable graph. Neither new provenance fixture makes canonicalization fail. The retarget fixture returns two successful but different real paths, and the backend-switch fixture uses two different selected paths. A mutation that substitutes the selected pathname for failed resolution at both phases survives the new tests. Inject the real-path error deterministically at admission and staged refresh and assert that origin stays unchanged. Protected main 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb has no canonicalization decision here. This is missing evidence for the new refusal paths under ADR-76.
+    4. aida-cli-lib/src/ship_from_seat.rs:2534–2540 adds an exception to the existing post-push cleanup error boundary. The moved-ref test would still pass if every compare-delete failure printed the warning and fell through to PR bookkeeping. Add an isolated Git-shim case that fails compare-delete while the ref still resolves to the pushed SHA. Assert that origin has the confirmed push, the ref remains, the cleanup error is returned, and PR bookkeeping is skipped. Protected main 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb returns the cleanup error in that case. This covers the new distinction in seat publication under ADR-76.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T08:01:35.596095231Z
+  modified_at: 2026-12-07T08:01:35.596095231Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
 history:
