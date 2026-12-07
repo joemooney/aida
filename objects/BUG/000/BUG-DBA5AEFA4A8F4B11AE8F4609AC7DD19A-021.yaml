@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T18:47:44.535012702Z
+modified_at: 2026-12-07T18:48:00.283259647Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -165,6 +165,13 @@ comments:
     After the push: a delta review. If it finds another regression, the PR is closed and the branch kept.
   created_at: 2026-12-07T18:47:44.535012702Z
   modified_at: 2026-12-07T18:47:44.535012702Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a251d5-8f1f-7a40-84ab-ac7dcf304429
+  author: joe
+  content: 'Advisor ruling: One fix round by the integration seat, at most 60 more lines: see the ADVISOR BRIEF of 2026-12-07 11:50.'
+  created_at: 2026-12-07T18:48:00.031758976Z
+  modified_at: 2026-12-07T18:48:00.031758976Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
