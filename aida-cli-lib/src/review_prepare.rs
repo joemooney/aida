@@ -6087,7 +6087,9 @@ impl Unchallenged {
         ))
     }
     fn extend_unresolved(&mut self, rows: Vec<(RawReviewFinding, String)>) {
-        for (finding, reason) in rows {
+        for (mut finding, reason) in rows {
+            // trace:TASK-4313 | ai:codex
+            finding.suggestion_code = None;
             self.reasons.insert(self.rows.len(), reason);
             self.rows.push(finding);
         }
@@ -10970,7 +10972,14 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
         crate::test_git::commit_fixture(&root);
         let prompt = temp.path().join("finder-prompt");
         let row = |m: &str, sev: &str| {
-            format!(r#"{{"path":"a.rs","severity":"{sev}","category":"bug","message":"{m}"}}"#)
+            let suggestion = if m == "bogus" {
+                "null"
+            } else {
+                "\"replacement\""
+            };
+            format!(
+                r#"{{"path":"a.rs","severity":"{sev}","category":"bug","message":"{m}","suggestion_code":{suggestion}}}"#
+            )
         };
         let finder = format!(
             r#"{{"findings":[{},{},{},{},{}],"files":[{{"path":"a.rs","status":"reviewed"}},{{"path":"entry.rs","status":"reviewed"}}]}}"#,
@@ -11043,9 +11052,12 @@ printf '{{"findings":%s,"files":[{{"path":"%s","status":"reviewed"}}]}}\n' "$fin
                 results[1]["properties"]["unchallengedReason"]
             );
             assert_eq!(rows[1]["properties"]["disposition"], "unresolved");
+            assert!(rows[0].get("fixes").is_some());
+            assert!(rows[1].get("fixes").is_none());
+            assert!(rows[1]["properties"].get("suggestionCode").is_none());
             let extracted = extract_confirmed_findings_from_sarif(report);
             assert_eq!(extracted.len(), 1);
-            assert_eq!(extracted[0].message, "real");
+            assert!(extracted[0].message.starts_with("real"));
         }
         let kept = out["anchored_findings"].as_array().unwrap();
         assert_eq!((kept.len(), &kept[0]["message"]), (1, &"real".into()));

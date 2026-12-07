@@ -3137,6 +3137,14 @@ pub fn extract_all_findings_from_sarif(sarif: &serde_json::Value) -> Vec<SarifWo
                     .and_then(|ic| ic.get("text"))
                     .and_then(|t| t.as_str())
                     .map(|s| s.strip_suffix('\n').unwrap_or(s).to_string())
+            })
+            // Older reports can still carry a suggestion on an unresolved row.
+            // trace:TASK-4313 | ai:codex
+            .filter(|_| {
+                !props
+                    .and_then(|p| p.get("unchallengedReason"))
+                    .and_then(|reason| reason.as_str())
+                    .is_some_and(|reason| !reason.trim().is_empty())
             });
         let message = item
             .get("message")

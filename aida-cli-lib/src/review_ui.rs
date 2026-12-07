@@ -5116,6 +5116,20 @@ pub fn add_one(x: u32) -> u32 {
             ..Default::default()
         };
         let mut state = WorkbenchState::load(&args).unwrap();
+        assert!(state.export_patch_text().contains("if b == 0"));
+        let mut unresolved = sarif;
+        unresolved["runs"][0]["results"][0]["properties"]["unchallengedReason"] =
+            serde_json::json!("No checked evidence");
+        let unresolved_path = root.join("unresolved.sarif");
+        std::fs::write(&unresolved_path, unresolved.to_string()).unwrap();
+        let unresolved = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(unresolved_path),
+            git_ref: Some("HEAD".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(unresolved.findings[0].id, 1);
+        assert!(unresolved.export_patch_text().trim().is_empty());
         let token = state.token.clone();
         let listener = bind_workbench_listener(0).unwrap();
         let addr = listener.local_addr().unwrap();

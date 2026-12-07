@@ -232,11 +232,24 @@ struct Verdict {
     verdict: String,
     #[serde(default)]
     reason: String,
+    #[serde(default, deserialize_with = "optional_text")]
     basis: Option<String>,
+    #[serde(default, deserialize_with = "optional_text")]
     path: Option<String>,
+    #[serde(default, deserialize_with = "optional_text")]
     line: Option<String>,
+    #[serde(default, deserialize_with = "optional_text")]
     entry: Option<String>,
+    #[serde(default, deserialize_with = "optional_text")]
     target: Option<String>,
+}
+
+// trace:TASK-4313 | ai:codex
+fn optional_text<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    serde_json::Value::deserialize(d).map(|value| match value {
+        serde_json::Value::String(text) => Some(text),
+        _ => None,
+    })
 }
 
 impl Verdict {
@@ -396,7 +409,11 @@ mod tests {
 
     #[test]
     fn s4_challenger_refutation_drops_and_reproduction_keeps() {
-        let legacy = r#"{"verdicts":[{"index":0,"verdict":"refuted","reason":"formatting only"}]}"#;
+        let legacy = r#"{"verdicts":[{"index":0,"verdict":"refuted","reason":"formatting only","line":42,"path":[],"entry":false,"target":{}}]}"#;
+        let malformed_basis = legacy.replace(r#""line":42"#, r#""basis":true"#);
+        assert!(find_verdicts(&malformed_basis).unwrap().verdicts[0]
+            .basis
+            .is_none());
         for custom in [false, true] {
             let (_, refuted, unresolved) =
                 apply_verdicts(vec![finding("bogus")], legacy, custom, |_, _, _| false).unwrap();
