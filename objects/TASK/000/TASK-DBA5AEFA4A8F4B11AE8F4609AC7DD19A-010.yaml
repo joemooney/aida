@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:21.596435085Z
-modified_at: 2026-12-07T07:27:49.044594293Z
+modified_at: 2026-12-07T07:44:30.974036412Z
 req_type: Task
 tags:
 - agents
@@ -33,6 +33,21 @@ comments:
   modified_at: 2026-12-07T04:23:52.995774276Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f76-1fcb-7ef3-95e5-c997131c993c
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 7f35b922f24b3cbfddcb9f17313a011110f5236d
+    Reviewed the merge-base diff, the native worktree diff, and untracked status. The committed range is empty and all eight files are tracked worktree edits. The worktree diff is 195 additions and 5 deletions (SHA-256 a345c5f550319fef2925523c2adb511918e2df9b602522603b03ac0a4e5cba77).
+
+    - AC1: [evidence: behavioral-test] aida-cli-lib/src/tests/agent_launcher_tests.rs:2231 covers list and ls parsing, JSON flag compatibility, and conflicts with stale and ended. aida-cli-lib/src/agent_handle.rs:1405 checks the exact JSON fields, text notices, ended row exclusion, shared seats, handle fallback and an agent with neither identity. Every expected non-placeholder address resolves with resolve_send in that fixture, and the seat resolves to two registered readers. At aida-cli-lib/src/agent_launch.rs:461, only list with mail takes the new renderer. The ordinary list and status both still call their existing handler.
+    - AC2: Deferred by the slice brief. Remote host discovery remains outstanding.
+    - Adversarial probes: Shared parsing handles padded and mixed-case seat names and preserves the resolver's canonical spelling for legacy handles. Existing TOML parsing and serde JSON preserve field boundaries. The renderer handles zero rows and groups any number of rows by normalized seat address. The test covers two holders and a reserved role alias. The address fallback verifies both the record ID and handle against the read-only resolver. Shared-seat delivery wording accounts for legacy holders without an inbox registration. The view uses observed process liveness and recipients can change during rotation before a later send. The changes add no authority or registry mutation paths.
+    - Validation: Targeted tests 2 passed, CI guards 55 passed, gate path and command registry tests 75 passed, including the golden help snapshot. Formatting and the 368-test ratchet manifest check passed. The first fast gate passed all 48 checks. The final fast gate is running before native publication.
+  created_at: 2026-12-07T07:44:30.974036412Z
+  modified_at: 2026-12-07T07:44:30.974036412Z
+  session_id: 01a24f5daa0c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c7b-0d24-7040-bdab-312dc22a8e80
   author: joe
