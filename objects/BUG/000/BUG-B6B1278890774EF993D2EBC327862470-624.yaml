@@ -15,13 +15,23 @@ description: |
   - AC3: [evidence: behavioral-test] An ignored run is never proof and never replaces an older or newer run: a successful FULL run on the same commit stays selected, whether the skipped run is older or newer.
 
   Tests use the real job names of run 47828405000. About 40 changed lines, base main. It changes how landing gates select runs, so it needs an independent review. Slice 3 of STORY-HOME-919 waits for it.
-status: Draft
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:51:48.080693106Z
-modified_at: 2026-12-07T13:51:48.080693106Z
+modified_at: 2026-12-07T14:03:39.103121506Z
 req_type: Bug
+history:
+- id: 01a250d1-3adf-7731-a503-2cffa44aa84a
+  author: joe
+  timestamp: 2026-12-07T14:03:39.103115124Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Approved
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
