@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T17:16:03.679666657Z
+modified_at: 2026-12-07T17:17:34.750918389Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -116,6 +116,12 @@ comments:
   modified_at: 2026-12-07T17:16:03.679666657Z
   session_id: 01a2517af6bb
   harness_version: codex-cli 0.167.0
+- id: 01a25182-c69e-7691-bb27-3b725395abe7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-2892-mail-limits` at head `1c1c99358874a8962dbe34ccf278dd12d37d69da`.'
+  created_at: 2026-12-07T17:17:34.750912133Z
+  modified_at: 2026-12-07T17:17:34.750912133Z
+  session_id: 01a2517af6bb
 history:
 - id: 01a25158-8e13-79b2-b861-9e3ccfb406f1
   author: joe
