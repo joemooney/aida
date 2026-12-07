@@ -26,7 +26,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T06:44:17.608017825Z
+modified_at: 2026-12-07T06:49:15.692073656Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -93,6 +93,23 @@ comments:
   modified_at: 2026-12-07T05:36:27.728231445Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f43-895c-7eb2-af09-4b6ba2f2fe5b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: c627559f124c5b38e6377fa061c78d5630fd1096. The merge-base diff was empty at this base. I reviewed the uncommitted native-seat diff and checked that there were no untracked additions.
+
+    - AC1: [evidence: configuration-validation] PASS. The cache step is gone from .github/workflows/ci.yml:158–170. The exact old key has no tracked matches (`git grep` exit 1).
+    - AC2: [evidence: documentation-inspection] PASS. .github/workflows/ci.yml:150 records the PR-scoped cache and the observed warm-run timings, with the BUG-2871 trace. The Dec. 6 integration timings support the explanation.
+    - AC3: [evidence: configuration-validation] PASS. .github/workflows/ci.yml:151–157 retains the 40-minute timeout, the explanation for setting job-level debuginfo, and the original env value. PyYAML parsed both workflow versions and the parsed structures matched after removing exactly the one FAST step from the base. The three requested Python suites passed (25 tests) and the ratchet manifest matched 368 selections.
+
+    Deep pass, .github/workflows/ci.yml. (1) The exact key had one use and now has zero, with no retained matcher or consumer. (2) PyYAML parsed the full file with the inline trace on a comment line, and the parsed comparison confirmed that quoting and expression values were preserved. (3) The comparison removed one matching step and checked all remaining jobs and steps. (4) The timeout, debuginfo value, and event expressions that cover different CI routes survived the comparison exactly. (5) The edit changes no authority, bypass, or gate condition, and it leaves all existing tests intact. No actionable findings or fix-forward edits.
+
+    Residual verification: the local lane gate was running when this comment was recorded. Hosted CI and independent review require the published head. This is a Refs-only cache slice. Runner exhaustion remains open and stored caches were left alone.
+  created_at: 2026-12-07T06:49:15.692073656Z
+  modified_at: 2026-12-07T06:49:15.692073656Z
+  session_id: 01a24f3df7af
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
   author: joe
