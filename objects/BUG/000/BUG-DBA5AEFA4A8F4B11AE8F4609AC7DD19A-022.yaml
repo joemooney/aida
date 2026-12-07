@@ -1,0 +1,41 @@
+id: 01a24f36-2b88-7803-9744-cd0a6010a9e0
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022
+title: Store merge drops a later Completed in favour of an automatic lane-recovery reset
+description: |
+  When a spec is closed while an automatic job resets its status, the store merge keeps the automatic reset and drops the later Completed. The finished spec then shows Approved, and a lane can start on it again.
+
+  WHAT HAPPENED on 2026-12-07 with TASK-4201 (UTC, from the spec's own history):
+  - 06:29:23: the advisor set it from Needs Attention to In Progress, only because the direct step to Completed is refused.
+  - 06:31:12: lane-recovery set it from In Progress to Approved ("left unfinished work with no lease or open PR"). Store commit c8b2326a7e8.
+  - 06:31:20: the advisor set it from In Progress to Completed, on a copy that did not have the reset yet.
+  - The merge kept Approved. Store commit b5280769831 adds only the history entry for Completed, not the status.
+
+  CAUSE: `merge_spec_upstream_with_overrides` (aida-core/src/conflict.rs) lets upstream win when both sides changed the same field. That was ruled for BUG-2613. For status, it doesn't consider who made the change or which one is later.
+
+  ACCEPTANCE CRITERIA
+  1. If both sides changed the status since the common base, and one side is an explicit Completed that is later than an automatic lane-recovery reset on the other side, the merge keeps Completed. This holds whichever side is upstream.
+  2. Every other status collision behaves as today. A deliberate later reopening by a person or an advisor is never overridden by an older Completed.
+  3. If the merge drops a status change, the command that wrote it says so and names the status that was kept. The history keeps both changes, as today.
+  4. An advisor can close a Needs Attention spec directly when its work is verified to be on main. Without that proof, or for any other role, the step is refused as today, with the route that BUG-1797 added to the message.
+
+  TESTS: the sequence above with two clones, in both push orders; a person's later reopening against an older Completed; the direct close with and without the work on main.
+
+  DESIGN QUESTION for the advisor: criterion 4 changes a step that BUG-1797 kept on purpose ("the transition itself is design-intent and stays"). It can be split off if only the merge should change.
+
+  RELATED: BUG-2613 (the upstream-wins rule), BUG-1797 (the refusal text), TASK-3505 (the history entry survived and the status was lost there too, but its cause is still open).
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T06:34:39.880385756Z
+modified_at: 2026-12-07T06:34:39.880385756Z
+req_type: Bug
+tags:
+- area:lifecycle
+- area:sync
+filed_at:
+  code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 85778c58c7
