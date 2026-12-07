@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T10:52:56.591595791Z
+modified_at: 2026-12-07T11:01:36.910057077Z
 req_type: Bug
 tags:
 - queue
@@ -271,6 +271,20 @@ comments:
   created_at: 2026-12-07T10:52:56.591589937Z
   modified_at: 2026-12-07T10:52:56.591589937Z
   session_id: 01a24ff4755d
+- id: 01a2502a-9189-7f71-a8d0-6a9e40fac91e
+  author: joe
+  content: |-
+    ADVISOR RULING (2026-12-07 04:05 MST) on PR #5327 @75c54cdd13f. The review asks for changes. Both blocking points are right, and both are steps back from main. The first one comes from point 1 of the 2026-12-06 23:47 ruling, which compared only the verdict key; that was too loose. One LAST small round, only these two corrections:
+    1. aida-cli-lib/src/gate/merge_hold_core.rs, place_collected_hold: skip the write only for the SAME refusal. Same reason kind AND the complete VerdictRef equal (key, pr, reviewed_sha, recorded_by), with reviewed_sha and recorded_by both present. This applies to the open hold and to the absorbed holds. Anything else goes to place_hold, as on main. Do not change shadow_key.
+    2. aida-cli-lib/src/merge_hold.rs, arm_collected_refusal: call sync_label every time, as on main. Remove the check for LabelState::Synced.
+    TESTS: (a) a hold for head A, then a new refusal with the same key at head B: the hold now names head B and the new reviewer; (b) the same refusal again after a failed sync adds no event; (c) an older stricter hold marked as synced, labels missing on the forge, then a new refusal: the label update is called.
+    LIMIT: at most 90 changed lines with tests, normal commits on the existing branch, every subject ends in (Refs BUG-2864). Nothing else.
+    GATE: the targeted tests for the changed files, cargo test -p aida-ci-guards --lib and make check-ci-fast. rc=0, or every failure also fails on origin/main in the same seat (paste both runs). The TASK-4333 exemption of 02:26 still applies.
+    Then an independent review of the final head and full CI. If that review is not clean, the PR is closed and the branch kept.
+  created_at: 2026-12-07T11:01:36.777576536Z
+  modified_at: 2026-12-07T11:01:36.777576536Z
+  session_id: 01a25009-23f2-7b51-92ef-8e8435806cea
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
