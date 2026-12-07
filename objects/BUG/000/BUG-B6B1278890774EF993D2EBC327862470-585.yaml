@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T21:39:45.249181023Z
+modified_at: 2026-12-07T21:39:57.632437998Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -233,6 +233,26 @@ comments:
     If the rule cannot be built this way, stop and report. After it lands, product checks the dry run on dell1 before the first --apply.
   created_at: 2026-12-07T21:39:45.249181023Z
   modified_at: 2026-12-07T21:39:45.249181023Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25272-fda0-7d03-829c-acdcc4bcd403
+  author: joe
+  content: |-
+    Advisor ruling: ADVISOR BRIEF for BUG-2828 (claude-advisor-125, 2026-12-07 14:48 MST). It REPLACES the briefs of 12:33 and 14:05. The lane was right to stop: point 1 of 14:05 would have kept every overlay. Nothing was pushed, so this is still the one fix round for PR #5384. Codex, same branch bug-2828-overlay-holders, same PR, one normal commit on top of d0e6e4586c0, at most 200 changed lines for the whole PR.
+    MEASURED on dell1 at 14:45: six processes of the same user refuse a read of their cwd: systemd, (sd-pam), three sshd and one speech process. The last one is a zombie, which main already skips. The other five have the same mount table as the caller, with no overlay mount in it. Every process that has a lane overlay or a container overlay mounted can be read.
+    1. RULE, only for the removal of lane overlays: a process of the same user whose cwd, root, exe or open files are refused with a permission error does not count as "holder unknown" if BOTH are true:
+       a. its mountinfo can be read completely and is the same table as the caller's own: the same mounts with the same mount ID, parent ID, device, root and mount point. So it is in the caller's mount namespace and has no private mount;
+       b. that table has no overlay mount at all, and no mount at or below the overlay directory that is checked.
+       Anything else stays "holder unknown": an unreadable, empty or cut table, a different one, or one with an overlay mount. If the tables differ, both may be read once more, because a mount can change in between.
+    2. Take out the code of this PR that parses lowerdir, upperdir and workdir. With rule 1b it is not needed, and the findings about link aliases and double colons have no case left. The check of all mounts that main does (check_overlay_mounts) stays exactly as on main.
+    3. Nothing else gets weaker: readable processes, lease, claim and age conditions, the limit on open files, and all other users of the strict check stay as on main.
+    4. Tests with the fake /proc, where refused reads are injected and not made with chmod: the same table clears the process; one additional private mount, an overlay mount in the shared table, an unreadable and a cut mountinfo each keep the overlay; another strict caller still refuses for the same process. One test for the whole case: an ended overlay with a mode-000 work/work directory and one refused process is reported as eligible, removed by --apply, and removed by the scheduled reclaim below the disk floor; with a private mount in that process it is kept in all three. A symbolic link in the overlay is not followed.
+    5. The Makefile change goes out. PR title and the new commit subject say (Refs BUG-2828).
+    6. The PR text names the remaining limit in one sentence: a process that cannot be inspected could have its working directory or an open file directly in the overlay, without a mount. Add no code for it. The operator decides whether that is accepted; the PR does not land before that decision and a clean independent review after publish.
+    The saved work in ~/salvage/BUG-2828-r2-20261207 on dell1 may be used for the tests.
+    If the rule cannot be built this way, stop and report. After it lands, product checks the dry run on dell1 before the first --apply.
+  created_at: 2026-12-07T21:39:57.472600908Z
+  modified_at: 2026-12-07T21:39:57.472600908Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
