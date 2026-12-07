@@ -3850,6 +3850,8 @@ pub(crate) struct InventoryGrant {
     pub config_origin: String,
     pub valid: bool,
     pub rejection: Option<String>,
+    #[serde(skip)]
+    omit_from_text: bool,
 }
 
 /// A bound process, qualified by the pid namespace its token was taken in.
@@ -3874,13 +3876,19 @@ impl std::fmt::Display for InventoryHolder {
 impl GrantInventory {
     pub(crate) fn text(&self) -> String {
         let mut out = String::from("Session grants (expiry order; read-only):\n");
-        for g in &self.grants {
+        let omitted = self.grants.iter().filter(|g| g.omit_from_text).count();
+        for g in self.grants.iter().filter(|g| !g.omit_from_text) {
             out.push_str(&format!(
                 "  {} role={} subject={} holders=[{}] parent={} expires={} cap={}h ({}) status={}\n",
                 g.id, g.role, g.subject, g.holders_text(),
                 g.parent.as_deref().unwrap_or("none"), g.expires_at.to_rfc3339(),
                 g.effective_cap_hours, g.config_origin,
                 g.rejection.as_deref().unwrap_or("valid")
+            ));
+        }
+        if omitted > 0 {
+            out.push_str(&format!(
+                "  Omitted {omitted} from text. See all with `aida mandate status --json`.\n"
             ));
         }
         for diagnostic in &self.diagnostics {
@@ -4012,8 +4020,14 @@ fn grant_inventory(
             GrantCheck::Rejected { reason, .. } => Some(reason.to_string()),
             GrantCheck::Absent => Some("grant absent".into()),
         };
+        // trace:STORY-2828 | ai:codex
+        let retired = |grant: &SeatGrant| {
+            grant.revoked_at.is_some() || now - grant.expires_at > Duration::hours(24)
+        };
+        let own_retired = retired(&g);
         // Inline agent-new parents are outside the operator role-enter scope.
-        if inline_rooted(&g) {
+        let (chain, complete) = ancestors(&g);
+        if complete && chain.last().unwrap_or(&g).origin.as_deref() == Some(INLINE_ORIGIN) {
             continue;
         }
         let holders = grant_holders(&g);
@@ -4031,6 +4045,7 @@ fn grant_inventory(
             config_origin: cap.origin(MAX_GRANT_KEY),
             valid: rejection.is_none(),
             rejection,
+            omit_from_text: own_retired || chain.iter().any(retired),
         });
     }
     report

@@ -2,6 +2,40 @@
 use super::*;
 
 #[test]
+fn story_2828_text_omits_only_old_or_revoked_grants() {
+    use crate::gate::test_support::{AmbientGuard, HERMETIC_TEST_USER};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let _env = AmbientGuard::hermetic_and(root, None, &[("AIDA_HOME", root.to_str())]);
+    let ids: [String; 6] = std::array::from_fn(|_| {
+        test_support::mint_grant_for(root, HERMETIC_TEST_USER, "advisor", &["advisor"])
+    });
+    let now = Utc::now();
+    for (index, id) in ids.iter().enumerate() {
+        let mut grant = read_grant(id).unwrap();
+        match index {
+            1 => grant.expires_at = now - Duration::hours(1),
+            2 => grant.expires_at = now - Duration::hours(25),
+            3 => grant.revoked_at = Some(now),
+            4 => grant.parent_grant_id = Some(ids[3].clone()),
+            5 => grant.parent_grant_id = Some(Uuid::new_v4().to_string()),
+            _ => (),
+        }
+        write_grant(&grant).unwrap();
+    }
+    let report = grant_inventory(root, root, HERMETIC_TEST_USER, now);
+    let text = report.text();
+    assert!(text.contains("Omitted 3 from text. See all with `aida mandate status --json`."));
+    let json = serde_json::to_value(&report).unwrap();
+    let rows = json["grants"].as_array().unwrap();
+    assert_eq!(rows.len(), ids.len());
+    for (index, id) in ids.iter().enumerate() {
+        assert!(rows.iter().any(|row| row["id"] == id.as_str()));
+        assert_eq!(text.contains(id), matches!(index, 0 | 1 | 5), "{id}");
+    }
+}
+
+#[test]
 fn task_3816_inventory_chain_rejections_order_and_parity() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
@@ -90,6 +124,8 @@ fn task_3816_inventory_chain_rejections_order_and_parity() {
         assert_eq!(j["holders"], serde_json::json!(g.holders));
         assert_eq!(j["parent"], serde_json::json!(g.parent));
         assert_eq!(j["rejection"], serde_json::json!(g.rejection));
+    }
+    for g in report.grants.iter().filter(|g| g.id != ids[2]) {
         assert!(text.contains(&g.expires_at.to_rfc3339()));
         assert!(text.contains(&format!("holders=[{}]", g.holders_text())));
         assert!(text.contains(g.parent.as_deref().unwrap_or("none")));
