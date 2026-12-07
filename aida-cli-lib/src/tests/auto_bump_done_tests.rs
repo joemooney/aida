@@ -4601,6 +4601,42 @@ fn task_1600_done_reopen_does_not_reland_at_done_under_closure_hold() {
         .all(|c| !c.content.contains(CLOSURE_HOLD_MARKER)));
 }
 
+// trace:BUG-2875 | ai:codex
+#[test]
+fn pull_merge_discarded_reopen_allows_landing_replay() {
+    use RequirementStatus::{Approved, Done, InProgress, Rejected};
+
+    let (_tmp, root, _) = init_test_project();
+    let commit = ["commit", "--allow-empty", "-m", "fix: land (TASK-91602)"];
+    run_git(&root, &commit);
+    let landing = run_git(&root, &["rev-parse", "HEAD"]);
+    run_git(&root, &["commit", "--allow-empty", "-m", "advance tip"]);
+    let mut base = Requirement::new("replay".into(), String::new());
+    base.status = Approved;
+    for reopened_to in [Rejected, InProgress] {
+        let mut local = base.clone();
+        aida_core::conflict::set_status_recorded(&mut local, Done, "joe");
+        aida_core::conflict::set_status_recorded(&mut local, reopened_to.clone(), "joe");
+        completion::record_reopen(&mut local, &Done, Some(&root));
+        assert!(auto_bump_evidence_is_stale(&root, &local, &landing));
+
+        let mut upstream = base.clone();
+        aida_core::conflict::set_status_recorded(&mut upstream, InProgress, "joe");
+        upstream.history.last_mut().unwrap().timestamp =
+            local.history.last().unwrap().timestamp + chrono::Duration::seconds(1);
+        let mut merged = aida_core::conflict::merge_spec_upstream(&base, &upstream, &local);
+        assert_eq!(merged.status, InProgress);
+        let pulled_info = merged.implementation_info.clone();
+        let flip = AutoBumpFlip::new("TASK-91602".into(), landing.clone(), InProgress);
+        let applied = apply_auto_bump_flip(&mut merged, &flip, chrono::Utc::now(), &root);
+        assert!(
+            applied,
+            "discarded reopen to {reopened_to:?} fenced landing replay"
+        );
+        assert_eq!(pulled_info, None);
+    }
+}
+
 // trace:TASK-1600 | ai:codex
 #[test]
 fn task_1600_reopen_guard_checks_fresh_copy_and_ancestor_evidence() {

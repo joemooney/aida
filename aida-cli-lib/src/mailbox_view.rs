@@ -255,9 +255,16 @@ pub fn own_audience_in(project_root: &Path) -> ResolvedAudience {
     ResolvedAudience::from_facts(&crate::collect_mail_identity_facts_in(Some(project_root)))
 }
 
-/// The limits for an explicit read (a command the reader ran on purpose).
+/// The limits for an explicit read (a command the reader ran on purpose):
+/// large enough for a complete view. An uncached large mailbox takes about 5 s.
+/// Services and repeated checks use [`ReadLimits::explicit_read`] instead.
+// trace:BUG-2892 | ai:claude
 pub fn explicit_limits() -> ReadLimits {
-    ReadLimits::explicit_read()
+    let mut limits = ReadLimits::with_deadline(Instant::now() + Duration::from_secs(15));
+    limits.max_roots = 2_048;
+    limits.max_entries = 65_536;
+    limits.max_retained_entries = Some(32_768);
+    limits
 }
 
 /// The limits for a passive read.
