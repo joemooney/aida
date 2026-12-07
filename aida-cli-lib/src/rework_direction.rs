@@ -462,24 +462,25 @@ fn findings_change(block: &str) -> Option<ChangeKey> {
 fn durable_findings<'a>(
     inputs: &PickupInputs<'a>,
     history: &mut Vec<String>,
+    finished: &mut std::collections::HashSet<ChangeKey>,
 ) -> Option<&'a aida_core::Comment> {
     let mut findings = flatten(inputs.spec_comments);
     findings.retain(|c| crate::review_verdict_display::is_findings_block(&c.content));
     findings.sort_by_key(|c| c.created_at);
-    let mut skipped = std::collections::HashSet::new();
     findings.into_iter().rev().find(|comment| {
         let Some(key) = findings_change(&comment.content) else {
             return true;
         };
-        if !skipped.insert(key) {
+        if !finished.insert(key) {
             return false;
         }
-        let state = (skipped.len() <= 5)
+        let state = (finished.len() <= 5)
             .then(|| (inputs.change_state)(key))
             .flatten();
         if state == Some(ChangeState::Open)
             || (state.is_none() && inputs.selected_change == Some(key))
         {
+            finished.remove(&key);
             return true;
         }
         let id = key.as_key().replacen('-', " #", 1);
@@ -492,15 +493,17 @@ fn durable_findings<'a>(
     })
 }
 
-// Preserve replies to historical comments, including advisor direction.
-fn omit_other_findings(comments: &mut [aida_core::Comment], origin: Option<Option<ChangeKey>>) {
+// Only history loses its round and verdict time; replies stay, including
+// advisor direction. trace:BUG-2891 | ai:claude
+fn omit_history(
+    comments: &mut [aida_core::Comment],
+    finished: &std::collections::HashSet<ChangeKey>,
+) {
     for comment in comments {
-        if crate::review_verdict_display::is_findings_block(&comment.content)
-            && Some(findings_change(&comment.content)) != origin
-        {
+        if findings_change(&comment.content).is_some_and(|key| finished.contains(&key)) {
             comment.content.clear();
         }
-        omit_other_findings(&mut comment.replies, origin);
+        omit_history(&mut comment.replies, finished);
     }
 }
 
@@ -540,10 +543,11 @@ pub(crate) fn assemble_pickup_prompt(inputs: &PickupInputs<'_>) -> String {
         ReviewResult::Available(findings) => Some(findings),
         ReviewResult::ClearedByApproval => None,
         ReviewResult::Unavailable => {
-            let durable = durable_findings(inputs, &mut history);
-            if !comments.is_empty() {
+            let mut finished = Default::default();
+            let durable = durable_findings(inputs, &mut history, &mut finished);
+            if !finished.is_empty() {
                 eligible = comments.to_vec();
-                omit_other_findings(&mut eligible, durable.map(|c| findings_change(&c.content)));
+                omit_history(&mut eligible, &finished);
                 comments = &eligible;
             }
             durable.map(|c| c.content.as_str())

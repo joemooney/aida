@@ -811,6 +811,13 @@ fn bug_2891_durable_findings_follow_the_named_change() {
     assert!(render(&plan, comments, Some(other), &|_| Some(Open)).contains(task));
     let spec = comment(30, &FINDINGS.replace("PR #3169", "BUG-051"));
     assert!(render(&plan, &[spec], None, &|_| unreachable!()).contains(task));
+    // An older refusal that is not history still counts as a round.
+    let mut earlier = comment(40, &FINDINGS.replace("PR #3169", "BUG-051"));
+    let both = [earlier.clone(), current.clone()];
+    assert!(render(&plan, &both, None, &|_| Some(Open)).contains("ROUND 3"));
+    earlier.content = FINDINGS.replace("3169", "42");
+    let both = [earlier, current.clone()];
+    assert!(render(&plan, &both, None, &|_| Some(Open)).contains("ROUND 3"));
     let newer = comment(10, &FINDINGS.replace("3169", "42"));
     let prompt = render(&plan, &[current, newer.clone(), newer], None, &|key| {
         Some(if key == pr { Open } else { Merged })
