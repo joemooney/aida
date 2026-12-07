@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T23:29:29.138358826Z
+modified_at: 2026-12-07T23:38:10.773090409Z
 req_type: Bug
 tags:
 - bridge
@@ -306,7 +306,7 @@ comments:
   content: |
     ## Implementer self-review
 
-    Reviewed HEAD: c4daf84753d1e52a48431e4de2c47a1b7009b5b2. Reviewed the committed merge-base diff, the native working diff, and the full effective diff against origin/main 63978d0d7221c79d4ab7a78b0e1c8c95427e777a. Effective diff SHA-256 1dab6b00ae186251f88d70049ccfcff5d8b82fdd67200638d8307f70c1c662c2. Six modified paths, no untracked additions, 238 changed lines.
+    Reviewed HEAD: c4daf84753d1e52a48431e4de2c47a1b7009b5b2. Reviewed the committed merge-base diff, the native working diff, and the full effective diff against origin/main 63978d0d7221c79d4ab7a78b0e1c8c95427e777a. Effective diff SHA-256 bb02ed0108416425d1f4a02c758a9fdbd4f490873972d5a26e295fe7c14aa278. Six modified paths, no untracked additions, 238 changed lines.
 
     AC1: [evidence: behavioral-test] Execute fetches under the existing store write lock, after merge-state validation and before its normal merge path (aida-cli-lib/src/remote_create.rs:2879, aida-core/src/db/store_lock.rs:647). The reconcile regression checks HEAD, index, FETCH_HEAD, MERGE_HEAD, refs, and worktree files on abandonment. It also checks lock contention and successful completion of both concurrent reconciles.
 
@@ -316,13 +316,13 @@ comments:
 
     AC4: [evidence: behavioral-test] An unlocked detached-write probe suppresses abort advice when MERGE_HEAD is present (aida-core/src/git_ops.rs:2558). The reconcile regression asserts the neutral merge diagnostic and the original genuine rebase advice. AIDA uses the normal lock-file provisioning on first acquisition. The follow-up inspection removed the execute path's pre-lock HEAD and ancestry probes, which could initialize Git hooks, and bounded the now-locked fetch to 60 seconds per hub.
 
-    The deep pass checked the shared diagnostic and doctor category, linked-worktree Git metadata, the identically named Git tag, nonregular MERGE_HEAD, missing and present hub tips, nested acquisition, overlapping writers, and contention. The doctor probe opens only the existing coordination file read-only and nonblocking, verifies it is a regular file, and reports only after taking the same exclusive flock used by writers. It performs no coordination-file creation, redo recovery, or writer bookkeeping. The fast gate identified two test environment reads. The harness now uses ExecContext and the exact environment ledger passes with zero additions. The store-writer inventory also passes with the read-only lock probe. Native publication is limited to a Refs-only declaration.
+    The deep pass checked the shared diagnostic and doctor category, linked-worktree Git metadata, the identically named Git tag, nonregular MERGE_HEAD, missing and present hub tips, nested acquisition, overlapping writers, and contention. The doctor probe opens only the existing coordination file read-only and nonblocking, verifies it is a regular file, and reports only after taking the same exclusive flock used by writers. It performs no coordination-file creation, redo recovery, or writer bookkeeping. The fast gate identified two test environment reads. The harness now uses ExecContext and the exact environment ledger passes with zero additions. The store-writer inventory also passes with the read-only lock probe. The executable lookup guard also caught the fixture's direct lookup. The fixture now uses the existing /proc/self/exe test-runner pattern. All 56 compiled CI guards passed when rerun directly against the updated sources. Native publication is limited to a Refs-only declaration.
 
     Remaining gap: A writer may die after a Git step removes MERGE_HEAD and before validation or publication. Still missing is the end-to-end save, abort, restore and CLI reconcile test with a pending canonical spec. Independent review follows host publication.
 
     Validation to date: 429 core tests passed with one ignored, 124 CLI tests passed on the earlier lock-probe version, the focused launcher test passed after the pre-lock HEAD fix, 75 CLI gate tests passed, and the standalone source checks for formatting, structural rules, the 369-test ratchet set, ExecContext, and store-writer inventory passed. Final reruns are queued on the host compile slots. The initial full fast gate failed at the now-corrected ExecContext raw-read sites.
   created_at: 2026-12-07T23:29:29.138358826Z
-  modified_at: 2026-12-07T23:29:29.138358826Z
+  modified_at: 2026-12-07T23:38:10.773089561Z
   session_id: 01a252b31bb2
   harness_version: codex-cli 0.167.0
 history:
@@ -401,6 +401,12 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a252df-5b84-72f0-b122-4e2540950ad6
+  author: dirtlab
+  timestamp: 2026-12-07T23:38:19.396683206Z
+  session_id: 01a252b31bb2
+  harness_version: codex-cli 0.167.0
+  changes: []
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
