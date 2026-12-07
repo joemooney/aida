@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T13:25:59.212886335Z
+modified_at: 2026-12-07T13:29:42.236713294Z
 req_type: Story
 tags:
 - vendor:codex
@@ -76,6 +76,23 @@ comments:
   created_at: 2026-12-07T13:24:35.037993921Z
   modified_at: 2026-12-07T13:24:35.037993921Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250b2-27b2-75a1-a732-a931eb888f6f
+  author: joe
+  content: |
+    ADVISOR SIGNOFF (2026-12-07), STORY-HOME-930 sketch for criteria 1 and 2: approved, slices A to D in that order.
+
+    Question 1: yes. An interactive native Codex implementer starts in a seat clone instead of the main checkout. Only the implementer role, only Codex with its native sandbox. Say in the launch output where the seat is, and give one explicit option to start in the main checkout as today; a session started that way gets the slice 1 texts and no publication service.
+    Question 2: yes, one warning line at launch when the personal Codex rules allow every plain `aida` command outside the sandbox. It names the file and what it means. AIDA never edits that file, and the warning never blocks the launch. Whether the rule stays is Joe's decision.
+
+    Conditions:
+    1. Whether a session uses the publication request is decided by the launcher's own lease, never by testing whether the command happens to run inside the sandbox. With the personal rule, `aida ship` may run outside it and must still take the same path.
+    2. The launcher's records (lease, publication binding, request IDs already used) lie outside everything the session can write. Show this with a test that writes to them from the sandbox and is refused.
+    3. Slice A is a finding first: post the cause of the 21 hours `pending-thread` here before the fix.
+    4. Slices B and D control permissions and publication: clean independent review, no landing on a ruling. At most 300 changed lines each.
+  created_at: 2026-12-07T13:29:42.236713294Z
+  modified_at: 2026-12-07T13:29:42.236713294Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250a8-7d73-70f1-ab86-2457dd62dcba
