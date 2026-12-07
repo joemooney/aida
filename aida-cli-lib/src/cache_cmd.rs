@@ -201,20 +201,10 @@ fn handle_cache_refresh(
     }
 
     // trace:BUG-1779 | ai:antigravity
-    backend.ensure_cache_fresh_with_schema_retry()?;
-    if let Some(head) = backend.cache().source_head_sha()? {
-        refresh_request::clear_if_target_matches(backend.cache().path(), &head)?;
-    } else {
-        refresh_request::clear(backend.cache().path())?;
+    match backend.refresh_inline()? {
+        Some(head) => println!("{}: cache fresh at {head}", "OK".green()),
+        None => println!("cache refresh is still pending"),
     }
-    println!(
-        "{}: cache fresh at {}",
-        "OK".green(),
-        backend
-            .cache()
-            .source_head_sha()?
-            .unwrap_or_else(|| "(no head)".into())
-    );
     Ok(())
 }
 

@@ -106,7 +106,7 @@ pub(crate) fn resolve(
 }
 
 /// Review settings read from the trusted base revision.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct TrustedBase {
     pub(crate) rules: ProjectReviewRulesConfig,
     /// Base blobs of `SEAT_PATHS`, in order; `None` when absent at the base.
