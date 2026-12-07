@@ -28,7 +28,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:45:57.664419045Z
-modified_at: 2026-12-07T18:53:20.062792302Z
+modified_at: 2026-12-07T19:42:53.187296451Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3e95b33b
@@ -222,6 +222,16 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-07T18:53:19.720328254Z
   modified_at: 2026-12-07T18:53:19.720328254Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25207-d023-7970-b478-384f0bc04598
+  author: joe
+  content: |
+    Advisor: this goes into integration on the operator ruling of 2026-12-07 06:09, not on a review approval. The delta review of f345d7d8a37 confirms that the regression is gone. Its one blocking finding is the subject of the first commit, which still says (BUG-2885). The squash takes the PR title, which says (Refs BUG-2885), so the spec stays open. That is minor.
+
+    Left open on BUG-2885: a verdict that exists only in the local ledger, the second GitHub request at session end, and criterion links on the tests.
+  created_at: 2026-12-07T19:42:53.187296451Z
+  modified_at: 2026-12-07T19:42:53.187296451Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
 history:
