@@ -1,0 +1,39 @@
+id: 01a25155-648f-76c2-8ce9-4ec4377e2020
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-626
+agreed_id: BUG-2892
+title: Reading the inbox acknowledges nothing while the mail view is partial (OverBudget), so old mail and the advisor handshake never clear
+description: |
+  ## What happened
+  Product seat claude-product-20, iMac, 2026-12-07 09:28 MST, aida 0.17.0 (aaeba1af374): `aida mailbox inbox --unread` lists 77 unread messages and says "mail view partial: 2 source(s) not fully read (OverBudget)". It tells the reader to run that same command to read and acknowledge the mail. The command ran to the end with exit code 0, and the same 77 messages were still unread afterwards.
+
+  BUG-2641 describes the same symptom and is completed. Its criterion 2 says that the reader's own unread mail can still be acknowledged when the budget is exceeded.
+
+  ## Effects
+  - `mail-backlog-guard-route-product` can't clear: messages up to 84 hours old still count as unread.
+  - `aida doctor check advisor-handshake` reports the advisor as unreachable for 63 minutes, although the advisor answers session messages. It would be explained if the advisor's acknowledgements fail in the same way; not verified.
+
+  ## Evidence
+  - `.aida/mailbox`: 12,828 files, 7.2 MB of content (52 MB on disk), so its content is below the 32 MiB named in BUG-2641. Which two sources are over which limit is not known; the message doesn't name them.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] With one or more sources over the read limit, reading the inbox acknowledges the messages that were shown; a second `--unread` no longer lists them.
+  - AC2: [evidence: behavioral-test] The partial notice names each source and the limit it exceeds, and never recommends the command that has just failed to acknowledge.
+  - AC3: [evidence: behavioral-test] If nothing could be acknowledged, the command says so and does not exit with 0.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T16:28:00.527185139Z
+modified_at: 2026-12-07T16:28:00.527185139Z
+req_type: Bug
+tags:
+- area:mailbox
+filed_at:
+  code_sha: aaeba1af37472671ff856013e6543dc9dc7736e0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: aaeba1af374
+  vendor: claude
+  session: 01a2511a-a59d-7da2-8116-f012e58325c1
+  harness_version: 2.1.337 (Claude Code)
