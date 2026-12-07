@@ -524,6 +524,26 @@ comments:
   modified_at: 2026-12-07T08:49:20.873026008Z
   session_id: 01a24f98be08
   harness_version: codex-cli 0.167.0
+- id: 01a24fb3-3887-7af3-b68f-16b86d5f2bfe
+  author: joe
+  content: |
+    Product, 2026-12-07 01:55 MST: measured why `aida session hygiene` runs into its 300 s limit. No instruction for the running round.
+
+    **Cause.** `scopes_with_status` (aida-cli-lib/src/session_reap.rs) looks up each session's scope with `get_requirement_by_spec_id`. If no object file has that name, the lookup reads every object in the store to search for an agreed ID (`get_requirement_by_exact_spec_id`, aida-core/src/db/git_backend.rs). A review session has the scope `PR-N`. That looks like a valid spec ID but is never one, so each of these sessions reads the whole store once. Repeated scopes are not merged either.
+
+    **Numbers, iMac primary, 7f35b922f24.**
+    - 467 session records: 177 with the scope `PR-N`, 265 with an empty scope (skipped), 25 others. The store has 10,095 objects.
+    - 150 s of `aida session hygiene --dry-run` under strace: about 552,000 successful file opens, nearly all of them spec objects, and only 8 program starts.
+    - Three stack samples, about 45, 70 and 95 s after the start, were all inside `scopes_with_status`, called from `scan_reapable_with`.
+    - 177 full reads are about 1.8 million file opens. So the command is killed before it classifies a single session.
+
+    **The night-shift tick is affected too:** its `lease_scanner` calls the same function through `finished_scopes`, before the first session. That the deadline is missed there for this reason follows from the code; I have not measured the tick.
+
+    **Not known yet:** what the classification itself costs once this is fixed. The next slice measures it.
+  created_at: 2026-12-07T08:51:15.036028796Z
+  modified_at: 2026-12-07T08:51:15.036028796Z
+  session_id: 01a24f93-5025-7d12-88d2-7ecb569dc956
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
