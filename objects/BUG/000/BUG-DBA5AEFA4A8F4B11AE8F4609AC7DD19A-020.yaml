@@ -27,11 +27,18 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-07T05:17:54.499276551Z
+modified_at: 2026-12-07T05:18:53.322591865Z
 req_type: Bug
 tags:
 - merge-train
 - node-label
+comments:
+- id: 01a24ef0-cb8a-7f71-91af-e1f9d4c7ab91
+  author: dirtlab
+  content: |
+    Seen in the same evening, with a different cause: a train check of #5315 at 22:09 that ran out of time said "this project has no forge (pure-git)". Read on main eff190571d5: `resolve_open_change_forge_kind` (aida-cli-lib/src/forge.rs) falls back to "no forge" when the address of `origin` cannot be read and the project config names no provider. A Git call that fails or times out then probably looks the same as a project without a forge. That last step is inferred, not reproduced. The message should say that the address could not be read.
+  created_at: 2026-12-07T05:18:53.322591865Z
+  modified_at: 2026-12-07T05:18:53.322591865Z
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
