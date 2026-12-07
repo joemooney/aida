@@ -14,12 +14,12 @@ description: |-
   - A Refs-only commit range files a non-completing story linked to both specs; a mixed range (one trailer, one Refs) links both and completes only the trailer spec; neither → refuses.
 
   Size estimate: ~150 lines. Vendor: codex.
-status: InProgress
+status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T20:11:25.628986360Z
+modified_at: 2026-12-07T20:13:41.423899656Z
 req_type: Bug
 tags:
 - queue
@@ -463,6 +463,11 @@ comments:
   modified_at: 2026-12-07T20:11:25.628986360Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25224-02af-7181-bc7f-e9563d78d06e
+  author: lane-recovery
+  content: Reference merge `a9ff278361bdc7121b5827014273fb9d950a5b5c` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-07T20:13:41.423889396Z
+  modified_at: 2026-12-07T20:13:41.423889396Z
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
@@ -579,6 +584,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a25224-02af-7181-bc7f-e96398c46987
+  author: lane-recovery
+  timestamp: 2026-12-07T20:13:41.423899519Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
