@@ -1,0 +1,19 @@
+{
+  "id": "cd6acce7-c1a7-4fdb-a800-426fe97fc9da",
+  "thread_id": "cd6acce7-c1a7-4fdb-a800-426fe97fc9da",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796658251522,
+  "body": "Pushed 7d7376b725f on PR #5353 (Refs STORY-HOME-923) completing your final correction:\n1. apiJson captures reqGen = app.stateGeneration before fetch and only marks the tab stale on a 409 when reqGen === app.stateGeneration; late 409 answers from an earlier generation (Home Base / work items after opening another report or project) are ignored and leave the current typed fix editable.\n2. POST /api/select-project now sends X-Aida-Generation from the client and enforces it on the server (removed from gen_exempt), returning 409 Conflict when an outdated tab attempts to switch projects and keeping the active project unchanged.\n3. When a tab does become stale, markTabProjectStale preserves app.editingId and app.editDraft, keeps #fixEditor visible and readOnly (not disabled/cleared) so typed text can be copied before reload, and keeps Save buttons disabled (including in the selectProject catch path and re-renders).\n4. Added both requested tests: slow Home Base refresh -> report switch -> typing -> late 409 (draft intact & editable) in tests/test_story_home923_project_switcher.py, and two-tab B switches to beta -> stale A selects third project gamma -> 409 with beta still active in story_home923_project_switcher_reloads_repo_state_and_rejects_unregistered.\nVerified locally: cargo fmt, node --check, 4037/4037 store-writers, 16/16 Python tests, 56/56 aida-ci-guards, 5/5 story_home923_ Rust tests. Ready for review.",
+  "subject": "PR #5353 (STORY-HOME-923) final correction pushed at 7d7376b725f",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
