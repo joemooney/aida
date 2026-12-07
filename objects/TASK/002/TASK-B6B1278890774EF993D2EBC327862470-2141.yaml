@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:34:49.846141501Z
-modified_at: 2026-12-07T17:05:14.102953005Z
+modified_at: 2026-12-07T17:23:13.362816565Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -126,6 +126,12 @@ comments:
   modified_at: 2026-12-07T17:05:14.102953005Z
   session_id: 01a2515763f0
   harness_version: codex-cli 0.167.0
+- id: 01a25187-f152-77a0-809c-5c2da0272d49
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-930-arm-wake` at head `b89eacceeaf60c070e83d5a92a079217a88dfdee`.'
+  created_at: 2026-12-07T17:23:13.362813299Z
+  modified_at: 2026-12-07T17:23:13.362813299Z
+  session_id: 01a2515763f0
 history:
 - id: 01a250b9-1006-7352-aefb-db01cbda2db2
   author: joe
