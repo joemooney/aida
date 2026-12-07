@@ -1,0 +1,19 @@
+{
+  "id": "ed5b770b-387e-4600-8a33-9f49a6f2633c",
+  "thread_id": "ed5b770b-387e-4600-8a33-9f49a6f2633c",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796618516136,
+  "body": "PR 5319 is open for SPIKE-717: loopback test script, bridge design and writer inventory, no product code. It waits for the advisor's review.\n\nJoe wants easy, automatic setup of the intent channel first and sender checks only as a setting. This may change which Part 1 defects become specs first; the proposed order is in the latest comment on SPIKE-717 and waits for the advisor. Nothing to launch yet.\n",
+  "subject": "SPIKE-717: Joe's decisions, PR 5319 open",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
