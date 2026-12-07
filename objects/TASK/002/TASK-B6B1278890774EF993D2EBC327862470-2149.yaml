@@ -20,9 +20,15 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-07T23:08:22.419423092Z
+modified_at: 2026-12-07T23:17:28.212704271Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:1379c01d
+- deferred-comment:finding-hash:30922033
+- deferred-comment:finding-hash:41269d9b
+- deferred-comment:finding-hash:74258407
+- deferred-comment:finding-hash:b0ac53c4
+- deferred-comment:finding-hash:ff6e102f
 - landing
 - small
 - throughput
@@ -78,6 +84,78 @@ comments:
   created_at: 2026-12-07T23:08:22.419410564Z
   modified_at: 2026-12-07T23:08:22.419410564Z
   session_id: 01a25296849f
+- id: 01a252cc-4199-75e0-9b92-879d4aa60d5b
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:74258407
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2149
+    Reviewed sha: e118af137681cb013c64e4c816ccf0e939209f9d
+
+    AC1/AC3/AC4: AC1 says “With less time left it routes nothing,” AC3 says “A partial run never escalates to the operator,” and AC4 requires partial status and unread count on all four outputs. With all listed PRs processed within their call budgets, one usable stall and a second PR whose standing probe promptly errors or whose wait date is missing, build_report records the second in not_read (1017–1029), but observe sets partial from deadline skips/discovery cut alone (1614–1623, 1715–1719). With 10 seconds left the run routes via the >5-second complete path (2137–2140); if landings are dry it can also raise the operator due job and push (1945–1949, 2040–2066). Text and due/mail omit the partial count and land-stalls JSON omits partial. Derive run completeness from all unread cases before applying routing, escalation and output policy. The pinned default also treated in-budget unknown facts as complete, so these cases are claimed-acceptance misses.
+  created_at: 2026-12-07T23:17:27.577575263Z
+  modified_at: 2026-12-07T23:17:27.577575263Z
+  session_id: 01a252c90ecc
+- id: 01a252cc-4218-7b80-a41d-dabe81b79674
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:30922033
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2149
+    Reviewed sha: e118af137681cb013c64e4c816ccf0e939209f9d
+
+    AC2 says an unread PR keeps “cached CI detail.” For an approved red PR with a missing approved_at/wait timestamp and no cached entry for this head, observe still sends it to read_red_details via wants_red_detail (1648–1673), which can insert a new entry (1394–1400). It is subsequently marked unread, but restore_unread_detail only extends from previous entries (948–952), so it leaves the new entry in persisted memory. On a new unread head it can simultaneously preserve the old head and add a new one. Leave cached CI state as it was for every PR identified as unread. This cache mutation existed at default; preservation is the new acceptance obligation.
+  created_at: 2026-12-07T23:17:27.704264026Z
+  modified_at: 2026-12-07T23:17:27.704264026Z
+  session_id: 01a252c90ecc
+- id: 01a252cc-4296-7873-a68e-a37e04b0c09c
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:41269d9b
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2149
+    Reviewed sha: e118af137681cb013c64e4c816ccf0e939209f9d
+
+    AC4 says “The output (text, JSON, due job and mail) says that the run was partial and how many PRs were not read.” For a real deadline skip, aida land stalls --json carries coverage, but the scheduled entry point is doctor check throughput-guard --json (maintenance_schedule.rs:3938–3942). scan_with_budgets sends partial/count to stderr and returns only stall findings (2100–2103, 2124–2134), and doctor_cmd.rs:1596 serializes those findings. Its JSON remains indistinguishable from a complete scan with the same stalls. Propagate coverage through scheduled JSON, including runs with zero stalls.
+  created_at: 2026-12-07T23:17:27.830994154Z
+  modified_at: 2026-12-07T23:17:27.830994154Z
+  session_id: 01a252c90ecc
+- id: 01a252cc-4316-7860-a13b-bf9812079fc7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ff6e102f
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2149
+    Reviewed sha: e118af137681cb013c64e4c816ccf0e939209f9d
+
+    AC1 says a partial run with sufficient time “routes the new stalls of the PRs it read.” If a previously routed :inspect has gained positive evidence of a separate base-red check while another check remains undetermined, classification yields :inspect+base-red and explicitly asks for a base repair (619–628, 710–735). A deadline-partial scan with sufficient time drops that action solely because the same head has any prior remedy (1908–1934). This also happens when a prior :rerun exists, as the added fixture explicitly expects. Deduplicate loss of information without suppressing newly verified base repair work. The default skipped partial routes entirely.
+  created_at: 2026-12-07T23:17:27.958705980Z
+  modified_at: 2026-12-07T23:17:27.958705980Z
+  session_id: 01a252c90ecc
+- id: 01a252cc-4395-7ef1-94bd-837bb55846c3
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1379c01d
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2149
+    Reviewed sha: e118af137681cb013c64e4c816ccf0e939209f9d
+
+    AC1 says a partial run with sufficient time “routes the new stalls of the PRs it read.” A newly classified :rerun is saved in memory before raise_due succeeds (2114–2118 vs. 2014–2018). If store admission refuses the due write, no route or mail was delivered but the next pass sees a requested rerun. If GitHub meanwhile reports different failed run IDs, merge_red_item treats it as a failed requested rerun and skips directly to :fix-forward (683–696). Record the check IDs only once the route is accepted. The ordering existed for complete runs at default and is now used for the claimed partial path.
+  created_at: 2026-12-07T23:17:28.085920428Z
+  modified_at: 2026-12-07T23:17:28.085920428Z
+  session_id: 01a252c90ecc
+- id: 01a252cc-4414-7e22-8af3-c24cac687092
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:b0ac53c4
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2149
+    Reviewed sha: e118af137681cb013c64e4c816ccf0e939209f9d
+
+    The launch's untraced AC1–AC5 list is only partially addressed in the diff. The new tests name TASK-HOME-2149 but add no criterion-level trace comments. The positive deadline test calls routing_time_left and then route separately, and the slow-forge production fixture only tests <30 seconds. Add a production-seam case at the admitted boundary, automatic unknown-only completeness/escalation, emitted scheduled JSON and both orders of mixed scan/detail evidence. The unread-state fixture seeds only a cached same-head entry and checks an opaque due key instead of retained actionable evidence. Add coverage for an unread new cache key and an already-due item through partial → complete scans.
+  created_at: 2026-12-07T23:17:28.212700441Z
+  modified_at: 2026-12-07T23:17:28.212700441Z
+  session_id: 01a252c90ecc
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
   author: joe
