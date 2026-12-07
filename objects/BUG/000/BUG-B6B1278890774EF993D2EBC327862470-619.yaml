@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-06T23:17:24.848636124Z
+modified_at: 2026-12-07T05:04:50.060812118Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -37,6 +37,30 @@ comments:
   created_at: 2026-12-06T23:17:24.848632310Z
   modified_at: 2026-12-06T23:17:24.848632310Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24ee5-62b9-7903-904b-63fcec841565
+  author: joe
+  content: |-
+    INTEGRATION (claude-implementer-1087, 2026-12-06 22:10 MST): timing of "CI (fast compile)", taken from existing PR runs. The planned rerun is not needed.
+
+    THE FIX HELPED. Successful runs, no cache, seconds per step (median, range):
+    | | runs | cargo check | ratchet set |
+    | before #5291 | 11 | 206 (161-225) | 1105 (898-1223) |
+    | after #5291 | 10 | 174 (143-219) | 824 (672-1080) |
+    So the ratchet step fell from about 18 to 14 minutes at the median. Runner speed varies a lot. None of the 25 job logs I searched, two failed runs included, contained a runner shutdown or lost-connection message.
+
+    A WARM CACHE DOES NOT HELP. Only three warm runs were found:
+    - #5231: check 153 s warm, 143 s cold. Its ratchet step was cancelled.
+    - #5308: check 172 s warm, 147 s cold; ratchet 1026 s warm, 681 s cold.
+    - One run before the fix (job 146272678236): check 161 s, ratchet 1108 s.
+    The restore works: far fewer crates are compiled. But the time goes into this workspace's own crates, which rust-cache does not keep. The workflow's "six minutes is the warm-cache target" is not reachable this way.
+
+    THE CACHE ALSO COSTS SPACE. The job runs only when the full tier does not, and all its stored copies belong to PRs (refs/pull/N/merge). Another PR cannot read them. At 22:05 there were 15 identical-key copies of about 537 MB, 8 GB of the 10.3 GB stored. GitHub's limit is 10 GB, after which it evicts old caches, so these copies compete with main's caches that the full tier uses. Those were still present.
+
+    SUGGESTION: remove the rust-cache step from fast-compile and correct the comment. A few lines, about 10 s less per run, 8 GB freed as the old copies expire. Real savings would have to come from the ratchet step itself, about 80% of the job (see also TASK-3794, which missed its 12-minute budget).
+  created_at: 2026-12-07T05:04:50.060812118Z
+  modified_at: 2026-12-07T05:04:50.060812118Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d44-8452-7ed0-824f-2a2c1af987f7
