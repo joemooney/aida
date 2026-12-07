@@ -1,0 +1,34 @@
+id: 01a250ba-e9e9-7280-825d-ffed0dfc188d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2142
+title: 'STORY-HOME-930 slice B1: a Codex session in a seat clone can claim its next spec'
+description: |
+  Part of STORY-HOME-930 (first half of slice B, "B1"). The SKETCH and the ADVISOR SIGNOFF of 2026-12-07 on that story are binding. It has its own ID so that it does not wait for the story's other pull requests. It starts after slice A (TASK-HOME-2141) is merged into integration, because both change the launcher.
+
+  Problem: a native Codex session in a seat clone cannot take its next spec after publishing the first one. `aida worktree add` needs Git metadata and the lease, and both belong to the host. The launcher, which runs outside the sandbox, does the claim on request.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] After spec A is published, the claim of spec B sets branch, base, the lease's spec (same lease ID), pin, publication binding and status.
+  - AC2: [evidence: behavioral-test] The running child counts as an author of both A and B, shown through the function the review check uses.
+  - AC3: [evidence: behavioral-test] A refused or failed claim leaves the old state, or names the exact state and the command for a person. Nothing in the seat is deleted.
+  - AC4: [evidence: behavioral-test] The step after the session ends, and a rotation, use the claimed spec.
+  - AC5: [evidence: behavioral-test] The lease, the binding, the answers and the used request IDs cannot be written from the session's sandbox.
+
+  Not part of this: where a session starts (B2), publishing (D), and any change for other agents, reviewers, background or headless lanes.
+
+  At most 300 changed lines, tests included. If it does not fit, the lane punts instead of publishing half a claim. It changes lease handling, so it needs a clean independent review before it lands. Base: integration.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T13:39:16.585199772Z
+modified_at: 2026-12-07T13:39:16.585199772Z
+req_type: Task
+filed_at:
+  code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 5e77dee0b61
+  vendor: claude
+  session: 01a250b3-9acf-74b0-ac73-7dc90777b62f
+  harness_version: 2.1.337 (Claude Code)
