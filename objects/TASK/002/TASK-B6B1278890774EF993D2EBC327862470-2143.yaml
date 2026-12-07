@@ -14,12 +14,12 @@ description: |
   Not part of this: a new setting, a change to this repository's config, and the red-main part of the story.
 
   At most 60 changed lines, tests included. Base: integration.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:41:27.565197466Z
-modified_at: 2026-12-07T17:54:52.831801882Z
+modified_at: 2026-12-07T18:17:47.828247417Z
 req_type: Task
 tags:
 - landing
@@ -59,6 +59,12 @@ comments:
   modified_at: 2026-12-07T17:54:52.831801882Z
   session_id: 01a25190d97c
   harness_version: codex-cli 0.167.0
+- id: 01a251b9-e834-74a0-8208-187e305de031
+  author: aida-publication-done
+  content: Implementer push 46973ae4a676 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T18:17:47.828246888Z
+  modified_at: 2026-12-07T18:17:47.828246888Z
+  session_id: 01a25190d97c
 history:
 - id: 01a250f4-de2a-7e50-a92a-5c5408eb5b9a
   author: joe
@@ -82,6 +88,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a251b9-e834-74a0-8208-186052daa884
+  author: aida-publication-done
+  timestamp: 2026-12-07T18:17:47.828244954Z
+  session_id: 01a25190d97c
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 35cf1016def7800bd19874026078afb99eea4af5
   branch: main
