@@ -28,11 +28,12 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:34:39.880385756Z
-modified_at: 2026-12-07T11:30:37.381086224Z
+modified_at: 2026-12-07T11:39:12.378815217Z
 req_type: Bug
 tags:
 - area:lifecycle
 - area:sync
+- deferred-comment:finding-hash:346226da
 comments:
 - id: 01a24f8d-eeaa-7421-ad06-1108864e3823
   author: joe
@@ -144,6 +145,18 @@ comments:
   created_at: 2026-12-07T11:30:37.381078750Z
   modified_at: 2026-12-07T11:30:37.381078750Z
   session_id: 01a250187939
+- id: 01a2504c-fc7a-7cd1-beff-c52588d78bf7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:346226da
+
+    from-review:PR-5343
+    Reviewed sha: ed8314ea9da3dc00410dfd48b9bc051a6f4c8bc5
+
+    BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022 AC3 says “If the merge drops a status change, the command that wrote it says so and names the status that was kept.” In a conflicted pull, use an Approved base, a local commit with new recorded Approved → In Progress → Done → Approved transitions, and an upstream completion. Expected: keep Completed and name the displaced local Approved in the pull note. Actual: aida-core/src/conflict.rs:518–519 excludes the local decision because its final tuple equals the base, so no status override reaches aida-core/src/git_ops.rs:2944–2954 and the note only names the retained Completed. Both sides' history survives. Pinned main 92e562f3d54952837b0764af2d0ff41c5a9a6c1c also keeps Completed and omits the dropped status, so this is a gap in the claimed reporting rather than a regression.
+  created_at: 2026-12-07T11:39:12.378805783Z
+  modified_at: 2026-12-07T11:39:12.378805783Z
+  session_id: 01a2504ab0f0
 history:
 - id: 01a24f8d-fa4c-7fc0-a731-7fe46a8622e2
   author: joe
