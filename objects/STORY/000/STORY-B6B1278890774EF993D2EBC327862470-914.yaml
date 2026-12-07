@@ -23,7 +23,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T17:18:34.160762319Z
-modified_at: 2026-12-06T23:38:49.972553678Z
+modified_at: 2026-12-07T01:24:12.415316468Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -172,6 +172,11 @@ comments:
   created_at: 2026-12-06T23:38:36.196083968Z
   modified_at: 2026-12-06T23:38:36.196083968Z
   session_id: 01a24db12608
+- id: 01a24e19-efff-7690-be7c-dea3f18edb27
+  author: dirtlab
+  content: 'OPEN PART after PR #5287, 2026-12-06: #5287 lands with the PR comment preview and Copy Markdown only. The advisor reports that Joe decided this in the advisor session at 18:23. The direct post button follows as its own PR once provenance is wired: before AIDA posts anything to a PR, it must rely on evidence that AIDA itself recorded about the review run (which PR, which head, which producer, confined or not), not on fields in an editable report file. Until then nothing in the Workbench posts to a PR. Keep this spec open for that part.'
+  created_at: 2026-12-07T01:24:12.415316468Z
+  modified_at: 2026-12-07T01:24:12.415316468Z
 history:
 - id: 01a24c6b-234b-7a72-9408-390fae95bd69
   author: joe
