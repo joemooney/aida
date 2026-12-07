@@ -19,11 +19,24 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-05T11:34:22.028748274Z
+modified_at: 2026-12-07T19:10:14.266077159Z
 req_type: Bug
 tags:
 - disk
 - lanes
+comments:
+- id: 01a251e9-ec40-7822-b002-b54827ed3b44
+  author: joe
+  content: |
+    PRODUCT EVIDENCE (2026-12-07 12:10 MST). It happened again: dell1 fell to 51 GiB free, below the 60 GiB floor, and a lane launch was refused. `aida worktree gc` could not check any of the overlays it listed at the end of its output: "could not read cwd of pid 1707 (Permission denied)". PID 1707 is `systemd --user` of the same user. Four fixtures in BUG-2868's lane also failed on the disk floor, on unmodified main too.
+
+    By hand, under the operator's permanent disk approval: 27 ended overlays deleted, free space 54 GB -> 279 GB. Each had no lease, no shared claim, no mount and no process using it, and held only compiler output.
+
+    Suggested direction, for the advisor: an unreadable cwd of a process that has no mount of the overlay and no open file in it should not block every overlay on the host.
+  created_at: 2026-12-07T19:10:14.266077159Z
+  modified_at: 2026-12-07T19:10:14.266077159Z
+  session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: d0f141ded4dfa2e216f3ba8ae035b5cf6336b0da
   branch: main
