@@ -14,12 +14,12 @@ description: |
   - AC2: below the cap the derivation is unchanged (existing land tests pass unmodified).
 
   Size: <=150 changed lines. Vendor: codex. Edge cases to cover up front: a promotion branch (promotion arm still wins), a live lane on the branch (Wait still wins), an unreadable round history (Unknown, not DispatchRework).
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:04:33.798546705Z
-modified_at: 2026-12-07T03:17:52.043370903Z
+modified_at: 2026-12-07T03:37:39.041827914Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -150,6 +150,13 @@ comments:
   created_at: 2026-12-07T03:17:52.043366493Z
   modified_at: 2026-12-07T03:17:52.043366493Z
   session_id: 01a24e637c66
+- id: 01a24e94-1d6e-77c0-b58f-7bfc487e7d08
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T03:37:39.438084934Z
+  modified_at: 2026-12-07T03:37:39.438084934Z
+  session_id: 01a24e90b0e4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24461-5ee2-78f0-9563-4b6ce06729e9
   author: joe
@@ -237,6 +244,15 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24e94-1d6e-77c0-b58f-7be8880818f5
+  author: aida-orchestrator
+  timestamp: 2026-12-07T03:37:39.438081650Z
+  session_id: 01a24e90b0e4
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main
@@ -246,3 +262,19 @@ filed_at:
   vendor: claude
   session: 01a2445a-dc4d-7440-a2cf-e5ad10c18659
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2. Request changes for PR #5147 at def21b3fa69eba554e83e139ee34fe1b85069781. Reviewed the complete landed diff against protected main bd6c76fe98367067a42c037ce98b465cbefad8ca, landed tree cf44cc74c3a81fa75557d66b1654fc293610dee6. The original PR head is three commits behind main. The relevant source and policy are unchanged by those three base commits, and no finding depends on stale-only behavior.
+
+    TASK-b6b1278890774ef993d2ebc327862470-2089.AC1 — verified by source inspection of the single DispatchRework transition and the table in `cargo test -p aida-cli-lib rework_round_cap_applies_to_conflicts_requested_changes_and_red_ci`. It covers 2/2, 4/4, and 5/4 and checks the count and cap text for conflict, current request-changes and required red CI when a rework lane could otherwise be dispatched.
+    TASK-b6b1278890774ef993d2ebc327862470-2089.AC2 — unverified. The 3/4 table case preserves below-cap conflict and red-CI dispatch and codifies a changed decision for a current request for changes. Protected main asks for an advisor ruling at the third current blocking round. The patch can launch another lane.
+
+    The two worksheet criteria match the supplied untraced-criteria list and each has a changed-diff table row. Existing decision assertions were retained. The added fixtures also cover promotion, a live lane and unreadable history. The earlier review-dispatch gate for older blocking verdicts stays outside the rework transition. The landed delta is 190 changed lines versus the original 150-line slice target. The round-2 fix commit is 60 changed lines and fits the advisor's specific fix-round limit.
+
+    CI pending at review time. Exact-head fast source gates passed and compile/full shards were still pending, with no observed failures. Evidence is source, checked-in tests and published CI status. No local build or tests were run.
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2089 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T03:37:39.041827914Z
