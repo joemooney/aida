@@ -18,7 +18,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T08:49:49.821463940Z
-modified_at: 2026-12-07T00:11:36.505541704Z
+modified_at: 2026-12-07T00:44:17.302219356Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:32161f55
@@ -469,6 +469,26 @@ comments:
   modified_at: 2026-12-07T00:00:30.308216295Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24df5-64a5-7e62-acdf-161a70207e4f
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 65b26412d65a50f3019c83cf89f16ce05ea93d71 (merge of c1fa7ab317b and origin/integration 99a77f2da24). Reviewed git diff origin/main...HEAD, the native working diff (patch ID ca2ef225897fe457104ed22ebcfb2c45d8ac9e14), and the untracked list, which was empty. The fix round changes 99 lines across two files.
+
+    F1: [evidence: behavioral-test] bug_2827_slice_2_refuses_a_trailer_rejected_during_bundling passed the fixture that removes requirements.yaml and verifies an unchanged origin ref (bug_home_038_seat_publish_tests.rs:2068). Each staged import requires the admission graph if one was available (ship_from_seat.rs:2361).
+
+    F2: [evidence: behavioral-test] bug_2827_from_seat_publishes_short_home_trailers moves TASK-77 to the requirement whose node-local ID is already held and checks that origin stays unchanged (bug_home_038_seat_publish_tests.rs:1708). The first broad run exposed that fixture writes require seeded node authority through the production object writer. The fixture now reuses its existing direct store seeding. The UUID check and refreshed key veto run at ship_from_seat.rs:2369. Final rerun pending.
+
+    F3: [evidence: behavioral-test] task_2879_run_at_reconciles_moved_origin_and_refuses_unsafe_merges changes the live spec to Rejected during the second bundle and checks the origin ref, retained reconciled commit, and removed quarantine (bug_home_038_seat_publish_tests.rs:2496). The broad run exposed that the new cleanup assertion also ran in the pre-existing push-failure case, which retains an import. The assertion now covers the second-bundle refusal and retains the earlier cleanup assertions. Final rerun pending.
+
+    The cross-reference probe checked literal-first lookup, case and padding, and ambient alias restoration. The format probe checked the shared completing and Refs trailer parser. The multiplicity probe checked no graph, one target, and ambiguous aliases. The adversarial and authority probes checked graph loss, UUID reassignment, refreshed hold keys, and the changed status after host reconciliation. The existing recorded-seat, lease, and push gates still control entry. No new grant or bypass was introduced.
+
+    Formatting and whitespace checks passed. The first CI guard run passed 55 tests. The broad CLI run passed 173 tests and failed 11, including the two fixture issues above. Nine rework fixtures returned invalid rework PR base and have yet to be compared on the unmodified base. The first FAST gate exited 2 after a store-writer fixture subprocess exceeded its 10-second limit. Final focused CLI job j20261207T004231196-2-0 and final FAST job j20261207T002029711-2-0 are queued. Native publication depends on their results.
+  created_at: 2026-12-07T00:44:17.302219356Z
+  modified_at: 2026-12-07T00:44:17.302219356Z
+  session_id: 01a24dd722ab
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24567-9082-7f81-b7e6-554ea0bff6df
   author: joe
