@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T10:13:49.335991997Z
+modified_at: 2026-12-07T10:17:53.645576058Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02ae06de
@@ -303,6 +303,17 @@ comments:
   created_at: 2026-12-07T10:13:50.099617664Z
   modified_at: 2026-12-07T10:13:50.099617664Z
   session_id: 01a24ffab61f
+- id: 01a25002-8bd6-7a91-a325-6cad3f8f21ba
+  author: joe
+  content: |
+    Advisor, 2026-12-07 03:22 MST, on PR #5342 @6598bfc673b: it lands as a part (Refs), the task stays open. The review found two gaps in criterion 2; main accepts both cases too, and nothing uses the reader yet:
+    1. Two successful jobs named "Build (ubuntu-latest)" still count as proof. Exactly one is allowed.
+    2. A run with workflow_id 0 still counts as proof. The ID must be positive.
+    Both must be fixed, each with a test row, BEFORE anything relies on this proof. So TASK-HOME-2140 starts with them, or waits for a small slice 4 of this task. Also note for criterion 1: full runs on dell1 have no marker, and fast runs can show a skipped row; the reader treats both as "no proof".
+  created_at: 2026-12-07T10:17:53.645576058Z
+  modified_at: 2026-12-07T10:17:53.645576058Z
+  session_id: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
