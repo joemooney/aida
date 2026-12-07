@@ -12,7 +12,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-07T02:02:21.665817563Z
+modified_at: 2026-12-07T02:03:44.593690340Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -699,6 +699,28 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 full sweep, PR #5303. Reviewed all eight files in the generated diff against protected main d59399faf948dd8e95a47774b80d59eeccf56f05. Its merge base is the same commit, and the generated landed tree 5b54d40dfd70e94744351f135520f42aa20a4a34 equals the original head tree. Attest 98a3265832199dbd46fdc1a493521a62b15343b5. The completion decision is for TASK-3680 only. TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 is an undeclared Refs-only slice. No previous-head comparison is required in round 1.. No triage reason was given.'
   created_at: 2026-12-07T02:02:21.665808670Z
   modified_at: 2026-12-07T02:02:21.665808670Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e3e-20c9-7971-9391-bb43c6276d1f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (TASK-3680):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 98a326583219
+    Recorded: 2026-12-07T01:52:28.766822846+00:00
+    Findings:
+    1. TASK-3680 recovery safety fails the criterion ‘If any consumer would now take a DIFFERENT destructive action (reap/reclaim/delete) for some existing lease file, STOP and report it.’ leases.rs:2450–2457 and queue_cmd/work.rs:1048–1053 now offer session end for a blocker stored under mcp-claim.* with mcp_claim = false. A worktree-less blocker can have a unique embedded ID whose canonical <id>.toml belongs to a different lease with a different embedded ID. The selector sees the blocker as unique, but session_end.rs:1722–1723 and :2134–2145 revoke and unlink by the derived filename, leaving the scanned blocker and acting on the other file if confirmed. At pinned main the refusal offers MCP release_task and that operation rejects this explicit-false record before unlinking. Keep its session label and offer read-only inspection for a noncanonical path. Add coverage with distinct embedded IDs and a conflicting canonical filename.
+    2. queue_cmd/work.rs:1048–1053 newly places the unvalidated embedded ID of a prefixed, explicit-false blocker into a copyable shell command without quoting or validation. SessionLease deserializes this ID as an unconstrained String. Shell syntax in persisted lease data can therefore be interpreted by the reader’s shell if they copy the suggestion. Pinned main encoded this same record’s ID as JSON in an MCP call instead of placing it into a shell command. Use read-only inspection for this noncanonical record and validate or safely quote interpolated arguments wherever an existing session-end hint is retained.
+    3. TASK-3680 AC1 says ‘falling back to the filename prefix only when the field is absent.’ leases.rs:2453–2457 treats a present non-boolean exactly like a missing field. A syntactically valid lease with a string-valued mcp_claim is classified by filename even though the field is present and the MCP lease parser rejects that type. Distinguish absent, boolean and malformed metadata. Keep the refusal for malformed metadata and show an unknown kind with read-only inspection. Cover explicit false, absent and malformed independently.
+    4. TASK-3680’s latest advisor criterion says ‘For an MCP claim the message names the exact lease file, its holder and the read-only command to inspect it.’ queue_cmd/work.rs:1050 passes the selected Path through to_string_lossy before shell quoting. A recognized MCP file with a valid UTF-8 filename in a Linux checkout whose parent path contains non-UTF-8 bytes gets a command for different bytes. It fails to open the scanned file or can open a different file whose path contains the replacement character. The scanner filters only the filename for UTF-8, so such a checkout can reach this arm. Preserve the path bytes in the inspection mechanism and add an exact-target fixture for that case.
+    5. The promotion title and constituent commit adcf3d83491 both complete TASK-3680 despite its unmet classification and recovery criteria. Fix those criteria before completing the task, or change both completing trailers to (Refs TASK-3680) and leave the task open after the safety defects are addressed.
+    6. coordination.rs:1023–1030 renders a blank holder.host as ‘on  ’ in shared reviewer and process-lock refusals. With the same empty host at pinned main, refusal_message and lock_refusal_message explicitly printed ‘?’. Preserve that unknown-host marker while keeping the path filter. This was also reported on PR #5300 and remains present in the promotion.
+    7. The changed checkout-path redaction has no regression assertion for the same-host malformed-lease, lane-record or Git-error branches in coordination.rs:712–831 and :865–875, or for the shift refusal in shift.rs:2894–2908. Restoring nested error details or c.clone_path there would leave the added cases green. The generic matrix uses foreign holders and the re-drive fixture only checks the ‘another clone is draining’ prefix. The matrix also drops its prior assertion that unknown holders receive ‘never delete’. Add same-host fixtures with a recognizable checkout path, assert the warning for legacy claims, and exercise the emitted shift guard for both known and unknown kinds.
+    8. Deferred follow-up for TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019. build_lock_claim at coordination.rs:1911–1935 continues to stamp all new drain and solo claims with checkout_is_primary = None. As disclosed in PR #5303, a primary-origin lock therefore uses the unknown wording, and a seat-origin lock cannot show the seat recovery path. Have the issuer record proven kind and keep legacy records unknown. Pinned main also left the field unset.
+    9. Deferred follow-up for TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019. lock_refusal_message at coordination.rs:2202–2213 still emits raw holder command text even when the structured checkout path is withheld. A stored command label containing the holder path can therefore expose it in the refusal. Use a path-free command description for primary and unknown holders. Pinned main prints the same raw field.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T02:03:44.201690927Z
+  modified_at: 2026-12-07T02:03:44.201690927Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
