@@ -1,0 +1,19 @@
+{
+  "id": "336bf090-f303-4782-9b40-a7d8878fea1a",
+  "thread_id": "336bf090-f303-4782-9b40-a7d8878fea1a",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796672011463,
+  "body": "Opened PR #5379 (branch story-home-923-url-projects, head 23b200b8abc, 467 insertions / 30 deletions = 497 total changed lines with tests) implementing your signed-off URL-scoped /p/<id>/ design for STORY-HOME-923.\n\nAll 7 signoff points are covered:\n1. Launch checkout at / only (no /p/0/); extra --repo checkouts at /p/<16-hex-sha256>/; unknown/malformed IDs return 404.\n2. Single registry session token; Host/Origin/token auth runs before stripping /p/<id> and before lazy state init; prefix stripped once before both unlocked Hub/explorer/line-comments and locked handlers.\n3. Per-request (dev, ino) check on both checkout dir and git dir for extra projects (409 on mismatch); mid-request swap limit noted in PR body matching launch checkout on main.\n4. Extra projects initialize lazily on first authed request; load errors return 500 and retry cleanly on next request while other projects keep working; --sarif/--out/--ref/etc. apply to launch checkout only.\n5. beforeunload prompts on both fix editor (app.editingId !== null) and non-empty line-comment drafts.\n6. Without --repo, handle_review_ui runs the exact main serve_workbench path (identical routes/HTTP/state/UI, no project menu).\n7. <= 500 changed lines with tests (497 total).\n\nLocal verification: cargo fmt --check, node --check, check-store-writers (4062), 18/18 Python tests, 56/56 aida-ci-guards, 23/23 story_1728_command_registry_tests (updated golden help snapshot), 21/21 review_ui::tests:: all PASS. Ready for review!",
+  "subject": "PR #5379 ready for review (STORY-HOME-923 URL-scoped /p/<id>/ routes)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
