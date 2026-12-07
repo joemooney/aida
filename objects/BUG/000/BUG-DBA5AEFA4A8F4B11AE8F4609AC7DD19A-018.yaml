@@ -25,7 +25,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T21:20:49.302562230Z
+modified_at: 2026-12-07T21:52:40.265749696Z
 req_type: Bug
 tags:
 - bridge
@@ -219,6 +219,28 @@ comments:
     A reference merge (commit 0f83c0bd4294, `(Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-018)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T08:35:58.340464438Z
   modified_at: 2026-12-07T08:35:58.340464438Z
+- id: 01a2527e-a19e-7b62-9970-2c5036365cbd
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 8856f62e52d4532f0f504e68fc2669a683d1a1af. The origin/main merge-base diff is empty. Reviewed the full 120-line native working diff (SHA-256 ab81d4f7916d87b8a693652fc268a4ee8ad15d7f610ec8a59d6305f5f9edd79e) and checked for untracked additions.
+
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/mailbox_store.rs:662` checks a first lock acquisition with and without merge conflicts; `aida-cli-lib/src/remote_create.rs:4505` checks a reachable hub with stale remote-tracking evidence. Both compare files, index, refs and FETCH_HEAD across refusal.
+    - AC2: [evidence: behavioral-test] The remote-create test resolves a schedule-ledger conflict under reconcile and checks the union reaches both hubs. The mailbox fixture also exercises lock re-entry during a merge started under the outer lock.
+    - AC3: [evidence: behavioral-test] The remote-create test covers a genuine detached merge and checks the original text after an actual rebase conflict.
+    - AC4: [evidence: behavioral-test] The mailbox fixture checks doctor's save-first finding and compares the store snapshot again after doctor.
+    - AC5: [evidence: behavioral-test] Partial slice. The existing mailbox regression checks what abort preserves and discards. The contained-lane save, abort, CLI reconcile, restore and spec-integrity sequence remains deferred under the line cap.
+
+    The adversarial pass checked consistent recovery advice and Git metadata resolution for linked stores, conflicting and conflict-free merges, a non-regular marker, first acquisition and re-entry, and fetch against reachable and absent hubs. The merge probe is read-only. Malformed observations still refuse writes, and the authoritative check remains after acquisition, before redo. The preflight and locked recheck are separate observations, so a merge begun between them can be refused after discovery has already fetched. No test was weakened. Independent review follows publication.
+
+    The first CLI run found a fixture directory that Git pruned on checkout. A common schedule-ledger commit fixed the fixture. The next run exercised the refusal and published the resolved union to both hubs. I adjusted its last assertion to account for the existing resolver trimming the trailing newline.
+
+    Validation passed for 204 core tests (one ignored), 124 CLI tests, 56 CI guard tests, 75 gate-path and command-registry tests, seven structural guard tests, formatting and diff whitespace. The fast gate passed 48 checks before the assertion-only fix, and its repeat is running.
+  created_at: 2026-12-07T21:52:40.265749696Z
+  modified_at: 2026-12-07T21:52:40.265749696Z
+  session_id: 01a2526122d5
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
