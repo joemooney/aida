@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T17:21:59.410682804Z
+modified_at: 2026-12-07T17:22:10.441669790Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -552,6 +552,24 @@ comments:
     Limits: at most 270 changed lines for the whole PR. One normal commit, title and commit subject end in (Refs BUG-2839). Findings of the closed PR #5231 are history. Gate: one targeted cargo test run for the mailbox tests plus make check-ci-fast. The independent review comes after publishing. If it finds another regression, the PR is closed and the branch kept.
   created_at: 2026-12-07T17:21:03.455381889Z
   modified_at: 2026-12-07T17:21:03.455381889Z
+  session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25186-f9d0-7253-bd07-ee5a12619198
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5369):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: c731e8ba8b4e
+    Recorded: 2026-12-07T17:15:24.413982316+00:00
+    Findings:
+    1. A send that fits the existing 1 MiB envelope cap can succeed and then remove its entire source from the logical mailbox view. For a verified sender, use --body-file with an ASCII body sized so the pretty-printed envelope without the stamp is 1,048,575 bytes. Pinned main 1c1c99358874a8962dbe34ccf278dd12d37d69da writes a readable file. The stamp set at aida-cli-lib/src/mailbox_cmd.rs:590 and serialized by aida-core/src/mailbox.rs:1255 adds 94 bytes. aida-core/src/mailbox_logical.rs:1975–1998 and :2134–2147 reject the oversized file and abort the source read, so unrelated messages from that source can disappear too. Preserve the old readable size range while keeping the read bounded, and cover the boundary with a regression.
+    2. The storage stamp changes inbox and reply availability on replica disagreement. Give one otherwise identical local/canonical pair two different well-formed session values. Pinned main 1c1c99358874a8962dbe34ccf278dd12d37d69da ignores the extra key and serves the message; on the landed tree aida-core/src/mailbox_logical.rs:2855–2873 and :2996–3005 flag the ID as a conflict and drop it, so an implicit reply also cannot find it. A non-string value for this previously unknown key separately fails Message decoding at aida-core/src/mailbox.rs:490–491 and mailbox_logical.rs:2157–2158, which can discard the entire source. Part A promises that nothing reads this metadata for routing or display and that behavior stays as on main. Preserve the envelope and existing visibility when the optional stamp is unusable, and test conflicting and malformed optional values.
+    3. Mixed-version digest can strand an otherwise retireable worktree. Send a stamped broadcast in the worktree, then digest it with the previous binary so the resulting canonical envelope has identical payload and state but omits the unknown field. With the same payload and state, the preservation check on pinned main 1c1c99358874a8962dbe34ccf278dd12d37d69da passes. Once a current binary checks retirement, the new Message member participates in equality at aida-core/src/mailbox_logical.rs:2754–2758, so retirement refuses. The suggested retry with a current digest also cannot repair it because aida-cli-lib/src/mailbox_store.rs:278–285 skips equal-rank copies. Support a safe equal-state digest backfill or another preservation path for the new metadata, keeping the existing payload/state and durability checks, and exercise the mixed-version case.
+    4. Part A claims the field is 'written from the verified session identity only'. In a live client that starts another conversation in the same process (the /clear case documented in aida-cli-lib/src/agent_registry.rs:992–994), the hook updates the row's session ID at :1081–1083 while retaining its PID-derived row ID and process start. aida-core/src/mailbox_identity.rs:645–647 hashes only the row ID, namespace and start, so two known distinct sessions stamp the same address. Bind the stamp to the verified native session when known, or omit the stamp when only process identity is available, and cover two known sessions in one process before enabling routing.
+    5. Add a committed positive CLI send test through the nearest-harness and unique-row selection at aida-cli-lib/src/agent_handle.rs:1330–1370 and the persisted envelope at mailbox_cmd.rs:590. The new core test calls the verifier directly and the CLI reply test asserts an absent stamp, so replacing the CLI stamp with None could pass both. The implementer reports a separate smoke run, but its script is unavailable in this worktree and the check is not part of the committed regressions.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T17:22:10.000142018Z
+  modified_at: 2026-12-07T17:22:10.000142018Z
   session_id: 01a2517c-f76f-7440-95ef-b441586f0d16
   harness_version: 2.1.337 (Claude Code)
 history:
