@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T05:00:19.631520497Z
+modified_at: 2026-12-07T05:52:11.052212851Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -529,6 +529,26 @@ comments:
     - How long ending a session takes on dell1 (aida d59399faf9, since 18:51 MST, from the usage log): 10 runs, median 96 seconds, longest 157 seconds, 2 failed. Runs that were killed may be missing. So 45 seconds is too short, and 300 is reasonable.
   created_at: 2026-12-07T04:29:24.348268436Z
   modified_at: 2026-12-07T04:29:24.348268436Z
+- id: 01a24f0f-47e2-7353-8326-881c511dea0e
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 29535c050608e6c9d7f25d43d81c06c32f976bfe. The merge-base diff is empty in the native lane. I reviewed the 200-line working-tree diff, including all four changed files. There are no untracked additions. Candidate patch SHA-256 is 20316f5a596fa49ba02bcbcac1d19b0e9fa0cb0afff2f23591d6a0d3db15a90d.
+
+    - AC1: [evidence: behavioral-test] PASS for slice 1. `bound_holder_is_dead` at aida-cli-lib/src/coordination.rs:992 checks the same-host, expired, exited creator and worker evidence, the absent exact lease and the recorded seat's absence. `bug2868_plain_launch_requires_each_proof_and_replaces_only_the_checked_claim` at line 2495 exercises the refusal controls and verifies a fresh claim ID on a plain launch. The existing BUG-2655 force test at line 2585 covers the present-seat refusal on plain launch, and `bug2655_missing_seat_evidence_retains_claim` at line 2792 also covers the missing seat record.
+    - AC2: [evidence: behavioral-test] PASS for the local replacement seam. The same test changes the agent field while keeping the claim ID fixed and verifies the altered claim survives. The production comparison at line 1412 checks each whole claim under the store writer lock. Origin contention uses the existing fast-forward push and retries with a fresh refresh and proof on rejection. The origin retry was reviewed by inspection.
+    - AC3: [evidence: behavioral-test] PASS for slice 1. `bug2868_release_keeps_a_successor_and_removes_own_or_unbound_claim` at line 2565 verifies retention of a same-clone successor and the signal that prompts the CLI message. It also exercises own-lease and unbound release. `task_1930_release_claim_rechecks_ownership_after_pull_rebase` at line 4824 covers refresh and peer retention. The command prints the retention message at aida-cli-lib/src/session_end.rs:2230.
+    - AC4: [evidence: behavioral-test] PASS for the slice 1 controls and changed-claim regression listed above. The parent bug's interruption recovery criteria remain open.
+
+    Deep pass. Lease IDs are compared exactly and the existing scope and clone path rules supply claim selection. Malformed or unreadable lease evidence refuses, and a seat symlink has metadata and cannot satisfy the absence check. The replacement compares each selected alias before any removal and checks for a newly occupied destination even when no canonical claim was selected. The exact-claim test changes a field other than the ID. Plain admission requires the additional process, lease and seat evidence. Force, reviewer admission and doctor healing keep their existing eligibility rules. Session end supplies the ending lease ID to both release checks. The two existing refusal fixtures only gained the ending lease argument. The final writer inventory passed with its existing entries.
+
+    Validation. Formatting and whitespace checks exited 0. `make check-ci-fast` exited 0 with 48 gates passed. `aida-ci-guards` exited 0 with 55 tests, and the CLI gate-path and registry run exited 0 with 75 tests. An earlier fast run found a second lease-reader inventory site, which was resolved by reusing the inventoried reader. An earlier compile found the two refusal fixtures that needed the new argument, and both callers were updated before the final runs.
+
+    Same-seat comparison for `RUST_TEST_THREADS=4 cargo test --profile agent -p aida-cli-lib --lib -- coordination session_end bug_2017 bug_2162`. Candidate j20261207T051417385-2-0 exited 101 with 240 passed and 6 failed. Unmodified origin/main j20261207T054306936-2-0 exited 101 with 238 passed and the identical 6 failures. All six are existing Bash interrupt and trap tests in `bug_home_149_init_side_channel_tests`. Both new regressions passed on the candidate. The restored patch matches the reviewed SHA-256. This is a Refs-only slice awaiting independent review.
+  created_at: 2026-12-07T05:52:11.052212851Z
+  modified_at: 2026-12-07T05:52:11.052212851Z
+  session_id: 01a24edf9af8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
