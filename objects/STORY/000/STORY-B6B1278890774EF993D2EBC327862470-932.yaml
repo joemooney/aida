@@ -28,7 +28,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T18:45:52.865106540Z
-modified_at: 2026-12-07T18:47:01.759951308Z
+modified_at: 2026-12-07T18:58:38.667393064Z
 req_type: Story
 relationships:
 - rel_type:
@@ -41,6 +41,11 @@ relationships:
   target_id: 01a250f2-7b63-7b00-b7fe-18c3edf6c44c
   created_at: 2026-12-07T18:47:01.478924557Z
   created_by: joe
+- rel_type:
+    custom: covers
+  target_id: 01a1d5c3-ff9b-7923-a95c-f281855a9b0a
+  created_at: 2026-12-07T18:58:38.460266610Z
+  created_by: joe
 history:
 - id: 01a251d4-6d51-7413-9c95-8370eb27a90c
   author: joe
@@ -51,6 +56,12 @@ history:
 - id: 01a251d4-bbcc-7410-9a7b-5e0e4976dcf2
   author: joe
   timestamp: 2026-12-07T18:47:05.932542495Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+  changes: []
+- id: 01a251df-6754-7d43-8267-6b1b69f925f1
+  author: joe
+  timestamp: 2026-12-07T18:58:45.204052227Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
   changes: []
