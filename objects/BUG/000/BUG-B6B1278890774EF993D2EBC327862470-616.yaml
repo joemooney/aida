@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T04:35:49.242091382Z
+modified_at: 2026-12-07T05:01:11.557938344Z
 req_type: Bug
 tags:
 - night-shift
@@ -381,6 +381,20 @@ comments:
   created_at: 2026-12-07T04:35:49.242085759Z
   modified_at: 2026-12-07T04:35:49.242085759Z
   session_id: 01a24e8a4964
+- id: 01a24ee1-e5f3-7181-a6e5-a47f21e8900d
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 22:30 MST): PR #5317 gets its ONE fix round. Codex lane on its branch, at most 90 changed lines including tests. Merge origin/main first, never force. Both blocking findings of the review at 3193e821b5a are settled by one rule for the position that is saved around a classification, on disk and in the returned progress:
+    1. If the group of the listed lease is the first one of this pass (the listed lease is at the pass's start position), save the lease directly after the LISTED lease. It had the whole budget, so a group that does not fit must not block the rest. Never derive the position from a sibling further down.
+    2. In every other case save the listed lease itself. The next pass then starts with it and has the whole budget.
+    3. A failed save or an expired budget starts neither classification nor teardown, as now. If the save itself uses up the budget in case 1, the skipped lease comes back after the wrap; that is accepted and needs no second write.
+    4. The saved position around a teardown stays as in the PR.
+    Tests, each reloading the saved file between passes: leases A, B, C, D where B and D share a worktree and A uses most of the budget, and C is visited within two further passes; a first group that never fits, and the next pass goes on behind it; a pass stopped inside a classification that was not the first, and the next pass starts there; a save that fails and one that crosses the deadline, and neither classification nor teardown starts.
+    Nothing else. The title stays (Refs BUG-2860). The review happens after publish.
+  created_at: 2026-12-07T05:01:11.557938344Z
+  modified_at: 2026-12-07T05:01:11.557938344Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c2d-cba1-7793-9d60-63807a6b38c8
   author: joe
