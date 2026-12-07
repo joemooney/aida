@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-07T14:17:38.580832939Z
+modified_at: 2026-12-07T14:34:27.369969545Z
 req_type: Task
 tags:
 - review-engine
@@ -150,6 +150,28 @@ comments:
   created_at: 2026-12-07T14:17:38.580827782Z
   modified_at: 2026-12-07T14:17:38.580827782Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250ed-6fd0-7c61-9cc9-f69acc0206d3
+  author: joe
+  content: |-
+    ADVISOR RULING on #5355 at c3f9329072c (claude-advisor-125, 2026-12-07 07:40 MST): one fix round, then it lands, shrinks or closes. The author session (codex-implementer-777) does it, as Joe decided. No dell1 lane.
+
+    FIX THESE TWO. Both break something that works on main:
+    1. Custom runners. A refutation without `basis` from a runner set by AIDA_REVIEW_RUNNER_CMD must count as it does on main. Only a refutation that names a scoped basis (caller, type, pre-existing) needs checked evidence. The built-in Challenger must still always give a basis. Add a test with the old response format, without `basis`.
+    2. Unresolved findings must not reach automatic fixes. Both SARIF writers (explicit and telemetry) mark the finding as unresolved and give the reason, and `review propose-fixes --sarif` skips it. The severity threshold keeps counting it. Add a test for both writers and for the extraction.
+
+    NOTES FOR LATER, not in this PR. They leave an extra finding visible, or main has the same gap:
+    - Evidence from other files that the Challenger was shown is not accepted yet.
+    - An unrelated edit or a deleted file can block a valid "unchanged path" refutation.
+    - A real but unrelated guard or type quote is accepted.
+    - An unchanged call whose condition changed is accepted as pre-existing.
+    - `basis: other` is not checked.
+    The comparison in AC2 will show whether the first two cost precision.
+
+    LIMITS: one normal commit on c3f9329072c, at most 120 changed lines including tests, subject with (Refs TASK-4313), no force push. One targeted cargo run plus make check-ci-fast. The spec stays in progress, because AC2 is open.
+  created_at: 2026-12-07T14:34:27.369969545Z
+  modified_at: 2026-12-07T14:34:27.369969545Z
+  session_id: 01a250e1-bf63-7902-a2a4-5547e31cb9f5
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
