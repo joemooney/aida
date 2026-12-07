@@ -669,15 +669,16 @@ struct UnreachedHub {
 
 /// Publish a committed node-alias write to every configured hub: `origin`
 /// (already pushed or attempted by `mutate_cas`) plus each `[store.sync]
-/// mirror_remotes` entry, by exact commit. A hub that cannot be reached is a
-/// warning naming it and the retry command; the command fails only when the
-/// label reached no hub at all.
+/// mirror_remotes` entry, by exact commit. When policy allows pushes to
+/// origin, its failure stops mirror publication. Other failed hubs warn
+/// if the label reached at least one hub.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-025 | ai:claude
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
 fn publish_alias_write(
     store_path: &std::path::Path,
     outcome: &aida_core::node_alias::MutateCasOutcome,
 ) -> Result<()> {
-    use aida_core::git_ops::{self, PushFailure, PushOutcome};
+    use aida_core::git_ops::{self, PushFailure, PushOutcome, StorePushRoute};
     use aida_core::node_alias::{MutateCasOutcome, OriginPublish};
     let MutateCasOutcome::Committed {
         sha,
@@ -692,6 +693,14 @@ fn publish_alias_write(
     match origin {
         OriginPublish::Pushed => reached.push("origin".to_string()),
         OriginPublish::NoOrigin => {}
+        OriginPublish::Unreached(stderr)
+            if git_ops::store_push_route(store_path, "origin", branch) == StorePushRoute::Allow =>
+        {
+            anyhow::bail!(
+                "The node label is committed in this clone only. Push to origin failed:\n{}\nThe mirrors were left unchanged. Retry with `aida db sync --push`.",
+                stderr.trim()
+            );
+        }
         OriginPublish::Unreached(stderr) => unreached.push(UnreachedHub {
             hub: "origin".into(),
             reason: crate::remote_create::git_push_failure_detail(stderr),
@@ -1258,5 +1267,108 @@ mod alias_publish_tests {
             .unwrap()
             .is_empty());
         assert!(alias_publish_warnings(&[], &[]).unwrap().is_empty());
+    }
+
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-017 | ai:codex
+    fn git(repo: &std::path::Path, args: &[&str]) -> String {
+        let out = crate::test_git::git_command()
+            .arg("-C")
+            .arg(repo)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().into()
+    }
+
+    fn alias_publish_origin_first(rejection: Option<&str>) {
+        use super::publish_alias_write;
+        use aida_core::node_alias::{mutate_cas, MutateCasOutcome, NodeAliasMap, OriginPublish};
+        use std::fs;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let store = root.join(".aida-store");
+        let origin = root.join("origin.git");
+        let mirror = root.join("mirror.git");
+        let missing = root.join("offline.git");
+        let branch = "aida-store";
+        let tip = |repo: &std::path::Path| git(repo, &["rev-parse", branch]);
+        git(root, &["init", "-q"]);
+        fs::create_dir(root.join(".aida")).unwrap();
+        fs::write(
+            root.join(".aida/config.toml"),
+            "[store.sync]\nmirror_remotes = ['mirror']\n",
+        )
+        .unwrap();
+        fs::create_dir(&store).unwrap();
+        git(&store, &["init", "-q", "-b", branch]);
+        git(&store, &["config", "user.name", "fixture"]);
+        git(&store, &["config", "user.email", "fixture@example.invalid"]);
+        git(&store, &["commit", "-qm", "seed", "--allow-empty"]);
+        for (name, hub) in [("origin", &origin), ("mirror", &mirror)] {
+            git(root, &["init", "-q", "--bare", hub.to_str().unwrap()]);
+            git(&store, &["remote", "add", name, hub.to_str().unwrap()]);
+            git(&store, &["push", "-q", name, branch]);
+        }
+        let seed = tip(&store);
+        fs::rename(&origin, &missing).unwrap();
+        let set = |map: &mut NodeAliasMap| map.set("HOME", "0123456789abcdef0123456789abcdef");
+        let mut outcome = mutate_cas(&store, "label node", set).unwrap();
+        if let Some(reason) = rejection {
+            let MutateCasOutcome::Committed { origin, .. } = &mut outcome else {
+                panic!("expected a committed label");
+            };
+            *origin = OriginPublish::Unreached(reason.into());
+        }
+        let result = publish_alias_write(&store, &outcome);
+        assert_eq!(tip(&mirror), seed);
+        let msg = result.unwrap_err().to_string();
+        for detail in [
+            "committed in this clone",
+            "origin",
+            rejection.unwrap_or("origin.git"),
+            "mirrors were left unchanged",
+            "`aida db sync --push`",
+        ] {
+            assert!(msg.contains(detail), "{msg}");
+        }
+        assert_eq!(tip(&missing), seed);
+        let sha = tip(&store);
+        assert_ne!(sha, seed);
+        if rejection.is_none() {
+            fs::rename(&missing, &origin).unwrap();
+            crate::db_cmd::db_sync_push_leg(&store, branch, Some(sha.clone())).unwrap();
+            assert_eq!(tip(&origin), sha);
+            assert_eq!(tip(&mirror), sha);
+            assert!(!mutate_cas(&store, "label node", set).unwrap().changed());
+            assert_eq!(tip(&store), sha);
+
+            let outcome = mutate_cas(&store, "rename", |map| map.rename("HOME", "FJORD")).unwrap();
+            let published = tip(&origin);
+            git(&store, &["commit", "-qm", "later", "--allow-empty"]);
+            publish_alias_write(&store, &outcome).unwrap();
+            assert_eq!(tip(&mirror), published);
+
+            fs::rename(&mirror, &missing).unwrap();
+            publish_alias_write(&store, &outcome).unwrap();
+            let failures = crate::doctor_root::read_store_mirror_fanout_failures(root);
+            assert!(matches!(failures.as_slice(), [f] if f.remote == "mirror"));
+
+            fs::rename(&missing, &mirror).unwrap();
+            git(&store, &["remote", "remove", "origin"]);
+            let outcome = mutate_cas(&store, "rename", |map| map.rename("FJORD", "AWAY")).unwrap();
+            publish_alias_write(&store, &outcome).unwrap();
+            assert_eq!(tip(&mirror), tip(&store));
+        }
+    }
+
+    #[test]
+    fn unreachable_origin_leaves_mirror_unchanged_and_sync_can_retry() {
+        alias_publish_origin_first(None);
+    }
+
+    #[test]
+    fn rejected_origin_leaves_mirror_unchanged() {
+        alias_publish_origin_first(Some("! [rejected] (non-fast-forward)"));
     }
 }
