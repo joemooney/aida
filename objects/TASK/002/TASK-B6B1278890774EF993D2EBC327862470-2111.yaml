@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T13:31:49.479204584Z
+modified_at: 2026-12-07T13:31:55.219978644Z
 req_type: Task
 tags:
 - containment
@@ -625,6 +625,24 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: other: PR #5322 finding 1 is accepted and fixed in the 50-line round-5 patch. Publication is blocked on the required parent commit. The native launcher pre-merged origin/main into adca2314fd without a conflict. The ruling permits a merge only if needed to resolve a conflict. The patch at /tmp/task-4292-round5.MPpgOU/round5.patch applies to 306081074fe. Publish only one normal commit from that reviewed head.. No triage reason was given.'
   created_at: 2026-12-07T13:31:49.479200642Z
   modified_at: 2026-12-07T13:31:49.479200642Z
+  session_id: 01a250b0-c154-7951-b74d-437463dafa42
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250b4-2c4a-7431-9b74-51aa1a328d6f
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5322):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f7e970a411c4
+    Recorded: 2026-12-07T13:19:07.698819822+00:00
+    Findings:
+    1. TASK-4292 AC1 and the latest WHO ruling require Node.js to be refused as a parent "with any arguments or none." In landed aida-cli-lib/src/gate/review_authority.rs:728–741 and :757–775, the interpreter filter receives only argv[0]. For a parent whose observed process name is nodejs and whose argv[0] is a custom program label, the process-name checks only look for agent harnesses and AIDA-prefixed runners. The interpreter check then treats that label as an ordinary program and returns true. With the other terminal observations satisfied and the job marker absent, this reaches the confirmation gate where the known interpreter should have caused immediate refusal. Treat known interpreter evidence from either observation as restrictive and cover a process-name/argv disagreement in the ancestry fixture. Pinned main 5e77dee0b614a9eb7972477ec23d6221f8b83134 refuses the ordinary Antigravity launch with containment defaults enabled at launch_defaults.rs:85–88 and provides no such override. Previous reviewed head 306081074fe0a242e70f69c6ca9cdb13a2c378eb: yes, the same observed inputs were accepted for the same reason, through the early return for unknown argv[0] in that head’s plain_parent_args.
+    2. Deferred follow-up from round 3 for TASK-4292 AC6. With contained defaults and an Antigravity vendor default flag, launch_defaults.rs:92–102 prints a retry using --uncontained alone, while :60–63 rejects that retry. Offer the usable retry or suppress the hint for that configuration.
+    3. Deferred follow-up from round 3 for TASK-4292 terminal confirmation. The reader can accept input queued between the input flush and prompt write in seat_authority.rs:1920–1935. The current PR description now documents that boundary. Improve the interaction if stricter timing is needed.
+    4. Deferred follow-up from round 3 for TASK-4292 AC4. A torn multibyte UTF-8 tail can hide the new audit event from the ordinary readers even when events.rs:1304–1335 confirms the newly appended bytes. The reader limitation is also present on pinned main.
+    5. Deferred follow-up from round 3 for TASK-4292 AC4. Add the resolved launch posture to the registry and expose it in aida agent list once the registry has that field.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T13:31:54.826049150Z
+  modified_at: 2026-12-07T13:31:54.826049150Z
   session_id: 01a250b0-c154-7951-b74d-437463dafa42
   harness_version: 2.1.337 (Claude Code)
 history:
