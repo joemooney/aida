@@ -1,13 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-07T19:52:22.891853993Z
+last_run: 2026-12-07T21:31:37.168831555Z
 last_by:
   seat: advisor
-  session: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  session: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   vendor: claude
 result: done
-due_since: 2026-12-07T21:16:21.874863746Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-07T21:06:08.535794594Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'every listed PR has a known state: fix rounds running or queued'
