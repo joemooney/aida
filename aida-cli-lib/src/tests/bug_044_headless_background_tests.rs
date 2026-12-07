@@ -1662,7 +1662,8 @@ fn story_3134_usage_limit_run_reports_release_and_cleanup_refusal() {
         );
         if refuse {
             assert!(
-                error.contains("; lease kept: ") && error.contains("retention scan refused"),
+                error.contains("lease s3134outage1 present")
+                    && error.contains("retention scan refused"),
                 "{error}"
             );
             assert!(
@@ -2109,5 +2110,46 @@ fn bug_2682_over_wip_launches_still_wait_on_host_limits_until_explicitly_overrid
             assert!(line.contains(part), "mode={mode}: {part} missing: {line}");
         }
         TEST_HOST.with(|h| h.borrow_mut().take());
+    }
+}
+
+// trace:BUG-2868 | ai:codex
+#[cfg(target_os = "linux")]
+#[test]
+fn bug_2868_timeout_reports_disk_after_teardown() {
+    use crate::standalone_implementer::{record_finished_end, Outcome};
+    for lease_gone in [false, true] {
+        for folder in ["present", "gone", "unreadable"] {
+            let fx = Fixture::new("0123456789ab");
+            let main = &fx.project;
+            let attempt = crate::lane_result::Attempt::begin(main, "BUG-2868", None).unwrap();
+            attempt.started(123);
+            attempt
+                .finish_outcome(&Outcome::NoChange, true, false, false)
+                .unwrap();
+            let teardown = || {
+                if lease_gone {
+                    std::fs::remove_file(crate::lease_path(main, &fx.lease))?;
+                }
+                if folder != "present" {
+                    std::fs::remove_dir_all(&fx.worktree)?;
+                    if folder == "unreadable" {
+                        std::fs::write(&fx.worktree, "")?;
+                    }
+                }
+                anyhow::bail!("timed out")
+            };
+            let err = record_finished_end(main, &fx.lease, &attempt, teardown).unwrap_err();
+            let lease = if lease_gone { "gone" } else { "present" };
+            let expected = format!("lease {} {lease}; seat folder {folder}", fx.lease);
+            let line = attempt.line().unwrap();
+            assert!(format!("{err:#}").contains(&expected), "{err:#}");
+            assert!(
+                line.contains("cleanup=warning") && line.contains(&expected),
+                "{line}"
+            );
+            assert_eq!(line.contains("retained_tree="), folder == "present");
+            assert_eq!(line.contains("Retry with"), !lease_gone);
+        }
     }
 }

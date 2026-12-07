@@ -21,6 +21,7 @@ use aida_core::Storage;
 use anyhow::{Context, Result};
 use colored::Colorize;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 /// The marker a standalone implementer child carries: the lease id its
 /// launcher holds for it. Under it `aida pr ship` and `aida review record`
@@ -392,25 +393,43 @@ pub(crate) fn finished_lease_ends(outcome: &Outcome, seat: &SeatState) -> bool {
             || (matches!(outcome, Outcome::PrOpened { .. }) && seat.pushed_head().is_some()))
 }
 
+// Leave time for the store lock and the rest of teardown.
+// trace:BUG-2868 | ai:codex
+const FINISHED_LEASE_END_LIMIT: Duration = Duration::from_secs(300);
+type EndRun = (crate::BoundedCommandOutput, Vec<u8>, Duration);
+
+fn timed_session_end(cmd: std::process::Command, limit: Duration) -> EndRun {
+    let start = Instant::now();
+    let (out, _, stderr) = crate::bounded_process::run_bounded(cmd, limit, 64 * 1024, false, true)
+        .unwrap_or((crate::BoundedCommandOutput::SpawnFailed, None, Vec::new()));
+    (out, stderr, start.elapsed())
+}
+
 /// BUG-2436: end a finished lane's lease the way the drain's phase 2 does,
 /// `aida session end <lease> --yes --skip-ci` from the main checkout, which
 /// releases the lease, returns the tree, and queues the PR's review. Best
-/// effort: a refusal (the seat changed since it was read, say) keeps the
-/// lease and is reported as a warning, and the run's result stands.
+/// effort: a cleanup warning leaves the lane's result in place.
 // trace:BUG-2436 | ai:claude
 pub(crate) fn end_finished_lease(project_root: &Path, lease_id: &str) -> Result<()> {
-    // Capture the refusal so the host receipt retains its cause for later GC.
-    // trace:BUG-2643 | ai:codex
     let main = crate::main_worktree_root_from(project_root);
+    run_session_end(&main, lease_id, timed_session_end, std::io::stderr())
+}
+
+// trace:BUG-2436 BUG-2868 | ai:codex
+fn run_session_end(
+    main: &Path,
+    lease_id: &str,
+    run: impl FnOnce(std::process::Command, Duration) -> EndRun,
+    mut log: impl std::io::Write,
+) -> Result<()> {
     let mut cmd = std::process::Command::new(crate::kernel::aida_exe_path());
-    cmd.current_dir(&main)
+    cmd.current_dir(main)
         .args(["session", "end", lease_id, "--yes", "--skip-ci"])
         .stdin(std::process::Stdio::null());
-    match crate::bounded_process::command_output_with_timeout_capped(
-        cmd,
-        std::time::Duration::from_secs(45),
-        64 * 1024,
-    ) {
+    let (out, stderr, elapsed) = run(cmd, FINISHED_LEASE_END_LIMIT);
+    let seconds = elapsed.as_secs_f64();
+    let _ = writeln!(log, "aida session end {lease_id} took {seconds:.3}s");
+    match out {
         crate::BoundedCommandOutput::Completed(out) => {
             eprint!("{}", String::from_utf8_lossy(&out.stderr));
             anyhow::ensure!(
@@ -421,13 +440,50 @@ pub(crate) fn end_finished_lease(project_root: &Path, lease_id: &str) -> Result<
             );
         }
         crate::BoundedCommandOutput::SpawnFailed => {
-            anyhow::bail!("could not run `aida session end {lease_id}`; tree retained")
+            anyhow::bail!("could not run `aida session end {lease_id}`")
         }
         crate::BoundedCommandOutput::TimedOut => {
-            anyhow::bail!("`aida session end {lease_id}` did not finish in 45s; tree retained")
+            let diagnostic = String::from_utf8_lossy(&stderr);
+            anyhow::bail!("`aida session end {lease_id}` timed out. {diagnostic}")
         }
     }
     Ok(())
+}
+
+// trace:BUG-2868 | ai:codex
+pub(crate) fn record_finished_end(
+    main: &Path,
+    lease_id: &str,
+    attempt: &crate::lane_result::Attempt,
+    end: impl FnOnce() -> Result<()>,
+) -> Result<()> {
+    let tree = leases::read_exact_lease(main, lease_id)
+        .ok()
+        .flatten()
+        .map(|lease| lease.worktree_path)
+        .filter(|path| path.is_absolute() && path != main);
+    let Err(cause) = end() else { return Ok(()) };
+    let lease = match leases::read_exact_lease(main, lease_id) {
+        Ok(Some(_)) => "present",
+        Ok(None) => "gone",
+        Err(_) => "unreadable",
+    };
+    let folder = match tree.as_deref().map(std::fs::read_dir) {
+        Some(Ok(_)) => "present",
+        Some(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => "gone",
+        Some(Err(_)) => "unreadable",
+        None => "path unknown",
+    };
+    let mut state = format!("lease {lease_id} {lease}; seat folder {folder}");
+    if lease == "present" {
+        state += &format!(". Retry with `aida session end {lease_id} --yes --skip-ci`");
+    }
+    let retained = tree.as_deref().filter(|_| folder == "present");
+    let error = cause.context(state);
+    if let Err(e) = attempt.record_cleanup(retained, Err(anyhow::anyhow!("{error:#}"))) {
+        eprintln!("Warning: could not record the lane's cleanup: {e:#}");
+    }
+    Err(error)
 }
 
 /// The lease's worktree, or `project_root` when the lease cannot be read.
@@ -2251,30 +2307,16 @@ fn run(
     // BUG-2436: end the finished lane's lease before the result line goes
     // out, so whoever reads it can launch the review at once.
     // trace:BUG-2436 | ai:claude
+    let end_lease = || end_finished_lease(launch.project_root, launch.lease_id);
     let mut cleanup_failed = false;
     if matches!(
         kind,
         crate::lane_result::Kind::Pushed | crate::lane_result::Kind::NoChangeWithReason
     ) && finished_lease_ends(&outcome, &seat)
     {
-        let cleanup = end_finished_lease(launch.project_root, launch.lease_id);
-        if let Err(e) = &cleanup {
+        if let Err(e) = record_finished_end(&main_root, launch.lease_id, attempt, end_lease) {
             cleanup_failed = true;
-            eprintln!(
-                "{} the lane finished but lease {} was kept: {e:#}. End it with \
-                 `aida session end {} --yes --skip-ci` so its review can start.",
-                "Warning:".yellow().bold(),
-                launch.lease_id,
-                launch.lease_id
-            );
-        }
-        // Persist housekeeping independently of the already finalized outcome.
-        // trace:BUG-2643 | ai:codex
-        if let Err(error) = attempt.record_cleanup(&worktree, cleanup) {
-            eprintln!(
-                "Warning: could not record retained tree {}: {error:#}",
-                worktree.display()
-            );
+            eprintln!("Warning: finished lane cleanup: {e:#}");
         }
     }
     // A usage-limit stop ends with no retained lease once its committed work
@@ -2283,12 +2325,12 @@ fn run(
         crate::vendor_outage::end_lane(seat.uncommitted, &|| {
             // Pin the canonical lease path while it still exists.
             // trace:STORY-3134 | ai:codex
-            let ended = (|| {
+            record_finished_end(&main_root, launch.lease_id, attempt, || {
                 let path = crate::leases_dir(&main_root)
                     .canonicalize()
                     .context("could not resolve the canonical lease directory")?
                     .join(format!("{}.toml", launch.lease_id));
-                end_finished_lease(launch.project_root, launch.lease_id)?;
+                end_lease()?;
                 match std::fs::symlink_metadata(&path) {
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
                     Err(e) => Err(anyhow::anyhow!("could not verify {}: {e}", path.display())),
@@ -2297,12 +2339,7 @@ fn run(
                         path.display()
                     )),
                 }
-            })();
-            let kept = ended.as_ref().err().map(|e| anyhow::anyhow!("{e:#}"));
-            if let Err(e) = attempt.record_cleanup(&worktree, ended) {
-                eprintln!("Warning: could not record the lane's cleanup: {e:#}");
-            }
-            kept.map_or(Ok(()), Err)
+            })
         })
     });
     // trace:STORY-3134 | ai:codex
@@ -2323,7 +2360,9 @@ fn run(
     // Unknown evidence also forbids treating an exit as a disposable seat.
     // trace:BUG-2606 | ai:codex
     let released = outage_end.as_ref().is_some_and(|(ended, _)| *ended);
-    let line = if (seat.uncommitted != Some(0) || seat.head_has_unpushed != Some(false))
+    let line = if cleanup_failed && seat.uncommitted == Some(0) {
+        line
+    } else if (seat.uncommitted != Some(0) || seat.head_has_unpushed != Some(false))
         && worktree.is_dir()
         && !released
     {
