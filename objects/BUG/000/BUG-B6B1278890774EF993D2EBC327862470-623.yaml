@@ -1,0 +1,38 @@
+id: 01a24fa1-b302-7f33-9744-9a88ed042e6c
+spec_id: BUG-b6b1278890774ef993d2ebc327862470-623
+agreed_id: BUG-2875
+title: Pull merge drops one-sided changes to urls, trace links and eight other spec fields
+description: |
+  The pull merge drops local changes to several spec fields when both machines changed the same spec. `merge_spec_upstream_with_overrides` (aida-core/src/conflict.rs) starts from a copy of upstream and merges the other fields one by one. A field that is not in its list keeps upstream's value, even if only the local side changed it, and the pull note does not mention it.
+
+  FIELDS NOT MERGED (compared with the Requirement struct on main, 2026-12-07): urls, attachments, trace_links, gitlab_issues, external_refs, implementation_info, ai_evaluation, decision_request, interface_changes, intent.
+
+  Found by reading the code while planning BUG-DELL1-022, which covers status, custom_status, failure_reason and attention_reason. No lost value has been observed or reproduced for the fields above yet.
+
+  ACCEPTANCE CRITERIA
+  1. If only one side changed one of these fields, the merge keeps that change, whichever side is upstream.
+  2. Lists (urls, attachments, trace_links, gitlab_issues, external_refs) keep additions from both sides. A removal on one side stays removed if the other side left that entry alone.
+  3. For the other fields, upstream wins if both sides changed them differently. The pull note names the field and the history keeps the dropped value, as for the fields that are merged today.
+  4. A test fails when a new field is added to the spec and nobody decides how it merges. Identity fields (id, spec_id, agreed_id, created_at, created_by, filed_at) are listed as deliberately not merged.
+
+  NOT PART OF THIS: the symmetric merge (`merge_spec_three_way`), version, modified_at and hypothesis_lock.
+
+  RELATED: BUG-2613, BUG-DELL1-022, TASK-3505. Start after BUG-DELL1-022 has landed, because it changes the same function.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T08:32:06.914052307Z
+modified_at: 2026-12-07T08:32:06.914052307Z
+req_type: Bug
+tags:
+- area:sync
+filed_at:
+  code_sha: 9b274678a1b9e1619bfbbe2f7715cd963d8fbeeb
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 7f35b922f24
+  vendor: claude
+  session: 01a24f93-5025-7d12-88d2-7ecb569dc956
+  harness_version: 2.1.337 (Claude Code)
