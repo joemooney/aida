@@ -15,12 +15,12 @@ description: |
   - AC3: [evidence: behavioral-test] An ignored run is never proof and never replaces an older or newer run: a successful FULL run on the same commit stays selected, whether the skipped run is older or newer.
 
   Tests use the real job names of run 47828405000. About 40 changed lines, base main. It changes how landing gates select runs, so it needs an independent review. Slice 3 of STORY-HOME-919 waits for it.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:51:48.080693106Z
-modified_at: 2026-12-07T17:18:43.941032329Z
+modified_at: 2026-12-07T17:27:32.331624015Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:7df4f2aa
@@ -184,6 +184,12 @@ comments:
   created_at: 2026-12-07T17:18:43.941027130Z
   modified_at: 2026-12-07T17:18:43.941027130Z
   session_id: 01a251620bba
+- id: 01a2518b-eaa9-7330-94e6-841e9d11a0e9
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T17:27:33.801542832Z
+  modified_at: 2026-12-07T17:27:33.801542832Z
+  session_id: 01a25189690f
 history:
 - id: 01a250d1-3adf-7731-a503-2cffa44aa84a
   author: joe
@@ -252,6 +258,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a2518b-eaa9-7330-94e6-84019a4febbb
+  author: aida-orchestrator
+  timestamp: 2026-12-07T17:27:33.801538766Z
+  session_id: 01a25189690f
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
@@ -261,3 +275,11 @@ filed_at:
   vendor: claude
   session: 01a250b3-9acf-74b0-ac73-7dc90777b62f
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'BUG-2890 — AC1 PASS. The selector retains the existing PR association, head and job identity checks. It ignores tierless pull_request CI only when the run and every job completed as skipped and the job list is nonempty. The six-job fixture matches open PR #5365 capture 47860926737. On pinned main the raw tier name could not match the old literal. In the pinned workflow a non-tier label event skips tier, its dependent lanes, the aggregate and release. AC2 PASS under the advisor ruling. The selector refuses the tested mixed, pending, neutral and skipped-without-jobs cases. Jobless cancellation remains unavailable, and a non-PR event still bypasses PR-tier selection. AC3 PASS in the source walk. The ignored run''s raw checks are excluded from landing, train and exact-tip selection. The landing fixture preserves FULL on either side and verifies the FULL checkout job. Request changes under ADR-76 for the new skipped-only landing case with a successful companion check. The existing test leaves an empty effective rollup, so it misses the distinct false-green path described in the finding. The PR title and both PR-authored commit subjects carry the completing BUG-2890 trailer. No finding depends on intervening base changes. Reviewed the landed tree 92016e599b31bd6408e8643cd3ade3abb75cf832 against pinned main f2ffc5deb9e350df96b2131cfc8f57c2f313d5b7 and attest original head 4bd3d22bcd9099a08585b954a3f7bd8a16fc1ae7. FAST CI was pending at review time. Evidence comes from source, the recorded forge response and existing validation reports.'
+  recovery_hint: address the review findings, move BUG-2890 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T17:27:32.331624015Z
