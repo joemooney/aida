@@ -16,12 +16,12 @@ description: |
   - AC4: [evidence: behavioral-test] The 750 ms limit of the hook, `--no-mail-wake`, `unsupported` and background launches behave as before.
 
   At most 320 changed lines, tests included. Base: integration. It needs a clean independent review.
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T23:55:00.007784275Z
+modified_at: 2026-12-07T23:55:18.009812987Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -352,6 +352,12 @@ comments:
   created_at: 2026-12-07T23:55:00.007780405Z
   modified_at: 2026-12-07T23:55:00.007780405Z
   session_id: 01a252ec39c4
+- id: 01a252ee-e798-76e3-9bb0-2095cde5346c
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T23:55:18.296156987Z
+  modified_at: 2026-12-07T23:55:18.296156987Z
+  session_id: 01a252ec39c4
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
@@ -423,6 +429,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a252ee-e798-76e3-9bb0-208eab693366
+  author: aida-orchestrator
+  timestamp: 2026-12-07T23:55:18.296152324Z
+  session_id: 01a252ec39c4
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: 8728867f99c3945a94d02e57b5f9b6af31ae757e
   branch: integration
@@ -432,3 +446,11 @@ filed_at:
   vendor: claude
   session: 01a251d0-4282-7342-9d5c-2ddb5ced8326
   harness_version: 2.1.337 (Claude Code)
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: 'Request changes for TASK-4346 (TASK-HOME-2146). AC1 PASS on the ordinary and rotating child paths, including early-thread arming, missing rows and cancellation during a manager query. AC2 FAIL because the pending row can cross two minutes during the registry transition without a notice, and a successful arm can discard an undelivered notice. AC3 PARTIAL: active confirmation, inactive-service recovery, managed symlinks and FIFO refusal are covered. A transient transport error during activation can still write Failed and end retries. AC4 PASS on source and the cited fixtures for the 750 ms hook, opt-out, unsupported mode and detached launch. The hook retains its pre-existing unit-presence rule, as scoped by the advisor brief. The completing title and both completing commit subjects need Refs if the gaps remain. Reviewed d224566dd35718d681e100c45ad8aa557b9bf07b with integration merge base a5adbee6e8cadb37d5681402979f3d26dfa16152, latest local origin/integration e67e92431b5a695eb404604695d6e08d778b12d9, and origin/main 4f806610985ce2f6c6e4b81a3e3ec577fc6575ed. The PR is three commits behind integration. The overlapping BUG-2892 change in mailbox_wake_run.rs is in watch_row''s inbox snapshot call. The findings depend on the new launcher paths and do not depend on that change. The 1,181-line merge-base diff is one line above the advisor''s revised 1,180-line limit (1,125 additions and 56 deletions by git diff). git diff --check passed. Fast compile and fast gates were running at review time. Behavioral judgments are from source, fixtures and reported validation.'
+  recovery_hint: address the review findings, move TASK-B6B1278890774EF993D2EBC327862470-2146 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T23:55:18.009812987Z
