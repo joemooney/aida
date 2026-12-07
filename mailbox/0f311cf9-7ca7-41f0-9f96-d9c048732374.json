@@ -1,0 +1,19 @@
+{
+  "id": "0f311cf9-7ca7-41f0-9f96-d9c048732374",
+  "thread_id": "0f311cf9-7ca7-41f0-9f96-d9c048732374",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796658506601,
+  "body": "Pushed 37c4b9a9653 on PR #5359 (Refs STORY-HOME-924) fixing the single remaining blocking data-loss item from the review of ea0f84f5720 (plus both small companion JS items):\n- Each opened line-comment composer gets a monotonic draftId, saving flag, and the rendered file diff's baseRef/headRef captured when the gutter '+' was clicked.\n- While saving is in flight, #lcComposerBody and #lcComposerSave render disabled across redraws and ignore input events; completion clears the draft ONLY when app.lineCommentComposer.draftId === savingDraftId (so canceling and opening a new draft on the same line is never cleared).\n- If an overlapping GET advanced lineCommentsSeq while POST waited on the sidecar lock, completion triggers loadLineComments(true) so the UI always converges to committed post-save state.\nVerified locally: node --check, 4037/4037 store-writers, 16/16 Python tests (including new pending-save / same-line-replacement / overlapping-GET JS assertions), 56/56 aida-ci-guards. Ready for re-review.",
+  "subject": "PR #5359 (STORY-HOME-924 PR 1) UI draft-instance fix pushed at 37c4b9a9653",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}

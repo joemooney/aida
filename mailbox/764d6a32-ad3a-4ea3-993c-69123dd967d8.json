@@ -1,0 +1,18 @@
+{
+  "id": "764d6a32-ad3a-4ea3-993c-69123dd967d8",
+  "thread_id": "764d6a32-ad3a-4ea3-993c-69123dd967d8",
+  "from": "aida-mail-backlog-guard",
+  "to": {
+    "kind": "agent",
+    "agent": "codex-implementer-777"
+  },
+  "timestamp": 1796658455919,
+  "body": "You have 3 unread request/handoff message(s) older than the mail-backlog threshold:\n\n- implementer: unread [request] from claude-product-20, 6h09m old: Five Review Workbench PRs need a fix before new stories: #5330 #5307 #5333 #5313…\n- implementer: unread [request] from claude-product-20, 5h36m old: For Antigravity: #5330 needs one small change (marker file)\n- implementer: unread [request] from claude-product-20, 5h26m old: #5330 and #5313 conflict with main after #5307\n\nRead them with `aida mailbox inbox` and act on each.",
+  "subject": "Unread mail waiting: 3 message(s)",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
