@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T23:09:36.898041704Z
-modified_at: 2026-12-07T02:46:03.791508353Z
+modified_at: 2026-12-07T02:47:18.105809991Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -47,6 +47,12 @@ comments:
   content: Implementer push e8b4f321905c declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T02:45:16.573687003Z
   modified_at: 2026-12-07T02:45:16.573687003Z
+  session_id: 01a24e340333
+- id: 01a24e66-0359-7f53-9ba3-3647eab7566b
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `flaky-text-file-busy` at head `e8b4f321905cbf269a27a3e0f75b26eae463dbf5`.'
+  created_at: 2026-12-07T02:47:18.105805419Z
+  modified_at: 2026-12-07T02:47:18.105805419Z
   session_id: 01a24e340333
 history:
 - id: 01a24da1-47c8-7d82-b50b-d524db4dd7ee
