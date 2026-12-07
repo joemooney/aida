@@ -4,7 +4,7 @@ Owner: SPIKE-717. Status: for advisor signoff. Design only.
 
 ## Decision it builds on
 
-Joe, 2026-12-06: work messages stay on GitLab and never reach GitHub. A dedicated repository that does not exist on GitHub is fine.
+Joe, 2026-12-06: work messages stay on GitLab and never reach GitHub. A dedicated repository that does not exist on GitHub is fine. He would like a naming standard that other data, such as code reviews or attachments, could use later.
 
 ## The idea
 
@@ -17,12 +17,22 @@ Tried in a closed sandbox with the installed binary and no new code: home initia
 | Who | Command | What it does |
 |---|---|---|
 | Joe, once | Create an empty private GitLab project. Protect `main` and `aida-store` so that only maintainers can push. | Colleagues get the Developer role in this project only. |
-| Home, once | `aida intent setup home <url>` | Clones into `~/.aida/inbox/`, initializes the store, creates its ID, enrolls, and writes that ID to a small file on `main`. |
+| Home, once | `aida intent setup home <url>` | Clones into `~/.aida/repos/`, initializes the store, creates its ID, enrolls, and writes that ID to a small file on `main`. |
 | Each sender, once | `aida intent setup sender <url>` | Clones, reads home's ID, creates its own ID, enrolls. |
 | Sender | `aida intent send "title" --file text.md` | Works from any folder: shows the text, asks for a yes, publishes. |
 | Home | `aida intent inbox` | Pulls, then lists messages with age and sender. A new sender appears as "new"; Joe gives it a name or ignores it. |
 
 Nobody types IDs, exchanges codes or changes a umask. Access to the GitLab project is the only credential.
+
+## Name and place
+
+A side repository is called `<project>-<purpose>`, here `aida-inbox`. Each machine keeps it as an ordinary clone in `~/.aida/repos/<project>-<purpose>/`. The URL is stored only in that clone. Later uses could be `aida-reviews` or `aida-attachments`; only the inbox is built now.
+
+Not a submodule in `.aida/`, for four reasons:
+- `.gitmodules` is committed, so the public repository would show the private URL.
+- A submodule pins one commit. Each new message would need a commit in the public repository to move the pin.
+- AIDA refuses to end or take over sessions in clones where it finds submodules (`Probe::HasSubmodules`).
+- This project has over 400 worktrees on the home machine. Each would have its own `.aida/` and could get its own copy. Colleagues have no AIDA checkout at all.
 
 ## The four rules
 
