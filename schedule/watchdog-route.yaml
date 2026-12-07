@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: Two of three compaction trips are ended sessions; the third is the integration seat, which waits for the operator's grant renewal. The mail-poll trip is the advisor's 10-minute sweep, kept on purpose.
+due_since: 2026-12-07T11:47:29.884230138Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-07T11:30:56.533378540Z
+  job: watchdog
+  error: 'exit 1: '
