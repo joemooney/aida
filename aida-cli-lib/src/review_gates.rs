@@ -750,6 +750,7 @@ pub(crate) enum AutoQueueStatus {
     Filed,
     /// PR found but a `Review PR-N` story already exists — idempotent re-run.
     AlreadyExists,
+    AlreadyReviewed,
     /// Skipped on purpose — this session shape never produces a PR (e.g.
     /// reviewer session on a `pr-N` branch). Dimmed in output: nothing to
     /// fix, the user just needs to know the hook checked and stepped aside.
@@ -935,11 +936,10 @@ pub(crate) fn origin_remote_presence(project_root: &std::path::Path) -> anyhow::
 #[path = "tests/bug776_auto_queue_gate_tests.rs"]
 mod bug776_auto_queue_gate_tests;
 
-/// Where the auto-queue was triggered from. Used purely for the
+/// Where the auto-queue was triggered from. Used for the
 /// description blurb on the filed review story (so a reviewer reading
 /// it later can tell "the /aida-pr skill filed me at PR-create time"
-/// from "session end picked me up as a backup"). Doesn't change any
-/// other behavior. trace:STORY-90 | ai:claude
+/// from "session end picked me up as a backup"). trace:STORY-90 | ai:claude
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum AutoQueueOrigin {
     /// Fired from `aida pr auto-queue-review`, normally by /aida-pr right
@@ -947,13 +947,15 @@ pub(crate) enum AutoQueueOrigin {
     PrSkill,
     /// Fired from `aida session end` as the idempotent backup trigger.
     SessionEnd,
+    /// The drain requires an actual reviewer handoff.
+    Drain,
 }
 
 impl AutoQueueOrigin {
     pub(crate) fn human_origin(self) -> &'static str {
         match self {
             AutoQueueOrigin::PrSkill => "`aida pr auto-queue-review` (typically from /aida-pr)",
-            AutoQueueOrigin::SessionEnd => "`aida session end` (backup trigger)",
+            Self::SessionEnd | Self::Drain => "`aida session end` (backup trigger)",
         }
     }
 }
@@ -1202,6 +1204,24 @@ mod bug_home_041_review_link_repair_tests {
     }
 }
 
+// trace:BUG-2885 | ai:codex
+fn reviewed_head_summary(key: &str, head: &str, body: &str) -> Option<String> {
+    use gate::review_verdict::{self as rv, VerdictKind};
+    let verdict = rv::parse_recorded_verdict(body)?;
+    if verdict.is_closed()
+        || rv::delivery_pending(&serde_json::from_str(body).ok()?)
+        || !verdict.reviewed_sha.as_deref()?.eq_ignore_ascii_case(head)
+    {
+        return None;
+    }
+    let next = match verdict.kind {
+        VerdictKind::Approved => "APPROVED. Continue to the merge checks.",
+        VerdictKind::RequestChanges => "CHANGES REQUESTED. Fix the review findings.",
+        _ => return None,
+    };
+    Some(format!("{key} at {}: {next}", rv::short_sha(head)))
+}
+
 // BUG-1944: callers use `live_work::try_auto_queue_pr_review`, which wraps
 // this and moves the PR's specs to In Progress. trace:BUG-1944 | ai:claude
 pub(crate) fn try_auto_queue_pr_review_unbumped(
@@ -1345,7 +1365,33 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
     // BUG-035: an unreadable range is not "no trailers" — say which range
     // failed so the operator fixes the ref instead of re-trailering commits.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-035 | ai:claude
-    let coverage = match auto_queue_coverage(project_root, branch, &title, &base, &evidence_head) {
+    let coverage = auto_queue_coverage(project_root, branch, &title, &base, &evidence_head);
+    if matches!(origin, AutoQueueOrigin::SessionEnd) {
+        let live_head = if branch.starts_with("promote/") {
+            Some(evidence_head.clone())
+        } else {
+            forge::forge_for_kind(project_root, kind)
+                .observe_change_metadata(pr.number, &mut crate::network_retry::NoopSink)
+                .known()
+                .and_then(Result::ok)
+                .filter(|meta| meta.state == forge::ChangeState::Open && meta.head_ref == branch)
+                .map(|meta| meta.head_sha)
+        };
+        let key = format_review_label(review_forge, pr.number);
+        let summary = live_head.and_then(|head| {
+            let current =
+                gate::review_publication::checked_current_at_head(project_root, &[&key], &head)
+                    .ok()??;
+            reviewed_head_summary(&key, &head, &current.body)
+        });
+        if let Some(summary) = summary {
+            let mut outcome = AutoQueueOutcome::already_exists(summary)
+                .with_specs(coverage.map(|c| c.delivered).unwrap_or_default());
+            outcome.status = AutoQueueStatus::AlreadyReviewed;
+            return outcome;
+        }
+    }
+    let coverage = match coverage {
         Ok(coverage) => coverage,
         Err(err) => {
             return AutoQueueOutcome::skipped_needs_attention(format!(
@@ -1566,7 +1612,7 @@ pub(crate) fn try_auto_queue_pr_review_unbumped(
 
     let origin_short = match origin {
         AutoQueueOrigin::PrSkill => "aida pr",
-        AutoQueueOrigin::SessionEnd => "session end",
+        AutoQueueOrigin::SessionEnd | AutoQueueOrigin::Drain => "session end",
     };
     let note = format!(
         "auto-queued by `{}` ({}); covers {} spec{}",
@@ -1628,7 +1674,7 @@ pub(crate) fn render_auto_queue_outcome(outcome: &AutoQueueOutcome) {
             crate::glyph(crate::glyphs::Glyph::Check).green(),
             outcome.summary
         ),
-        AutoQueueStatus::AlreadyExists => println!(
+        AutoQueueStatus::AlreadyExists | AutoQueueStatus::AlreadyReviewed => println!(
             "{} {}",
             crate::glyph(crate::glyphs::Glyph::Info).cyan(),
             outcome.summary
