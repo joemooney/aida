@@ -1,0 +1,33 @@
+id: 01a24f46-b920-74d2-915b-20e6f5800e58
+spec_id: BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-023
+title: Git safety hook asks for the user's confirmation but can never accept it
+description: |
+  The git safety hook tells agents to get the user's confirmation, but has no way to accept one. The agent asks, the user says yes, and the same command is refused again.
+
+  WHAT HAPPENED on 2026-12-06: the user told an agent to drop two stashes. The hook blocked `git stash drop` with "To proceed anyway, ask the user to confirm the destructive operation." The user confirmed, the agent tried again, and the hook blocked it again. Nothing was lost. The agent did not try to get around the hook.
+
+  CAUSE: aida-core/templates/hooks/aida-git-guardrails.sh prints that sentence after every blocked destructive command and always exits with 2. The same happens for the other commands it blocks this way.
+
+  ACCEPTANCE CRITERIA
+  1. The message says what really works: the agent cannot run this command even with the user's confirmation, and the user can run it themselves. It no longer suggests that a confirmation unlocks it.
+  2. The message asks the agent to show the user the exact command and what it would delete. In Claude Code it names the `!` prefix; for other agents it says "in your own terminal".
+  3. Which commands are blocked, and the exit code, stay exactly the same.
+  4. A test checks the new text for one blocked command, and that the command is still refused.
+
+  NOT PART OF THIS: a one-time approval that only the user can grant. It would be a new way past a safety check, so it needs its own design and the operator's decision. Correcting the text solves the confusion without it.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T06:52:44.704043642Z
+modified_at: 2026-12-07T06:52:44.704043642Z
+req_type: Bug
+tags:
+- area:hooks
+- area:ux
+filed_at:
+  code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 85778c58c7
