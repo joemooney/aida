@@ -15,6 +15,51 @@ fn project() -> (tempfile::TempDir, String) {
     (root, head)
 }
 
+// trace:BUG-2864 | ai:codex
+#[test]
+fn bug_2864_collected_refusal_restores_labels_for_a_synced_stricter_hold() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    use crate::gate::merge_hold_core as mh;
+    use crate::gate::review_verdict::{CollectedVerdict, RecordedVerdict, VerdictKind};
+    let (dir, head) = project();
+    let root = dir.path();
+    let origin = "https://github.com/test/repo.git";
+    assert!(crate::test_git::git_command()
+        .current_dir(root)
+        .args(["remote", "add", "origin", origin])
+        .status()
+        .unwrap()
+        .success());
+    let bin = root.join(".aida");
+    crate::test_exec::write_executable(
+        &bin.join("gh"),
+        "#!/bin/sh\n[ \"$1 $2\" = 'pr edit' ] || exit 1\nprintf '%s\\n' \"$@\" > .aida/forge-labels\n",
+    );
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let _env = crate::test_env::EnvVarsGuard::set(&[("PATH", &path)]);
+    let reason = mh::HoldReasonKind::Decision;
+    mh::place_hold(root, &mh::typed_hold(42, reason, "older decision", None)).unwrap();
+    mh::record_label_state(root, 42, &mh::LabelState::Synced).unwrap();
+    assert_eq!(mh::read_label_state(root, 42), mh::LabelState::Synced);
+    let collected = CollectedVerdict {
+        verdict: RecordedVerdict {
+            kind: VerdictKind::RequestChanges,
+            reviewed_sha: Some(head),
+            recorded_by: Some("reviewer".into()),
+            ..Default::default()
+        },
+        spec_records: vec!["STORY-77".into()],
+        collected_from_worktree: false,
+    };
+    assert!(crate::merge_hold::arm_collected_refusal(root, 42, &collected).unwrap());
+    assert!(std::fs::read_to_string(root.join(".aida/forge-labels"))
+        .unwrap()
+        .contains("--add-label\naida:merge-hold,aida:merge-hold-recorded\n"));
+    assert_eq!(mh::read_hold_record(root, 42).unwrap().reason_kind, reason);
+}
+
 /// `aida review record BUG-1301 --pr 1301 --verdict approved --sha <sha>`
 /// from an independent reviewer session, every ambient root pinned to `root`.
 /// The fixture has no forge, so without an envelope the PR head is unknown.

@@ -1797,8 +1797,12 @@ pub(crate) fn place_hold(project_root: &Path, record: &MergeHoldRecord) -> std::
 // trace:BUG-2864 | ai:codex
 pub(crate) fn place_collected_hold(root: &Path, record: &MergeHoldRecord) -> std::io::Result<()> {
     with_hold_lock(root, record.pr, || {
-        let key = shadow_key(record.reason_kind, record.verdict_ref.as_ref());
-        let same = |kind, v: &Option<VerdictRef>| shadow_key(kind, v.as_ref()) == key;
+        let verdict = record.verdict_ref.as_ref();
+        let same = |kind, existing: &Option<VerdictRef>| {
+            kind == record.reason_kind
+                && existing.as_ref() == verdict
+                && verdict.is_some_and(|v| v.reviewed_sha.is_some() && v.recorded_by.is_some())
+        };
         if read_hold_record(root, record.pr).is_some_and(|open| {
             let shadow = |h: &AbsorbedHold| same(h.reason_kind, &h.verdict_ref);
             same(open.reason_kind, &open.verdict_ref) || open.absorbed.iter().any(shadow)

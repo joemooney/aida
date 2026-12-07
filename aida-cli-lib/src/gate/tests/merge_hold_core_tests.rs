@@ -23,6 +23,37 @@ fn recused_record() -> MergeHoldRecord {
     record
 }
 
+// trace:BUG-2864 | ai:codex
+#[test]
+fn bug_2864_fresh_refusal_refreshes_primary_and_absorbed_holds() {
+    for absorbed in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        if absorbed {
+            place_hold(root, &recused_record()).unwrap();
+        }
+        let refusal = |head: &str, reviewer: &str| {
+            refusal_hold(
+                42,
+                "STORY-77",
+                "request-changes",
+                Some(head.into()),
+                Some(reviewer.into()),
+            )
+        };
+        place_collected_hold(root, &refusal("head-a", "reviewer-a")).unwrap();
+        let fresh = refusal("head-b", "reviewer-b");
+        place_collected_hold(root, &fresh).unwrap();
+        let open = read_hold_record(root, 42).unwrap();
+        let actual = if absorbed {
+            &open.absorbed[0].verdict_ref
+        } else {
+            &open.verdict_ref
+        };
+        assert_eq!(actual, &fresh.verdict_ref);
+    }
+}
+
 // TASK-1582 acceptance 1: with a hold armed, the next-action line names
 // `aida merge-hold clear` BEFORE `aida pr ship` (no circular hints).
 // trace:TASK-1582.ac14557d | ai:antigravity
