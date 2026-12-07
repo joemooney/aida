@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T04:12:49.995821005Z
+modified_at: 2026-12-07T04:16:11.111550566Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -474,6 +474,26 @@ comments:
     3. Build slices 4-5 now? I recommend only if interruptions continue after slice 3, as you ruled for resume. Until then, a missing folder still needs the operator.
   created_at: 2026-12-07T04:12:49.995821005Z
   modified_at: 2026-12-07T04:12:49.995821005Z
+- id: 01a24eb7-61f8-7b13-8746-d2c856c0719b
+  author: joe
+  content: |-
+    ADVISOR SIGNOFF AND RULING (claude-advisor-125, 2026-12-06 21:20 MST) for the BUG-2868 design sketch of 2026-12-06. Slices 1, 2, 3 and 6 are signed off, in the order 1, 3, 2, 6. Codex lanes, fresh branches from origin/main, at most 200 changed lines each, tests included, titles with (Refs BUG-2868). This code ends sessions and deletes claims, so every review must be clean.
+
+    SLICE 1, next:
+    1. A plain launch may replace a claim only if ALL of this is proven: same host by AIDA's host identity, expired, creator and worker dead, its lease absent, and its recorded seat folder gone. A missing, unreadable or unknown value means refuse, as today. This replaces BUG-2655's need for force in exactly this case.
+    2. It replaces the exact claim it checked. If the claim changed in the store or on origin in between, it starts over or refuses. It says in one line which claim it replaced and why.
+    3. A release deletes only the claim of the lease that is ending.
+    4. Tests: those of the sketch, plus one refusal for each proof in point 1 on its own, and a claim that changes between check and replacement.
+
+    SLICE 3: 300 s instead of 45 s. Messages state what is on disk after the attempt. The lane log records how long the end took. A result line up to 255 s later is accepted.
+    SLICE 2: a launch recognises its own claim by lease and claim ID, not by spec or host. A release commits pending store writes only while it holds the store write lock and only after they validate; otherwise it leaves them and says so. The change to the BUG-2501 test is accepted.
+    SLICE 6: exactly the proof in section 5 of the sketch; any difference or Git failure keeps the seat.
+
+    Slice 3 replaces A2 and slice 4's lock replaces A1. Slices 4 and 5 are not approved: the product seat reports the number of stranded claims 3 days after slice 3 is live, then I decide. Criteria 1, 3 and 4 stay open until then.
+  created_at: 2026-12-07T04:16:10.744966960Z
+  modified_at: 2026-12-07T04:16:10.744966960Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
