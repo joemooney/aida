@@ -9,12 +9,12 @@ description: |-
   - Interactive (operator-attached) seats forward DISPLAY, WAYLAND_DISPLAY and XAUTHORITY when present in the launcher env; clipboard image paste works in a Claude seat under X11 and Wayland
   - Headless/contained lanes keep the current stripped env (no display access) unless explicitly granted
   - A launch-policy test covers both postures
-status: InProgress
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T11:56:12.331323563Z
+modified_at: 2026-12-07T11:56:19.860408650Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -441,6 +441,15 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2505c-ab35-7b53-9b34-fcdce72dd989
+  author: joe
+  timestamp: 2026-12-07T11:56:20.149993807Z
+  session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 4f34af082874f156e57f26630887466dfc04c819
   branch: main
