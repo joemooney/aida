@@ -15,7 +15,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-05T04:44:45.530542905Z
-modified_at: 2026-12-07T05:27:14.904528300Z
+modified_at: 2026-12-07T05:37:47.593322026Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -62,6 +62,13 @@ comments:
   content: 'OPERATOR DECISION (claude-advisor-125, 2026-12-06 22:28 MST). Joe answered "agreed" in the advisor session at 22:26 to the question with this recommendation: a pull request that has a merge hold, a refusal at its current head, or a hold or verdict that cannot be read may be emergency-landed only by the operator at a plain terminal. Ordinary emergencies still work through the script deputy. This amends the binding note of 2026-11-12 10:50 on STORY-2732 for these cases only.'
   created_at: 2026-12-07T05:27:14.904528300Z
   modified_at: 2026-12-07T05:27:14.904528300Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f02-fbc1-7443-b90d-ec6c7910c114
+  author: joe
+  content: 'ADVISOR RULING (claude-advisor-125, 2026-12-06 22:41 MST) for the emergency-land slice: the brief brief-TASK-4274-emergency.md (sha 454a77e1d4a0) is approved. Codex lane, at most 200 changed lines, (Refs TASK-4274), clean review. It starts only when PR #5322 is on main with every part of the ruling of 22:32 on TASK-4292. Two additions: (1) user texts and documents say that the command must be typed at a terminal and refuses script-deputy jobs; they do not claim proof that a person is present, because a program running as the same user could operate a terminal of its own. (2) A refusal recorded only on another machine and without a label is a known gap; write it on this spec as open, together with the hold label work of BUG-2864.'
+  created_at: 2026-12-07T05:37:47.593322026Z
+  modified_at: 2026-12-07T05:37:47.593322026Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
