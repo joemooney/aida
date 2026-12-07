@@ -22,7 +22,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T02:18:01.642274037Z
-modified_at: 2026-12-07T13:19:10.267683157Z
+modified_at: 2026-12-07T13:27:18.635888364Z
 req_type: Story
 tags:
 - landing
@@ -1622,6 +1622,58 @@ comments:
   created_at: 2026-12-07T13:19:10.267683157Z
   modified_at: 2026-12-07T13:19:10.267683157Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a250af-f682-75f1-ab7e-1d11e4f1dd12
+  author: joe
+  content: |
+    SKETCH (integration seat, 2026-12-07), STORY-2897 S3b: a fix for a red main goes to the top of the queue. For the advisor's signoff; no code before that. It follows the limits of 06:19 and the S3b conditions of 2026-11-20 17:00.
+
+    WHAT THE JOURNAL SHOWS (iMac, since 2026-11-25)
+    - 16 red episodes, 8 of them "confirmed". All 8 were confirmed only because 30 minutes had passed, none by a second CI run.
+    - In 6 of those 8, the commit that turned main green had already landed at that moment; only its CI wasn't finished. Filing a fix at today's confirmation would have started six useless lanes.
+    So today's `confirmed` stays for the mail, and the fix item gets a stricter trigger.
+
+    TRIGGER, all of these
+    1. A second finished CI run failed the same required check: a re-run of the red commit, or a later commit on main. Time alone never counts.
+    2. The newest main commit with a finished result is red.
+    3. Commits that landed later and are still running get a chance first: wait for the commit that was main's tip when 1 became true, at most 60 minutes.
+    4. Directly before writing, read it again from the forge: the red commit is on the default branch, and 1 and 2 still hold. The local state file alone never causes a write. Anything unreadable means no item, and the mail says why.
+
+    WHAT IT DOES
+    - One BUG per red commit: "Main is red at <sha>: <check>", with link, failing steps, a short log excerpt marked as data, the red commit's PR and specs, and the scope "make this check green, nothing else".
+    - Its identity comes from the full commit SHA, so a repeated pass or a second host finds the same item instead of filing another. It is written through the normal store path, admission first, and the watch records "intended" before and "done" after it. A crash in between is completed on the next pass.
+    - It gets priority High and the top position in the implementer queue. Drains sort by priority by default and `queue work` by position, so it needs both. No other entry is moved.
+    - It launches nothing. Claims, WIP limit, review and merge rules stay as they are.
+
+    NO SECOND LANE
+    - No item is filed when an open PR or a live claim belongs to a spec of the red commit, or when an open PR names the red SHA. The mail names that work instead. An unreadable claim list counts as "someone may be working": mail only.
+    - For the item itself, the normal claim allows one lane.
+    - A fix under an unrelated spec that never names the SHA can't be detected. The mail therefore asks to name the SHA in the PR.
+
+    WHEN MAIN IS GREEN AGAIN
+    - Nobody works on the item: its queue entry is removed and the item is deferred, with a comment naming the green commit. Deferred, because an Approved item would still be picked by priority. The order is then as before.
+    - A lane or PR exists: only a comment and the mail. The watch never stops a lane and never completes or rejects a spec.
+    - Someone changed the item or its queue entry by hand: leave it alone and say so.
+
+    WHERE IT RUNS
+    Only on the host named in `[landing] watch_host`, which isn't set today. Without a valid one there is no item, only mail. The setting is read from the committed default branch, not from a working copy.
+
+    SETTING: `[landing.red_main] fix_item = "off" | "report" | "queue"`, default "off", so other projects see no change. "report" writes only to the journal and the mail what it would have done.
+
+    SLICES, each one PR into integration, (Refs STORY-2897), clean review
+    1. Trigger, setting and "report", no store write: about 200 lines. Then run "report" here until it has seen a few episodes.
+    2. File, queue and clean up: about 250 lines.
+    Not included: human items, the smoke spool, reverts, completing specs.
+
+    TESTS: confirmed only by time; green commit landed but still running; re-run red; later commit red; cancelled run; two passes and two hosts give one item; a crash before and after the write; existing PR, live claim, unreadable claims; green with and without a lane; item edited by hand; a forged state file; top place in both sort orders.
+
+    QUESTIONS
+    1. On a quiet main there may be no second run. May the watch start ONE re-run of the failed jobs per red commit? I recommend yes, in slice 2. It costs only CI time. Without it, the mail asks a person to do it.
+    2. The item is filed as Approved, without triage. Otherwise "top of the queue" has no effect. Is that covered by Joe's yes?
+    3. watch_host: I suggest the iMac, where the watch already runs. dell1 has no watch state. That is a one-line change to the project config, reviewed like any other.
+  created_at: 2026-12-07T13:27:18.635888364Z
+  modified_at: 2026-12-07T13:27:18.635888364Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a1ec73-22b7-7990-bdb1-18cb268aa6a5
