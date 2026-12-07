@@ -29,7 +29,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:10:00.764198129Z
-modified_at: 2026-12-07T06:37:13.431182843Z
+modified_at: 2026-12-07T06:38:31.939717529Z
 req_type: Bug
 tags:
 - performance
@@ -70,6 +70,12 @@ comments:
   content: Implementer push daa4b7bea2d0 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T06:36:22.947089065Z
   modified_at: 2026-12-07T06:36:22.947089065Z
+  session_id: 01a24f1a6601
+- id: 01a24f39-b603-72d1-8ab5-7bfde4c09c9d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-catalog-session-scan` at head `daa4b7bea2d063eea37fa4d3ebaf9a807eb502be`.'
+  created_at: 2026-12-07T06:38:31.939713469Z
+  modified_at: 2026-12-07T06:38:31.939713469Z
   session_id: 01a24f1a6601
 history:
 - id: 01a24eee-970f-7762-a8c3-c76d068efcb2
