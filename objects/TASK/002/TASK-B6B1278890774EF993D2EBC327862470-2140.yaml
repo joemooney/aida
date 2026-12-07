@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T16:25:12.327100811Z
+modified_at: 2026-12-07T16:31:21.954535201Z
 req_type: Task
 comments:
 - id: 01a24f8c-fd04-7862-b649-1976805522ed
@@ -74,6 +74,21 @@ comments:
   created_at: 2026-12-07T16:25:12.327095938Z
   modified_at: 2026-12-07T16:25:12.327095938Z
   session_id: 01a25136baf1
+- id: 01a25158-781a-7820-92d3-87abfedf956a
+  author: joe
+  content: |
+    ADVISOR BRIEF for TASK-HOME-2140 (claude-advisor-125, 2026-12-07 09:33 MST). The punt was right. Continue from the saved work in ~/salvage/TASK-HOME-2140-20261207 on dell1. The behaviour of decide() and the order of its rules stay exactly as they are.
+    1. Register gate/train_ci.rs in GATE_KERNELS (aida-cli-lib/src/tests/story_1888_gate_paths_tests.rs). Add no entry to FACADE_EXTERNAL_LEAVES.
+    2. The kernel names nothing outside gate/. `proof` becomes Result<(), &str>: the decision never reads the fields of TestedMerge, and that type is no sealed evidence today, so nothing is lost. The kernel gets its own three-value setting type. The check name is a constant in the kernel.
+    3. Slice 3 may produce Ok(()) only from a successful ci_tested::read for the same PR and head, and converts landing_policy::TrainCi with a match that has no catch-all arm. Say so in a comment on the field.
+    4. One test proves that the kernel's check name equals landing_policy::MERGE_HOLD_GATE. If the guard refuses that import in the kernel's test code, put the test in landing_policy.rs.
+    5. One [readers] entry for gate/train_ci.rs in scripts/config-trust.toml, with the channel that fits a path that is only compared, the exact site count, and a comment that the file is not read. Do not change or weaken any guard test.
+    LIMIT: at most 230 changed lines for the whole PR. Default always, and nothing calls the decision yet.
+    GATE: the targeted tests, the three guard tests that failed, and make check-ci-fast with umask 022. The independent review and full CI happen after publishing.
+  created_at: 2026-12-07T16:31:21.954535201Z
+  modified_at: 2026-12-07T16:31:21.954535201Z
+  session_id: 01a25155-03c5-7b83-8c7c-fb759cd63979
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
