@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T22:48:00.872834625Z
+modified_at: 2026-12-07T23:27:45.562619855Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:36a02c76
@@ -243,6 +243,35 @@ comments:
   modified_at: 2026-12-07T22:32:39.661553132Z
   session_id: 01a2529e-3ec3-7bf0-b614-5eefb8583019
   harness_version: 2.1.339 (Claude Code)
+- id: 01a252d5-b01e-7211-862c-f967667d4b43
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: f4e0f01a245ea91abf9883cbca8bd7acf63c06e4 (launcher integration merge over the reviewed PR head a6a7603c272b). Reviewed the committed merge-base diff against origin/main, the native worktree diff against HEAD and the combined PR diff against origin/integration. Worktree diff SHA-256: b016278be831fb2647525cdfe96211619cd9de241e2990ee2b39eeecee0b92db. The PR diff totals 1,177 lines (1,123 additions and 54 deletions). The worktree has no untracked deliverables.
+
+    - AC1: [evidence: behavioral-test] `aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:326` checks ordinary and rotating children, including rotation while the early-thread query stalls and reaping the manager process. `aida-cli-lib/src/mail_wake_watch_tests.rs:65` exercises unreadable, missing and wrong-process rows before the thread appears.
+    - AC2: [evidence: behavioral-test] `aida-cli-lib/src/mail_wake_watch_tests.rs:65` crosses 120 seconds during an attempt, observes a pending row and one role message and log line, and then persists Armed. The delivery and failure cases at lines 182 and 225 cover independent retries with a stable mail ID and reporting a failure only when this watch persisted it.
+    - AC3: [evidence: behavioral-test] `aida-cli-lib/src/mailbox_wake_run_tests.rs:235` runs an already-initialized watcher through an unavailable query and a successful retry, then checks delivery. The case at line 848 checks managed symlinks, inactive recovery, definite activation failure and a foreign file. The deadline subprocess at line 914 also verifies launcher FIFO refusal.
+    - AC4: [evidence: behavioral-test] `aida-cli-lib/src/tests/story_150_codex_rotation_tests.rs:326` exercises opt-out and unsupported versions. `aida-cli-lib/src/mailbox_wake_run_tests.rs:914` runs the registered SessionStart notice against a stalled unit with its 750 ms deadline. `aida-cli-lib/src/tests/story_2254_codex_bg_supervisor_tests.rs:745` runs a real test worker through the detached supervisor and checks its wake remains unsupported.
+
+    Cross-reference and format checks. The watch uses the existing registry ID and thread parser, matches the complete child identity and keeps the locked transition check. A missing or malformed row permits another poll. The service probe interprets quiet inactive or missing replies as definite negative state. Manager-call errors have a separate retry path. The check follows a link to a regular unit, rejects foreign text, oversized and nonregular units, and reads only from the validated descriptor. Manual commands retain shell-quoted project and handle arguments.
+
+    Multiplicity and adversarial checks. The watch handles a launch with no thread, a late thread, or a thread present before wait. Each generation gets its own stop signal. A stalled manager query cannot delay the child wait. The watch checks the notice clock during each manager wait and before recording success. The locked write checks the row identity again, so a redirected or competing failure row cannot claim a notice. The existing hook still stops at its own deadline and keeps its file-presence behavior when it arms first. No grant, lease, mandate or publication authority is introduced by the patch.
+
+    Mechanical fixes. The initial Cargo runs found the detached caller of the stamp helper, the one-argument restart callback adapter, and fixture variable errors. The first CI guard run identified an executable lookup and a fixture config literal misclassified as production, plus a moved vendor literal. The final code uses the existing test-runner resolver, an explicit test-only cfg, and the Codex profile accessor. The vendor inventory shrank by one.
+
+    The first behavioral run passed 12 tests and found a SessionStart fixture setup error. The test-home constructor clears XDG configuration before the test body, so the fixture now sets it inside the subprocess. The project is a child of TMPDIR because project discovery excludes the temporary root itself. A separate smoke run of the installed CLI against a FIFO returned successfully in 0.810 seconds and wrote a Pending row.
+
+    The first fast-gate run found an environment read added by the hook subprocess fixture. The fixture now passes its two inherited values through ExecContext. The source ratchet reports 1,195 exact sites and zero additions.
+
+    Validation at the candidate worktree: CI guards passed 56 tests (job j20261207T230211529-2-0). Gate-path and command-registry fixtures passed 75 tests (job j20261207T230040972-2-0). Formatting and whitespace checks exited 0. The structural suite passed 7 tests, the ratchet set matched 371 tests, and the writer inventory reconciled 4,065 sites. The supplementary local `make check-ci-fast` run passed 48 gates.
+
+    The lane's `make check-ci-fast` job j20261207T230239928-2-0 also exited 0 with 48 gates passed. The last executed targeted snapshot passed 12 of 13 tests before the hook-fixture setup corrections. Job j20261207T230927592-2-0 is queued for the corrected tree. The publication decision remains pending that run.
+  created_at: 2026-12-07T23:27:45.562619855Z
+  modified_at: 2026-12-07T23:27:45.562619855Z
+  session_id: 01a252b1077d
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2520a-4bc9-7cc0-80ed-769fcabd94b7
   author: joe
