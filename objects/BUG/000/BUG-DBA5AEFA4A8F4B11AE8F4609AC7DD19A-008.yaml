@@ -15,12 +15,12 @@ description: |-
   3. The automatic clean-up never prunes objects or expires reflogs that Git's own defaults would keep.
   4. A test with a slow fake gc shows a second pull finishing while the first one's clean-up is still running.
   Related: BUG-2861 (the write-lock convoy), BUG-2686 (bounded sync GC).
-status: Done
+status: NeedsAttention
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-07T01:55:23.571638842Z
+modified_at: 2026-12-07T01:55:54.492451955Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f4e9fb5
@@ -253,6 +253,12 @@ comments:
   created_at: 2026-12-07T01:55:23.571634698Z
   modified_at: 2026-12-07T01:55:23.571634698Z
   session_id: 01a24e2fcf9c
+- id: 01a24e37-0598-71e2-a142-fccdcd74e39e
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T01:55:58.488019890Z
+  modified_at: 2026-12-07T01:55:58.488019890Z
+  session_id: 01a24e2fcf9c
 history:
 - id: 01a24d0e-73c4-78f2-a56a-509b071e7bd9
   author: joe
@@ -342,9 +348,34 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24e37-0598-71e2-a142-fcbfbf2a0cb7
+  author: aida-orchestrator
+  timestamp: 2026-12-07T01:55:58.488017136Z
+  session_id: 01a24e2fcf9c
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: a0e19da1119b545a74317d8ebb11f0c220daa6c4
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: a0e19da111
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2 · REQUEST CHANGES · BUG-2870. Reviewed head 31eb4da12a352f57c009a28009833118116d83f3 as landed in tree 8f36248cb58a21aa68a90c34f3e9dc55626e721b on protected main d59399faf948dd8e95a47774b80d59eeccf56f05. The full supplied 501-line diff matched the pinned Git diff. Attribution uses merge base ae2b31117d90c6a8c8dd055603d0dca5f8dae850. The three intervening base commits added unrelated scripts/store-writers.toml rows. No finding depends on those rows.
+
+    Acceptance walk
+    - PASS ac3bda78. For both entry points, coalesce publishes success or failure and drops its runner before the new maintenance call. Reused pulls skip maintenance. Two error-path regressions below concern eligibility after slot release.
+    - PASS accac0cd under the advisor's amended 30-minute start-time rule. The nonblocking host repack lock is inherited by Git, the bounded attempt record precedes the invocation, and Doctor displays the timestamp and pre-run counts without claiming completion. The fixture checks lock contention and persistence after the initiating process is killed.
+    - PASS acc045c1. The GC argv leaves object pruning, reflog expiration and detachment to Git. The real-Git fixture crosses the pack threshold and asserts that a fresh unreachable blob and the reset commit's reflog entry survive.
+    - PASS ac04858d as written. The FIFO fixture checks that the second pull finishes while the first invocation is still in the fake GC. The deferred test-gap finding explains why it does not distinguish slot release from the existing timeout fallback.
+
+    Two P1 regressions move store maintenance behind unrelated failure checks. Preserve eligibility based on the successful store operation while retaining the original command's error and releasing the pull slot first. The completing title and commit subjects were inspected. FAST source gates passed for the reviewed head and fast compilation and the required merge-hold status were pending at review time. The source findings do not depend on CI. No local builds or tests were run.
+  recovery_hint: address the review findings, move BUG-2870 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T01:55:54.492451955Z
