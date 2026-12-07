@@ -1,12 +1,15 @@
 import pathlib
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
 
 HTML_PATH = pathlib.Path(__file__).resolve().parent.parent / "aida-cli-lib" / "src" / "review_workbench.html"
+NODE = shutil.which("node")
 
 
+@unittest.skipUnless(NODE, "node executable not available on PATH")
 class TestStoryHome924LineCommentsJs(unittest.TestCase):
     def test_production_escape_html_draft_redraw_survival_and_stale_response_guard(self):
         html = HTML_PATH.read_text(encoding="utf-8")
@@ -170,7 +173,7 @@ async function explorerApi(method, url, body) {{
             f.write(harness)
             js_path = f.name
         try:
-            proc = subprocess.run(["node", js_path], capture_output=True, text=True, check=False)
+            proc = subprocess.run([NODE, js_path], capture_output=True, text=True, check=False)
             self.assertEqual(proc.returncode, 0, f"node failed:\n{proc.stdout}\n{proc.stderr}")
             self.assertIn("PASS", proc.stdout)
         finally:
@@ -229,7 +232,7 @@ function wire() {{\n{handlers}\n}}
             f.write(harness)
             js_path = f.name
         try:
-            proc = subprocess.run(["node", js_path], capture_output=True, text=True, check=False)
+            proc = subprocess.run([NODE, js_path], capture_output=True, text=True, check=False)
             self.assertEqual(proc.returncode, 0, f"node failed:\n{proc.stdout}\n{proc.stderr}")
             self.assertIn("PASS", proc.stdout)
         finally:
