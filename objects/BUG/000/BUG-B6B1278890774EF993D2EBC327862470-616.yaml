@@ -23,7 +23,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:20:35.686266103Z
-modified_at: 2026-12-07T21:11:43.150890468Z
+modified_at: 2026-12-07T21:11:48.636181273Z
 req_type: Bug
 tags:
 - night-shift
@@ -806,6 +806,23 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Slice 3 is implemented and the 200-line candidate is retained uncommitted on bug-2860-s3. Required make check-ci-fast exited 2 in lane job j20261207T194319809-2-0 because the launcher PATH has no node for both tests in tests/test_story_home924_line_comments.py. Both tests passed with the installed Node at /opt/aida-actions-runner/externals/node24/bin/node outside the runner, whose FAST environment does not accept seat PATH overrides. The final CLI failure was reproduced on unmodified origin/main in this seat with the same unreadable mail-writer process, and the final core and guard suites passed. Publication needs a green launcher FAST run with Node available.. No triage reason was given.'
   created_at: 2026-12-07T21:11:43.150885349Z
   modified_at: 2026-12-07T21:11:43.150885349Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25259-3713-72d3-b24e-8ca730061a51
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5387):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 4428cd5afd5e
+    Recorded: 2026-12-07T21:00:44.835482381+00:00
+    Findings:
+    1. 1. A cache miss can authorize cleanup of an active literal scope. At cached_git_backend.rs:294–344, an empty ID-index answer permits node-label expansion. The HEAD and redo stamp plus a later clean Git status do not establish completeness. Rebuilds load live YAML and stamp the stable HEAD (cached_git_backend.rs:1244–1296, 1675–1679). With HOME installed, an Approved TASK-101 carrying agreed_id TASK-HOME-007, and a Completed TASK-<HOME-node>-007, remove TASK-101's agreed_id from the working file, rebuild the cache, then restore that file to the same HEAD. The worktree is now clean and the stamp still matches. For TASK-HOME-007, the batch misses the literal and reads the Completed expansion, making an otherwise eligible dead, merged session eligible for teardown. The old canonical agreed-ID scan on main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16 (git_backend.rs:523–542) finds the restored Approved literal and keeps it. A shared older-writer cache can cause the same false miss with a NULL agreed_id_key and a padded query such as TASK-HOME-0007 (cache.rs:3121–3139, 7593–7611). This violates the slice's 'Which sessions are removed or kept must not change' and existing literal-first agreement resolution. Establish complete identity coverage before using these misses and add regression coverage for both cache shapes.
+    2. 2. The explicit ambiguity refusal changes an existing exact-file result. In the new git_backend_batch_spec_statuses fixture, completed TASK-999.yaml and PR-21.yaml with agreed_id TASK-999 are both readable. Main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16 returns the exact TASK-999 file before scanning agreement IDs (git_backend.rs:523–527). The PR returns no status at cached_git_backend.rs:298–305 and the fixture asserts that omission, so an otherwise eligible TASK-999 lease is kept where main reaps it. This conflicts with the slice's outcome-parity requirement 'Which sessions are removed or kept must not change.' Reconcile exact native precedence with the brief's ambiguity rule and assert production classification for the agreed precedence.
+    3. 3. The batch discards the actual file path of an agreed-ID match. A readable legacy YAML named TASK-101.yaml with status Completed and agreed_id TASK-4292, whose optional spec_id is absent or still names a different file after a move, resolves via the actual enumerated path on main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16 (git_backend.rs:531–542). The PR retains only an IdRow in fallback (cached_git_backend.rs:351–365) and uses the row's embedded spec_id as the required locator in either path (306–310). TASK-4292 then has no status even though its existing agreement resolves and its YAML is readable. This breaks the slice's promise that 'Agreed IDs ... resolve as they do today' and can keep a finished lease. Preserve or recover the canonical inventory locator and cover existing YAML whose embedded ID is absent or differs from its path.
+    4. 4. The new current-cache path runs an unbounded, whole-object-tree Git status (cached_git_backend.rs:335–339, including untracked and ignored paths) before the first scheduled classification checkpoint (session_reap.rs:2667–2688). With a current cache and a lease whose completed spec lives in a readable shard, an unrelated slow or stalled object subtree can now exhaust the tick before that lease is visited. Main 29c032590ac3ce7cf3a0230d1f9635614b0f9d16 takes the fresh-cache fast path and reads only the named object for an exact hit. The new raw output call has no time or output bound, and the scheduler can hit this setup again at the same checkpoint. Bound or remove the new whole-tree probe and exercise the real scheduled path with an unrelated stalled probe.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T21:11:48.243676326Z
+  modified_at: 2026-12-07T21:11:48.243676326Z
   session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
   harness_version: 2.1.337 (Claude Code)
 history:
