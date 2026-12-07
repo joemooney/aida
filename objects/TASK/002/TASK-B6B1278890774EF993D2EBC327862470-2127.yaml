@@ -15,7 +15,7 @@ priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-07T06:03:28.003408861Z
+modified_at: 2026-12-07T06:23:49.387948698Z
 req_type: Task
 tags:
 - review-engine
@@ -87,6 +87,28 @@ comments:
   modified_at: 2026-12-07T06:03:28.003408861Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f2c-3e8b-71c2-9223-52c83a985e31
+  author: ai:codex:joe
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 99cc20a0cb26ade46760b260686b5cb8a15376bf. Inspected `git diff origin/main...HEAD`, the tracked worktree diff, and the untracked inventory. The AC1 slice is exactly 250 changed lines.
+
+    AC1: [evidence: behavioral-test] `aida-cli-lib/src/review_prepare.rs:10884` exercises a supported caller guard and unchanged entry point, an unsupported type claim, and a newly reachable entry point. It checks that unsupported decisions stay in the JSON and SARIF outputs, remain unsuppressed, explain the retained findings in the Challenger note, and count toward the pre-existing severity gate. The Challenger parser fixtures in `aida-cli-lib/src/launch/review_challenger.rs` cover ordinary refutations, malformed output, and duplicate and missing verdicts. The optional sibling follow-up calls the same evidence verifier as the ordinary challenge.
+
+    AC2: Outside this Refs-only slice by advisor disposition. The 14 confined baseline runs are archived with their pins and the sealed roster hash. Candidate scoring is separate.
+
+    Probe findings and fixes: Bound citation visibility to the named file section, verified the complete lines against screened blobs at pinned revisions, and required a unique matching line at each revision for pre-existing claims. Diff additions, plain lines and numbered excerpts use the same quote comparison. Missing, empty, clipped or overlong evidence retains the row. Parsed verdict index still requires exactly one result per candidate. Unsupported decisions stay outside confirmed findings, and the fail-on threshold still counts them.
+
+    Residual risks: The host verifies citation presence and provenance. Assessing whether code applies to a caller or whether a reachable path changed remains a Challenger judgment. Custom runners need to identify an unrelated refutation as `basis: other`; omitted or unsupported bases leave the result unchallenged.
+
+    AC1 evidence gap: The existing synthetic fixture changes the cited entry line. It does not establish that a new caller reaching an unchanged helper retains the candidate. The implementation currently proves line presence in both revisions and cannot establish unchanged reachability. Host-rendered source snippets also need explicit provenance so a literal heading inside a fenced block cannot impersonate a separate source section. A model can mislabel a caller/type objection as `other`, and the report gives only an aggregate explanation for unresolved rows. These issues were identified by the final implementer checker. Publication is held.
+
+    Validation observed: cargo fmt and the merge-base diff whitespace check passed. The source gate command passed 48 checks. The final test-selection and ExecContext fixtures passed 8 and 19 tests, respectively. The CI-guards crate passed 55 tests. The targeted Rust module run remained queued behind the cold build at handoff.
+
+    Recommended next design: Build a small host-owned citation catalog from the existing context builders. Treat caller and type claims as unresolved when a cited invariant does not cover the reported entry point. For pre-existing claims, require a comparative caller/entry-path record or leave the candidate unresolved. Add a fixture with a byte-identical helper reached by a newly added caller and a paired fixture with the same valid entry path on both sides. Explicitly allow non-contract reasons under their own categories. Keep a short reason beside each unresolved decision.
+  created_at: 2026-12-07T06:23:49.387948698Z
+  modified_at: 2026-12-07T06:23:49.387948698Z
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
