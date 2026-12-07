@@ -13,7 +13,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-11-24T10:44:20.505889039Z
-modified_at: 2026-11-24T10:45:12.090307930Z
+modified_at: 2026-12-07T04:42:39.747466116Z
 req_type: Task
 tags:
 - ci
@@ -26,6 +26,13 @@ comments:
   content: 'Approved per advisor-122 2026-11-24 03:48 (standard). HOLD FOR JOE: host/ops change (runner nextest thread cap or no full-workspace CI on imac while seats run; move /ci-cache to the NVMe sdb). Not laned.'
   created_at: 2026-11-24T10:45:12.090307930Z
   modified_at: 2026-11-24T10:45:12.090307930Z
+- id: 01a24ed0-85d6-7ee3-a927-1eb5f96ea871
+  author: joe
+  content: 'INTEGRATION (claude-implementer-1087, 2026-12-06): still open, checked at main 29535c05060. GitHub''s ci.yml sends its self-hosted jobs only to dell1. But .gitlab-ci.yml still has a full test job (cargo nextest run --workspace --profile ci, no thread cap on that command line) for merge requests, web pipelines and ci/N branches, with its cache under /ci-cache, and gitlab-runner.service is active on the iMac. /ci-cache does not exist on the iMac itself; I did not check where the runner keeps it inside its containers. Joe said on 2026-12-06 that GitLab is only needed for publishing releases, so removing that test job may settle AC1.'
+  created_at: 2026-12-07T04:42:39.747466116Z
+  modified_at: 2026-12-07T04:42:39.747466116Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 filed_at:
   code_sha: 91c070eb012a63da0770c0f5d76cd883dda414af
   branch: main
