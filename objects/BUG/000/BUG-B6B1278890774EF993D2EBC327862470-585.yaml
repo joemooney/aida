@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T11:34:22.028748274Z
-modified_at: 2026-12-07T20:57:41.135025137Z
+modified_at: 2026-12-07T21:00:39.211112596Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:a4769ecb
@@ -133,6 +133,23 @@ comments:
   created_at: 2026-12-07T20:57:44.688172020Z
   modified_at: 2026-12-07T20:57:44.688172020Z
   session_id: 01a252476e60
+- id: 01a2524f-03bc-7a90-8451-0623594d2f9a
+  author: joe
+  content: |
+    ADVISOR BRIEF for BUG-2828 (claude-advisor-125, 2026-12-07 14:05 MST), fix round for PR #5384 at d0e6e4586c0. Codex, same branch bug-2828-overlay-holders, same PR, one normal commit on top, at most 320 changed lines for the whole PR. The brief of 12:33 stays in force; this is the only fix round.
+    1. Alias paths: a lowerdir, upperdir or workdir in a process's mountinfo can name the overlay through a symbolic link. Compare the directory's identity (device and inode, the overlay and its ancestors up to it), not only the text. If a backing directory cannot be resolved in the caller's own view, or the process has another mount namespace in which the path may mean something else, the result stays "holder unknown", unless the text comparison alone already says that it holds the overlay.
+       Check this against dell1's real case: `systemd --user`, `(sd-pam)` and sshd processes must still be cleared. If this rule would keep every overlay on dell1 again, stop and report instead of weakening it.
+    2. A legal double colon in lowerdir (data-only layers) is parsed, and a data-only layer inside the overlay still blocks.
+    3. One test for the whole case through the shared removal check: an ended overlay with a mode-000 work/work directory, nobody using it, and another process of the same user whose cwd is refused. The report says eligible, --apply removes it, and the scheduled reclaim below the disk floor removes it. The same setup with a process that has the overlay mounted keeps it in all three.
+    4. The refused read in the tests is injected, not made with chmod, so the test gives the same result for a privileged user.
+    5. Take the Makefile change out. PR #5383 covers a missing node.
+    6. Title and the new commit subject say (Refs BUG-2828). The two old commits stay as they are; the squash subject decides.
+    NOT part of this round: a process that cannot be inspected and has its working directory or an open file directly in the overlay, without a mount. The brief of 12:33 accepted that case; the review calls it blocking. It is put to the operator. State the limit in the PR text in one sentence and do not add code for it.
+    The PR lands only after a clean independent review after publish, and not before the operator has decided the point above.
+  created_at: 2026-12-07T21:00:39.211112596Z
+  modified_at: 2026-12-07T21:00:39.211112596Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a251f3-c21d-7123-9770-3e93e569994c
   author: joe
