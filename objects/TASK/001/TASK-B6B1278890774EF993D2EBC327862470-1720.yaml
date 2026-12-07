@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
 
   The lease kind is taken from the file name prefix (`mcp-claim.`) rather than the lease's own `mcp_claim` field, which release_task uses as the authority. The two agree for files claim_task writes, but a renamed or hand-written claim would be labelled as a session. Follow-up: use the field, falling back to the file name.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-29T16:12:57.273132665Z
-modified_at: 2026-12-07T01:53:56.273659233Z
+modified_at: 2026-12-07T01:54:20.698415928Z
 req_type: Task
 tags:
 - carried-from:BUG-2698
@@ -659,6 +659,12 @@ comments:
   created_at: 2026-12-07T01:53:56.273650915Z
   modified_at: 2026-12-07T01:53:56.273650915Z
   session_id: 01a24e2ea5ea
+- id: 01a24e36-9530-7173-a903-83f5df4c5beb
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T01:55:29.712439047Z
+  modified_at: 2026-12-07T01:55:29.712439047Z
+  session_id: 01a24e2ea5ea
 history:
 - id: 01a22875-7113-71a2-af04-b7b0d380f50e
   author: joe
@@ -905,6 +911,14 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24e36-9530-7173-a903-83e9fa125e35
+  author: aida-orchestrator
+  timestamp: 2026-12-07T01:55:29.712436370Z
+  session_id: 01a24e2ea5ea
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 execution_mode: drive
 filed_at:
   code_sha: b8ffb951ffc83ecb2900f9a8c37acd2609d0b0e2
@@ -917,3 +931,31 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 540d5666b2b68813b3ad8e9ed1e33923550705df
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |
+    Round 1 full sweep, PR #5303. Reviewed all eight files in the generated diff against protected main d59399faf948dd8e95a47774b80d59eeccf56f05. Its merge base is the same commit, and the generated landed tree 5b54d40dfd70e94744351f135520f42aa20a4a34 equals the original head tree. Attest 98a3265832199dbd46fdc1a493521a62b15343b5. The completion decision is for TASK-3680 only. TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019 is an undeclared Refs-only slice. No previous-head comparison is required in round 1.
+
+    TASK-3680 (origin TASK-b6b1278890774ef993d2ebc327862470-1720), completing. The worksheet has no formal acceptance section, so these rows use the canonical description and recorded advisor brief and final ruling.
+
+    - Use the lease’s own mcp_claim field and fall back to the legacy filename only when absent — unverified. Explicit true and false are honored and absence follows the prefix, but a present non-boolean improperly takes that fallback. See finding 3.
+    - Use the same strict-scan snapshot and remove second reads, own-session rechecks and extra lease inventory — verified by the read_lease_file_for_gate → list_leases_strict_inner → canonical_branch_lease_refusal source walk and inspection of the inotify test with its positive control. The scan preserves the baseline retry and read policy. No additional cap was claimed in the final slice.
+    - For an MCP claim, report the exact file and holder and a read-only inspection command without release or end guidance — unverified. Verified the ASCII-path example, quoting and the absence of mutation hints for entries classified as MCP. A non-UTF-8 parent path changes the command’s target. See finding 4.
+    - Ordinary session leases retain main’s output — verified by the unchanged ordinary per-entry rendering and inspection of the singular header and command assertions. A mixed refusal uses the generic header so it does not offer ending the MCP claim.
+    - Inventory consumers and preserve release, reap, reclaim, session-end and GC behavior — unverified. PR #5066 names queue pickup and phase-one admission, both through canonical_resume_branch. The bool never enters mutation predicates, but the explicit-false prefixed case newly offers an unsafe destructive command, contrary to the brief. See findings 1 and 2.
+    - Cover one MCP claim, one ordinary lease, a duplicate embedded ID, and zero formatter lease-file opens — verified by inspection of bug_2698_lease_refusal_tests.rs and scripts/ratchet-set.json. The duplicate fixture is on another branch, and the watch has an actual-open positive control. Exact-head lib shards were still running.
+
+    TASK-DBA5AEFA4A8F4B11AE8F4609AC7DD19A-019, Refs-only.
+
+    - acb0ac16, primary wording and no path — verified by source inspection of holder_checkout, refusal_claim_location and the stored kind tests for claims recorded as primary. Classification at new process-lock issuance is informational and remains uncovered by the slice.
+    - ac88f918, unknown wording and no path — verified by source inspection of the structured checkout field and path-bearing errors for legacy claims. Raw process-lock command text is informational and remains uncovered by the slice.
+    - acb6c420, preserve proven seat recovery information — verified by source inspection and the linked-worktree, private-clone and foreign-seat fixtures. The known-seat renderers retain host, checkout path and claim details. New lock-issuer classification remains outside the slice.
+    - acacaf95, template and synced playbook require verified-seat dismiss and prohibit deleting a path from a refusal — verified by inspection of both updated files and byte-for-byte comparison.
+    - ac6e15de, tests cover all three refusals — unverified. Tests cover the three holder kinds in the direct renderers. Same-host nested diagnostics and shift path redaction lack regression assertions, and the unknown warning assertion was weakened. See finding 7.
+
+    CI pending at review time. Exact-head FULL cli-0 and cli-1 passed, and gates, contracts, lib-0, lib-1 and rest were still running at the last check. No local tests or builds run. git diff --check passed. This verdict is based on source defects and test coverage, with no outstanding CI dependency. Pinned-main comparisons for each regression are in the findings. Preserve the two disclosed Refs-only follow-ups on the open source task.
+  recovery_hint: address the review findings, move TASK-3680 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T01:54:20.698415928Z
