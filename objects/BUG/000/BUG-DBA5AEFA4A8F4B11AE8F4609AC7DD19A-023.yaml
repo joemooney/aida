@@ -16,18 +16,17 @@ description: |
   4. A test checks the new text for one blocked command, and that the command is still refused.
 
   NOT PART OF THIS: a one-time approval that only the user can grant. It would be a new way past a safety check, so it needs its own design and the operator's decision. Correcting the text solves the confusion without it.
-status: Done
+status: Completed
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T06:52:44.704043642Z
-modified_at: 2026-12-07T19:27:29.493365747Z
+modified_at: 2026-12-07T19:27:38.816279092Z
 req_type: Bug
 tags:
 - area:hooks
 - area:ux
 - deferred-comment:finding-hash:366bc297
-- track:integration
 relationships:
 - rel_type:
     custom: implemented-by
@@ -181,9 +180,30 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a251f9-d9a1-7863-98a6-e275541aeef4
+  author: joe
+  timestamp: 2026-12-07T19:27:38.401301304Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Completed
+- id: 01a251f9-db40-72f1-b230-31dc00dbc7e9
+  author: joe
+  timestamp: 2026-12-07T19:27:38.816257552Z
+  session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: tags
+    old_value: area:hooks, area:ux, deferred-comment:finding-hash:366bc297, track:integration
+    new_value: area:hooks, area:ux, deferred-comment:finding-hash:366bc297
 filed_at:
   code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: 85778c58c7
+implementation_info:
+  implemented: false
+  completed_at: 2026-12-07T19:27:38.024921132Z
