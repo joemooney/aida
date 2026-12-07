@@ -211,10 +211,11 @@ pub(crate) fn latest_runs_at(
             result.newest_unavailable_ci = result.newest_unavailable_ci.max(order);
             "unavailable"
         } else {
+            // Skipped jobs can retain unevaluated names. trace:BUG-2890 | ai:codex
             if path == ".github/workflows/ci.yml"
-                && !jobs
-                    .iter()
-                    .any(|j| j["name"] == "label event (CI tier unchanged)")
+                && !(conclusion == "skipped"
+                    && !jobs.is_empty()
+                    && jobs.iter().all(|job| matches!(outcome(job), Ok("skipped"))))
             {
                 anyhow::bail!("tier unavailable for run {id} attempt {attempt} ({conclusion})");
             }
@@ -431,6 +432,10 @@ pub(crate) mod fixture {
                 {
                     continue;
                 }
+                if let Some(jobs) = run["fixture_jobs"].as_array() {
+                    let page = json!({"total_count":jobs.len(),"jobs":jobs});
+                    return Ok(serde_json::to_vec(&page)?);
+                }
                 if run["fixture_tier"].is_null() {
                     return Ok(serde_json::to_vec(&json!({"total_count":0,"jobs":[]}))?);
                 }
@@ -458,5 +463,45 @@ pub(crate) mod fixture {
             }
             anyhow::bail!("unexpected endpoint {endpoint}")
         })
+    }
+
+    #[test]
+    fn bug2890_all_skipped_label_runs() {
+        // trace:BUG-2890 | ai:codex
+        let names = [
+            "((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'ci:full') && 'label event (CI tier unchanged)' || format('ci-tier: {0}', (github.event_name != 'pull_request' || startsWith(github.head_ref, 'train/') || (contains(github.event.pull_request.labels.*.name, 'ci:full') && github.event.action != 'synchronize') || vars.AIDA_PR_CI_TIER == 'full') && 'full' || 'fast')",
+            "((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'ci:full') && 'label event (Build not rerun)' || 'Build (ubuntu-latest)'",
+            "CI (${{ matrix.shard }})",
+        ];
+        for (id, event, state, job_state, count, ignored) in [
+            (9, "pull_request", "skipped", "skipped", 3, true),
+            (11, "pull_request", "skipped", "skipped", 3, true),
+            (11, "pull_request", "skipped", "success", 3, false),
+            (11, "pull_request", "skipped", "skipped", 0, false),
+            (11, "pull_request", "in_progress", "skipped", 3, false),
+            (11, "pull_request", "neutral", "skipped", 3, false),
+            (11, "pull_request", "skipped", "in_progress", 3, false),
+            (11, "push", "skipped", "skipped", 3, true),
+        ] {
+            let mut skipped = run(id, "", state);
+            skipped["event"] = json!(event);
+            skipped["fixture_jobs"] = json!(names[..count].iter().enumerate().map(|(i, name)| {
+                json!({"id":i+1,"name":name,"run_id":id,"head_sha":HEAD,
+                    "status":if i == 0 && job_state == "in_progress" {"in_progress"} else {"completed"},
+                    "conclusion":if i == 0 {job_state} else {"skipped"}})
+            }).collect::<Vec<_>>());
+            let result = read(&[skipped, run(10, "full", "success")]);
+            if ignored {
+                let picked = result.unwrap();
+                assert_eq!(picked.owned, ["10".to_owned()].into());
+                assert_eq!(picked.newest_unavailable_ci, None);
+                assert_eq!(picked.selected.len(), 1);
+                let full = &picked.selected[0];
+                assert_eq!((full.id, full.tier, full.bucket()), (10, "FULL", "pass"));
+            } else {
+                let error = result.unwrap_err().to_string();
+                assert!(error.starts_with("tier unavailable for run 11 attempt 1"));
+            }
+        }
     }
 }
