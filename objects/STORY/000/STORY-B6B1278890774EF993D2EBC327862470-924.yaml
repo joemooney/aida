@@ -22,7 +22,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-07T12:15:21.224392514Z
+modified_at: 2026-12-07T12:30:49.122175784Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -47,6 +47,38 @@ comments:
   modified_at: 2026-12-07T12:15:21.224392514Z
   session_id: 01a25049-1ab8-7c72-a7b5-81ecd3e65ce9
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2507c-3d22-7332-80d3-23b47a323c1d
+  author: joe
+  content: |-
+    Design for Advisor signoff (STORY-HOME-924 — Human Line Comments)
+
+    1. Dedicated file for line comments (existing feedback untouched)
+    - Line comments, replies, and status transitions live in a separate append-only sidecar `<sarif>.line-comments.jsonl` (never mixed into `<sarif>.feedback.jsonl`).
+    - All existing code for `<sarif>.feedback.jsonl` (`persist_feedback_sidecar`, `write_output`, `FeedbackEvent`) stays identical to `main`, avoiding lock changes on ordinary feedback and preventing stale legacy Workbench instances from overwriting line comments.
+    - Team sync publishes immutable per-author batches under `reviews/<scope>/line-comments/<ts>-<author>-<rand>.jsonl`, union-merging conflict-free alongside `runs/` and `feedback/`.
+
+    2. Concurrent writes from two open Workbench pages
+    - Appends serialize via a sibling lock file with a fixed-length deterministic name `.aida-lc-<sha256(sarif_basename)[..24]>.lock` (39 bytes, always safe under `NAME_MAX=255` even for 255-byte report names), opened with `O_NOFOLLOW | O_NONBLOCK`.
+    - Lock acquisition uses non-blocking `try_lock_exclusive` with a bounded retry loop (25 ms sleep, 3 s deadline). On timeout, return HTTP 503 with a clear retryable message ("Line comments file is busy in another session; please retry") and never block the server.
+    - All lock waiting and disk I/O run outside the shared `WorkbenchState` mutex (snapshot report path/head -> acquire file lock -> re-read regular file with `O_NOFOLLOW | O_NONBLOCK` + size cap -> append new CSPRNG-ID event -> atomic temp-file rename -> release lock -> re-lock state briefly to merge if generation/report still match).
+
+    3. Lazy, unlocked comparison validation
+    - When the active report has zero line comments, `GET /api/state` and `/api/pr-comment-preview` short-circuit immediately with zero Git subprocesses.
+    - When line comments exist, exclusion and hidden-move checks run on a cloned scope outside the `WorkbenchState` mutex using lightweight `git diff --no-ext-diff --raw --no-abbrev --no-renames -z` (no `--numstat -M` counting).
+    - Exact Git paths (including trailing spaces) are preserved verbatim through validation, storage, and UI lookup.
+
+    4. Comments across newer reviewed commits
+    - Every root line comment records `head_sha` (the reviewed head OID of the active scope/report) alongside `path`, `side`, and `line`.
+    - If `comment.head_sha == current_head_sha`, the comment renders inline at `(path, line)`.
+    - If `comment.head_sha != current_head_sha` (a newer commit is open in the same scope), it is NOT attached to a potentially shifted line number; instead it is flagged `outdated: true` with its original short SHA and shown in a separate "Outdated comments (from <sha>)" section on that file.
+
+    5. Phased rollout & tests
+    - PR 1: Dedicated `<sarif>.line-comments.jsonl` storage, bounded locked append, `refs/aida/reviews` sync, inline display + outdated-head handling, PR Comment Preview inclusion, and JS tests invoking the production `escapeHtml` helper directly.
+    - PR 2: Reply threading (`parent_id`) and status toggling (`open | resolved | accepted | rejected`).
+
+    Waiting for Advisor signoff here before opening PR 1.
+  created_at: 2026-12-07T12:30:49.122175784Z
+  modified_at: 2026-12-07T12:30:49.122175784Z
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
