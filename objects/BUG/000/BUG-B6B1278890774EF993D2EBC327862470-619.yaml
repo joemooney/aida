@@ -26,7 +26,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-06T21:24:37.009153481Z
-modified_at: 2026-12-07T05:04:50.060812118Z
+modified_at: 2026-12-07T05:36:27.728231445Z
 req_type: Bug
 comments:
 - id: 01a24da5-daf0-7820-8be5-deb4305ca20f
@@ -60,6 +60,37 @@ comments:
     SUGGESTION: remove the rust-cache step from fast-compile and correct the comment. A few lines, about 10 s less per run, 8 GB freed as the old copies expire. Real savings would have to come from the ratchet step itself, about 80% of the job (see also TASK-3794, which missed its 12-minute budget).
   created_at: 2026-12-07T05:04:50.060812118Z
   modified_at: 2026-12-07T05:04:50.060812118Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f01-8a2e-71e1-92e5-a0f73d813738
+  author: joe
+  content: |-
+    INTEGRATION (claude-implementer-1087, 2026-12-06 22:40 MST): what the ratchet step does with its time. Source: logs of four successful runs after #5291 (jobs 146372662010, 146392590748, 146401846738, 146404436493), step times 1080, 940, 682 and 731 s, 858 s on average.
+
+    | Part | Seconds in the four runs | Share |
+    | Build aida-cli-lib's unit tests (one binary, 15,604 tests) | 331, 302, 214, 252 | 32% |
+    | docs/cli/verify-manual.py (builds nothing) | 243, 206, 154, 135 | 22% |
+    | Build aida-cli, its first integration test and the aida program | 169, 152, 111, 125 | 16% |
+    | Build aida-core's unit tests | 44, 38, 28, 33 | 4% |
+    | Build aida-testkit's unit tests | 36, 33, 23, 25 | 3% |
+    | Everything else, mostly running the tests and scripts | | 23% |
+    The slowest single test command is bug_1985_host_status_guard: 58, 48, 32, 36 s.
+
+    WHAT IT NEEDS
+    - 44 groups run 313 tests, plus 55 shared guards. 36 groups (242 tests) sit in aida-cli-lib's unit tests, so that whole binary is built for 242 of its 15,604 tests.
+    - Five small aida-cli integration tests (11 tests), 57 tests in aida-core and 3 in aida-testkit.
+    - The aida program, for verify-manual.py.
+    - aida-core is compiled again for aida-testkit and again for aida-cli. I have not checked why; different feature sets per command would explain it.
+
+    WHY verify-manual.py IS SLOW: it starts `aida ... --help` once per question, one after another. In a local run against the live program I counted 4,688 help calls, 3,795 of them different, before my 10-minute limit stopped it on a busy machine. So the full number is at least that.
+
+    WHERE TIME COULD BE SAVED, cheapest first (estimates, nothing tried)
+    1. verify-manual.py: ask each question once and run several at a time. On a four-core runner perhaps 1.5 to 2.5 minutes. One Python file, no change to what is checked.
+    2. Build all targets with one cargo command before running them, if that avoids the repeated aida-core builds. Perhaps half a minute.
+    3. Move source-only ratchets from aida-cli-lib into aida-ci-guards, as was done for the 55 shared ones. This only pays off once none of the 36 groups needs the big binary, so it is a project, not a slice.
+    A memory floor or deadline saves no time; it only makes a starved run fail clearly.
+  created_at: 2026-12-07T05:36:27.728231445Z
+  modified_at: 2026-12-07T05:36:27.728231445Z
   session_id: 01a24460-049a-7661-ade9-936df43a3f90
   harness_version: 2.1.337 (Claude Code)
 history:
