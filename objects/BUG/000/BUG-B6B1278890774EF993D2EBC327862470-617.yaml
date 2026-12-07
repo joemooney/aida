@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T16:26:41.150482549Z
-modified_at: 2026-12-07T06:23:04.906831749Z
+modified_at: 2026-12-07T06:33:54.458422753Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:3a7976b7
@@ -274,6 +274,24 @@ comments:
   modified_at: 2026-12-07T05:01:26.596349976Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f35-7a7d-7901-86c9-8b7f35306e6f
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: cbd24378d5241ee36f436576a4c147f641f812e1, which merges origin/main 85778c58c764c773fbe89a2d10476399107d5b5e into bug-2861-dirty-mark. Reviewed the merge-base diff and the uncommitted native delta (97 changed lines, SHA-256 41cdb76374b8dc59344fba4919326ccf17f34084e52591745e8d9e261f16918d). There are no untracked additions.
+
+    Finding 1: [evidence: behavioral-test] The contention regression checks the rebuild path and next non-mutating freshness check for both a directory and invalid UTF-8 at cache.db.dirty. The test checks that the rebuild projects all three rows. See aida-core/src/db/cached_git_backend.rs:3109 and aida-core/src/db/cache.rs:2173.
+    Finding 2: [evidence: behavioral-test] The same regression checks each whole-store save and metadata atomic update with both an acknowledged token and a newer pending token. Freshness remains current in the first case and stale in the second. See aida-core/src/db/cached_git_backend.rs:3088 and aida-core/src/db/cache.rs:2488.
+    Finding 3: [evidence: behavioral-test] The after-load seam pauses an H1 refill while a canonical add commits H2 under independent SQLite contention. The reader files the request, and inline refresh returns the pending outcome with the H2 request intact. The command renders that outcome as pending. See aida-core/src/db/cached_git_backend.rs:3120 and aida-cli-lib/src/cache_cmd.rs:204.
+
+    Deep pass: Marker capture and comparison use the same bounded decoder. The escape distinguishes an empty marker from the legacy empty acknowledgement and preserves previously recorded UUIDs. Open flags and an opened-handle check reject symlinks and nonregular paths on Linux. With no marker, one marker, or a replacement mid-refill, acknowledgement remains tied to the captured token and the transaction that wrote its rows. A direct refill leaves the previous acknowledgement intact. The CLI bases the request cleanup and output on one source stamp, preserves target-matched clearing, and keeps the prior fallback for a store without a readable HEAD or marker. History and statusline share the marker-aware stamp and retain their existing HEAD checks and fallback. The writer inventory reconciles the read sites and classifies marker publication as a cache-only write under the existing mediation blocker. Existing tests and canonical writer gates retain their assertions and authority checks.
+
+    The targeted core run passed with 289 tests and two ignored. Formatting, diff whitespace and the writer inventory passed. The CLI and remaining launcher gates are tracked separately before publication. This is the three-finding Refs slice. The original spec's broader store work, telemetry and pull behavior remain outside this round.
+  created_at: 2026-12-07T06:33:54.458422753Z
+  modified_at: 2026-12-07T06:33:54.458422753Z
+  session_id: 01a24f2afac2
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24c35-ce14-78b2-81c2-bf3521328625
   author: joe
