@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T04:27:46.814057221Z
+modified_at: 2026-12-07T05:26:02.694178520Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -370,6 +370,19 @@ comments:
   modified_at: 2026-12-07T04:27:46.814057221Z
   session_id: 01a24e8ccb36
   harness_version: codex-cli 0.167.0
+- id: 01a24ef7-df3d-7681-b335-d1190fa51f43
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 22:23 MST): PR #5231 has used its fix round, so it is now SHRUNK, not extended. Codex lane on its branch, at most 80 changed lines including tests. Merge origin/main first, never force.
+    1. The new route is used only if the parent message carries a valid session address. In every other case an implicit reply does exactly what main does: same destination, same refusals, same reconciliation of ended runs, same writes. Remove the new refusal "sender has no session address". This drops the stricter rule for old mail from this PR; it stays open on the spec.
+    2. With a valid session address, a successful send also does the reconciliation main does; a refused one writes nothing.
+    3. The session's own address counts as private, together with the handle: unread, urgent and overdue, never shared. Keep the existing assertion in story_465_awaiting_report_tests and add one direct reply to the session address.
+    4. Test for point 1: old mail from a live private sender, from a role and from an unknown sender gives the same result as on main.
+    The earlier completing commit subject does not matter: the advisor squashes with (Refs BUG-2839) and "aida: no-complete". The other findings stay as notes on the spec. Then full CI and one short review. If it is refused again for a regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T05:26:02.694178520Z
+  modified_at: 2026-12-07T05:26:02.694178520Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24892-de7b-7c52-986e-6e3ae99b116b
   author: joe
