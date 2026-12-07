@@ -11,6 +11,7 @@
 //! - `Dismiss` / `Reopen` / Challenger-refutation inspection
 //! - Live `.patch` and SARIF 2.1.0 export + repo-confined persistence via `write_output`.
 
+use crate::bounded_process::{command_output_with_timeout_capped, BoundedCommandOutput};
 use crate::find_project_root;
 use crate::launch::review_propose_fixes;
 use crate::launch::review_runner::{RunnerCall, STDERR_CAP, STDOUT_CAP};
@@ -22,9 +23,9 @@ use crate::review_hub::{
 };
 use crate::review_prepare::{
     code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
-    ensure_agent_installed, fenced, fenced_suggestion, git_user_identity, read_review_source,
-    run_review_agent, write_output, DiscoveredSarif, COMMENT_CAP, MAX_SARIF_INPUT_BYTES,
-    RUN_DEADLINE, SIGN_IN_DEADLINE,
+    ensure_agent_installed, fenced, fenced_suggestion, git_command, git_user_identity,
+    read_review_source, run_review_agent, write_output, DiscoveredSarif, COMMENT_CAP,
+    MAX_SARIF_INPUT_BYTES, RUN_DEADLINE, SIGN_IN_DEADLINE,
 };
 use crate::review_report::{
     escape_html_text, highlight_code_line_for_path_html, strip_appended_suggested_fix,
@@ -50,6 +51,10 @@ const WORKBENCH_HTML: &str = include_str!("review_workbench.html");
 const COOKIE_NAME: &str = "aida_review_ui";
 const MAX_HEADER_BYTES: usize = 16 * 1024;
 const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
+const MAX_UI_DIFF_LIST_BYTES: u64 = 1024 * 1024;
+const MAX_UI_FILE_DIFF_BYTES: usize = 256 * 1024;
+const UI_GIT_DIFF_TIMEOUT: Duration = Duration::from_secs(10);
+const EMPTY_TREE_OID: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 /// Long help for `aida review ui`.
 // trace:STORY-3120 | ai:antigravity
@@ -279,6 +284,79 @@ struct ReanchoredShift {
     start_line: usize,
 }
 
+/// One changed file in the Whole-PR File Diff Explorer (`STORY-HOME-913`).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+#[derive(Debug, Clone, Serialize)]
+struct PrDiffFileEntry {
+    path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    old_path: Option<String>,
+    status: String, // "added" | "modified" | "deleted" | "renamed"
+    additions: usize,
+    deletions: usize,
+    is_binary: bool,
+    confirmed_count: usize,
+    high_count: usize,
+    finding_ids: Vec<usize>,
+}
+
+/// Summary of all reviewable changed files in the active comparison range (`GET /api/pr-diff`).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+#[derive(Debug, Clone, Serialize)]
+struct PrDiffSummary {
+    base_ref: String,
+    head_ref: String,
+    total_files: usize,
+    total_additions: usize,
+    total_deletions: usize,
+    files: Vec<PrDiffFileEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    note: Option<String>,
+    /// Every changed path, excluded ones included; never sent to the browser.
+    // trace:STORY-3559 | ai:claude
+    #[serde(skip)]
+    all_changed_paths: BTreeSet<String>,
+}
+
+/// One explorer request's commits and the exclusions that hide paths in it.
+// trace:STORY-3559 | ai:claude
+struct ExplorerScope {
+    base: String,
+    head: String,
+    exclude_patterns: Vec<String>,
+}
+
+/// One parsed line of a unified file diff (`POST /api/pr-file-diff`).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+#[derive(Debug, Clone, Serialize)]
+struct PrDiffRow {
+    kind: String, // "hunk" | "ctx" | "add" | "del"
+    #[serde(skip_serializing_if = "Option::is_none")]
+    old_line: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    new_line: Option<usize>,
+    text: String,
+}
+
+/// Bounded per-file diff plus inline anchored findings (`POST /api/pr-file-diff`).
+// trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+#[derive(Debug, Clone, Serialize)]
+struct PrFileDiffResponse {
+    path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    old_path: Option<String>,
+    base_ref: String,
+    head_ref: String,
+    status: String,
+    additions: usize,
+    deletions: usize,
+    is_binary: bool,
+    truncated: bool,
+    rows: Vec<PrDiffRow>,
+    findings: Vec<UiFinding>,
+}
+
+#[derive(Clone)]
 pub(crate) struct WorkbenchState {
     project_root: PathBuf,
     repo_name: String,
@@ -992,6 +1070,567 @@ impl WorkbenchState {
 
     fn hub_snapshot(&self) -> Result<crate::review_hub::HomeBaseSnapshot> {
         build_home_base_snapshot(&self.project_root, &self.remote, &self.sync_ref)
+    }
+
+    /// The diff explorer's git: the confined review builder, so paths are
+    /// literal and no inherited GIT_* variable or textconv driver applies.
+    // trace:STORY-3559 | ai:claude
+    fn explorer_git(&self, args: &[&str]) -> std::process::Command {
+        let args: Vec<&std::ffi::OsStr> = args.iter().map(std::ffi::OsStr::new).collect();
+        git_command(&self.project_root, &args)
+    }
+
+    /// Whether [`Self::resolve_pr_diff_range`] finds both ends in the report.
+    // trace:STORY-3559 | ai:claude
+    fn records_reviewed_range(&self) -> bool {
+        let run = &self.sarif_doc["runs"][0];
+        let telemetry = &run["properties"]["aidaTelemetry"];
+        let set = |v: &serde_json::Value| v.as_str().is_some_and(|s| !s.trim().is_empty());
+        (set(&run["versionControlProvenance"][0]["revisionId"]) || set(&telemetry["head_ref"]))
+            && (set(&telemetry["merge_base"]) || set(&telemetry["base_ref"]))
+    }
+
+    /// Resolve a safe, verified `(base_sha, head_sha)` pair for the Whole-PR File Diff Explorer.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+    fn resolve_pr_diff_range(&self) -> Result<(String, String)> {
+        let rev_parse_commit = |rev: &str| -> Option<String> {
+            let trimmed = rev.trim();
+            if trimmed.is_empty()
+                || crate::git_arg_guard::reject_option_like("git ref", trimmed).is_err()
+            {
+                return None;
+            }
+            let cmd = self.explorer_git(&[
+                "rev-parse",
+                "--verify",
+                "--quiet",
+                &format!("{trimmed}^{{commit}}"),
+            ]);
+            let BoundedCommandOutput::Completed(out) =
+                command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, 4096)
+            else {
+                return None;
+            };
+            if !out.status.success() {
+                return None;
+            }
+            let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            (!sha.is_empty()).then_some(sha)
+        };
+
+        let merge_base = |base: &str, head: &str| -> Option<String> {
+            let cmd = self.explorer_git(&["merge-base", base, head]);
+            match command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, 4096) {
+                BoundedCommandOutput::Completed(out) if out.status.success() => {
+                    let found = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                    (!found.is_empty()).then_some(found)
+                }
+                _ => None,
+            }
+        };
+        let recorded_pr = self
+            .sarif_doc
+            .pointer("/runs/0/properties/aidaTelemetry/pr_number");
+        let recorded = |pointer: &str| {
+            let value = self.sarif_doc.pointer(pointer).and_then(|v| v.as_str());
+            value.map(str::trim).filter(|v| !v.is_empty())
+        };
+
+        // 1. The commits the report records are the only comparison it has: a
+        // branch name may have moved, and a missing commit has no substitute.
+        // trace:STORY-3559 | ai:claude
+        let reviewed_head = recorded("/runs/0/versionControlProvenance/0/revisionId")
+            .or_else(|| recorded("/runs/0/properties/aidaTelemetry/head_ref"));
+        let exact = |rev: &str| {
+            let commit = crate::forge::is_full_commit_sha(rev).then(|| rev_parse_commit(rev));
+            commit.flatten().with_context(|| {
+                format!("the reviewed commit `{rev}` is not available here, so no files are shown")
+            })
+        };
+        let head = match reviewed_head {
+            Some(rev) => exact(rev)?,
+            None => rev_parse_commit(&self.git_ref)
+                .or_else(|| rev_parse_commit("HEAD"))
+                .context("unable to resolve a valid HEAD commit for file diff")?,
+        };
+        if reviewed_head.is_some() {
+            if let Some(base) = recorded("/runs/0/properties/aidaTelemetry/merge_base") {
+                if base == EMPTY_TREE_OID {
+                    return Ok((base.to_string(), head));
+                }
+                return Ok((exact(base)?, head));
+            }
+            if let Some(base) = recorded("/runs/0/properties/aidaTelemetry/base_ref") {
+                let pr = recorded_pr.and_then(|n| n.as_u64());
+                let again = pr.map_or("--from <base>".into(), |n| format!("--pr {n}"));
+                anyhow::ensure!(
+                    crate::forge::is_full_commit_sha(base),
+                    "this older report does not record the exact base commit, so no files are shown; create a new one with `aida review prepare --run-review {again}`"
+                );
+                let base = merge_base(&exact(base)?, &head)
+                    .context("the reviewed base and head share no commit, so no files are shown")?;
+                return Ok((base, head));
+            }
+        }
+
+        // 2. Compute merge-base against trusted default branch (or origin/main / main / master).
+        let base_candidates = [
+            crate::trusted_config::local_trusted_default_branch_sha(&self.project_root),
+            Some("origin/main".to_string()),
+            Some("main".to_string()),
+            Some("master".to_string()),
+        ];
+        for cand in base_candidates.into_iter().flatten() {
+            let Some(cand_sha) = rev_parse_commit(&cand) else {
+                continue;
+            };
+            if let Some(mb) = merge_base(&cand_sha, &head).filter(|mb| *mb != head) {
+                return Ok((mb, head));
+            }
+        }
+
+        // 3. Standing on main or single-branch repo: compare against parent commit (or empty tree).
+        if let Some(parent) = rev_parse_commit(&format!("{head}~1")) {
+            return Ok((parent, head));
+        }
+        Ok((EMPTY_TREE_OID.to_string(), head))
+    }
+
+    /// Resolve the range once and collect every exclusion that applies to it:
+    /// the launch rules, those committed at the range's base, and those at the
+    /// merge base with the trusted default branch. The report names the base,
+    /// so its rules only ever add to the others. Rules that cannot be read
+    /// refuse the request; the message quotes nothing from them.
+    // trace:STORY-3559 | ai:claude
+    fn explorer_scope(&self) -> Result<ExplorerScope> {
+        let (base, head) = self.resolve_pr_diff_range()?;
+        let mut rule_commits = BTreeSet::from([base.clone()]);
+        if let Some(trusted) =
+            crate::trusted_config::local_trusted_default_branch_sha(&self.project_root)
+        {
+            let cmd = self.explorer_git(&["merge-base", "--all", &trusted, &head]);
+            let BoundedCommandOutput::Completed(out) =
+                command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, 4096)
+            else {
+                bail!(
+                    "cannot find where this change left the default branch, so no files are shown"
+                );
+            };
+            // Exit 1 means the histories share no commit.
+            anyhow::ensure!(
+                out.stdout.len() <= 4096 && matches!(out.status.code(), Some(0 | 1)),
+                "cannot find where this change left the default branch, so no files are shown"
+            );
+            let found = String::from_utf8_lossy(&out.stdout);
+            rule_commits.extend(found.lines().map(str::to_owned));
+        }
+        let mut exclude_patterns = self.exclude_patterns.clone();
+        for commit in &rule_commits {
+            let rules = crate::launch::review_tuning::committed_review_rules(
+                &self.project_root,
+                Some(commit),
+            )
+            .ok()
+            .filter(|rules| compile_exclusions(&rules.exclude).is_ok());
+            let Some(rules) = rules else {
+                let short: String = commit.chars().take(12).collect();
+                bail!("the review exclusions committed at {short} cannot be read, so no files are shown");
+            };
+            exclude_patterns.extend(rules.exclude);
+        }
+        Ok(ExplorerScope {
+            base,
+            head,
+            exclude_patterns,
+        })
+    }
+
+    /// List all non-excluded files changed in the reviewed range, annotated with finding counts.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+    fn build_pr_diff_summary(&self) -> Result<PrDiffSummary> {
+        self.pr_diff_summary_in(&self.explorer_scope()?)
+    }
+
+    fn pr_diff_summary_in(&self, scope: &ExplorerScope) -> Result<PrDiffSummary> {
+        let (base_ref, head_ref) = (scope.base.clone(), scope.head.clone());
+        let excludes = compile_exclusions(&scope.exclude_patterns)?;
+        let mut all_changed_paths = BTreeSet::new();
+
+        // Names and object IDs only: without rename detection, `--raw` opens no
+        // file, so excluded contents are never read. trace:STORY-3559 | ai:claude
+        let mut status_map: BTreeMap<String, &str> = BTreeMap::new();
+        let mut changed = Vec::new();
+        let (mut hidden_moves, mut unnamed) = (BTreeSet::new(), 0usize);
+        {
+            let cmd = self.explorer_git(&[
+                "diff",
+                "--no-ext-diff",
+                "--raw",
+                "--no-abbrev",
+                "--no-renames",
+                "-z",
+                "--end-of-options",
+                &base_ref,
+                &head_ref,
+                "--",
+            ]);
+            let BoundedCommandOutput::Completed(out) = command_output_with_timeout_capped(
+                cmd,
+                UI_GIT_DIFF_TIMEOUT,
+                MAX_UI_DIFF_LIST_BYTES,
+            ) else {
+                bail!("git diff --raw timed out or failed to spawn");
+            };
+            // Git's message may name a hidden path, and a cut list would miss
+            // some. trace:STORY-3559 | ai:claude
+            if !out.status.success() || out.stdout.len() as u64 > MAX_UI_DIFF_LIST_BYTES {
+                bail!("git could not list every changed file, so no files are shown");
+            }
+            let mut toks = out.stdout.split(|&b| b == 0).filter(|t| !t.is_empty());
+            while let (Some(meta), Some(raw_path)) = (toks.next(), toks.next()) {
+                let meta = String::from_utf8_lossy(meta).into_owned();
+                let path = String::from_utf8_lossy(raw_path).into_owned();
+                let fields: Vec<&str> = meta.split(' ').collect();
+                let [_, _, old, new, code] = fields[..] else {
+                    bail!("git listed a changed file in an unknown form, so no files are shown");
+                };
+                // The content that left or arrived, and the opposite step.
+                let (label, object, other) = match code {
+                    "A" => ("added", new, "deleted"),
+                    "D" => ("deleted", old, "added"),
+                    _ => ("modified", "", ""),
+                };
+                if !is_safe_repo_rel_path(&path)
+                    || aida_core::review_engine::classify_raw_path_exclusion(raw_path, &excludes)
+                        .is_some()
+                {
+                    hidden_moves.insert((other, object.to_owned()));
+                } else if std::str::from_utf8(raw_path).is_err() {
+                    // Its readable spelling could name another, excluded file.
+                    unnamed += 1;
+                } else {
+                    status_map.insert(path.clone(), label);
+                    changed.push((path.clone(), (label, object.to_owned())));
+                }
+                all_changed_paths.insert(path);
+            }
+        }
+        // A file moved unchanged into or out of an excluded path stays hidden.
+        changed.retain(|(_, step)| !hidden_moves.contains(step));
+        // A name that became a folder would select everything below it.
+        let (folders, readable): (Vec<_>, Vec<_>) =
+            changed.into_iter().map(|(path, _)| path).partition(|path| {
+                let below = format!("{path}/");
+                let next = all_changed_paths.range(below.clone()..).next();
+                next.is_some_and(|p| p.starts_with(&below))
+            });
+
+        // Fetch additions/deletions/binary flags via `--numstat -z -M`, for the
+        // readable files alone. No path would mean every file, so then the head
+        // is compared with itself.
+        let from = [&base_ref, &head_ref][usize::from(readable.is_empty())];
+        let mut cmd = self.explorer_git(&[
+            "diff",
+            "--no-ext-diff",
+            "--numstat",
+            "-z",
+            "-M",
+            "--end-of-options",
+            from,
+            &head_ref,
+            "--",
+        ]);
+        cmd.args(&readable);
+        let BoundedCommandOutput::Completed(mut out) =
+            command_output_with_timeout_capped(cmd, UI_GIT_DIFF_TIMEOUT, MAX_UI_DIFF_LIST_BYTES)
+        else {
+            bail!("git diff --numstat timed out or failed to spawn");
+        };
+        if !out.status.success() || out.stdout.len() as u64 > MAX_UI_DIFF_LIST_BYTES {
+            bail!("git could not count every changed file, so no files are shown");
+        }
+        for path in &folders {
+            (out.stdout).extend(format!("0\t0\t{path}\0").bytes());
+        }
+
+        let mut files = Vec::new();
+        let mut total_additions = 0usize;
+        let mut total_deletions = 0usize;
+        let mut recs = out.stdout.split(|&b| b == 0).peekable();
+        while let Some(rec) = recs.next() {
+            if rec.is_empty() {
+                continue;
+            }
+            let mut fields = rec.splitn(3, |&b| b == b'\t');
+            let Some(add_b) = fields.next() else { continue };
+            let Some(del_b) = fields.next() else { continue };
+            let Some(path_b) = fields.next() else {
+                continue;
+            };
+
+            let (old_path, path) = if path_b.is_empty() {
+                // Rename entry under `-z`: empty path followed by `old\0new\0`.
+                let Some(old_b) = recs.next() else { break };
+                let Some(new_b) = recs.next() else { break };
+                (
+                    Some(String::from_utf8_lossy(old_b).into_owned()),
+                    String::from_utf8_lossy(new_b).into_owned(),
+                )
+            } else {
+                (None, String::from_utf8_lossy(path_b).into_owned())
+            };
+
+            let status = match &old_path {
+                Some(_) => "renamed",
+                None => status_map.get(&path).copied().unwrap_or("modified"),
+            }
+            .to_string();
+            // Both sides of a rename must be reviewable.
+            // trace:STORY-3559 | ai:claude
+            if [Some(&path), old_path.as_ref()]
+                .into_iter()
+                .flatten()
+                .any(|side| {
+                    !is_safe_repo_rel_path(side)
+                        || aida_core::review_engine::classify_raw_path_exclusion(
+                            side.as_bytes(),
+                            &excludes,
+                        )
+                        .is_some()
+                })
+            {
+                continue;
+            }
+
+            let is_binary = add_b == b"-" || del_b == b"-";
+            let additions = if is_binary {
+                0
+            } else {
+                std::str::from_utf8(add_b)
+                    .ok()
+                    .and_then(|s| s.parse::<usize>().ok())
+                    .unwrap_or(0)
+            };
+            let deletions = if is_binary {
+                0
+            } else {
+                std::str::from_utf8(del_b)
+                    .ok()
+                    .and_then(|s| s.parse::<usize>().ok())
+                    .unwrap_or(0)
+            };
+            total_additions = total_additions.saturating_add(additions);
+            total_deletions = total_deletions.saturating_add(deletions);
+
+            let mut confirmed_count = 0usize;
+            let mut high_count = 0usize;
+            let mut finding_ids = Vec::new();
+            for f in &self.findings {
+                if f.path == path {
+                    finding_ids.push(f.id);
+                    if f.mode == "confirmed" {
+                        confirmed_count += 1;
+                        if matches!(f.severity.as_str(), "critical" | "high") {
+                            high_count += 1;
+                        }
+                    }
+                }
+            }
+
+            files.push(PrDiffFileEntry {
+                path,
+                old_path,
+                status,
+                additions,
+                deletions,
+                is_binary,
+                confirmed_count,
+                high_count,
+                finding_ids,
+            });
+        }
+
+        files.sort_by(|a, b| a.path.cmp(&b.path));
+        let total_files = files.len();
+        let mut notes = Vec::new();
+        if !self.records_reviewed_range() {
+            notes.push("This report does not record what was reviewed: these are the current checkout's changes, which may differ.".to_string());
+        }
+        if unnamed > 0 {
+            notes.push(format!("Files left out, name not valid UTF-8: {unnamed}."));
+        }
+        if total_files == 0 {
+            notes.push("No non-excluded changed files in this comparison range.".into());
+        }
+        let note = (!notes.is_empty()).then(|| notes.join(" "));
+
+        Ok(PrDiffSummary {
+            base_ref,
+            head_ref,
+            total_files,
+            total_additions,
+            total_deletions,
+            files,
+            note,
+            all_changed_paths,
+        })
+    }
+
+    /// Fetch the bounded, exclusion-enforced unified diff for a single changed file plus
+    /// its projected anchored findings (`POST /api/pr-file-diff`).
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+    fn build_pr_file_diff(
+        &self,
+        req_path: &str,
+    ) -> std::result::Result<PrFileDiffResponse, (&'static str, String)> {
+        let path = req_path;
+        if !is_safe_repo_rel_path(path) {
+            return Err((
+                "403 Forbidden",
+                format!("path `{path}` is not a valid repo-relative path"),
+            ));
+        }
+        // The same commits serve the rules, the list and the diff.
+        // trace:STORY-3559 | ai:claude
+        let scope = self
+            .explorer_scope()
+            .map_err(|e| ("500 Internal Server Error", format!("{e:#}")))?;
+        let excludes = compile_exclusions(&scope.exclude_patterns)
+            .map_err(|e| ("500 Internal Server Error", format!("{e:#}")))?;
+        if aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), &excludes)
+            .is_some()
+        {
+            return Err((
+                "403 Forbidden",
+                format!("path `{path}` is excluded by repository review policy"),
+            ));
+        }
+
+        let summary = self
+            .pr_diff_summary_in(&scope)
+            .map_err(|e| ("500 Internal Server Error", format!("{e:#}")))?;
+        // Only an exact member of the filtered list is ever diffed.
+        // trace:STORY-3559 | ai:claude
+        let Some(entry) = summary.files.iter().find(|f| f.path == path) else {
+            return Err((
+                "404 Not Found",
+                format!("`{path}` is not a reviewable changed file in this comparison"),
+            ));
+        };
+        let old_path = entry.old_path.clone();
+        // Even a literal pathspec selects everything below it when a file was
+        // replaced by a directory. trace:STORY-3559 | ai:claude
+        for side in [Some(path), old_path.as_deref()].into_iter().flatten() {
+            let below = format!("{side}/");
+            if (summary.all_changed_paths.iter()).any(|p| p.starts_with(&below)) {
+                return Err((
+                    "422 Unprocessable Entity",
+                    format!("`{path}` cannot be shown as a single-file diff"),
+                ));
+            }
+        }
+        let status = entry.status.clone();
+        let (additions, deletions) = (entry.additions, entry.deletions);
+        let mut is_binary = entry.is_binary;
+
+        let mut file_findings: Vec<UiFinding> = self
+            .findings
+            .iter()
+            .filter(|f| f.path == path)
+            .cloned()
+            .collect();
+        file_findings.sort_by_key(|f| (f.start_line, f.id));
+
+        if is_binary {
+            return Ok(PrFileDiffResponse {
+                path: path.to_string(),
+                old_path,
+                base_ref: summary.base_ref,
+                head_ref: summary.head_ref,
+                status,
+                additions,
+                deletions,
+                is_binary: true,
+                truncated: false,
+                rows: Vec::new(),
+                findings: file_findings,
+            });
+        }
+
+        let mut cmd = self.explorer_git(&[
+            "diff",
+            "--no-ext-diff",
+            "--submodule=short",
+            "--no-color",
+            "-U3",
+            "-M",
+            "--end-of-options",
+            &summary.base_ref,
+            &summary.head_ref,
+            "--",
+        ]);
+        if let Some(ref op) = old_path {
+            cmd.arg(op);
+        }
+        cmd.arg(path);
+
+        let BoundedCommandOutput::Completed(out) = command_output_with_timeout_capped(
+            cmd,
+            UI_GIT_DIFF_TIMEOUT,
+            (MAX_UI_FILE_DIFF_BYTES + 1) as u64,
+        ) else {
+            return Err((
+                "500 Internal Server Error",
+                "git diff timed out or failed to spawn".to_string(),
+            ));
+        };
+        // Git is killed at the size limit, so a cut diff also reports failure.
+        // trace:STORY-3559 | ai:antigravity
+        let truncated = out.stdout.len() > MAX_UI_FILE_DIFF_BYTES;
+        if !truncated && !out.status.success() {
+            return Err((
+                "422 Unprocessable Entity",
+                format!("git could not show the diff of `{path}`"),
+            ));
+        }
+
+        let bounded_bytes = if truncated {
+            let kept = &out.stdout[..MAX_UI_FILE_DIFF_BYTES];
+            let end = kept.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
+            &kept[..end]
+        } else {
+            &out.stdout[..]
+        };
+        if bounded_bytes.contains(&0) {
+            is_binary = true;
+        }
+        let raw_text = String::from_utf8_lossy(bounded_bytes);
+        if raw_text
+            .lines()
+            .any(|l| l.starts_with("Binary files ") && l.ends_with(" differ"))
+        {
+            is_binary = true;
+        }
+
+        let rows = if is_binary {
+            Vec::new()
+        } else {
+            parse_unified_diff_rows(&raw_text)
+        };
+
+        Ok(PrFileDiffResponse {
+            path: path.to_string(),
+            old_path,
+            base_ref: summary.base_ref,
+            head_ref: summary.head_ref,
+            status,
+            additions,
+            deletions,
+            is_binary,
+            truncated,
+            rows,
+            findings: file_findings,
+        })
     }
 
     fn hub_open_scope(&mut self, scope: &str) -> Result<()> {
@@ -2970,6 +3609,14 @@ pub(crate) fn serve_workbench(
                             );
                             return;
                         };
+                        // The explorer only reads: its Git calls run on a copy,
+                        // so no other request waits. trace:STORY-3559 | ai:claude
+                        if matches!(req.path.as_str(), "/api/pr-diff" | "/api/pr-file-diff") {
+                            let mut copy = WorkbenchState::clone(&guard);
+                            drop(guard);
+                            handle_parsed_request(&mut stream, bound_port, &req, &mut copy);
+                            return;
+                        }
                         handle_parsed_request(&mut stream, bound_port, &req, &mut guard);
                     });
                 }
@@ -3402,6 +4049,11 @@ fn handle_parsed_request(
         return;
     }
 
+    // A page still on another report gets no answer. trace:STORY-3559 | ai:claude
+    let named = (req.query.as_deref()).and_then(|q| extract_query_param(q, "report"));
+    if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
+        return send_error_json(stream, "409 Conflict", "this report is no longer loaded");
+    }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/") => {
             if let Some(ref dev_path) = state.dev_html {
@@ -3423,6 +4075,33 @@ fn handle_parsed_request(
             match serde_json::to_value(&snap) {
                 Ok(val) => send_json(stream, "200 OK", &val),
                 Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+            }
+        }
+        ("GET", "/api/pr-diff") => match state.build_pr_diff_summary() {
+            Ok(summary) => match serde_json::to_value(&summary) {
+                Ok(val) => send_json(stream, "200 OK", &val),
+                Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+            },
+            Err(e) => send_error_json(stream, "500 Internal Server Error", &format!("{e:#}")),
+        },
+        ("POST", "/api/pr-file-diff") => {
+            #[derive(Deserialize)]
+            struct Req {
+                path: String,
+            }
+            let parsed: Req = match serde_json::from_slice(&req.body) {
+                Ok(v) => v,
+                Err(e) => {
+                    send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                    return;
+                }
+            };
+            match state.build_pr_file_diff(&parsed.path) {
+                Ok(resp) => match serde_json::to_value(&resp) {
+                    Ok(val) => send_json(stream, "200 OK", &val),
+                    Err(e) => send_error_json(stream, "500 Internal Server Error", &e.to_string()),
+                },
+                Err((status, msg)) => send_error_json(stream, status, &msg),
             }
         }
         ("GET", "/api/hub") => match state.hub_snapshot() {
@@ -3963,6 +4642,97 @@ fn handle_parsed_request(
     }
 }
 
+fn is_safe_repo_rel_path(path: &str) -> bool {
+    if path.is_empty()
+        || path.len() > 1024
+        || path.starts_with('-')
+        || path.starts_with('/')
+        || path.contains('\0')
+        || path.contains('\\')
+    {
+        return false;
+    }
+    let p = Path::new(path);
+    !p.is_absolute()
+        && p.components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)))
+}
+
+/// Parse unified `git diff` output into structured rows with exact 1-based line numbers.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+fn parse_unified_diff_rows(diff_text: &str) -> Vec<PrDiffRow> {
+    let mut rows = Vec::new();
+    let mut old_ln = 0usize;
+    let mut new_ln = 0usize;
+    let mut in_hunk = false;
+
+    for line in diff_text.lines() {
+        if line.starts_with("@@ ") {
+            if let Some((o, n)) = parse_hunk_header_starts(line) {
+                old_ln = o;
+                new_ln = n;
+                in_hunk = true;
+                rows.push(PrDiffRow {
+                    kind: "hunk".to_string(),
+                    old_line: None,
+                    new_line: None,
+                    text: line.to_string(),
+                });
+                continue;
+            }
+        }
+        // A file that became a link has a second section, with its own header.
+        in_hunk &= !line.starts_with("diff --git ");
+        if !in_hunk {
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix('+') {
+            rows.push(PrDiffRow {
+                kind: "add".to_string(),
+                old_line: None,
+                new_line: Some(new_ln),
+                text: rest.to_string(),
+            });
+            new_ln += 1;
+        } else if let Some(rest) = line.strip_prefix('-') {
+            rows.push(PrDiffRow {
+                kind: "del".to_string(),
+                old_line: Some(old_ln),
+                new_line: None,
+                text: rest.to_string(),
+            });
+            old_ln += 1;
+        } else if let Some(rest) = line.strip_prefix(' ') {
+            rows.push(PrDiffRow {
+                kind: "ctx".to_string(),
+                old_line: Some(old_ln),
+                new_line: Some(new_ln),
+                text: rest.to_string(),
+            });
+            old_ln += 1;
+            new_ln += 1;
+        } else if line.starts_with('\\') {
+            rows.push(PrDiffRow {
+                kind: "ctx".to_string(),
+                old_line: None,
+                new_line: None,
+                text: line.to_string(),
+            });
+        }
+    }
+    rows
+}
+
+fn parse_hunk_header_starts(header: &str) -> Option<(usize, usize)> {
+    // Format: `@@ -<old_start>[,<old_len>] +<new_start>[,<new_len>] @@...`
+    let after = header.strip_prefix("@@ -")?;
+    let (old_part, rest) = after.split_once(" +")?;
+    let new_part = rest.split_once(" @@")?.0;
+    let old_start = old_part.split(',').next()?.parse::<usize>().ok()?;
+    let new_start = new_part.split(',').next()?.parse::<usize>().ok()?;
+    Some((old_start, new_start))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4310,6 +5080,7 @@ pub fn add_one(x: u32) -> u32 {
         let mut state = WorkbenchState::load(&args).unwrap();
         assert_eq!(state.discovered_sarifs.len(), 2);
         let first_msg = state.findings[0].message.clone();
+        let old = state.sarif_path_display.clone();
 
         // Switching to index 1 via POST /api/select-sarif loads the other SARIF live.
         let token = state.token.clone();
@@ -4317,7 +5088,7 @@ pub fn add_one(x: u32) -> u32 {
         let addr = listener.local_addr().unwrap();
         let port = addr.port();
         let handle = std::thread::spawn(move || {
-            serve_workbench(&listener, port, &mut state, Some(1));
+            serve_workbench(&listener, port, &mut state, Some(3));
         });
         let req_body = r#"{"index":1}"#;
         let (st, _, body) = http_roundtrip(
@@ -4327,6 +5098,11 @@ pub fn add_one(x: u32) -> u32 {
                 req_body.len()
             ),
         );
+        // trace:STORY-3559 | ai:claude
+        for call in ["GET /api/pr-diff", "POST /api/pr-file-diff"] {
+            let (st, _, body) = http_roundtrip(addr, &format!("{call}?report={old} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nContent-Length: 21\r\n\r\n{{\"path\":\"src/lib.rs\"}}"));
+            assert!(st == 409 && !body.contains("lib.rs"), "{call}: {st} {body}");
+        }
         handle.join().unwrap();
         assert_eq!(st, 200, "{body}");
         let parsed: serde_json::Value = serde_json::from_str(&body).unwrap();
@@ -4721,6 +5497,10 @@ pub fn discount(price: u64, off: u64) -> u64 {
             }],
             &[],
         );
+        // An older PR report names only the base branch. trace:STORY-3559 | ai:claude
+        let (mut sarif, head) = (sarif, aida_core::git_ops::head_sha(&root).unwrap());
+        sarif["runs"][0]["properties"]["aidaTelemetry"] =
+            serde_json::json!({ "pr_number": 42, "base_ref": "main", "head_ref": head.trim() });
         let sarif_path = root.join("review.sarif");
         std::fs::write(&sarif_path, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
 
@@ -4733,6 +5513,10 @@ pub fn discount(price: u64, off: u64) -> u64 {
         };
         let mut state = WorkbenchState::load(&args).unwrap();
         assert_eq!(state.default_author, "Alice");
+        let refused = state.build_pr_diff_summary().unwrap_err().to_string();
+        assert!(refused.contains("`aida review prepare --run-review --pr 42`"));
+        let preview = state.build_pr_comment_preview(&Default::default());
+        assert!(preview.markdown.contains("Non-constant-time comparison"));
         let token = state.token.clone();
         let listener = bind_workbench_listener(0).unwrap();
         let addr = listener.local_addr().unwrap();
@@ -4829,6 +5613,161 @@ pub fn discount(price: u64, off: u64) -> u64 {
             vec!["Alice", "Bob"]
         );
         assert_eq!(reloaded.findings[0].feedback.comments.len(), 1);
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-913 | ai:antigravity
+    #[test]
+    fn story_home913_pr_diff_explorer_lists_files_projects_findings_and_enforces_exclusions() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join("secrets")).unwrap();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+
+        let run_git = |args: &[&str]| {
+            let st = std::process::Command::new("git")
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .current_dir(root)
+                .env("GIT_AUTHOR_NAME", "Tester")
+                .env("GIT_AUTHOR_EMAIL", "tester@example.com")
+                .env("GIT_COMMITTER_NAME", "Tester")
+                .env("GIT_COMMITTER_EMAIL", "tester@example.com")
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {args:?} failed");
+        };
+        run_git(&["init", "-b", "main", "-q"]);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = [\"secrets/**\"]\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("src/app.rs"), "fn main() {\n    old_call();\n}\n").unwrap();
+        run_git(&["add", "."]);
+        run_git(&["commit", "-q", "-m", "base"]);
+
+        run_git(&["checkout", "-q", "-b", "feat/diff-explorer"]);
+        std::fs::write(
+            root.join("src/app.rs"),
+            "fn main() {\n    unsafe_call();\n}\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("src/clean.rs"), "pub fn ok() -> bool { true }\n").unwrap();
+        std::fs::write(root.join("secrets/prod.env"), "API_KEY=super-secret\n").unwrap();
+        run_git(&["add", "."]);
+        run_git(&["commit", "-q", "-m", "feature changes"]);
+
+        let sarif = serde_json::json!({
+            "version": "2.1.0",
+            "runs": [{
+                "tool": { "driver": { "name": "aida-review" } },
+                "results": [{
+                    "ruleId": "security/unsafe",
+                    "level": "error",
+                    "message": { "text": "Avoid unsafe_call in main" },
+                    "locations": [{
+                        "physicalLocation": {
+                            "artifactLocation": { "uri": "src/app.rs" },
+                            "region": {
+                                "startLine": 2,
+                                "endLine": 2,
+                                "snippet": { "text": "    unsafe_call();" }
+                            }
+                        }
+                    }]
+                }]
+            }]
+        });
+        let sarif_path = root.join("review.sarif");
+        std::fs::write(&sarif_path, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
+
+        let args = ReviewUiArgs {
+            sarif: Some(sarif_path),
+            ..Default::default()
+        };
+        let mut state = WorkbenchState::load(&args).unwrap();
+        let token = state.token.clone();
+
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let handle = std::thread::spawn(move || {
+            for _ in 0..4 {
+                let (mut stream, _) = listener.accept().unwrap();
+                handle_http_connection(&mut stream, port, &mut state);
+            }
+        });
+
+        // 1. GET /api/pr-diff lists src/app.rs (1 high finding) and src/clean.rs (0 findings),
+        //    and omits excluded secrets/prod.env.
+        let (st, _, body) = http_roundtrip(
+            addr,
+            &format!(
+                "GET /api/pr-diff HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\n\r\n"
+            ),
+        );
+        assert_eq!(st, 200, "{body}");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        let files = v["files"].as_array().unwrap();
+        let paths: Vec<&str> = files.iter().filter_map(|f| f["path"].as_str()).collect();
+        assert!(paths.contains(&"src/app.rs"), "{paths:?}");
+        assert!(paths.contains(&"src/clean.rs"), "{paths:?}");
+        assert!(
+            !paths.contains(&"secrets/prod.env"),
+            "excluded secret file must not appear: {paths:?}"
+        );
+        let app_entry = files.iter().find(|f| f["path"] == "src/app.rs").unwrap();
+        assert_eq!(app_entry["confirmed_count"], 1);
+        assert_eq!(app_entry["high_count"], 1);
+        let clean_entry = files.iter().find(|f| f["path"] == "src/clean.rs").unwrap();
+        assert_eq!(clean_entry["confirmed_count"], 0);
+
+        // 2. POST /api/pr-file-diff for src/app.rs returns parsed diff rows + projected finding.
+        let req_body = r#"{"path":"src/app.rs"}"#;
+        let (st, _, body) = http_roundtrip(
+            addr,
+            &format!(
+                "POST /api/pr-file-diff HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: http://127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{req_body}",
+                req_body.len()
+            ),
+        );
+        assert_eq!(st, 200, "{body}");
+        let fv: serde_json::Value = serde_json::from_str(&body).unwrap();
+        let rows = fv["rows"].as_array().unwrap();
+        assert!(rows
+            .iter()
+            .any(|r| r["kind"] == "add" && r["new_line"] == 2));
+        assert!(rows
+            .iter()
+            .any(|r| r["kind"] == "del" && r["old_line"] == 2));
+        assert_eq!(fv["findings"].as_array().unwrap().len(), 1);
+        assert_eq!(fv["findings"][0]["message"], "Avoid unsafe_call in main");
+
+        // 3. Excluded secret file is refused with 403.
+        let secret_body = r#"{"path":"secrets/prod.env"}"#;
+        let (st, _, body) = http_roundtrip(
+            addr,
+            &format!(
+                "POST /api/pr-file-diff HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: http://127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{secret_body}",
+                secret_body.len()
+            ),
+        );
+        assert_eq!(st, 403, "{body}");
+
+        // 4. Path traversal is refused with 403.
+        let trav_body = r#"{"path":"../etc/passwd"}"#;
+        let (st, _, body) = http_roundtrip(
+            addr,
+            &format!(
+                "POST /api/pr-file-diff HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: http://127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{trav_body}",
+                trav_body.len()
+            ),
+        );
+        assert_eq!(st, 403, "{body}");
+
+        handle.join().unwrap();
     }
 
     // trace:STORY-3557 | ai:antigravity
@@ -4964,5 +5903,355 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(unknown_st, 404);
 
         handle.join().unwrap();
+    }
+
+    /// An allowed name never pulls in an excluded file: not as a glob, not
+    /// through either side of a rename, not as a folder that replaced it.
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_diff_explorer_never_reaches_excluded_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let git = |args: &[&str]| {
+            let status = Command::new("git").current_dir(root).args(args).status();
+            assert!(status.unwrap().success(), "git {args:?} failed");
+        };
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        let body = "fn a() {}\nfn b() {}\nfn c() {}\nfn d() {}\nfn e() {}\n";
+        git(&["init", "-q", "-b", "main"]);
+        write(
+            ".aida/review-rules.toml",
+            "exclude = [\"private/**\", \"hidden.rs\", \"conf/inner.rs\"]\n",
+        );
+        // A configured driver that would leave a file behind if it ever ran.
+        write(".gitattributes", "*.rs diff=probe\n");
+        let ran = root.join("driver-ran");
+        let driver = format!("touch '{}'; cat", ran.display());
+        git(&["config", "diff.probe.textconv", &driver]);
+        git(&["config", "diff.probe.command", &driver]);
+        write("h*.rs", "fn star() {}\n");
+        write("hidden.rs", "fn hidden() {}\n");
+        write("private/from.rs", body);
+        write("to.rs", &body.replace("fn ", "fn other_"));
+        write("conf", "plain\n");
+        git(&["add", "-A"]);
+        crate::test_git::commit_fixture(root);
+
+        git(&["checkout", "-q", "-b", "feature"]);
+        write("h*.rs", "fn star() {}\nfn shown() {}\n");
+        write("hidden.rs", "fn hidden() {}\nfn withheld() {}\n");
+        git(&["mv", "private/from.rs", "from.rs"]);
+        git(&["mv", "to.rs", "private/to.rs"]);
+        std::fs::remove_file(root.join("conf")).unwrap();
+        write("conf/inner.rs", "fn withheld() {}\n");
+        git(&["add", "-A"]);
+        crate::test_git::commit_fixture(root);
+
+        let sarif = root.join("review.sarif");
+        let doc = findings_to_sarif_json_with_suppressed(&[], &[]);
+        std::fs::write(&sarif, doc.to_string()).unwrap();
+        let state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif),
+            ..Default::default()
+        })
+        .unwrap();
+
+        let summary = state.build_pr_diff_summary().unwrap();
+        let listed: Vec<&str> = summary.files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(listed, ["conf", "h*.rs"]);
+        let sent = serde_json::to_string(&summary).unwrap();
+        assert!(!sent.contains("hidden") && !sent.contains("private"));
+
+        let shown = state.build_pr_file_diff("h*.rs").unwrap();
+        let text: Vec<&str> = shown.rows.iter().map(|r| r.text.as_str()).collect();
+        assert!(text.contains(&"fn shown() {}"), "{text:?}");
+        assert!(!text.iter().any(|t| t.contains("withheld")), "{text:?}");
+
+        // Either side of a rename with an excluded side, a glob or folder that
+        // is no listed file, and a name that only matches once trimmed.
+        for path in ["from.rs", "to.rs", "*.rs", " h*.rs"] {
+            let (status, _) = state.build_pr_file_diff(path).unwrap_err();
+            assert_eq!(status, "404 Not Found", "{path}");
+        }
+        let (status, _) = state.build_pr_file_diff("conf").unwrap_err();
+        assert_eq!(status, "422 Unprocessable Entity");
+        assert!(!ran.exists(), "a configured diff driver ran");
+    }
+
+    /// History for the explorer's exclusion rules: `plain` has no rules,
+    /// `ruled` (its child) commits `rules`, `change` (its child) edits the
+    /// files. The checkout is at `plain`, so the launch rules are empty; `main`
+    /// is at `main_at`.
+    // trace:STORY-3559 | ai:claude
+    fn explorer_history(root: &Path, rules: &str, main_at: &str) -> BTreeMap<String, String> {
+        let git = |args: &[&str]| {
+            let out = Command::new("git").current_dir(root).args(args).output();
+            let out = out.unwrap();
+            assert!(out.status.success(), "git {args:?} failed");
+            String::from_utf8(out.stdout).unwrap().trim().to_owned()
+        };
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        let mut commits = BTreeMap::new();
+        let mut commit = |name: &str| {
+            git(&["add", "-A"]);
+            crate::test_git::commit_fixture(root);
+            commits.insert(name.to_owned(), git(&["rev-parse", "HEAD"]));
+        };
+        git(&["init", "-q", "-b", "work"]);
+        write("shown.rs", "fn shown() {}\n");
+        write("private/plan.rs", "fn plan() {}\n");
+        write("private/moved.rs", "fn a() {}\nfn b() {}\nfn c() {}\n");
+        commit("plain");
+        write(".aida/review-rules.toml", rules);
+        commit("ruled");
+        write("shown.rs", "fn shown() {}\nfn visible() {}\n");
+        write("private/plan.rs", "fn plan() {}\nfn withheld() {}\n");
+        git(&["mv", "private/moved.rs", "moved.rs"]);
+        commit("change");
+        git(&["branch", "main", &commits[main_at]]);
+        git(&["checkout", "-q", "-b", "launch", &commits["plain"]]);
+        commits
+    }
+
+    /// A workbench whose report names `base` and `head`.
+    // trace:STORY-3559 | ai:claude
+    fn explorer_state(root: &Path, base: &str, head: &str) -> WorkbenchState {
+        let mut doc = findings_to_sarif_json_with_suppressed(&[], &[]);
+        doc["runs"][0]["versionControlProvenance"] = serde_json::json!([{ "revisionId": head }]);
+        doc["runs"][0]["properties"] = serde_json::json!({ "aidaTelemetry": { "base_ref": base } });
+        let sarif = root.join("review.sarif");
+        std::fs::write(&sarif, doc.to_string()).unwrap();
+        let state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif),
+            ..Default::default()
+        })
+        .unwrap();
+        assert!(state.exclude_patterns.is_empty());
+        let range = state.resolve_pr_diff_range().unwrap();
+        assert_eq!(range, (base.to_owned(), head.to_owned()));
+        state
+    }
+
+    // trace:STORY-3559 | ai:claude
+    fn assert_private_stays_hidden(state: &WorkbenchState) {
+        let summary = state.build_pr_diff_summary().unwrap();
+        let sent = serde_json::to_string(&summary).unwrap();
+        assert!(summary.files.iter().any(|f| f.path == "shown.rs"), "{sent}");
+        assert!(!sent.contains("plan.rs"), "{sent}");
+        let (status, _) = state.build_pr_file_diff("private/plan.rs").unwrap_err();
+        assert_eq!(status, "403 Forbidden");
+        assert!(state.build_pr_file_diff("shown.rs").is_ok());
+    }
+
+    /// A diff over the size limit is shown up to its last whole line.
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_cuts_a_large_diff_at_a_line_end() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let commits = explorer_history(root, "", "ruled");
+        let line = "é".repeat(50);
+        std::fs::write(root.join("big.txt"), format!("{line}\n").repeat(20_000)).unwrap();
+        let git = |args: &[&str]| {
+            let out = Command::new("git").current_dir(root).args(args).output();
+            String::from_utf8(out.unwrap().stdout).unwrap()
+        };
+        git(&["add", "big.txt"]);
+        crate::test_git::commit_fixture(root);
+        let head = git(&["rev-parse", "HEAD"]);
+
+        let state = explorer_state(root, &commits["plain"], head.trim());
+        let diff = state.build_pr_file_diff("big.txt").unwrap();
+        assert!(diff.truncated && diff.rows.len() > 2_000);
+        assert!(diff.rows[1..].iter().all(|row| row.text == line));
+    }
+
+    const HIDE_PRIVATE: &str = "exclude = [\"private/**\"]\n";
+
+    /// An ordinary report opens the same from any branch, or says it may not.
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_opens_an_ordinary_report_from_another_branch() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let at = explorer_history(root, "", "plain");
+        std::fs::write(root.join("in.json"), "[]").unwrap();
+        let store = crate::Storage::new(root.join("requirements.yaml"));
+        for ranged in [true, false] {
+            let mut args = crate::review_prepare::ReviewPrepareArgs::default();
+            args.from = ranged.then(|| at["ruled"].clone());
+            args.to = ranged.then(|| at["change"].clone());
+            args.anchor_findings = Some(root.join("in.json"));
+            args.sarif = Some(root.join("out.sarif"));
+            crate::review_prepare::handle_review_prepare_in_root(root, &args, &store).unwrap();
+            let mut ui = ReviewUiArgs::default();
+            ui.sarif = args.sarif;
+            let state = WorkbenchState::load(&ui).unwrap();
+            let sent = serde_json::to_string(&state.build_pr_diff_summary().unwrap()).unwrap();
+            assert_eq!(sent.contains("\"moved.rs\""), ranged, "{sent}");
+            assert_eq!(sent.contains("current checkout's"), !ranged, "{sent}");
+        }
+    }
+
+    /// The excluded files are unreadable here, and nothing needs them: not the
+    /// list, and not a file moved out of there and edited.
+    // trace:STORY-3559 | ai:claude
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn story3559_explorer_never_opens_an_excluded_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let rules = "exclude = [\"private/**\", \"\u{fffd}.rs\"]\n";
+        let at = explorer_history(root, rules, "ruled");
+        let git = |args: &[&str]| {
+            let out = Command::new("git").current_dir(root).args(args).output();
+            String::from_utf8(out.unwrap().stdout).unwrap()
+        };
+        git(&["checkout", "-q", &at["ruled"]]);
+        // Excluded, with the content removed below, and a name that looks the same.
+        std::fs::write(root.join("\u{fffd}.rs"), "fn plan() {}\n").unwrap();
+        let bytes: &std::ffi::OsStr = std::os::unix::ffi::OsStrExt::from_bytes(b"\xff.rs");
+        std::fs::write(root.join(bytes), "fn odd() {}\n").unwrap();
+        std::fs::remove_file(root.join("private/moved.rs")).unwrap();
+        for path in ["now.rs", "shown.rs", "private/plan.rs"] {
+            std::fs::write(root.join(path), "fn a() {}\nfn b() {}\nfn new() {}\n").unwrap();
+        }
+        git(&["add", "-A"]);
+        let head = crate::test_git::commit_fixture(root);
+        git(&["checkout", "-q", "launch"]);
+        for path in ["private/plan.rs", "private/moved.rs"] {
+            let blob = git(&["rev-parse", &format!("{}:{path}", at["ruled"])]);
+            let (dir, file) = blob.trim().split_at(2);
+            std::fs::remove_file(root.join(".git/objects").join(dir).join(file)).unwrap();
+        }
+        let state = explorer_state(root, &at["ruled"], &head);
+        assert_private_stays_hidden(&state);
+        let note = state.build_pr_diff_summary().unwrap().note;
+        assert_eq!(note.unwrap(), "Files left out, name not valid UTF-8: 1.");
+        let shown = state.build_pr_file_diff("now.rs").unwrap();
+        assert_eq!((shown.status.as_str(), shown.additions), ("added", 3));
+        assert!(!serde_json::to_string(&shown).unwrap().contains("private"));
+    }
+
+    /// Only the recorded commits are compared, wherever the branches are now.
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_compares_exactly_the_recorded_commits() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+        let at = explorer_history(tmp.path(), "", "change");
+        let mut state = explorer_state(tmp.path(), &at["ruled"], &at["change"]);
+        let mut range = |head: &str, base: &str| {
+            let telemetry =
+                serde_json::json!({ "base_ref": "main", "head_ref": head, "merge_base": base });
+            state.sarif_doc["runs"][0] =
+                serde_json::json!({ "properties": { "aidaTelemetry": telemetry } });
+            state.resolve_pr_diff_range().map_err(|e| e.to_string())
+        };
+        let (base, head, gone) = (&at["ruled"], &at["change"], "1".repeat(40));
+        assert_eq!(range(head, base), Ok((base.clone(), head.clone())));
+        for (head, base) in [(&gone, base), (&"main".to_owned(), base), (head, &gone)] {
+            let refused = range(head, base).unwrap_err();
+            assert!(refused.contains("not available here"), "{refused}");
+        }
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[cfg(unix)]
+    #[test]
+    fn story3559_explorer_shows_a_file_becoming_a_link_and_back() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (root, file) = (tmp.path(), tmp.path().join("shown.rs"));
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        let mut base = explorer_history(root, "", "plain")["plain"].clone();
+        for step in ["fn shown() {}", "to", "fn shown() {}"].windows(2) {
+            std::fs::remove_file(&file).unwrap();
+            match step[1] {
+                "to" => std::os::unix::fs::symlink("to", &file).unwrap(),
+                text => std::fs::write(&file, format!("{text}\n")).unwrap(),
+            }
+            let add = |cmd: &mut Command| cmd.current_dir(root).args(["add", "-A"]).status();
+            assert!(add(&mut Command::new("git")).unwrap().success());
+            let head = crate::test_git::commit_fixture(root);
+            let diff = explorer_state(root, &base, &head).build_pr_file_diff("shown.rs");
+            let mut rows = diff.unwrap().rows;
+            rows.retain(|r| r.new_line.is_some() != r.old_line.is_some());
+            assert_eq!(rows.iter().map(|r| &r.text).collect::<Vec<_>>(), step);
+            base = head;
+        }
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_findings_start_without_an_explorer_request() {
+        let startup = WORKBENCH_HTML.rsplit_once("\nloadState().then(").unwrap().1;
+        assert!(!startup.contains("loadPrDiff"), "{startup}");
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_applies_exclusions_from_the_reviewed_base() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+        // The default branch never had the rule: only the base carries it.
+        let at = explorer_history(tmp.path(), HIDE_PRIVATE, "plain");
+        let state = explorer_state(tmp.path(), &at["ruled"], &at["change"]);
+        assert_private_stays_hidden(&state);
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_edited_base_cannot_drop_an_exclusion() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+        let at = explorer_history(tmp.path(), HIDE_PRIVATE, "ruled");
+        let state = explorer_state(tmp.path(), &at["plain"], &at["change"]);
+        assert_private_stays_hidden(&state);
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_rename_out_of_an_excluded_path_stays_hidden() {
+        let tmp = tempfile::tempdir().unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+        let at = explorer_history(tmp.path(), HIDE_PRIVATE, "plain");
+        let state = explorer_state(tmp.path(), &at["ruled"], &at["change"]);
+        let summary = state.build_pr_diff_summary().unwrap();
+        assert!(!serde_json::to_string(&summary)
+            .unwrap()
+            .contains("moved.rs"));
+        // Only `shown.rs` counts.
+        assert_eq!((summary.total_files, summary.total_additions), (1, 1));
+        let (status, _) = state.build_pr_file_diff("moved.rs").unwrap_err();
+        assert_eq!(status, "404 Not Found");
+    }
+
+    // trace:STORY-3559 | ai:claude
+    #[test]
+    fn story3559_explorer_shows_nothing_when_the_base_rules_cannot_be_read() {
+        for rules in ["exclude = [\"private/**\"\n", "exclude = \"private/**\"\n"] {
+            let tmp = tempfile::tempdir().unwrap();
+            let _guard = crate::test_env::AmbientGuard::hermetic_and(tmp.path(), None, &[]);
+            let at = explorer_history(tmp.path(), rules, "plain");
+            let state = explorer_state(tmp.path(), &at["ruled"], &at["change"]);
+            let listed = format!("{:#}", state.build_pr_diff_summary().unwrap_err());
+            let (_, single) = state.build_pr_file_diff("shown.rs").unwrap_err();
+            for message in [listed, single] {
+                assert!(message.contains("cannot be read"), "{message}");
+                assert!(!message.contains("private"), "{message}");
+            }
+        }
     }
 }
