@@ -9,6 +9,18 @@ use std::path::Path;
 
 const PR: u64 = 42;
 
+// trace:TASK-3724 | ai:codex
+#[test]
+fn task3724_patch_diff_preserves_timeout() {
+    let result = crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::ZERO, || {
+        patch_id_with("old", "new", &[], crate::test_git::git_command)
+    });
+    assert!(
+        matches!(result, Err(CarryOverRefusal::GitTimedOut)),
+        "{result:?}"
+    );
+}
+
 thread_local! {
     /// How many times this thread ran [`prove_carry_over`] (STORY-080 AC4:
     /// the proof is computed once and read from the ledger after that).
@@ -486,10 +498,25 @@ fn a_content_change_drops_the_approval_and_the_ledger_says_why() {
     assert_eq!(approved_sha, &approved);
     assert_eq!(reason, &refused.unwrap_err().reason());
 
-    // A changed patch identity is stored with the new patch id and read
-    // back as the same refusal.
     let (tmp, approved) = fixture();
     let repo = tmp.path();
+    // trace:TASK-3724 | ai:codex
+    assert!(
+        !append_answer(
+            repo,
+            PR,
+            "main",
+            &approved,
+            &approved,
+            &Err(CarryOverRefusal::GitTimedOut),
+        ),
+        "a Git timeout must not be appended"
+    );
+    assert!(carry_events(repo, &approved).is_empty());
+    assert!(stored_answer(repo, PR, "main", &approved, &approved).is_none());
+
+    // A changed patch identity is stored with the new patch id and read
+    // back as the same refusal, using the same resolvable base.
     let fresh = append_answer(
         repo,
         PR,
