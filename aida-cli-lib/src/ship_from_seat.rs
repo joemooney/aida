@@ -2293,7 +2293,10 @@ pub(crate) fn run_from_with_reconciliation(
     );
     // trace:BUG-2827 | ai:codex
     let loaded_path = source
-        .map(|source| source.real_path.map(|real_path| (source.path, real_path)))
+        .map(|s| {
+            s.real_path
+                .map(|real_path| (s.path, real_path, s.distributed))
+        })
         .transpose()
         .context("refusing to publish: the admission store's real path is unreadable")?;
     let (spec, target_keys) = {
@@ -2740,7 +2743,7 @@ fn check_staged(
     staged: &Staged,
     opts: &FromSeatOptions,
     store: Option<&aida_core::RequirementsStore>,
-    loaded_path: Option<&(PathBuf, PathBuf)>,
+    loaded_path: Option<&(PathBuf, PathBuf, bool)>,
 ) -> Result<()> {
     let tip = &staged.tip;
     eprintln!(
@@ -2770,8 +2773,9 @@ fn check_staged(
         .map(|_| {
             crate::gate::dispatch_deps::load_store_for_lookup_with_path(main)
                 .filter(|(_, source)| {
-                    loaded_path.is_some_and(|(path, real_path)| {
+                    loaded_path.is_some_and(|(path, real_path, distributed)| {
                         &source.path == path
+                            && source.distributed == *distributed
                             && source.real_path.as_ref().is_ok_and(|p| p == real_path)
                     })
                 })

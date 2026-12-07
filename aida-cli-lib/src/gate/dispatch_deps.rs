@@ -91,6 +91,10 @@ pub(crate) struct LookupStoreSource {
 impl LookupStoreSource {
     fn new(path: std::path::PathBuf, distributed: bool) -> Self {
         let real_path = path.canonicalize();
+        #[cfg(test)]
+        let real_path = STORE_REAL_PATH_ERROR
+            .get()
+            .map_or(real_path, |error| Err(error.into()));
         Self {
             path,
             distributed,
@@ -118,6 +122,9 @@ pub(crate) fn load_store_for_lookup_with_path(
 type LookupTimer = fn() -> Box<dyn std::any::Any>;
 thread_local! {
     pub(crate) static STORE_LOOKUP_TIMER: std::cell::Cell<Option<LookupTimer>> = const { std::cell::Cell::new(None) };
+    // trace:BUG-2827 | ai:codex
+    #[cfg(test)]
+    pub(crate) static STORE_REAL_PATH_ERROR: std::cell::Cell<Option<std::io::ErrorKind>> = const { std::cell::Cell::new(None) };
 }
 
 // Every lookup re-reads the whole store from disk, so a caller that reports

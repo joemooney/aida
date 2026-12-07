@@ -1554,22 +1554,50 @@ fn bug_2827_staged_status_rejected_during_second_bundle() {
     assert_eq!(import_refs(&fx.main), "");
 }
 
+// trace:BUG-2827 | ai:codex
 #[test]
 fn bug_2827_staged_status_refuses_legacy_fallback() {
+    assert_legacy_fallback_refused("distributed");
+    assert_legacy_fallback_refused("requirements.yaml");
+}
+
+fn assert_legacy_fallback_refused(store_path: &str) {
     let (fx, clone) = staged_status_seat();
     crate::test_env::enroll_synthetic_home(&fx.main).unwrap();
     let yaml = aida_core::Storage::new(fx.main.join("requirements.yaml"));
     let store = yaml.load().unwrap();
-    let objects = fx.main.join("distributed/objects");
+    let saved_yaml = fx.main.join("saved.yaml");
+    std::fs::rename(yaml.path(), &saved_yaml).unwrap();
+    let objects = fx.main.join(store_path).join("objects");
     aida_core::object_store::write_object(&objects, &store.requirements[0]).unwrap();
     let config = fx.main.join(".aida/config.toml");
-    std::fs::write(config, "store_path = 'distributed'").unwrap();
+    std::fs::write(config, format!("store_path = '{store_path}'")).unwrap();
     let result = publish_staged_status(&fx, &clone, false, &|main, clone, branch| {
         std::fs::remove_dir_all(objects.parent().unwrap()).unwrap();
+        std::fs::rename(&saved_yaml, yaml.path())?;
         test_bundle(main, clone, branch)
     });
     assert!(!ref_exists(&fx.origin, "refs/heads/fresh"), "{result:?}");
     assert!(result.unwrap_err().to_string().contains("store changed"));
+}
+
+// trace:BUG-2827 | ai:codex
+#[test]
+fn bug_2827_unreadable_store_real_path_refuses_publication() {
+    use crate::gate::dispatch_deps::STORE_REAL_PATH_ERROR;
+    for (at_admission, diagnostic) in [(true, "real path is unreadable"), (false, "store changed")]
+    {
+        let (fx, clone) = staged_status_seat();
+        let error = std::io::ErrorKind::NotFound;
+        STORE_REAL_PATH_ERROR.set(at_admission.then_some(error));
+        let result = publish_staged_status(&fx, &clone, false, &|main, clone, branch| {
+            STORE_REAL_PATH_ERROR.set(Some(error));
+            test_bundle(main, clone, branch)
+        });
+        STORE_REAL_PATH_ERROR.set(None);
+        assert!(!ref_exists(&fx.origin, "refs/heads/fresh"), "{result:?}");
+        assert!(result.unwrap_err().to_string().contains(diagnostic));
+    }
 }
 
 // trace:BUG-2827 | ai:codex
@@ -1628,6 +1656,12 @@ fn bug_2827_moved_quarantine_uses_staged_commit_for_reads_and_pr() {
         assert!(String::from_utf8_lossy(&output.stderr).contains("left it in place after pushing"));
         return;
     }
+    assert_quarantine_cleanup(true);
+    assert_quarantine_cleanup(false);
+}
+
+// trace:BUG-2827 | ai:codex
+fn assert_quarantine_cleanup(move_ref: bool) {
     let (fx, clone) = staged_status_seat();
     let tip = git_ok(&clone, &["rev-parse", "HEAD"]);
     std::fs::write(fx.main.join("unrelated.txt"), "moved\n").unwrap();
@@ -1638,8 +1672,12 @@ fn bug_2827_moved_quarantine_uses_staged_commit_for_reads_and_pr() {
     let (shim, stat, git) = super::s4_host_git_tests::git_shim(&fx);
     let script = format!(
         r#"#!/bin/sh
-case "$*" in
-  *"rev-parse --verify {reference}")
+case "{move_ref}:$*" in
+  false:*"update-ref -d {reference} {tip}")
+    echo 'injected cleanup failure' >&2
+    exit 1
+    ;;
+  true:*"rev-parse --verify {reference}")
     landed=$('{git}' "$@") || exit
     '{git}' update-ref '{reference}' '{moved}' "$landed" || exit
     printf '%s\n' "$landed"
@@ -1664,7 +1702,10 @@ esac
     let deps = crate::ship_from_seat::Deps {
         bundle: &test_bundle,
         commit: &no_commit,
-        forge: &|_| Box::new(forge.clone()),
+        forge: &|_| {
+            assert!(move_ref, "cleanup failure must stop before PR bookkeeping");
+            Box::new(forge.clone())
+        },
         after_open: &|_, branch| after_open.set(branch == "fresh"),
     };
     let result = crate::ship_from_seat::run_from(&fx.main, opts(&clone, false, false), &deps);
@@ -1673,8 +1714,14 @@ esac
         reported.contains("fresh.txt") && !reported.contains("unrelated.txt"),
         "{reported}"
     );
-    result.unwrap();
     assert_eq!(git_ok(&fx.origin, &["rev-parse", "fresh"]), tip);
+    if !move_ref {
+        assert_eq!(git_ok(&fx.main, &["rev-parse", reference]), tip);
+        let error = result.unwrap_err().to_string();
+        assert!(error.contains("injected cleanup failure"), "{error}");
+        return;
+    }
+    result.unwrap();
     assert_eq!(git_ok(&fx.main, &["rev-parse", reference]), moved);
     assert!(after_open.get());
     assert!(forge.opened.lock().unwrap()[0]
