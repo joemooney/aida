@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T19:20:28.783139344Z
+modified_at: 2026-12-07T19:43:39.458161Z
 req_type: Bug
 tags:
 - queue
@@ -432,6 +432,21 @@ comments:
     - Independent review and full CI follow host publication.
   created_at: 2026-12-07T19:20:28.783139344Z
   modified_at: 2026-12-07T19:20:28.783139344Z
+  session_id: 01a251caeb4b
+  harness_version: codex-cli 0.167.0
+- id: 01a25208-846e-7a71-adf9-3939721ebc4a
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: acecfb6613a13a3a9b24d950134316a71639e92b, its merge-base diff, and the pending five-line fast-gate repair. No untracked additions.
+
+    - AC1: [evidence: behavioral-test] The prior BUG-2864 regression and Rust validation still apply to the committed hold implementation. This round classified its exact read-only file-open site in scripts/store-writers.toml under the per-PR lock. The compatibility inventory accepted the row and the rule grants no runtime authority.
+    - AC2: [evidence: behavioral-test] Both STORY-HOME-924 fixtures passed with the installed Node 24 runtime. Both skip with an explicit diagnostic in the Node-less local gate, using the same dependency check as neighboring workbench fixtures. No JavaScript assertion changed.
+    - AC3: [evidence: configuration-validation] The planner workflow checks Node before discovery in CI. The shell preflight exited 0 without Node locally, 1 without Node with CI set, and 0 with Node and CI set. The ExecContext ledger reported zero additions.
+    - Deep pass. Both fixture invocations still resolve node through PATH. CI's preflight preserves mandatory execution before discovery. The inventory describes a regular file opened read-only under the existing hold lock, with no new create/append or gate authority.
+    - Validation. Sandboxed make check-ci-fast job j20261207T193512511-2-0 exited 0. Its local discovery skipped the two Node fixtures, and their separate Node-backed run passed. The launcher warned of a stale target seed after the no-build gate. Whitespace check passed.
+  created_at: 2026-12-07T19:43:39.458161Z
+  modified_at: 2026-12-07T19:43:39.458161Z
   session_id: 01a251caeb4b
   harness_version: codex-cli 0.167.0
 history:

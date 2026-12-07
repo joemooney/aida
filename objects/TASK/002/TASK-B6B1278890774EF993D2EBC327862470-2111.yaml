@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T19:36:39.872234142Z
+modified_at: 2026-12-07T19:42:42.197035818Z
 req_type: Task
 tags:
 - containment
@@ -709,6 +709,21 @@ comments:
   modified_at: 2026-12-07T19:02:53.954809431Z
   session_id: 01a251d8-db7a-7f83-b939-e2707e7f05a1
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25207-a4a5-7bf3-b9e5-c89b8e203474
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 796877ff0fc61233c255a07ee8b03fe6e75581f1, plus the native seat's pending 89-line patch (74 additions, 15 deletions). Reviewed origin/main...HEAD and the pending diff. The branch is based on origin/main and includes #5322. No untracked additions.
+
+    - Parent executable: [evidence: behavioral-test] `task_4292_checks_plain_terminal_chains` in `aida-cli-lib/src/gate/review_authority.rs:816` refuses the Claude versioned program file, its deleted form, and known Codex and Antigravity files despite neutral names. It accepts the ghostty path under claude-notes. A non-UTF-8 directory keeps the executable basename available, and an absent executable still uses the prior evidence.
+    - Interpreter handling: [evidence: behavioral-test] The same fixture refuses a Python 3.13t script outside /usr/bin and a ksh93 AIDA script. It accepts Terminator and a plain ksh93 login shell. A ksh93 parent with -c gets the shell argument checks, and the existing refusal for sh -c /bin/ksh93 is preserved. All prior cases remain. The extracted fixture showed each new refusal passing on origin/main and refusing with the patch. A 506-case comparison of old and new interpreter argument handling found no new acceptance.
+
+    Probe findings: name normalization for runner and interpreter checks still uses the basename. Harness matching uses the existing matcher with the complete executable path after stripping the exact procfs deleted suffix. A missing observation cannot erase a refusal from comm or argv. Every observed process is checked, including ancestors beyond the terminal leader. The PID identity and parent rechecks still bracket the procfs reads. The two callers use this for the direct operator at a controlling terminal. The launch boundary still requires typed confirmation, and no seat or grant gets a new authority path through this change. Copied or renamed agent files can still escape name recognition. This permission change requires clean independent review.
+  created_at: 2026-12-07T19:42:42.197035818Z
+  modified_at: 2026-12-07T19:42:42.197035818Z
+  session_id: 01a25201c7fd
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
