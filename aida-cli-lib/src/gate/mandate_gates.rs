@@ -202,25 +202,36 @@ pub(crate) fn union(committed: GateLayer, operator: GateLayer) -> HumanGates {
     }
 }
 
-const COMMITTED_REF: &str = "origin/main";
+const COMMITTED_REF: &str = "refs/remotes/origin/main";
 const CONFIG_PATH: &str = ".aida/config.toml";
+
+// trace:BUG-2841 | ai:codex
+pub(crate) fn committed_tip(project_root: &Path) -> Result<String> {
+    let mut cmd = aida_core::git_ops::host_git_command(project_root);
+    cmd.args(["show-ref", "--verify", "--hash", "--", COMMITTED_REF]);
+    let found = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
+    if !found.status.success() {
+        bail!("no origin/main ref to read the committed gate layer from");
+    }
+    let commit = std::str::from_utf8(&found.stdout)?.trim_end_matches('\n');
+    let mut cmd = aida_core::git_ops::host_git_command(project_root);
+    cmd.args(["cat-file", "-t", commit]);
+    let object = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
+    if !object.status.success() || object.stdout != b"commit\n" {
+        bail!("origin/main does not name an available commit");
+    }
+    Ok(commit.to_owned())
+}
 
 /// The committed layer: `origin/main:.aida/config.toml`. `Err` when the ref
 /// cannot be read; a ref whose tree has no config file is an empty layer.
 // trace:STORY-1700 | ai:claude
 pub(crate) fn committed_layer(project_root: &Path) -> Result<GateLayer> {
-    committed_layer_at(project_root, COMMITTED_REF)
+    committed_layer_at(project_root, &committed_tip(project_root)?)
 }
 
 // trace:TASK-3653 | ai:codex
 fn committed_layer_at(project_root: &Path, revision: &str) -> Result<GateLayer> {
-    let mut cmd = aida_core::git_ops::host_git_command(project_root);
-    cmd.args(["rev-parse", "--verify", "--quiet"])
-        .arg(format!("{revision}^{{commit}}"));
-    let has_ref = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
-    if !has_ref.status.success() {
-        bail!("no {revision} ref to read the committed gate layer from");
-    }
     let mut cmd = aida_core::git_ops::host_git_command(project_root);
     cmd.args(["ls-tree", "--name-only", revision, "--", CONFIG_PATH]);
     let listed = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
@@ -379,6 +390,18 @@ pub(crate) fn load_human_gates(project_root: &Path) -> Result<HumanGates> {
 
 // trace:TASK-3653 | ai:codex
 pub(crate) fn load_human_gates_at(repo: &Path, tip: &str) -> Result<HumanGates> {
+    let mut cmd = aida_core::git_ops::host_git_command(repo);
+    cmd.args(["rev-parse", "--verify", "--quiet"])
+        .arg(format!("{tip}^{{commit}}"));
+    let has_ref = crate::gate::kernel_deps::local_output(cmd).context("git failed to run")?;
+    if !has_ref.status.success() {
+        bail!("no {tip} ref to read the committed gate layer from");
+    }
+    human_gates_from_commit(repo, tip)
+}
+
+// trace:BUG-2841 | ai:codex
+pub(crate) fn human_gates_from_commit(repo: &Path, tip: &str) -> Result<HumanGates> {
     Ok(union(committed_layer_at(repo, tip)?, operator_layer()?))
 }
 

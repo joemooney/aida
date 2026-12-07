@@ -13,7 +13,7 @@
 
 use crate::gate::fleet_lanes::{Lane, LaneClass, SeatKind};
 use crate::gate::mandate::{Mandate, MandateRefusal, MandateState, Scope};
-use crate::gate::mandate_gates::{GateOp, HumanGates};
+use crate::gate::mandate_gates::{committed_tip, human_gates_from_commit, GateOp, HumanGates};
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -1038,15 +1038,15 @@ pub(crate) fn with_live_tick_inputs<R>(
     let ledger = crate::gate::mandate::read_exclusions(&dir).ok();
     let always_human = spec_always_human_from(&reqs, ledger.as_ref());
     let signoff = spec_signoff_from(&reqs);
+    let (gates, held_prs) = collect_evidence(main_root);
     let inputs = TickInputs {
         project_root: main_root,
         mandate_dir: &dir,
         principal: &principal,
         clock: &Utc::now,
-        gates: crate::gate::mandate_gates::load_human_gates(main_root)
-            .map_err(|e| format!("{e:#}")),
+        gates,
         lanes: crate::gate::fleet_lanes::classify_lanes(main_root, now),
-        held_prs: collect_held_prs(main_root),
+        held_prs,
         advisor_live: advisor_live(now),
         inherited_session_env,
         spec_always_human: &always_human,
@@ -1057,12 +1057,21 @@ pub(crate) fn with_live_tick_inputs<R>(
     Ok(Some(run(&inputs)))
 }
 
-/// Held PRs from the main checkout's merge-hold markers, with the paths
-/// each releasable, approved head changes ([`changed_paths`]).
+/// Human gates and held-PR paths from one pinned commit.
 // trace:STORY-1700 | ai:claude
 // trace:STORY-1889 | ai:claude
-pub(crate) fn collect_held_prs(main_root: &Path) -> Vec<HeldPr> {
-    collect_held_prs_with(main_root, &changed_paths)
+// trace:BUG-2841 | ai:codex
+pub(crate) fn collect_evidence(
+    main_root: &Path,
+) -> (std::result::Result<HumanGates, String>, Vec<HeldPr>) {
+    let tip = committed_tip(main_root);
+    let held_prs = collect_held_prs_with(main_root, &|root, head| {
+        changed_paths(root, tip.as_deref().ok()?, head)
+    });
+    let gates = tip
+        .and_then(|commit| human_gates_from_commit(main_root, &commit))
+        .map_err(|e| format!("{e:#}"));
+    (gates, held_prs)
 }
 
 /// Paths `head` changes against its merge base with `origin/main`, through a
@@ -1072,7 +1081,7 @@ pub(crate) fn collect_held_prs(main_root: &Path) -> Vec<HeldPr> {
 /// list of their names cannot point git anywhere else.
 // trace:STORY-1700 | ai:claude
 // trace:STORY-1889 | ai:claude
-fn changed_paths(main_root: &Path, head: &str) -> Option<Vec<String>> {
+fn changed_paths(main_root: &Path, commit: &str, head: &str) -> Option<Vec<String>> {
     let mut cmd = aida_core::git_ops::host_git_command(main_root);
     for var in crate::mandate_drive::SESSION_ENV {
         cmd.env_remove(var);
@@ -1080,7 +1089,7 @@ fn changed_paths(main_root: &Path, head: &str) -> Option<Vec<String>> {
     cmd.env("AIDA_SCHEDULE_CHILD", "1");
     let out = cmd
         .args(["diff", "--name-only", "-z", "--no-renames"])
-        .arg(format!("origin/main...{head}"))
+        .arg(format!("{commit}...{head}"))
         .arg("--")
         .output()
         .ok()?;

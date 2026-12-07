@@ -1957,10 +1957,12 @@ fn only_a_store_spec_awaiting_signoff_makes_a_blocked_relay_a_sketch_signoff() {
 
 // Finding 11.
 // trace:STORY-1700.Durability | ai:claude
+// trace:BUG-2841 | ai:codex
 #[test]
-fn the_gate_description_is_cached_on_the_origin_main_commit() {
+fn bug_2841_gates_use_the_remote_branch_commit() {
+    use crate::gate::mandate_gates::{committed_layer, committed_tip, human_gates_from_commit};
     let repo = repo_with_committed_gates("[\"dispatch\"]");
-    let oid = crate::mandate_gates::origin_main_oid(repo.path()).unwrap();
+    let oid = committed_tip(repo.path()).unwrap();
     let out = crate::test_git::git_command()
         .args(["rev-parse", "refs/remotes/origin/main"])
         .current_dir(repo.path())
@@ -1973,9 +1975,12 @@ fn the_gate_description_is_cached_on_the_origin_main_commit() {
     );
     let cache = repo.path().join(".aida/mandate-gates-cache.json");
     assert!(cache.exists());
-    // A forged cache entry under the current key is what describe returns
-    // (no git run), and a new origin/main commit invalidates it.
+    // A new origin/main commit invalidates this cached description.
     let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(&cache).unwrap()).unwrap();
+    assert!(v["key"]
+        .as_str()
+        .unwrap()
+        .starts_with(&format!("v2:{oid}:")));
     v["describe"] = "cached".into();
     std::fs::write(&cache, v.to_string()).unwrap();
     assert_eq!(crate::mandate_gates::describe(Some(repo.path())), "cached");
@@ -1985,11 +1990,42 @@ fn the_gate_description_is_cached_on_the_origin_main_commit() {
     )
     .unwrap();
     git(repo.path(), &["commit", "-qam", "ship gate"]);
+    for local_ref in ["refs/tags/origin/main", "refs/heads/origin/main"] {
+        git(repo.path(), &["update-ref", local_ref, "HEAD"]);
+        assert_eq!(
+            committed_layer(repo.path()).unwrap().ops,
+            [GateOp::Dispatch].into()
+        );
+        assert_eq!(crate::mandate_gates::describe(Some(repo.path())), "cached");
+        assert_eq!(
+            changed_paths(repo.path(), &committed_tip(repo.path()).unwrap(), "HEAD"),
+            Some(vec![".aida/config.toml".into()])
+        );
+        git(repo.path(), &["update-ref", "-d", local_ref]);
+    }
     git(
         repo.path(),
         &["update-ref", "refs/remotes/origin/main", "HEAD"],
     );
+    assert!(human_gates_from_commit(repo.path(), &oid)
+        .unwrap()
+        .gates(GateOp::Dispatch));
     assert_eq!(crate::mandate_gates::describe(Some(repo.path())), "ship");
+    git(
+        repo.path(),
+        &["worktree", "add", "--detach", "linked", "HEAD"],
+    );
+    git(repo.path(), &["pack-refs", "--all", "--prune"]);
+    let worktree = repo.path().join("linked");
+    assert_eq!(
+        committed_layer(&worktree).unwrap().ops,
+        [GateOp::Ship].into()
+    );
+    git(
+        repo.path(),
+        &["update-ref", "-d", "refs/remotes/origin/main"],
+    );
+    assert!(committed_layer(&worktree).is_err());
 }
 
 // trace:STORY-1700 | ai:claude
