@@ -1,0 +1,31 @@
+id: 01a25236-9bce-7ab0-ae69-810c82d2aa5d
+spec_id: TASK-b6b1278890774ef993d2ebc327862470-2147
+title: 'STORY-HOME-919 slice 3a: read whether main''s newest real full CI build is green, not used yet'
+description: |
+  Part of STORY-HOME-919, slice 3a. The sketch of 2026-12-07 for slice 3 on that story, with the advisor's signoff, is binding. Nothing calls this reader yet.
+
+  A function that takes the tip of the default branch and an API function, and returns whether main's newest real full build is green, whether a newer run has a failed job, and how many first-parent commits are on main since the green commit.
+
+  ## Acceptance
+  - AC1: [evidence: behavioral-test] Only finished, not cancelled push runs that really built decide green or red. A run in which a shard took the docs-only short cut, or lacks that step, does not count.
+  - AC2: [evidence: behavioral-test] A failed shard in a newer run counts as red, also if that run is cancelled or still going. How the summary job counts there is decided in the signoff.
+  - AC3: [evidence: behavioral-test] Only commits on the first-parent line of the tip count, and the distance to the green commit is counted there.
+  - AC4: [evidence: behavioral-test] One page of runs and at most 10 opened runs. Unreadable, malformed or not found within that is an error, never green.
+
+  At most 200 changed lines, base main, no file under gate/.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T20:34:00.270328397Z
+modified_at: 2026-12-07T20:34:00.270328397Z
+req_type: Task
+filed_at:
+  code_sha: c2bc8422e402933027153515462574c3fd21aac2
+  branch: integration
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 032e984b2fb
+  vendor: claude
+  session: 01a25210-9aac-79e0-91de-9c50964bfec6
+  harness_version: 2.1.337 (Claude Code)
