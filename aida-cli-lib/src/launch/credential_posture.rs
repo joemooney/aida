@@ -100,6 +100,8 @@ pub(crate) struct CredentialPosture {
     pub(crate) mask_paths: Vec<PathBuf>,
     /// Set the child's `GH_CONFIG_DIR` to an empty, launch-owned directory.
     pub(crate) empty_gh_config_dir: bool,
+    /// Set the child's `GLAB_CONFIG_DIR` to an empty, launch-owned directory.
+    pub(crate) empty_glab_config_dir: bool,
     /// Git config keys to force through `GIT_CONFIG_COUNT` env. Kept apart
     /// from `env_override` because a second `GIT_CONFIG_COUNT` replaces the
     /// first: wiring must append these to the seat's forced keys
@@ -113,6 +115,7 @@ impl CredentialPosture {
             && self.env_override.is_empty()
             && self.mask_paths.is_empty()
             && !self.empty_gh_config_dir
+            && !self.empty_glab_config_dir
             && self.git_config.is_empty()
     }
 }
@@ -147,10 +150,17 @@ const CREDENTIAL_OVERRIDES: &[(&str, &str)] =
 // trace:BUG-2633 trace:TASK-4306 | ai:codex
 const CREDENTIAL_GIT_CONFIG: &[(&str, &str)] = &[("credential.helper", ""), ("core.askPass", "")];
 
-/// Host-home credential stores: gh's login, SSH keys, git's plaintext store
-/// and netrc.
+/// Host-home credential stores: the gh and glab logins, SSH keys, git's two
+/// plaintext stores and netrc.
 // trace:BUG-2633 | ai:claude
-const CREDENTIAL_MASKS: &[&str] = &[".config/gh", ".ssh", ".git-credentials", ".netrc"];
+const CREDENTIAL_MASKS: &[&str] = &[
+    ".config/gh",
+    ".config/glab-cli",
+    ".ssh",
+    ".git-credentials",
+    ".config/git/credentials",
+    ".netrc",
+];
 
 /// The credential posture for one lane launch. Pure: no env, filesystem or
 /// config reads. Only implementer lanes in warn or host-only mode are
@@ -181,6 +191,7 @@ pub(crate) fn lane_credential_posture(
         env_override: CREDENTIAL_OVERRIDES.to_vec(),
         mask_paths: CREDENTIAL_MASKS.iter().map(PathBuf::from).collect(),
         empty_gh_config_dir: true,
+        empty_glab_config_dir: true,
         git_config: CREDENTIAL_GIT_CONFIG.to_vec(),
     }
 }
@@ -247,6 +258,7 @@ mod tests {
             env_override: vec![],
             mask_paths: vec![],
             empty_gh_config_dir: false,
+            empty_glab_config_dir: false,
             git_config: vec![],
         };
         let scoped = CredentialPosture {
@@ -268,10 +280,18 @@ mod tests {
                 "GIT_CONFIG_PARAMETERS",
             ],
             env_override: vec![("GIT_TERMINAL_PROMPT", "0"), ("GCM_INTERACTIVE", "never")],
-            mask_paths: [".config/gh", ".ssh", ".git-credentials", ".netrc"]
-                .map(PathBuf::from)
-                .to_vec(),
+            mask_paths: [
+                ".config/gh",
+                ".config/glab-cli",
+                ".ssh",
+                ".git-credentials",
+                ".config/git/credentials",
+                ".netrc",
+            ]
+            .map(PathBuf::from)
+            .to_vec(),
             empty_gh_config_dir: true,
+            empty_glab_config_dir: true,
             git_config: vec![("credential.helper", ""), ("core.askPass", "")],
         };
         let cases = [
