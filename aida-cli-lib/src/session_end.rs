@@ -2221,11 +2221,14 @@ pub(crate) fn session_end_with_discard_unpushed(
     // peer clone can take this scope. Best-effort by design — staleness (pid /
     // TTL) reclaims a never-released claim, so a failed release never
     // deadlocks. trace:STORY-637 | ai:claude
-    coordination::release_claim(
+    if coordination::release_claim(
         &project_root.join(".aida-store"),
         &target.scope,
         &project_root,
-    );
+        &target.id,
+    ) {
+        eprintln!("Shared claim kept because it names a different lease.");
+    }
     // trace:BUG-2549 | ai:codex — a retained sibling lease or open PR keeps
     // the spec claimed; the last PR-less lease returns unfinished work.
     if let Err(error) = crate::lane_recovery::reconcile_observed(

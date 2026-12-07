@@ -138,7 +138,7 @@ fn bug_2162_void_cleanup_paths_stop_on_evidence_refusal() {
     let lock = lock_claim_path(&b, LockKind::Solo);
     let lock_before = std::fs::read_to_string(&lock).unwrap();
 
-    release_claim(&b, "FR-1", dir.path());
+    release_claim(&b, "FR-1", dir.path(), "ending-lease");
     assert!(
         lease.exists(),
         "release_claim must not delete after a refusal"
