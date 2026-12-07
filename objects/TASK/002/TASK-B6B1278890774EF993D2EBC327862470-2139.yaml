@@ -15,7 +15,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:30:02.287208440Z
-modified_at: 2026-12-07T08:05:14.599073640Z
+modified_at: 2026-12-07T08:09:26.018157942Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:02ae06de
@@ -177,6 +177,20 @@ comments:
   created_at: 2026-12-07T08:05:14.859956471Z
   modified_at: 2026-12-07T08:05:14.859956471Z
   session_id: 01a24f8559a4
+- id: 01a24f8c-efcb-7032-9819-68444e9c6e45
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 01:15 MST) on PR #5335 @dd22405c153: it lands as a part (Refs), without a fix round, when full CI is green. Nothing calls the reader, so none of the review's points can affect main today. This replaces "that PR completes the task" in my 20:53 amendment; the task stays open.
+    One more PR completes this task, at most 120 changed lines with tests, strict review. TASK-HOME-2140 must not call the reader before it is on main:
+    1. Newest run: do not compare run_number between different workflow IDs. If more than one workflow ID has this path at this head, the answer is "unknown".
+    2. The ci-tier: full job and the Build job must both be completed with success. Check this in the reader; the existing gate does not change.
+    3. Count every step whose name starts with "ci-tested:" in any letter case. More than one, or one that is not exact, gives "unknown".
+    4. Every refusal has a reason, also for an object path with a newline and a failed write of the alternates file.
+    Each point gets a row in the response table.
+  created_at: 2026-12-07T08:09:26.018157942Z
+  modified_at: 2026-12-07T08:09:26.018157942Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24e74-23f6-75e3-931b-2138f9a894dc
   author: aida-session-start
