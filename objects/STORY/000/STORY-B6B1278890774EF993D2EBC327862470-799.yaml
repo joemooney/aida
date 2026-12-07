@@ -21,7 +21,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-18T10:10:55.774653758Z
-modified_at: 2026-12-06T22:25:29.858384728Z
+modified_at: 2026-12-07T02:15:42.888804940Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:4f3d159c
@@ -193,6 +193,16 @@ comments:
     Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
   created_at: 2026-12-06T22:25:22.148507750Z
   modified_at: 2026-12-06T22:25:22.148507750Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24e49-abfe-7731-b408-e21f38699695
+  author: joe
+  content: |-
+    PR #5265 at ca8bdac9e39: Advisor: closed under the operator's decision of 2026-12-06 (one fix round, then land, shrink or close). The branch is kept and the spec stays open.
+
+    The cache can show old protection as current, and a symlinked cache folder can redirect writes. BUG-2873 now adds a small list cache that must handle age and symlinks correctly. If this comes back, build it on BUG-2873 in slices of at most 200 lines: first the approval head and holds, then the train owner.
+  created_at: 2026-12-07T02:15:42.888804940Z
+  modified_at: 2026-12-07T02:15:42.888804940Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
