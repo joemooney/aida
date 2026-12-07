@@ -11,12 +11,12 @@ description: |
   - AC3: Nothing calls it for a landing yet.
 
   Tests: a table with one row per reason. At most 200 changed lines.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T17:34:14.683680603Z
+modified_at: 2026-12-07T17:45:27.369833324Z
 req_type: Task
 comments:
 - id: 01a24f8c-fd04-7862-b649-1976805522ed
@@ -121,6 +121,12 @@ comments:
   modified_at: 2026-12-07T17:34:14.683680603Z
   session_id: 01a2517e0f60
   harness_version: codex-cli 0.167.0
+- id: 01a2519c-4c49-7a82-a7fb-d4f7d0cdf9d9
+  author: aida-publication-done
+  content: Implementer push a5e10a7cc75a declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T17:45:27.369832839Z
+  modified_at: 2026-12-07T17:45:27.369832839Z
+  session_id: 01a2517e0f60
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
   author: joe
@@ -160,6 +166,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2519c-4c49-7a82-a7fb-d4e8428fb56d
+  author: aida-publication-done
+  timestamp: 2026-12-07T17:45:27.369830773Z
+  session_id: 01a2517e0f60
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
