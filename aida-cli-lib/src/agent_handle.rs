@@ -422,6 +422,51 @@ fn proves_launch(r: &HandleReservation, req: &HandleRequest<'_>) -> bool {
         })
 }
 
+// trace:TASK-HOME-2141 | ai:codex
+pub(crate) fn launch_token() -> Option<String> {
+    std::env::var(LAUNCH_TOKEN_ENV)
+        .ok()
+        .filter(|t| !t.trim().is_empty())
+}
+
+pub(crate) fn hook_reservation(
+    root: &Path,
+    row: &AgentRegistryEntry,
+    sid: &str,
+    token: Option<&str>,
+) -> Option<HandleReservation> {
+    let handle = row.name.as_deref()?;
+    if handle_spelling_rejection(handle).is_some() {
+        return None;
+    }
+    let body = read_allocation_text(&reservation_path(root, handle), 65536).ok()??;
+    let mut reservation: HandleReservation = toml::from_str(&body).ok()?;
+    let owner = reservation.registry_id.as_deref();
+    if reservation.handle != handle
+        || owner.is_some_and(|id| id != row.id)
+        || !(proves_launch(
+            &reservation,
+            &HandleRequest {
+                launch_token: token,
+                ..Default::default()
+            },
+        ) || (owner == Some(row.id.as_str()) && session_matches(&reservation, Some(sid))))
+    {
+        return None;
+    }
+    if read_allocation_text(&session_index_path(root, sid), HANDLE_MAX_LEN as u64)
+        .ok()?
+        .is_some_and(|indexed| indexed.trim() != handle)
+    {
+        return None;
+    }
+    reservation.native_session_id = Some(sid.into());
+    reservation.registry_id = Some(row.id.clone());
+    reservation.launch_token = None;
+    reservation.launcher_pid = None;
+    Some(reservation)
+}
+
 /// The ways a holder of `handle` other than the requester may still be live.
 fn other_live_holder(
     project_root: &Path,
@@ -969,9 +1014,7 @@ pub(crate) fn assign_session_handle(
     let id = entry.id.clone();
     // The token a launcher handed this process proves it may bind that
     // launcher's reservation.
-    let token = std::env::var(LAUNCH_TOKEN_ENV)
-        .ok()
-        .filter(|t| !t.trim().is_empty());
+    let token = launch_token();
     let base = HandleRequest {
         agent_type: &agent_type,
         role: role.as_deref(),
@@ -1041,7 +1084,7 @@ fn bounded_records_with_reader<T: serde::de::DeserializeOwned>(
 // Retired records retain exact-session resume and recipient history without
 // participating in every new session's allocation scan.
 // trace:STORY-1843 | ai:codex
-fn session_index_path(root: &Path, sid: &str) -> PathBuf {
+pub(crate) fn session_index_path(root: &Path, sid: &str) -> PathBuf {
     handles_dir(root)
         .join("sessions")
         .join(format!("{:x}", Sha256::digest(sid.as_bytes())))

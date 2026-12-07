@@ -21,7 +21,7 @@
     "aida-cli-lib/src/agent_codex_background.rs:build_worker_exec:vars_os:75150cae389e9785b8ff": 1,
     "aida-cli-lib/src/agent_codex_background.rs:spawn_helper_with:vars_os:75150cae389e9785b8ff": 1,
     "aida-cli-lib/src/agent_config.rs:resolve_presentation_env_policy:vars:f70dd45d927f4e763f69": 1,
-    "aida-cli-lib/src/agent_handle.rs:assign_session_handle:var:b6720a797f8fc64f2754": 1,
+    "aida-cli-lib/src/agent_handle.rs:launch_token:var:b6720a797f8fc64f2754": 1,
     "aida-cli-lib/src/agent_handle.rs:current_native_session_id_for:var:91f96b89a60193ab3201": 1,
     "aida-cli-lib/src/agent_handle.rs:current_native_session_id_for:var:fc44aa600418287fdfb0": 1,
     "aida-cli-lib/src/agent_handle.rs:current_session_entry_for:var:3e1ef3599957a00a9b8d": 1,

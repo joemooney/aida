@@ -915,6 +915,7 @@ pub(crate) fn touch_session_start_agent(
 ) -> Result<AgentRegistryEntry> {
     let hook_pid = std::process::id();
     let pid = session_start_agent_pid(hook_pid, &detect_agent_type()).unwrap_or(hook_pid);
+    bind_hook_thread_from_env(project_root, pid, session_id);
     touch_session_start_agent_for(project_root, worktree_root, session_id, binary, pid)
 }
 
@@ -1112,12 +1113,60 @@ fn touch_session_start_agent_before_write(
     Ok(entry)
 }
 
+// trace:TASK-HOME-2141 | ai:codex
+fn bind_hook_thread_from_env(root: &Path, pid: u32, sid: Option<&str>) {
+    let token = crate::agent_handle::launch_token();
+    let _ = bind_hook_thread(root, pid, sid, token.as_deref(), || Some(()));
+}
+
+pub(crate) fn bind_hook_thread(
+    root: &Path,
+    pid: u32,
+    sid: Option<&str>,
+    token: Option<&str>,
+    after_reservation: impl FnOnce() -> Option<()>,
+) -> Option<()> {
+    use crate::agent_handle::{
+        hook_reservation, lock_namespace, read_allocation_text, write_reservation,
+    };
+    let sid = sid.filter(|s| !s.trim().is_empty())?;
+    let id = agent_id(&detect_agent_type(), pid);
+    let path = registry_path(root, &id);
+    let read = || {
+        let body = read_allocation_text(&path, 65536).ok()??;
+        let row: AgentRegistryEntry = toml::from_str(&body).ok()?;
+        if row.id != id
+            || row.source != "agent-launcher"
+            || row.ended_at.is_some()
+            || row.claude_session_id.is_some()
+            || row.native_session_id.is_some()
+        {
+            return None;
+        }
+        let captured = ProcIdentity::capture(pid).ok()?;
+        if !registration_matches(&row, &captured) {
+            return None;
+        }
+        let reservation = hook_reservation(root, &row, sid, token)?;
+        Some((row, reservation))
+    };
+    read()?;
+    let _lock = lock_namespace(root).ok()?;
+    let (mut row, reservation) = read()?;
+    write_reservation(root, &reservation).ok()?;
+    after_reservation()?;
+    row.claude_session_id = Some(sid.into());
+    write_entry_locked(root, &row).ok()
+}
+
 /// What [`heartbeat_session_agent`] did.
 // trace:BUG-B6B1278890774EF993D2EBC327862470-151 | ai:claude
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Heartbeat {
     /// The session's own row was there; its `last_active_at` is now.
     Refreshed,
+    /// A refreshed row still needs the mail wake that launch requested.
+    RefreshedPending(Box<AgentRegistryEntry>),
     /// The session had no row of its own (a missed SessionStart write, a
     /// row removed or replaced since): it is registered again, as this row.
     Reregistered(Box<AgentRegistryEntry>),
@@ -1211,10 +1260,15 @@ pub(crate) fn heartbeat_session_agent_for(
             row.pid_start = Some(current_identity.legacy().start);
             row.pid_namespace = Some(current_identity.pidns_inode);
             write_entry_locked(project_root, &row)?;
-            return Ok(Heartbeat::Refreshed);
+            return Ok(if row.mail_wake == Some(MailWake::Pending) {
+                Heartbeat::RefreshedPending(Box::new(row))
+            } else {
+                Heartbeat::Refreshed
+            });
         }
         drop(lock);
     }
+    bind_hook_thread_from_env(project_root, pid, session_id);
     let entry =
         touch_session_start_agent_for(project_root, worktree_root, session_id, binary, pid)?;
     Ok(Heartbeat::Reregistered(Box::new(entry)))
