@@ -14,12 +14,12 @@ description: |
   - AC2: below the cap the derivation is unchanged (existing land tests pass unmodified).
 
   Size: <=150 changed lines. Vendor: codex. Edge cases to cover up front: a promotion branch (promotion arm still wins), a live lane on the branch (Wait still wins), an unreadable round history (Unknown, not DispatchRework).
-status: Approved
+status: InProgress
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T04:04:33.798546705Z
-modified_at: 2026-12-07T00:28:12.887682159Z
+modified_at: 2026-12-07T02:44:54.122096Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -193,6 +193,13 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a24e63-d0ea-7d12-927e-5f1cc7afa34d
+  author: aida-session-start
+  timestamp: 2026-12-07T02:44:54.122094581Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 4bd4ad780c1a8c5bba1fa61dd63020c0da3eb653
   branch: main
