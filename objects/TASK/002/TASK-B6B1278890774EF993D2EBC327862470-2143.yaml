@@ -19,9 +19,10 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:41:27.565197466Z
-modified_at: 2026-12-07T18:20:46.029174227Z
+modified_at: 2026-12-07T18:25:05.358715121Z
 req_type: Task
 tags:
+- deferred-comment:finding-hash:5dfc05e6
 - landing
 relationships:
 - rel_type: Child
@@ -76,6 +77,18 @@ comments:
   created_at: 2026-12-07T18:20:46.029168252Z
   modified_at: 2026-12-07T18:20:46.029168252Z
   session_id: 01a25190d97c
+- id: 01a251c0-954e-7c43-8854-013b2ae9d175
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:5dfc05e6
+
+    from-review:TASK-B6B1278890774EF993D2EBC327862470-2143
+    Reviewed sha: 46973ae4a6766ab3960c4f1633e42f354d38db2f
+
+    TASK-b6b1278890774ef993d2ebc327862470-2143.AC1, .AC2, and .AC3 — The supplied criterion inventory lists all three as untraced. The modified parser test at aida-cli-lib/src/landing_policy.rs:753 and new build regression at aida-cli-lib/src/tests/dev_build_tests.rs:736 still have no criterion-level test trace. Add test trace comments for AC1 and AC2 on the parser evidence and AC3 on the build regression so AIDA can associate each behavioral test with its criterion.
+  created_at: 2026-12-07T18:25:05.358707137Z
+  modified_at: 2026-12-07T18:25:05.358707137Z
+  session_id: 01a251bdd1d9
 history:
 - id: 01a250f4-de2a-7e50-a92a-5c5408eb5b9a
   author: joe
