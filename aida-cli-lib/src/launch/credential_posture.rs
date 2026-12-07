@@ -128,6 +128,8 @@ const CREDENTIAL_ENV: &[&str] = &[
     "AIDA_GITHUB_TOKEN",
     "AIDA_GITLAB_TOKEN",
     "GITLAB_TOKEN",
+    "GITLAB_ACCESS_TOKEN",
+    "OAUTH_TOKEN",
     "GIT_ASKPASS",
     "SSH_ASKPASS",
     "SSH_AUTH_SOCK",
@@ -194,7 +196,7 @@ mod tests {
         M::from_config(&toml::from_str(body).expect("fixture toml"))
     }
 
-    // trace:BUG-2633 trace:TASK-4306 | ai:codex
+    // trace:BUG-2633 trace:TASK-b6b1278890774ef993d2ebc327862470-2118.acc3c0d4 | ai:codex
     #[test]
     fn credential_mode_parses_supported_values_and_defaults_to_ambient() {
         assert_eq!(
@@ -210,7 +212,7 @@ mod tests {
         assert_eq!(mode("[lanes]\nother = 1\n"), Ok(M::Ambient));
     }
 
-    // trace:BUG-2633 trace:TASK-4306 | ai:codex
+    // trace:BUG-2633 trace:TASK-b6b1278890774ef993d2ebc327862470-2118.acc3c0d4 | ai:codex
     #[test]
     fn credential_mode_unknown_values_are_typed_errors_not_ambient() {
         for bad in ["hostonly", "Host-Only", " warn", "", "ambient ", "off"] {
@@ -229,7 +231,7 @@ mod tests {
         );
     }
 
-    // trace:BUG-2633 trace:TASK-4306 | ai:codex
+    // trace:BUG-2633 trace:TASK-b6b1278890774ef993d2ebc327862470-2118.acf5d874 | ai:codex
     #[test]
     fn posture_matrix_scopes_only_implementer_in_warn_or_host_only() {
         let roles = [
@@ -256,6 +258,8 @@ mod tests {
                 "AIDA_GITHUB_TOKEN",
                 "AIDA_GITLAB_TOKEN",
                 "GITLAB_TOKEN",
+                "GITLAB_ACCESS_TOKEN",
+                "OAUTH_TOKEN",
                 "GIT_ASKPASS",
                 "SSH_ASKPASS",
                 "SSH_AUTH_SOCK",
