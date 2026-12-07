@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T12:40:29.638491065Z
+modified_at: 2026-12-07T12:40:32.913926884Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -853,6 +853,20 @@ comments:
     The independent review happens after publishing, then full CI. If that review is not clean, the PR is closed and the branch kept.
   created_at: 2026-12-07T12:40:21.526868499Z
   modified_at: 2026-12-07T12:40:21.526868499Z
+  session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a25085-24ba-7c00-9ff1-abb72348ac55
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5326):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 00ba080b334f
+    Recorded: 2026-12-07T12:30:02.274627856+00:00
+    Findings:
+    1. Ending a lease can strand its own claim on origin when the local store still names the preceding lease (BUG-2868). The narrowed acceptance says “the own claim and an unbound claim are released as on main.” Start with a clean local store tip containing a readable, same-clone claim for lease A and origin one commit ahead containing that clone’s claim for lease B. End lease B with origin reachable. This state can occur when origin accepts the replacement but the push reports an error: coordination.rs:1505–1519 rolls the local commit back, and session_start.rs:2736–2748 continues the launch. In the landed change, coordination.rs:1687–1705 returns OtherLease before the locked refresh, leaving B’s claim on origin after its local lease is gone. A subsequent pickup can then refuse on the leftover claim. Pinned main b9c670cfb744ba55503f94f0ccb9e67d21625a51 (coordination.rs:1673–1702) passes the local clone-path check, refreshes to B’s claim and removes it. Previous reviewed head 16ab8395d12a9962a1d8b914209da76d5e19ccc8: yes, its same early OtherLease return skips refresh on this readable input. The comparison does not depend on the two commits added to the protected base. Let the same-clone lease mismatch reach the locked refresh, keep the exact lease check before deletion, and add the inverse of the successor fixture to verify B’s claim is removed from origin.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T12:40:32.698333309Z
+  modified_at: 2026-12-07T12:40:32.698333309Z
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
 history:
