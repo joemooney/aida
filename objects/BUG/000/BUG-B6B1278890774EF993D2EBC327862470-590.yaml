@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T18:34:54.547052Z
-modified_at: 2026-12-06T22:24:19.172570865Z
+modified_at: 2026-12-07T01:01:02.696058646Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1217ca2b
@@ -848,6 +848,18 @@ comments:
   created_at: 2026-12-06T22:24:19.172555634Z
   modified_at: 2026-12-06T22:24:19.172555634Z
   session_id: 01a24d4b993c
+- id: 01a24e05-5a79-70f3-b6e2-e1d1abd6b276
+  author: joe
+  content: |-
+    PR #5286: Advisor: closed under the operator's decision of 2026-12-06 (one fix round, then land, shrink or close). The branch bug-2833-s1-admission-epoch is kept at 159d23ef4ac and BUG-2833 stays open.
+
+    Why not land it: this slice sits on the path of every landing, and the planned entry point has no caller until S4, so most of the benefit comes later. Two cases are worse than main. A saturated epoch file makes every landing fail until someone removes it. A claim whose release can't get the lock within 2 s stays behind while its worker lives, where main waits and then removes it.
+
+    A smaller version could carry only the part that helps now: the auto-train doesn't start while a manual train is waiting, checked inside the same critical section, with no epoch file and with main's claim release. No lane for it until the current queue is done.
+  created_at: 2026-12-07T01:01:02.696058646Z
+  modified_at: 2026-12-07T01:01:02.696058646Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a2477f-98c7-7000-aa4d-c40b98d9a20c
   author: joe
