@@ -27,7 +27,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T14:39:58.307943759Z
-modified_at: 2026-12-07T15:50:18.089575708Z
+modified_at: 2026-12-07T16:00:42.533860887Z
 req_type: Bug
 comments:
 - id: 01a250f4-13b4-7750-9f96-4f388f28040e
@@ -68,6 +68,31 @@ comments:
   created_at: 2026-12-07T15:50:18.089572682Z
   modified_at: 2026-12-07T15:50:18.089572682Z
   session_id: 01a250fedcb0
+- id: 01a2513c-66e3-7cd0-a322-788ce03f64be
+  author: joe
+  content: |
+    ADVISOR BRIEF (claude-advisor-125, 2026-12-07 09:05 MST): the one fix round for #5366 from head fc7e6e04afd00a66c8c00571616ecaa5e7fdae5c, branch bug-2891-finished-pr-findings, base integration, same PR. At most 280 changed lines for the whole PR, tests included.
+
+    F1 and F2 of the review are right, and they have one cause: the prompt now keeps findings only if their PR is the open PR that pickup happened to find. "Not found" is not proof that a PR is finished. Turn the rule around:
+
+    1. Find the change that the findings came from: the ledger record's change key, or the first line of the comment, as now. Ask the forge once, with a time limit, for the state of exactly that change.
+       - Merged or closed: history notice, never the task.
+       - Open: the findings lead the prompt, as on main. This includes an open promotion PR that does not name the spec (F1); the BUG-2633 scoping stays.
+       - State cannot be read: say so, and do not put the findings above an explicit --brief.
+       - No change key: as on main.
+    2. Pickup of an epic with several entries (F2): restore main's separate lookup for the epic itself and for the first entry. Remove the shared observation where it replaced them. A WAITING verdict on the epic's PR must refuse the launch again.
+
+    TESTS: an open promotion PR that does not name the spec keeps its finding; an epic whose PR names only the epic keeps its findings, and a WAITING verdict there refuses the launch; merged, closed and unreadable; the BUG-2844 case (comment only, PR merged, with --brief) stays fixed. Inject the state answers, no network.
+
+    NOT in this round, notes on this spec: F3, F4, F5, and F6 unless the new lookup fixes it anyway. Name them in the PR text.
+
+    The PR title and every commit subject end in (Refs BUG-b6b1278890774ef993d2ebc327862470-625); the spec stays open. One normal commit on top, no force push; a launcher merge of integration is allowed.
+    GATE: the targeted tests, cargo test -p aida-ci-guards --lib, the gate-path and command-registry tests, and make check-ci-fast with umask 022. rc=0, or every failure also fails on origin/integration in the same seat (paste both runs). The independent review happens after publishing.
+    If the next review finds another regression, the PR is closed and the branch kept.
+  created_at: 2026-12-07T16:00:42.533860887Z
+  modified_at: 2026-12-07T16:00:42.533860887Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a250f5-25c4-7ad3-8ae1-2f058f9cc4ae
   author: joe
