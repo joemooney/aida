@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T17:46:30.193073132Z
+modified_at: 2026-12-07T17:48:34.117600040Z
 req_type: Task
 relationships:
 - rel_type:
@@ -132,6 +132,12 @@ comments:
   content: Implementer push a5e10a7cc75a declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T17:45:27.369832839Z
   modified_at: 2026-12-07T17:45:27.369832839Z
+  session_id: 01a2517e0f60
+- id: 01a2519f-25c5-78c3-a91b-0113cc85ba7c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `train-ci-setting` at head `a5e10a7cc75aa7b6515a772bbf798b46cd03ec86`.'
+  created_at: 2026-12-07T17:48:34.117592402Z
+  modified_at: 2026-12-07T17:48:34.117592402Z
   session_id: 01a2517e0f60
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
