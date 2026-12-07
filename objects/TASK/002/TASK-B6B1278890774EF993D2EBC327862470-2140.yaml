@@ -11,12 +11,12 @@ description: |
   - AC3: Nothing calls it for a landing yet.
 
   Tests: a table with one row per reason. At most 200 changed lines.
-status: Approved
+status: InProgress
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T17:55:04.772397156Z
+modified_at: 2026-12-07T18:22:43.275453143Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
@@ -308,6 +308,13 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a251be-6a4b-70c2-a0ad-8d2670758036
+  author: aida-session-start
+  timestamp: 2026-12-07T18:22:43.275451095Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: cb3b398b476c900cd02d1cad0c19f298cec77d84
   branch: main
