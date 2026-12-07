@@ -15,12 +15,12 @@ description: |
 
   ## Not in scope
   Making the reads faster, retrying skipped PRs, the order in which PRs are read, and the open points of TASK-3875.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T21:31:19.741987942Z
-modified_at: 2026-12-07T22:42:20.724975676Z
+modified_at: 2026-12-07T23:03:36.949446987Z
 req_type: Task
 tags:
 - landing
@@ -54,6 +54,12 @@ comments:
   modified_at: 2026-12-07T22:42:20.724975676Z
   session_id: 01a25296849f
   harness_version: codex-cli 0.167.0
+- id: 01a252bf-94f5-7692-9190-6f9f0b7f4356
+  author: aida-publication-done
+  content: Implementer push e118af137681 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T23:03:36.949446457Z
+  modified_at: 2026-12-07T23:03:36.949446457Z
+  session_id: 01a25296849f
 history:
 - id: 01a2526d-ef81-7121-9d46-a71ac1969b79
   author: joe
@@ -71,6 +77,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a252bf-94f5-7692-9190-6f8c416c4e3b
+  author: aida-publication-done
+  timestamp: 2026-12-07T23:03:36.949443754Z
+  session_id: 01a25296849f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: b46d19e6f55c8f6917f08acc514f8d61d17ee38d
   branch: integration
