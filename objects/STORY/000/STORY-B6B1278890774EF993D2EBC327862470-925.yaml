@@ -1,0 +1,35 @@
+id: 01a24f30-6a95-79a0-b093-beb36268509e
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-925
+title: 'Review Workbench: Multi-file relatedLocations jump links on findings'
+description: |-
+  ## Problem
+  Cross-file bugs (caller/callee contract drift, client/server mismatches, duplicated guards) involve more than one file, yet `UiFinding` currently surfaces only one primary `path` + line span.
+
+  ## Goal
+  Surface SARIF 2.1.0 `relatedLocations[]` as lightweight, clickable secondary file:line jump links on finding cards without complicating the primary anchor or quick-fix model.
+
+  ## Acceptance Criteria
+  - AC1: `UiFinding` parses optional SARIF 2.1.0 `result.relatedLocations[]` entries (`path`, `start_line`, `end_line`, `message`), filtering out any excluded or non-repo-relative paths.
+  - AC2: Finding detail cards render secondary `Related locations` chips that jump directly to the referenced file/line in Files Changed or open in the configured editor.
+  - AC3: Unit tests verify SARIF `relatedLocations` extraction, exclusion/path-traversal filtering, and round-trip preservation on SARIF export.
+
+  ## Subsystem & Sequencing
+  - Subsystem tag: `area:review-workbench`.
+  - Independent small slice (<200 lines) touching `review_ui.rs` + `review_workbench.html`.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-07T06:28:22.805244247Z
+modified_at: 2026-12-07T06:28:22.805244247Z
+req_type: Story
+tags:
+- area:review-workbench
+- review-adoption
+filed_at:
+  code_sha: 85778c58c764c773fbe89a2d10476399107d5b5e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 29535c05060
+  vendor: antigravity
