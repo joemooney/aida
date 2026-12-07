@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T08:00:03.073849103Z
+modified_at: 2026-12-07T08:00:10.632503115Z
 req_type: Bug
 tags:
 - ci
@@ -246,6 +246,27 @@ comments:
     Nothing else changes. At most 60 added lines, tests included. Same branch bug-2866-landing-health-cause, codex lane, title stays (Refs BUG-2866). One targeted cargo run plus make check-ci-fast, then publish. The advisor reads the change after publish; this is the last round.
   created_at: 2026-12-07T07:59:50.938774759Z
   modified_at: 2026-12-07T07:59:50.938774759Z
+  session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24f84-7459-7031-981d-e901e180620e
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5316):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: f82d7c843f78
+    Recorded: 2026-12-07T07:34:53.943380961+00:00
+    Findings:
+    1. aida-cli-lib/src/landing_health.rs:471–479 — The approved fix round says to collect failing tests “without duplicates”. Existing CI run 47587302712, job 146109226157 emits both a colored nextest FAIL for aida-cli-lib pr_train::tests::story_2824_train_check_tests::task_3792_train_check_bounds_discovery_and_member_subprocesses and a libtest 'test pr_train::tests::story_2824_train_check_tests::task_3792_train_check_bounds_discovery_and_member_subprocesses ... FAILED' for that same test. The parser creates two unequal strings and evaluate assigns each its own fingerprint. Three PRs with those same lines produce two shared-cause findings for one failing test, and both renderings consume the per-step budget. Pinned main 7f35b922f24b3cbfddcb9f17313a011110f5236d emits one finding for that shared step. Deduplicate the nested libtest rendering against the nextest identity and exercise both lines together in the real-log fixture.
+    2. aida-cli-lib/src/forge.rs:3111–3132 and aida-cli-lib/src/landing_health.rs:116–126 — The PR says “The existing inference for a cancelled step in a timed-out job is preserved”, and BUG-2866 AC2 requires reporting a repeated underlying cause. Give three PRs a timed_out job with one active step that GitHub records as cancelled, with the same timeout diagnostic available in each step log. github_steps flags the step failed but the fetch uses --log-failed because the job itself is timed_out. GitHub CLI 2.105.0 drops cancelled step segments in this mode even though it accepts the timed_out job (https://github.com/cli/cli/blob/v2.105.0/pkg/cmd/run/view/logs.go#L87-L117). The new unknown-cause filter then drops all three observations. Pinned main 7f35b922f24b3cbfddcb9f17313a011110f5236d still reports their shared timeout step. Request full logs when the failed evidence depends on an inferred cancelled step and exercise this through the forge adapter.
+    3. aida-cli-lib/src/landing_health.rs:458–465,496–502 — The changed error_line wrapper now assumes GitHub CLI's tab-labeled output. Its red-main caller main_watch.rs:1553–1575 receives raw job logs from the REST endpoint (forge.rs:3728–3735). For a failed step named Run tests and a raw line '2026-12-06T14:14:12Z Run tests timed out after 12 minutes', pinned main 7f35b922f24b3cbfddcb9f17313a011110f5236d retains the timeout in the advisor excerpt. The PR rejects the line at the tab split, and the excerpt fallback matches only error, FAILED or panicked, so this timeout-only log is shown as '(no error lines in the job log)'. Preserve the raw-log excerpt behavior independently of landing-health's step-labeled cause extraction.
+    4. Prior deferred finding 64d23733. The first matching diagnostic can be an echoed --error-format=json command or a generic GitLab runner footer, masking differing underlying errors.
+    5. Prior deferred finding 4bc890d5. Normalization erases meaningful temporary-path suffixes and diagnostic duration values, so distinct errors can have the same fingerprint.
+    6. Prior deferred finding b2f183b4. A renamed dependency-only aggregate that emits a failure annotation can escape the aggregate recognizer. Ambiguous base metadata can also unset the known-aggregate fallback.
+    7. Prior deferred finding 6157c57d. A failed aggregate check rollup with no readable job or step rows reports missing headroom without explicitly reporting an unknown failure cause.
+    8. Prior deferred finding 34269c6b. Add an aggregate-only scan fixture and trace the regression fixtures to the three acceptance criterion IDs.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T08:00:10.329744697Z
+  modified_at: 2026-12-07T08:00:10.329744697Z
   session_id: 01a24f7c-724f-7ce0-80e9-0face7c03513
   harness_version: 2.1.337 (Claude Code)
 history:
