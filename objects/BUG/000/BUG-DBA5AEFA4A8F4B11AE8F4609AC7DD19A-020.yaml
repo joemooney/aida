@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T05:17:54.499276551Z
-modified_at: 2026-12-07T16:32:17.946661912Z
+modified_at: 2026-12-07T17:00:21.867962655Z
 req_type: Bug
 tags:
 - merge-train
@@ -94,6 +94,12 @@ comments:
   modified_at: 2026-12-07T16:32:17.946661912Z
   session_id: 01a251441e92
   harness_version: codex-cli 0.167.0
+- id: 01a25173-03eb-74f0-89d5-aae9bc212f12
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-ship-check-names-id` at head `7a194d230ab7d45302d3f97156a79bac37f26ae5`.'
+  created_at: 2026-12-07T17:00:21.867958065Z
+  modified_at: 2026-12-07T17:00:21.867958065Z
+  session_id: 01a251441e92
 history:
 - id: 01a24eff-fb58-7b32-9f73-5c181ea45810
   author: joe
