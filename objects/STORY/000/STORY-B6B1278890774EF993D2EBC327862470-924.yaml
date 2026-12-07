@@ -23,7 +23,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T06:04:57.479698256Z
-modified_at: 2026-12-07T18:59:51.468322542Z
+modified_at: 2026-12-07T21:18:58.871101860Z
 req_type: Story
 tags:
 - area:review-workbench
@@ -330,6 +330,22 @@ comments:
     A reference merge (commit 7a07356145df, `(Refs STORY-3620)`) landed while this spec was Approved, so it stays open: a reference completes only a spec the implementer marked Done. If the merged work finished it, mark it Done or Completed; otherwise the remaining slices keep it open.
   created_at: 2026-12-07T18:59:51.468315919Z
   modified_at: 2026-12-07T18:59:51.468315919Z
+- id: 01a2525f-ca75-76b2-828d-0b8e43f35333
+  author: joe
+  content: |
+    ADVISOR BRIEF for STORY-HOME-924 PR 2 (claude-advisor-125, 2026-12-07 14:22 MST), fix round for PR #5388 at c58c3258eff. Antigravity, same branch and PR, one normal commit on top, at most 620 changed lines for the whole PR, (Refs STORY-HOME-924). This is the only fix round.
+    1. Remove the publishing of line comments from the command line (`aida review sync --push`). Only the Workbench publishes them, through its exclusion and hidden-move checks and its confined file reader. `aida review sync` then behaves exactly as on main for these files; a test shows that an existing local sidecar is not pushed. This settles three findings at once.
+    2. The Workbench publishes only comments that are not yet in the synced ref, and nothing when there are none. A second sync without a change adds no file. Test: repeated syncs cannot push a teammate's new comment out of the size limit.
+    3. A local comment always wins over a synced one with the same ID. If they differ, the local one stays visible and a warning names the conflict. Test with a synced record that names an excluded path.
+    4. Reading synced comments has a limit on files (256 per scope) and on time (5 seconds in total) besides the 2 MiB, uses the tree listing that is already there, reads the blobs in one Git process, merges once, and does not run under the shared HTTP lock. When a limit is hit, the view says that comments are missing. Opening a scope without synced comments starts no additional Git process.
+    5. Only regular files (mode 100644) count as batches. The mode comes from the tree listing, and the union writer does not turn another mode into a regular file.
+    6. The preview request carries the report it was opened for; an answer for another report is dropped, and a report switch closes the preview or marks it as old.
+    Left open as notes on the story: two Workbench processes that push from the same clone at the same time, the counts in a shortened preview, and the test with a real second checkout. If one of them comes for free, it may be included.
+    The PR lands only after a clean independent review: it decides what is published from this machine. If that review again finds content that can be published although it is excluded, the PR is closed and the branch kept.
+  created_at: 2026-12-07T21:18:58.871101860Z
+  modified_at: 2026-12-07T21:18:58.871101860Z
+  session_id: 01a2524c-d51e-79b1-ad0c-f2e46ff3bc77
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a25048-1017-7182-a4a6-48e7c6eb0216
   author: joe
