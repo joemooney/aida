@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:03:51.761742825Z
-modified_at: 2026-12-07T21:02:49.141695594Z
+modified_at: 2026-12-07T21:41:07.020192194Z
 req_type: Task
 tags:
 - containment
@@ -764,6 +764,24 @@ comments:
   modified_at: 2026-12-07T20:51:00.764910714Z
   session_id: 01a251c9-b665-7161-8ab9-6aeb38b1fc05
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25274-0dad-7672-afe5-de3e75e0eceb
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: b43fd9277f51aa608f1dfb49a33bc87336cf97f9, plus its pending test-only patch. Inspected `git diff origin/main...HEAD`, the pending diff, and the empty untracked-file list.
+
+    - AC1 follow-up: [evidence: behavioral-test] `aida-cli-lib/src/gate/review_authority.rs:931` sends live procfs observations from production `observe_parent` to the gate. The ordinary executable path is accepted. The Claude versions path is refused. Returning only the basename made the gate accept the Claude path and caused the test to fail with rc 101.
+    - AC1 above the session leader: [evidence: behavioral-test] `aida-cli-lib/src/gate/review_authority.rs:915` checks a chain with an ordinary executable and then a Codex executable above the leader. The first passes and the second refuses.
+    - JavaScript tests: [evidence: behavioral-test] `tests/test_story_home924_line_comments.py` matches `origin/main` byte for byte. Both tests passed with Node in the seat.
+
+    The two operator callers share the same ancestry predicate. The launch caller requires direct-human, foreground-terminal, PID-namespace and typed-confirmation evidence. The hint caller uses the predicate to select a diagnostic. Missing executable evidence cannot erase a refusal based on comm or argv. Reviewed path normalization, deleted and non-UTF-8 paths, shell argument rules, missing ancestry and the ancestors above the session leader. The new ordinary cases check that an unrelated directory or executable still permits the fixture chain. The round adds no production changes. Independent review and full CI are pending.
+
+    FAST initially identified the test fixture file setup as a writer. Marked the Linux fixture explicitly with `#[cfg(test)]` and rechecked the inventory. The targeted CLI suite previously passed both affected tests and returned rc 101 on three seat-authority failures. The same command on the unmodified origin/main snapshot 29c032590ac3 reproduced the same three failures. The final lane jobs were queued after restoring the 57-line patch.
+  created_at: 2026-12-07T21:41:07.020192194Z
+  modified_at: 2026-12-07T21:41:07.020192194Z
+  session_id: 01a25250c4e4
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a249be-ef67-7e52-99b2-095fbb0345ed
   author: joe
