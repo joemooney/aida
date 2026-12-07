@@ -78,6 +78,48 @@ fn bug_2848_attended_display_preserves_the_rest_of_the_environment() {
     }
 }
 
+// trace:BUG-2848 | ai:codex
+#[test]
+fn bug_2848_generation_projects_display_only_in_terminal_foreground() {
+    use crate::agent_launch::build_generation_command;
+    use std::path::Path;
+
+    let foreground = (true, true, 42, 42);
+    for (observation, args, forwards) in [
+        (foreground, &[][..], true),
+        ((false, true, 42, 42), &[][..], false),
+        ((true, false, 42, 42), &[][..], false),
+        ((true, true, 41, 42), &[][..], false),
+        ((true, true, -1, 42), &[][..], false),
+        (foreground, &["--background"][..], false),
+        (foreground, &["--background=true"][..], false),
+        (foreground, &["--init-only"][..], false),
+        (foreground, &["--init-only=true"][..], false),
+    ] {
+        let ctx = bug_2848_context(ContainmentPosture::None, args, DISPLAY_INPUTS);
+        let mut expected = bug_2848_env(&ctx);
+        let binary = Path::new(ctx.program()).to_owned();
+        let cmd =
+            build_generation_command(ctx, &binary, false, Some("advisor"), "none", || observation)
+                .unwrap();
+        let actual: BTreeMap<_, _> = cmd
+            .get_envs()
+            .filter_map(|(key, value)| Some((key.to_owned(), value?.to_owned())))
+            .collect();
+        for &(key, value) in &DISPLAY_INPUTS[..3] {
+            assert_eq!(
+                actual.get(OsStr::new(key)).map(|v| v.as_os_str()),
+                forwards.then(|| OsStr::new(value)),
+                "{key}, {observation:?}, {args:?}"
+            );
+            if forwards {
+                expected.insert(key.into(), value.into());
+            }
+        }
+        assert_eq!(actual, expected);
+    }
+}
+
 #[test]
 fn bug_2848_unattended_or_contained_launches() {
     use ContainmentPosture::{Aida, Native, None as Plain};

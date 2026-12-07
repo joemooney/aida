@@ -64,6 +64,7 @@ impl VendorProfile {
     pub(crate) fn env_policy(
         &self,
         kind: aida_core::launch_policy::LaunchKind,
+        display_source: Option<&aida_core::exec_context::Environment>,
     ) -> Result<aida_core::launch_policy::EnvPolicy> {
         use aida_core::launch_policy::{
             EnvPolicy, EnvRecipient, Owned, AMBIENT_AIDA_KEYS, OWNED_KEYS,
@@ -121,6 +122,15 @@ impl VendorProfile {
             ],
         }
         .get(self.0.vendor);
+        // trace:BUG-2848 | ai:codex
+        let display_keys = ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY"]
+            .into_iter()
+            .filter(|key| {
+                self.0.vendor == LaunchVendor::Claude
+                    && display_source
+                        .and_then(|parent| parent.get(key))
+                        .is_some_and(|value| !value.is_empty())
+            });
         Ok(EnvPolicy::new(
             self.0.vendor,
             kind,
@@ -130,6 +140,7 @@ impl VendorProfile {
                 .chain(vendor_keys)
                 .chain(AMBIENT_AIDA_KEYS)
                 .copied()
+                .chain(display_keys)
                 .chain(
                     OWNED_KEYS
                         .iter()
@@ -156,16 +167,13 @@ impl VendorProfile {
         kind: aida_core::launch_policy::LaunchKind,
         parent: &aida_core::exec_context::Environment,
         resources: Option<&crate::launch::resources::SandboxResources>,
+        attended_display: bool,
     ) -> Result<aida_core::launch_policy::ChildEnv> {
-        let policy = self.env_policy(kind)?;
+        let policy = self.env_policy(kind, attended_display.then_some(parent))?;
         Ok(match resources {
             Some(resources) => resources.child_env(&policy, parent)?,
             None => policy.project(parent, [])?,
         })
-    }
-
-    pub(crate) fn supports_attended_display(&self) -> bool {
-        self.0.vendor == LaunchVendor::Claude
     }
 
     /// Last step before spawn/exec. Receipt-owning AIDA Codex launches use

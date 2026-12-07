@@ -234,6 +234,7 @@ impl LaunchContext {
         self.wrapper_environment
     }
 
+    // The terminal observation means started in the foreground of a terminal.
     // trace:BUG-2848 | ai:codex
     pub(crate) fn with_display_terminal(
         mut self,
@@ -242,6 +243,9 @@ impl LaunchContext {
         role: Option<&str>,
         posture: Option<&str>,
     ) -> Self {
+        // Claude Code CLI reference. The short-option scan also covers clusters.
+        const NON_INTERACTIVE_OPTIONS: &[&str] =
+            &["--print", "-p", "--bg", "--background", "--init-only"];
         let env = self.exec.environment();
         self.attended_display = terminal == Some(true)
             && !background
@@ -257,7 +261,7 @@ impl LaunchContext {
                 .is_none()
             && !self.argv.iter().take_while(|arg| *arg != "--").any(|arg| {
                 let option = arg.split('=').next().unwrap_or(arg);
-                matches!(option, "--print" | "--bg")
+                NON_INTERACTIVE_OPTIONS.contains(&option)
                     || option
                         .strip_prefix('-')
                         .is_some_and(|short| !short.starts_with('-') && short.contains('p'))
