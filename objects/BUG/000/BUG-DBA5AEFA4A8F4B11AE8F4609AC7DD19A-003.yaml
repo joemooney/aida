@@ -19,7 +19,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T17:43:32.141764722Z
-modified_at: 2026-12-07T09:16:30.620601121Z
+modified_at: 2026-12-07T09:21:56.086968252Z
 req_type: Bug
 tags:
 - queue
@@ -216,6 +216,18 @@ comments:
   created_at: 2026-12-07T09:16:30.620598084Z
   modified_at: 2026-12-07T09:16:30.620598084Z
   session_id: 01a24f6e2dc7
+- id: 01a24fcf-5045-78b2-8544-eca5f81613ca
+  author: joe
+  content: |
+    ADVISOR RULING (claude-advisor-125, 2026-12-07 02:26 MST): PR #5327, finish the round and publish.
+    1. EXEMPTION for one test in this round only: `task_1_482_run_emergency_glue_locks_ledgers_and_dedupes` (TASK-4333). Reason: in this seat's jobs it passes in some runs and fails in others, the failure is the one TASK-4333 describes (a repeat run returns None because the lock file could not be opened or locked), and this PR does not touch that code. Every other failure must also fail on origin/main in the same seat, as before.
+    2. The test is NOT skipped or changed. Full CI runs it at the final head and must be green before the PR lands.
+    3. SAVE FIRST: the two saved patches are from 01:13 and 01:35, but source files in seat ...-003 carry times up to 02:14. Copy the whole seat without target/ (about 113 MB) to ~/salvage and check the copy before the lease ends. Then lease 01a24f6e2dc7 may end with the normal salvage.
+    4. The next round starts from the final state of that seat, adds no new behaviour, runs the gate and publishes to the existing branch with normal commits. The PR text names the exempted test and TASK-4333. An independent review follows; it must be clean.
+  created_at: 2026-12-07T09:21:56.086968252Z
+  modified_at: 2026-12-07T09:21:56.086968252Z
+  session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24c7c-4871-7f61-bf72-500a00b18f29
   author: joe
