@@ -671,44 +671,42 @@ fn pull_list<'a, T, K>(
 ) -> Vec<T>
 where
     T: PartialEq + Clone + Serialize,
-    K: Copy + Eq + std::hash::Hash,
+    K: Eq + std::hash::Hash,
 {
     use std::collections::HashMap;
+    if local == base || local == upstream {
+        return upstream.to_vec();
+    }
+    let index = |entries: &'a [T]| {
+        let by_id: HashMap<_, _> = entries.iter().map(|entry| (key(entry), entry)).collect();
+        (by_id.len() == entries.len()).then_some(by_id)
+    };
+    // trace:BUG-2875 | ai:codex
+    let [Some(base_by_id), Some(upstream_by_id), Some(local_by_id)] =
+        [base, upstream, local].map(index)
+    else {
+        changes.push(crate::models::FieldChange {
+            field_name: field.into(),
+            old_value: serde_json::to_string(local).expect("list serializes"),
+            new_value: serde_json::to_string(upstream).expect("list serializes"),
+        });
+        return upstream.to_vec();
+    };
     if upstream == base {
         return local.to_vec();
     }
-    if local == base {
-        return upstream.to_vec();
-    }
-    // Match repeated keys by occurrence so unrelated edits preserve legacy duplicates.
-    let index = |entries: &'a [T]| {
-        entries
-            .iter()
-            .scan(HashMap::new(), |counts, entry| {
-                let key = key(entry);
-                let count = counts.entry(key).or_insert(0);
-                let indexed = ((key, *count), entry);
-                *count += 1;
-                Some(indexed)
-            })
-            .collect::<Vec<_>>()
-    };
-    let base: HashMap<_, _> = index(base).into_iter().collect();
-    let upstream_order = index(upstream);
-    let local_order = index(local);
-    let upstream: HashMap<_, _> = upstream_order.iter().copied().collect();
-    let local: HashMap<_, _> = local_order.iter().copied().collect();
-    upstream_order
+    let local_additions = local
         .iter()
-        .chain(
-            local_order
-                .iter()
-                .filter(|(key, _)| !upstream.contains_key(key)),
-        )
-        .filter_map(|(key, _)| {
-            let base = base.get(key).copied();
-            let up = upstream.get(key).copied();
-            let local = local.get(key).copied();
+        .map(&key)
+        .filter(|id| !upstream_by_id.contains_key(id));
+    upstream
+        .iter()
+        .map(&key)
+        .chain(local_additions)
+        .filter_map(|id| {
+            let base = base_by_id.get(&id).copied();
+            let up = upstream_by_id.get(&id).copied();
+            let local = local_by_id.get(&id).copied();
             match (up, local) {
                 (None, Some(edit)) | (Some(edit), None) if Some(edit) != base => Some(edit),
                 _ => pull_scalar(field, &base, &up, &local, changes),
@@ -1729,41 +1727,46 @@ mod tests {
     #[test]
     fn pull_merge_keyed_lists() {
         use crate::models::UrlLink;
-        let mut base = make_req("base", "Draft");
+        use serde_json::json;
         let original = UrlLink::new("https://example.com", "original", "user");
         let upstream_add = UrlLink::new("https://example.com/u", "upstream add", "user");
         let local_add = UrlLink::new("https://example.com/l", "local add", "user");
         let upstream_edit = original.clone().with_description("upstream edit");
         let local_edit = original.clone().with_description("local edit");
-        base.urls = vec![original.clone()];
-        let list = |entries: &[&UrlLink]| entries.iter().map(|&entry| entry.clone()).collect();
+        let mut repeated = original.clone();
+        repeated.url = "https://example.com/repeated".into();
+        let pair: &[_] = &[&original, &repeated];
+        let edited_pair: &[_] = &[&upstream_edit, &repeated];
+        let single: &[_] = &[&original];
         #[rustfmt::skip]
         let cases = [
-            (&[&upstream_add, &original][..], &[&original, &local_add][..],
+            (single, &[&upstream_add, &original][..], &[&original, &local_add][..],
                 &[&upstream_add, &original, &local_add][..], None),
-            (&[], &[&original], &[], None),
-            (&[&original], &[], &[], None),
-            (&[], &[&local_edit], &[&local_edit], None),
-            (&[&upstream_edit], &[], &[&upstream_edit], None),
-            (&[&upstream_edit], &[&local_edit], &[&upstream_edit], Some(&local_edit)),
+            (single, &[], single, &[], None),
+            (single, single, &[], &[], None),
+            (single, &[], &[&local_edit], &[&local_edit], None),
+            (single, &[&upstream_edit], &[], &[&upstream_edit], None),
+            (single, &[&upstream_edit], &[&local_edit], &[&upstream_edit], Some(json!(local_edit))),
+            // Reviewer regression, then repeated IDs on base, upstream and local only.
+            (pair, edited_pair, &[&repeated], edited_pair, Some(json!([repeated]))),
+            (pair, single, &[], single, Some(json!([]))),
+            (single, edited_pair, &[], edited_pair, Some(json!([]))),
+            (single, single, pair, single, Some(json!(pair))),
+            (pair, single, pair, single, None),
         ];
-        for (up, lo, expected, dropped) in cases {
-            let mut upstream = base.clone();
-            upstream.urls = list(up);
-            let mut local = base.clone();
-            local.urls = list(lo);
-            let (merged, fields) = merge_spec_upstream_with_overrides(&base, &upstream, &local);
-            assert_eq!(merged.urls, list(expected));
+        let key = |entry: &&UrlLink| entry.id;
+        for (base, up, lo, expected, dropped) in cases {
+            let mut changes = Vec::new();
+            assert_eq!(pull_list("urls", base, up, lo, key, &mut changes), expected);
+            assert_eq!(changes.len(), usize::from(dropped.is_some()));
             if let Some(dropped) = dropped {
-                assert_eq!(fields, ["urls"]);
-                let change = &merged.history.last().unwrap().changes[0];
-                assert_eq!(change.old_value, serde_json::to_string(dropped).unwrap());
-            } else {
-                assert!(fields.is_empty() && merged.history.is_empty());
+                assert_eq!(changes[0].field_name, "urls");
+                assert_eq!(
+                    serde_json::from_str::<serde_json::Value>(&changes[0].old_value).unwrap(),
+                    dropped
+                );
             }
         }
-        base.urls.push(original);
-        assert_eq!(merge_spec_upstream(&base, &base, &base).urls, base.urls);
     }
 
     #[test]

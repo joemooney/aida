@@ -1,6 +1,5 @@
 import pathlib
 import re
-import shutil
 import subprocess
 import tempfile
 import unittest
@@ -8,8 +7,6 @@ import unittest
 HTML_PATH = pathlib.Path(__file__).resolve().parent.parent / "aida-cli-lib" / "src" / "review_workbench.html"
 
 
-# trace:BUG-2875 | ai:codex
-@unittest.skipUnless(shutil.which("node"), "node executable not available on PATH")
 class TestStoryHome924LineCommentsJs(unittest.TestCase):
     def test_production_escape_html_draft_redraw_survival_and_stale_response_guard(self):
         html = HTML_PATH.read_text(encoding="utf-8")
