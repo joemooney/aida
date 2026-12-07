@@ -1,14 +1,7 @@
 job: stalled-reviews-route
-last_run: 2026-12-07T16:16:33.703548067Z
+last_run: 2026-12-07T16:36:19.367731624Z
 last_by:
   seat: advisor
-  session: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  session: 01a25155-03c5-7b83-8c7c-fb759cd63979
   vendor: claude
 result: done
-note: 5357 waits for Joe; 5355 fix round with codex-implementer-777
-due_since: 2026-12-07T16:26:10.035385011Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-07T16:21:09.475036730Z
-  job: stalled-reviews
-  error: 'exit 1: '
