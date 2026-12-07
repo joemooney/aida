@@ -4309,6 +4309,11 @@ fn handle_parsed_request(
         return;
     }
 
+    // A page still on another report gets no answer. trace:STORY-3559 | ai:claude
+    let named = (req.query.as_deref()).and_then(|q| extract_query_param(q, "report"));
+    if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
+        return send_error_json(stream, "409 Conflict", "this report is no longer loaded");
+    }
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/") => {
             if let Some(ref dev_path) = state.dev_html {
@@ -5366,6 +5371,7 @@ pub fn add_one(x: u32) -> u32 {
         let mut state = WorkbenchState::load(&args).unwrap();
         assert_eq!(state.discovered_sarifs.len(), 2);
         let first_msg = state.findings[0].message.clone();
+        let old = state.sarif_path_display.clone();
 
         // Switching to index 1 via POST /api/select-sarif loads the other SARIF live.
         let token = state.token.clone();
@@ -5373,7 +5379,7 @@ pub fn add_one(x: u32) -> u32 {
         let addr = listener.local_addr().unwrap();
         let port = addr.port();
         let handle = std::thread::spawn(move || {
-            serve_workbench(&listener, port, &mut state, Some(1));
+            serve_workbench(&listener, port, &mut state, Some(3));
         });
         let req_body = r#"{"index":1}"#;
         let (st, _, body) = http_roundtrip(
@@ -5383,6 +5389,11 @@ pub fn add_one(x: u32) -> u32 {
                 req_body.len()
             ),
         );
+        // trace:STORY-3559 | ai:claude
+        for call in ["GET /api/pr-diff", "POST /api/pr-file-diff"] {
+            let (st, _, body) = http_roundtrip(addr, &format!("{call}?report={old} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nContent-Length: 21\r\n\r\n{{\"path\":\"src/lib.rs\"}}"));
+            assert!(st == 409 && !body.contains("lib.rs"), "{call}: {st} {body}");
+        }
         handle.join().unwrap();
         assert_eq!(st, 200, "{body}");
         let parsed: serde_json::Value = serde_json::from_str(&body).unwrap();

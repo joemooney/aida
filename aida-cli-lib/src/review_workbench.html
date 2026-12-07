@@ -2013,6 +2013,7 @@ let app = {
   // trace:STORY-3559 | ai:claude
   fileDiffErrors: new Map(),
   fileDiffSeq: 0,
+  reportGen: 0,             // grows on every report switch
   hubTab: "auto",           // "auto" | "work-items" | "prs" | "local" | "synced"
   hubSelectedWorkItem: null,
   hubFetchingWorkItemKey: null,
@@ -2051,8 +2052,11 @@ async function apiJson(method, url, body) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
   }
+  const switches = /^\/api\/(select-sarif|hub\/(open-scope|review-pr|sync))$/.test(url);
+  if (switches) resetExplorer();
   const res = await fetch(url, opts);
   const text = await res.text();
+  if (switches) resetExplorer();
   let data = null;
   try { data = JSON.parse(text); } catch { data = { error: text }; }
   if (!res.ok) {
@@ -2068,7 +2072,22 @@ async function apiText(url) {
   return text;
 }
 
+// Clear everything the explorer shows or holds. trace:STORY-3559 | ai:claude
+function resetExplorer() {
+  app.reportGen++;
+  Object.assign(app, { prDiff: null, prDiffLoading: false, prDiffError: null, selectedFilePath: null, fileDiffCache: {}, fileDiffErrors: new Map(), fileDiffLoadingPath: null });
+  for (const id of ["navFilesCount", "filesDetailMount"]) document.getElementById(id).textContent = "";
+  renderFilesView();
+}
+// Ask about the loaded report; after a switch the answer never reaches the caller.
+async function explorerApi(method, url, body) {
+  const gen = app.reportGen, call = apiJson(method, `${url}?report=${encodeURIComponent(app.sarifPath)}`, body);
+  await call.catch(() => {});
+  return gen === app.reportGen ? call : new Promise(() => {});
+}
+
 function hydrateState(snap) {
+  if (snap.sarif_path !== app.sarifPath) resetExplorer();
   app.repoName = snap.repo_name;
   app.projectRoot = snap.project_root || "";
   app.gitRef = snap.git_ref;
@@ -2111,6 +2130,7 @@ function hydrateState(snap) {
   const pubBtn = document.getElementById("btnPublishPr");
   if (pubBtn) pubBtn.style.display = app.hasActiveReview ? "inline-flex" : "none";
   renderAll();
+  if (app.page === "files" && !app.prDiffLoading && !app.prDiffError) loadPrDiff(false);
 }
 
 async function loadState() {
@@ -3267,7 +3287,7 @@ async function loadPrDiff(forceReload) {
   if (forceReload) { app.fileDiffCache = {}; app.fileDiffErrors.clear(); }
   if (app.page === "files") renderFilesView();
   try {
-    app.prDiff = await apiJson("GET", "/api/pr-diff");
+    app.prDiff = await explorerApi("GET", "/api/pr-diff");
     app.prDiffLoading = false;
     const cnt = document.getElementById("navFilesCount");
     if (cnt && app.prDiff) cnt.textContent = String(app.prDiff.total_files || 0);
@@ -3304,7 +3324,7 @@ async function loadPrFileDiff(path, forceReload) {
   app.fileDiffLoadingPath = path;
   renderFilesView();
   try {
-    const res = await apiJson("POST", "/api/pr-file-diff", { path });
+    const res = await explorerApi("POST", "/api/pr-file-diff", { path });
     app.fileDiffCache[path] = res;
     if (app.fileDiffLoadingPath === path) app.fileDiffLoadingPath = null;
     if (app.page === "files") renderFilesView();
