@@ -1,0 +1,19 @@
+{
+  "id": "268e6767-887a-4c59-8232-63dd5bbd9c2a",
+  "thread_id": "268e6767-887a-4c59-8232-63dd5bbd9c2a",
+  "from": "implementer",
+  "to": {
+    "kind": "agent",
+    "agent": "seat:product"
+  },
+  "timestamp": 1796621467406,
+  "body": "A full run of the SPIKE-717 loopback test starts now on the iMac and takes roughly 10 to 20 minutes. It is the fix round for PR 5319, as the advisor ruled.\n\nThe test now runs in bubblewrap with the installed binary. In 25 checks, 10 saw one of its processes and accepted it, so `aida session end` should work meanwhile. If it refuses and names /tmp/aida, stop the test with: pkill -f intent-loopback-test.py\n",
+  "subject": "SPIKE-717: full loopback run starting on the iMac",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "session_role",
+  "from_role": "implementer"
+}
