@@ -735,12 +735,15 @@ pub(super) fn plain_terminal_ancestry(
             return false;
         };
         let parents = [program.as_str(), name.trim_end()];
+        let exe = exe.as_deref();
+        let exe_name = exe.and_then(|path| path.rsplit('/').next());
         if name.trim_end().is_empty()
             || is_agent_harness(name.trim_end(), &cmd)
+            || exe.is_some_and(is_harness_command)
             || (seen.len() > 1
                 && parents
                     .into_iter()
-                    .chain(exe.as_deref())
+                    .chain(exe_name)
                     .any(|name| runner(name) || !plain_parent_args(name, &cmd[1..], runner)))
         {
             return false;
@@ -758,13 +761,17 @@ pub(super) fn plain_terminal_ancestry(
 }
 
 fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bool) -> bool {
-    let shells = ["sh", "bash", "dash", "ash", "zsh", "ksh", "fish"];
+    let shells = ["sh", "bash", "dash", "ash", "zsh", "ksh", "ksh93", "fish"];
     let program = bare_command(program);
-    let shell = shells.contains(&program.strip_prefix('-').unwrap_or(&program));
-    let runtime = program.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
-    if !shell {
+    let shell = program.strip_prefix('-').unwrap_or(&program);
+    let version_suffix = |c: char| c.is_ascii_digit() || c == '.';
+    if !shells.contains(&shell) {
         // trace:TASK-4292 | ai:codex
-        if runtime == "python" {
+        let python = program
+            .strip_suffix('t')
+            .filter(|name| name.as_bytes().last().is_some_and(u8::is_ascii_digit))
+            .unwrap_or(&program);
+        if python.trim_end_matches(version_suffix) == "python" {
             return args.first().is_some_and(|script| {
                 script.strip_prefix("/usr/bin/").is_some_and(|name| {
                     !matches!(name, "" | "." | "..") && !name.contains('/') && !runner(name)
@@ -774,6 +781,7 @@ fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bo
         let interpreters = [
             "node", "nodejs", "bun", "deno", "perl", "ruby", "php", "lua", "tclsh", "expect",
         ];
+        let runtime = program.trim_end_matches(version_suffix);
         let name = runtime.strip_suffix('-').unwrap_or(runtime);
         return !interpreters.contains(&name) || (name != runtime && runtime == program);
     }
@@ -791,8 +799,11 @@ fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bo
             let literal = path
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b));
+            let command_shell = path.rsplit('/').next().unwrap_or_default();
             literal
-                && shells.contains(&path.rsplit('/').next().unwrap_or_default())
+                && shells.contains(&command_shell)
+                // Preserve the refusal when an existing shell names ksh93.
+                && (command_shell != "ksh93" || shell == "ksh93")
                 && words.all(option)
         }
         [script, ..] if !script.is_empty() && !script.starts_with(['-', '+']) => !runner(script),
@@ -803,6 +814,9 @@ fn plain_parent_args(program: &str, args: &[String], runner: impl Fn(&str) -> bo
 // trace:TASK-4292 | ai:codex
 #[test]
 fn task_4292_checks_plain_terminal_chains() {
+    #[cfg(unix)]
+    use std::os::unix::ffi::OsStrExt;
+
     let legacy = [
         ("herdr|server;bash", true),
         ("/usr/bin/python3|/usr/bin/terminator;bash", true),
@@ -818,6 +832,7 @@ fn task_4292_checks_plain_terminal_chains() {
         ("python3|/home/u/script.py;bash", false),
         ("python3|/usr/bin/../../tmp/x.py;bash", false),
         ("perl|/usr/bin/x;bash", false),
+        ("sh|-c|/bin/ksh93", false),
     ];
     let observed = [
         ("myrunner", "/usr/bin/node", "myrunner", false),
@@ -834,8 +849,51 @@ fn task_4292_checks_plain_terminal_chains() {
         ("herdr", "/usr/bin/herdr (deleted)", "herdr|server", true),
         ("bash", "/usr/bin/bash", "-bash", true),
         ("sh", "/usr/bin/dash", "sh|-c|/bin/bash --posix", true),
+        (
+            "worker",
+            "/home/u/.local/share/claude/versions/2.1.310",
+            "worker",
+            false,
+        ),
+        (
+            "worker",
+            "/home/u/.local/share/claude/versions/2.1.310 (deleted)",
+            "worker",
+            false,
+        ),
+        ("worker", "/usr/local/bin/codex", "worker", false),
+        ("worker", "/opt/agy", "worker", false),
+        (
+            "worker",
+            "/usr/bin/python3.13t",
+            "worker|/opt/app.py",
+            false,
+        ),
+        (
+            "terminator",
+            "/usr/bin/python3.13t",
+            "python3.13t|/usr/bin/terminator",
+            true,
+        ),
+        ("worker", "/bin/ksh93", "worker|/opt/aida-runner", false),
+        ("ksh93", "/bin/ksh93", "-ksh93", true),
+        ("ksh93", "/bin/ksh93", "ksh93|-c|/bin/ksh93", true),
+        ("ksh93", "/bin/ksh93", "ksh93|-c|/bin/ksh93 extra", false),
+        ("ghostty", "/opt/claude-notes/bin/ghostty", "ghostty", true),
     ];
-    let legacy = legacy.map(|(argv, ok)| ("", "", argv, ok));
+    let observed = observed.map(|(comm, exe, argv, ok)| (comm, Path::new(exe), argv, ok));
+    #[cfg(unix)]
+    let observed = observed.into_iter().chain(
+        [b"/opt/\xff/bin/codex".as_slice(), b"/opt/\xff/bin/node"].map(|exe| {
+            (
+                "worker",
+                Path::new(std::ffi::OsStr::from_bytes(exe)),
+                "worker",
+                false,
+            )
+        }),
+    );
+    let legacy = legacy.map(|(argv, ok)| ("", Path::new(""), argv, ok));
     for (comm, exe, terminal, accepted) in legacy.into_iter().chain(observed) {
         let chain = format!("init;{terminal};aida");
         let chain: Vec<_> = chain.split(';').collect();
@@ -845,12 +903,12 @@ fn task_4292_checks_plain_terminal_chains() {
             let (name, exe) = if pid == 2 && !comm.is_empty() {
                 (comm, exe)
             } else {
-                (args.clone().next().unwrap(), "")
+                (args.clone().next().unwrap(), Path::new(""))
             };
-            let exe = super::kernel_deps::process_exe_name(Path::new(exe));
+            let exe = super::kernel_deps::process_exe_path(exe);
             Some((pid - 1, name.into(), args.map(str::to_owned).collect(), exe))
         });
-        assert_eq!(actual, accepted, "{terminal}");
+        assert_eq!(actual, accepted, "{terminal} with executable {exe:?}");
     }
 }
 
