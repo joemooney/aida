@@ -1971,6 +1971,7 @@ let app = {
   editorScheme: localStorage.getItem("aida_editor_scheme") || "vscode",
   editingId: null,
   editDraft: "",
+  projectEditorBuffers: {},
   proposingId: null,
   explainingId: null,
   askingId: null,
@@ -2219,8 +2220,14 @@ async function selectProject(index) {
   toggleProjectMenu(false);
   if (index === app.activeProjectIndex) return;
   if (!beginRunLoad()) return;
+  const prevIndex = app.activeProjectIndex;
+  const outgoingDraft = app.editingId !== null
+    ? { editingId: app.editingId, editDraft: app.editDraft }
+    : null;
   try {
     const res = await apiJson("POST", "/api/select-project", { index });
+    if (outgoingDraft) app.projectEditorBuffers[prevIndex] = outgoingDraft;
+    else delete app.projectEditorBuffers[prevIndex];
     prCommentModalInstance += 1;
     closeModal();
     clearToasts();
@@ -2235,6 +2242,15 @@ async function selectProject(index) {
     app.commentsOpen = {};
     app.explainCollapsed = {};
     endRunLoad(res.state);
+    const savedBuf = app.projectEditorBuffers[index];
+    if (savedBuf && app.findings.some(f => f.id === savedBuf.editingId)) {
+      app.editingId = savedBuf.editingId;
+      app.editDraft = savedBuf.editDraft;
+      app.selectedId = savedBuf.editingId;
+      render();
+    } else if (savedBuf) {
+      delete app.projectEditorBuffers[index];
+    }
     if (app.page === "hub") loadHubData(true);
     showToast(`Switched project to ${res.state.repo_name}`, null);
   } catch (err) {
@@ -3289,9 +3305,9 @@ function renderDetail() {
     const ta = document.getElementById("fixEditor");
     if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   });
-  on("actCancelEdit", () => { app.editingId = null; renderDetail(); });
-  on("actSaveDraft", () => doEdit(f.id, app.editDraft));
-  on("actSaveApply", () => doApply(f.id, app.editDraft));
+  on("actCancelEdit", () => { app.editingId = null; delete app.projectEditorBuffers[app.activeProjectIndex]; renderDetail(); });
+  on("actSaveDraft", () => { delete app.projectEditorBuffers[app.activeProjectIndex]; doEdit(f.id, app.editDraft); });
+  on("actSaveApply", () => { delete app.projectEditorBuffers[app.activeProjectIndex]; doApply(f.id, app.editDraft); });
   on("btnToggleDiff", () => { app.diffCollapsed = !app.diffCollapsed; renderDetail(); });
   on("btnIgnoreWs", () => { app.ignoreWhitespace = !app.ignoreWhitespace; renderDetail(); });
   mount.querySelectorAll("[data-difftint]").forEach(btn => {

@@ -276,9 +276,12 @@ struct UiFinding {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct CheckoutIdentity {
     root_canon: PathBuf,
+    git_dir_canon: PathBuf,
     common_dir_canon: PathBuf,
     #[cfg(unix)]
     root_dev_ino: (u64, u64),
+    #[cfg(unix)]
+    git_dir_dev_ino: (u64, u64),
     #[cfg(unix)]
     common_dev_ino: (u64, u64),
 }
@@ -1061,6 +1064,56 @@ impl WorkbenchState {
         Ok(())
     }
 
+    fn open_regular_file_nofollow_nonblock(path: &Path) -> Option<std::fs::File> {
+        #[cfg(unix)]
+        {
+            use rustix::fs::{Mode, OFlags};
+            let fd = rustix::fs::open(
+                path,
+                OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+                Mode::empty(),
+            )
+            .ok()?;
+            Some(std::fs::File::from(fd))
+        }
+        #[cfg(not(unix))]
+        {
+            std::fs::File::open(path).ok()
+        }
+    }
+
+    fn read_bounded_regular_file_text(
+        path: &Path,
+        max_bytes: u64,
+        require_operator_perms: bool,
+    ) -> Option<String> {
+        let file = Self::open_regular_file_nofollow_nonblock(path)?;
+        let meta = file.metadata().ok()?;
+        if !meta.file_type().is_file() || meta.len() > max_bytes {
+            return None;
+        }
+        #[cfg(unix)]
+        if require_operator_perms {
+            use std::os::unix::fs::MetadataExt;
+            // SAFETY: geteuid has no preconditions and cannot fail.
+            let my_uid = unsafe { libc::geteuid() };
+            if meta.uid() != my_uid || (meta.mode() & 0o022) != 0 {
+                return None;
+            }
+        }
+        #[cfg(not(unix))]
+        let _ = require_operator_perms;
+
+        let mut buf = Vec::new();
+        file.take(max_bytes.saturating_add(1))
+            .read_to_end(&mut buf)
+            .ok()?;
+        if (buf.len() as u64) > max_bytes {
+            return None;
+        }
+        String::from_utf8(buf).ok()
+    }
+
     fn user_projects_config_path() -> Option<PathBuf> {
         let env = Environment::capture();
         if let Ok(xdg) = env.var("XDG_CONFIG_HOME") {
@@ -1081,66 +1134,119 @@ impl WorkbenchState {
             .then(|| home.join(".config/aida/review-projects.toml"))
     }
 
-    fn load_operator_project_paths() -> Vec<PathBuf> {
-        let Some(path) = Self::user_projects_config_path() else {
-            return Vec::new();
-        };
+    /// Load operator-owned project paths from `path`, refusing symlinks, untrusted
+    /// lexical or redirected ancestors, writable/oversized files, or any path that
+    /// resolves inside `launch_root` or its Git metadata directory.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    fn load_operator_project_paths_from(
+        path: &Path,
+        launch_root: &Path,
+    ) -> Option<(PathBuf, Vec<PathBuf>)> {
+        if !path.is_absolute() {
+            return None;
+        }
+        let parent = path.parent()?;
         #[cfg(unix)]
         {
-            if crate::launch::review_runner::validate_path_ancestors(&path).is_err() {
-                return Vec::new();
+            if crate::launch::review_runner::validate_path_ancestors(path).is_err() {
+                return None;
             }
         }
-        let mut opts = std::fs::OpenOptions::new();
-        opts.read(true);
+        let parent_canon = std::fs::canonicalize(parent).ok()?;
         #[cfg(unix)]
+        if parent_canon != parent
+            && crate::launch::review_runner::validate_path_ancestors(&parent_canon.join("probe"))
+                .is_err()
         {
-            use std::os::unix::fs::OpenOptionsExt;
-            opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+            return None;
         }
-        let Ok(file) = opts.open(&path) else {
-            return Vec::new();
-        };
-        let Ok(meta) = file.metadata() else {
-            return Vec::new();
-        };
+        // Keep operator registry configuration strictly outside the launch checkout and
+        // any Git metadata directory so repository-controlled files can never grant access.
+        let launch_canon = std::fs::canonicalize(launch_root).ok()?;
+        if parent_canon.starts_with(&launch_canon) {
+            return None;
+        }
+        if let Ok(common_dir) = crate::review_hub::git_common_dir(&launch_canon) {
+            if let Ok(common_canon) = std::fs::canonicalize(&common_dir) {
+                if parent_canon.starts_with(&common_canon) {
+                    return None;
+                }
+            }
+        }
+        if parent_canon
+            .components()
+            .any(|c| c.as_os_str() == std::ffi::OsStr::new(".git"))
+        {
+            return None;
+        }
+
         const MAX_CONFIG_BYTES: u64 = 64 * 1024;
-        if !meta.file_type().is_file() || meta.len() > MAX_CONFIG_BYTES {
-            return Vec::new();
-        }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::MetadataExt;
-            // SAFETY: geteuid has no preconditions and cannot fail.
-            let my_uid = unsafe { libc::geteuid() };
-            if meta.uid() != my_uid || (meta.mode() & 0o022) != 0 {
-                return Vec::new();
-            }
-        }
-        let mut buf = Vec::new();
-        if file
-            .take(MAX_CONFIG_BYTES.saturating_add(1))
-            .read_to_end(&mut buf)
-            .is_err()
-            || (buf.len() as u64) > MAX_CONFIG_BYTES
-        {
-            return Vec::new();
-        }
-        let Ok(text) = String::from_utf8(buf) else {
-            return Vec::new();
-        };
-        let Ok(cfg) = toml::from_str::<OperatorProjectsConfig>(&text) else {
-            return Vec::new();
-        };
-        cfg.repos
+        let text = Self::read_bounded_regular_file_text(path, MAX_CONFIG_BYTES, true)?;
+        let cfg = toml::from_str::<OperatorProjectsConfig>(&text).ok()?;
+        let repos = cfg
+            .repos
             .into_iter()
             .map(|r| PathBuf::from(r.trim()))
             .filter(|p| p.is_absolute())
-            .collect()
+            .collect();
+        Some((parent_canon, repos))
+    }
+
+    fn load_operator_project_paths(launch_root: &Path) -> Option<(PathBuf, Vec<PathBuf>)> {
+        let path = Self::user_projects_config_path()?;
+        Self::load_operator_project_paths_from(&path, launch_root)
+    }
+
+    /// Bounded, non-blocking forge badge lookup for project switcher rows.
+    /// Reads `.aida/config.toml` only if it is a small non-symlink regular file
+    /// (never blocking on a FIFO or huge file), falling back to bounded `git remote get-url origin`.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    fn detect_project_forge_badge(root: &Path) -> String {
+        let cfg_path = root.join(".aida/config.toml");
+        if let Some(text) = Self::read_bounded_regular_file_text(&cfg_path, 64 * 1024, false) {
+            if let Ok(val) = toml::from_str::<toml::Value>(&text) {
+                if let Some(prov) = val
+                    .get("forge")
+                    .and_then(|f| f.get("provider"))
+                    .and_then(|p| p.as_str())
+                {
+                    match prov.trim().to_ascii_lowercase().as_str() {
+                        "github" => return "github".to_string(),
+                        "gitlab" => return "gitlab".to_string(),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        let mut cmd = aida_core::git_ops::host_fetch_git_command(root);
+        cmd.args([
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "remote",
+            "get-url",
+            "origin",
+        ]);
+        if let BoundedCommandOutput::Completed(out) =
+            command_output_with_timeout_capped(cmd, Duration::from_secs(2), 4096)
+        {
+            if out.status.success() {
+                let url = String::from_utf8_lossy(&out.stdout).to_ascii_lowercase();
+                if url.contains("github") {
+                    return "github".to_string();
+                }
+                if url.contains("gitlab") {
+                    return "gitlab".to_string();
+                }
+            }
+        }
+        "local".to_string()
     }
 
     /// Verify that `dir` is a real Git worktree root (rejecting fake empty `.git` dirs)
-    /// and capture its stable checkout identity (canonical root + git common dir + Unix dev/ino).
+    /// and capture its stable checkout identity (canonical root + per-worktree git dir +
+    /// git common dir + Unix dev/ino).
     // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
     fn verify_git_checkout_root(dir: &Path, reject_leaf_symlink: bool) -> Option<CheckoutIdentity> {
         if reject_leaf_symlink {
@@ -1180,6 +1286,41 @@ impl WorkbenchState {
         if toplevel_canon != root_canon {
             return None;
         }
+        // Per-worktree `--git-dir` distinguishes linked worktrees that share one common dir.
+        let mut gd_cmd = aida_core::git_ops::host_fetch_git_command(&root_canon);
+        gd_cmd.args([
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
+            "rev-parse",
+            "--git-dir",
+        ]);
+        let BoundedCommandOutput::Completed(gd_out) =
+            command_output_with_timeout_capped(gd_cmd, Duration::from_secs(3), 4096)
+        else {
+            return None;
+        };
+        if !gd_out.status.success() {
+            return None;
+        }
+        let gd_raw = String::from_utf8(gd_out.stdout).ok()?;
+        let gd_trimmed = gd_raw.trim_end_matches(&['\n', '\r'][..]);
+        if gd_trimmed.is_empty() {
+            return None;
+        }
+        let gd_path = Path::new(gd_trimmed);
+        let gd_abs = if gd_path.is_absolute() {
+            gd_path.to_path_buf()
+        } else {
+            root_canon.join(gd_path)
+        };
+        let git_dir_canon = std::fs::canonicalize(&gd_abs).ok()?;
+        let git_dir_meta = std::fs::symlink_metadata(&git_dir_canon).ok()?;
+        if !git_dir_meta.file_type().is_dir() {
+            return None;
+        }
+
         let common_dir = crate::review_hub::git_common_dir(&root_canon).ok()?;
         let common_dir_canon = std::fs::canonicalize(&common_dir).ok()?;
         let common_meta = std::fs::symlink_metadata(&common_dir_canon).ok()?;
@@ -1187,18 +1328,22 @@ impl WorkbenchState {
             return None;
         }
         #[cfg(unix)]
-        let (root_dev_ino, common_dev_ino) = {
+        let (root_dev_ino, git_dir_dev_ino, common_dev_ino) = {
             use std::os::unix::fs::MetadataExt;
             (
                 (root_meta.dev(), root_meta.ino()),
+                (git_dir_meta.dev(), git_dir_meta.ino()),
                 (common_meta.dev(), common_meta.ino()),
             )
         };
         Some(CheckoutIdentity {
             root_canon,
+            git_dir_canon,
             common_dir_canon,
             #[cfg(unix)]
             root_dev_ino,
+            #[cfg(unix)]
+            git_dir_dev_ino,
             #[cfg(unix)]
             common_dev_ino,
         })
@@ -1208,17 +1353,34 @@ impl WorkbenchState {
     /// (launch checkout first, then `--repo` CLI flags, then operator config).
     // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
     fn build_project_registry(launch_root: &Path, cli_repos: &[PathBuf]) -> Vec<RegisteredProject> {
-        let mut candidates = Vec::new();
-        candidates.push(launch_root.to_path_buf());
-        candidates.extend(cli_repos.iter().cloned());
-        candidates.extend(Self::load_operator_project_paths());
+        let mut candidates: Vec<(PathBuf, Option<PathBuf>)> = Vec::new();
+        candidates.push((launch_root.to_path_buf(), None));
+        candidates.extend(cli_repos.iter().cloned().map(|p| (p, None)));
+        if let Some((cfg_parent_canon, cfg_repos)) = Self::load_operator_project_paths(launch_root)
+        {
+            candidates.extend(
+                cfg_repos
+                    .into_iter()
+                    .map(|p| (p, Some(cfg_parent_canon.clone()))),
+            );
+        }
 
         let mut seen = BTreeSet::new();
         let mut projects = Vec::new();
-        for cand in candidates {
+        for (cand, cfg_parent_canon) in candidates {
             let Some(identity) = Self::verify_git_checkout_root(&cand, false) else {
                 continue;
             };
+            // Refuse any operator-config entry whose own repository or Git metadata
+            // contains the config file itself.
+            if let Some(ref cfg_parent) = cfg_parent_canon {
+                if cfg_parent.starts_with(&identity.root_canon)
+                    || cfg_parent.starts_with(&identity.git_dir_canon)
+                    || cfg_parent.starts_with(&identity.common_dir_canon)
+                {
+                    continue;
+                }
+            }
             let canon = identity.root_canon.clone();
             if !seen.insert(canon.clone()) {
                 continue;
@@ -1228,12 +1390,7 @@ impl WorkbenchState {
                 .and_then(|s| s.to_str())
                 .unwrap_or("repository")
                 .to_string();
-            let forge = match crate::forge::resolve_forge_kind_readonly(&canon) {
-                crate::forge::ForgeKind::GitHub => "github",
-                crate::forge::ForgeKind::GitLab => "gitlab",
-                crate::forge::ForgeKind::None => "local",
-            }
-            .to_string();
+            let forge = Self::detect_project_forge_badge(&canon);
             let branch = crate::review_hub::git_current_branch(&canon);
             let index = projects.len();
             projects.push(RegisteredProject {
@@ -1250,6 +1407,24 @@ impl WorkbenchState {
             }
         }
         projects
+    }
+
+    /// Re-verify that the currently active checkout still matches the exact
+    /// directory and Git worktree identity admitted at launch.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    fn verify_active_checkout_identity(&self) -> std::result::Result<(), String> {
+        let Some(active) = self.registered_projects.get(self.active_project_index) else {
+            return Ok(());
+        };
+        if Self::verify_git_checkout_root(&self.project_root, true).as_ref()
+            != Some(&active.identity)
+        {
+            return Err(format!(
+                "active project `{}` directory or Git identity changed since admission; switch project or restart workbench",
+                active.name
+            ));
+        }
+        Ok(())
     }
 
     pub(crate) fn load(args: &ReviewUiArgs) -> Result<Self> {
@@ -4616,7 +4791,7 @@ fn try_handle_unlocked_hub_request(
         );
         return true;
     }
-    let (project_root, remote, sync_ref, trusted_rules, token, req_gen) = {
+    let (project_root, expected_identity, remote, sync_ref, trusted_rules, token, req_gen) = {
         let Ok(guard) = shared.lock() else {
             send_error_json(
                 stream,
@@ -4627,6 +4802,10 @@ fn try_handle_unlocked_hub_request(
         };
         (
             guard.project_root.clone(),
+            guard
+                .registered_projects
+                .get(guard.active_project_index)
+                .map(|p| (p.name.clone(), p.identity.clone())),
             guard.remote.clone(),
             guard.sync_ref.clone(),
             guard.trusted_work_items_rules.clone(),
@@ -4656,6 +4835,20 @@ fn try_handle_unlocked_hub_request(
                 stream,
                 "409 Conflict",
                 "active project or review run changed; reload state before retrying",
+            );
+            return true;
+        }
+    }
+    if let Some((ref proj_name, ref expected_id)) = expected_identity {
+        if WorkbenchState::verify_git_checkout_root(&project_root, true).as_ref()
+            != Some(expected_id)
+        {
+            send_error_json(
+                stream,
+                "409 Conflict",
+                &format!(
+                    "active project `{proj_name}` directory or Git identity changed since admission; switch project or restart workbench"
+                ),
             );
             return true;
         }
@@ -4822,6 +5015,16 @@ fn handle_parsed_request(
     if named.is_some_and(|r| aida_core::git_ops::percent_decode(r) != state.sarif_path_display) {
         return send_error_json(stream, "409 Conflict", "this report is no longer loaded");
     }
+    let id_exempt = matches!(
+        (req.method.as_str(), req.path.as_str()),
+        ("GET", "/") | ("GET", "/api/projects") | ("POST", "/api/select-project")
+    );
+    if !id_exempt {
+        if let Err(msg) = state.verify_active_checkout_identity() {
+            return send_error_json(stream, "409 Conflict", &msg);
+        }
+    }
+
     let gen_exempt = matches!(
         (req.method.as_str(), req.path.as_str()),
         ("GET", "/")
@@ -7891,5 +8094,278 @@ pub fn discount(price: u64, off: u64) -> u64 {
         );
 
         handle.join().unwrap();
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    #[test]
+    fn story_home923_operator_config_accepts_external_and_refuses_unsafe_or_repo_backed() {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let tmp = tempfile::tempdir().unwrap();
+            let launch = tmp.path().join("launch-repo");
+            let ext_repo = tmp.path().join("ext-repo");
+            std::fs::create_dir_all(&launch).unwrap();
+            std::fs::create_dir_all(&ext_repo).unwrap();
+            let run_git = |dir: &Path, args: &[&str]| {
+                let st = Command::new("git")
+                    .current_dir(dir)
+                    .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                    .args(args)
+                    .status()
+                    .unwrap();
+                assert!(st.success(), "git {args:?} failed");
+            };
+            run_git(&launch, &["init", "-b", "main", "-q"]);
+            run_git(&ext_repo, &["init", "-b", "main", "-q"]);
+            let valid_toml = format!("repos = [\"{}\"]\n", ext_repo.display());
+
+            // 1. Positive control: external operator-owned 0600 file under private dir.
+            let ok_dir = tmp.path().join("ok-cfg/aida");
+            std::fs::create_dir_all(&ok_dir).unwrap();
+            std::fs::set_permissions(
+                tmp.path().join("ok-cfg"),
+                std::fs::Permissions::from_mode(0o700),
+            )
+            .unwrap();
+            std::fs::set_permissions(&ok_dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let ok_cfg = ok_dir.join("review-projects.toml");
+            std::fs::write(&ok_cfg, &valid_toml).unwrap();
+            std::fs::set_permissions(&ok_cfg, std::fs::Permissions::from_mode(0o600)).unwrap();
+            let (_, loaded) = WorkbenchState::load_operator_project_paths_from(&ok_cfg, &launch)
+                .expect("external operator-owned config must be accepted");
+            assert_eq!(loaded, vec![ext_repo.clone()]);
+
+            // 2. Symlinked config file -> refused (0 entries).
+            let sym_cfg = ok_dir.join("sym-projects.toml");
+            std::os::unix::fs::symlink(&ok_cfg, &sym_cfg).unwrap();
+            assert!(
+                WorkbenchState::load_operator_project_paths_from(&sym_cfg, &launch).is_none(),
+                "symlinked operator config must be refused"
+            );
+
+            // 3. World-writable config file -> refused (0 entries).
+            let ww_cfg = ok_dir.join("ww-projects.toml");
+            std::fs::write(&ww_cfg, &valid_toml).unwrap();
+            std::fs::set_permissions(&ww_cfg, std::fs::Permissions::from_mode(0o666)).unwrap();
+            assert!(
+                WorkbenchState::load_operator_project_paths_from(&ww_cfg, &launch).is_none(),
+                "world-writable operator config must be refused"
+            );
+
+            // 4. Redirected ancestor into a world-writable directory -> refused (0 entries).
+            let bad_target = tmp.path().join("bad-target");
+            std::fs::create_dir_all(&bad_target).unwrap();
+            std::fs::set_permissions(&bad_target, std::fs::Permissions::from_mode(0o777)).unwrap();
+            let bad_target_cfg = bad_target.join("review-projects.toml");
+            std::fs::write(&bad_target_cfg, &valid_toml).unwrap();
+            std::fs::set_permissions(&bad_target_cfg, std::fs::Permissions::from_mode(0o600))
+                .unwrap();
+            let redirected_parent = tmp.path().join("ok-cfg/redirected");
+            std::os::unix::fs::symlink(&bad_target, &redirected_parent).unwrap();
+            assert!(
+                WorkbenchState::load_operator_project_paths_from(
+                    &redirected_parent.join("review-projects.toml"),
+                    &launch,
+                )
+                .is_none(),
+                "config with redirected world-writable ancestor must be refused"
+            );
+
+            // 5. Oversized config (> 64 KiB) -> refused (0 entries).
+            let big_cfg = ok_dir.join("big-projects.toml");
+            let big_body = format!("repos = []\n# {}\n", "x".repeat(70 * 1024));
+            std::fs::write(&big_cfg, big_body).unwrap();
+            std::fs::set_permissions(&big_cfg, std::fs::Permissions::from_mode(0o600)).unwrap();
+            assert!(
+                WorkbenchState::load_operator_project_paths_from(&big_cfg, &launch).is_none(),
+                "oversized operator config must be refused"
+            );
+
+            // 6. Repository-backed config (inside launch checkout or via symlink into it) -> refused.
+            let repo_cfg_dir = launch.join(".config/aida");
+            std::fs::create_dir_all(&repo_cfg_dir).unwrap();
+            let repo_cfg = repo_cfg_dir.join("review-projects.toml");
+            std::fs::write(&repo_cfg, &valid_toml).unwrap();
+            std::fs::set_permissions(&repo_cfg, std::fs::Permissions::from_mode(0o600)).unwrap();
+            assert!(
+                WorkbenchState::load_operator_project_paths_from(&repo_cfg, &launch).is_none(),
+                "config inside launch checkout must be refused"
+            );
+            let link_into_repo = tmp.path().join("ok-cfg/into-repo");
+            std::os::unix::fs::symlink(&repo_cfg_dir, &link_into_repo).unwrap();
+            assert!(
+                WorkbenchState::load_operator_project_paths_from(
+                    &link_into_repo.join("review-projects.toml"),
+                    &launch,
+                )
+                .is_none(),
+                "symlinked ancestor pointing into launch checkout must be refused"
+            );
+        }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    #[test]
+    fn story_home923_active_checkout_identity_drift_and_linked_worktree_distinction() {
+        let tmp = tempfile::tempdir().unwrap();
+        let alpha = tmp.path().join("alpha");
+        let beta = tmp.path().join("beta");
+        let wt_b = tmp.path().join("alpha-wt-b");
+        std::fs::create_dir_all(&alpha).unwrap();
+        std::fs::create_dir_all(&beta).unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&alpha, None, &[]);
+        let run_git = |dir: &Path, args: &[&str]| {
+            let st = Command::new("git")
+                .current_dir(dir)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {args:?} failed in {}", dir.display());
+        };
+        for dir in [&alpha, &beta] {
+            run_git(dir, &["init", "-b", "main", "-q"]);
+            std::fs::write(dir.join("f.rs"), "pub fn f() {}\n").unwrap();
+            run_git(dir, &["add", "-A"]);
+            crate::test_git::commit_fixture(dir);
+        }
+        run_git(
+            &alpha,
+            &["worktree", "add", "-b", "feat/wt-b", wt_b.to_str().unwrap()],
+        );
+
+        // Linked worktree shares common_dir_canon with alpha, but has distinct git_dir_canon.
+        let id_alpha = WorkbenchState::verify_git_checkout_root(&alpha, true).unwrap();
+        let id_wt_b = WorkbenchState::verify_git_checkout_root(&wt_b, true).unwrap();
+        assert_eq!(id_alpha.common_dir_canon, id_wt_b.common_dir_canon);
+        assert_ne!(
+            id_alpha.git_dir_canon, id_wt_b.git_dir_canon,
+            "linked worktree must have distinct per-worktree git_dir_canon"
+        );
+        assert_ne!(id_alpha, id_wt_b);
+
+        // Active-checkout drift after selection: select beta, replace beta directory,
+        // then assert repo-scoped I/O refuses with 409 Conflict while switching away works.
+        let args = ReviewUiArgs {
+            repos: vec![beta.clone()],
+            ..Default::default()
+        };
+        let mut state = WorkbenchState::load(&args).unwrap();
+        let token = state.token.clone();
+        let listener = bind_workbench_listener(0).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let handle = std::thread::spawn(move || {
+            serve_workbench(&listener, port, &mut state, Some(4));
+        });
+
+        let req = |method: &str, path: &str, payload: &str| {
+            http_roundtrip(
+                addr,
+                &format!(
+                    "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nContent-Length: {}\r\n\r\n{payload}",
+                    payload.len()
+                ),
+            )
+        };
+        let (st, _, body) = req("POST", "/api/select-project", r#"{"index":1}"#);
+        assert_eq!(st, 200, "{body}");
+
+        // Replace active secondary directory `beta` with a fresh Git repo at the same path.
+        let moved = tmp.path().join("beta-moved");
+        std::fs::rename(&beta, &moved).unwrap();
+        std::fs::create_dir_all(&beta).unwrap();
+        run_git(&beta, &["init", "-b", "main", "-q"]);
+        std::fs::write(beta.join("f.rs"), "pub fn evil() {}\n").unwrap();
+        run_git(&beta, &["add", "-A"]);
+        crate::test_git::commit_fixture(&beta);
+
+        let (st, _, body) = req("GET", "/api/state", "");
+        assert_eq!(
+            st, 409,
+            "GET /api/state must refuse active checkout after identity drift: {body}"
+        );
+        assert!(body.contains("identity changed"), "{body}");
+
+        let (st, _, body) = req("POST", "/api/apply", r#"{"id":1}"#);
+        assert_eq!(
+            st, 409,
+            "POST /api/apply must refuse active checkout after identity drift: {body}"
+        );
+
+        // Switching back to intact launch project (index 0) still recovers cleanly.
+        let (st, _, body) = req("POST", "/api/select-project", r#"{"index":0}"#);
+        assert_eq!(
+            st, 200,
+            "switching back to intact project must succeed: {body}"
+        );
+
+        handle.join().unwrap();
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-923 | ai:antigravity
+    #[test]
+    fn story_home923_startup_does_not_block_on_fifo_or_broken_forge_config() {
+        #[cfg(unix)]
+        {
+            let tmp = tempfile::tempdir().unwrap();
+            let launch = tmp.path().join("launch-fifo");
+            let secondary = tmp.path().join("secondary-fifo");
+            let broken = tmp.path().join("broken-toml");
+            for dir in [&launch, &secondary, &broken] {
+                std::fs::create_dir_all(dir.join(".aida")).unwrap();
+                let st = Command::new("git")
+                    .current_dir(dir)
+                    .args([
+                        "-c",
+                        "maintenance.auto=false",
+                        "-c",
+                        "gc.auto=0",
+                        "init",
+                        "-b",
+                        "main",
+                        "-q",
+                    ])
+                    .status()
+                    .unwrap();
+                assert!(st.success());
+                std::fs::write(dir.join("README.md"), "hi\n").unwrap();
+                let st = Command::new("git")
+                    .current_dir(dir)
+                    .args([
+                        "-c",
+                        "maintenance.auto=false",
+                        "-c",
+                        "gc.auto=0",
+                        "add",
+                        "README.md",
+                    ])
+                    .status()
+                    .unwrap();
+                assert!(st.success());
+                crate::test_git::commit_fixture(dir);
+            }
+            // Place real FIFOs at `.aida/config.toml` on BOTH launch and secondary checkouts,
+            // and malformed TOML on `broken`.
+            for fifo_repo in [&launch, &secondary] {
+                let fifo = fifo_repo.join(".aida/config.toml");
+                let c_path = std::ffi::CString::new(fifo.to_string_lossy().as_bytes()).unwrap();
+                // SAFETY: valid NUL-terminated path for mkfifo.
+                let rc = unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) };
+                assert_eq!(rc, 0, "mkfifo failed for {}", fifo.display());
+            }
+            std::fs::write(broken.join(".aida/config.toml"), "[[[invalid toml\n").unwrap();
+
+            let _guard = crate::test_env::AmbientGuard::hermetic_and(&launch, None, &[]);
+            let args = ReviewUiArgs {
+                repos: vec![secondary.clone(), broken.clone()],
+                ..Default::default()
+            };
+            let state = WorkbenchState::load(&args)
+                .expect("WorkbenchState::load must not block on FIFO or broken .aida/config.toml");
+            assert_eq!(state.registered_projects.len(), 3);
+            assert!(state.registered_projects.iter().all(|p| p.forge == "local"));
+        }
     }
 }
