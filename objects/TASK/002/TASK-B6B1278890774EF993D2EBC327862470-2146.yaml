@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T19:44:05.519431629Z
-modified_at: 2026-12-07T20:34:52.699815828Z
+modified_at: 2026-12-07T20:41:40.309534734Z
 req_type: Task
 relationships:
 - rel_type: Child
@@ -64,6 +64,18 @@ comments:
     The final worktree has 1,029 changed lines (1,016 additions and 13 deletions), including tests and the inventory. The binding 320-line cap blocks host publication. The changes remain uncommitted on task-2146-launcher-watch. No independent verdict was recorded.
   created_at: 2026-12-07T20:34:01.009696383Z
   modified_at: 2026-12-07T20:34:01.009696383Z
+  session_id: 01a2521c68a6
+  harness_version: codex-cli 0.167.0
+- id: 01a2523d-a1c3-7770-b77e-29dbdc8fd88d
+  author: dirtlab
+  content: |
+    ## Validation follow-up
+
+    The broader mail-wake filter (j20261207T201924697-2-0), final CI guard rerun (j20261207T202854615-2-0), and final gate-path and command-registry rerun (j20261207T202854618-2-0) exited 0. They passed 41, 56 and 75 tests respectively.
+
+    Service confirmation applies to launcher attempts. The hook retains its file-presence check, so an Armed row written first by the hook is terminal for the launcher watch. The task is in Needs Attention because the 1,029-line diff exceeds the binding 320-line cap. The exact fast gate remains blocked by Node availability on the lane runner's PATH.
+  created_at: 2026-12-07T20:41:40.309534734Z
+  modified_at: 2026-12-07T20:41:40.309534734Z
   session_id: 01a2521c68a6
   harness_version: codex-cli 0.167.0
 history:
