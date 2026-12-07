@@ -2116,6 +2116,43 @@ impl<'a> From<&'a str> for FindingsDelivery<'a> {
     }
 }
 
+// trace:BUG-2829 | ai:codex — Refs only selects where to file findings.
+fn deferred_refs_at_head(
+    root: &std::path::Path,
+    change: crate::gate::ledger::ChangeKey,
+    head: &str,
+) -> Vec<String> {
+    use crate::forge::{Forge, GitHubForge, GitLabForge};
+    use crate::gate::ledger::ChangeForge;
+    // Another repository can have this number at this commit; read only origin's.
+    let forge = match change.forge {
+        ChangeForge::Pr => GitHubForge::for_review(root).map(|f| Box::new(f) as Box<dyn Forge>),
+        ChangeForge::Mr => GitLabForge::for_review(root).map(|f| Box::new(f) as Box<dyn Forge>),
+    };
+    let Ok(forge) = forge else {
+        return Vec::new();
+    };
+    crate::forge_lookup::with_forge_lookup_deadline(std::time::Duration::from_secs(15), || {
+        let Ok(metadata) =
+            forge.change_metadata(change.number, &mut crate::network_retry::NoopSink)
+        else {
+            return Vec::new();
+        };
+        if !head.eq_ignore_ascii_case(&metadata.head_sha) {
+            return Vec::new();
+        }
+        let refs = crate::pr_ship::extract_trailing_refs_spec_ids_from_subject(&metadata.title);
+        if !refs.is_empty() || metadata.base_ref.is_empty() {
+            return refs;
+        }
+        let messages = [format!("origin/{}", metadata.base_ref), metadata.base_ref]
+            .iter()
+            .find_map(|base| crate::git_log_messages(root, base, head).ok())
+            .unwrap_or_default();
+        crate::review_gates::review_coverage_from_commits(&messages).slice_refs
+    })
+}
+
 // trace:STORY-2698 | ai:codex
 /// Explicit verdict input also supports approval-time delivery before publication.
 pub(crate) fn emit_verdict_findings<'a>(
@@ -2177,10 +2214,21 @@ pub(crate) fn emit_verdict_findings<'a>(
         None => format!("{}{}", findings::FROM_REVIEW_PREFIX, spec_upper),
     };
     let reviewed_sha = verdict.reviewed_sha.clone().unwrap_or_default();
+    // Mixed refusals send a synthetic Approved kind to this sink for their
+    // deferred subset. Their raw disposition still identifies the refusal.
+    let approval_change = crate::gate::ledger::ChangeKey::parse(&spec_upper).filter(|_| {
+        (tier_policy || comment)
+            && crate::gate::review_verdict::VerdictKind::parse(&verdict.raw).approves()
+            && crate::forge::is_full_commit_sha(&reviewed_sha)
+    });
+    let refs = approval_change
+        .map(|change| deferred_refs_at_head(project_root, change, &reviewed_sha))
+        .unwrap_or_default();
 
     const COMMENT_PREFIX: &str = "## Deferred review finding — ";
     const COMMENT_HASH_PREFIX: &str = "deferred-comment:";
     let mut missing_parent = false;
+    let mut unlinked = false;
     let mut filed = 0usize;
     let mut sweep_id = None;
     backend.update_atomically(|store| {
@@ -2188,7 +2236,17 @@ pub(crate) fn emit_verdict_findings<'a>(
         // (UUID, native spec_id or agreed id, via the store's unambiguous
         // resolver), never by a label search, so an agreed-ID review files its
         // follow-ups and a retry through any alias deduplicates against them.
-        let parent = if tier_policy || comment {
+        let parent = if approval_change.is_some() {
+            let targets: Option<HashSet<_>> = refs
+                .iter()
+                .map(|id| store.resolve_unambiguous_index(id).ok().flatten())
+                .collect();
+            let parent = targets
+                .filter(|targets| targets.len() == 1)
+                .and_then(|targets| targets.into_iter().next());
+            unlinked = parent.is_none();
+            parent
+        } else if tier_policy || comment {
             match store.resolve_unambiguous_index(spec_id.trim()) {
                 Ok(Some(index)) => Some(index),
                 // The early return above guarantees something would be filed.
@@ -2331,8 +2389,9 @@ pub(crate) fn emit_verdict_findings<'a>(
         if !req.description.is_empty() {
             req.description.push_str("\n\n");
         }
+        let heading = if unlinked { "Unlinked findings" } else { "Findings" };
         req.description
-            .push_str(&format!("## Findings from {spec_upper}\n"));
+            .push_str(&format!("## {heading} from {spec_upper}\n"));
         if let Some(n) = pr_number {
             req.description.push_str(&format!("\nPR: #{n}\n"));
         }
@@ -2361,6 +2420,9 @@ pub(crate) fn emit_verdict_findings<'a>(
             "for linked follow-ups"
         };
         anyhow::bail!("deferred findings require a canonical source spec {delivery}: {spec_upper}");
+    }
+    if unlinked && filed > 0 {
+        eprintln!("warning: no unique canonical source spec for {spec_upper}; recorded unlinked deferred findings in the findings sweep");
     }
     if let Some(id) = sweep_id {
         record_role_activity(&id, "findings-add");

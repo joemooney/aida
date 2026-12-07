@@ -842,6 +842,136 @@ fn task_4201_both_ledger_writers_pin_policy_and_retry_failed_reads() {
     }
 }
 
+// trace:BUG-2829 | ai:codex
+#[test]
+fn bug_2829_records_deferred_approval_with_refs_missing_refs_or_completion() {
+    use crate::gate::review_verdict as rv;
+    let (_tmp, root, store) = init_git_canonical_test_store();
+    let gh = root.join("gh");
+    let _guard = crate::test_env::AmbientGuard::hermetic_and(
+        &root,
+        None,
+        &[
+            ("AIDA_CONTAINED", None),
+            ("AIDA_TEST_GH_BINARY", gh.to_str()),
+        ],
+    );
+    let backend = crate::test_env::home_fixture_backend(&store)
+        .unwrap()
+        .with_dispenser(load_dispenser(&store).unwrap());
+    let mut parent = aida_core::Requirement::new("reviewed spec".into(), String::new());
+    parent.spec_id = Some("TASK-9821".into());
+    let parent = backend.add_requirement(parent).unwrap();
+    let source = parent.spec_id.as_deref().unwrap();
+    let config = root.join(".aida/config.toml");
+    let text = std::fs::read_to_string(&config).unwrap();
+    std::fs::write(
+        config,
+        format!("{text}\n[review]\ndeferred_findings = \"comment\"\n"),
+    )
+    .unwrap();
+    let origin = "https://github.com/acme/aida.git";
+    run_git(&root, &["remote", "add", "origin", origin]);
+    crate::review_blocking::commit_config_for_test(&root);
+    let head = run_git(&root, &["rev-parse", "HEAD"]);
+    let deferred = serde_json::json!({"disposition":"deferred","severity":"minor","rationale":"safe follow-up"});
+    for (pr, trailer, covered, linked_count) in [
+        (41, format!("Refs {source}"), false, 1),
+        (42, "Refs TASK-99999".into(), false, 1),
+        (43, source.into(), true, 2),
+    ] {
+        let metadata = serde_json::json!({"title":format!("Change ({trailer})"),
+            "baseRefName":"main", "headRefName":"topic", "headRefOid":head});
+        crate::test_exec::write_executable(
+            &gh,
+            &format!("#!/bin/sh\ncat <<'JSON'\n{metadata}\nJSON\n"),
+        );
+        let finding = format!("P3 follow-up from PR-{pr}");
+        let body = serde_json::json!({"verdict":"approved","reviewed_sha":head,
+            "findings":[finding],"finding_dispositions":[deferred]});
+        let body = body.as_object().unwrap();
+        let key = format!("PR-{pr}");
+        let path = rv::verdict_path(&root, &key);
+        let label = if covered { source } else { &key };
+        for _ in 0..2 {
+            rv::write_verdict_object_for_spec(&path, body, Some(label)).unwrap();
+        }
+        let recorded = rv::read_recorded_verdict(&root, &key).unwrap();
+        assert_eq!(recorded.kind, VerdictKind::Approved);
+        assert_eq!(recorded.reviewed_sha.as_deref(), Some(head.as_str()));
+        assert_eq!(recorded.findings, [finding.clone()]);
+        let linked = backend.get_requirement(&parent.id).unwrap().unwrap();
+        assert_eq!(linked.comments.len(), linked_count);
+        if pr == 42 {
+            let rows = backend.list_requirements(true).unwrap();
+            let sweep = rows
+                .iter()
+                .find(|r| r.tags.contains("kind:finding-sweep"))
+                .unwrap();
+            assert!(sweep.description.contains("Unlinked findings from PR-42"));
+            assert!(sweep.description.contains(&head));
+            assert_eq!(sweep.description.matches(&finding).count(), 1);
+        } else {
+            assert!(linked.comments.last().unwrap().content.contains(&finding));
+        }
+    }
+    let key = "PR-44";
+    let path = rv::verdict_path(&root, key);
+    let refusal = serde_json::json!({"verdict":"request-changes","reviewed_sha":head,
+        "findings":["defer this", "blocking defect"],
+        "finding_dispositions":[deferred,null]});
+    let error = rv::write_verdict_object_for_spec(&path, refusal.as_object().unwrap(), Some(key))
+        .unwrap_err();
+    assert!(error.to_string().contains("deferred findings pending"));
+    assert_eq!(
+        rv::read_recorded_verdict(&root, key).unwrap().kind,
+        VerdictKind::RequestChanges
+    );
+}
+
+// Another repository has the same change number at the same commit.
+// trace:BUG-2829 | ai:claude
+#[test]
+fn bug_2829_refs_come_only_from_the_origin_repository() {
+    use crate::gate::ledger::{ChangeForge, ChangeKey};
+    let (_tmp, root, _store) = init_git_canonical_test_store();
+    let cli = root.join("forge-cli");
+    let vars = [
+        ("AIDA_TEST_GH_BINARY", cli.to_str()),
+        ("AIDA_TEST_GLAB_BINARY", cli.to_str()),
+        ("GH_REPO", Some("other/aida")),
+    ];
+    let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &vars);
+    run_git(&root, &["remote", "add", "origin", "unset"]);
+    let head = "a".repeat(40);
+    for (forge, origin, pinned) in [
+        (
+            ChangeForge::Pr,
+            "https://github.com/acme/aida.git",
+            "* -R acme/aida",
+        ),
+        (
+            ChangeForge::Mr,
+            "https://gitlab.example.com/acme/aida.git",
+            "*projects/acme%2Faida/merge_requests/7 --hostname gitlab.example.com",
+        ),
+    ] {
+        run_git(&root, &["remote", "set-url", "origin", origin]);
+        let reply = |spec: &str| {
+            serde_json::json!({"title": format!("Change (Refs {spec})"), "state": "opened",
+                "headRefOid": head, "sha": head})
+        };
+        let (ours, other) = (reply("TASK-1"), reply("TASK-2"));
+        let script = format!(
+            "#!/bin/sh\ncase \"$*\" in\n{}) echo '{ours}';;\n*) echo '{other}';;\nesac\n",
+            pinned.replace(' ', "\\ ")
+        );
+        crate::test_exec::write_executable(&cli, &script);
+        let refs = deferred_refs_at_head(&root, ChangeKey { forge, number: 7 }, &head);
+        assert_eq!(refs, ["TASK-1"], "{origin}");
+    }
+}
+
 // trace:TASK-3814 | ai:claude — a review recorded against the agreed ID (which
 // differs from the native spec_id, as TASK-3814 does) files linked follow-ups,
 // and retries through every alias deduplicate by the source's identity.
