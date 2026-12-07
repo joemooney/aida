@@ -16,7 +16,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T02:32:11.110427479Z
-modified_at: 2026-12-07T19:20:13.642585820Z
+modified_at: 2026-12-07T19:21:31.271682047Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:37d24631
@@ -262,6 +262,12 @@ comments:
   content: Implementer push a1de35913d35 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-07T19:20:13.642585332Z
   modified_at: 2026-12-07T19:20:13.642585332Z
+  session_id: 01a251be23f9
+- id: 01a251f4-3f87-7491-8df1-5412622487db
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `train-ci-setting` at head `unavailable`.'
+  created_at: 2026-12-07T19:21:31.271678911Z
+  modified_at: 2026-12-07T19:21:31.271678911Z
   session_id: 01a251be23f9
 history:
 - id: 01a2508a-3ba7-7193-a1e6-a8a8c80d6686
