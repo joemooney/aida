@@ -26,54 +26,41 @@ fn task_home_2146_decision_table() {
     let (_, mut row) = local_row(Path::new("."));
     let thread = row.native_session_id.take();
     let mut watch = Watch::default();
-    for sent in [false, true] {
-        for secs in [119, 120] {
-            for has_thread in [false, true] {
-                row.native_session_id = if has_thread { thread.clone() } else { None };
-                for state in [
-                    MailWake::Pending,
-                    MailWake::Armed,
-                    MailWake::Off,
-                    MailWake::Unsupported,
-                    MailWake::Failed,
-                    MailWake::Retired,
-                ] {
-                    row.mail_wake = Some(state);
-                    let expected = if state == MailWake::Pending {
-                        Action::Pending {
-                            notice: secs >= 120 && !sent,
-                            arm: has_thread,
-                        }
-                    } else {
-                        Action::Stop
-                    };
-                    assert_eq!(
-                        watch.decide(Observation::Row(Some(&row)), secs),
-                        expected,
-                        "{state:?}"
-                    );
-                }
-            }
+    for (sent, secs) in [(false, 119), (false, 120), (true, 120)] {
+        if sent {
+            let mut notice = Notice::new(&row, String::new());
+            notice.deliver(&|| false, &|_| Ok(()), &|_| Ok(()));
+            watch.pending = Some(notice);
         }
-        watch.pending = Some(Notice {
-            body: String::new(),
-            logged: true,
-            message: None,
-        });
+        for has_thread in [true, false] {
+            row.native_session_id = thread.clone().filter(|_| has_thread);
+            assert_eq!(
+                watch.decide(Some(&row), secs),
+                Action::Pending {
+                    notice: secs == 120 && !sent,
+                    arm: has_thread,
+                }
+            );
+        }
+    }
+    for state in [
+        MailWake::Armed,
+        MailWake::Off,
+        MailWake::Unsupported,
+        MailWake::Failed,
+        MailWake::Retired,
+    ] {
+        row.mail_wake = Some(state);
+        assert_eq!(watch.decide(Some(&row), 120), Action::Stop);
     }
     row.mail_wake = None;
-    assert_eq!(
-        watch.decide(Observation::Row(Some(&row)), 120),
-        Action::Wait
-    );
+    assert_eq!(watch.decide(Some(&row), 120), Action::Wait);
     row.ended_at = Some(chrono::Utc::now());
-    assert_eq!(
-        watch.decide(Observation::Row(Some(&row)), 120),
-        Action::Stop
-    );
-    assert_eq!(watch.decide(Observation::Row(None), 120), Action::Wait);
+    assert_eq!(watch.decide(Some(&row), 120), Action::Stop);
+    assert_eq!(watch.decide(None, 120), Action::Wait);
 }
 
+// trace:TASK-HOME-2146.AC1 trace:TASK-HOME-2146.AC2 | ai:codex
 #[test]
 fn task_home_2146_unreadable_missing_foreign_then_late_thread_arms() {
     let temp = tempfile::tempdir().unwrap();
@@ -82,23 +69,37 @@ fn task_home_2146_unreadable_missing_foreign_then_late_thread_arms() {
     let id = row.id.clone();
     let path = agent_registry::registry_path(root, &id);
     let read = || read_row(root, &id, &process);
-    let count = Cell::new(0);
     let mut watch = Watch::default();
+    let now = Cell::new(0);
+    let (logs, mail) = (Cell::new(0), Cell::new(0));
     let mut poll = |secs| {
+        now.set(secs);
         watch.poll(
             root,
-            "handle",
-            || secs,
+            || now.get(),
             &|| false,
             &read,
-            |row| {
-                arm_pending(root, row, |_| {
-                    count.set(count.get() + 1);
-                    Ok(())
-                })
+            |row, heartbeat| {
+                assert_eq!(now.get(), 117);
+                assert_eq!(logs.get(), 0);
+                now.set(120);
+                assert!(heartbeat());
+                assert_eq!(read().unwrap().mail_wake, Some(MailWake::Pending));
+                assert_eq!(logs.get(), 1);
+                now.set(123);
+                assert!(heartbeat());
+                arm_pending(root, row, |_| Ok(()))
             },
-            |_| panic!("unexpected log"),
-            |_| panic!("unexpected mail"),
+            |body| {
+                assert!(body.contains("still pending after two minutes"));
+                logs.set(logs.get() + 1);
+                Ok(())
+            },
+            |msg| {
+                assert_eq!(msg.to, Recipient::Agent("implementer".into()));
+                mail.set(mail.get() + 1);
+                Ok(())
+            },
         )
     };
     fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -111,15 +112,14 @@ fn task_home_2146_unreadable_missing_foreign_then_late_thread_arms() {
         .replace("linux:00000000-0000-4000-8000-000000000001:1".into());
     agent_registry::write_entry(root, &row).unwrap();
     assert!(poll(9));
-    assert_eq!(count.get(), 0);
     let thread = row.native_session_id.take();
     row.pid_start = start;
     agent_registry::write_entry(root, &row).unwrap();
     assert!(poll(12));
     row.native_session_id = thread;
     agent_registry::write_entry(root, &row).unwrap();
-    assert!(!poll(15));
-    assert_eq!(count.get(), 1);
+    assert!(!poll(117));
+    assert_eq!((logs.get(), mail.get()), (1, 1));
     assert_eq!(read().unwrap().mail_wake, Some(MailWake::Armed));
 }
 
@@ -135,7 +135,6 @@ fn task_home_2146_unsaved_attempts_back_off_and_report_last_reason() {
     for secs in (3..=129).step_by(3) {
         assert!(watch.poll(
             root,
-            "handle",
             || secs,
             &|| false,
             &|| {
@@ -145,7 +144,7 @@ fn task_home_2146_unsaved_attempts_back_off_and_report_last_reason() {
                 }
                 Some(snapshot)
             },
-            |_| {
+            |_, _| {
                 if secs == 120 {
                     assert_eq!(logs.borrow().len(), 1, "notice precedes arming");
                 }
@@ -175,8 +174,8 @@ fn task_home_2146_unsaved_attempts_back_off_and_report_last_reason() {
     assert!(body.contains("cd '/example checkout'"));
     assert!(body.contains(r#"aida agent wake arm 'handle'"'"'with-quote'"#));
     assert_eq!(&mail.borrow()[0].body, body);
-    assert_eq!(watch.retry.delay, 60);
-    assert_eq!(watch.retry.at, 180);
+    assert_eq!(watch.delay, 60);
+    assert_eq!(watch.retry_at, 180);
 }
 
 #[test]
@@ -192,11 +191,10 @@ fn task_home_2146_each_delivery_retries_independently_with_stable_message() {
         for secs in [120, 123, 126] {
             assert!(watch.poll(
                 root,
-                "handle",
                 || secs,
                 &|| false,
                 &|| Some(row.clone()),
-                |_| panic!("no thread"),
+                |_, _| panic!("no thread"),
                 |_| {
                     if fail_log && attempts.replace(1) == 0 {
                         anyhow::bail!("log failed");
@@ -238,11 +236,10 @@ fn task_home_2146_only_own_failure_reports_and_stop_suppresses_it() {
         let mut poll = |secs| {
             watch.poll(
                 root,
-                "handle",
                 || secs,
                 &|| stopped.get(),
                 &read,
-                |row| {
+                |row, _| {
                     arm_pending(root, row, |_| {
                         stopped.set(stop_during_arm);
                         if competing_failure {
@@ -283,18 +280,20 @@ fn task_home_2146_only_own_failure_reports_and_stop_suppresses_it() {
 fn task_home_2146_log_refuses_links() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let aida = root.join(".aida");
-    fs::create_dir(&aida).unwrap();
-    let log = aida.join("mail-wake-launch.log");
+    fs::create_dir(root.join(".aida")).unwrap();
+    let log = root.join(".aida/mail-wake-launch.log");
     let target = root.join("target");
     fs::write(&target, "original").unwrap();
-    std::os::unix::fs::symlink(&target, &log).unwrap();
-    assert!(write_log(root, "notice").is_err());
-    fs::remove_file(&log).unwrap();
-    fs::hard_link(&target, &log).unwrap();
-    assert!(write_log(root, "notice").is_err());
+    let link: [fn(&Path, &Path) -> std::io::Result<()>; 2] = [
+        |target, link| std::os::unix::fs::symlink(target, link),
+        |target, link| fs::hard_link(target, link),
+    ];
+    for create in link {
+        create(&target, &log).unwrap();
+        assert!(write_log(root, "notice").is_err());
+        fs::remove_file(&log).unwrap();
+    }
     assert_eq!(fs::read_to_string(&target).unwrap(), "original");
-    fs::remove_file(&log).unwrap();
     write_log(root, "notice\nsecond line").unwrap();
     let lines = fs::read_to_string(&log).unwrap();
     assert_eq!(lines.lines().count(), 1);

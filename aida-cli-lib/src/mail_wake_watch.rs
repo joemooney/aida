@@ -10,6 +10,7 @@ use std::sync::mpsc::{self, RecvTimeoutError, Sender, TryRecvError};
 use std::time::{Duration, Instant};
 
 const POLL: u64 = 3;
+const NOTICE_SECS: u64 = 120;
 
 #[cfg(test)]
 thread_local! {
@@ -18,25 +19,10 @@ thread_local! {
     };
 }
 
-pub(crate) struct StopWatch {
-    _disconnect_on_drop: Sender<()>,
-}
-
-pub(crate) fn start(
-    root: &Path,
-    kind: &str,
-    pid: u32,
-    handle: &str,
-    started: Instant,
-    background: bool,
-    wake: Option<MailWake>,
-) -> Option<StopWatch> {
-    if background || wake != Some(MailWake::Pending) {
-        return None;
-    }
+pub(crate) fn start(root: &Path, kind: &str, pid: u32, started: Instant) -> Option<Sender<()>> {
     let process = ProcIdentity::capture(pid).ok()?;
     let id = agent_registry::agent_id(kind, pid);
-    let (root, handle) = (root.to_owned(), handle.to_owned());
+    let root = root.to_owned();
     let (stop, stopped) = mpsc::channel();
     #[cfg(test)]
     let events = TEST_EVENTS.with(|slot| slot.borrow().clone());
@@ -56,20 +42,29 @@ pub(crate) fn start(
             } else {
                 interval
             };
-            while stopped.recv_timeout(interval) == Err(RecvTimeoutError::Timeout)
-                && watch.poll(
-                    &root,
-                    &handle,
-                    || started.elapsed().as_secs(),
-                    &stopping,
-                    &read,
-                    |row| arm_pending(&root, row, confirm_service),
-                    |body| write_log(&root, body),
-                    |msg| {
-                        aida_core::mailbox::write_local_message_quiet(&root, msg)
-                            .map_err(Into::into)
-                    },
-                )
+            let deadline = started + Duration::from_secs(NOTICE_SECS);
+            let pause = || {
+                deadline
+                    .checked_duration_since(Instant::now())
+                    .map_or(interval, |left| left.min(interval))
+            };
+            while watch.poll(
+                &root,
+                || started.elapsed().as_secs(),
+                &stopping,
+                &read,
+                |row, heartbeat| match confirm_service(&root, heartbeat) {
+                    Ok(result) if heartbeat() => arm_pending(&root, row, |_| result),
+                    Ok(_) => None,
+                    Err(why) => Some(Armed {
+                        state: MailWake::Pending,
+                        warning: Some(format!("{why:#}")),
+                        recorded: false,
+                    }),
+                },
+                |body| write_log(&root, body),
+                |msg| aida_core::mailbox::write_local_message_quiet(&root, msg).map_err(Into::into),
+            ) && stopped.recv_timeout(pause()) == Err(RecvTimeoutError::Timeout)
             {}
             #[cfg(test)]
             if let Some(events) = events {
@@ -77,9 +72,7 @@ pub(crate) fn start(
             }
         })
         .ok()?;
-    Some(StopWatch {
-        _disconnect_on_drop: stop,
-    })
+    Some(stop)
 }
 
 fn read_row(root: &Path, id: &str, process: &ProcIdentity) -> Option<AgentRegistryEntry> {
@@ -96,75 +89,34 @@ fn read_row(root: &Path, id: &str, process: &ProcIdentity) -> Option<AgentRegist
 struct Watch {
     pending: Option<Notice>,
     failure: Option<Notice>,
-    retry: Retry,
-}
-
-#[derive(Default)]
-struct Retry {
-    at: u64,
+    retry_at: u64,
     delay: u64,
     reason: String,
-}
-
-enum Observation<'a> {
-    Row(Option<&'a AgentRegistryEntry>),
-    Attempt(Option<Armed>),
 }
 
 #[derive(Debug, PartialEq, Eq)]
 enum Action {
     Stop,
     Wait,
-    Pending {
-        notice: bool,
-        arm: bool,
-    },
+    Pending { notice: bool, arm: bool },
     ReportFailure,
-    RememberFailure(String),
-    BackOff {
-        at: u64,
-        delay: u64,
-        reason: Option<String>,
-    },
 }
 
 impl Watch {
-    fn decide(&self, observation: Observation<'_>, secs: u64) -> Action {
-        let row = match observation {
-            Observation::Row(row) => row,
-            Observation::Attempt(Some(Armed {
-                state: MailWake::Failed,
-                recorded: true,
-                warning,
-            })) => {
-                return Action::RememberFailure(warning.unwrap_or_else(|| "arming failed".into()))
-            }
-            Observation::Attempt(outcome) => {
-                let delay = (self.retry.delay * 2).clamp(POLL, 60);
-                return Action::BackOff {
-                    at: secs + delay,
-                    delay,
-                    reason: outcome.and_then(|result| result.warning),
-                };
-            }
-        };
-        let Some(row) = row else {
-            return if self.failure.as_ref().is_some_and(Notice::outstanding) {
-                Action::ReportFailure
-            } else {
-                Action::Wait
-            };
-        };
-        match row.mail_wake {
-            _ if row.ended_at.is_some() => Action::Stop,
-            Some(MailWake::Pending) => Action::Pending {
-                notice: secs >= 120 && self.pending.as_ref().is_none_or(Notice::outstanding),
-                arm: secs >= self.retry.at && row_thread(row).is_some(),
+    fn decide(&self, row: Option<&AgentRegistryEntry>, secs: u64) -> Action {
+        match row.map(|row| (row, row.mail_wake)) {
+            Some((row, _)) if row.ended_at.is_some() => Action::Stop,
+            Some((row, Some(MailWake::Pending))) => Action::Pending {
+                notice: secs >= NOTICE_SECS
+                    && self.pending.as_ref().is_none_or(Notice::outstanding),
+                arm: secs >= self.retry_at && row_thread(row).is_some(),
             },
-            Some(MailWake::Failed) if self.failure.as_ref().is_some_and(Notice::outstanding) => {
+            Some((_, Some(MailWake::Failed))) | None
+                if self.failure.as_ref().is_some_and(Notice::outstanding) =>
+            {
                 Action::ReportFailure
             }
-            None => Action::Wait,
+            Some((_, None)) | None => Action::Wait,
             _ => Action::Stop,
         }
     }
@@ -173,11 +125,10 @@ impl Watch {
     fn poll(
         &mut self,
         root: &Path,
-        handle: &str,
         secs: impl Fn() -> u64,
         stopping: &impl Fn() -> bool,
         read: &impl Fn() -> Option<AgentRegistryEntry>,
-        arm: impl FnOnce(&AgentRegistryEntry) -> Option<Armed>,
+        arm: impl FnOnce(&AgentRegistryEntry, &mut dyn FnMut() -> bool) -> Option<Armed>,
         log: impl Fn(&str) -> Result<()>,
         mail: impl Fn(&Message) -> Result<()>,
     ) -> bool {
@@ -185,38 +136,54 @@ impl Watch {
             return false;
         }
         let row = read();
-        let mut action = self.decide(Observation::Row(row.as_ref()), secs());
-        if let (Action::Pending { notice, arm: ready }, Some(row)) = (&action, row.as_ref()) {
-            let handle = row.name.as_deref().unwrap_or(handle);
-            if *notice && !stopping() {
-                self.pending
-                    .get_or_insert_with(|| pending_notice(root, handle, row, &self.retry.reason))
-                    .deliver(stopping, &log, &mail);
-            }
-            if *ready && !stopping() {
-                let outcome = arm(row);
+        let mut action = self.decide(row.as_ref(), secs());
+        if let (Action::Pending { arm: ready, .. }, Some(row)) = (&action, row.as_ref()) {
+            let handle = row.name.as_deref().unwrap_or(&row.id);
+            // Service waits pump the notice clock before an outcome can change the row.
+            let mut heartbeat = || {
                 if stopping() {
                     return false;
                 }
-                match self.decide(Observation::Attempt(outcome), secs()) {
-                    Action::RememberFailure(warning) => {
-                        let body = if row.name.is_some() {
-                            warning
-                        } else {
-                            format!("Mail wake failed for {handle}: {warning}. To arm it by hand, run: {}", manual_arm_commands(root, handle))
-                        };
-                        self.failure.get_or_insert_with(|| Notice::new(row, body));
-                    }
-                    Action::BackOff { at, delay, reason } => {
-                        self.retry.at = at;
-                        self.retry.delay = delay;
-                        if let Some(reason) = reason {
-                            self.retry.reason = reason;
-                        }
-                    }
-                    _ => unreachable!("attempt decisions only record outcomes"),
+                let current = read();
+                let action = self.decide(current.as_ref(), secs());
+                if matches!(action, Action::Stop | Action::ReportFailure) {
+                    return false;
                 }
-                action = self.decide(Observation::Row(read().as_ref()), secs());
+                if let (Action::Pending { notice: true, .. }, Some(current)) = (action, current) {
+                    self.pending
+                        .get_or_insert_with(|| pending_notice(root, handle, &current, &self.reason))
+                        .deliver(stopping, &log, &mail);
+                }
+                true
+            };
+            let pending = heartbeat();
+            if *ready && pending {
+                let outcome = arm(row, &mut heartbeat);
+                if stopping() {
+                    return false;
+                }
+                let failed_here = outcome
+                    .as_ref()
+                    .filter(|r| r.recorded && r.state == MailWake::Failed);
+                if let Some(result) = failed_here {
+                    let body = if row.name.is_some() {
+                        result
+                            .warning
+                            .clone()
+                            .unwrap_or_else(|| "arming failed".into())
+                    } else {
+                        let commands = manual_arm_commands(root, handle);
+                        format!("Mail wake failed for {handle}. To arm it by hand, run: {commands}")
+                    };
+                    self.failure.get_or_insert_with(|| Notice::new(row, body));
+                } else {
+                    self.delay = (self.delay * 2).clamp(POLL, 60);
+                    self.retry_at = secs() + self.delay;
+                    if let Some(reason) = outcome.and_then(|result| result.warning) {
+                        self.reason = reason;
+                    }
+                }
+                action = self.decide(read().as_ref(), secs());
             }
         } else if matches!(action, Action::Wait | Action::ReportFailure) {
             if let Some(notice) = &mut self.pending {
@@ -233,11 +200,9 @@ impl Watch {
 }
 
 fn pending_notice(root: &Path, handle: &str, row: &AgentRegistryEntry, reason: &str) -> Notice {
-    let detail = if reason.is_empty() {
-        String::new()
-    } else {
-        format!(" Last attempt: {reason}.")
-    };
+    let detail = (!reason.is_empty())
+        .then(|| format!(" Last attempt: {reason}."))
+        .unwrap_or_default();
     Notice::new(row, format!(
         "Mail wake for {handle} is still pending after two minutes.{detail} To arm it by hand, run: {}",
         manual_arm_commands(root, handle)
@@ -294,10 +259,12 @@ impl Notice {
         if !self.logged && !stopping() {
             self.logged = log(&self.body).is_ok();
         }
-        if let Some(message) = &self.message {
-            if !stopping() && mail(message).is_ok() {
-                self.message = None;
-            }
+        if self
+            .message
+            .as_ref()
+            .is_some_and(|message| !stopping() && mail(message).is_ok())
+        {
+            self.message = None;
         }
     }
 }
@@ -311,10 +278,8 @@ fn write_log(root: &Path, body: &str) -> Result<()> {
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
         .open(root.join(".aida/mail-wake-launch.log"))?;
     let metadata = log.metadata()?;
-    anyhow::ensure!(
-        metadata.is_file() && metadata.nlink() == 1,
-        "unsafe launcher log"
-    );
+    let regular = metadata.is_file() && metadata.nlink() == 1;
+    anyhow::ensure!(regular, "unsafe launcher log");
     log.write_all(format!("{} {:?}\n", chrono::Utc::now(), body).as_bytes())?;
     Ok(())
 }

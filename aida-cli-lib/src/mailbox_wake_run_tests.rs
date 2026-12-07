@@ -230,8 +230,12 @@ fn options(r: &crate::mailbox_view::tests::MailRepo, state: &Path) -> RunOptions
 
 // The watcher wakes an armed session for its own handle and role mail only,
 // never advisor mail, and never a session that is not armed.
+// trace:TASK-HOME-2146.AC1 trace:TASK-HOME-2146.AC3 | ai:codex
 #[test]
-fn story_home_096_run_wakes_armed_rows_for_their_own_inbox_only() {
+fn task_home_2146_running_watcher_delivers_after_unavailable_probe() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
     let r = mail_repo();
     let state = tempfile::tempdir().unwrap();
     for (id, to) in [
@@ -241,7 +245,7 @@ fn story_home_096_run_wakes_armed_rows_for_their_own_inbox_only() {
     ] {
         crate::mailbox_store::write_message(&r.sib, &mail(id, to, 10, false)).unwrap();
     }
-    let path = register_self(&r.main, "codex-agent-02", None);
+    let path = register_self(&r.main, "codex-agent-02", Some("pending"));
     let queue = FakeQueue::ok();
     let opts = options(&r, state.path());
     let lock = WatchLock::acquire(state.path(), &r.main).unwrap();
@@ -251,7 +255,19 @@ fn story_home_096_run_wakes_armed_rows_for_their_own_inbox_only() {
         "unarmed"
     );
 
-    register_self(&r.main, "codex-agent-02", Some("armed"));
+    let bin = state.path();
+    let _env = stub_manager_path(bin);
+    write_managed_test_unit(&r.main);
+    crate::test_exec::write_executable(&bin.join("systemctl"), "#!/bin/sh\ncd \"$XDG_CONFIG_HOME\" || exit 9\nif [ ! -f queried ]; then touch queried; exit 1; fi\n");
+    let (events, observed) = std::sync::mpsc::channel();
+    crate::mail_wake_watch::TEST_EVENTS.with(|slot| slot.replace(Some(events)));
+    let start = crate::mail_wake_watch::start;
+    let pid = std::process::id();
+    let _stop = start(&r.main, "codex", pid, std::time::Instant::now()).unwrap();
+    let event = || observed.recv_timeout(Duration::from_secs(10)).unwrap();
+    assert_eq!(event(), (pid, true));
+    assert_eq!(event(), (pid, false));
+    assert!(bin.join("queried").exists());
     let reports = run_once(&opts, &lock, &watcher, &queue);
     assert_eq!(reports.len(), 1, "{reports:?}");
     let tick = reports[0]
@@ -814,6 +830,12 @@ fn proc_identity_s4_submission_releases_allocator_and_detects_replacement() {
     assert!(ledger.accepted.contains("wake"));
 }
 
+pub(crate) fn stub_manager_path(dir: &Path) -> crate::test_env::EnvVarsGuard {
+    let dir = dir.to_str().unwrap();
+    let path = format!("{dir}:/usr/bin:/bin");
+    crate::test_env::EnvVarsGuard::set(&[("XDG_CONFIG_HOME", dir), ("PATH", &path)])
+}
+
 pub(crate) fn write_managed_test_unit(project: &Path) -> PathBuf {
     let unit = unit_path(&unit_name(project));
     std::fs::create_dir_all(unit.parent().unwrap()).unwrap();
@@ -821,7 +843,7 @@ pub(crate) fn write_managed_test_unit(project: &Path) -> PathBuf {
     unit
 }
 
-// trace:TASK-HOME-2146 | ai:codex
+// trace:TASK-HOME-2146.AC3 | ai:codex
 #[test]
 fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
     if crate::test_env::run_path_isolated_test() {
@@ -829,18 +851,15 @@ fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
     }
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    let bin = root.join("bin");
-    std::fs::create_dir(&bin).unwrap();
-    let path = format!("{}:/usr/bin:/bin", bin.display());
-    let _env = crate::test_env::EnvVarsGuard::set(&[
-        ("XDG_CONFIG_HOME", root.to_str().unwrap()),
-        ("PATH", &path),
-    ]);
+    let _env = stub_manager_path(root);
     let unit = write_managed_test_unit(root);
+    let target = root.join("managed.service");
+    std::fs::rename(&unit, &target).unwrap();
+    std::os::unix::fs::symlink(&target, &unit).unwrap();
     let original = std::fs::read_to_string(&unit).unwrap();
     let log = root.join("calls");
     let active = root.join("active");
-    let stub = bin.join("systemctl");
+    let stub = root.join("systemctl");
     let write_stub = |enable: &str| {
         crate::test_exec::write_executable(
         &stub,
@@ -850,10 +869,11 @@ fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
         ),
     )
     };
+    let confirm = |root: &Path| confirm_service(root, &mut || true).unwrap();
     let enable = format!("touch '{}'", active.display());
     write_stub(&enable);
     std::fs::write(&active, "").unwrap();
-    confirm_service(root).unwrap();
+    confirm(root).unwrap();
     assert_eq!(std::fs::read_to_string(&log).unwrap(), "is-active\n");
     std::fs::remove_file(&active).unwrap();
     std::fs::remove_file(&log).unwrap();
@@ -861,7 +881,7 @@ fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
     // The hook's installation check passes without restoring the inactive unit.
     ensure_service(root).unwrap();
     assert!(!active.exists() && !log.exists());
-    confirm_service(root).unwrap();
+    confirm(root).unwrap();
     assert!(active.exists());
     assert_eq!(
         std::fs::read_to_string(&log).unwrap(),
@@ -874,24 +894,80 @@ fn task_home_2146_launcher_confirms_and_recovers_interrupted_service() {
     let process = aida_core::proc_identity::ProcIdentity::capture(std::process::id()).unwrap();
     let row = crate::mail_wake_watch::tests::fixture_row(root, &process);
     crate::agent_registry::write_entry(root, &row).unwrap();
-    let out = crate::mail_wake::arm_pending(root, &row, confirm_service).unwrap();
+    let out = crate::mail_wake::arm_pending(root, &row, confirm).unwrap();
     assert_eq!(out.state, MailWake::Failed);
     assert!(out.warning.unwrap().contains("enable --now"));
-    let saved =
-        std::fs::read_to_string(crate::agent_registry::registry_path(root, &row.id)).unwrap();
-    assert_eq!(
-        toml::from_str::<AgentRegistryEntry>(&saved)
-            .unwrap()
-            .mail_wake,
-        Some(MailWake::Failed)
-    );
+    let entries = crate::agent_registry::load_entries(root);
+    assert_eq!(entries[0].1.mail_wake, Some(MailWake::Failed));
     assert_eq!(std::fs::read_to_string(&unit).unwrap(), original);
 
     std::fs::write(&unit, "foreign unit").unwrap();
     let calls = std::fs::read_to_string(&log).unwrap();
-    assert!(confirm_service(root)
-        .unwrap_err()
-        .to_string()
-        .contains("not managed by AIDA"));
+    let error = confirm(root).unwrap_err();
+    assert!(error.to_string().contains("not managed by AIDA"));
     assert_eq!(std::fs::read_to_string(&log).unwrap(), calls);
+}
+
+// trace:TASK-HOME-2146.AC4 | ai:codex
+#[cfg(test)]
+#[test]
+fn task_home_2146_session_start_hook_exits_with_stalled_unit() {
+    if crate::test_env::is_path_isolated_process() {
+        let root = std::env::current_dir().unwrap();
+        let _env = stub_manager_path(&root);
+        let unit = root.join("systemd/user").join(unit_name(&root));
+        let err = check_launch_unit(&root, &unit).unwrap_err();
+        assert!(err.to_string().contains("not a regular file"));
+        use crate::cmdkit::{DispatchCtx, Handler};
+        use crate::status_awaiting::{notice_deadline, AWAITING};
+        assert_eq!(notice_deadline(), Some(Duration::from_millis(750)));
+        let Handler::Store(run) = AWAITING.run else {
+            panic!("awaiting handler")
+        };
+        let args = (AWAITING.command)().get_matches_from(["awaiting", "--notice"]);
+        run(
+            &args,
+            &DispatchCtx {
+                globals: None,
+                store: None,
+            },
+        )
+        .unwrap();
+        panic!("the hook returned before the deadline");
+    }
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().canonicalize().unwrap().join("project");
+    std::fs::create_dir_all(root.join(".aida")).unwrap();
+    std::fs::write(root.join(".aida/config.toml"), "").unwrap();
+    let unit = root.join("systemd/user").join(unit_name(&root));
+    std::fs::create_dir_all(unit.parent().unwrap()).unwrap();
+    let fifo = std::process::Command::new("/usr/bin/mkfifo")
+        .arg(unit)
+        .status();
+    assert!(fifo.unwrap().success());
+    let thread = std::thread::current();
+    let name = thread.name().unwrap();
+    let host = aida_core::exec_context::Environment::capture();
+    let inherited = ["LD_LIBRARY_PATH", aida_testkit::test_home::REAL_HOMES_ENV];
+    let status = std::process::Command::new("/usr/bin/timeout")
+        .args(["10"])
+        .arg(crate::test_exec::current_test_runner())
+        .args(["--exact", "--nocapture", "--test-threads=1", name])
+        .current_dir(&root)
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", &root)
+        .env("TMPDIR", scratch.path())
+        .env("AIDA_TEST_PATH_CHILD", name)
+        .env("AIDA_AGENT_TYPE", "codex")
+        .env("AIDA_AGENT_NAME", "codex-agent-02")
+        .env("AIDA_MAIL_WAKE", "pending")
+        .env("AIDA_HOOK_PAYLOAD", r#"{"session_id":"019a0000-0000-7000-8000-000000000001","hook_event_name":"SessionStart"}"#)
+        .envs(inherited.into_iter().filter_map(|key| host.get(key).map(|value| (key, value))))
+        .status()
+        .unwrap();
+    assert!(status.success(), "{status}");
+    assert!(crate::agent_registry::load_entries(&root)
+        .iter()
+        .any(|(_, row)| row.mail_wake == Some(MailWake::Pending)));
 }
