@@ -1,0 +1,18 @@
+{
+  "id": "main-red-5972c88985deec114c5b8657015efd25345f0810-advisor",
+  "thread_id": "main-red-5972c88985deec114c5b8657015efd25345f0810",
+  "from": "red-main-watch",
+  "to": {
+    "kind": "agent",
+    "agent": "advisor"
+  },
+  "timestamp": 1796685670868,
+  "body": "Main is red at 5972c88985deec114c5b8657015efd25345f0810 ([AI:codex] fix(mailbox): let an explicit inbox read list large mailboxes completely (Refs BUG-2892) (#5377)).\nPR: #5377\nSpecs: BUG-2892\nFailing:\n- Build (ubuntu-latest) (https://github.com/joemooney/aida/actions/runs/47939473356/job/147061354497)\n  failed steps: Require every CI lane\n  | (the job log could not be read yet: `/usr/bin/gh api repos/{owner}/{repo}/actions/jobs/147061354497/logs` failed (exit status: 1))\nThe live binary stays on the last green commit, 63978d0d7221.\n\nIf the red survives an independent re-run or 30 minutes it is confirmed. Merging continues meanwhile.",
+  "subject": "main is red at 5972c88985de: Build (ubuntu-latest)",
+  "urgent": true,
+  "intent": "request",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "explicit"
+}
