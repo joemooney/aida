@@ -20,7 +20,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-09-15T15:39:34.556868085Z
-modified_at: 2026-10-04T04:48:16.714603402Z
+modified_at: 2026-12-07T21:40:38.058895292Z
 req_type: Bug
 tags:
 - aida-store
@@ -47,6 +47,18 @@ comments:
   created_at: 2026-09-16T23:55:45.139625608Z
   modified_at: 2026-09-16T23:55:45.139625608Z
   session_id: 01a079fe-4ad8-7ee0-8086-16d6a1b7f0e5
+- id: 01a25273-9c2a-7cb1-8045-3740b2dc0cef
+  author: dirtlab
+  content: |
+    OBSERVATION from the product seat, 2026-12-07 14:45 MST. No lane requested.
+
+    On 2026-12-07 at 13:45 MST an empty `.git/worktrees/-aida-store/index.lock` without an owner blocked store writes on the lane host: lanes failed with "index.lock: File exists". No git or aida process worked on the store, no process had the file open, and its size was 0. I moved it away by hand, and the writes worked again. The automatic recovery from this bug did not remove it.
+
+    Probable cause, read in the code and not proven: `git_process_likely_owns_index_lock` (aida-core/src/git_ops.rs) takes a process for the owner if its name or whole command line contains "git" and the command line contains the store path or just the store folder's name. The command line of a running agent can contain both in its prompt or sandbox arguments. While such an agent runs, the lock would always count as owned.
+
+    A fix would have to look at the program itself (git, or aida working on this store), not at words in its arguments, and still keep the lock when the owner is uncertain. A test could start a harmless process with "git" and the store path among its arguments.
+  created_at: 2026-12-07T21:40:38.058895292Z
+  modified_at: 2026-12-07T21:40:38.058895292Z
 history:
 - id: 01a0a83f-6bd9-79e0-ab93-e0615c0b35e1
   author: aida-auto-bump
