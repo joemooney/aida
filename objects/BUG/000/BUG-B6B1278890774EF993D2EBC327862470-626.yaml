@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T16:28:00.527185139Z
-modified_at: 2026-12-07T19:16:35.027879765Z
+modified_at: 2026-12-07T19:21:13.671033629Z
 req_type: Bug
 tags:
 - area:mailbox
@@ -195,6 +195,16 @@ comments:
     - AC1–AC3 remain outside this Refs slice. Product-seat timing and acknowledgement on copied iMac mail and FULL CI at the updated PR head are outstanding landing gates.
   created_at: 2026-12-07T19:16:35.027879765Z
   modified_at: 2026-12-07T19:16:35.027879765Z
+  session_id: 01a251eec6dc
+  harness_version: codex-cli 0.167.0
+- id: 01a251f3-fb11-7153-bb68-42a6789eaeaf
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+
+    Reviewed HEAD: 62fd0efcb1 plus the uncommitted fast-gate correction. The STORY-HOME-924 JavaScript tests now resolve Node.js through PATH and explicitly skip when the runtime is unavailable, matching the neighboring STORY-HOME-925 fixture. Both existing JavaScript harnesses and their assertions passed with the runner’s Node.js on PATH. The combined planner, structural guard and workbench run passed all 53 tests. The Node-free run reported the two expected skips. The correction only changes tests/test_story_home924_line_comments.py. The ruling’s copied-iMac measurement and full CI at the updated PR head still govern landing.
+  created_at: 2026-12-07T19:21:13.671033629Z
+  modified_at: 2026-12-07T19:21:13.671033629Z
   session_id: 01a251eec6dc
   harness_version: codex-cli 0.167.0
 history:
