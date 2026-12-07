@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4303",
+  "publishes": [
+    {
+      "at": "2026-12-07T01:24:35.102799498Z",
+      "closed_by": "reconcile-status"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-06T21:15:40.639628945Z",
+      "spec": "TASK-4303",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5260,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "3badf96d6c5a177b659ce4479593b3b7655b5c44"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:15:55.229717894Z",
+      "spec": "TASK-4303",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 2 full-sweep review of PR 5260 at 3badf96d6c5a177b659ce4479593b3b7655b5c44 against protected main b0403408691dcd5515cb391d76f39333efc9891f, using landed tree fb43c56b814d57fe8a0c780e70270886aa1d69d5. The supplied four-commit staleness does not affect the findings. Both round 1 blockers are resolved by the exact mandate-gate marker and sole GATE_KERNELS membership. Reviewed all three files in the pinned diff. GitHub run 47678624417 reports successful FAST source gates, compilation and aggregate at the exact head. The implementer reports 60 targeted passes in lane job j20261206T165208210-2-0 on the pre-publication working tree. The review relied on source and existing evidence.\n\nTASK-b6b1278890774ef993d2ebc327862470-2117.ac8c7e40 — verified by typed parse and fixed floor inspection at landing_lane.rs:17–24 and :81–115, a_floor_hit_is_slow_with_an_empty_machinery_list covering every floor family, and the F2 note at lines 9–10.\nTASK-b6b1278890774ef993d2ebc327862470-2117.ace7ae35 — unverified. Source inspection shows the claimed satellite-only Fast case fails for a valid brace-bearing filename. The other named outcomes have direct assertions in the classifier suite.\nTASK-b6b1278890774ef993d2ebc327862470-2117.ac291116 — unverified. The eight tests exercise the named branches with ordinary fixtures, but satellite_only_is_fast misses the valid path spelling that fails the criterion. Pinned-tree search and source inspection verify that only tests call the classifier, it performs no Git or file reads, and F1 leaves production decisions unchanged.\nTASK-b6b1278890774ef993d2ebc327862470-2117.ac69623c — verified by pinned Git numstat (296 + 2 + 1 = 299 additions, zero deletions) and the exact STORY-HOME-903 trace at landing_lane.rs:12.\n\nTASK-b6b1278890774ef993d2ebc327862470-2117.ace7ae35 and .ac291116 — “satellite-only is Fast.” With the valid BY_PATH fixture and only docs/{locale}.md changed, expect Fast because the repository-relative path matches neither the floor nor configured machinery. Source inspection shows Slow with “is not a normal repository path”: landing_lane.rs:109, :120–123 and :148–149 reuse the configured brace-glob rejection on literal Git filenames. The same validator rejects literal backslashes, which are also legal filenames on this Linux-only project. Keep glob syntax validation on config entries and let valid literal pathnames reach matching. Cover the brace case in satellite_only_is_fast and align the backslash fixture with the path contract. The merge-base diff introduces this classifier; pinned main b0403408691dcd5515cb391d76f39333efc9891f has no classifier and F1 has no runtime caller, so this blocks on claimed F1 acceptance. The finding is independent of stale-base changes.\nDeferred follow-up from round 1: document or support literal directory entries before enabling by-path. machinery = [\"aida-core\"] matches the exact path only, so aida-core/src/lib.rs classifies Fast. The sibling protected_paths parser treats directory entries as covering descendants. Continue the advisor's existing deferral to activation work.",
+        "recovery_hint": "address the review findings, move TASK-4303 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:45:47.238209685Z",
+      "spec": "TASK-4303",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T01:24:34.832091409Z",
+      "spec": "TASK-4303",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "2fe5e0bd54b48166d72f7e579bb73ccae35f030b",
+        "pr": 5301,
+        "closed_by": "reconcile-status"
+      }
+    }
+  ]
+}
