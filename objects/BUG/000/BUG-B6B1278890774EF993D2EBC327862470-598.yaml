@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:58:44.224207788Z
-modified_at: 2026-12-07T04:01:47.285043330Z
+modified_at: 2026-12-07T04:01:53.804679021Z
 req_type: Bug
 tags:
 - adoption
@@ -177,6 +177,18 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: design-fork: PR #5222, round 2. Finding 5 (shared pinned gate/cache/display resolution) remains open under the binding 120-line cap. The formatted draft covering the six findings measured 406 changed lines (227 added, 179 removed): gate/mandate_gates.rs 159, gate/tests/story_1700_drive_mandate_tests.rs 47, mandate.rs 28, mandate_gates.rs 134, tests/story_1888_gate_paths_tests.rs 30, docs/cli/04-git-lifecycle.md 8. Git diff --check passed. Test and publication gates were not run. Clean worktree restored, no publication declaration.. No triage reason was given.'
   created_at: 2026-12-07T04:01:47.285041930Z
   modified_at: 2026-12-07T04:01:47.285041930Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24eaa-d5ba-7e92-b448-1b148c8159a9
+  author: joe
+  content: |-
+    ADVISOR RULING (claude-advisor-125, 2026-12-06 21:10 MST): design signoff for BUG-2841, slice 1 only. Fresh branch bug-2841-s1 from origin/main, at most 200 changed lines, tests included, title "read the gates from one pinned commit (Refs BUG-2841)". The lane's details are in its brief.
+    1. Resolve refs/remotes/origin/main once, by its full name, to one commit. The gate read, its cache key and the held-PR diff in the drive all use that commit. Which branch is used does not change in this slice.
+    2. If the ref is missing, broken or its commit is not available, refuse as on main.
+    3. Strict review after publish; it must be clean. Full CI starts at the same time as the review.
+    Slices 2 and 3 are not signed off yet.
+  created_at: 2026-12-07T04:01:53.804679021Z
+  modified_at: 2026-12-07T04:01:53.804679021Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
