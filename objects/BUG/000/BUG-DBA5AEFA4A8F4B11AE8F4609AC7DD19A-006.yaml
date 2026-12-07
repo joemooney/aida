@@ -19,11 +19,17 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:32:23.278282312Z
-modified_at: 2026-12-07T04:11:13.375223406Z
+modified_at: 2026-12-07T04:12:05.291556869Z
 req_type: Bug
 tags:
 - ci
 - landing-health
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a24eb3-5498-7d02-83e7-9d369f34e615
+  created_at: 2026-12-07T04:12:05.291533004Z
+  created_by: dirtlab
 comments:
 - id: 01a24e07-35ba-71f1-ae25-728a301c50f6
   author: joe
@@ -95,6 +101,11 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Done
+- id: 01a24eb3-b1ea-7913-8cc9-290105455c60
+  author: dirtlab
+  timestamp: 2026-12-07T04:12:09.066995803Z
+  session_id: 01a24e7b97d3
+  changes: []
 filed_at:
   code_sha: acbf3d6368a2fdcf5fa957475a6ca5bc575e375d
   branch: main
