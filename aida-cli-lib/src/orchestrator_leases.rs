@@ -3,6 +3,7 @@
 
 use crate::probe_branch_on_origin;
 use crate::process_retry::RetryEtxtbsy;
+use crate::vendor_outage;
 use crate::BranchOriginProbe;
 use crate::{
     acceptance_command_policy_global, aida_bin, auto_complete, branch_commits_ahead_main,
@@ -983,6 +984,7 @@ pub(crate) const EXIT_CODES: &[(i32, &str)] = &[
         crate::pr_train::ORPHANED_EXIT_CODE,
         "pr train --status: orphaned journal",
     ),
+    (vendor_outage::LAUNCH_REFUSED_EXIT_CODE, "vendor outage"),
     (drain_signal::SIGTERM_EXIT_CODE, "terminated by SIGTERM"),
 ];
 
@@ -1041,6 +1043,9 @@ pub(crate) fn exit_code_for_error(err: &anyhow::Error) -> i32 {
         .is_some()
     {
         return named_exit_code(crate::review_prepare::UNREVIEWED_FILES_EXIT_CODE);
+    }
+    if err.is::<vendor_outage::LaunchRefused>() {
+        return named_exit_code(vendor_outage::LAUNCH_REFUSED_EXIT_CODE);
     }
     err.downcast_ref::<pr_rebase::RebaseFailureExit>()
         .map(|sig| named_exit_code(sig.code))

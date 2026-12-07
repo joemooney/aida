@@ -389,7 +389,7 @@ fn bug_2500_rework_waiting_preserves_store_but_reviewer_route_and_warning_procee
             &format!("PR-{pr}"),
             Some("request-changes"),
             Some(HEAD),
-            None,
+            Some("work"),
             Some("substantive finding"),
             &["fix the code".into()],
             "reviewer",
@@ -544,7 +544,7 @@ fn bug_2500_mixed_waiting_imports_substantive_findings() {
                     let dir = tmp.path().join(".aida/review-verdicts");
                     std::fs::create_dir_all(&dir).unwrap();
                     std::fs::write(dir.join(format!("{key}.json")), serde_json::json!({
-                        "verdict": word, "reviewed_sha": HEAD, "summary": SUMMARY,
+                        "verdict": word, "reviewed_sha": HEAD, "summary": SUMMARY, "reviewed_branch": "work",
                         "findings": if word == "waiting" { vec![] } else { vec!["repair the code defect"] },
                         "recorded_at": "2026-11-09T01:00:00Z"
                     }).to_string()).unwrap();
@@ -559,7 +559,7 @@ fn bug_2500_mixed_waiting_imports_substantive_findings() {
                         key,
                         Some(word),
                         Some(HEAD),
-                        None,
+                        Some("work"),
                         Some(SUMMARY),
                         &findings,
                         "reviewer",
@@ -649,7 +649,7 @@ fn bug_2500_newer_wait_supersedes_older_refusal_across_keys() {
                 let newer = waiting == newer_wait;
                 std::fs::write(dir.join(format!("{key}.json")), serde_json::json!({
                     "verdict": if waiting { "waiting" } else { "request-changes" },
-                    "reviewed_sha": HEAD, "summary": SUMMARY,
+                    "reviewed_sha": HEAD, "summary": SUMMARY, "reviewed_branch": "work",
                     "findings": if waiting { vec![] } else { vec!["repair the code defect"] },
                     "recorded_at": if newer { "2026-11-09T02:00:00Z" } else { "2026-11-09T01:00:00Z" }
                 }).to_string()).unwrap();
@@ -695,7 +695,7 @@ fn bug_2525_terminal_refs_batch_wait_admits_next_pickup_without_open_pr() {
             std::fs::write(
                 dir.join(format!("{key}.json")),
                 serde_json::json!({
-                    "verdict": "waiting", "reviewed_sha": HEAD, "summary": SUMMARY,
+                    "verdict": "waiting", "reviewed_sha": HEAD, "summary": SUMMARY, "reviewed_branch": "work",
                     "comment_url": "https://github.com/owner/repo/pull/4273#issuecomment-1"
                 })
                 .to_string(),
@@ -892,7 +892,7 @@ fn bug_2525_closed_wait_annotation_does_not_clear_code_findings() {
             code_key,
             Some("request-changes"),
             Some(HEAD),
-            None,
+            Some("work"),
             Some("code defect"),
             &["repair the code defect".into()],
             "reviewer",
@@ -929,7 +929,7 @@ fn bug_2525_spec_closure_preserves_independent_pr_review() {
         "PR-4273",
         Some("request-changes"),
         Some(HEAD),
-        None,
+        Some("work"),
         Some("code defect"),
         &["repair the code defect".into()],
         "reviewer",
@@ -1125,7 +1125,7 @@ fn bug_2525_closed_alias_wait_cannot_hide_active_alias_findings() {
         "TASK-3448",
         Some("request-changes"),
         Some(HEAD),
-        None,
+        Some("work"),
         Some("code defect"),
         &["repair the code defect".into()],
         "reviewer",
@@ -1167,7 +1167,7 @@ fn bug_2525_newer_legacy_wait_closes_despite_independent_raw_ledger() {
             key,
             Some("request-changes"),
             Some(HEAD),
-            None,
+            Some("work"),
             Some("old ledger findings"),
             &["old defect".into()],
             "reviewer",
@@ -1253,7 +1253,7 @@ fn bug_2525_newer_legacy_wait_closes_despite_independent_raw_ledger() {
                 "TASK-NATIVE-3448",
                 Some("request-changes"),
                 Some(HEAD),
-                None,
+                Some("work"),
                 Some("independent alias findings"),
                 &["native alias defect".into()],
                 "reviewer",
@@ -1306,7 +1306,7 @@ fn bug_2525_fresh_review_after_terminal_annotation_is_a_new_round() {
                     key,
                     Some(word),
                     Some(head),
-                    None,
+                    Some("work"),
                     Some("fresh round"),
                     &findings,
                     "fresh-reviewer",
