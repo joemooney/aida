@@ -7,12 +7,12 @@ description: |-
   Reviewed sha: f2c9a584b143892e70b9f1fc8def73099ce90142
 
   The shared read-only proof causes applied cleanup to skip a previously reapable, fully published seat when origin advanced to a descendant the seat and host have not fetched (seat_clone.rs:2563-2564, :2604-2609 and :2947-2949, session_reap.rs:1364-1369 and :2697-2721). An advertised descendant OID is ignored when its commit object is missing locally, so the scan says origin does not have the seat's commits and the applied path never reaches its existing refresh. This occurs after an update-branch merge that only exists on origin, even with a finished spec and qualifying historical merge. Keep preview/count read-only, report an unknown publication proof as such, and provide a way for applied reap to corroborate the ancestry without mutating tracking refs during preview. Cover the missing-descendant case as well as the exact-tip fixture.
-status: Done
+status: NeedsAttention
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-02T09:33:35.230282686Z
-modified_at: 2026-12-07T01:33:37.870966590Z
+modified_at: 2026-12-07T01:34:34.413395446Z
 req_type: Task
 tags:
 - carried-from:TASK-3902
@@ -198,6 +198,13 @@ comments:
   modified_at: 2026-12-07T01:33:37.870962559Z
   session_id: 01a24e1bb5b4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24e23-b75f-7e80-87a4-b95278fab091
+  author: aida-orchestrator
+  content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
+  created_at: 2026-12-07T01:34:53.279124534Z
+  modified_at: 2026-12-07T01:34:53.279124534Z
+  session_id: 01a24e1bb5b4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a23f30-7173-71d1-9a83-3e47ca28986e
   author: joe
@@ -267,6 +274,15 @@ history:
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a24e23-b75f-7e80-87a4-b94436807035
+  author: aida-orchestrator
+  timestamp: 2026-12-07T01:34:53.279117675Z
+  session_id: 01a24e1bb5b4
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: NeedsAttention
 filed_at:
   code_sha: f2c9a584b143892e70b9f1fc8def73099ce90142
   branch: pr-5094
@@ -279,3 +295,43 @@ implementation_info:
   implemented: true
   implemented_at: 2026-12-06T09:31:43.165029332Z
   implemented_by: dirtlab
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2 request changes for completing TASK-4195. A configured bundle fetch can write host refs during the purported ref-free scan, and the proof drops publication credit for an independently published side branch. Two follow-ups cover the deadline and output cap.
+
+    ## Round 2 acceptance walk
+
+    Completing TASK-4195 (TASK-b6b1278890774ef993d2ebc327862470-2081). Reviewed all 20,646 bytes of the supplied diff and matched it against the Git diff. Pinned main d59399faf948dd8e95a47774b80d59eeccf56f05, landed tree 2c34bcc184cda53494e61573576a448f0aaa9387, merge base b483ff650ef00cfc7d1669abb448f8493f447188. Attestation is for the original PR head 0f706856cca2399534fbb0d57ce5588526dad771, 24 commits behind the pinned base.
+
+    - Missing-descendant TempDir fixture — verified by the origin-only merge in task_4195_seat and the preview assertion that the host lacks its commit.
+    - Preview skips with publication proof unknown — verified by the Observe path and task_4195_bwrap_unfetched_origin_descendant_is_unknown_in_preview_and_reaped_on_apply.
+    - Preview and counts move no refs — verified by Observe skipping the proof fetch, the preview fixture's for-each-ref comparison, and the production count caller using scan_reapable.
+    - Preview and counts fetch no proof objects — verified by the Observe gate, the local missing-tip check and the partial-host fixture for the claimed unfetched descendant.
+    - Applied scan reaps with refs/remotes/* unchanged — verified by the normal fixture's before/after scan ref comparison and the explicit refspec with empty refmap. General ref isolation fails separately below.
+    - Applied proof leaves no temporary proof ref — verified by the source-only fetch with no destination and the corroborating scan's ref comparison on the default fixture. A configured bundle source can still write persistent host refs.
+    - Applied proof writes no host ref — unverified. Finding 1 shows the claimed behavior fails with fetch.bundleURI.
+    - A blocked temporary-ref fetch keeps the seat — not-applicable-because the implementation no longer uses a temporary ref.
+    - A failed proof fetch keeps the seat — verified by the read-only object-store fixture and the Unknown-to-Keep path.
+    - Successful corroboration makes the fully published seat reapable, including a retry with an already held tip — unverified. Basic fixture evidence covers a single published tip, but Finding 2 shows the scan drops independently corroborated publication on a second branch.
+    - One reap_quiet_with_report call removes the clone and lease — unverified. The new fresh single-tip fixture supports the simple case, and the unchanged teardown can refresh origin. The mixed-publication case in Finding 2 keeps the clone and lease on the first applied call.
+    - Existing exact-tip fixture stays unchanged and passes — verified by the landed diff and the implementer's reported exact-head run of cargo test -p aida-cli-lib bug_2473_bwrap_clean_pushed_clone_is_not_salvageable_and_passes_reap_gates. Independent execution was unavailable under the review instructions. FAST CI compiled tests.
+    - Retain existing reap gates — verified by the unchanged classifier checks and teardown guards for dirty work, unpublished work, merged PR, closed-tip history, liveness, and HEAD recheck.
+    - Run new branch proof only after liveness, completion and checkout-branch gates — verified by classify_clone_reap ordering, the clean matching-branch condition, and task_4195_bwrap_branch_mismatch_never_fetches_and_the_fetch_writes_no_ref.
+    - Excuse HEAD only after host ancestry proof — verified by local_ancestry and task_4195_bwrap_divergent_origin_tip_keeps_the_seat.
+
+    The targeted advertisement's missing byte cap depends on TASK-4193, which was added on main after divergence. The overlapping base changes in the lifecycle tests do not change the fixture conclusions. The other findings reproduce by source inspection of the landed implementation without relying on those intervening changes. FAST gates, FAST compile, and aggregate Build passed on the original head. FULL shards were skipped and merge-hold-gate was pending. No Cargo or local tests ran during review. An explicit claim attempt was refused by the read-only filesystem. The standalone draft is the handoff.
+
+    The implementer reports pushing before check-ci-fast. The two-file round delta is 265 changed lines compared with the prior reviewed commit, over the advisor's 200-line cap.
+
+    ## Findings
+
+    1. [unmet-claimed-ac] Keep the corroborating fetch from writing bundle refs. The change claims the applied proof “writes no ref” and leaves no proof ref. With an eligible clean seat whose advertised descendant is absent in the host, and a host checkout with fetch.bundleURI pointing to an available bundle containing a branch, the new fetch at aida-cli-lib/src/seat_clone.rs:2626-2631 and :2690-2700 runs Git's configured prefetch from the bundle before the explicit origin branch fetch. Git writes refs/bundles/<branch> outside the refmap logic. A later origin failure or eligibility veto can leave those refs in place. They also enter the existing host --all reachability check. Pinned main d59399faf948 did not fetch during scan, so it could not write those refs while classifying a seat it would keep. Override the bundle URI for this scan and cover a configured bundle in the no-ref fixture. Git 2.43 source: https://github.com/git/git/blob/v2.43.0/builtin/fetch.c#L2185-L2189 and https://github.com/git/git/blob/v2.43.0/bundle-uri.c#L360-L381.
+    2. [unmet-claimed-ac] Preserve the exact-tip origin evidence when adding the ancestry proof. TASK-4195 claims “a corroborating scan reaps” and “reap_quiet_with_report removes the clone” in the missing-descendant scenario. Start with an otherwise eligible clean seat whose session HEAD A is under an unfetched origin descendant B, plus a side branch at X, outside B's history, published by explicit refspec under a different origin name, with no tracking or host ref reaching X. The first probe at aida-cli-lib/src/seat_clone.rs:2597 counts A and X, then the existing origin advertisement check at :2741-2750 excuses X. The new re-probe at :2637-2640 passes only merged-PR heads plus A. It counts X again, so classify_clone_reap skips and the first reap_quiet_with_report call leaves the clone and lease even after B is fetched and A proved. Pinned main d59399faf948 kept this seat because B was missing, while retaining X's publication credit at :2613-2619. This misses the claimed single-pass behavior. Combine both sources of publication evidence in the same recount and cover a published side branch in the fresh applied fixture.
+    3. [p2] Follow-up eligible under the configured policy. Carry the scan deadline through the new branch proof at aida-cli-lib/src/seat_clone.rs:2597-2639 and :2648-2687. After the original scan budget is nearly spent, the targeted ls-remote and applied fetch each start a fresh 20-second cap, branch validation and ancestry use unbounded output calls, and the final probe starts a fresh budget. The night-shift path at aida-cli-lib/src/session_reap.rs:2686-2719 can only notice expiry after classification returns. Pinned main d59399faf948 kept the initial probe and advertisement within the existing ship-cleanup cap and started none of the added work. This is the outstanding round-one deadline follow-up. Pass and check one absolute deadline before each subprocess and recount.
+    4. [p2] Follow-up eligible under the configured policy. Apply the existing byte cap to the targeted origin advertisement at aida-cli-lib/src/seat_clone.rs:2653-2660. The timeout-only wrapper buffers both output streams without a byte ceiling. A verbose or malfunctioning remote transport can produce unbounded diagnostics within the timeout, including during preview. Pinned main d59399faf948 routes the scan's origin advertisement through the TASK-4193 capped capture and declines overflow at :2688-2719. The PR takes a separate uncapped path for the same evidence. Reuse capture_origin_advertisement and decline truncated evidence before parsing. Apply a bounded or discarded diagnostic stream to the new proof fetch too.
+  recovery_hint: address the review findings, move TASK-4195 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-07T01:34:34.413395446Z
