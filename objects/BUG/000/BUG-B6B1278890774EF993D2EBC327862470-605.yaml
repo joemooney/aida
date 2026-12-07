@@ -14,7 +14,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T05:02:39.123226385Z
-modified_at: 2026-12-07T11:12:43.658661621Z
+modified_at: 2026-12-07T11:35:47.679467309Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:c5934ee7
@@ -313,6 +313,28 @@ comments:
   modified_at: 2026-12-07T10:47:30.241815367Z
   session_id: 01a25009-23f2-7b51-92ef-8e8435806cea
   harness_version: 2.1.337 (Claude Code)
+- id: 01a25049-dd2a-7030-b395-bb2d1dd842b7
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+
+    Reviewed HEAD: 4caab103f514694a0ab0118411cec24828c63f0e and its pending worktree diff. The branch started at the same commit as `origin/main`. The seven recovered files match the blobs at 77528abe3fed byte for byte. The eighth file changes only the approved spawn-builder inventory entry. The pending tree has no untracked additions.
+
+    - AC1: [evidence: behavioral-test] `bug_2848_generation_projects_display_only_in_terminal_foreground` exercises the production command builder and checks each of the three values and the complete projected environment (aida-cli-lib/src/tests/story_2326_launch_tests.rs:83). The sparse snapshot covers absent and empty variables, preserves whitespace, and checks that D-Bus is absent (line 64). [evidence: manual-inspection] Joe's live X11/Wayland image-paste acceptance remains open.
+    - AC2: [evidence: behavioral-test] The regression cases cover missing terminals, different and unavailable process groups, plain and equals forms of all four vendor modes, reviewer and background launches, containment and unknown posture, and fresh headless/print (aida-cli-lib/src/tests/story_2326_launch_tests.rs:83, :128, :148, :155).
+    - AC3: [evidence: behavioral-test] The generation test exercises both terminal postures through the production builder (aida-cli-lib/src/agent_launch.rs:7639, aida-cli-lib/src/tests/story_2326_launch_tests.rs:83).
+
+    Cross-reference and format probes: the three environment keys match by exact spelling and values stay OS strings. The positive test includes quotes, a backslash, Unicode, and a newline. The mode scan uses exact names before the first equals sign and stops at the option terminator. It handles zero or multiple mode arguments. A prefix lookalike such as `--remote-control` does not match. A dash-prefixed value may conservatively suppress forwarding. A script can satisfy the terminal foreground check with its own terminal.
+
+    Authority probe: only the unwrapped fresh launch using the cleared Claude environment can use the new projection. The generation caller checks the requested binary, both TTYs and foreground process-group equality. The context checks background, reviewer, launch kind, headless markers, and declared, resolved and parent containment before the policy selects the three keys. Missing terminal evidence, a failed foreground-group lookup or unknown posture leaves forwarding disabled. Codex still finalizes in the only production caller before execution (aida-cli-lib/src/agent_launch.rs:7891). The inventory now records this relationship, and the existing invariants and their assertions are intact (aida-cli-lib/src/tests/task_2708_codex_fail_closed_tests.rs:347, :421).
+
+    The launch filters passed all 67 tests, including the 35 TASK-2708 tests and five BUG-2848 tests (lane job j20261207T111324492-2-0). The CI guard library passed all 56 tests (lane job j20261207T111408502-2-0). Formatting and whitespace checks passed.
+    The gate-path and command-registry filters passed all 75 tests (lane job j20261207T111424157-2-0).
+    The FAST gate passed all 48 checks (lane job j20261207T111430541-2-0). Independent review and full CI are pending on the published head. Joe will verify image paste in a new seat before closing BUG-2848.
+  created_at: 2026-12-07T11:35:47.679467309Z
+  modified_at: 2026-12-07T11:35:47.679467309Z
+  session_id: 01a250347d08
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a24eca-2de3-7ed3-a400-f0b198d6f836
   author: joe
