@@ -814,7 +814,7 @@ fn story1843_receipt_lookups_are_exact_per_id_at_scale() {
     let r = repo();
     // More receipt entries than the whole listing budget, spread over keys
     // and worktrees.
-    let per_key = ReadLimits::explicit_read().max_entries / 4 + 1;
+    let per_key = 16_384 / 4 + 1;
     for (n, root) in [&r.main, &r.sib_a, &r.sib_b, &r.pool0].iter().enumerate() {
         for k in 0..2 {
             let dir = root
@@ -829,7 +829,8 @@ fn story1843_receipt_lookups_are_exact_per_id_at_scale() {
     receipt(&r.pool0, "advisor", "wanted", 42);
     // trace:STORY-2697 | ai:codex — fixture writes do not consume the read budget.
     let started = Instant::now();
-    let limits = ReadLimits::explicit_read();
+    let mut limits = ReadLimits::explicit_read();
+    limits.max_entries = 16_384;
     let inspect = inspector(&r, &limits);
     assert_eq!(
         inspect.lookup("advisor", "wanted"),
@@ -1065,6 +1066,60 @@ fn bug2449_inventory_gap_preserves_independently_readable_mail() {
     assert!(!snapshot.complete());
     assert!(!snapshot.ack_eligible());
     assert_eq!(snapshot.caught_up(), None);
+}
+
+#[test]
+fn bug2892_mailbox_read_profiles() {
+    for (limits, entries, retained) in [
+        (ReadLimits::explicit_read(), 65_536, 32_768),
+        (ReadLimits::with_deadline(Instant::now()), 16_384, 16_384),
+    ] {
+        assert_eq!(limits.max_entries, entries);
+        assert_eq!(limits.max_retained_entries, retained);
+        assert_eq!(limits.max_roots, 2_048);
+    }
+}
+
+#[test]
+fn bug2892_mailbox_and_retained_entry_limits_are_independent() {
+    let r = repo();
+    put(&r.main, &message("role", "t", "advisor", 1));
+    for id in ["store-one", "store-two"] {
+        put_canonical(&r.store, &message(id, "t", "advisor", 2));
+    }
+    let common = r.main.join(".git");
+    let key = common.join("aida/mail-lifecycle/retained/key");
+    for generation in ["first", "second"] {
+        std::fs::create_dir_all(key.join(generation)).unwrap();
+    }
+    let ctx = MailboxContext::resolve(&r.main, Some(&r.store)).unwrap();
+    let snapshot = |limits| logical_snapshot(&ctx, &advisor(), &Query::Inbox, &limits);
+    let mut limits = ReadLimits::explicit_read();
+    limits.max_entries = 4;
+    limits.max_retained_entries = 4;
+    limits.max_roots = 5;
+    let complete = snapshot(limits);
+    assert!(complete.complete() && complete.ack_eligible());
+    limits.max_entries = 2;
+    let partial = snapshot(limits);
+    assert_eq!(partial.retained_open_error, None);
+    let expected = SourceStatus::Error(SourceErrorCode::OverBudget);
+    assert_eq!(partial.sources.last().unwrap().status, expected);
+    limits.max_entries = 4;
+    limits.max_retained_entries = 2;
+    let partial = snapshot(limits);
+    let over_budget = Some(SourceErrorCode::OverBudget);
+    assert_eq!(partial.retained_open_error, over_budget);
+    let expected = SourceStatus::Observed { messages: 2 };
+    assert_eq!(partial.sources.last().unwrap().status, expected);
+    assert!(!partial.ack_eligible());
+    limits.max_retained_entries = 3;
+    let mut budget = Budget::new(&limits);
+    assert!(RetainedDeliveries::open(&common, &mut budget).is_ok());
+    assert_eq!(budget.retained_entries_left, 0);
+    assert!(read_source(&r.store, &["mailbox"], &mut budget).is_ok());
+    limits.max_roots = 3;
+    assert!(snapshot(limits).inventory_error.is_some());
 }
 
 // trace:TASK-3851 | ai:codex

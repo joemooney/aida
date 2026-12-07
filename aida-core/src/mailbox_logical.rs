@@ -584,8 +584,9 @@ impl Query {
 
 /// One shared budget for a whole snapshot: the inventory, every source and
 /// every receipt lookup draw from the same deadline; `max_entries` counts
-/// directory entries across all sources together, and `max_total_bytes`
-/// bounds materialized history. Snapshot discovery uses `max_discovery_bytes`
+/// directory entries across all live mail sources, and `max_retained_entries`
+/// counts retained keys and generations. `max_total_bytes` bounds materialized
+/// history. Snapshot discovery uses `max_discovery_bytes`
 /// for inventory output, message files and receipts together.
 /// [`MailboxContext::resolve`] runs before the budget starts; it is a fixed
 /// number of small-file reads (no listing, no git process).
@@ -596,6 +597,7 @@ pub struct ReadLimits {
     pub deadline: Instant,
     pub max_roots: usize,
     pub max_entries: usize,
+    pub max_retained_entries: usize,
     pub max_retained_probes: usize,
     pub max_message_bytes: u64,
     /// Materialized history, independent of unread discovery.
@@ -608,7 +610,12 @@ impl ReadLimits {
     /// The bounded foreground profile for an explicit read (2 s). Passive
     /// callers pass their own shorter deadline.
     pub fn explicit_read() -> Self {
-        Self::with_deadline(Instant::now() + Duration::from_secs(2))
+        // trace:BUG-2892 | ai:codex
+        Self {
+            max_entries: 65_536,
+            max_retained_entries: 32_768,
+            ..Self::with_deadline(Instant::now() + Duration::from_secs(2))
+        }
     }
 
     pub fn with_deadline(deadline: Instant) -> Self {
@@ -616,8 +623,11 @@ impl ReadLimits {
             #[cfg(test)]
             expire_at_retained_checkpoint: None,
             deadline,
-            max_roots: 512,
+            max_roots: 2_048,
+            // A larger passive listing could exhaust its shorter deadline in
+            // the store and hide messages whose receipts could not be checked.
             max_entries: 16_384,
+            max_retained_entries: 16_384,
             max_retained_probes: 16_384,
             max_message_bytes: 1024 * 1024,
             max_total_bytes: 32 * 1024 * 1024,
@@ -1530,6 +1540,7 @@ struct Budget {
     deadline: Instant,
     max_roots: usize,
     entries_left: usize,
+    retained_entries_left: usize,
     retained_probes_left: usize,
     #[cfg(test)]
     expire_at_retained_checkpoint: Option<usize>,
@@ -1543,6 +1554,7 @@ impl Budget {
             deadline: limits.deadline,
             max_roots: limits.max_roots,
             entries_left: limits.max_entries,
+            retained_entries_left: limits.max_retained_entries,
             retained_probes_left: limits.max_retained_probes,
             #[cfg(test)]
             expire_at_retained_checkpoint: limits.expire_at_retained_checkpoint,
@@ -1570,15 +1582,6 @@ impl Budget {
         } else {
             Ok(())
         }
-    }
-
-    /// Draw one directory entry from the snapshot-wide entry budget.
-    fn take_entry(&mut self) -> Result<(), SourceErrorCode> {
-        self.entries_left = self
-            .entries_left
-            .checked_sub(1)
-            .ok_or(SourceErrorCode::OverBudget)?;
-        Ok(())
     }
 
     fn take(&mut self, bytes: usize) -> Result<(), SourceErrorCode> {
@@ -2004,9 +2007,13 @@ impl PinnedDir {
         Ok(Some((bytes, meta)))
     }
 
-    /// Entry names of this directory, drawn from the snapshot-wide entry
-    /// budget. A listing cut short by an I/O error is never "complete".
-    fn names(&self, budget: &mut Budget) -> Result<Vec<Vec<u8>>, SourceErrorCode> {
+    /// Entry names charged to the caller's allowance. A listing cut short by
+    /// an I/O error is never "complete".
+    fn names(
+        &self,
+        deadline: Instant,
+        entries: &mut usize,
+    ) -> Result<Vec<Vec<u8>>, SourceErrorCode> {
         let dup = self
             .fd
             .try_clone()
@@ -2021,7 +2028,7 @@ impl PinnedDir {
         unsafe { libc::rewinddir(dirp) };
         let mut out = Vec::new();
         let result = loop {
-            if budget.expired() {
+            if Instant::now() >= deadline {
                 break Err(SourceErrorCode::OverBudget);
             }
             // readdir signals both end-of-directory and failure with NULL;
@@ -2033,9 +2040,10 @@ impl PinnedDir {
             }
             let name = unsafe { CStr::from_ptr((*entry).d_name.as_ptr()) }.to_bytes();
             if name != b"." && name != b".." {
-                if let Err(code) = budget.take_entry() {
-                    break Err(code);
-                }
+                let Some(left) = entries.checked_sub(1) else {
+                    break Err(SourceErrorCode::OverBudget);
+                };
+                *entries = left;
                 out.push(name.to_vec());
             }
         };
@@ -2131,7 +2139,7 @@ fn read_source(
     };
     let mut messages = Vec::new();
     let mailbox_path = root.join(components.iter().collect::<PathBuf>());
-    for name in dir.names(budget)? {
+    for name in dir.names(budget.deadline, &mut budget.entries_left)? {
         if !name.ends_with(b".json") || name.starts_with(b".") {
             continue;
         }
@@ -2172,7 +2180,7 @@ fn read_source(
         Some(sidecars) => {
             // trace:STORY-1843 | ai:claude
             if let Some(handover) = sidecars.child_dir(HANDOVER_DIR)? {
-                for name in handover.names(budget)? {
+                for name in handover.names(budget.deadline, &mut budget.entries_left)? {
                     if !name.ends_with(b".json") || name.starts_with(b".") {
                         continue;
                     }
@@ -2489,11 +2497,11 @@ impl RetainedDeliveries {
             }
         }
         let mut dirs = Vec::new();
-        for key in dir.names(budget)? {
+        for key in dir.names(budget.deadline, &mut budget.retained_entries_left)? {
             let Some(key_dir) = dir.child_dir(&String::from_utf8_lossy(&key))? else {
                 continue;
             };
-            for generation in key_dir.names(budget)? {
+            for generation in key_dir.names(budget.deadline, &mut budget.retained_entries_left)? {
                 budget.check_retained_deadline()?;
                 let Some(gen_dir) = key_dir.child_dir(&String::from_utf8_lossy(&generation))?
                 else {
@@ -2562,7 +2570,7 @@ fn read_sidecars(
     budget: &mut Budget,
 ) -> Result<Vec<DeliverySidecar>, SourceErrorCode> {
     let mut out = Vec::new();
-    for name in sidecars.names(budget)? {
+    for name in sidecars.names(budget.deadline, &mut budget.entries_left)? {
         let Some(stem) = name
             .strip_suffix(b".json")
             .filter(|_| !name.starts_with(b"."))
@@ -2690,7 +2698,8 @@ fn read_binding(
 // trace:TASK-3420 | ai:codex
 pub(crate) fn retirement_message_state(common: &Path, mailbox: &Path) -> Result<(), String> {
     let check = || -> Result<(), SourceErrorCode> {
-        let mut budget = Budget::new(&ReadLimits::explicit_read());
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let mut budget = Budget::new(&ReadLimits::with_deadline(deadline));
         let Some(local) = read_source(mailbox, &[], &mut budget)? else {
             return Ok(());
         };
