@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-3724",
+  "publishes": [
+    {
+      "at": "2026-12-07T06:06:54.020764700Z",
+      "closed_by": "auto-bump"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-01T12:48:06.665245423Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5032,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "dae532cd12c0aed58b8896b7e6f47d90d4992902"
+      }
+    },
+    {
+      "ts": "2026-12-01T12:48:26.911845908Z",
+      "spec": "TASK-3724",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3724 — FAIL. The generated worksheet identifies this as a completing spec and has no formal Acceptance/Verify section. Criteria below come from the requirement description and its authoritative brief.\n\n- Run the E2 ledger listing, blob reads, and scratch-index Git commands under the shared check deadline — verified by ledger_car_tree and host_git source inspection, with the stalled cat-file fixture covering the runner.\n- Return promptly when an E2 Git call overruns the budget — verified by the source of the four-second stalled cat-file fixture, its elapsed-time and child-marker assertions, and the implementer's reported targeted test pass.\n- Report a timeout anywhere in the E2 fallback as inconclusive — unverified. The cat-file fixture verifies typed timeout propagation and JSON not-checked for that call, while eligibility and patch-ID checks discard the timeout classification.\n- Preserve a successful scoped ledger-row merge and the eligibility of both cars — verified by the disjoint-ledger fixture and the implementer's reported targeted test pass. Runnable command for both fixtures: cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows.\n\nReviewed all four changed files as applied to protected base 91739a206631be16eef34899d5be1f0a23c15082 and attest original PR head dae532cd12c0aed58b8896b7e6f47d90d4992902. The PR is one commit behind. The intervening base commit does not affect either finding. Exact-head GitHub FAST CI and merge-hold gate passed. FAST CI compiled tests. Targeted test execution evidence is from the implementer's report.",
+        "recovery_hint": "address the review findings, move TASK-3724 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T13:08:02.786576282Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T14:26:41.200256871Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5032,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "37fbd89adad619137284a08b0c981df9429e87d4"
+      }
+    },
+    {
+      "ts": "2026-12-01T14:26:47.309279617Z",
+      "spec": "TASK-3724",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3724 — FAIL. Source inspection supports both timeout criteria. An E2 Git timeout propagates as inconclusive, and the stack keeps the completed prefix while marking the interrupted car and remaining candidates not-checked. The standing CI guard requirement fails because the change adds an undeclared gate-kernel dependency. Fast compile failed that ratchet at the reviewed head. The same reference and allowlist are present in the pinned landed tree on main at 3d5ec663795c, so the finding does not depend on the one-commit base lag. No local tests were run.",
+        "recovery_hint": "address the review findings, move TASK-3724 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-01T14:35:08.869281209Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-01T15:39:59.236900343Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5032,
+        "verdict": "APPROVED",
+        "reviewed_sha": "a0e511f5b430fd6e312b228522f344b83d72bd37"
+      }
+    },
+    {
+      "ts": "2026-12-04T04:05:14.790142810Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5032,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "e9a77447c8d5f25e126ee41c6f3e3fccef3e1806"
+      }
+    },
+    {
+      "ts": "2026-12-04T04:05:20.061011810Z",
+      "spec": "TASK-3724",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3724 — FAIL. Reviewed all seven changed files in landed tree 1d2a716ad2d098b367c909afa5cc77169289e3bb against protected base e818825acefad35f04e906f040fe0a4afcf2fa36. The worksheet has no formal Acceptance or Verify section. The checklist below comes from the completing requirement description and its recorded briefs.\n\n- Scope E2 blob, tree and scratch-index Git reads to the shared deadline — verified by source tracing from ledger_car_tree through host_git and deadline_output to the bounded process-group runner.\n- Report every E2 Git timeout as not-checked, including when the follow-up clock predicate is false — unverified. The Git diff path in patch_id_with turns TimedOut into a generic refusal, which falls through to Evidence::Read under that condition.\n- Keep the completed prefix and mark the interrupted car and every later candidate not-checked after an independently reported timeout — verified by source inspection of the timed_out latch in stack_eligible_with for typed timeouts. The diff path cannot set that latch until its classification is fixed.\n- Preserve successful E2 behavior — verified by source inspection of unchanged row-merge and patch-equality conditions and the positive scoped assertions in cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows.\n- Cover an overdue E2 read, independent timeouts and the skipped suffix in the regression fixture — unverified. The diff wrapper matches the wrong argument, so the fixture fails before it can establish the promised coverage on this tree.\n- Declare the TimedOut dependency and pass the gate-kernel facade ratchet — unverified on this head. The exact dependency and justification are present in FACADE_EXTERNAL_LEAVES and the prior implementation reported the focused ratchet passing. The exact-head CI fast compile job, which runs the ratchet set, was pending at review time.\n\nExact-head fast source gates and merge-hold check passed. No local build or runtime tests were run.",
+        "recovery_hint": "address the review findings, move TASK-3724 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-04T04:07:29.521557616Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-04T13:46:19.868117519Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5032,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "d34ce3362fd73c814aace3dd69f4450ea722ccc9"
+      }
+    },
+    {
+      "ts": "2026-12-04T13:46:24.091831724Z",
+      "spec": "TASK-3724",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3724 (completing), round 1 — the train acceptance criteria pass on source and recorded implementer test evidence. Request changes for one ADR-76 test gap on the new carry-over refusal variant.\n\nReviewed all eight files in landed tree 72dbc833590af8a4bc0e1dd321dde626ae5063f7 against pinned main and merge base 7b04ed9fccd9520a88d5c713fefc46d48ad3374b. The landed tree matches the tree of original PR head d34ce3362fd73c814aace3dd69f4450ea722ccc9, and the supplied diff matches that comparison byte for byte. The worksheet has no formal Acceptance or Verify section. The criteria below come from the completing requirement description and its recorded briefs.\n\n- E2 ledger tree, blob and scratch-index Git calls share the report deadline — verified by the existing scoped runner in pr_train_regen.rs and the stalled cat-file fixture in `cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows`; the pinned base already uses that runner and this change preserves its typed result.\n- A timeout during E2 eligibility, ledger work or patch verification reports inconclusive evidence — verified by the typed propagation in kernel_deps.rs, review_carryover.rs, pr_train.rs and pr_train_regen.rs, and recorded implementer passes of `cargo test -p aida-cli-lib task3724_patch_diff_preserves_timeout` and `cargo test -p aida-cli-lib task3653_stacked_plan_accepts_disjoint_store_writer_rows`. The latter recognizes the configured diff invocation, stalls the child with the final clock check held false and checks the JSON not-checked token. The implementer recorded a negative control that yielded Read when the wrapper reached the configured diff without the propagation fix.\n- Preserve the completed stack prefix and mark the interrupted car and remaining dependent candidates inconclusive — verified by the timeout latch in pr_train_check.rs and the three-car fixture asserting two not-checked rows and no clock checks for the skipped third car.\n- Successful scoped row merges retain their prior result — verified by the successful two-car case in the same fixture and the unchanged tree construction, membership and patch equality checks.\n\nThe new GitTimedOut branch in the shared carry-over gate has an ADR-76 test gap. The prior Git variant had a non-persistence check. The new variant can lose its equivalent protection without failing the new fixtures or the existing ledger test. The finding identifies the missed assertion and the fixture that can cover it.\n\nExact-head fast gates passed and FULL CI was still running with no observed failures at review time. Source and existing evidence only. No local Cargo, build or test commands were run.",
+        "recovery_hint": "address the review findings, move TASK-3724 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-05T11:00:48.584694459Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-05T13:11:22.714624020Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:14:07.444061702Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5032,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "4386e6e7b4dabf966d1b3cd9f214cf5d598aa3d8"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:14:33.190592393Z",
+      "spec": "TASK-3724",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "TASK-3724 (origin ID TASK-b6b1278890774ef993d2ebc327862470-1761), completing, round 5 — FAIL. Reviewed all eight files in the merge-base diff at 4386e6e7b4dabf966d1b3cd9f214cf5d598aa3d8. The generated worksheet has no formal Acceptance or Verify section. The rows below use the requirement description and recorded advisor briefs. The verified rows rely on source inspection and the indicated regression evidence.\n\n- Run E2 ledger blob, tree and scratch-index Git under the scoped check deadline — verified by ledger_car_tree → host_git → deadline_output, the bounded carry-over Git adapters, and the stalled cat-file regression in task3653_stacked_plan_accepts_disjoint_store_writer_rows.\n- Report interrupted E2 as not-checked, never as a completed ejection, across fallback callers — unverified. The configured-ledger branch preserves typed errors from rev-parse, merge-base, diff-tree, configured diff, patch-id and cat-file, with a false-clock regression. The unreadable-config floor probe still discards its typed timeout (finding 1).\n- Keep the completed prefix and mark every remaining candidate affected by an independent E2 timeout not-checked — unverified. The configured-ledger three-car regression checks this, but an independently timed-out unreadable-config probe leaves the timeout latch unset (finding 1).\n- Preserve successful scoped E2 reads and ordinary conflict decisions — verified by the successful disjoint-row check, its comparison with build_with, and the existing ordinary conflict fixture.\n- Preserve TASK-4223 policy diagnostics and never advance the tip with the floor probe — verified by the policy-dependent Unknown assertions in the unreadable-config fixture and the separate ordinary-conflict fixture. Finding 1 concerns the timed-out probe.\n- Declare the new gate dependency and preserve the configured Git diff regression — verified by the TimedOut entry in FACADE_EXTERNAL_LEAVES, the exact-head FAST gates pass, and the argv wrapper scanning for the diff token after Git's -c option.\n- Keep GitTimedOut out of the reusable carry-over ledger — verified by a_content_change_drops_the_approval_and_the_ledger_says_why, which asserts no append, event or stored answer for the timeout and demonstrates the deterministic refusal can be written and reused with the same fixture refs. The test-only fix survives both base merges.\n\nFinding 1 — aida-cli-lib/src/pr_train_check.rs:699–729 (TASK-3724). The claimed behavior is “report a car interrupted during stacking as `not-checked`,” including an E2 timeout reported independently of the clock check. Use the disjoint store-writers fixture with a completed first car, an ordinary stacking conflict on the second, unreadable human-gate config, and a later candidate. Stall the floor-policy E2 cat-file command and hold the follow-up expired predicate false, as in the existing independent-timeout fixture. add_ledger_car returns Err(Some(TimedOut)), but is_ok() at line 706 drops that error. The guard only examines the strict-car result, so the interrupted second car falls through to Evidence::Read with “would be ejected,” and the next car is evaluated against the old tip. Preserve the probe timeout through the match and mark the interrupted car and suffix NotChecked while retaining the completed prefix. Add a regression for the unreadable-config timeout path. Pinned main ccd40f136b6e8f74f034f6866ad857a96a625d19 also reduces the probe to a boolean. This blocks on the PR’s claimed E2 timeout behavior at its changed tuple match, with no net-safety regression claimed against main. Previous head d34ce3362fd73c814aace3dd69f4450ea722ccc9: no. Its stack helper takes Option<&TrainEntry> and has no unreadable-policy E2 probe. The two later main commits leave the relevant code unchanged.\n\nThe PR is two commits behind pinned origin/main ccd40f136b6e8f74f034f6866ad857a96a625d19. The merge base is a0e19da1119b545a74317d8ebb11f0c220daa6c4. Neither later base commit changes the relevant stacking or carry-over files. Exact-head FAST gates passed and FAST compile was pending at review time. The implementer recorded passing targeted tests for the earlier conflict-resolution tree. No local tests were run in this review. The initial claim write was refused by the read-only filesystem.",
+        "recovery_hint": "address the review findings, move TASK-3724 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-06T21:37:57.470432312Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "queue-rework",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-07T05:08:54.112417415Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5320,
+        "verdict": "APPROVED",
+        "reviewed_sha": "f636f741683861222a5b765d69b06cefdd7353dc"
+      }
+    },
+    {
+      "ts": "2026-12-07T05:47:19.921587080Z",
+      "spec": "TASK-3724",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 5323,
+        "verdict": "APPROVED",
+        "reviewed_sha": "cd23e0571874587fce4a66097cf6c99da2ba285f"
+      }
+    },
+    {
+      "ts": "2026-12-07T06:06:46.631567906Z",
+      "spec": "TASK-3724",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "85778c58c764c773fbe89a2d10476399107d5b5e",
+        "pr": 5323,
+        "closed_by": "auto-bump"
+      }
+    }
+  ]
+}
