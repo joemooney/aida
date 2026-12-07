@@ -218,6 +218,18 @@ struct FeedbackSummary {
     comments: Vec<FeedbackEvent>,
 }
 
+/// Secondary file/line reference parsed from SARIF 2.1.0 `result.relatedLocations[]`.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-925 | ai:antigravity
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct UiRelatedLocation {
+    path: String,
+    start_line: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    end_line: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    message: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct UiFinding {
     id: usize,
@@ -249,6 +261,8 @@ struct UiFinding {
     explanation: Option<FindingExplanation>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     qa_history: Vec<QaTurn>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    related_locations: Vec<UiRelatedLocation>,
     #[serde(default)]
     feedback: FeedbackSummary,
 }
@@ -316,6 +330,8 @@ struct PrDiffSummary {
     // trace:STORY-3559 | ai:claude
     #[serde(skip)]
     all_changed_paths: BTreeSet<String>,
+    #[serde(skip)]
+    hidden_move_paths: BTreeSet<String>,
 }
 
 /// One explorer request's commits and the exclusions that hide paths in it.
@@ -626,6 +642,144 @@ fn join_lines_preserving_meta(lines: &[String], uses_crlf: bool, trailing_nl: bo
     out
 }
 
+const MAX_RELATED_LOCATIONS: usize = 24;
+const MAX_RELATED_LOCATION_MSG_CHARS: usize = 240;
+
+fn sanitize_related_location_path(
+    project_root: &Path,
+    raw: &str,
+    excludes: &[(&str, CompiledGlob)],
+) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.len() > 512
+        || trimmed.starts_with('/')
+        || trimmed.starts_with('~')
+        || trimmed.contains("://")
+        || trimmed.contains('\\')
+        || trimmed.chars().any(|c| c.is_control() || c == '\0')
+        || !is_safe_repo_rel_path(trimmed)
+    {
+        return None;
+    }
+    // Reject Windows drive-letter prefixes such as `C:foo`.
+    let bytes = trimmed.as_bytes();
+    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        return None;
+    }
+    for seg in trimmed.split('/') {
+        if seg.is_empty() || seg == "." || seg == ".." || seg == ".git" {
+            return None;
+        }
+    }
+    // Enforce the shared review exclusion classifier (built-in credential/substrate rules +
+    // custom globs), matching `read_review_source` and the Files Changed explorer.
+    if aida_core::review_engine::classify_raw_path_exclusion(trimmed.as_bytes(), excludes).is_some()
+    {
+        return None;
+    }
+    // Fail closed for symlinks (escaping or in-root aliases), directories, and unresolved/unreadable
+    // paths so editor links never resolve outside the repository or into excluded targets.
+    let root_canon = std::fs::canonicalize(project_root).ok()?;
+    let mut cur = project_root.to_path_buf();
+    let mut final_meta = None;
+    for seg in trimmed.split('/') {
+        cur.push(seg);
+        let meta = std::fs::symlink_metadata(&cur).ok()?;
+        if meta.file_type().is_symlink() {
+            return None;
+        }
+        final_meta = Some(meta);
+    }
+    let final_meta = final_meta?;
+    if !final_meta.file_type().is_file() {
+        return None;
+    }
+    let cand_canon = std::fs::canonicalize(&cur).ok()?;
+    let rel_canon = cand_canon.strip_prefix(&root_canon).ok()?;
+    let rel_canon_str = rel_canon.to_str()?;
+    if !is_safe_repo_rel_path(rel_canon_str)
+        || aida_core::review_engine::classify_raw_path_exclusion(rel_canon_str.as_bytes(), excludes)
+            .is_some()
+    {
+        return None;
+    }
+    Some(trimmed.to_string())
+}
+
+/// Extract safe, non-excluded SARIF 2.1.0 `result.relatedLocations[]` entries for one finding.
+// trace:STORY-b6b1278890774ef993d2ebc327862470-925 | ai:antigravity
+fn extract_related_locations(
+    project_root: &Path,
+    sarif_doc: &serde_json::Value,
+    sarif_result_index: usize,
+    excludes: &[(&str, CompiledGlob)],
+) -> Vec<UiRelatedLocation> {
+    let Some(items) = sarif_doc
+        .get("runs")
+        .and_then(|r| r.get(0))
+        .and_then(|r0| r0.get("results"))
+        .and_then(|res| res.get(sarif_result_index))
+        .and_then(|item| item.get("relatedLocations"))
+        .and_then(|v| v.as_array())
+    else {
+        return Vec::new();
+    };
+
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    for loc in items {
+        if out.len() >= MAX_RELATED_LOCATIONS {
+            break;
+        }
+        let Some(raw_uri) = loc
+            .pointer("/physicalLocation/artifactLocation/uri")
+            .and_then(|v| v.as_str())
+        else {
+            continue;
+        };
+        let Some(path) = sanitize_related_location_path(project_root, raw_uri, excludes) else {
+            continue;
+        };
+        let start_line = loc
+            .pointer("/physicalLocation/region/startLine")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| usize::try_from(n).ok())
+            .filter(|&n| n >= 1)
+            .unwrap_or(1);
+        let end_line = loc
+            .pointer("/physicalLocation/region/endLine")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| usize::try_from(n).ok())
+            .filter(|&n| n >= start_line);
+        let message = loc
+            .pointer("/message/text")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| {
+                s.chars()
+                    .take(MAX_RELATED_LOCATION_MSG_CHARS)
+                    .collect::<String>()
+            });
+        let dedup_key = (
+            path.clone(),
+            start_line,
+            end_line,
+            message.clone().unwrap_or_default(),
+        );
+        if seen.insert(dedup_key) {
+            out.push(UiRelatedLocation {
+                path,
+                start_line,
+                end_line,
+                message,
+            });
+        }
+    }
+    out
+}
+
 impl WorkbenchState {
     fn load_sarif_findings(
         project_root: &Path,
@@ -727,6 +881,12 @@ impl WorkbenchState {
                 existing_code.as_deref(),
                 &f.message,
             );
+            let related_locations = extract_related_locations(
+                project_root,
+                &sarif_doc,
+                entry.sarif_result_index,
+                excludes,
+            );
             findings.push(UiFinding {
                 id: pos + 1,
                 sarif_result_index: entry.sarif_result_index,
@@ -758,6 +918,7 @@ impl WorkbenchState {
                 ack_comment_line: None,
                 explanation: None,
                 qa_history: Vec::new(),
+                related_locations,
                 feedback: FeedbackSummary::default(),
             });
         }
@@ -944,9 +1105,65 @@ impl WorkbenchState {
             active_work_items: Vec::new(),
             token: generate_session_token()?,
         };
+        state.filter_related_locations_for_scope();
         state.refresh_feedback_summaries();
         state.refresh_active_work_items();
         Ok(state)
+    }
+
+    /// Re-filter secondary `related_locations` against the effective comparison-base exclusions
+    /// AND hidden-move decisions collected by `explorer_scope()` / `pr_diff_summary_in()`.
+    /// Fails closed (clears related links) if the effective comparison policy cannot be resolved.
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-925 | ai:antigravity
+    fn sanitize_findings_related_locations(
+        &self,
+        findings: &mut [UiFinding],
+        scope_and_hidden: Option<(&ExplorerScope, &BTreeSet<String>)>,
+    ) {
+        if !findings.iter().any(|f| !f.related_locations.is_empty()) {
+            return;
+        }
+        let owned_scope;
+        let owned_hidden;
+        let (scope, hidden_moves) = match scope_and_hidden {
+            Some(pair) => pair,
+            None => {
+                let Ok(sc) = self.explorer_scope() else {
+                    for f in findings {
+                        f.related_locations.clear();
+                    }
+                    return;
+                };
+                let Ok(sum) = self.pr_diff_summary_in(&sc) else {
+                    for f in findings {
+                        f.related_locations.clear();
+                    }
+                    return;
+                };
+                owned_scope = sc;
+                owned_hidden = sum.hidden_move_paths;
+                (&owned_scope, &owned_hidden)
+            }
+        };
+        let Ok(excludes) = compile_exclusions(&scope.exclude_patterns) else {
+            for f in findings {
+                f.related_locations.clear();
+            }
+            return;
+        };
+        for f in findings {
+            f.related_locations.retain(|loc| {
+                !hidden_moves.contains(&loc.path)
+                    && sanitize_related_location_path(&self.project_root, &loc.path, &excludes)
+                        .is_some()
+            });
+        }
+    }
+
+    fn filter_related_locations_for_scope(&mut self) {
+        let mut findings = std::mem::take(&mut self.findings);
+        self.sanitize_findings_related_locations(&mut findings, None);
+        self.findings = findings;
     }
 
     fn select_sarif(&mut self, index: usize) -> Result<()> {
@@ -968,6 +1185,7 @@ impl WorkbenchState {
         self.sarif_path_display = entry.display_path;
         self.has_active_review = true;
         self.active_scope = None;
+        self.filter_related_locations_for_scope();
         self.refresh_feedback_summaries();
         self.refresh_active_work_items();
         Ok(())
@@ -1316,7 +1534,15 @@ impl WorkbenchState {
             }
         }
         // A file moved unchanged into or out of an excluded path stays hidden.
-        changed.retain(|(_, step)| !hidden_moves.contains(step));
+        let mut hidden_move_paths = BTreeSet::new();
+        changed.retain(|(path, step)| {
+            if hidden_moves.contains(step) {
+                hidden_move_paths.insert(path.clone());
+                false
+            } else {
+                true
+            }
+        });
         // A name that became a folder would select everything below it.
         let (folders, readable): (Vec<_>, Vec<_>) =
             changed.into_iter().map(|(path, _)| path).partition(|path| {
@@ -1473,6 +1699,7 @@ impl WorkbenchState {
             files,
             note,
             all_changed_paths,
+            hidden_move_paths,
         })
     }
 
@@ -1540,6 +1767,10 @@ impl WorkbenchState {
             .cloned()
             .collect();
         file_findings.sort_by_key(|f| (f.start_line, f.id));
+        self.sanitize_findings_related_locations(
+            &mut file_findings,
+            Some((&scope, &summary.hidden_move_paths)),
+        );
 
         if is_binary {
             return Ok(PrFileDiffResponse {
@@ -1680,6 +1911,7 @@ impl WorkbenchState {
         self.sarif_path_display = format!("{} · {scope_clean}", self.sync_ref);
         self.has_active_review = true;
         self.active_scope = Some(scope_clean);
+        self.filter_related_locations_for_scope();
         self.refresh_feedback_summaries();
         self.refresh_active_work_items();
         Ok(())
@@ -1790,6 +2022,8 @@ impl WorkbenchState {
             }
         }
         let feedback_rel = feedback_sidecar_rel_path(&self.project_root, &self.active_sarif_path);
+        let mut findings = self.findings.clone();
+        self.sanitize_findings_related_locations(&mut findings, None);
         StateSnapshot {
             repo_name: self.repo_name.clone(),
             project_root: self.project_root.display().to_string(),
@@ -1804,7 +2038,7 @@ impl WorkbenchState {
             active_sarif_index: self.active_sarif_index,
             discovered_sarifs: self.discovered_sarifs.clone(),
             out_sarif: self.out_sarif.as_ref().map(|p| p.display().to_string()),
-            findings: self.findings.clone(),
+            findings,
             files,
             active_work_items: self.active_work_items.clone(),
         }
@@ -6253,5 +6487,266 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 assert!(!message.contains("private"), "{message}");
             }
         }
+    }
+
+    // trace:STORY-b6b1278890774ef993d2ebc327862470-925 | ai:antigravity
+    #[test]
+    fn story_home925_related_locations_extract_filter_and_roundtrip_sarif() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        let outside = tmp.path().join("outside-secret.txt");
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        std::fs::write(&outside, "outside secret\n").unwrap();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(&root, None, &[]);
+
+        let run_git = |args: &[&str]| {
+            let st = Command::new("git")
+                .current_dir(&root)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(st.success(), "git {args:?} failed");
+        };
+        run_git(&["init", "-b", "main", "-q"]);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = [\"src/secret.rs\", \"src/base_excluded.rs\", \"src/secret_moved.rs\"]\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("src/caller.rs"), "pub fn call() {}\n").unwrap();
+        std::fs::write(root.join("src/callee.rs"), "pub fn run() {}\n").unwrap();
+        std::fs::write(root.join("src/secret.rs"), "pub const KEY: &str = \"x\";\n").unwrap();
+        std::fs::write(
+            root.join("src/base_excluded.rs"),
+            "pub const BASE_KEY: &str = \"y\";\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("src/secret_moved.rs"),
+            "pub const MOVED_SECRET: &str = \"z\";\n",
+        )
+        .unwrap();
+        std::fs::write(root.join(".env"), "API_TOKEN=supersecret\n").unwrap();
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&outside, root.join("src/escape_link.rs")).unwrap();
+            std::os::unix::fs::symlink(
+                root.join("src/secret.rs"),
+                root.join("src/in_root_alias_secret.rs"),
+            )
+            .unwrap();
+        }
+        run_git(&[
+            "add",
+            ".aida/review-rules.toml",
+            "src/caller.rs",
+            "src/callee.rs",
+            "src/secret.rs",
+            "src/base_excluded.rs",
+            "src/secret_moved.rs",
+        ]);
+        crate::test_git::commit_fixture(&root);
+        // Feature branch removes `src/base_excluded.rs` from review-rules.toml and moves
+        // excluded `src/secret_moved.rs` unchanged to `src/public_copy.rs`; both the comparison
+        // base exclusion AND hidden-move suppression must keep them absent from relatedLocations.
+        run_git(&["checkout", "-q", "-b", "feat/rel-locs"]);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = [\"src/secret.rs\", \"src/secret_moved.rs\"]\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("src/caller.rs"), "pub fn call() { /* v2 */ }\n").unwrap();
+        run_git(&["mv", "src/secret_moved.rs", "src/public_copy.rs"]);
+        run_git(&["add", ".aida/review-rules.toml", "src/caller.rs"]);
+        crate::test_git::commit_fixture(&root);
+
+        let mut sarif = findings_to_sarif_json_with_suppressed(
+            &[RawReviewFinding {
+                path: "src/caller.rs".into(),
+                severity: "high".into(),
+                category: "bug".into(),
+                message: "Contract mismatch across files".into(),
+                existing_code: Some("pub fn call() { /* v2 */ }".into()),
+                suggestion_code: None,
+                start_line: Some(1),
+                end_line: Some(1),
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 1,
+                    end_line: 1,
+                    match_kind: "exact".into(),
+                }),
+                anchor_status: Some("exact".into()),
+            }],
+            &[],
+        );
+        sarif["runs"][0]["results"][0]["relatedLocations"] = serde_json::json!([
+            {
+                "id": 1,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "src/callee.rs" },
+                    "region": { "startLine": 1, "endLine": 1 }
+                },
+                "message": { "text": "Callee expects validated token" }
+            },
+            {
+                "id": 2,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "src/secret.rs" },
+                    "region": { "startLine": 1 }
+                },
+                "message": { "text": "Excluded secret must not appear" }
+            },
+            {
+                "id": 3,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "../outside-secret.txt" },
+                    "region": { "startLine": 1 }
+                },
+                "message": { "text": "Traversal must be filtered" }
+            },
+            {
+                "id": 4,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "/etc/passwd" },
+                    "region": { "startLine": 1 }
+                }
+            },
+            {
+                "id": 5,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "file:///etc/passwd" },
+                    "region": { "startLine": 1 }
+                }
+            },
+            {
+                "id": 6,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "src/escape_link.rs" },
+                    "region": { "startLine": 1 }
+                }
+            },
+            {
+                "id": 7,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": ".env" },
+                    "region": { "startLine": 1 }
+                },
+                "message": { "text": "Built-in credential exclusion must not appear" }
+            },
+            {
+                "id": 8,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "src/in_root_alias_secret.rs" },
+                    "region": { "startLine": 1 }
+                },
+                "message": { "text": "In-root symlink to excluded target must not appear" }
+            },
+            {
+                "id": 9,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "src/base_excluded.rs" },
+                    "region": { "startLine": 1 }
+                },
+                "message": { "text": "Comparison-base exclusion must not appear" }
+            },
+            {
+                "id": 10,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "src/unresolved_missing.rs" },
+                    "region": { "startLine": 1 }
+                },
+                "message": { "text": "Unresolved path must fail closed" }
+            },
+            {
+                "id": 11,
+                "physicalLocation": {
+                    "artifactLocation": { "uri": "src/public_copy.rs" },
+                    "region": { "startLine": 1 }
+                },
+                "message": { "text": "Unchanged move out of excluded path must stay hidden" }
+            }
+        ]);
+
+        let sarif_path = root.join("review.sarif");
+        std::fs::write(&sarif_path, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
+        let state = WorkbenchState::load(&ReviewUiArgs {
+            sarif: Some(sarif_path),
+            ..Default::default()
+        })
+        .unwrap();
+
+        assert_eq!(state.findings.len(), 1);
+        assert_eq!(
+            state.findings[0].related_locations,
+            vec![UiRelatedLocation {
+                path: "src/callee.rs".into(),
+                start_line: 1,
+                end_line: Some(1),
+                message: Some("Callee expects validated token".into()),
+            }]
+        );
+        let snap_json = serde_json::to_string(&state.snapshot()).unwrap();
+        assert!(!snap_json.contains("src/secret.rs"), "{snap_json}");
+        assert!(!snap_json.contains("outside-secret"), "{snap_json}");
+        assert!(!snap_json.contains("/etc/passwd"), "{snap_json}");
+        assert!(!snap_json.contains("escape_link"), "{snap_json}");
+        assert!(!snap_json.contains("\".env\""), "{snap_json}");
+        assert!(!snap_json.contains("in_root_alias_secret"), "{snap_json}");
+        assert!(!snap_json.contains("base_excluded"), "{snap_json}");
+        assert!(!snap_json.contains("unresolved_missing"), "{snap_json}");
+        assert!(!snap_json.contains("public_copy"), "{snap_json}");
+
+        let diff_before = state
+            .build_pr_file_diff("src/caller.rs")
+            .expect("diff before dynamic exclusion");
+        assert_eq!(diff_before.findings[0].related_locations.len(), 1);
+        assert_eq!(
+            diff_before.findings[0].related_locations[0].path,
+            "src/callee.rs"
+        );
+
+        // Round-trip SARIF export preserves relatedLocations cleanly.
+        let exported: serde_json::Value =
+            serde_json::from_str(&state.export_sarif_json().unwrap()).unwrap();
+        let exported_rel = exported["runs"][0]["results"][0]["relatedLocations"]
+            .as_array()
+            .expect("relatedLocations preserved on SARIF export");
+        assert!(
+            exported_rel
+                .iter()
+                .any(|r| r["physicalLocation"]["artifactLocation"]["uri"] == "src/callee.rs"),
+            "callee relatedLocation missing from exported SARIF: {exported_rel:#?}"
+        );
+
+        // Regression: after loading a report, if the comparison base later excludes `src/callee.rs`,
+        // BOTH `/api/state` and `/api/pr-file-diff` must revalidate and drop it immediately!
+        run_git(&["checkout", "-q", "main"]);
+        std::fs::write(
+            root.join(".aida/review-rules.toml"),
+            "exclude = [\"src/secret.rs\", \"src/base_excluded.rs\", \"src/secret_moved.rs\", \"src/callee.rs\"]\n",
+        )
+        .unwrap();
+        run_git(&["add", ".aida/review-rules.toml"]);
+        crate::test_git::commit_fixture(&root);
+        // Move to a new feature branch off the updated main so the comparison base excludes src/callee.rs.
+        run_git(&["checkout", "-q", "-b", "feat/rel-locs-v2"]);
+        std::fs::write(root.join("src/caller.rs"), "pub fn call() { /* v3 */ }\n").unwrap();
+        run_git(&["add", "src/caller.rs"]);
+        crate::test_git::commit_fixture(&root);
+        let snap_after = serde_json::to_string(&state.snapshot()).unwrap();
+        assert!(
+            !snap_after.contains("src/callee.rs"),
+            "snapshot must drop newly comparison-base-excluded related location: {snap_after}"
+        );
+        let diff_after = state
+            .build_pr_file_diff("src/caller.rs")
+            .expect("diff after dynamic exclusion");
+        assert!(
+            diff_after.findings[0].related_locations.is_empty(),
+            "/api/pr-file-diff must revalidate and drop newly excluded related location: {:#?}",
+            diff_after.findings[0].related_locations
+        );
     }
 }
