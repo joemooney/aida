@@ -1,13 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-07T09:53:35.191915585Z
+last_run: 2026-12-07T11:03:05.258836117Z
 last_by:
   seat: advisor
-  session: 01a24fe1-c7c7-79f1-b1a0-f380fb10b342
+  session: 01a25009-23f2-7b51-92ef-8e8435806cea
   vendor: claude
 result: done
-due_since: 2026-12-07T10:56:37.888988813Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-07T10:49:25.683294739Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 'Only PR-5341: new head, its reviewer was blocked by an ended reviewer session. Session ended; the watcher retries.'
