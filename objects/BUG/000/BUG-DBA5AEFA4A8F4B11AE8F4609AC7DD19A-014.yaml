@@ -20,12 +20,12 @@ description: |
   - Kill points injected before, during and after the store write, the orphaned child included; one spec each time. No sleeps.
 
   Order (advisor, 2026-12-06): this no longer waits for the identity design, because Joe put easy setup before strict sender checks. It starts after the bug fixes queued on 2026-12-06. Likely two slices: the double write first.
-status: NeedsAttention
+status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T03:50:27.341891786Z
-modified_at: 2026-12-07T15:28:33.733044988Z
+modified_at: 2026-12-07T15:28:45.631400212Z
 req_type: Bug
 tags:
 - intent
@@ -137,6 +137,13 @@ comments:
   modified_at: 2026-12-07T15:28:19.425222906Z
   session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
   harness_version: 2.1.337 (Claude Code)
+- id: 01a2511f-263f-74d0-be4d-1e38187b3fa9
+  author: joe
+  content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was punted on: blocked-dependency: Manual native publication gate for slice 1. Both publication dry runs, with and without --canonical-ids, derive (Refs BUG-2881). The host native publication reader rewrites the trailer to the display ID as well. The binding ruling requires the exact (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014) trailer on the commit and PR. Keep the working tree uncommitted, with publication vetoed. The patch is saved at /tmp/BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014-lane-2.patch. The intake integration suite, the two core lock tests and the CI guard suite passed. The final registry and fast-gate runs are still in progress.. No triage reason was given.'
+  created_at: 2026-12-07T15:28:45.631398911Z
+  modified_at: 2026-12-07T15:28:45.631398911Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a24ed7-465a-75e1-b12c-6bb0d9ca805e
   author: dirtlab
@@ -235,14 +242,18 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a2511f-263f-74d0-be4d-1e27c5aaea1e
+  author: joe
+  timestamp: 2026-12-07T15:28:45.631389908Z
+  session_id: 01a2511d-64fe-7752-85fa-89000a0d3db4
+  harness_version: 2.1.337 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: Approved
 filed_at:
   code_sha: d59399faf948dd8e95a47774b80d59eeccf56f05
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: d59399faf9
-attention_reason:
-  category: blocked-dependency
-  detail: Manual native publication gate for slice 1. Both publication dry runs, with and without --canonical-ids, derive (Refs BUG-2881). The host native publication reader rewrites the trailer to the display ID as well. The binding ruling requires the exact (Refs BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014) trailer on the commit and PR. Keep the working tree uncommitted, with publication vetoed. The patch is saved at /tmp/BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-014-lane-2.patch. The intake integration suite, the two core lock tests and the CI guard suite passed. The final registry and fast-gate runs are still in progress.
-  raised_by: implementer
-  raised_at: 2026-12-07T14:27:14.173055190Z
