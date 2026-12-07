@@ -10,12 +10,12 @@ description: |
   AC2: [evidence: behavioral-test] Compare pinned baseline and candidate binaries under strict zero-tool confinement, applying BUG-2856's engine fix to both binaries when absent from the base. Use the official ReviewBench scorer on the seven diagnostic PRs and a newly sealed held-out set. Attach per-PR outputs and aggregate High and High+Medium precision, recall, F1 and F0.5, trap avoidance, coverage, partial outcomes, durations and timeout counts. Record configuration and data hashes so a second operator can repeat the comparison.
 
   Scope: Challenger refutation evidence only. Separate future specs own CodeGraph ranking, Pass-0 prompts, batching and checklist changes. Preserve Workbench UI files and runner authority. One AIDA spec and one PR.
-status: NeedsAttention
+status: InProgress
 priority: Medium
 owner: codex-implementer-777
 feature: Uncategorized
 created_at: 2026-12-06T16:26:26.892923936Z
-modified_at: 2026-12-07T06:45:04.731644244Z
+modified_at: 2026-12-07T06:51:09.027375310Z
 req_type: Task
 tags:
 - review-engine
@@ -121,6 +121,11 @@ comments:
   modified_at: 2026-12-07T06:45:04.731644244Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f45-4363-7a92-8cfc-7b12581498b3
+  author: joe
+  content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was punted on: design-fork: The 250-line AC1 draft checks citation presence but can still suppress an unchanged helper made reachable by a new caller, and raw prompt text can impersonate a source section. Decide whether the first slice should abstain for uncertain entry paths or expand the slice to ship structured source provenance and comparative caller evidence.. No triage reason was given.'
+  created_at: 2026-12-07T06:51:09.027368824Z
+  modified_at: 2026-12-07T06:51:09.027368824Z
 history:
 - id: 01a24c6b-2665-75e2-a1ad-1496373a1049
   author: joe
@@ -149,15 +154,16 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: NeedsAttention
+- id: 01a24f45-4363-7a92-8cfc-7b0c3bf0897c
+  author: joe
+  timestamp: 2026-12-07T06:51:09.027357241Z
+  changes:
+  - field_name: status
+    old_value: NeedsAttention
+    new_value: InProgress
 filed_at:
   code_sha: eacf5def68fc13cd3795457cd72b1e01a5d20838
   branch: main
   dirty: false
   aida_version: 0.17.0
   aida_build_sha: eacf5def68f
-attention_reason:
-  category: design-fork
-  detail: The 250-line AC1 draft checks citation presence but can still suppress an unchanged helper made reachable by a new caller, and raw prompt text can impersonate a source section. Decide whether the first slice should abstain for uncertain entry paths or expand the slice to ship structured source provenance and comparative caller evidence.
-  lean: Use host-owned source provenance and leave reachability claims unresolved until the applicable base and head entry paths are evidenced. Split the implementation if necessary to preserve the size cap.
-  raised_by: implementer
-  raised_at: 2026-12-07T06:24:46.634021007Z
