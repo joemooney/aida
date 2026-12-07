@@ -18,12 +18,12 @@ description: |-
 
   ## Order
   Slice 1 is criterion 3: text and docs only, at most 120 changed lines. Slices for 1 and 2 cross the sandbox boundary: a one-page sketch on this spec and advisor signoff first, and a clean review.
-status: Approved
+status: InProgress
 priority: High
-owner: ''
+owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T13:18:26.970047482Z
-modified_at: 2026-12-07T13:29:42.236713294Z
+modified_at: 2026-12-07T13:35:00.202455114Z
 req_type: Story
 tags:
 - vendor:codex
@@ -113,6 +113,13 @@ history:
   session_id: 01a2507a-436c-7282-bb93-20d3f6463e99
   harness_version: 2.1.337 (Claude Code)
   changes: []
+- id: 01a250b7-006a-7701-9728-e34868d83811
+  author: aida-session-start
+  timestamp: 2026-12-07T13:35:00.202452205Z
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 5e77dee0b614a9eb7972477ec23d6221f8b83134
   branch: main
