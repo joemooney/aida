@@ -19,7 +19,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T22:09:09.624451419Z
-modified_at: 2026-12-07T00:00:21.633389753Z
+modified_at: 2026-12-07T00:01:38.835175331Z
 req_type: Task
 tags:
 - machinery
@@ -66,6 +66,12 @@ comments:
   content: Implementer push a9186267a1f4 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-06T23:59:44.741576661Z
   modified_at: 2026-12-06T23:59:44.741576661Z
+  session_id: 01a24da35297
+- id: 01a24dce-5a13-7471-9c6a-48def8c91961
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `refusal-no-primary-path` at head `unavailable`.'
+  created_at: 2026-12-07T00:01:38.835170466Z
+  modified_at: 2026-12-07T00:01:38.835170466Z
   session_id: 01a24da35297
 history:
 - id: 01a24d68-4bd2-7ee1-9adb-070bce443a02
