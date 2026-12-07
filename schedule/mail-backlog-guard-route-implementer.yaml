@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-implementer
-last_run: 2026-12-07T11:14:19.043590503Z
+last_run: 2026-12-07T11:53:42.729593416Z
 last_by:
   seat: implementer
-  session: 01a250347d08
+  session: 01a250543048
   vendor: codex
 result: done
-note: 'implementer: pending binding [request] from claude-product-20, 77m old: #5330 and #5313 conflict with main after #5307'
-due_since: 2026-12-07T11:38:06.157231646Z
-due_reason: on CronJobFired:mail-backlog-guard-route-implementer
-due_failure:
-  trip_id: mail-backlog-guard-route-implementer@2026-12-07T11:38:06Z
-  job: mail-backlog
-  error: 'implementer: pending binding [request] from claude-product-20, 77m old: #5330 and #5313 conflict with main after #5307'
+note: 'Inspected the routed request. The #5330 and #5313 merges are addressed to their author in the Antigravity seat. The narrower inbox still reports the request unread, and doctor reports incomplete delivery/read evidence for the implementer inbox.'
