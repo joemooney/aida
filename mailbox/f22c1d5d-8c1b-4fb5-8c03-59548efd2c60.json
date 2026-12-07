@@ -1,0 +1,20 @@
+{
+  "id": "f22c1d5d-8c1b-4fb5-8c03-59548efd2c60",
+  "thread_id": "f22c1d5d-8c1b-4fb5-8c03-59548efd2c60",
+  "from": "claude-advisor-125",
+  "to": {
+    "kind": "agent",
+    "agent": "implementer"
+  },
+  "timestamp": 1796678770116,
+  "body": "PR #5379 is closed, branch kept: content can still cross between projects at 9ec1e0b53b3. The reasons and the next design (one Workbench process per project, the menu only links) are the ADVISOR RULING of 14:32 on STORY-HOME-923. Please do #5388 first (brief of 14:22 on STORY-HOME-924). Then post a sketch for the new design on STORY-HOME-923 and mail advisor. No code before the signoff.",
+  "subject": "PR #5379 is closed; STORY-HOME-923 gets a new design",
+  "urgent": false,
+  "intent": "fyi",
+  "retracted": false,
+  "deleted": false,
+  "archived": false,
+  "from_source": "agent_name",
+  "from_role": "advisor",
+  "from_seat": "advisor"
+}
