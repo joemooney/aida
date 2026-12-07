@@ -1878,12 +1878,15 @@ mod tests {
             crate::test_exec::write_executable(&cfg, "jira_projects = [\"PAY\"]\n");
             crate::test_exec::write_executable(&dir.join("tool"), "#!/bin/sh\necho ran\n");
         }
+        // `/bin/sh` is a symlink on many systems, and a command must not be one.
+        let sh = std::fs::canonicalize("/bin/sh").unwrap();
+        let sh = sh.display().to_string();
         for (config_home, allowed) in [(home.clone(), true), (home.join("linked"), false)] {
             let vars = [("XDG_CONFIG_HOME", config_home.to_str())];
             let _guard = crate::test_env::AmbientGuard::hermetic_and(&home, None, &vars);
             assert_eq!(load_user_work_item_config(&root).is_some(), allowed);
             let tool = config_home.join("tool").display().to_string();
-            for argv in [vec![tool.clone()], vec!["/usr/bin/env".into(), tool]] {
+            for argv in [vec![tool.clone()], vec![sh.clone(), tool]] {
                 let ran = run_user_work_item_cmd(&root, &argv, "PAY-1", PROVIDER_TIMEOUT, 99);
                 assert_eq!(ran.is_ok_and(|out| out.is_some()), allowed, "{argv:?}");
             }
