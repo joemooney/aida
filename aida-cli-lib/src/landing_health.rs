@@ -26,6 +26,7 @@ pub struct Step {
     pub failed: bool,
     pub successful: bool,
     pub required: bool,
+    /// One cause per line, or a single diagnostic when no test verdict was found.
     pub error: String,
     pub aggregate: bool,
 }
@@ -115,11 +116,15 @@ fn evaluate(
             {
                 continue;
             }
-            if step.failed && !unknown_cause(step) {
-                let error = normalize_error(&step.error);
+            for example in step
+                .error
+                .lines()
+                .filter(|_| step.failed && !unknown_cause(step))
+            {
+                let error = normalize_error(example);
                 failures
                     .entry((&step.workflow, &step.check, &step.name, error))
-                    .or_insert_with(|| (BTreeSet::new(), &step.error))
+                    .or_insert_with(|| (BTreeSet::new(), example))
                     .0
                     .insert(change.id);
             }
@@ -387,10 +392,9 @@ pub(crate) fn github_steps(
                     .max(0) as f64
                     / 1000.0
             }),
-            failed: job["conclusion"].as_str() != Some("cancelled")
-                && (matches!(row["conclusion"].as_str(), Some("failure" | "timed_out"))
-                    || (job["conclusion"].as_str() == Some("timed_out")
-                        && row["conclusion"].as_str() == Some("cancelled"))),
+            failed: matches!(row["conclusion"].as_str(), Some("failure" | "timed_out"))
+                || (job["conclusion"].as_str() == Some("timed_out")
+                    && row["conclusion"].as_str() == Some("cancelled")),
             successful: row["conclusion"].as_str() == Some("success"),
             required,
             error: "unknown (failure log unavailable)".into(),
@@ -445,7 +449,12 @@ fn normalize_error(error: &str) -> String {
     normalized.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-pub(crate) fn error_line(log: &str, step: &str) -> String {
+// trace:BUG-2866 | ai:codex
+pub(crate) fn error_lines(log: &str, step: &str) -> String {
+    const MAX_TEST_FAILURES: usize = 40;
+    static VERDICT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^(test .+ \.\.\. FAILED)$|^(FAIL|TIMEOUT|SIG[A-Z0-9]+|ABORT) +\[ *[0-9.]+s\] +(?:\( *[0-9]+/[0-9]+\) +)?(\S+ +\S.*)$").unwrap()
+    });
     let mut messages = log.lines().filter_map(|line| {
         let message = if step.is_empty() {
             line
@@ -455,20 +464,41 @@ pub(crate) fn error_line(log: &str, step: &str) -> String {
         };
         Some(crate::ci_failures::strip_timestamp(message).trim())
     });
-    messages
+    let mut seen = BTreeSet::new();
+    let tests: Vec<_> = messages
         .clone()
-        .find(|m| crate::ci_failures::is_failed_test_line(m))
-        .or_else(|| {
-            messages.find(|m| {
-                let lower = m.to_ascii_lowercase();
-                let generic = ["process completed with exit code", "test failed, to rerun"];
-                let diagnostic = ["error", "timed out", "panicked at"];
-                !generic.iter().any(|tag| lower.contains(tag))
-                    && diagnostic.iter().any(|tag| lower.contains(tag))
+        .filter_map(|message| {
+            let cleaned = crate::pr_lookup::strip_ansi_color(message);
+            let parts = VERDICT.captures(cleaned.trim())?;
+            Some(match parts.get(1) {
+                Some(libtest) => libtest.as_str().to_owned(),
+                None => format!("{} {}", &parts[2], &parts[3]),
             })
+        })
+        .filter(|identity| seen.insert(identity.clone()))
+        .take(MAX_TEST_FAILURES)
+        .collect();
+    if !tests.is_empty() {
+        return tests.join("\n");
+    }
+    messages
+        .find(|m| {
+            let lower = m.to_ascii_lowercase();
+            let generic = ["process completed with exit code", "test failed, to rerun"];
+            let diagnostic = ["error", "timed out", "panicked at"];
+            !generic.iter().any(|tag| lower.contains(tag))
+                && diagnostic.iter().any(|tag| lower.contains(tag))
         })
         .map(|m| m.chars().take(500).collect())
         .unwrap_or_else(|| "unknown (no step error line reported)".into())
+}
+
+pub(crate) fn error_line(log: &str, step: &str) -> String {
+    error_lines(log, step)
+        .lines()
+        .next()
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// Unknown evidence is structured coverage, never an actionable finding.
@@ -794,6 +824,7 @@ case "$*" in
   *'/actions/runs/44/jobs?per_page=100') exit 1 ;;
   *'/actions/runs/45/jobs?per_page=100') cat cancelled-jobs.json ;;
   *'/jobs?per_page=100') cat jobs.json ;;
+  'run view 45 '*" --log") printf 'CI (fast compile)\tRatchet set\tError: registry unavailable\n' ;;
   *--log-failed*)
     if test -f slow-log-once; then rm slow-log-once; exec sleep 60; fi
     case "$*" in "run view 42 "*) test -f readable-log && printf 'CI (fast compile)\tRatchet set\tError: registry unavailable\n' ;; *) exit 1 ;; esac ;;
@@ -954,11 +985,11 @@ esac
             }]}])
         };
         std::fs::write(root.join("jobs.json"), aggregate("success").to_string()).unwrap();
-        std::fs::write(
-            root.join("cancelled-jobs.json"),
-            aggregate("failure").to_string(),
-        )
-        .unwrap();
+        let mut cancelled = aggregate("failure");
+        cancelled[0]["jobs"][0]["name"] = "CI (fast compile)".into();
+        cancelled[0]["jobs"][0]["conclusion"] = "cancelled".into();
+        cancelled[0]["jobs"][0]["steps"][0]["name"] = "Ratchet set".into();
+        std::fs::write(root.join("cancelled-jobs.json"), cancelled.to_string()).unwrap();
         let tier = |name, bucket, id| {
             serde_json::json!({
                 "name":name,"bucket":bucket,"link":format!("https://github.com/o/r/actions/runs/{id}/job/1")
@@ -972,6 +1003,7 @@ esac
             .unwrap();
         };
         let fast = tier("ci-tier: fast", "fail", 45);
+        // trace:BUG-2866 | ai:codex
         for replaced in [false, true] {
             let mut rows = vec![fast.clone()];
             if replaced {
@@ -990,7 +1022,7 @@ esac
                 })
                 .collect();
             let findings = evaluate(&changes, now, now, &Policy::read(None).unwrap());
-            assert!(findings.is_empty(), "{findings:?}");
+            assert_eq!(findings.len(), usize::from(!replaced), "{findings:?}");
         }
         // trace:STORY-2849 | ai:codex — a workflow added by the PR cannot
         // suppress failures from the existing workflow (in either run order).
@@ -1213,6 +1245,27 @@ esac
             .collect();
         assert!(evaluate(&many, now, now, &policy).is_empty());
         assert!(evaluate(&many[..3], now, now, &policy).is_empty());
+        // trace:BUG-2866 | ai:codex — nextest log from run 47587302712, job 146109226157.
+        let colored = "\x1b[31;1m        FAIL\x1b[0m [   9.348s] (6025/9126) \x1b[35;1maida-cli-lib\x1b[0m \x1b[36mpr_train::tests::story_2824_train_check_tests\x1b[0m\x1b[36m::\x1b[0m\x1b[34;1mtask_3792_train_check_bounds_discovery_and_member_subprocesses\x1b[0m";
+        for expected in ["FAIL", "TIMEOUT", "SIGSEGV", "test suite::common"] {
+            let mut cases = many[..3].to_vec();
+            for c in &mut cases {
+                let mut log = if expected.starts_with("test ") {
+                    format!("test suite::case_{} ... FAILED\ntest suite::common ... FAILED\ntest suite::common ... FAILED", c.id)
+                } else {
+                    colored
+                        .replace("FAIL", expected)
+                        .replace("9.348", &format!("{}.348", c.id))
+                        .replace("6025", &format!("602{}", c.id))
+                };
+                log.push_str("\n##[error]Process completed with exit code 101.");
+                c.steps[0].error = error_lines(&log, "");
+            }
+            let findings = evaluate(&cases, now, now, &policy);
+            assert_eq!(findings.len(), 1, "{findings:?}");
+            assert!(findings[0].summary.contains(&format!("error: {expected}")));
+            assert!(findings[0].summary.contains("PRs {1, 2, 3}"));
+        }
         // One PR with retries never supplies the three distinct PRs threshold.
         let repeated = vec![Change {
             id: 1,
@@ -1227,7 +1280,6 @@ esac
         assert_eq!(parsed[0].seconds, Some(648.0));
         let mut cancelled = job.clone();
         cancelled["conclusion"] = "cancelled".into();
-        cancelled["steps"][0]["conclusion"] = "failure".into();
         assert!(!github_steps(&cancelled, ".github/workflows/ci.yml", true).unwrap()[0].failed);
         let timeouts = workflow_timeouts("jobs:\n  build:\n    name: Build (${{ matrix.os }})\n    timeout-minutes: 20\n    steps:\n      - name: Ratchet set\n        timeout-minutes: 12\n", ".github/workflows/ci.yml").unwrap();
         assert_eq!(timeout_for(&parsed[0], &timeouts), Some(720.0));

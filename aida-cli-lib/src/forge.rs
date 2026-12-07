@@ -3116,7 +3116,11 @@ impl Forge for GitHubForge {
                                 &run,
                                 "--job",
                                 &id.to_string(),
-                                "--log-failed",
+                                if job["conclusion"].as_str() == Some("cancelled") {
+                                    "--log"
+                                } else {
+                                    "--log-failed"
+                                },
                             ])
                             .ok()
                             .filter(|log| log.status.success())
@@ -3124,7 +3128,7 @@ impl Forge for GitHubForge {
                         if let Some(log) = log {
                             let body = String::from_utf8_lossy(&log.stdout);
                             for step in parsed.iter_mut().filter(|step| step.failed) {
-                                step.error = crate::landing_health::error_line(&body, &step.name);
+                                step.error = crate::landing_health::error_lines(&body, &step.name);
                             }
                         }
                     }
@@ -4119,7 +4123,7 @@ impl Forge for GitLabForge {
                         .filter(|out| out.status.success())
                     });
                     if let Some(out) = trace {
-                        step.error = crate::landing_health::error_line(
+                        step.error = crate::landing_health::error_lines(
                             &String::from_utf8_lossy(&out.stdout),
                             "",
                         );
