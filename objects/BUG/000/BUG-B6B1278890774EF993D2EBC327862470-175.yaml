@@ -16,7 +16,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-11-01T10:04:17.050576260Z
-modified_at: 2026-11-29T12:01:38.758142117Z
+modified_at: 2026-12-07T06:17:07.954348545Z
 req_type: Bug
 tags:
 - closure:pending
@@ -130,6 +130,19 @@ comments:
   content: 'STALE CLAIM RELEASED (product-15, 2026-11-25 14:05, under Joe''s full authorization; advisor-122 pre-read 14:02): InProgress with an idle driver for 2 or more days, and no open PR or live lease on the imac or dell1, so reset to Approved so it no longer blocks dispatch or counts as in flight. Epics stay Approved; only their children run.'
   created_at: 2026-11-25T21:00:44.587556284Z
   modified_at: 2026-11-25T21:00:44.587556284Z
+- id: 01a24f26-f685-7a51-8b08-c1e434c1a007
+  author: joe
+  content: |
+    Recent timings (integration seat, 2026-12-06 23:16 MST), from ~/.aida/usage.jsonl on the iMac, `show` calls since 2026-12-05 00:00 UTC. The breach is current, not only historical.
+    - 180 of 2,590 calls took over 2000 ms (6.9%, tolerance 10%). The worst took 6737 ms (ceiling 5000 ms). The guard tripped twice on 2026-12-06 MST on the ceiling (worst 5908 ms).
+    - `linkage` is the largest phase in 163 of the 180 slow calls: median 1332 ms, maximum 3197 ms.
+    - 590 calls spent over 500 ms in linkage, and 163 of them were slow. Of the other 2,000 calls, 17 were slow, including the 5908 ms one, so linkage doesn't explain every breach.
+    - All 1,681 calls with args_count 2 spent 500 ms or less in linkage.
+    Not measured: which options trigger the linkage work (the log holds only argument counts), and how much host load adds. Some calls are from seats reading many specs in a row, mine included.
+  created_at: 2026-12-07T06:17:07.954348545Z
+  modified_at: 2026-12-07T06:17:07.954348545Z
+  session_id: 01a24460-049a-7661-ade9-936df43a3f90
+  harness_version: 2.1.337 (Claude Code)
 history:
 - id: 01a19809-e494-74a2-9ac1-332231d47592
   author: aida-session-start
