@@ -20,7 +20,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:12:37.912936414Z
-modified_at: 2026-12-07T00:04:22.612318123Z
+modified_at: 2026-12-07T00:04:59.297602589Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:2f4e9fb5
@@ -172,6 +172,25 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 1 · FAIL · BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008 (BUG-2870). Review of head b5b1021720b48d78d708023b95dff8f108a0ad83 on protected main 41a677af62d3c892fb16099a2f3949414ae35fd9, landed tree acce72145c87b92296da2457b464f772061c9f28. Read the complete pinned diff and attributed findings against merge base e04a7b6b4769340725879e89db6985651e529a24. The six intervening base commits changed scripts/store-writers.toml in unrelated inventory rows. The findings do not depend on those changes.. No triage reason was given.'
   created_at: 2026-12-07T00:04:22.612313400Z
   modified_at: 2026-12-07T00:04:22.612313400Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24dd1-6838-7f21-8cb5-c317e4675d53
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-2870):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: b5b1021720b4
+    Recorded: 2026-12-06T23:54:51.063821012+00:00
+    Findings:
+    1. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.accac0cd — 'When one does not complete, the next is not attempted on every sync: back off, and report it in `aida doctor` with the object counts.' The advisor specifies 30 minutes after a completed or interrupted attempt. In aida-core/src/git_ops.rs:5778–5795, an interrupted attempt retains only its start time. If the owner is killed after 31 minutes and the inherited repack lock is then released, the next sync immediately starts another GC and replaces the unfinished record. The expected result is a 30-minute backoff from the end of the interrupted attempt, with its counts still visible. Pinned main 41a677af62d3 had no AIDA cooldown, so this is a miss of the new claim. Track when an orphaned attempt is first observed inactive or persist an equivalent end observation, and test this case with an aged unfinished record.
+    2. aida-core/src/git_ops.rs:5919–5921 — Forcing gc.autoDetach=false bypasses Git's existing recent-gc.log refusal. Given an eligible repository with a fresh nonempty gc.log from a failed detached run and no AIDA attempt record, pinned main 41a677af62d3 honors Git's skip, while this PR immediately retries and a successful foreground run removes that log. Preserve Git's existing failure cooldown and diagnostic when selecting the observable execution path. https://github.com/git/git/blob/v2.43.0/builtin/gc.c
+    3. aida-core/src/git_ops.rs:5919–5924 and aida-cli-lib/src/db_cmd.rs:848 — On a repo that crosses the packing threshold with gc.autoDetach=true, pinned main 41a677af62d3 can return after Git's pre-detach work. The PR requires the initiating sync to wait through low-priority repack, prune and subsequent Git cleanup as well, with no wall-clock deadline. This delays synchronous callers such as queue work's pre-pickup sync at aida-cli-lib/src/queue_cmd/work.rs:5706 even though the pull result is available. Preserve the ability to continue once the pull is published while a separate maintenance owner observes the real GC result.
+    4. BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-008.acc045c1 — The supplied untraced list identifies the retention criterion. Source inspection confirms the argv adds no object-prune or reflog-expiry settings, but the added fake GC test at aida-cli/tests/task_1717_store_writer_lock.rs:2972 never checks retention. Add a fixture that runs real automatic GC above its threshold and checks that Git-default-retained objects and reflog entries survive. This is a test gap in the changed automatic path.
+    5. aida-core/src/git_ops.rs:5814–5819 — The size and regular-file checks apply to path metadata, then std::fs::read opens the path again. A concurrent replacement in a locally mutable Git directory can make the second open read an oversized file or block on a FIFO, stalling Doctor or holding the host repack lock. Pinned main 41a677af62d3 has no attempt-file read. Open once without following symlinks or blocking on a special file, validate the opened file, and cap the bytes read.
+    6. aida-core/src/git_ops.rs:5792–5794 and aida-cli-lib/src/loose_objects.rs:51–61 — Doctor labels any zero exit as successful GC. Git returns zero for a below-threshold no-op and for an automatic run skipped because another Git process owns gc.pid. Report the observed command outcome without claiming that cleanup completed, or represent the skip separately when reliable evidence is available. https://github.com/git/git/blob/v2.43.0/builtin/gc.c
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T00:04:59.064826379Z
+  modified_at: 2026-12-07T00:04:59.064826379Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
