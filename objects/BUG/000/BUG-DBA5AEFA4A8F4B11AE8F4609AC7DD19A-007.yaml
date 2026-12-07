@@ -26,7 +26,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T18:55:36.508823882Z
-modified_at: 2026-12-07T01:48:33.837934589Z
+modified_at: 2026-12-07T02:00:28.609540845Z
 req_type: Bug
 tags:
 - conflict-repair
@@ -94,6 +94,12 @@ comments:
   modified_at: 2026-12-07T01:48:33.837934589Z
   session_id: 01a24e104e1e
   harness_version: codex-cli 0.167.0
+- id: 01a24e3b-24c1-7b22-888e-ad754fcfef62
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-host-commit-timeout-s1` at head `c23ba9b82fee020398054438dd34b213274a548b`.'
+  created_at: 2026-12-07T02:00:28.609537180Z
+  modified_at: 2026-12-07T02:00:28.609537180Z
+  session_id: 01a24e104e1e
 history:
 - id: 01a24ceb-a407-7432-b4c2-c7b6f08f7686
   author: joe
