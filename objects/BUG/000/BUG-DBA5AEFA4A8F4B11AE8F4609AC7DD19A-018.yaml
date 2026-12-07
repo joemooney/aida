@@ -19,12 +19,12 @@ description: |
   - A merge stopped before its commit, with and without conflicts, then `aida add`, a queue write and a pending-changes commit: all refuse, and HEAD, index and files are unchanged. These fail on main.
   - `reconcile` with a conflict that it resolves itself still works.
   - The repair command followed by `reconcile`, with a pending uncommitted spec file.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-07T04:49:56.501636938Z
-modified_at: 2026-12-07T06:08:11.405881639Z
+modified_at: 2026-12-07T06:17:23.806425246Z
 req_type: Bug
 tags:
 - bridge
@@ -88,6 +88,12 @@ comments:
   modified_at: 2026-12-07T06:08:11.405881639Z
   session_id: 01a24ee7433f
   harness_version: codex-cli 0.167.0
+- id: 01a24f26-5c5e-7721-a211-f5b66e0a0ef6
+  author: aida-publication-done
+  content: Implementer push 4dadbc511ce7 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-07T06:17:23.806423701Z
+  modified_at: 2026-12-07T06:17:23.806423701Z
+  session_id: 01a24ee7433f
 history:
 - id: 01a24edc-f814-7870-8b6a-5f328c11bf71
   author: joe
@@ -105,6 +111,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24f26-5c5e-7721-a211-f5a9b5257340
+  author: aida-publication-done
+  timestamp: 2026-12-07T06:17:23.806421654Z
+  session_id: 01a24ee7433f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 29535c050608e6c9d7f25d43d81c06c32f976bfe
   branch: main
