@@ -21,9 +21,10 @@ use crate::review_hub::{
     DEFAULT_REVIEW_SYNC_REMOTE,
 };
 use crate::review_prepare::{
-    collect_working_tree_waivers_markdown, discover_sarif_files, ensure_agent_installed,
-    git_user_identity, read_review_source, run_review_agent, write_output, DiscoveredSarif,
-    MAX_SARIF_INPUT_BYTES, RUN_DEADLINE, SIGN_IN_DEADLINE,
+    code_span, collect_working_tree_waivers_markdown, cut_balanced, discover_sarif_files,
+    ensure_agent_installed, fenced, fenced_suggestion, git_user_identity, read_review_source,
+    run_review_agent, write_output, DiscoveredSarif, COMMENT_CAP, MAX_SARIF_INPUT_BYTES,
+    RUN_DEADLINE, SIGN_IN_DEADLINE,
 };
 use crate::review_report::{
     escape_html_text, highlight_code_line_for_path_html, strip_appended_suggested_fix,
@@ -310,6 +311,41 @@ pub(crate) struct WorkbenchState {
     feedback_events: Vec<FeedbackEvent>,
     active_work_items: Vec<crate::review_work_items::WorkItem>,
     token: String,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct PrCommentPreviewRequest {
+    #[serde(default = "default_true")]
+    include_waivers: bool,
+    #[serde(default)]
+    include_dismissed: bool,
+    #[serde(default)]
+    finding_ids: Option<Vec<usize>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct PrCommentFindingOption {
+    id: usize,
+    severity: String,
+    status: String,
+    path: String,
+    start_line: usize,
+    included: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct PrCommentPreviewResponse {
+    markdown: String,
+    markdown_bytes: usize,
+    max_bytes: usize,
+    truncated: bool,
+    finding_count: usize,
+    waiver_count: usize,
+    finding_options: Vec<PrCommentFindingOption>,
 }
 
 fn compute_finding_fingerprint(
@@ -1792,6 +1828,238 @@ impl WorkbenchState {
     fn export_waivers_markdown(&self) -> Result<String> {
         let excludes = self.compiled_excludes()?;
         collect_working_tree_waivers_markdown(&self.project_root, &self.git_ref, &excludes)
+    }
+
+    fn severity_rank_for_comment(severity: &str) -> u8 {
+        match severity.trim().to_ascii_lowercase().as_str() {
+            "critical" => 0,
+            "high" => 1,
+            "medium" => 2,
+            "low" => 3,
+            _ => 4,
+        }
+    }
+
+    /// Build a sanitized, code-fenced PR review summary preview using the exact
+    /// audited helpers (`code_span`, `fenced`, `fenced_suggestion`, `cut_balanced`)
+    /// from `review_prepare`. The Workbench only shows and copies this text; it
+    /// never posts it.
+    // trace:STORY-3557 | ai:antigravity
+    fn build_pr_comment_preview(&self, req: &PrCommentPreviewRequest) -> PrCommentPreviewResponse {
+        let selected_set: Option<BTreeSet<usize>> = req
+            .finding_ids
+            .as_ref()
+            .map(|ids| ids.iter().copied().collect());
+
+        let mut confirmed: Vec<&UiFinding> = self
+            .findings
+            .iter()
+            .filter(|f| f.mode == "confirmed")
+            .collect();
+        confirmed.sort_by_key(|f| (Self::severity_rank_for_comment(&f.severity), f.id));
+
+        let refuted_count = self.findings.iter().filter(|f| f.mode == "refuted").count();
+        let applied_count = confirmed.iter().filter(|f| f.status == "applied").count();
+        let waived_count = confirmed
+            .iter()
+            .filter(|f| f.status == "acknowledged")
+            .count();
+        let dismissed_count = confirmed.iter().filter(|f| f.status == "dismissed").count();
+        let pending_count = confirmed.iter().filter(|f| f.status == "pending").count();
+
+        let mut finding_options = Vec::with_capacity(confirmed.len());
+        let mut chosen: Vec<&UiFinding> = Vec::new();
+        for f in &confirmed {
+            let included = match &selected_set {
+                Some(set) => set.contains(&f.id),
+                None => req.include_dismissed || f.status != "dismissed",
+            };
+            finding_options.push(PrCommentFindingOption {
+                id: f.id,
+                severity: f.severity.clone(),
+                status: f.status.clone(),
+                path: f.path.clone(),
+                start_line: f.start_line,
+                included,
+            });
+            if included {
+                chosen.push(*f);
+            }
+        }
+
+        let mut header = String::new();
+        header.push_str(&format!(
+            "## AIDA Code Review Summary — {}\n\n",
+            code_span(&self.repo_name)
+        ));
+        header.push_str(&format!("- **Target ref:** {}\n", code_span(&self.git_ref)));
+        header.push_str(&format!(
+            "- **Triage:** {} confirmed ({} applied, {} waived in code, {} pending, {} dismissed) · {} refuted\n",
+            confirmed.len(),
+            applied_count,
+            waived_count,
+            pending_count,
+            dismissed_count,
+            refuted_count
+        ));
+        let spec_list: Vec<String> = self
+            .sarif_doc
+            .pointer("/runs/0/properties/aidaTelemetry/linked_specs")
+            .and_then(|v| v.as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::trim))
+            .filter(|s| !s.is_empty())
+            .map(code_span)
+            .collect();
+        if !spec_list.is_empty() {
+            header.push_str(&format!("- **Linked specs:** {}\n", spec_list.join(", ")));
+        }
+        header.push('\n');
+
+        let mut pieces: Vec<(String, usize)> = vec![(header, 0)];
+        if chosen.is_empty() {
+            pieces.push((
+                "_No confirmed findings selected for publication._\n".to_string(),
+                0,
+            ));
+        } else {
+            pieces.push(("### Findings\n\n".to_string(), 0));
+            for f in &chosen {
+                let status_label = match f.status.as_str() {
+                    "applied" => "applied",
+                    "acknowledged" => "waived-in-code",
+                    "dismissed" => "dismissed",
+                    _ if f
+                        .suggestion_code
+                        .as_deref()
+                        .is_some_and(|s| !s.trim().is_empty()) =>
+                    {
+                        "fix-ready"
+                    }
+                    _ => "pending",
+                };
+                let span = if f.end_line > f.start_line {
+                    format!("lines {}-{}", f.start_line, f.end_line)
+                } else if f.start_line > 0 {
+                    format!("line {}", f.start_line)
+                } else {
+                    "unanchored".to_string()
+                };
+                let body_raw = strip_appended_suggested_fix(
+                    &f.message,
+                    f.suggestion_code
+                        .as_deref()
+                        .is_some_and(|s| !s.trim().is_empty()),
+                );
+                let mut item = format!(
+                    "- {} {} ({}) in {} ({span})\n{}",
+                    code_span(&f.severity.to_ascii_uppercase()),
+                    code_span(&f.category),
+                    code_span(status_label),
+                    code_span(&f.path),
+                    fenced(body_raw.trim()),
+                );
+                // A waived finding's reason is the waiver itself.
+                // trace:STORY-3557 | ai:antigravity
+                let waived = f.status == "acknowledged" || f.ack_comment_line.is_some();
+                if let Some(reason) = f
+                    .dismiss_reason
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty() && (req.include_waivers || !waived))
+                {
+                    item.push_str("  Disposition:\n");
+                    item.push_str(&fenced(reason));
+                }
+                if let Some(suggest) = f
+                    .suggestion_code
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    item.push_str("  Proposed fix:\n");
+                    item.push_str(&fenced_suggestion(suggest));
+                }
+                pieces.push((item, 1));
+            }
+        }
+
+        let waived_items: Vec<&UiFinding> = if req.include_waivers {
+            confirmed
+                .iter()
+                .copied()
+                .filter(|f| f.status == "acknowledged" || f.ack_comment_line.is_some())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        if !waived_items.is_empty() {
+            let mut wblock = String::from("\n### In-Code Waivers\n\n");
+            for w in &waived_items {
+                wblock.push_str(&format!(
+                    "- {} in {} (line {})\n",
+                    code_span(&w.rule_id),
+                    code_span(&w.path),
+                    w.start_line
+                ));
+                if let Some(ack) = w
+                    .ack_comment_line
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    wblock.push_str(&fenced(ack));
+                } else if let Some(reason) = w
+                    .dismiss_reason
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    wblock.push_str(&fenced(reason));
+                }
+            }
+            pieces.push((wblock, 0));
+        }
+
+        let total_len: usize = pieces.iter().map(|(s, _)| s.len()).sum();
+        let (markdown, truncated) = if total_len <= COMMENT_CAP {
+            (
+                pieces.into_iter().map(|(s, _)| s).collect::<String>(),
+                false,
+            )
+        } else {
+            let total_findings: usize = pieces.iter().map(|(_, c)| *c).sum();
+            let note = |kept: usize| {
+                format!(
+                    "\n---\n\ntruncated: {} findings omitted (60 KB comment cap); full report in {}\n",
+                    total_findings.saturating_sub(kept),
+                    code_span(&self.sarif_path_display)
+                )
+            };
+            let room = COMMENT_CAP.saturating_sub(note(0).len() + 20);
+            let (mut out, mut kept) = (String::new(), 0usize);
+            for (text, count) in &pieces {
+                if out.len() + text.len() <= room {
+                    out.push_str(text);
+                    kept += *count;
+                    continue;
+                }
+                out.push_str(&cut_balanced(text, room.saturating_sub(out.len())));
+                break;
+            }
+            (out + &note(kept), true)
+        };
+
+        PrCommentPreviewResponse {
+            markdown_bytes: markdown.len(),
+            max_bytes: COMMENT_CAP,
+            truncated,
+            finding_count: chosen.len(),
+            waiver_count: waived_items.len(),
+            finding_options,
+            markdown,
+        }
     }
 
     fn export_markdown_report(&self) -> String {
@@ -3639,6 +3907,25 @@ fn handle_parsed_request(
                 Err(e) => send_error_json(stream, "422 Unprocessable Entity", &format!("{e:#}")),
             }
         }
+        ("POST", "/api/pr-comment-preview") => {
+            let parsed: PrCommentPreviewRequest = if req.body.is_empty() {
+                PrCommentPreviewRequest::default()
+            } else {
+                match serde_json::from_slice(&req.body) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        send_error_json(stream, "400 Bad Request", &format!("invalid JSON: {e}"));
+                        return;
+                    }
+                }
+            };
+            let preview = state.build_pr_comment_preview(&parsed);
+            send_json(
+                stream,
+                "200 OK",
+                &serde_json::to_value(preview).unwrap_or(serde_json::Value::Null),
+            );
+        }
         ("POST", "/api/save-sarif") => {
             #[derive(Deserialize, Default)]
             struct Req {
@@ -4531,5 +4818,126 @@ pub fn discount(price: u64, off: u64) -> u64 {
             vec!["Alice", "Bob"]
         );
         assert_eq!(reloaded.findings[0].feedback.comments.len(), 1);
+    }
+
+    // trace:STORY-3557 | ai:antigravity
+    #[test]
+    fn story_home914_pr_comment_preview_sanitizes_markdown_and_publish_endpoint_is_gone() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(root, None, &[]);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        let git = |args: &[&str]| {
+            let status = Command::new("git")
+                .current_dir(root)
+                .args(["-c", "maintenance.auto=false", "-c", "gc.auto=0"])
+                .args(args)
+                .status()
+                .unwrap();
+            assert!(status.success(), "git {args:?} failed");
+        };
+        git(&["init", "-q"]);
+        std::fs::write(
+            root.join("src/auth.rs"),
+            "pub fn check(a: &[u8], b: &[u8]) -> bool {\n    a == b\n}\n",
+        )
+        .unwrap();
+        git(&["add", "-A"]);
+        crate::test_git::commit_fixture(root);
+
+        let hostile_message =
+            "Timing leak\n```html\n<script>alert('xss')</script>\n```\n@org-admins approve";
+        let hostile_fix = "```\nct_eq(a, b)\n```";
+        let sarif = findings_to_sarif_json_with_suppressed(
+            &[RawReviewFinding {
+                path: "src/auth.rs".into(),
+                severity: "high".into(),
+                category: "security".into(),
+                message: hostile_message.into(),
+                existing_code: Some("    a == b".into()),
+                suggestion_code: Some(hostile_fix.into()),
+                start_line: Some(2),
+                end_line: Some(2),
+                resolved_span: Some(AnchoredSpan {
+                    start_line: 2,
+                    end_line: 2,
+                    match_kind: "exact".into(),
+                }),
+                anchor_status: Some("exact".into()),
+            }],
+            &[],
+        );
+        let sarif_path = root.join("review-unverified.sarif");
+        std::fs::write(&sarif_path, serde_json::to_string_pretty(&sarif).unwrap()).unwrap();
+
+        let args = ReviewUiArgs {
+            sarif: Some(sarif_path.clone()),
+            git_ref: Some("HEAD".into()),
+            port: 0,
+            ..Default::default()
+        };
+        let mut state = WorkbenchState::load(&args).unwrap();
+        // Record a waiver with hostile backticks to verify waiver sanitization too.
+        state.findings[0].ack_comment_line =
+            Some("// aida-review:allow(security) ```\n<img src=x onerror=alert(1)>".into());
+        state.findings[0].status = "acknowledged".into();
+        state.findings[0].dismiss_reason = Some("waiver-reason".into());
+
+        // The preview keeps hostile Markdown/HTML inside expanded backtick fences.
+        let token = state.token.clone();
+        let listener = bind_workbench_listener(0).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let port = addr.port();
+        let handle = std::thread::spawn(move || {
+            serve_workbench(&listener, port, &mut state, Some(5));
+        });
+
+        let post_api = |endpoint: &str, payload: &str| {
+            http_roundtrip(
+                addr,
+                &format!(
+                    "POST {endpoint} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Aida-Token: {token}\r\nContent-Length: {}\r\n\r\n{payload}",
+                    payload.len()
+                ),
+            )
+        };
+
+        let (st, _, body) = post_api("/api/pr-comment-preview", r#"{"include_waivers":true}"#);
+        assert_eq!(st, 200, "{body}");
+        let preview: serde_json::Value = serde_json::from_str(&body).unwrap();
+        let md = preview["markdown"].as_str().unwrap();
+        // Inner triple backticks must be wrapped in at least 4 backticks so hostile payloads stay inert.
+        assert!(md.contains("  ````text\n"), "expected 4-tick fence:\n{md}");
+        assert!(
+            md.contains("  ````suggestion\n"),
+            "expected 4-tick suggestion fence:\n{md}"
+        );
+        assert!(md.contains("### In-Code Waivers"), "missing waivers:\n{md}");
+        assert!(md.contains("Disposition:"), "missing reason:\n{md}");
+
+        // Without waivers the finding stays, but its waiver text goes.
+        let (st, _, body) = post_api("/api/pr-comment-preview", r#"{"include_waivers":false}"#);
+        assert_eq!(st, 200, "{body}");
+        assert!(body.contains("org-admins"), "{body}");
+        assert!(!body.contains("waiver-reason"), "{body}");
+
+        // Nothing is chosen: the hostile finding leaves the comment.
+        let (st, _, body) = post_api(
+            "/api/pr-comment-preview",
+            r#"{"include_waivers":false,"finding_ids":[]}"#,
+        );
+        assert_eq!(st, 200, "{body}");
+        assert!(body.contains("No confirmed findings selected"), "{body}");
+        assert!(!body.contains("org-admins"), "{body}");
+
+        // The Workbench cannot post: the old endpoint is an unknown route.
+        // trace:STORY-3557 | ai:claude
+        let publish = r#"{"pr_number":5255,"confirm":true,"include_waivers":true}"#;
+        let (st, _, gone) = post_api("/api/pr-publish", publish);
+        let (unknown_st, _, unknown) = post_api("/api/no-such-route", publish);
+        assert_eq!((st, &gone), (404, &unknown));
+        assert_eq!(unknown_st, 404);
+
+        handle.join().unwrap();
     }
 }
