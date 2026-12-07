@@ -2027,6 +2027,30 @@ pub fn push_exact_outcome(
     sha: &str,
     branch: &str,
 ) -> Result<PushOutcome> {
+    self::push_exact_with_route(repo, remote, sha, branch, true)
+}
+
+/// Push to the named remote, refusing a store policy redirect so success
+/// is evidence that this remote accepted the commit.
+// trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-016 | ai:codex
+#[cfg(feature = "native")]
+pub fn push_exact_to_remote(
+    repo: &Path,
+    remote: &str,
+    sha: &str,
+    branch: &str,
+) -> Result<PushOutcome> {
+    self::push_exact_with_route(repo, remote, sha, branch, false)
+}
+
+#[cfg(feature = "native")]
+fn push_exact_with_route(
+    repo: &Path,
+    remote: &str,
+    sha: &str,
+    branch: &str,
+    allow_redirect: bool,
+) -> Result<PushOutcome> {
     anyhow::ensure!(
         !crate::db::any_store_write_lock_held(),
         "refusing to push while this thread holds a store write lock: publish after the store-writer transaction ends"
@@ -2049,6 +2073,11 @@ pub fn push_exact_outcome(
     match store_push_route(repo, remote, branch) {
         StorePushRoute::Allow => {}
         StorePushRoute::Refuse(reason) => return Err(StorePushRefused(reason).into()),
+        StorePushRoute::Redirect(_) if !allow_redirect => {
+            return Err(
+                StorePushRefused(format!("this clone's push hubs exclude `{remote}`")).into(),
+            );
+        }
         StorePushRoute::Redirect(hubs) => {
             return push_to_redirect_hubs(
                 remote,
@@ -2881,7 +2910,7 @@ fn resolve_spec_conflict(repo: &Path, path: &str, upstream: bool) -> Result<Stri
 
     // trace:BUG-2501 | ai:codex — reconciliation keeps its symmetric policy.
     // trace:BUG-2613 | ai:codex
-    let (merged, overridden) = if upstream {
+    let (merged, mut overridden) = if upstream {
         merge_spec_upstream_with_overrides(&base, &ours, &theirs)
     } else {
         (merge_spec_three_way(&base, &ours, &theirs), Vec::new())
@@ -2903,8 +2932,27 @@ fn resolve_spec_conflict(repo: &Path, path: &str, upstream: bool) -> Result<Stri
         .or_else(|| merged.spec_id.clone())
         .unwrap_or_else(|| path.to_string());
     let hist_count = merged.history.len();
-    let status = merged.effective_status();
-    let policy = if upstream { "upstream" } else { "LWW" };
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022 | ai:codex
+    let kept_local = merged.status != ours.status || merged.custom_status != ours.custom_status;
+    let mut policy = if upstream { "upstream" } else { "LWW" };
+    if upstream && kept_local {
+        policy = "local";
+    }
+    let dropped = if kept_local { &ours } else { &theirs };
+    let field_count = overridden.len();
+    overridden.retain(|name| name != "status");
+    let (status, status_note) = if overridden.len() != field_count {
+        let label = |req: &Requirement| match &req.custom_status {
+            Some(custom) => format!("{} (custom {custom:?})", req.status),
+            None => req.status.to_string(),
+        };
+        (
+            label(&merged),
+            format!("; dropped status {}", label(dropped)),
+        )
+    } else {
+        (merged.effective_status(), String::new())
+    };
     let override_note = if overridden.is_empty() {
         String::new()
     } else {
@@ -2914,7 +2962,7 @@ fn resolve_spec_conflict(repo: &Path, path: &str, upstream: bool) -> Result<Stri
         )
     };
     Ok(format!(
-        "auto-merged {spec_label}: unioned {hist_count} history entr{}, status {policy}={status}{override_note}",
+        "auto-merged {spec_label}: unioned {hist_count} history entr{}, status {policy}={status}{status_note}{override_note}",
         if hist_count == 1 { "y" } else { "ies" }
     ))
 }
@@ -11349,6 +11397,95 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         assert_eq!(std::fs::read(repo.join(path)).unwrap(), before);
     }
 
+    // trace:BUG-dba5aefa4a8f4b11ae8f4609ac7dd19a-022 | ai:codex
+    #[test]
+    fn pull_merge_completion_survives_recovery_in_both_push_orders() {
+        use crate::conflict::{merge_spec_upstream, set_status_recorded, LANE_RECOVERY_AUTHOR};
+        use crate::models::{Requirement, RequirementStatus::*};
+        let path = "objects/TASK/000/TASK-4201.yaml";
+        let write = |repo: &Path, req: &Requirement| {
+            std::fs::create_dir_all(repo.join(path).parent().unwrap()).unwrap();
+            std::fs::write(repo.join(path), serde_yaml::to_string(req).unwrap()).unwrap();
+            run_git(repo, &["add", path]);
+            run_git(repo, &["commit", "-m", "record status"]);
+        };
+        let transition = |mut req: Requirement, to, author, time: &str| {
+            set_status_recorded(&mut req, to, author);
+            req.history.last_mut().unwrap().timestamp =
+                format!("2026-12-07T{time}Z").parse().unwrap();
+            req
+        };
+        let mut base = Requirement::new("TASK-4201".into(), "fixture".into());
+        base.status = NeedsAttention;
+        let base = transition(base, InProgress, "advisor", "06:29:23");
+        let mut reset = transition(base.clone(), Approved, LANE_RECOVERY_AUTHOR, "06:31:12");
+        let closed = transition(base.clone(), Completed, "advisor", "06:31:20");
+        let in_progress = transition(reset.clone(), InProgress, "advisor", "06:31:21");
+        let done = transition(in_progress, Done, "advisor", "06:31:22");
+        let returned = transition(done.clone(), Approved, "advisor", "06:31:23");
+        let local_closed = transition(reset.clone(), Completed, "advisor", "06:31:24");
+        let auto_closed = transition(
+            done.clone(),
+            Completed,
+            crate::conflict::AUTO_BUMP_AUTHOR,
+            "06:31:23",
+        );
+        let reopened_done = transition(done.clone(), Approved, "person", "06:31:24");
+        for (base, first, second_req, kept, dropped) in [
+            (&reset, &returned, &local_closed, Approved, Completed),
+            (&base, &reset, &closed, Completed, Approved),
+            (&base, &closed, &reset, Completed, Approved),
+            (&done, &auto_closed, &reopened_done, Completed, Approved),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            run_git(root, &["init", "-b", "aida-store", "seed"]);
+            let seed = root.join("seed");
+            configure_user(&seed, "Test", "test@example.com").unwrap();
+            write(&seed, base);
+            run_git(root, &["clone", "--bare", "seed", "hub"]);
+            for (name, req) in [("first", first), ("second", second_req)] {
+                run_git(root, &["clone", "hub", name]);
+                let repo = root.join(name);
+                configure_user(&repo, "Test", "test@example.com").unwrap();
+                write(&repo, req);
+            }
+            run_git(&root.join("first"), &["push", "origin", "aida-store"]);
+            let second = root.join("second");
+            let StorePullOutcome::AutoMerged { notes } =
+                pull_rebase_auto_merge(&second, "origin", "aida-store").unwrap()
+            else {
+                panic!("expected status conflict");
+            };
+            assert!(notes[0].contains(&format!("={kept}")), "{notes:?}");
+            assert!(
+                notes[0].contains(&format!("dropped status {dropped}")),
+                "{notes:?}"
+            );
+            let merged: Requirement =
+                serde_yaml::from_str(&run_git(&second, &["show", &format!("HEAD:{path}")]))
+                    .unwrap();
+            assert_eq!(merged.status, kept);
+            let mut expected = first.history.clone();
+            expected.extend_from_slice(&second_req.history[base.history.len()..]);
+            expected.sort_by_key(|entry| entry.timestamp);
+            // Exact order also keeps the person's reopening as the newest entry.
+            assert_eq!(merged.history, expected);
+            run_git(&second, &["push", "origin", "aida-store"]);
+        }
+        let reopened = transition(closed.clone(), Approved, "advisor", "06:31:21");
+        let merge = |upstream: &Requirement| merge_spec_upstream(&base, upstream, &closed);
+        assert_eq!(merge(&reopened).status, Approved);
+        for (author, time) in [
+            (LANE_RECOVERY_AUTHOR, "2026-12-07T06:31:20Z"),
+            (crate::conflict::AUTO_BUMP_AUTHOR, "2026-12-07T06:31:12Z"),
+        ] {
+            reset.history[1].author = author.into();
+            reset.history[1].timestamp = time.parse().unwrap();
+            assert_eq!(merge(&reset).status, Approved, "{author} at {time}");
+        }
+    }
+
     // trace:BUG-2613 | ai:codex
     #[test]
     fn pull_merge_scalar_conflict_note_and_history() {
@@ -11369,6 +11506,10 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         let mut local = base.clone();
         local.title = "recover local title".into();
         local.description = "local description".into();
+        local.status = crate::models::RequirementStatus::NeedsAttention;
+        local.failure_reason = serde_yaml::from_str(
+            "{phase: review, phase_index: 3, kind: refused, detail: fixture, shelved_at: 2026-12-07T06:31:12Z}",
+        ).unwrap();
         write(&local);
         commit(repo, "local").unwrap();
         assert!(
@@ -11393,6 +11534,7 @@ printf '%s\n%s\n' "$cpu_nice" "$io_class" > git-gc-priority
         assert_eq!(merged.title, upstream.title);
         assert_eq!(merged.owner, upstream.owner);
         assert_eq!(merged.description, local.description);
+        assert_eq!(merged.failure_reason, local.failure_reason);
         let change = &merged.history.last().unwrap().changes[0];
         assert_eq!(change.field_name, "title");
         assert_eq!(

@@ -1076,6 +1076,13 @@ fn the_excerpt_keeps_the_error_lines() {
     assert!(!text.contains("fine"));
 }
 
+// trace:BUG-2866 | ai:codex
+#[test]
+fn the_excerpt_keeps_a_timeout_from_raw_job_logs() {
+    let log = "2026-12-06T14:14:12Z Run tests timed out after 12 minutes";
+    assert_eq!(excerpt(log, Some("Run tests")), log);
+}
+
 #[test]
 fn subject_pr_reads_the_squash_suffix() {
     assert_eq!(subject_pr("feat: x (STORY-1) (#4324)"), Some(4324));

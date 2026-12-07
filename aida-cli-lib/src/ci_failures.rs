@@ -72,7 +72,7 @@ pub(crate) enum CiFailures {
 }
 
 /// Drop GitHub's `2026-10-31T01:02:03.4567890Z ` log-line prefix.
-fn strip_timestamp(line: &str) -> &str {
+pub(crate) fn strip_timestamp(line: &str) -> &str {
     let Some((head, rest)) = line.split_once(' ') else {
         return line;
     };
@@ -99,7 +99,7 @@ fn clip(line: &str) -> String {
 /// A test-runner verdict line naming one failing test: libtest's
 /// `test a::b ... FAILED` and nextest's `FAIL [ 0.5s] crate a::b` (also its
 /// `TIMEOUT` / signal variants).
-fn is_failed_test_line(line: &str) -> bool {
+pub(crate) fn is_failed_test_line(line: &str) -> bool {
     if line.starts_with("test ") && line.ends_with("... FAILED") {
         return true;
     }

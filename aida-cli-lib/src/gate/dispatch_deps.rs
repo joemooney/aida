@@ -80,11 +80,32 @@ pub(crate) fn load_store_for_lookup(
     load_store_for_lookup_with_path(project_root).map(|(store, _)| store)
 }
 
-/// Return the distributed store path only when it supplied the requirements.
+/// The selected store and the real path observed when opening it.
 // trace:BUG-2827 | ai:codex
+pub(crate) struct LookupStoreSource {
+    pub(crate) path: std::path::PathBuf,
+    pub(crate) distributed: bool,
+    pub(crate) real_path: std::io::Result<std::path::PathBuf>,
+}
+
+impl LookupStoreSource {
+    fn new(path: std::path::PathBuf, distributed: bool) -> Self {
+        let real_path = path.canonicalize();
+        #[cfg(test)]
+        let real_path = STORE_REAL_PATH_ERROR
+            .get()
+            .map_or(real_path, |error| Err(error.into()));
+        Self {
+            path,
+            distributed,
+            real_path,
+        }
+    }
+}
+
 pub(crate) fn load_store_for_lookup_with_path(
     project_root: &std::path::Path,
-) -> Option<(aida_core::RequirementsStore, Option<std::path::PathBuf>)> {
+) -> Option<(aida_core::RequirementsStore, LookupStoreSource)> {
     let started = std::time::Instant::now();
     let _timing = STORE_LOOKUP_TIMER.get().map(|start| start());
     let store = load_store_uncounted(project_root);
@@ -101,6 +122,9 @@ pub(crate) fn load_store_for_lookup_with_path(
 type LookupTimer = fn() -> Box<dyn std::any::Any>;
 thread_local! {
     pub(crate) static STORE_LOOKUP_TIMER: std::cell::Cell<Option<LookupTimer>> = const { std::cell::Cell::new(None) };
+    // trace:BUG-2827 | ai:codex
+    #[cfg(test)]
+    pub(crate) static STORE_REAL_PATH_ERROR: std::cell::Cell<Option<std::io::ErrorKind>> = const { std::cell::Cell::new(None) };
 }
 
 // Every lookup re-reads the whole store from disk, so a caller that reports
@@ -122,12 +146,13 @@ pub(crate) fn store_load_totals() -> (u64, std::time::Duration) {
 
 fn load_store_uncounted(
     project_root: &std::path::Path,
-) -> Option<(aida_core::RequirementsStore, Option<std::path::PathBuf>)> {
+) -> Option<(aida_core::RequirementsStore, LookupStoreSource)> {
     // Git-canonical: walk up from project_root looking for an .aida/config.toml.
     if let Some(store_path) = aida_core::store_locate::detect_distributed_store_from(project_root) {
-        if let Ok(backend) = aida_core::GitBackend::new(&store_path) {
+        let source = LookupStoreSource::new(store_path, true);
+        if let Ok(backend) = aida_core::GitBackend::new(&source.path) {
             if let Ok(s) = aida_core::DatabaseBackend::load(&backend) {
-                return Some((s, Some(store_path)));
+                return Some((s, source));
             }
         }
     }
@@ -152,11 +177,12 @@ fn load_store_uncounted(
     // path below is inert and is passed to make that unreadability explicit
     // rather than to imply the registry participates.
     // trace:BUG-1732 | ai:claude
-    aida_core::resolve_requirements_path_in(project_root, None, None, std::path::Path::new(""))
-        .ok()
-        .map(aida_core::Storage::new)
-        .and_then(|s| s.load().ok())
-        .map(|store| (store, None))
+    let path =
+        aida_core::resolve_requirements_path_in(project_root, None, None, std::path::Path::new(""))
+            .ok()?;
+    let source = LookupStoreSource::new(path, false);
+    let store = aida_core::Storage::new(&source.path).load().ok()?;
+    Some((store, source))
 }
 
 // ── /proc namespace probe ───────────────────────────────────────────────────
