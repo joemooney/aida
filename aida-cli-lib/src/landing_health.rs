@@ -12,6 +12,8 @@ use std::{
 // trace:BUG-2836 | ai:codex
 pub(crate) const DEADLINE_ERROR: &str = "landing-health scan exhausted its forge read budget";
 const SCAN_BUDGET: std::time::Duration = std::time::Duration::from_secs(100);
+// Fallback when the base workflow cannot be read.
+const CI_AGGREGATE: (&str, &str) = ("Build (ubuntu-latest)", "Require every CI lane");
 pub(crate) const CATEGORY: &str = "landing-health";
 
 #[derive(Clone, Debug)]
@@ -24,7 +26,9 @@ pub struct Step {
     pub failed: bool,
     pub successful: bool,
     pub required: bool,
+    /// One cause per line, or a single diagnostic when no test verdict was found.
     pub error: String,
+    pub aggregate: bool,
 }
 
 #[derive(Default)]
@@ -83,6 +87,7 @@ impl Policy {
     }
 }
 
+#[derive(Clone)]
 struct Change {
     id: u64,
     reason: String,
@@ -102,7 +107,7 @@ fn evaluate(
     policy: &Policy,
 ) -> Vec<DoctorFinding> {
     let mut findings = Vec::new();
-    let mut failures: BTreeMap<(&str, &str), (BTreeSet<u64>, &str)> = BTreeMap::new();
+    let mut failures = BTreeMap::<_, (BTreeSet<_>, _)>::new();
     let mut headroom: BTreeMap<(&str, &str, &str), (f64, f64)> = BTreeMap::new();
     for change in changes {
         for step in &change.steps {
@@ -111,11 +116,17 @@ fn evaluate(
             {
                 continue;
             }
-            if step.failed {
-                let entry = failures
-                    .entry((&step.check, &step.name))
-                    .or_insert_with(|| (BTreeSet::new(), step.error.as_str()));
-                entry.0.insert(change.id);
+            for example in step
+                .error
+                .lines()
+                .filter(|_| step.failed && !unknown_cause(step))
+            {
+                let error = normalize_error(example);
+                failures
+                    .entry((&step.workflow, &step.check, &step.name, error))
+                    .or_insert_with(|| (BTreeSet::new(), example))
+                    .0
+                    .insert(change.id);
             }
             if step.successful && step.required {
                 if let (Some(seconds), Some(timeout)) =
@@ -134,9 +145,11 @@ fn evaluate(
         }
     }
     // Shared cause leads both the evidence and the routed diagnosis prompt.
-    for ((check, step), (prs, error)) in failures {
+    for ((workflow, check, step, error), (prs, example)) in failures {
         if prs.len() >= policy.min_prs {
-            findings.push(finding(&format!("shared:{check}:{step}"), format!("probable infrastructure or base cause: {} open PRs fail check {check}, step {step}; error: {error}; PRs {prs:?}", prs.len())));
+            use sha2::{Digest, Sha256};
+            let fingerprint = Sha256::digest(error.as_bytes());
+            findings.push(finding(&format!("shared:{workflow}:{check}:{step}:{fingerprint:x}"), format!("probable infrastructure or base cause: {} open PRs fail check {check}, step {step}; error: {example}; PRs {prs:?}", prs.len())));
         }
     }
     let age = crate::landing_gaps::since_last(Some(tip), now).unwrap_or_default();
@@ -188,6 +201,51 @@ fn workflow_timeouts(body: &str, path: &str) -> Result<BTreeMap<(String, String,
         }
     }
     Ok(result)
+}
+
+// trace:BUG-2866 | ai:codex
+fn mark_dependency_summaries(body: &str, path: &str, steps: &mut [Step]) -> Result<()> {
+    let yaml: serde_yaml::Value = serde_yaml::from_str(body)?;
+    let jobs = yaml["jobs"].as_mapping().context("missing jobs")?;
+    for step in steps.iter_mut().filter(|s| s.failed && s.workflow == path) {
+        let mut matches = jobs.iter().filter(|(id, job)| {
+            let name = job["name"].as_str().unwrap_or(id.as_str().unwrap_or(""));
+            workflow_job_name_matches(name, &step.check)
+        });
+        let summary = matches
+            .next()
+            .is_some_and(|(_, job)| dependency_summary(job, &step.name));
+        step.aggregate = summary && matches.next().is_none();
+    }
+    Ok(())
+}
+
+fn dependency_summary(job: &serde_yaml::Value, name: &str) -> bool {
+    let Some([step]) = job["steps"].as_sequence().map(Vec::as_slice) else {
+        return false;
+    };
+    let env = step["env"]
+        .as_mapping()
+        .into_iter()
+        .flat_map(|m| m.values());
+    // Match shell comparisons and control flow over dependency results and outputs.
+    static TESTS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r#"\A(?:\s*(?:(?:if |elif )\[ "\$[A-Za-z_][A-Za-z_0-9]*" = [a-z]+ \]; then|test "\$[A-Za-z_][A-Za-z_0-9]*" = [a-z]+(?: &&)?|else|fi|exit 1)\s*)+\z"#).unwrap()
+    });
+    step["name"].as_str() == Some(name)
+        && !job["needs"].is_null()
+        && TESTS.is_match(step["run"].as_str().unwrap_or(""))
+        && env
+            .filter_map(serde_yaml::Value::as_str)
+            .any(|v| v.starts_with("${{ needs.") && v.ends_with(".result }}"))
+}
+
+fn unknown_cause(step: &Step) -> bool {
+    let error = step.error.trim();
+    step.aggregate
+        || error.is_empty()
+        || error.starts_with("unknown (")
+        || error.eq_ignore_ascii_case("error: test failed")
 }
 
 // Workflow names can contain matrix expressions; bind their literal parts to
@@ -321,12 +379,11 @@ pub(crate) fn github_steps(
         let start = row["started_at"]
             .as_str()
             .and_then(|s| DateTime::parse_from_rfc3339(s).ok());
+        let check = job["name"].as_str().context("missing CI check name")?;
+        let name = row["name"].as_str().context("missing CI step name")?;
         steps.push(Step {
-            check: job["name"]
-                .as_str()
-                .context("missing CI check name")?
-                .into(),
-            name: row["name"].as_str().context("missing CI step name")?.into(),
+            check: check.into(),
+            name: name.into(),
             workflow: path.into(),
             completed,
             seconds: start.map(|s| {
@@ -341,6 +398,8 @@ pub(crate) fn github_steps(
             successful: row["conclusion"].as_str() == Some("success"),
             required,
             error: "unknown (failure log unavailable)".into(),
+            aggregate: matches!(path, "" | ".github/workflows/ci.yml")
+                && (check, name) == CI_AGGREGATE,
         });
     }
     Ok(steps)
@@ -380,6 +439,58 @@ pub(crate) fn parse_tip(
         DateTime::parse_from_rfc3339(date.as_str().context("base tip timestamp missing")?)?
             .with_timezone(&Utc),
     ))
+}
+
+fn normalize_error(error: &str) -> String {
+    static VOLATILE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r#"\d{4}-\d\d-\d\dT[0-9:.]+(?:Z|[+-]\d\d:\d\d)|\b\d+(?:\.\d+)?\s*(?:ms|s|secs?|seconds?|m|mins?|minutes?|h|hours?)\b|(?P<thread>thread '[^']+') \(\d+\)|(?:/[^\s'"/]+)*/(?:_temp|tmp|\.tmp[^/\s'"]*)/[^\s'":]+|/actions/runs/\d+"#).unwrap()
+    });
+    let normalized = VOLATILE.replace_all(error, "$thread<var>");
+    normalized.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+// trace:BUG-2866 | ai:codex
+pub(crate) fn error_lines(log: &str, step: &str) -> String {
+    const MAX_TEST_FAILURES: usize = 40;
+    static VERDICT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new(r"^(test .+ \.\.\. FAILED)$|^(FAIL|TIMEOUT|SIG[A-Z0-9]+|ABORT) +\[ *[0-9.]+s\] +(?:\( *[0-9]+/[0-9]+\) +)?(\S+ +\S.*)$").unwrap()
+    });
+    let mut messages = log.lines().filter_map(|line| {
+        let message = if step.is_empty() {
+            line
+        } else {
+            let (_, rest) = line.split_once('\t')?;
+            rest.strip_prefix(step)?.strip_prefix('\t')?
+        };
+        Some(crate::ci_failures::strip_timestamp(message).trim())
+    });
+    let mut seen = BTreeSet::new();
+    let tests: Vec<_> = messages
+        .clone()
+        .filter_map(|message| {
+            let cleaned = crate::pr_lookup::strip_ansi_color(message);
+            let parts = VERDICT.captures(cleaned.trim())?;
+            Some(match parts.get(1) {
+                Some(libtest) => libtest.as_str().to_owned(),
+                None => format!("{} {}", &parts[2], &parts[3]),
+            })
+        })
+        .filter(|identity| seen.insert(identity.clone()))
+        .take(MAX_TEST_FAILURES)
+        .collect();
+    if !tests.is_empty() {
+        return tests.join("\n");
+    }
+    messages
+        .find(|m| {
+            let lower = m.to_ascii_lowercase();
+            let generic = ["process completed with exit code", "test failed, to rerun"];
+            let diagnostic = ["error", "timed out", "panicked at"];
+            !generic.iter().any(|tag| lower.contains(tag))
+                && diagnostic.iter().any(|tag| lower.contains(tag))
+        })
+        .map(|m| m.chars().take(500).collect())
+        .unwrap_or_else(|| "unknown (no step error line reported)".into())
 }
 
 pub(crate) fn error_line(log: &str, step: &str) -> String {
@@ -471,7 +582,7 @@ fn scan_steps(
     unknown: &mut Vec<String>,
     rows: &mut Vec<crate::ci_gate::CheckRow>,
 ) -> (Vec<Step>, BTreeMap<(String, String, String), f64>) {
-    let steps = match forge.landing_steps_with_checks(change, rows) {
+    let mut steps = match forge.landing_steps_with_checks(change, rows) {
         Ok(Some(evidence)) => {
             rows.retain(|row| {
                 !crate::forge::is_replaced_run(&evidence.replaced_runs, row.run_id.as_deref())
@@ -529,16 +640,16 @@ fn scan_steps(
     if let Some(sha) = change_base {
         let paths: BTreeSet<_> = steps
             .iter()
-            .map(|s| s.workflow.as_str())
+            .map(|s| s.workflow.clone())
             .filter(|p| {
                 p.starts_with(".github/workflows/") && !p.contains("..") && !p.contains(':')
             })
             .collect();
         for path in paths {
-            match forge
-                .landing_workflow(&sha, path)
-                .and_then(|body| workflow_timeouts(&body, path))
-            {
+            match forge.landing_workflow(&sha, &path).and_then(|body| {
+                mark_dependency_summaries(&body, &path, &mut steps)?;
+                workflow_timeouts(&body, &path)
+            }) {
                 Ok(values) => timeouts.extend(values),
                 Err(error) => unknown.push(format!(
                     "#{} CI step headroom: unknown ({path} at base: {error})",
@@ -548,6 +659,12 @@ fn scan_steps(
         }
     }
     for step in &steps {
+        if step.failed && unknown_cause(step) {
+            unknown.push(format!(
+                "#{} CI failure cause: unknown ({} / {})",
+                change.id, step.check, step.name
+            ));
+        }
         if step.successful
             && step.required
             && (step.seconds.is_none() || timeout_for(step, &timeouts).is_none())
@@ -710,9 +827,11 @@ case "$*" in
   *'/actions/runs/44/jobs?per_page=100') exit 1 ;;
   *'/actions/runs/45/jobs?per_page=100') cat cancelled-jobs.json ;;
   *'/jobs?per_page=100') cat jobs.json ;;
+  'run view 45 '*" --log") printf 'CI (fast compile)\tRatchet set\tError: registry unavailable\n' ;;
+  'run view 42 '*" --log") printf 'CI (fast compile)\tRatchet set\tRatchet set timed out after 12 minutes\n' ;;
   *--log-failed*)
     if test -f slow-log-once; then rm slow-log-once; exec sleep 60; fi
-    exit 1 ;;
+    case "$*" in "run view 42 "*) test -f readable-log && printf 'CI (fast compile)\tRatchet set\tError: registry unavailable\n' ;; *) exit 1 ;; esac ;;
   *'/actions/runs/45') printf '%s' '{"id":45,"workflow_id":1,"event":"pull_request","head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","head_branch":"feature","head_repository":{"id":1},"conclusion":"cancelled","path":".github/workflows/ci.yml"}' ;;
   *'/actions/runs/46') printf '%s' '{"id":46,"workflow_id":1,"event":"pull_request","head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","head_branch":"feature","head_repository":{"id":1},"conclusion":"success","path":".github/workflows/ci.yml"}' ;;
   *'/actions/runs/43') printf '%s' '{"path":".github/workflows/new.yml"}' ;;
@@ -845,6 +964,7 @@ esac
                 .iter()
                 .any(|name| workflow_job_name_matches(name, "CI (fast compile)")),
             error: String::new(),
+            aggregate: false,
         };
         assert_eq!(timeout_for(&ratchet, &shipped_timeouts), Some(25.0 * 60.0));
         let shipped_findings = evaluate(
@@ -869,11 +989,11 @@ esac
             }]}])
         };
         std::fs::write(root.join("jobs.json"), aggregate("success").to_string()).unwrap();
-        std::fs::write(
-            root.join("cancelled-jobs.json"),
-            aggregate("failure").to_string(),
-        )
-        .unwrap();
+        let mut cancelled = aggregate("failure");
+        cancelled[0]["jobs"][0]["name"] = "CI (fast compile)".into();
+        cancelled[0]["jobs"][0]["conclusion"] = "cancelled".into();
+        cancelled[0]["jobs"][0]["steps"][0]["name"] = "Ratchet set".into();
+        std::fs::write(root.join("cancelled-jobs.json"), cancelled.to_string()).unwrap();
         let tier = |name, bucket, id| {
             serde_json::json!({
                 "name":name,"bucket":bucket,"link":format!("https://github.com/o/r/actions/runs/{id}/job/1")
@@ -887,6 +1007,7 @@ esac
             .unwrap();
         };
         let fast = tier("ci-tier: fast", "fail", 45);
+        // trace:BUG-2866 | ai:codex
         for replaced in [false, true] {
             let mut rows = vec![fast.clone()];
             if replaced {
@@ -907,6 +1028,17 @@ esac
             let findings = evaluate(&changes, now, now, &Policy::read(None).unwrap());
             assert_eq!(findings.len(), usize::from(!replaced), "{findings:?}");
         }
+        // trace:BUG-2866 | ai:codex
+        let mut timed_out = cancelled.clone();
+        timed_out[0]["jobs"][0]["conclusion"] = "timed_out".into();
+        timed_out[0]["jobs"][0]["steps"][0]["conclusion"] = "cancelled".into();
+        std::fs::write(root.join("jobs.json"), timed_out.to_string()).unwrap();
+        check_rows(vec![tier("CI (fast compile)", "fail", 42)]);
+        let steps = forge.landing_steps(&change).unwrap().unwrap().steps;
+        assert_eq!(steps.len(), 1);
+        assert!(steps[0].failed);
+        assert_eq!(steps[0].error, "Ratchet set timed out after 12 minutes");
+
         // trace:STORY-2849 | ai:codex — a workflow added by the PR cannot
         // suppress failures from the existing workflow (in either run order).
         let mut failed_job = job.clone();
@@ -917,6 +1049,7 @@ esac
             serde_json::json!([{"jobs":[failed_job]}]).to_string(),
         )
         .unwrap();
+        std::fs::write(root.join("readable-log"), "").unwrap();
         for runs in [[42, 43], [43, 42]] {
             let rows: Vec<_> = runs
                 .iter()
@@ -966,6 +1099,7 @@ esac
                 .summary
                 .contains("3 open PRs fail check CI (fast compile), step Ratchet set"));
         }
+        std::fs::remove_file(root.join("readable-log")).unwrap();
         // An unavailable dependency graph stays visible even when timeout parsing succeeds.
         std::fs::write(
             root.join("jobs.json"),
@@ -1065,11 +1199,20 @@ esac
                 "{unknown:?}"
             );
             let findings = evaluate(&changes, now, now, &Policy::read(None).unwrap());
-            assert_eq!(findings.len(), 1, "{findings:?}");
-            assert!(findings[0]
-                .summary
-                .contains("3 open PRs fail check CI (fast compile), step Ratchet set"));
+            assert!(findings.is_empty(), "{findings:?}");
+            assert!(unknown.iter().any(|msg| msg.contains("failure cause")));
         }
+    }
+
+    #[test]
+    fn bug_2866_normalize_error() {
+        let a = "2026-12-06T01:02:03.1Z thread 'suite::a' (421) panicked at /runner-a/_temp/run-1/file.rs:4 after 1.2s";
+        let b = "2026-12-07T01:02:03Z thread 'suite::a' (32) panicked at /runner/_temp/9/file.rs:4 after   20ms";
+        assert_eq!(normalize_error(a), normalize_error(b));
+        assert_ne!(
+            normalize_error(a),
+            normalize_error(&b.replace("suite::a", "suite::b"))
+        );
     }
 
     // trace:STORY-b6b1278890774ef993d2ebc327862470-772.acfec592 | ai:codex
@@ -1082,7 +1225,7 @@ esac
         let mut changes = Vec::new();
         for id in 1..=3 {
             changes.push(Change { id, reason: "CI red: Build".into(), steps: vec![Step {
-                check: "Build".into(), name: "Ratchet set".into(), workflow: ".github/workflows/ci.yml".into(), completed: now - Duration::minutes(5), seconds: Some(648.0), failed: true, successful: false, required: true, error: "timed out after 12 minutes".into(),
+                check: "Build".into(), name: "Ratchet set".into(), workflow: ".github/workflows/ci.yml".into(), completed: now - Duration::minutes(5), seconds: Some(648.0), failed: true, successful: false, required: true, error: "timed out after 12 minutes".into(), aggregate: false,
             }], timeouts: workflow_timeouts("jobs:\n  build:\n    name: Build\n    steps:\n      - name: Ratchet set\n        timeout-minutes: 12\n", ".github/workflows/ci.yml").unwrap() });
         }
         let successful_step = Step {
@@ -1094,10 +1237,50 @@ esac
         let findings = evaluate(&changes, now - Duration::minutes(120), now, &policy);
         assert_eq!(findings.len(), 3);
         assert!(findings[0].summary.contains("probable infrastructure"));
-        assert!(findings[0].summary.contains("timed out after 12 minutes"));
+        assert!(findings[0]
+            .summary
+            .contains("check Build, step Ratchet set; error: timed out after 12 minutes"));
         assert!(findings[1].summary.contains("3 open PRs"));
         assert!(findings[2].summary.contains("90%"));
         assert!(evaluate(&[], now - Duration::hours(5), now, &policy).is_empty());
+        let mut aggregate = [changes[1].steps[0].clone()];
+        aggregate[0].check = CI_AGGREGATE.0.into();
+        aggregate[0].name = CI_AGGREGATE.1.into();
+        let base = include_str!("../../.github/workflows/ci.yml");
+        mark_dependency_summaries(base, ".github/workflows/ci.yml", &mut aggregate).unwrap();
+        let many: Vec<_> = (1..=6)
+            .map(|id| {
+                let mut change = changes[1].clone();
+                change.id = id;
+                change.steps[0].check = format!("Build (lane {})", id.max(4));
+                change.steps[0].error = format!("test suite::case_{id} ... FAILED");
+                change.steps.extend_from_slice(&aggregate);
+                change
+            })
+            .collect();
+        assert!(evaluate(&many, now, now, &policy).is_empty());
+        assert!(evaluate(&many[..3], now, now, &policy).is_empty());
+        // trace:BUG-2866 | ai:codex — nextest log from run 47587302712, job 146109226157.
+        let colored = "\x1b[31;1m        FAIL\x1b[0m [   9.348s] (6025/9126) \x1b[35;1maida-cli-lib\x1b[0m \x1b[36mpr_train::tests::story_2824_train_check_tests\x1b[0m\x1b[36m::\x1b[0m\x1b[34;1mtask_3792_train_check_bounds_discovery_and_member_subprocesses\x1b[0m";
+        for expected in ["FAIL", "TIMEOUT", "SIGSEGV", "test suite::common"] {
+            let mut cases = many[..3].to_vec();
+            for c in &mut cases {
+                let mut log = if expected.starts_with("test ") {
+                    format!("test suite::case_{} ... FAILED\ntest suite::common ... FAILED\ntest suite::common ... FAILED", c.id)
+                } else {
+                    colored
+                        .replace("FAIL", expected)
+                        .replace("9.348", &format!("{}.348", c.id))
+                        .replace("6025", &format!("602{}", c.id))
+                };
+                log.push_str("\n##[error]Process completed with exit code 101.");
+                c.steps[0].error = error_lines(&log, "");
+            }
+            let findings = evaluate(&cases, now, now, &policy);
+            assert_eq!(findings.len(), 1, "{findings:?}");
+            assert!(findings[0].summary.contains(&format!("error: {expected}")));
+            assert!(findings[0].summary.contains("PRs {1, 2, 3}"));
+        }
         // One PR with retries never supplies the three distinct PRs threshold.
         let repeated = vec![Change {
             id: 1,
@@ -1110,14 +1293,17 @@ esac
         let parsed = github_steps(&job, ".github/workflows/ci.yml", true).unwrap();
         assert!(parsed[0].failed);
         assert_eq!(parsed[0].seconds, Some(648.0));
+        let mut cancelled = job.clone();
+        cancelled["conclusion"] = "cancelled".into();
+        assert!(!github_steps(&cancelled, ".github/workflows/ci.yml", true).unwrap()[0].failed);
         let timeouts = workflow_timeouts("jobs:\n  build:\n    name: Build (${{ matrix.os }})\n    timeout-minutes: 20\n    steps:\n      - name: Ratchet set\n        timeout-minutes: 12\n", ".github/workflows/ci.yml").unwrap();
         assert_eq!(timeout_for(&parsed[0], &timeouts), Some(720.0));
         assert_eq!(
-            error_line(
-                "Build\tRatchet set\tError: timed out after 12 minutes",
+            error_lines(
+                "Build\tRatchet set\t##[error]Process completed with exit code 101.\nBuild\tRatchet set\ttest suite::a ... FAILED",
                 "Ratchet set"
             ),
-            "Build\tRatchet set\tError: timed out after 12 minutes"
+            "test suite::a ... FAILED"
         );
         let bad: toml::Value =
             toml::from_str("[landing_health]\nstep_headroom_ratio = 1.1").unwrap();

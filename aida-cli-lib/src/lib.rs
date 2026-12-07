@@ -529,6 +529,7 @@ mod full_tier;
 
 // trace:STORY-2401 | ai:codex
 mod ci_digest;
+mod ci_tested;
 
 mod forge_profiles;
 mod gate_cmd;
