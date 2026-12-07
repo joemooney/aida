@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T07:41:14.027166630Z
+modified_at: 2026-12-07T08:10:03.120447808Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -614,6 +614,18 @@ comments:
   modified_at: 2026-12-07T06:55:45.895808642Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
+- id: 01a24f8d-7ff0-7ef3-a0f6-49355147dc0b
+  author: dirtlab
+  content: |
+    For slice 3: the 45-second limit can also stop a clean-up in the middle of a deletion. Seen on dell1 on 2026-12-07 with the lane for BUG-2827 (lease 01a24f41856a).
+
+    - The lane had published its work. Its `aida session end` saved a patch and a bundle at 00:36:57 MST, then began to delete the seat clone and was stopped after 45 seconds.
+    - Left behind: the lease, and a clone without its .git folder but with 3,556 other files.
+    - A later `aida session end` refuses, because the state of the clone can't be read. Only `--force --discard-unpushed` releases the lease, and the text says it keeps the clone.
+
+    Nothing was lost. For slice 3 this means: a longer limit makes this rarer. A clean-up that was stopped after the work was saved should also be able to continue later without `--force`, for example with a record that the salvage is complete.
+  created_at: 2026-12-07T08:10:03.120447808Z
+  modified_at: 2026-12-07T08:10:03.120447808Z
 history:
 - id: 01a24d0e-7308-7972-b8a0-266673848376
   author: joe
