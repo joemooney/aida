@@ -20,12 +20,12 @@ description: |
   Product code, any use of a real hub, changes to the current bridge, crontabs, remotes or project config.
 
   Related: STORY-2652, STORY-2493, STORY-2137, STORY-2660, BUG-2814, BUG-2849.
-status: InProgress
+status: Approved
 priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-07T02:32:03.934379377Z
-modified_at: 2026-12-07T08:18:31.788080929Z
+modified_at: 2026-12-07T08:35:41.693354292Z
 req_type: Spike
 comments:
 - id: 01a24e69-68c4-7e12-bc88-504e5294650c
@@ -928,6 +928,11 @@ comments:
   created_at: 2026-12-07T08:18:31.788080929Z
   modified_at: 2026-12-07T08:18:31.788080929Z
   session_id: b15e8d1d-48e3-4dba-987c-a4837554a806
+- id: 01a24fa4-f9fd-7e50-b1fd-358b01cc7ae8
+  author: lane-recovery
+  content: Reference merge `21548caa4bbd3b47cf5633e8edbad53ce812eefa` left unfinished work with no lease or open PR; returned to Approved.
+  created_at: 2026-12-07T08:35:41.693345318Z
+  modified_at: 2026-12-07T08:35:41.693345318Z
 history:
 - id: 01a24e6a-7fdc-7c82-bc5e-f58cf4378590
   author: joe
@@ -946,6 +951,13 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a24fa4-f9fd-7e50-b1fd-3593fade7de1
+  author: lane-recovery
+  timestamp: 2026-12-07T08:35:41.693354239Z
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Approved
 filed_at:
   code_sha: 78ec136268f0ea4168354a877e36899951b78224
   branch: node-communication
