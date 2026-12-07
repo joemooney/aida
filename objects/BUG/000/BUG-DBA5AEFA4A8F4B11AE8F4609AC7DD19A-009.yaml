@@ -34,7 +34,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-06T20:26:14.779276861Z
-modified_at: 2026-12-07T09:15:40.925465585Z
+modified_at: 2026-12-07T09:15:44.135303803Z
 req_type: Bug
 comments:
 - id: 01a24d13-4556-72a1-ace0-e6d26c3941bc
@@ -698,6 +698,21 @@ comments:
     Slice 3 may start when the shrunk PR is on main.
   created_at: 2026-12-07T09:15:33.330085558Z
   modified_at: 2026-12-07T09:15:33.330085558Z
+  session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24fc9-a1b8-79e3-8445-afef464e8d74
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5326):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: afd2baefbb23
+    Recorded: 2026-12-07T09:10:43.663494943+00:00
+    Findings:
+    1. BUG-2868 slice 1, unconfirmed push: the ruling requires the refusal to report that “trying again is safe.” If origin accepts the exact replacement and the response is lost, coordination.rs:1588–1603 rolls back the local commit and returns before handing off the exact receipt. session_start.rs:2705–2751 therefore has no receipt to clean up, and the failed launch creates neither a lease nor a worker record. A retry pulls the fresh orphan claim and refuses it. Even after expiry, plain reclaim requires a recorded exited worker, so recovery requires force or healing. Pinned main 503bc8cdaabf refuses the original absent-lease replacement at coordination.rs:1352–1357, leaving the expired original generation eligible for the existing heal rather than replacing it with a fresh orphan. On the new failure path, reconcile the attempted generation with origin and preserve exact-identity recovery if origin still cannot answer. Extend the timeout fixture to cover origin accepting this invocation’s replacement before the response is lost. The current fixture only publishes a competing successor.
+    2. BUG-2868 slice 1, origin confirmation: “the launch goes on only if origin confirmed the new claim.” coordination.rs:1430–1434 checks the route under the store lock, then coordination.rs:1572–1577 accepts a generic push_exact success after the lock is released. push_exact_outcome recomputes the route and can report success on a redirected hub (aida-core/src/git_ops.rs:2045–2056). The route is read from the live store-local.toml (aida-cli-lib/src/store_local.rs:173–217). If the operator switches this clone to a hub-only policy after the preflight, and origin publishes a successor before the push while the hub still carries the old claim, the hub can fast-forward to the replacement. The launch then proceeds while origin holds the successor. Pinned main 503bc8cdaabf refuses the initial absent-lease claim at coordination.rs:1352–1357, before publishing or admitting a worker. Enforce the origin-only route in the publication operation that returns success, and test a change from direct to redirected routing between preflight and publication.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T09:15:43.928892669Z
+  modified_at: 2026-12-07T09:15:43.928892669Z
   session_id: 01a24fad-8f06-7ca3-8c19-26b0e58beea5
   harness_version: 2.1.337 (Claude Code)
 history:
