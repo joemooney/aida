@@ -8,7 +8,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-05T23:28:11.640918614Z
-modified_at: 2026-12-07T05:29:43.851441416Z
+modified_at: 2026-12-07T05:31:11.178591111Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:02b956b6
@@ -401,6 +401,26 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida queue rework`. It was shelved on: reviewer/verdict:request-changes: Round 2, PR #5231, BUG-2839 — REQUEST CHANGES. Reviewed original head e1b65b8f1df1e1bf09b15ad5eb0d9e84d7949273 as landed tree 66eae076fbd9e5536fa6b01bca84bf34fac7c1b0 on protected main 538c6e456f983e05c45e6062aa2f8879e5f5d670, using the full pinned diff and merge-base c84b9a37020b93b08e1f41e1760683b1e72430fc for attribution. The feature patch remains the single earlier implementation commit. The five base-only commits include a visibility change in review_watch.rs that is present on the landed tree. The PR adds only the optional mailbox field to that file, and no finding depends on the base''s intervening change. The exact PR head passed FAST gates, FAST compile and the Ubuntu aggregate. FULL test shards were skipped and merge-hold-gate was pending. Source and existing CI evidence only.. No triage reason was given.'
   created_at: 2026-12-07T05:29:43.851433586Z
   modified_at: 2026-12-07T05:29:43.851433586Z
+  session_id: 01a24459-c099-7012-aec1-290732dc800f
+  harness_version: 2.1.337 (Claude Code)
+- id: 01a24efb-d1dc-74f0-b935-e20b41b831f9
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #5231):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 26ec960fe80b
+    Recorded: 2026-12-07T05:19:56.814804950+00:00
+    Findings:
+    1. The awaiting report puts the new private session address in shared scope and counts direct replies there. mailbox_identity.rs:1021 adds the verified session key, but status_awaiting.rs:630–639 classifies every key besides the handle as shared. On pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe, the existing bound-session fixture reports ‘claude + advisor’. On this head it reports ‘session:<digest> + claude + advisor’, confirmed by CI (lib-1) job 146405142179 at story_465_awaiting_report_tests.rs:297. With a real reply to the new address, the same split excludes the reply from private unread, urgent and overdue-request counts. Count both the handle and the session address as private in the shared awaiting/whoami collector and keep the existing assertion.
+    2. Replies to legacy mail from a uniquely resolvable private sender now refuse. With a readable parent from a live registered handle, no from_role, no seat, and no from_session, pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe resolves the handle and sends directly to that original sender. mailbox_cmd.rs:1886–1906 now returns ‘sender has no session address’ for the same envelope. This affects stored mail from before the upgrade, as well as writers that still omit the new field. Preserve the legacy route for positively resolved private senders, keeping role/vendor and indeterminate routes refused.
+    3. A successful implicit reply to a named seat no longer reconciles crashed relay runs. Pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe calls RecipientDirectory::load_for_send for this send, ending provably crashed runs and queuing their notices before resolving the seat. mailbox_cmd.rs:429–445 now uses the read-only load on every implicit reply, even after the parent is valid and the send succeeds. Preserve reconciliation for successful implicit sends after return-address validation, while keeping refused replies free of writes.
+    4. Scoped criterion 1 says ‘An implicit reply (--in-reply-to without --to) goes to the original sender’s session address, taken only from validated metadata.’ A registered, hand-started unseated Agy conversation with a verified ID and a supported interpreter-style launch (node running an agy script, comm node) passes the CLI registry selector in agent_registry.rs:3693–3745. The new current_harness_owns check at mailbox_identity.rs:470 and :1036 instead recognizes Agy only by comm and its generic classifier recognizes Claude and Codex. For this verified sender, the CLI omits from_session and a reply refuses instead of reaching the session. Pinned main 29535c050608e6c9d7f25d43d81c06c32f976bfe has no session-address delivery for this scenario. Align the existing registry and new ownership classifiers and cover the interpreter-style launch. The current self-PID test bypasses that classifier.
+    5. The PR still includes the completing commit 342519a927f90bd0697d04c9dacc44bad332d53f with subject ‘[AI:codex] fix(mailbox): route replies to the original session (BUG-2839)’. The PR title and head commit use (Refs BUG-2839), and the head body has aida: no-complete. The earlier commit still carries the completing subject while the scoped reply criterion and the full requirement remain open. Make the earlier commit non-completing with (Refs BUG-2839), or replace it in the resulting PR history with a non-completing commit.
+    6. Deferred follow-up already tracked on BUG-2839. Live session-addressed unread mail can appear as confirmed stranded because mailbox_cmd.rs:877–885 and mailbox_root.rs:409–442 recognize role and registry spellings but do not account for session addresses. Distinguish live or indeterminate addresses from confirmed stranded recipients.
+    7. Deferred follow-up already tracked on BUG-2839. MCP stamps from_session at mcp.rs:3114, but mcp.rs:2987–3046 still uses the configured recipient or broadcast and uses in_reply_to for threading only. Pinned main uses the same routing. Define and test MCP reply parity independently of the scoped CLI fix.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-07T05:30:55.836904102Z
+  modified_at: 2026-12-07T05:30:55.836904102Z
   session_id: 01a24459-c099-7012-aec1-290732dc800f
   harness_version: 2.1.337 (Claude Code)
 history:
