@@ -361,6 +361,7 @@ struct LineCommentsResponse {
 }
 
 struct LineCommentComparisonInfo {
+    base_sha: String,
     head_sha: String,
     changed_files: BTreeSet<String>,
     hidden_move_paths: BTreeSet<String>,
@@ -1566,6 +1567,7 @@ impl WorkbenchState {
             }
         }
         Ok(LineCommentComparisonInfo {
+            base_sha: scope.base,
             head_sha: scope.head,
             changed_files,
             hidden_move_paths,
@@ -1682,6 +1684,7 @@ impl WorkbenchState {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn add_line_comment(
         &self,
         path: String,
@@ -1689,6 +1692,8 @@ impl WorkbenchState {
         line: usize,
         body: String,
         author: Option<String>,
+        expected_base: Option<String>,
+        expected_head: Option<String>,
         lock_timeout: Duration,
     ) -> std::result::Result<LineCommentsResponse, (&'static str, String)> {
         if path.is_empty() || !is_safe_repo_rel_path(&path) {
@@ -1715,6 +1720,24 @@ impl WorkbenchState {
                 format!("comparison exclusion policy unavailable; cannot save line comment: {e:#}"),
             )
         })?;
+        if let Some(exp_base) = expected_base.as_deref().filter(|s| !s.trim().is_empty()) {
+            if exp_base.trim() != comp.base_sha {
+                return Err((
+                    "409 Conflict",
+                    "the reviewed base commit changed; reload the diff before saving your comment"
+                        .into(),
+                ));
+            }
+        }
+        if let Some(exp_head) = expected_head.as_deref().filter(|s| !s.trim().is_empty()) {
+            if exp_head.trim() != comp.head_sha {
+                return Err((
+                    "409 Conflict",
+                    "the reviewed head commit changed; reload the diff before saving your comment"
+                        .into(),
+                ));
+            }
+        }
         let excludes = compile_exclusions(&comp.exclude_patterns)
             .map_err(|e| ("500 Internal Server Error", format!("{e:#}")))?;
         if aida_core::review_engine::classify_raw_path_exclusion(path.as_bytes(), &excludes)
@@ -4674,6 +4697,10 @@ fn handle_parsed_request(
                 body: String,
                 #[serde(default)]
                 author: Option<String>,
+                #[serde(default)]
+                base_sha: Option<String>,
+                #[serde(default)]
+                head_sha: Option<String>,
             }
             fn default_line_side() -> String {
                 "new".to_string()
@@ -4691,6 +4718,8 @@ fn handle_parsed_request(
                 parsed.line,
                 parsed.body,
                 parsed.author,
+                parsed.base_sha,
+                parsed.head_sha,
                 crate::review_line_comments::DEFAULT_LINE_COMMENT_LOCK_TIMEOUT,
             ) {
                 Ok(resp) => match serde_json::to_value(&resp) {
@@ -7217,12 +7246,15 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 1,
                 "secret note".into(),
                 Some("Alice".into()),
+                None,
+                None,
                 Duration::from_secs(1),
             )
             .unwrap_err();
         assert_eq!(st, "403 Forbidden");
 
         // 4. Valid line comments (including exact trailing-space path!) render as current.
+        let orig_comp = state.line_comment_comparison_info().unwrap();
         let resp = state
             .add_line_comment(
                 "src/app.rs".into(),
@@ -7230,6 +7262,8 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 2,
                 "Check bounds here".into(),
                 Some("Alice".into()),
+                Some(orig_comp.base_sha.clone()),
+                Some(orig_comp.head_sha.clone()),
                 Duration::from_secs(1),
             )
             .unwrap();
@@ -7242,6 +7276,8 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 1,
                 "Keep trailing space".into(),
                 Some("Alice".into()),
+                Some(orig_comp.base_sha.clone()),
+                Some(orig_comp.head_sha.clone()),
                 Duration::from_secs(1),
             )
             .unwrap();
@@ -7249,7 +7285,8 @@ pub fn discount(price: u64, off: u64) -> u64 {
         assert_eq!(resp2.comments[1].path, "src/trailing ");
         assert!(!resp2.comments[1].outdated);
 
-        // 5. A new head commit marks prior comments as outdated (never drops silently).
+        // 5. A new head commit marks prior comments as outdated (never drops silently), AND
+        //    attempting to save against the stale head returns 409 Conflict without writing!
         std::fs::write(
             root.join("src/app.rs"),
             "fn main() {\n    // inserted line\n    let a = 2;\n    let b = 3;\n}\n",
@@ -7257,11 +7294,24 @@ pub fn discount(price: u64, off: u64) -> u64 {
         .unwrap();
         run_git(&["add", "src/app.rs"]);
         crate::test_git::commit_fixture(&root);
+        let (conflict_st, conflict_msg) = state
+            .add_line_comment(
+                "src/app.rs".into(),
+                "new".into(),
+                2,
+                "stale head comment".into(),
+                Some("Alice".into()),
+                Some(orig_comp.base_sha.clone()),
+                Some(orig_comp.head_sha.clone()),
+                Duration::from_secs(1),
+            )
+            .unwrap_err();
+        assert_eq!(conflict_st, "409 Conflict", "{conflict_msg}");
         let after_head = state.project_line_comments();
         assert_eq!(
             after_head.comments.len(),
             2,
-            "comments must not be dropped silently"
+            "stale-head conflict must not write, and prior comments must not be dropped silently"
         );
         assert!(after_head.comments[0].outdated);
         assert!(after_head.comments[0]
@@ -7364,6 +7414,8 @@ pub fn discount(price: u64, off: u64) -> u64 {
                 2,
                 "must refuse".into(),
                 Some("Alice".into()),
+                None,
+                None,
                 Duration::from_millis(200),
             )
             .unwrap_err();

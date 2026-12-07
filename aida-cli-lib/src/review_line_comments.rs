@@ -109,12 +109,17 @@ pub(crate) fn generate_line_comment_id() -> std::result::Result<String, LineComm
     Ok(out)
 }
 
+fn is_valid_commit_sha(sha: &str) -> bool {
+    (7..=64).contains(&sha.len()) && sha.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 fn is_valid_comment(c: &LineComment) -> bool {
     !c.id.trim().is_empty()
         && !c.path.is_empty()
         && matches!(c.side.as_str(), "new" | "old")
         && c.line >= 1
         && !c.body.trim().is_empty()
+        && c.head_sha.as_deref().is_none_or(is_valid_commit_sha)
 }
 
 /// Read `<sarif>.line-comments.jsonl` through a repo-confined `PinnedDir` handle,
@@ -504,11 +509,14 @@ mod tests {
         let sarif = reviews.join("run.sarif");
         std::fs::write(&sarif, "{}\n").unwrap();
 
-        // Seed one damaged line + one entry with an unknown future field.
+        // Seed one damaged JSON line, one entry with a damaged commit ID, and one entry
+        // with an unknown future field.
         let sidecar = reviews.join("run.sarif.line-comments.jsonl");
         std::fs::write(
             &sidecar,
-            "not-valid-json\n{\"id\":\"lc-0\",\"path\":\"src/app.rs\",\"side\":\"new\",\"line\":2,\"author\":\"Pre\",\"timestamp\":\"2026-12-07T00:00:00Z\",\"body\":\"existing\",\"future_field\":123}\n",
+            "not-valid-json\n\
+             {\"id\":\"lc-badsha\",\"path\":\"src/app.rs\",\"side\":\"new\",\"line\":3,\"author\":\"Bad\",\"timestamp\":\"2026-12-07T00:00:00Z\",\"body\":\"bad sha\",\"head_sha\":\"../bad!sha\\u0000\"}\n\
+             {\"id\":\"lc-0\",\"path\":\"src/app.rs\",\"side\":\"new\",\"line\":2,\"author\":\"Pre\",\"timestamp\":\"2026-12-07T00:00:00Z\",\"body\":\"existing\",\"future_field\":123}\n",
         )
         .unwrap();
 
@@ -544,7 +552,10 @@ mod tests {
 
         let loaded = load_line_comments(&repo, &sarif);
         assert_eq!(loaded.comments.len(), 11, "1 seeded + 10 concurrent writes");
-        assert_eq!(loaded.omitted, 1, "damaged line reported as omitted");
+        assert_eq!(
+            loaded.omitted, 2,
+            "damaged JSON line and damaged commit ID must both be reported as omitted"
+        );
         assert!(loaded.warning.is_some());
         let raw = std::fs::read_to_string(&sidecar).unwrap();
         assert!(
