@@ -315,7 +315,7 @@ pub fn check_cache_removal_in(
     path: &Path,
     self_pid: u32,
 ) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, path, self_pid, false)
+    check_removal_in_impl(proc_root, path, self_pid, false, false)
 }
 
 /// [`check_worktree_removal`] over an explicit proc root and caller pid, so
@@ -326,7 +326,7 @@ pub fn check_removal_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<(), WorktreeInUse> {
-    check_removal_in_impl(proc_root, worktree, self_pid, true)
+    check_removal_in_impl(proc_root, worktree, self_pid, true, false)
 }
 
 fn check_removal_in_impl(
@@ -334,8 +334,9 @@ fn check_removal_in_impl(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    missing_seat: bool,
 ) -> Result<(), WorktreeInUse> {
-    match scan_holders(proc_root, worktree, self_pid, exempt_caller) {
+    match scan_holders(proc_root, worktree, self_pid, exempt_caller, missing_seat) {
         Ok(holders) if holders.is_empty() => Ok(()),
         Ok(holders) => Err(WorktreeInUse {
             worktree: worktree.to_path_buf(),
@@ -350,6 +351,11 @@ fn check_removal_in_impl(
             pid_namespace: why.pid_namespace,
         }),
     }
+}
+
+/// Check for processes still holding a seat after its directory was removed.
+pub fn check_missing_seat_holders(proc_root: &Path, seat: &Path) -> Result<(), WorktreeInUse> {
+    check_removal_in_impl(proc_root, seat, std::process::id(), false, true)
 }
 
 /// Like [`check_worktree_removal`], for an operator ending ONE session by
@@ -437,7 +443,7 @@ pub fn scan_holders_in(
     worktree: &Path,
     self_pid: u32,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
-    scan_holders(proc_root, worktree, self_pid, true)
+    scan_holders(proc_root, worktree, self_pid, true, false)
 }
 
 fn scan_holders(
@@ -445,15 +451,25 @@ fn scan_holders(
     worktree: &Path,
     self_pid: u32,
     exempt_caller: bool,
+    missing_seat: bool,
 ) -> Result<Vec<WorktreeHolder>, ScanUnverified> {
     // An empty base would match every path under `starts_with`.
     if worktree.as_os_str().is_empty() {
         return Ok(Vec::new());
     }
-    let Ok(canon) = worktree.canonicalize() else {
-        return Ok(Vec::new()); // Missing worktree: nothing to protect.
+    let canon = if missing_seat {
+        worktree
+            .parent()
+            .and_then(|parent| Some(parent.canonicalize().ok()?.join(worktree.file_name()?)))
+            .ok_or_else(|| ScanUnverified::other("seat parent cannot be resolved".into()))?
+    } else if let Ok(canon) = worktree.canonicalize() {
+        canon
+    } else {
+        return Ok(Vec::new());
     };
-    let inside = |p: &Path| p.starts_with(&canon);
+    let mut deleted = canon.as_os_str().to_owned();
+    deleted.push(" (deleted)");
+    let inside = |p: &Path| p.starts_with(&canon) || (missing_seat && p.as_os_str() == deleted);
 
     let entries = std::fs::read_dir(proc_root).map_err(|e| {
         ScanUnverified::other(format!("{} is not readable ({e})", proc_root.display()))

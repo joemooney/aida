@@ -19,6 +19,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::SessionLease;
 use anyhow::{Context, Result};
 
 /// Where `create` writes the marker naming the clone's main checkout,
@@ -6816,6 +6817,116 @@ fn destroy_inner(
         eprintln!("could not remove the seat's Claude Code trust entry: {error:#}");
     }
     Ok(Destroyed::Removed { salvage: salvaged })
+}
+
+// trace:BUG-2868 | ai:codex
+pub(crate) fn seat_directory_absent(seat: &Path) -> bool {
+    let read_parent = |parent: &Path| -> std::io::Result<_> {
+        #[cfg(test)]
+        if TEST_MISSING_SEAT.with(std::cell::Cell::get) == Some(true) {
+            return Err(std::io::ErrorKind::PermissionDenied.into());
+        }
+        std::fs::read_dir(parent)
+    };
+    seat.parent()
+        .is_some_and(|parent| read_parent(parent).is_ok())
+        && std::fs::symlink_metadata(seat).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+}
+#[cfg(test)]
+thread_local! {
+    static TEST_MISSING_SEAT: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+pub(crate) fn missing_seat_head(main: &Path, lease: &SessionLease) -> Result<String> {
+    let seat = &lease.worktree_path;
+    anyhow::ensure!(is_seat_clone_location(main, seat), "unrecognized seat path");
+    let dir = main.join(".aida/salvage").join(seat.file_name().unwrap());
+    let mut latest = None;
+    for entry in std::fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|ext| ext == "patch") {
+            latest = latest.max(Some(path));
+        }
+    }
+    let patch = latest.context("missing seat HEAD record")?;
+    let mtime = patch.symlink_metadata()?.modified()?;
+    let recorded_at = chrono::DateTime::<chrono::Utc>::from(mtime);
+    anyhow::ensure!(recorded_at >= lease.started_at, "old seat HEAD record");
+    use aida_core::seat_clone_detect::read_regular_file_result_with_limit;
+    let body = read_regular_file_result_with_limit(&patch, SALVAGE_OUTPUT_CAP)?;
+    let path = seat.display();
+    let header = format!("# AIDA salvage patch (contained seat clone)\n# clone: {path}\n# head: ");
+    body.strip_prefix(&header)
+        .and_then(|rest| rest.split_once('\n').map(|(head, _)| head))
+        .filter(|head| is_full_oid(head))
+        .map(str::to_owned)
+        .context("invalid missing seat HEAD record")
+}
+
+pub(crate) fn finish_missing_seat(
+    main: &Path,
+    lease: &SessionLease,
+    head: &str,
+    remove_dir: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> Result<()> {
+    let seat = &lease.worktree_path;
+    let pin = pin_ref(seat).context("invalid missing seat pin")?;
+    let mut read_pin = aida_core::git_ops::host_git_command(main);
+    read_pin.args(["for-each-ref", "--format=%(objectname) %(refname)", &pin]);
+    let pin_read = crate::command_output_with_timeout(read_pin, PROBE_TIMEOUT)
+        .filter(|out| out.status.success() && out.stderr.is_empty())
+        .context("unreadable seat pin")?;
+    let record = std::str::from_utf8(&pin_read.stdout)?;
+    let tip = record
+        .trim_end()
+        .strip_suffix(&format!(" {pin}"))
+        .filter(|oid| is_full_oid(oid));
+    anyhow::ensure!(tip.is_some() || record.is_empty(), "invalid seat pin");
+    let origin = origin_head_oids(main, ORIGIN_REFRESH_CAP);
+    let deadline = std::time::Instant::now() + ORIGIN_REFRESH_CAP;
+    let covered = |oid: &str| {
+        origin.iter().any(|tip| oid == tip)
+            || origin.iter().any(|tip| {
+                let mut cmd = aida_core::git_ops::host_git_command(main);
+                cmd.env("GIT_GRAFT_FILE", "/dev/null")
+                    .arg("--no-replace-objects");
+                cmd.args(["merge-base", "--is-ancestor", oid, tip]);
+                oid.len() == tip.len() && run_bounded(cmd, "", Some(deadline)).is_some()
+            })
+    };
+    anyhow::ensure!(
+        covered(head) && tip.is_none_or(covered),
+        "origin does not cover seat HEAD and pin"
+    );
+    use aida_core::liveness::RecordedLeaseOwner::Dead;
+    let owner = crate::leases::lease_recorded_owner(lease);
+    anyhow::ensure!(owner == Dead, "seat owner death is unverified");
+    let proc_root = PathBuf::from("/proc");
+    #[cfg(test)]
+    let proc_root = TEST_MISSING_SEAT.with(|flag| {
+        flag.get()
+            .map_or(proc_root, |_| seat.with_file_name("proc"))
+    });
+    aida_core::worktree_holders::check_missing_seat_holders(&proc_root, seat)?;
+    let root = main.canonicalize()?;
+    let target = root
+        .join("target/worktrees")
+        .join(seat.file_name().unwrap());
+    let remove_target = match target.symlink_metadata() {
+        Ok(meta) if meta.is_dir() && target.canonicalize()? == target => true,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+        _ => anyhow::bail!("seat cargo target cannot be verified"),
+    };
+    anyhow::ensure!(seat_directory_absent(seat), "unverified seat path");
+    if remove_target {
+        remove_dir(&target).context("could not remove seat cargo target")?;
+    }
+    if let Some(tip) = tip {
+        let mut cmd = aida_core::git_ops::host_git_command(main);
+        cmd.args(["update-ref", "--no-deref", "-d", &pin, tip]);
+        run(cmd, "release the verified seat pin")?;
+    }
+    Ok(())
 }
 
 /// A base pin in main that no `clone` lease accounts for.

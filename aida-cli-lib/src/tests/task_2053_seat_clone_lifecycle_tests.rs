@@ -3741,3 +3741,67 @@ fn task_2053_bwrap_task_3858_stash_only_clone_hygiene_summary() {
         assert!(!summary.contains("git "), "{summary}");
     }
 }
+
+// trace:BUG-2868 | ai:codex
+#[test]
+fn bug2868_session_end_recovers_only_a_verified_missing_seat() {
+    if crate::test_env::run_path_isolated_test() {
+        return;
+    }
+    for case in ["published", "unreadable-parent", "pin-only", "live"] {
+        let fx = fixture();
+        let id = "c0ffee002868";
+        let clone = seat(&fx, "bug2868", id);
+        let target = target_dir(&fx, &clone);
+        let pin = pin_ref(&clone).unwrap();
+        let lease = crate::lease_path(&fx.main, id);
+        std::fs::create_dir_all(&target).unwrap();
+        if case == "pin-only" {
+            seat_commit(&fx.main, "private.txt");
+            git_ok(&fx.main, &["update-ref", &pin, "HEAD"]);
+            let stale_ref = "refs/remotes/origin/feat";
+            git_ok(&fx.main, &["update-ref", stale_ref, "HEAD"]);
+            git_ok(&fx.main, &["reset", "--hard", "origin/main"]);
+        }
+        let head = git_ok(&fx.main, &["rev-parse", "HEAD"]);
+        let ns = aida_core::pid_observer::current_pid_namespace().unwrap();
+        let lease_body = std::fs::read_to_string(&lease).unwrap();
+        // 4194305 exceeds Linux's maximum PID.
+        std::fs::write(&lease, format!("{lease_body}active_pid = 4194305\nactive_pid_start_time = \"1\"\npid_namespace = {ns}\n")).unwrap();
+        let mut sleep = std::process::Command::new("sleep");
+        let mut holder =
+            (case == "live").then(|| sleep.arg("60").current_dir(&clone).spawn().unwrap());
+        let name = clone.file_name().unwrap();
+        let dir = fx.main.join(".aida/salvage").join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = clone.display();
+        let header = "# AIDA salvage patch (contained seat clone)";
+        let patch = format!("{header}\n# clone: {path}\n# head: {head}\n");
+        std::fs::write(dir.join("2026.patch"), patch).unwrap();
+        std::fs::remove_dir_all(&clone).unwrap();
+        let proc_root = clone.with_file_name("proc");
+        std::fs::create_dir_all(proc_root.join(std::process::id().to_string())).unwrap();
+        if let Some(child) = &holder {
+            let name = child.id().to_string();
+            let real_proc = Path::new("/proc").join(&name);
+            std::os::unix::fs::symlink(real_proc, proc_root.join(name)).unwrap();
+        }
+        let _env = crate::test_env::AmbientGuard::hermetic(&fx.main, None);
+        TEST_MISSING_SEAT.with(|flag| flag.set(Some(case == "unreadable-parent")));
+        let result = end_session(id, false);
+        TEST_MISSING_SEAT.with(|flag| flag.set(None));
+        if let Some(child) = &mut holder {
+            child.kill().unwrap();
+            child.wait().unwrap();
+        }
+        if case == "published" {
+            result.unwrap();
+            assert!(!lease.exists() && !target.exists() && !ref_exists(&fx.main, &pin));
+            assert_eq!(seat(&fx, "bug2868", "c0ffee002869"), clone);
+        } else {
+            assert!(result.is_err(), "{case} unexpectedly succeeded");
+            let retained = lease.exists() && target.exists() && ref_exists(&fx.main, &pin);
+            assert!(retained, "{case}");
+        }
+    }
+}

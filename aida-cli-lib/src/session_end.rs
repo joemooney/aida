@@ -1161,6 +1161,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // Explicit discard may release an unreadable seat, but never deletes its data.
     // trace:BUG-2454 | ai:codex
     let mut unreadable_clone = None;
+    let mut missing_head = None;
     let clone_facts = if is_clone {
         // TASK-2110: a squash-merged PR's head counts as shipped.
         // trace:TASK-2110 | ai:claude
@@ -1184,6 +1185,15 @@ pub(crate) fn session_end_with_discard_unpushed(
                     target.worktree_path.display()
                 );
                 unreadable_clone = Some(why);
+                None
+            }
+            crate::seat_clone::Probe::Unknown(_)
+                if crate::seat_clone::seat_directory_absent(&target.worktree_path) =>
+            {
+                missing_head = Some(crate::seat_clone::missing_seat_head(
+                    &project_root,
+                    &target,
+                )?);
                 None
             }
             crate::seat_clone::Probe::Unknown(why) => anyhow::bail!(
@@ -1383,7 +1393,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // trace:BUG-61 | ai:claude
     // BUG-734: worktree-less lease ⇒ no process-leak check — nothing to
     // remove, so nothing can leak. trace:BUG-734 | ai:claude
-    let leaked: Vec<(process_probe::LiveSession, Option<String>)> = if has_worktree {
+    let leaked = if has_worktree && missing_head.is_none() {
         collect_leaked_claude_targets(probe_live_claudes_in_worktree(&target.worktree_path))
     } else {
         Vec::new()
@@ -1480,7 +1490,9 @@ pub(crate) fn session_end_with_discard_unpushed(
     );
     // BUG-734: only promise a worktree removal when there is one.
     // trace:BUG-2454 | ai:codex
-    if unreadable_clone.is_some() {
+    if missing_head.is_some() {
+        eprintln!("  - finish cleanup of the missing seat: cargo target and base pin");
+    } else if unreadable_clone.is_some() {
         eprintln!("  - keep the unreadable seat clone, cargo target and base pin for recovery");
     } else if is_clone && !discard_unpushed && clone_facts.as_ref().is_some_and(|f| f.unshipped()) {
         // trace:BUG-2606 | ai:codex
@@ -1791,7 +1803,7 @@ pub(crate) fn session_end_with_discard_unpushed(
     // child grant is revoked. The BUG-1988 cleanup tail does not run.
     // trace:STORY-1843 | ai:claude
     let mut retirement = None;
-    if tears_down_worktree && unreadable_clone.is_none() {
+    if tears_down_worktree && unreadable_clone.is_none() && missing_head.is_none() {
         match crate::mail_retention::retire_tree(
             &project_root,
             &target.worktree_path,
@@ -1906,7 +1918,20 @@ pub(crate) fn session_end_with_discard_unpushed(
     let had_retirement = retirement.is_some();
     let mut failed_step: Option<String> = None;
     crate::mail_retention::before_guarded_removal();
-    if !has_worktree {
+    if let Some(head) = &missing_head {
+        anyhow::ensure!(shared_peer.is_none(), "missing seat still has a peer lease");
+        let current = remaining_leases
+            .iter()
+            .find(|lease| {
+                lease.id == target.id
+                    && lease.worktree_path == target.worktree_path
+                    && lease.started_at == target.started_at
+            })
+            .ok_or_else(|| anyhow::anyhow!("missing seat lease changed"))?;
+        crate::seat_clone::finish_missing_seat(&project_root, current, head, |cargo| {
+            std::fs::remove_dir_all(cargo)
+        })?;
+    } else if !has_worktree {
         // BUG-734: worktree-less lease — the record is removed below; nothing
         // on disk to remove or return. trace:BUG-734 | ai:claude
         eprintln!(
@@ -2232,7 +2257,7 @@ pub(crate) fn session_end_with_discard_unpushed(
         &project_root,
         &target.scope,
         &target.branch,
-        recovery_head.as_deref(),
+        recovery_head.as_deref().or(missing_head.as_deref()),
     ) {
         eprintln!(
             "warning: lane recovery for {} needs retry: {error:#}",
